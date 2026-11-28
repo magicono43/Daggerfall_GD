@@ -84,7 +84,8 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	var auth := _context(owner,r)
 	if not auth.ok: return auth
 	for field in r:
-		if field not in ["session","context","request","action","actor","inventory","layout","id","item_revision","equipment_revision","slot","displace"]: return failure("invalid_request")
+		if field not in ["session","context","request","action","actor","inventory","layout","id","item_revision","equipment_revision","slot","displace","source"]: return failure("invalid_request")
+	if r.has("source") and (r.get("action") != "equip" or not r.source is Dictionary or r.source.size() != 2 or not r.source.get("context") is String or not a.collections._valid_id(r.source.get("inventory"),"container") or r.source.inventory == r.inventory): return failure("invalid_request")
 	if not Data.Paths.valid_id(r.get("request","")) or r.get("action") not in ["equip","unequip"] or not a.collections._valid_id(r.get("id")) or not N.integer(r.get("item_revision"),1,9007199254740991) or not N.integer(r.get("equipment_revision"),0,9007199254740991) or typeof(r.get("displace")) != TYPE_BOOL or not r.get("slot") is String: return failure("invalid_request")
 	var key: String = a.operation_key(owner,r)
 	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key): return failure("request_conflict")
@@ -103,9 +104,15 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	var found: Dictionary = a.inspect(r.session,r.id)
 	if not found.ok: return found
 	var item: Dictionary = found.record
-	var access: Dictionary = c.access(owner,r,item)
+	var source: Dictionary = r.get("source",{"context":r.context,"inventory":r.inventory})
+	var source_request: Dictionary = r.merged({"context":source.context},true)
+	var source_collection: Dictionary = c._container(owner,source_request,source.inventory)
+	if not source_collection.ok: return source_collection
+	if source_collection.record.context != source.context: return failure("unauthorized")
+	var access: Dictionary = c.access(owner,source_request,item)
 	if not access.ok: return access
-	if item.custody.get("container") != r.inventory or item.revision != r.item_revision: return failure("stale_item")
+	if item.custody.get("container") != source.inventory or item.revision != r.item_revision: return failure("stale_item")
+	if r.has("source") and item.state.equipped: return failure("required_equipment_transition")
 	var before: Dictionary = _actors.get(r.actor,{"revision":0,"items":{},"inventory":r.inventory,"context":r.context,"layout":r.layout}).duplicate(true)
 	if before.revision != r.equipment_revision: return failure("stale_equipment")
 	var id_key: String = c._key(item.id)
@@ -164,7 +171,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		var inspected: Dictionary = a.inspect(r.session,old.id)
 		if not inspected.ok: return inspected
 		var previous: Dictionary = inspected.record
-		if previous.custody != item.custody: return failure("invalid_equipment_custody")
+		if previous.custody.get("container") != r.inventory or previous.custody.context != r.context or previous.custody.owner != auth.custody: return failure("invalid_equipment_custody")
 		var old_mapping := _mapping(r,previous)
 		if not old_mapping.ok: return old_mapping
 		if old_mapping.value.has("removal"):
@@ -177,7 +184,8 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		touched.append(c._key(previous.id))
 	_permit = {"session":r.session,"request":r.request,"context":r.context,"items":touched}
 	for item_key in touched:
-		var checked: Dictionary = c._state_check(owner,r,a._possessions[item_key],r.action)
+		var original: Dictionary = a._possessions[item_key]
+		var checked: Dictionary = c._state_check(owner,r.merged({"context":original.custody.context},true),original,r.action)
 		if not checked.ok: return checked
 	var incoming := {}
 	if r.action == "equip":
@@ -194,6 +202,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 			incoming.revision = 0
 			categories.append(item.id.category)
 		incoming.quantity = 1
+		incoming.custody = {"owner":auth.custody,"context":r.context,"container":r.inventory.duplicate(true)}
 		incoming.revision += 1
 		incoming.state.equipped = true
 		plan[c._key(incoming.id)] = incoming
@@ -216,6 +225,8 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	transition["preparation"] = prepared.duplicate(true)
 	var guard := func() -> Dictionary:
 		if owner.collection_revision() != revision or _traits(r) != traits: return failure("stale_admission")
+		var current_access: Dictionary = c.access(owner,source_request,item)
+		if not current_access.ok: return current_access
 		return {"ok":true}
 	var committed: Dictionary = c._commit(owner,r,plan,categories,r.action,Callable(),guard)
 	if not committed.ok: return committed

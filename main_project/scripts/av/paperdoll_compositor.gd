@@ -132,6 +132,16 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 	if not lower: blit(clothed,-1,int(policy.waist))
 	blit(head)
 	_layers.sort_custom(func(a,b): return a.order < b.order if a.order != b.order else str(a.slot) < str(b.slot))
+	# Reorder only the occupied hand layers within their existing draw positions.
+	# Other clothing/armor layers keep their source ordering. This also determines
+	# pixel-hit ownership where the two hand images overlap.
+	var hand_order: Array = policy.get("hand_order",[])
+	var hands: Array = _layers.filter(func(layer): return layer.slot in hand_order)
+	hands.sort_custom(func(a,b): return hand_order.find(a.slot) < hand_order.find(b.slot))
+	var hand_index := 0
+	for index in _layers.size():
+		if _layers[index].slot in hand_order:
+			_layers[index] = hands[hand_index]; hand_index += 1
 	for layer in _layers: blit(layer.image,layer.index)
 	var crop: Array = policy.background_crop
 	var source_background: Image = background.image

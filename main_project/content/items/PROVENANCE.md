@@ -1,5 +1,21 @@
 # Item baseline provenance — v1
 
+## Hand layer presentation — 2026-11-28
+
+Stock paper-doll hand ordering follows the user's explicit off-hand-over-main-hand
+presentation clarification. Optional replaceable `hand_order` preserves legacy
+records' source ordering when absent. Stock equipment main-hand-first mappings
+are unchanged; normal review no longer applies the deliberate reversed dagger
+test override. See [hand/scroll evidence](../../../design_docs/development/evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md).
+
+## Inventory action text — 2026-11-28
+
+`inventory_info.json` provides replaceable external TEXT.RSC selectors derived
+from pinned MIT DFU ItemHelper.GetItemInfo. Only disclosed physical macros expand;
+unsupported gameplay lines are omitted. Original text remains external/read-only.
+Exact source hashes, intentional differences and verification are in
+[action evidence](../../../design_docs/development/evidence/IMP-018-INVENTORY-ACTIONS-2026-11-28.md).
+
 ## Inventory refinements — 2026-11-28
 
 Equipment sound selectors and exceptions derive from pinned DFU GetEquipSound/SoundClips (MIT; existing full notice retained). Original audio stays external. Eleven armor mappings explicitly bind nonmaterial leather/chain categories through materials.none, preserving category/career restrictions. View options remain replaceable DATA. Exact provenance and verification: [refinement evidence](../../../design_docs/development/evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).

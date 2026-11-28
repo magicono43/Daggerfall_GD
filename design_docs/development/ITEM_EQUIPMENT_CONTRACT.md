@@ -1,5 +1,21 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 hand/scroll refinement:** Normal review keeps stock main-hand-first
+placement; reversed dagger ordering remains confined to mod qualification.
+Empty accessory buttons only submit the click sound. Optional paper-doll
+`hand_order` reorders occupied hand layers and hit ownership within existing draw
+positions; stock draws off-hand last, legacy records retain source ordering. See
+[hand/scroll evidence](evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md).
+
+**2026-11-28 action correction:** Remove transfers grid items; Equip toggles worn
+paper-doll/accessory targets. Remote Equip accepts optional `source:{context,
+inventory}` for a distinct accessible collection and commits one-unit pickup and
+equipment together through existing capacity/admission/receipt boundaries. It
+never bypasses restrictions or source access. Info expands disclosed physical
+fields from replaceable `item-info` TEXT.RSC selectors into the shared parchment
+notice; unsupported gameplay macro lines are omitted. See
+[action evidence](evidence/IMP-018-INVENTORY-ACTIONS-2026-11-28.md).
+
 **2026-11-28 inventory refinements:** Stock view adds replaceable inventory options for equipped visibility, All availability and default category; legacy complete v1 replacements retain their former defaults. Published equip-sounds mappings feed post-commit replacement-aware audio. Nonmaterial armor categories require explicit materials.none bindings before publication. See [refinement evidence](evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).
 
 **2026-11-28 paper-doll extension:** The stock native body/head/background and

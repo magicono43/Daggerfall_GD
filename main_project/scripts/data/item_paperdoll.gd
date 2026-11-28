@@ -8,16 +8,17 @@ static func vector(value: Variant, count: int, low: int, high: int) -> bool:
 		if not N.integer(coordinate,low,high): return false
 	return true
 static func validate(id: String, v: Dictionary) -> String:
-	if v.size() != 14 or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
+	if v.size() != (15 if v.has("hand_order") else 14) or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
 	if not vector(v.get("origin"),2,-512,512) or not vector(v.get("size"),2,1,256) or not vector(v.get("background_crop"),4,0,512) or not N.integer(v.get("waist"),1,256): return "Bounded paper-doll coordinates required."
 	if v["size"][0]*v["size"][1] > 65536 or v.background_crop[2] != v["size"][0] or v.background_crop[3] != v["size"][1]: return "Matching bounded background crop required."
 	if not v.get("morphologies") is Dictionary or v.morphologies.is_empty() or v.morphologies.size() > 256: return "Explicit race morphology mapping required."
 	for race in v.morphologies:
 		if not Paths.valid_id(race) or not Paths.valid_id(v.morphologies[race]): return "Stable morphology identities required."
-	for field in ["cloaks","upper_cover","lower_cover"]:
-		if not v.get(field) is Array or v[field].size() > 256: return "Explicit coverage slots required."
+	for field in ["cloaks","upper_cover","lower_cover","hand_order"]:
+		var slots: Variant = v.get(field,[]) if field == "hand_order" else v.get(field)
+		if not slots is Array or slots.size() > (2 if field == "hand_order" else 256): return "Explicit coverage slots required."
 		var seen := {}
-		for slot in v[field]:
+		for slot in slots:
 			if not slot is String or not Paths.valid_id(slot) or seen.has(slot): return "Unique coverage slots required."
 			seen[slot] = true
 	if not v.get("focus_regions") is Dictionary or v.focus_regions.size() > 256: return "Bounded focus regions required."

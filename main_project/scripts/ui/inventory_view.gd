@@ -131,23 +131,26 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 				return access
 			# No semantic bindings, hidden knowledge, enchantment/curse data or
 			# undisclosed contents reach inspection or hover presentation.
-			notice = "%s · %d unit(s) · %.3f kg each · condition %d / %d" % [read.record.profile,read.record.quantity,read.record.weight_kg,read.record.condition,read.record.maximum_condition]
+			notice = preload("res://scripts/ui/inventory_info.gd").describe(self,read.record)
+			feedback_message(notice)
 			result = {"ok":true,"kind":"inspected"}
-	elif mode in ["equip","remove"]:
-		if target.remote: result = {"ok":false,"kind":"not_carried"}
+	elif mode == "equip":
+		var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
+		if not sound_read.ok: result = sound_read
 		else:
-			var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
 			var r: Dictionary = context.duplicate(true)
 			r.erase("remote")
-			r.merge({"request":target.request,"action":"equip" if mode == "equip" else "unequip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
+			r.merge({"request":target.request,"action":"unequip" if not target.remote and not target.slot.is_empty() and sound_read.record.state.equipped else "equip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
+			if target.remote: r.source = {"context":target.context,"inventory":target.inventory.duplicate(true)}
 			result = shell.core.items.equipment.execute(owner,r)
 			if r.action == "equip" and sound_read.ok and result.ok and result.get("committed",false) and result.get("kind") != "unchanged" and result.get("equipment_revision",-1) > target.equipment_revision:
 				var sound_id: String = context.session+"/"+context.actor
 				if result.equipment_revision > _sounded.get(sound_id,0):
 					_sounded[sound_id] = result.equipment_revision
 					shell.host.controller.providers.inventory_art.play_equip(shell.host,sound_read.record,context.layout)
-	elif mode == "transfer":
-		result = _transfer(target,quantity,fitting)
+	elif mode in ["remove","transfer"]:
+		# Paper-doll targets only unequip in Equip mode. Remove acts on grids.
+		result = {"ok":true,"kind":"unchanged"} if mode == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)
 	else: result = {"ok":false,"kind":"unavailable_owner","reason":"Item Use requires its gameplay owner; it is not available yet."}
 	if mode != "info" or not result.ok:
 		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
@@ -183,7 +186,7 @@ func open_quantity(target: Dictionary) -> Dictionary:
 		return {"ok":false,"kind":"unavailable_quantity"}
 	refresh() # Preserve the covered parent's actual scroll position.
 	quantity_draft = target.duplicate(true)
-	quantity_draft["quantity_action"] = "transfer" if mode == "transfer" and not target.destination.is_empty() else "split"
+	quantity_draft["quantity_action"] = "transfer" if mode in ["remove","transfer"] and not target.destination.is_empty() else "split"
 	var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
 	quantity_draft["prompt"] = opened.get("id","")
 	quantity_draft["quantity_request"] = _request_id()
@@ -228,7 +231,7 @@ func _style() -> Theme:
 	theme.default_font_size = 18
 	for state in ["normal","hover","pressed","focus"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color("535653") if state == "normal" else Color("666343")
+		box.bg_color = Color("535653") if state in ["normal","hover"] else Color("666343")
 		box.border_color = Color("b5aa65") if state == "focus" else Color("83877c")
 		box.set_border_width_all(2)
 		box.set_content_margin_all(7)
@@ -403,7 +406,9 @@ func render_legacy() -> void:
 			if slot in entry.reserves: occupant = entry
 		var rows: VBoxContainer = accessories if metadata.region == "accessory" else body
 		if occupant.is_empty():
-			var empty := _button(rows,"slot-"+slot,metadata.label+" · —",equip_to_slot.bind(slot))
+			var action: Callable = func(): pass
+			if metadata.region != "accessory": action = equip_to_slot.bind(slot)
+			var empty := _button(rows,"slot-"+slot,metadata.label+" · —",action)
 			empty.tooltip_text = "Stable equipment slot: "+slot
 		else:
 			var record: Dictionary = shell.core.items.inspect(context.session,occupant.id).record
@@ -431,6 +436,16 @@ func render_legacy() -> void:
 	_label(page,notice)
 	_label(page,"Tab / arrows / controller: navigate · Confirm: active mode · Back: close")
 	var focused: Button = buttons.get(_focus,buttons.get("filter-equipment"))
+	if not feedback.is_empty():
+		for control: Button in buttons.values(): control.disabled = true
+		var popup := preload("res://scripts/ui/inventory_feedback.gd").new(self,frame)
+		popup._page.set_as_top_level(true)
+		var viewport: Vector2 = shell.host.get_viewport_rect().size
+		var factor := minf(viewport.x/640.0,viewport.y/400.0)
+		popup._page.scale = Vector2.ONE*factor
+		popup._page.global_position = (viewport-Vector2(640,400)*factor)/2
+		popup.show()
+		focused = buttons["notice/dismiss"]
 	if focused != null: call_deferred("_focus_if_current",_generation,weakref(focused),layer)
 
 func _focus_if_current(generation: int, reference: WeakRef, window: String) -> void:
@@ -447,7 +462,7 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
 			select(target)
-			if mode == "transfer" and Input.is_key_pressed(KEY_CTRL): open_quantity(target)
+			if mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): open_quantity(target)
 			else: activate(target))
 		button.focus_entered.connect(select.bind(target))
 func render_quantity() -> void:

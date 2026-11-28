@@ -1,0 +1,158 @@
+{
+  "schema": "imp018-inventory-hands-evidence-v1",
+  "status": "implemented and targeted-verified; user review open",
+  "started_est": "2026-11-28 15:56:38 UTC-05:00",
+  "baseline": "2f30b180dffc4c6b404f6313109d147e0eb70857",
+  "initial_working_tree": "Prior uncommitted inventory action pass retained",
+  "assertions": 292.0,
+  "final": [
+    {
+      "assertions": 149,
+      "hand_overlap_pixels": 17,
+      "root": "verification-rendered-78f317bab13348969ce2986bf737aa17",
+      "executed_sources": [
+        {
+          "path": "content/items/paperdoll.json",
+          "sha256": "931B792AEF4FE70896674F8CDC13E934C2D135EE14E5307B7A51C7822BFE989A"
+        },
+        {
+          "path": "scripts/av/paperdoll_compositor.gd",
+          "sha256": "BADB24007A65E204A4B2C849D552FBA2DE9251F5F9707C698ED5577BC2E616F3"
+        },
+        {
+          "path": "scripts/data/item_paperdoll.gd",
+          "sha256": "10CF4129CF5F5D4E302F49F5A37EA721D69AF8242697A59BD6D47509277DCB5A"
+        },
+        {
+          "path": "scripts/data/item_equipment.gd",
+          "sha256": "01208C8F55CE207A7C497EC716385067300EDC011945550D0B357AF5498F3CEF"
+        },
+        {
+          "path": "scripts/ui/inventory_classic.gd",
+          "sha256": "3B5D5277F6985A67CE3BA59505D81B9592C2883649BC093AD4B85ED1246BE63C"
+        },
+        {
+          "path": "scripts/ui/inventory_view.gd",
+          "sha256": "3D1DDA56C0BF3594EA007AF5DAE5AD140DC5447E2AC3A8D8ECFD3F84295657C4"
+        },
+        {
+          "path": "tests/item_equipment_cases.gd",
+          "sha256": "013508684CEBCBCEF29B1FEBCE6FC18D347896EE4DBE875C37A56B7E0DFD5D3A"
+        },
+        {
+          "path": "tests/item_equipment_inventory.json",
+          "sha256": "94CC7E72865FEABA7D12B305D490A0E0983438963C1F6E3BDF982EC56ACD168B"
+        }
+      ],
+      "report_sha256": "394F13CAA73F9EC2DC5F8E0CC2A95113000C0DE6106D7CDDA5499512C4BB5AAF",
+      "suite": "item-equipment",
+      "mode": "rendered"
+    },
+    {
+      "assertions": 143,
+      "hand_overlap_pixels": null,
+      "root": "verification-headless-a6ac41054207470f8e05babdfac69477",
+      "executed_sources": [
+        {
+          "path": "content/items/paperdoll.json",
+          "sha256": "931B792AEF4FE70896674F8CDC13E934C2D135EE14E5307B7A51C7822BFE989A"
+        },
+        {
+          "path": "scripts/av/paperdoll_compositor.gd",
+          "sha256": "BADB24007A65E204A4B2C849D552FBA2DE9251F5F9707C698ED5577BC2E616F3"
+        },
+        {
+          "path": "scripts/data/item_paperdoll.gd",
+          "sha256": "10CF4129CF5F5D4E302F49F5A37EA721D69AF8242697A59BD6D47509277DCB5A"
+        },
+        {
+          "path": "scripts/data/item_equipment.gd",
+          "sha256": "01208C8F55CE207A7C497EC716385067300EDC011945550D0B357AF5498F3CEF"
+        },
+        {
+          "path": "scripts/ui/inventory_classic.gd",
+          "sha256": "3B5D5277F6985A67CE3BA59505D81B9592C2883649BC093AD4B85ED1246BE63C"
+        },
+        {
+          "path": "scripts/ui/inventory_view.gd",
+          "sha256": "3D1DDA56C0BF3594EA007AF5DAE5AD140DC5447E2AC3A8D8ECFD3F84295657C4"
+        },
+        {
+          "path": "tests/item_equipment_cases.gd",
+          "sha256": "1630AAB8211E04D6A3AE8E67F36248DE29BB7DF0AEE6AB7C379082976E4B98EF"
+        },
+        {
+          "path": "tests/item_equipment_inventory.json",
+          "sha256": "94CC7E72865FEABA7D12B305D490A0E0983438963C1F6E3BDF982EC56ACD168B"
+        }
+      ],
+      "report_sha256": "EA9DD46DDA3BBD56B1D01F4A5BAAB541EE0A5DF792822AC2EED651DF77159632",
+      "suite": "item-equipment",
+      "mode": "headless"
+    }
+  ],
+  "captures": [
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-78f317bab13348969ce2986bf737aa17/project/tests/.runs/review/inventory-centered-scrollbar.png",
+      "reviewed": true,
+      "sha256": "4AEB0DD7994F53E303BE5B3A67EED966F0137387D59159D76D4865585CBEC17A"
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-78f317bab13348969ce2986bf737aa17/project/tests/.runs/review/inventory-hand-order.png",
+      "reviewed": true,
+      "sha256": "F30DEAB7E7D5A37A9F8F80581CC5FC1BC81EB1E1764672C90B80B6A00723F254"
+    }
+  ],
+  "cleanup": {
+    "full_builds_remaining": 0,
+    "archived_source_entries": 6856.0,
+    "roots": [
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-78f317bab13348969ce2986bf737aa17/REVIEW-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1819,
+        "root": "verification-rendered-78f317bab13348969ce2986bf737aa17",
+        "removed_bytes": 216034519,
+        "archive_sha256": "1B66802140D7EAEC1BF443FED33E8A3CF07931F12D80FF03AF357CADC5081346",
+        "archived_source_entries": 1714
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-ca5af0b839c14f1c99c13de2ca715b60/REVIEW-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1819,
+        "root": "verification-rendered-ca5af0b839c14f1c99c13de2ca715b60",
+        "removed_bytes": 216033645,
+        "archive_sha256": "F24B98680C38EF63E298B522357E929BBD0C94813394D382A7B92D5173CB3FBC",
+        "archived_source_entries": 1714
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-68eef5d4ff3543be8904c6caf9dd8054/REVIEW-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1819,
+        "root": "verification-rendered-68eef5d4ff3543be8904c6caf9dd8054",
+        "removed_bytes": 216032303,
+        "archive_sha256": "6386963F9794D3EFE60756271CEACA4B5359E8EC3BA2E0BA74AA685A62198E30",
+        "archived_source_entries": 1714
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-a6ac41054207470f8e05babdfac69477/VERIFICATION-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1753,
+        "root": "verification-headless-a6ac41054207470f8e05babdfac69477",
+        "removed_bytes": 214201273,
+        "archive_sha256": "08808E45574D9BC05A3D591DA54E36567D34976257B9C22AA9C4EECED282895B",
+        "archived_source_entries": 1714
+      }
+    ],
+    "removed_bytes": 862301740.0,
+    "removed_files": 7210.0
+  },
+  "deferred": [
+    "User visual/audible and physical input acceptance",
+    "Full rendered owner suite, broader combined regressions and Windows exports at checkpoint",
+    "IMP-064 Use/style routing and later equipment gameplay/restore integrations"
+  ],
+  "freshness": "Runtime and assertion inventory bytes match both final runs. Headless case source matches through the last review-only function; only its capture wait and saved-image visibility guard changed afterward and passed final rendered review.",
+  "completed_est": "2026-11-28 16:06:47 UTC-05:00",
+  "elapsed_seconds": 609
+}

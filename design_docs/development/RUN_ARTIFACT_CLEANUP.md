@@ -1,5 +1,27 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 inventory hand/scroll refinement
+
+Compacted four exact owned roots after their sessions returned. Removed **7,210
+copied/cache files / 862,301,740 logical bytes**, verifying **6,856 archived source
+entries**. Reports, logs, inputs, executed source ZIPs and reviewed hand/scrollbar
+captures remain; no full owned build remains. Superseded captures are distinct
+from final reviewed evidence. Containment, non-elevated activity, no-reparse and
+binary-hash checks protected prior work, external data and other roots. See
+[hand/scroll evidence](evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md) and its audit.
+No global scan or allocated-storage claim.
+
+## 2026-11-28 IMP-018 inventory action corrections
+
+Compacted five exact owned roots after all sessions returned. Removed **8,963
+copied/cache files / 1,076,454,847 logical bytes**, with **8,570 archived source
+entries** verified. Reports, logs, inputs, executed source ZIPs and reviewed stock
+and native Info captures remain; no full owned build remains. Failed development
+runs remain separate from final passes. Applied containment, non-elevated activity,
+no-reparse and authoritative binary-hash checks; protected user work, external
+inputs and other roots. See [action evidence](evidence/IMP-018-INVENTORY-ACTIONS-2026-11-28.md)
+and its exact-root audit. No global scan or allocated-storage claim.
+
 ## 2026-11-28 IMP-018 inventory refinements
 
 Compacted nine exact owned roots after all sessions returned. Removed **16,145 copied/cache files / 1,938,468,277 logical bytes**; verified **15,399 archived source entries**. Reports, logs, inputs, executed source ZIPs and reviewed captures remain; no full owned build remains. Applied non-elevated activity, containment, no-reparse and binary-hash checks. External inputs, user work and other roots remain protected. See [refinement evidence](evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md) and its exact-root audit. Failed development runs remain distinct from final passes.

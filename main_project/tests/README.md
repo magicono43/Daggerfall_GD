@@ -1286,3 +1286,18 @@ both cloaks for interaction; actual gameplay starting grants remain separate.
 See [paper-doll evidence](../../design_docs/development/evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
 
 Inventory refinements extend the focused smoke to **117 checks**, covering all 13 equip clips, post-commit deduplication/rejections, stock non-stack and grid visibility, legacy view options, and mouse/keyboard focus. The owner suite additionally covers real leather/chain admission, career restrictions and upfront no-material mapping validation. See [refinement evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).
+
+The inventory action correction qualifies **138 headless / 155 rendered** equipment
+assertions, including remote atomic pickup/equip, actual CHAR-backed carry capacity,
+source-context checks and native Info modal purity/dismissal. The focused stock
+review adds Remove/grid transfer and TEXT.RSC Info parchment checks. Its former
+paper-doll Remove assertions now use Equip, matching the corrected action semantics.
+See [action evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-ACTIONS-2026-11-28.md).
+
+Hand/scroll refinement adds stock-preview checks for main-hand-first equip and
+replacement, off-hand draw/hit precedence, centered native scrollbar geometry and
+empty-accessory click-only behavior. The focused smoke now has **149 assertions**;
+**143 headless equipment assertions** qualify the updated schema and native empty
+accessory handlers while retaining deliberate reversed mod hand ordering. The full
+rendered owner inventory is extended but deferred to the combined checkpoint.
+See [hand/scroll evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md).

@@ -1,5 +1,12 @@
 # Stock inventory paper doll — native presentation v1
 
+**2026-11-28 hand layer extension:** Optional `hand_order` lists up to two unique
+declared hand slots. Stock uses `[right-hand,left-hand]`, so off-hand pixels and
+hits win overlaps. Only occupied hand layers exchange their existing draw
+positions; other layers retain source ordering. Legacy 14-field records without
+the optional field keep their original ordering. See
+[hand/scroll evidence](evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md).
+
 This IMP-018 presentation extension consumes committed ITEM equipment and CHAR
 identity. It does not equip items, derive protection, grant powers or establish
 fresh-start/SAVE readiness. See [execution evidence](evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).

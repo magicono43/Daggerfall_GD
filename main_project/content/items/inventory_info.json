@@ -1,0 +1,9 @@
+{
+  "domain":"item.equipment", "path":"profiles", "operation":"add",
+  "entries":[{"id":"item-info","value":{
+    "schema":"item-equipment-v1", "kind":"item-info",
+    "provenance":{"source":"DFU ItemHelper.GetItemInfo; TEXT.RSC remains external and read-only","projection":"Only disclosed physical fields; unsupported gameplay macros omit their complete line"},
+    "records":{"armor":1000,"weapon":1001,"misc":1003,"ammo":1011,"armor-no-material":1014},
+    "fallback":"%it\nCondition: %qua\nWorth: %wth gold\nWeight: %kg kilograms"
+  }}]
+}

@@ -41,7 +41,7 @@ func button(parent: Control, key: String, label: String, rect: Rect2, callback: 
 	node.set_meta("accessible_label",label)
 	for state in ["normal","hover","pressed","focus","disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.75,0.75,0.3,0.14) if state in ["hover","focus"] else Color.TRANSPARENT
+		box.bg_color = Color(0.75,0.75,0.3,0.14) if state == "focus" else Color.TRANSPARENT
 		if state == "focus": box.border_color = Color("c4b751"); box.set_border_width_all(1)
 		node.add_theme_stylebox_override(state,box)
 		if state == "focus": view.register_focus(node,box)
@@ -129,7 +129,9 @@ func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) ->
 		if slot in entry.reserves: occupant = entry
 	var label: String = view._equipment.slots[slot].label
 	if occupant.is_empty():
-		var empty := button(parent,"slot-"+slot,label,rect,view.equip_to_slot.bind(slot),false)
+		var action: Callable = func(): pass
+		if view._equipment.slots[slot].region != "accessory": action = view.equip_to_slot.bind(slot)
+		var empty := button(parent,"slot-"+slot,label,rect,action,false)
 		if compact:
 			for child in empty.get_children(): child.queue_free()
 	else:
@@ -242,7 +244,7 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		if view.selection.get("id") == record.id and view.selection.get("inventory") == pane.inventory: view.selection = target.duplicate(true)
 		var control := button(cell,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,view._name(record),Rect2(0,0,25,19),func():
 			view.select(target)
-			if view.mode == "transfer" and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
+			if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
 			else: view.activate(target),false)
 		for child in control.get_children(): child.queue_free()
 		icon(control,record,Vector2(25,19))
@@ -265,6 +267,10 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		style.texture_margin_top = 1; style.texture_margin_bottom = 1
 		rail.add_theme_stylebox_override(state,style)
 	rail.size = Vector2(5,120); root.add_child(rail)
+	# Texture/theme minimums may widen the native bar beyond the requested five
+	# pixels. Center its actual width in the nine-pixel classic arrow channel.
+	rail.position.x = x+(9-rail.size.x)/2.0
+	view._pane_nodes["rail-"+key] = rail
 	var synchronize := func():
 		if not is_instance_valid(rail): return
 		rail.max_value = maxf(152,scroll.get_v_scroll_bar().max_value); rail.page = 152

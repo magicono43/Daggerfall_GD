@@ -20,7 +20,7 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
 	var result: Array = []
-	for file in ["equipment.json","paperdoll.json","equipment_sounds.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["equipment.json","paperdoll.json","equipment_sounds.json","inventory_info.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -45,6 +45,11 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
 	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
 	if v.get("kind") == "equip-sounds": return preload("res://scripts/data/equipment_sounds.gd").validate(id,v)
+	if v.get("kind") == "item-info":
+		if id != "item-info" or v.size() != 5 or not v.get("records") is Dictionary or v.records.size() != 5 or not v.get("fallback") is String or v.fallback.is_empty() or v.fallback.length() > 4096: return "Complete bounded item information policy required."
+		for family in ["armor","weapon","misc","ammo","armor-no-material"]:
+			if not N.integer(v.records.get(family),0,65534): return "Explicit TEXT.RSC item record required."
+		return ""
 	if v.get("kind") == "view":
 		if id != "stock-view" or v.size() != (10 if v.has("inventory") else 9) or not v.get("provider") is String or (v.provider != "stock.inventory-v1" and (views == null or not views.available(v.provider))): return "Declared inventory view contract required; executable replacements require the MOD runtime/trust gate."
 		if v.has("inventory"):
@@ -105,8 +110,10 @@ func validate_references(resources: Dictionary) -> Array:
 				if not races.has(race): issues.append({"source":id,"reason":"Paper-doll race missing: "+race})
 			var layout: Dictionary = records.get(v.layout,{}).get("value",{})
 			if layout.get("kind") != "layout": issues.append({"source":id,"reason":"Paper-doll layout missing."}); continue
-			for slot in v.cloaks+v.upper_cover+v.lower_cover+v.focus_regions.keys():
+			for slot in v.cloaks+v.upper_cover+v.lower_cover+v.focus_regions.keys()+v.get("hand_order",[]):
 				if not layout.slots.has(slot): issues.append({"source":id,"reason":"Paper-doll slot missing: "+slot})
+			for slot in v.get("hand_order",[]):
+				if layout.slots.get(slot,{}).get("hand","none") == "none": issues.append({"source":id,"reason":"Paper-doll hand order requires a declared hand slot."})
 		if v.kind != "item": continue
 		var layout: Dictionary = records.get(v.layout,{}).get("value",{})
 		var profile: Dictionary = construction.get(v.profile,{}).get("value",{})

@@ -1,0 +1,29 @@
+extends RefCounted
+## Read-only physical disclosure. No generic macro execution or hidden state.
+static func describe(view: RefCounted, record: Dictionary) -> String:
+	var configured: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles","item-info")
+	if not configured.ok: return view._name(record)
+	var policy: Dictionary = configured.record.value
+	var family: String = record.kind if record.kind in ["weapon","armor","ammo"] else "misc"
+	var mapping: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles",view.context.layout+"-"+record.profile)
+	if family == "armor" and mapping.ok and (mapping.record.value.get("hand_role") == "shield" or mapping.record.value.placements.any(func(place): return place.slot == "head")): family = "armor-no-material"
+	var classic: RefCounted = view.shell.host.controller.providers.inventory_art.classic
+	var decoded: Dictionary = preload("res://scripts/data/structured_text.gd").read(classic,int(policy.records[family]))
+	var authored: String = policy.fallback
+	if decoded.ok:
+		authored = ""
+		for token: Dictionary in decoded.variants[0].tokens:
+			if token.kind == "text": authored += token.text
+			elif token.kind in ["line_break","justify_left","justify_center","page_break"]: authored += "\n"
+	var material: String = record.material if not record.material.is_empty() else (record.category if record.category in ["leather","chain"] else "")
+	var condition := "%d%%" % (100*record.condition/maxi(1,record.maximum_condition)) if record.maximum_condition > 0 else "Not applicable"
+	var macros := {"%mat":material.capitalize(),"%arm":view._name(record),"%wep":view._name(record),"%mit":view._name(record),"%it":view._name(record),"%qua":condition,"%kg":"%.2f" % record.weight_kg,"%wth":str(record.value)}
+	var lines: PackedStringArray = []
+	for line in authored.split("\n"):
+		# Unknown gameplay macros never leak or fabricate a combat/protection stat.
+		var probe: String = line
+		for key: String in macros: probe = probe.replace(key,"")
+		if probe.contains("%") or line.strip_edges().is_empty(): continue
+		for key: String in macros: line = line.replace(key,macros[key])
+		lines.append(line.strip_edges())
+	return "\n".join(lines) if not lines.is_empty() else view._name(record)

@@ -32,6 +32,7 @@ class Participant:
 	var applications := 0
 	var initial_shields := 0
 	var remote_limit := 0
+	var capacity_bonus := 100000 # Controlled headroom, not a stock gameplay value.
 	var review_items: Array = []
 	func initialize_baseline(_ticket: Dictionary) -> Dictionary: return {"pending":true}
 	func bindings() -> Array:
@@ -40,6 +41,7 @@ class Participant:
 			contexts.append({"id":actor,"custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-141","dfu-item-131","dfu-item-102"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":actor,"layout":"stock" if actor == "player" else "custom","provider":"controlled.equipment-v1","removal_providers":["controlled.curse-v1"]}})
 		contexts.append({"id":"remote","custody":"equipment-review","pool":["dfu-item-113","dfu-item-131"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]}})
 		for entry in contexts:
+			if entry.id == "player": entry.capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 			if entry.id == "player": entry.pool.append_array(review_items)
 		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
 	func collection_now() -> int: return 0
@@ -71,6 +73,8 @@ class Participant:
 			if r.action == "equip" and r.hand_role == "shield": initial_shields += 1
 		if fail_delivery: return {"ok":false,"kind":"provider_failure"}
 		return {"ok":true}
+	func item_capacity_context(_r: Dictionary) -> Dictionary:
+		return {"ok":true,"revision":revision,"modifiers":[{"source":"controlled-headroom","kg":capacity_bonus}],"wagon":{}}
 
 func request(context_id := "player") -> Dictionary:
 	sequence += 1
@@ -120,7 +124,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		if entry.id == "stock-dfu-item-113": dagger = entry.value.duplicate(true)
 		if entry.id == "stock-dfu-item-141": clothing = entry.value.duplicate(true)
 		if entry.id == "stock-dfu-item-102": custom_armor = entry.value.duplicate(true)
-	dagger.placements.reverse() # Automatic order is mod data, independent of UI.
+	if not fixture.get("inventory_review",false): dagger.placements.reverse() # Dedicated mod qualification only.
 	dagger.materials["bronze"] = ["forbidden_material/iron"]
 	var companion_dagger := dagger.duplicate(true)
 	companion_dagger.layout = "custom"
@@ -269,12 +273,12 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await shell.get_tree().process_frame
 		check("review actual equip control",true,inspect(dagger).state.equipped)
 		check("equipped grid item disappears",false,stock.buttons.has("item-carried-item-"+dagger.id.number))
-		stock.buttons["mode-remove"].pressed.emit()
+		stock.buttons["mode-equip"].pressed.emit()
 		await shell.get_tree().process_frame
-		stock.buttons["slot-left-hand"].pressed.emit()
+		stock.buttons["slot-right-hand"].pressed.emit()
 		await shell.get_tree().process_frame
-		check("review actual remove control",false,inspect(dagger).state.equipped)
-		check("removed item returns to grid",true,stock.buttons.has("item-carried-item-"+dagger.id.number))
+		check("review actual Equip unequip control",false,inspect(dagger).state.equipped)
+		check("unequipped item returns to grid",true,stock.buttons.has("item-carried-item-"+dagger.id.number))
 		check("review stock handlers submit click sounds",4,sound.click_submissions-clicks)
 		var item_button: Button = stock.buttons["item-carried-item-"+dagger.id.number]
 		check("review compact grid has two columns",2,item_button.get_parent().get_parent().columns)
@@ -351,6 +355,8 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		for frame in 3: await shell.get_tree().process_frame
 		await paperdoll_review(shell,stock,mace,shield,helm,inner,outer)
 		await inventory_refinements(shell,stock,[leather,chain,plate],mace,shirt,helm,dagger,stack)
+		await inventory_actions_review(shell,stock,dagger)
+		await inventory_hands_review(shell,stock,dagger,mace)
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
@@ -428,7 +434,7 @@ func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace
 	check("equipment sound duplicate operation retained",true,stock.activate(target).ok)
 	check("duplicate equipment outcome sounds once",count_before+1,audio.equip_submissions)
 	await shell.get_tree().process_frame
-	target = stock._capture(inspect(armor[0]),stock.context,"chest")
+	target = stock._capture(inspect(armor[0]),stock.context)
 	count_before = audio.equip_submissions
 	check("equipment no-op stays unchanged","unchanged",stock.activate(target).kind)
 	check("equipment no-op is silent",count_before,audio.equip_submissions)
@@ -443,7 +449,7 @@ func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace
 	await shell.get_tree().process_frame
 	stock.dismiss_feedback()
 	await shell.get_tree().process_frame
-	stock.set_mode("remove")
+	stock.set_mode("equip")
 	await shell.get_tree().process_frame
 	stock.buttons["slot-chest"].pressed.emit()
 	await shell.get_tree().process_frame
@@ -493,6 +499,8 @@ func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shiel
 	check("paper doll controller confirms a real slot target",true,stock.shell.route_controls(confirm))
 	confirm.pressed = false; stock.shell.route_controls(confirm)
 	check("paper doll controller inspection preserves owners",before,snapshot())
+	stock.dismiss_feedback()
+	await shell.get_tree().process_frame
 	var resources := []
 	var policy: Dictionary = item_owner.definitions.query("char.career","policy","stock").record.value
 	for race in policy.races:
@@ -568,7 +576,7 @@ func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shiel
 	check("paper doll removal rebuild restores unobscured artwork",baseline_pixels,stock._pane_nodes.paperdoll.pose.image.get_data())
 	# Render and click an actual visible mace pixel through the stock GUI path.
 	execute(inspect(mace),"equip","right-hand")
-	stock.set_mode("remove")
+	stock.set_mode("equip")
 	await shell.get_tree().process_frame
 	doll = stock._pane_nodes.paperdoll; pose = doll.pose
 	var index := -1
@@ -705,6 +713,42 @@ func owner_cases() -> void:
 	var transfer := request().merged({"action":"transfer","id":shield.id,"quantity":1,"destination":storage.remote,"mode":"automatic"})
 	check("collection cannot bypass equipment owner","required_equipment_transition",item_owner.collections.execute(controlled,transfer).kind)
 	nonmetal_owner_cases()
+	remote_equipment_cases()
+	var doll_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/paperdoll.json")).entries[0].value
+	var old_policy := doll_policy.duplicate(true); old_policy.erase("hand_order")
+	check("legacy paper doll retains source hand order",true,preload("res://scripts/data/item_paperdoll.gd").validate("paperdoll-stock",old_policy).is_empty())
+	var bad_order := doll_policy.duplicate(true); bad_order.hand_order = ["left-hand","left-hand"]
+	check("duplicate paper doll hand order rejects",true,not preload("res://scripts/data/item_paperdoll.gd").validate("paperdoll-stock",bad_order).is_empty())
+	bad_order.hand_order = ["left-hand","right-hand","extra-hand"]
+	check("extra paper doll hand layer rejects",true,not preload("res://scripts/data/item_paperdoll.gd").validate("paperdoll-stock",bad_order).is_empty())
+
+func remote_command(record: Dictionary) -> Dictionary:
+	return command(record).merged({"source":{"context":"remote","inventory":storage.remote}},true)
+func remote_equipment_cases() -> void:
+	var remote: Dictionary = grant("dfu-item-113","remote",2).record
+	var r := remote_command(remote)
+	var before := snapshot()
+	controlled.capacity_bonus = -int(core.actors.capacity_projection(scope,"player").kg)
+	controlled.revision += 1
+	check("remote equip rejects actual carry capacity","admission_rejected",item_owner.equipment.execute(controlled,r).kind)
+	check("remote capacity rejection preserves both owners",before,snapshot())
+	controlled.capacity_bonus = 100000
+	controlled.revision += 1
+	controlled.fail_prepare = true
+	check("remote equip preparation rejects before pickup",false,item_owner.equipment.execute(controlled,r).ok)
+	check("remote preparation rejection preserves custody",before,snapshot())
+	controlled.fail_prepare = false
+	var wrong := r.duplicate(true); wrong.source.context = "player"
+	check("remote equip mismatched context rejects","unauthorized",item_owner.equipment.execute(controlled,wrong).kind)
+	var admitted: Dictionary = item_owner.equipment.execute(controlled,r)
+	check("remote equip commits one atomic operation",true,admitted.ok)
+	check("remote stack remainder stays remote",[1,storage.remote],[inspect(remote).quantity,inspect(remote).custody.container])
+	var incoming: Dictionary = controlled.deliveries[item_owner.operation_key(controlled,r)].incoming
+	check("remote equipped singleton belongs to carried collection",[1,true,storage.player],[inspect(incoming).quantity,inspect(incoming).state.equipped,inspect(incoming).custody.container])
+	before = snapshot()
+	check("remote equip exact retry retains result",admitted,item_owner.equipment.execute(controlled,r))
+	check("remote equip retry preserves committed owners",before,snapshot())
+	check("remote remainder returns through normal transfer",true,item_owner.collections.execute(controlled,request("remote").merged({"action":"transfer","id":remote.id,"quantity":1,"destination":storage.player,"mode":"no_stack"})).ok)
 
 func nonmetal_armor(category: String, actor := "player") -> Dictionary:
 	var made: Dictionary = item_owner.construct(controlled,request(actor).merged({"profile":"dfu-item-102","body":"male-human","category":category,"quantity":1,"style":"default"}))
@@ -766,6 +810,14 @@ func ui_cases(shell: Control) -> void:
 	check("published inventory options retain mod overrides",["all",true,false],[stock.category,stock.buttons.has("filter-all"),stock._presentation.inventory.hide_equipped])
 	check("published UI edit reaches stock control","Move Quantity",stock.buttons.quantity.text.replace("\n"," "))
 	check("open inventory rejects context rebinding","inventory_context_busy",ui.bind_inventory(controlled,binding).kind)
+	var accessory_before := snapshot()
+	var sound: RefCounted = shell.controller.providers.creation_art
+	var accessory_clicks: int = sound.click_submissions
+	for action in ["info","equip","remove","use"]:
+		stock.mode = action
+		stock.buttons["slot-ring-first"].pressed.emit()
+	check("native empty accessory preserves owners and feedback",true,accessory_before == snapshot() and stock.feedback.is_empty())
+	check("native empty accessory submits only click sounds",4,sound.click_submissions-accessory_clicks)
 	var row: Dictionary = grant().record
 	var target: Dictionary = stock._capture(row,binding)
 	var before := snapshot()
@@ -851,6 +903,17 @@ func ui_cases(shell: Control) -> void:
 		ui.route_controls(joy)
 		await capture(shell,"stock-inventory")
 		check("rendered stock controls visible",true,stock.buttons["mode-equip"].is_visible_in_tree())
+		before = snapshot()
+		stock.mode = "info"
+		target = stock._capture(inspect(row),binding)
+		check("native Info handler opens inspection","inspected",stock.activate(target).kind)
+		await shell.get_tree().process_frame
+		check("native Info displays shared parchment",true,stock.buttons.has("notice/dismiss") and stock.buttons["mode-equip"].disabled)
+		check("native Info preserves authoritative state",before,snapshot())
+		await capture(shell,"inventory-native-info")
+		stock.buttons["notice/dismiss"].pressed.emit()
+		await shell.get_tree().process_frame
+		check("native Info dismiss restores controls",true,stock.active() and stock.feedback.is_empty() and not stock.buttons["mode-equip"].disabled)
 		check("rendered native focus present",true,shell.get_viewport().gui_get_focus_owner() != null)
 		check("rendered action column readable",true,stock.buttons["mode-equip"].size.x >= 120)
 		check("rendered exit fits viewport",true,stock.buttons.exit.get_global_rect().end.y <= shell.get_viewport_rect().end.y)
@@ -878,3 +941,145 @@ func ui_cases(shell: Control) -> void:
 	check("live UI suppresses ordinary pause",true,core.gates.simulation())
 	stock.close()
 	ui.windows.no_ui_pause = false
+
+func inventory_actions_review(shell: Control, stock: RefCounted, dagger: Dictionary) -> void:
+	stock.set_mode("remove")
+	await shell.get_tree().process_frame
+	var before := snapshot()
+	stock.buttons["slot-right-hand"].pressed.emit()
+	await shell.get_tree().process_frame
+	check("Remove ignores paper doll equipment",before,snapshot())
+	check("classic button hover has no highlight",0.0,stock.buttons["mode-remove"].get_theme_stylebox("hover").bg_color.a)
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	var slot: String = ""
+	for entry: Dictionary in stock._equipment.items.values():
+		if entry.id == dagger.id: slot = entry.slot
+	stock.buttons["slot-"+slot].pressed.emit()
+	await shell.get_tree().process_frame
+	check("Equip paper doll click returns worn item",false,inspect(dagger).state.equipped)
+	stock.buttons["mode-remove"].pressed.emit()
+	await shell.get_tree().process_frame
+	stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("Remove sends carried item to remote",storage.remote,inspect(dagger).custody.container)
+	stock.buttons["mode-equip"].pressed.emit()
+	await shell.get_tree().process_frame
+	controlled.capacity_bonus = -int(core.actors.capacity_projection(scope,"player").kg)
+	controlled.revision += 1
+	before = snapshot()
+	stock.buttons["item-remote-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("remote Equip UI obeys carry capacity",before,snapshot())
+	check("remote Equip rejection shows parchment",true,stock.buttons.has("notice/dismiss"))
+	stock.dismiss_feedback()
+	await shell.get_tree().process_frame
+	controlled.capacity_bonus = 100000; controlled.revision += 1
+	stock.buttons["item-remote-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("remote Equip UI transfers and equips",[storage.player,true],[inspect(dagger).custody.container,inspect(dagger).state.equipped])
+	check("remote Equip removes remote grid entry",false,stock.buttons.has("item-remote-item-"+dagger.id.number))
+	stock.set_mode("info")
+	await shell.get_tree().process_frame
+	before = snapshot()
+	for entry: Dictionary in stock._equipment.items.values():
+		if entry.id == dagger.id: slot = entry.slot
+	stock.buttons["slot-"+slot].pressed.emit()
+	await shell.get_tree().process_frame
+	check("Info displays item parchment popup",true,stock.buttons.has("notice/dismiss") and stock.feedback.contains("Dagger") and stock.feedback.contains("Weight:") and stock.feedback.contains("Condition:"))
+	check("Info expands supported macros without raw metadata",true,not stock.feedback.contains("%mat") and not stock.feedback.contains("%wdm") and not stock.feedback.contains("bindings"))
+	check("Info popup preserves owners",before,snapshot())
+	check("Info popup blocks underlying modes",true,stock.buttons["mode-remove"].disabled)
+	await capture(shell,"inventory-item-info")
+	stock.close()
+	await shell.get_tree().process_frame
+	check("Info Back dismisses popup only",true,stock.active() and stock.feedback.is_empty())
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	await capture(shell,"inventory-actions-refined")
+
+func equipped_slot(record: Dictionary) -> String:
+	for entry: Dictionary in equipment().items.values():
+		if entry.id == record.id: return entry.slot
+	return ""
+func clear_hands() -> void:
+	for entry: Dictionary in equipment().items.values():
+		if entry.hand_role != "none": execute(item_owner.inspect(scope,entry.id).record,"unequip",entry.slot)
+func inventory_hands_review(shell: Control, stock: RefCounted, dagger: Dictionary, mace: Dictionary) -> void:
+	clear_hands()
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("stock dagger chooses main hand when both empty","right-hand",equipped_slot(dagger))
+	stock.buttons["item-carried-item-"+mace.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("stock weapon uses free off hand","left-hand",equipped_slot(mace))
+	var replacement: Dictionary = grant().record
+	stock.refresh()
+	await shell.get_tree().process_frame
+	stock.buttons["item-carried-item-"+replacement.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("stock full hands replace main hand","right-hand",equipped_slot(replacement))
+	check("stock full hands preserve off hand","left-hand",equipped_slot(mace))
+	check("stock replacement returns displaced main weapon",false,inspect(dagger).state.equipped)
+	clear_hands()
+	stock.refresh()
+	await shell.get_tree().process_frame
+	stock.buttons["item-carried-item-"+mace.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	check("stock mace chooses main hand when both empty","right-hand",equipped_slot(mace))
+	stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
+	await shell.get_tree().process_frame
+	var art: RefCounted = shell.controller.providers.inventory_art
+	var pose: Dictionary = stock._pane_nodes.paperdoll.pose
+	check("off hand draws above main hand",true,pose.draw_order.find("left-hand") > pose.draw_order.find("right-hand"))
+	var right: Dictionary
+	var left: Dictionary
+	for layer: Dictionary in art.doll_compositor._layers:
+		if layer.slot == "right-hand": right = layer
+		if layer.slot == "left-hand": left = layer
+	var overlap := 0
+	var correct := true
+	for y in pose.image.get_height():
+		for x in pose.image.get_width():
+			var point := Vector2i(x,y)
+			var rp: Vector2i = point-(right.image.offset-art.doll_compositor._origin)
+			var lp: Vector2i = point-(left.image.offset-art.doll_compositor._origin)
+			if not Rect2i(Vector2i.ZERO,right.image.image.get_size()).has_point(rp) or not Rect2i(Vector2i.ZERO,left.image.image.get_size()).has_point(lp): continue
+			if right.image.image.get_pixelv(rp).a == 0 or left.image.image.get_pixelv(lp).a == 0: continue
+			if right.image.mask[rp.y*right.image.image.get_width()+rp.x] != 0 or left.image.mask[lp.y*left.image.image.get_width()+lp.x] != 0: continue
+			overlap += 1
+			correct = correct and pose.hits[y*pose.image.get_width()+x] == left.index
+	check("real overlapping hand pixels belong to off hand",true,overlap > 0 and correct)
+	observations.hand_overlap_pixels = overlap
+	var sound: RefCounted = shell.controller.providers.creation_art
+	var clicks: int = sound.click_submissions
+	var quiet := true
+	for action in ["info","equip","remove","use"]:
+		stock.set_mode(action)
+		await shell.get_tree().process_frame
+		var before := snapshot()
+		stock.buttons["slot-ring-first"].pressed.emit()
+		await shell.get_tree().process_frame
+		quiet = quiet and before == snapshot() and stock.feedback.is_empty()
+	check("empty accessory targets do nothing in all modes",true,quiet)
+	check("empty accessory targets retain click sounds",4,sound.click_submissions-clicks)
+	stock.category = "misc"; stock.set_mode("equip")
+	for frame in 3: await shell.get_tree().process_frame
+	var rail: VScrollBar = stock._pane_nodes["rail-carried"]
+	check("carried scrollbar centers in classic channel",167.5,rail.position.x+rail.size.x/2)
+	var remote: VScrollBar = stock._pane_nodes["rail-remote"]
+	check("remote scrollbar centers in classic channel",265.5,remote.position.x+remote.size.x/2)
+	check("long inventory exposes scrollbar",true,rail.visible)
+	rail.value = rail.max_value-rail.page
+	await shell.get_tree().process_frame
+	check("centered scrollbar still scrolls inventory",int(rail.value),stock._scrollers.carried.scroll_vertical)
+	await capture(shell,"inventory-centered-scrollbar")
+	stock.category = "equipment"; stock.refresh()
+	for frame in 3: await shell.get_tree().process_frame
+	await capture(shell,"inventory-hand-order")
+	var captured := Image.load_from_file(sandbox.path_join("inventory-hand-order.png"))
+	check("hand preview capture contains rendered window",true,captured != null and captured.get_pixelv(Vector2i(stock.buttons["mode-equip"].get_global_rect().get_center())).v > 0.1)
