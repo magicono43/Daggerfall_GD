@@ -1,3 +1,5 @@
+**IMP-018 Increment 1 accepted / Increment 2 handoff, 2026-11-28:** The user explicitly considers Increment 1 complete, including the accumulated inventory/paper-doll polish; the residual tiny scrollbar alignment is good enough for now. See [acceptance](evidence/IMP-018-INCREMENT-1-ACCEPTANCE-2026-11-28.md) and the [Increment-2 protection/powers prompt](handoffs/IMP-018-INCREMENT-2-PROMPT.md). Accepted IMP-016/017 and Increment 1 support the next approved assignment. Issuing that prompt authorizes Increment 2 in the receiving chat; preparation starts no implementation or other chat. Parent IMP-018, Increment 3, combined checks/exports and real COMBAT/MAGIC/equipment SAVE/M2 gates remain open. Earlier pending-acceptance notes below are historical.
+
 **IMP-018 Increment 1 delivery, 2026-11-28:** Equipment slots/admission and the
 stock inventory are implemented and targeted-verified; user review remains open.
 See [execution evidence](evidence/IMP-018-increment-1-2026-11-28.md). Increments 2/3,
