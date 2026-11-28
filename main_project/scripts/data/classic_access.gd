@@ -243,16 +243,17 @@ func creation_video_source(index: int) -> Dictionary:
 	reader.close()
 	return source
 
-func creation_image(file: String) -> Dictionary:
+func creation_image(file: String, record := 0) -> Dictionary:
 	# Optional interface originals, requested only through the active DATA source.
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
 	const NAMES = ["CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG"]
-	if not ready() or (file not in NAMES and file not in ["INVE00I0.IMG","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
-	var reader := MediaReader.new("classic-img-v1")
+	if not ready() or (file not in NAMES and file not in ["INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
+	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
+	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")
 	var checked: Dictionary = reader.initialize(_active_source.path_join(file))
 	if not checked.ok: return checked
-	var decoded: Dictionary = reader.read_record({"record":0,"frame":0})
+	var decoded: Dictionary = reader.read_record({"record":record,"frame":0})
 	reader.close()
 	if not decoded.ok: return decoded
 	var data: Dictionary = decoded.value.projection()
@@ -271,9 +272,17 @@ func creation_image(file: String) -> Dictionary:
 	var palette_data: Dictionary = colors.value.projection()
 	data.ok = true
 	palette_data.ok = true
-	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,0 if file in ["CUST08I0.IMG","CHAR02I1.IMG"] else -1)
+	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF"] else -1)
 	if not rgba.ok: return rgba
-	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":0 if file in ["CUST08I0.IMG","CHAR02I1.IMG"] else -1,"sampling":"nearest","source_identity":data.identity}}
+	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF"] else -1,"sampling":"nearest","source_identity":data.identity}}
+
+func inventory_icon_source(archive: int, record: int) -> Dictionary:
+	# Only already published, checked appearance archives; never a loose path.
+	var source: Dictionary = read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
+	if not source.ok: return source
+	var colors := preload("res://scripts/data/classic_image.gd").new().palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
+	if not colors.ok: return colors
+	return {"ok":true,"pixels":source.value.projection(),"colors":colors}
 
 func creation_parchment() -> Dictionary:
 	if not ready(): return {"ok":false,"reason":"Published classic source required."}

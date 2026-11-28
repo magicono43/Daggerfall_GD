@@ -1,0 +1,250 @@
+extends RefCounted
+## Stock-only presentation. Coordinates are original 320x200 UI pixels;
+## a 1.2 vertical correction displays the classic screen at 4:3.
+const CUTOUTS = [Rect2(23,72,23,22),Rect2(23,10,23,22),Rect2(0,41,23,22),Rect2(23,41,23,22),Rect2(0,72,23,22),Rect2(23,72,23,22),Rect2(0,103,23,22),Rect2(23,103,23,22),Rect2(0,134,23,22),Rect2(23,134,23,22),Rect2(0,165,23,22),Rect2(23,165,23,22),Rect2(23,72,23,22),Rect2(0,41,23,22),Rect2(23,41,23,22),Rect2(0,103,23,22)]
+var view: RefCounted
+var art: RefCounted
+var root: Control
+var details: Label
+
+func image(parent: Control, target: String, rect: Rect2, crop := Rect2()) -> void:
+	var read: Dictionary = art.resolve("inventory."+target)
+	if not read.ok: return
+	var texture: Texture2D = read.texture
+	if crop.has_area():
+		var atlas := AtlasTexture.new(); atlas.atlas = texture; atlas.region = crop; texture = atlas
+	var node := TextureRect.new()
+	node.texture = texture; node.position = rect.position; node.size = rect.size
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+
+func text(parent: Control, value: String, rect: Rect2, small := false) -> Label:
+	var node := Label.new()
+	node.position = rect.position; node.size = rect.size; node.text = value
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.add_theme_font_override("font",art.small_font(ThemeDB.fallback_font) if small else art.popup_font(ThemeDB.fallback_font))
+	node.add_theme_font_size_override("font_size",4 if small else 7)
+	node.add_theme_color_override("font_color",Color("eee8cd") if small else Color("dede25"))
+	node.add_theme_color_override("font_shadow_color",Color("343526"))
+	node.add_theme_constant_override("shadow_offset_x",1); node.add_theme_constant_override("shadow_offset_y",1)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+func button(parent: Control, key: String, label: String, rect: Rect2, callback: Callable, sprite := true, selected := false) -> Button:
+	var node: Button = view._button(parent,key,"",callback)
+	node.custom_minimum_size = Vector2.ZERO
+	node.position = rect.position; node.size = rect.size
+	node.text = ""
+	node.tooltip_text = label
+	node.set_meta("accessible_label",label)
+	for state in ["normal","hover","pressed","focus","disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.75,0.75,0.3,0.14) if state in ["hover","focus"] else Color.TRANSPARENT
+		if state == "focus": box.border_color = Color("c4b751"); box.set_border_width_all(1)
+		node.add_theme_stylebox_override(state,box)
+	if sprite: image(parent,"selected" if selected else "frame",rect,rect)
+	parent.move_child(node,parent.get_child_count()-1)
+	if not sprite:
+		var ink := text(node,label,Rect2(1,1,rect.size.x-2,rect.size.y-1))
+		ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Inherited native UI metrics are screen pixels. Reapply geometry after
+	# replacing them, so source-space hit targets do not retain an old minimum.
+	node.add_theme_font_size_override("font_size",7)
+	node.size = rect.size
+	return node
+
+func render(stock: RefCounted) -> void:
+	view = stock; art = view.shell.host.controller.providers.inventory_art
+	var holder := Control.new()
+	var viewport: Vector2 = view.shell.host.get_viewport_rect().size
+	holder.custom_minimum_size = Vector2(0,viewport.y)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.shell.host.panel.add_child(holder)
+	var shade := ColorRect.new(); shade.color = Color.BLACK
+	shade.size = viewport; shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; holder.add_child(shade)
+	root = Control.new(); root.size = Vector2(320,200)
+	var scale_factor := minf(viewport.x/320.0,viewport.y/240.0)
+	root.scale = Vector2(scale_factor,scale_factor*1.2)
+	root.position = (viewport-Vector2(320,240)*scale_factor)/2
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	holder.add_child(root)
+	image(root,"frame",Rect2(0,0,320,200))
+	view._equipment = view.shell.core.items.equipment.projection(view.requester.get_ref(),view.context)
+	if not view._equipment.ok: text(root,"Inventory unavailable",Rect2(49,20,110,15)); return
+	var tab_specs := [["equipment",Rect2(0,0,92,10)],["magic",Rect2(93,0,69,10)],["misc",Rect2(163,0,91,10)],["ingredients",Rect2(255,0,65,10)]]
+	for spec in tab_specs:
+		var category: String = spec[0]
+		button(root,"filter-"+category,str(view._presentation.categories.get(category,category)),spec[1],func(): view.category = category; view._scroll.clear(); view.refresh(),true,view.category == category)
+	# Backpack is the explicit All filter; no synthetic capacity is displayed.
+	image(root,"backpack",Rect2(165,12,55,34))
+	var all := button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
+	all.text = ""; for child in all.get_children(): child.queue_free()
+	if not view.context.get("remote",{}).is_empty(): image(root,"remote",Rect2(263,12,55,34))
+	button(root,"wagon","Wagon access unavailable",Rect2(226,14,31,14),func(): view.feedback_message("Wagon access requires its gameplay owner."))
+	for spec in [["info",36],["equip",58],["remove",80],["use",103]]:
+		var action: String = spec[0]
+		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
+	button(root,"gold","Gold management unavailable",Rect2(226,126,31,14),func(): view.feedback_message("Gold management is not available in this inventory yet."))
+	# Small supplemental controls preserve the established explicit transfer and
+	# quantity handlers without turning the classic Gold button into another action.
+	var move := button(root,"mode-transfer","MOVE",Rect2(224,169,18,8),view.set_mode.bind("transfer"),false)
+	var quantity := button(root,"quantity","QTY",Rect2(243,169,17,8),func(): view.open_quantity(view.selection),false)
+	for control in [move,quantity]:
+		for child in control.get_children():
+			if child is Label:
+				child.add_theme_font_override("font",art.small_font(ThemeDB.fallback_font))
+				child.add_theme_font_size_override("font_size",4)
+	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
+	details = text(root,"",Rect2(224,145,35,21),true)
+	details.clip_text = true
+	if not view.selection.is_empty():
+		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.selection.id)
+		if inspected.ok: show_item(inspected.record)
+	accessories()
+	placeholder_body()
+	grid(view.context,"carried",163)
+	if not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
+	else: grid({},"remote",261)
+	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-all"))
+	if not view.feedback.is_empty():
+		for control: Button in view.buttons.values(): control.disabled = true
+		preload("res://scripts/ui/inventory_feedback.gd").new(view,root).show()
+		focused = view.buttons["notice/dismiss"]
+	if focused != null: view.call_deferred("_focus_if_current",view._generation,weakref(focused),view.layer)
+
+func show_notice() -> void:
+	if is_instance_valid(details): details.text = view.notice
+
+func show_item(record: Dictionary) -> void:
+	if not is_instance_valid(details): return
+	details.text = "%s\n%d/%d\n%.2f kg" % [view._name(record),record.condition,record.maximum_condition,record.weight_kg]
+
+func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) -> void:
+	var occupant := {}
+	for entry: Dictionary in view._equipment.items.values():
+		if slot in entry.reserves: occupant = entry
+	var label: String = view._equipment.slots[slot].label
+	if occupant.is_empty():
+		var empty := button(parent,"slot-"+slot,label,rect,view.equip_to_slot.bind(slot),false)
+		if compact:
+			for child in empty.get_children(): child.queue_free()
+	else:
+		var record: Dictionary = view.shell.core.items.inspect(view.context.session,occupant.id).record
+		var target: Dictionary = view._capture(record,view.context,slot)
+		var control := button(parent,"slot-"+slot,label+": "+view._name(record),rect,func(): view.select(target); view.activate(target),false)
+		control.focus_entered.connect(view.select.bind(target))
+		if compact:
+			for child in control.get_children(): child.queue_free()
+			icon(control,record,rect.size)
+
+func accessories() -> void:
+	var slots: Array = view._equipment.slots.keys().filter(func(key): return view._equipment.slots[key].region == "accessory")
+	# Stock pairs match the art. Additional/custom slots retain scrolling targets.
+	var scroll := ScrollContainer.new(); scroll.position = Vector2(0,10); scroll.size = Vector2(46,190)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	root.add_child(scroll)
+	var content := Control.new(); content.custom_minimum_size = Vector2(46,maxf(190,ceilf(slots.size()/2.0)*31))
+	scroll.add_child(content); view._scrollers.accessories = scroll; scroll.scroll_vertical = view._scroll.get("accessories",0)
+	for index in slots.size(): slot_button(content,slots[index],Rect2(1+23*(index%2),1+31*(index/2),21,20))
+
+func placeholder_body() -> void:
+	var backing := ColorRect.new(); backing.position = Vector2(49,13); backing.size = Vector2(112,184)
+	backing.color = Color("244847"); backing.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(backing)
+	var doll := preload("res://scripts/ui/inventory_doll.gd").new()
+	doll.position = Vector2(81,18); doll.size = Vector2(170,290); doll.scale = Vector2(0.28,0.28); root.add_child(doll)
+	text(root,"PAPER DOLL\nSeparate art pass",Rect2(68,101,80,14),true)
+	var scroll := ScrollContainer.new(); scroll.position = Vector2(51,119); scroll.size = Vector2(108,76)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(scroll)
+	var content := Control.new()
+	var slots: Array = view._equipment.slots.keys().filter(func(key): return view._equipment.slots[key].region != "accessory")
+	content.custom_minimum_size = Vector2(100,slots.size()*10); scroll.add_child(content)
+	view._scrollers.equipment = scroll; scroll.scroll_vertical = view._scroll.get("equipment",0)
+	for index in slots.size(): slot_button(content,slots[index],Rect2(0,index*10,99,9),false)
+
+func icon(parent: Control, record: Dictionary, available: Vector2) -> void:
+	var result: Dictionary = art.item_icon(record)
+	if not result.ok:
+		text(parent,view._name(record),Rect2(Vector2(1,1),available-Vector2(2,2)),true); return
+	var texture: Texture2D = result.texture
+	var node := TextureRect.new(); node.texture = texture
+	var factor := minf(1.0,minf((available.x-3)/texture.get_width(),(available.y-3)/texture.get_height()))
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.size = texture.get_size()*factor; node.position = (available-node.size)/2
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+
+func grid(pane: Dictionary, key: String, x: int) -> void:
+	var scroll := ScrollContainer.new(); scroll.position = Vector2(x+9,48); scroll.size = Vector2(50,152)
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	root.add_child(scroll); view._scrollers[key] = scroll
+	var rows := GridContainer.new(); rows.columns = 2
+	rows.add_theme_constant_override("h_separation",0); rows.add_theme_constant_override("v_separation",0)
+	scroll.add_child(rows)
+	var entries: Array = []
+	if not pane.is_empty():
+		var projection: Dictionary = view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
+		if projection.ok:
+			entries = projection.entries.filter(view._matches_category)
+			if key == "carried":
+				var mass := 0.0
+				for record: Dictionary in projection.entries: mass += record.weight_kg*record.quantity
+				text(root,"%.2f kg" % mass,Rect2(166,14,54,7))
+	for index in maxi(16,ceili(entries.size()/2.0)*2):
+		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
+		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])
+		if index >= entries.size(): continue
+		var record: Dictionary = entries[index]
+		var target: Dictionary = view._capture(record,pane)
+		if view.selection.get("id") == record.id and view.selection.get("inventory") == pane.inventory: view.selection = target.duplicate(true)
+		var control := button(cell,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,view._name(record),Rect2(0,0,25,19),func():
+			view.select(target)
+			if view.mode == "transfer" and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
+			else: view.activate(target),false)
+		for child in control.get_children(): child.queue_free()
+		icon(control,record,Vector2(25,19))
+		control.focus_entered.connect(func(): view.select(target); show_item(record))
+		control.mouse_entered.connect(show_item.bind(record))
+		control.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+				view.click(); view.select(target); view.open_quantity(target); control.accept_event())
+		if record.quantity > 1: text(control,str(record.quantity),Rect2(2,1,21,6),true)
+		if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
+	scroll.scroll_vertical = view._scroll.get(key,0)
+	var rail := VScrollBar.new(); rail.position = Vector2(x+2,64)
+	var empty_icon := ImageTexture.create_from_image(Image.create(1,1,false,Image.FORMAT_RGBA8))
+	for name in ["increment","increment_highlight","increment_pressed","decrement","decrement_highlight","decrement_pressed"]: rail.add_theme_icon_override(name,empty_icon)
+	for state in ["scroll","scroll_focus"]: rail.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	var thumb: Dictionary = view.shell.host.controller.providers.creation_art.resolve("creation.scrollbar-thumb")
+	for state in ["grabber","grabber_highlight","grabber_pressed"]:
+		var style := StyleBoxTexture.new()
+		if thumb.ok: style.texture = thumb.texture
+		style.texture_margin_top = 1; style.texture_margin_bottom = 1
+		rail.add_theme_stylebox_override(state,style)
+	rail.size = Vector2(5,120); root.add_child(rail)
+	var synchronize := func():
+		if not is_instance_valid(rail): return
+		rail.max_value = maxf(152,scroll.get_v_scroll_bar().max_value); rail.page = 152
+		rail.set_value_no_signal(scroll.scroll_vertical)
+		rail.visible = rail.max_value > 152
+	rail.value_changed.connect(func(value): scroll.scroll_vertical = int(value); view._scroll[key] = scroll.scroll_vertical)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_value): synchronize.call())
+	synchronize.call_deferred()
+	for direction in [-1,1]:
+		var y := 48 if direction < 0 else 184
+		var arrow := button(root,"scroll-"+key+str(direction),"Scroll up" if direction < 0 else "Scroll down",Rect2(x,y,9,16),func():
+			scroll.scroll_vertical += direction*19; view._scroll[key] = scroll.scroll_vertical,false)
+		for child in arrow.get_children(): child.queue_free()
+		image(arrow,"arrows-red",Rect2(0,0,9,16),Rect2(0,0 if direction < 0 else 136,9,16))
+		# Actual scroll range updates the arrow art after layout and scrolling.
+		var update := func():
+			if not is_instance_valid(arrow): return
+			var available: bool = scroll.scroll_vertical > 0 if direction < 0 else scroll.scroll_vertical < scroll.get_v_scroll_bar().max_value-scroll.size.y
+			for child in arrow.get_children(): child.queue_free()
+			image(arrow,"arrows-green" if available else "arrows-red",Rect2(0,0,9,16),Rect2(0,0 if direction < 0 else 136,9,16))
+		scroll.get_v_scroll_bar().value_changed.connect(func(_value): update.call())
+		update.call_deferred()

@@ -1264,6 +1264,13 @@ non-human result. Closing the owned engine preserves compact evidence and remove
 the reproducible copied build. See the [contract](../../design_docs/development/ITEM_EQUIPMENT_CONTRACT.md)
 and [increment evidence](../../design_docs/development/evidence/IMP-018-increment-1-2026-11-28.md).
 
+The first classic window polish expands that focused smoke to 36 checks: stock
+25×19 two-column cells and real icon bounds, click submissions, arrow/focus
+scrolling, quantity cancellation, parchment owner feedback with Back dismissal,
+and 960×600 fitting. The review uses stock view labels/order; the full equipment
+fixture keeps its deliberate mod edits and qualifies the native fallback.
+See [window-polish evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-WINDOW-POLISH-2026-11-28.md).
+
 The affected `item-persistence` inventory adds four assertions for live equipment
 and equipment-context preflight rejection. Those failures preserve the original
 input and cannot claim successful empty-equipment restoration. Earlier IMP-017

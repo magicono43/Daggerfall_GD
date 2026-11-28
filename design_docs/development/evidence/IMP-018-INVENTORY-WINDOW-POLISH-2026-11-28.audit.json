@@ -1,0 +1,348 @@
+{
+  "schema": "imp018-window-polish-v1",
+  "status": "implemented; user visual review open",
+  "started_est": "2026-11-28 08:38:01 UTC-05:00",
+  "baseline": "91fe56e35367199cdc67b8179fae597f903e6bd4",
+  "assertions": 286.0,
+  "final": [
+    {
+      "report_sha256": "ED4FF71559C4E31E77586D6AEB9EEB91B999387E3DF6C8F2F371CB7A602E4B56",
+      "assertions": 119,
+      "production_and_fixture_freshness": [
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "current_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/av/inventory_art.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "current_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/data/classic_access.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "current_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/session/session_shell.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "88083E283E7C067AF5431268421F851D9D124F0C958B2DDD7E0EB1491316E06E",
+          "current_sha256": "21E4512EA65C96ECEB28966AF4D3C16A761851545C443914DC068C8709D97B08",
+          "only_classic_feedback_branches": true,
+          "exact": false,
+          "path": "scripts/ui/inventory_view.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "current_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/ui/inventory_classic.gd"
+        },
+        {
+          "only_classic_popup_wording": true,
+          "executed_sha256": "1183D3C449C422C2F177AAC8A487DCDF45ADF923D2074E41B0D52BB4C6B8D9F5",
+          "current_sha256": "A14997C4D67779EA4536FFB1B27A6ED91446EB9F2C13654C436A0E984AE3DF71",
+          "only_classic_feedback_branches": false,
+          "exact": false,
+          "path": "scripts/ui/inventory_feedback.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "91B9FF2597B71A091EB5098999833471D482FEC36DDB8FEA91FC475D2D54A607",
+          "current_sha256": "A7A3A8846D261E871648828032221F9D09EBBE1D18E567E1DEF91906E3A3BE53",
+          "only_classic_feedback_branches": false,
+          "exact": false,
+          "path": "tests/item_equipment_cases.gd"
+        }
+      ],
+      "scope": "Owner/customized-native regression; newly added classic-only feedback branches are inactive",
+      "root": "verification-headless-0c29581719264468b63a27e2fd4cbb8a"
+    },
+    {
+      "report_sha256": "C9AB8B05B794FDAFBDD51DAD82AF0CD1FA683230742E7BD16A792CC2C443C181",
+      "assertions": 131,
+      "production_and_fixture_freshness": [
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "current_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/av/inventory_art.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "current_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/data/classic_access.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "current_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/session/session_shell.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "88083E283E7C067AF5431268421F851D9D124F0C958B2DDD7E0EB1491316E06E",
+          "current_sha256": "21E4512EA65C96ECEB28966AF4D3C16A761851545C443914DC068C8709D97B08",
+          "only_classic_feedback_branches": true,
+          "exact": false,
+          "path": "scripts/ui/inventory_view.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "current_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/ui/inventory_classic.gd"
+        },
+        {
+          "only_classic_popup_wording": true,
+          "executed_sha256": "1183D3C449C422C2F177AAC8A487DCDF45ADF923D2074E41B0D52BB4C6B8D9F5",
+          "current_sha256": "A14997C4D67779EA4536FFB1B27A6ED91446EB9F2C13654C436A0E984AE3DF71",
+          "only_classic_feedback_branches": false,
+          "exact": false,
+          "path": "scripts/ui/inventory_feedback.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "1D0BF96863840DDA22606AF242B96C90B08ABFD15C7C5AABD63EAA526D9020F9",
+          "current_sha256": "A7A3A8846D261E871648828032221F9D09EBBE1D18E567E1DEF91906E3A3BE53",
+          "only_classic_feedback_branches": false,
+          "exact": false,
+          "path": "tests/item_equipment_cases.gd"
+        }
+      ],
+      "scope": "Owner/customized-native regression; newly added classic-only feedback branches are inactive",
+      "root": "verification-rendered-b024f733a2a443a8b8626063cd0ba7bc"
+    },
+    {
+      "report_sha256": "474A155540BDAAF3B67523611735320BD78B1373C7BFAC12EFFA151347B88C69",
+      "assertions": 36,
+      "production_and_fixture_freshness": [
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "current_sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/av/inventory_art.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "current_sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/data/classic_access.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "current_sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/session/session_shell.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "21E4512EA65C96ECEB28966AF4D3C16A761851545C443914DC068C8709D97B08",
+          "current_sha256": "21E4512EA65C96ECEB28966AF4D3C16A761851545C443914DC068C8709D97B08",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/ui/inventory_view.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "current_sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/ui/inventory_classic.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "A14997C4D67779EA4536FFB1B27A6ED91446EB9F2C13654C436A0E984AE3DF71",
+          "current_sha256": "A14997C4D67779EA4536FFB1B27A6ED91446EB9F2C13654C436A0E984AE3DF71",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "scripts/ui/inventory_feedback.gd"
+        },
+        {
+          "only_classic_popup_wording": false,
+          "executed_sha256": "A7A3A8846D261E871648828032221F9D09EBBE1D18E567E1DEF91906E3A3BE53",
+          "current_sha256": "A7A3A8846D261E871648828032221F9D09EBBE1D18E567E1DEF91906E3A3BE53",
+          "only_classic_feedback_branches": false,
+          "exact": true,
+          "path": "tests/item_equipment_cases.gd"
+        }
+      ],
+      "scope": "Current stock classic UI, controlled preview, no human acceptance",
+      "root": "verification-rendered-3db474ba029d4b82bea047d7c1928df8"
+    }
+  ],
+  "sources": [
+    {
+      "path": "main_project/scripts/av/inventory_art.gd",
+      "sha256": "67AE07094F959C770C6BA50CD9E90206C4015726088A6B27D6E23EE11A303695"
+    },
+    {
+      "path": "main_project/scripts/data/classic_access.gd",
+      "sha256": "E0E97C353ED6F63C25F4F03DC3C02DC539F28C1749A9FF474B65ABE0C038AB7F"
+    },
+    {
+      "path": "main_project/scripts/session/session_shell.gd",
+      "sha256": "06B78321C5B62FD263EE926B52027A455E037F5AED8A64D8BC572F3BCD6F7D57"
+    },
+    {
+      "path": "main_project/scripts/ui/inventory_view.gd",
+      "sha256": "21E4512EA65C96ECEB28966AF4D3C16A761851545C443914DC068C8709D97B08"
+    },
+    {
+      "path": "main_project/scripts/ui/inventory_classic.gd",
+      "sha256": "E92155CA162B38C90BD2E71C4CCC7E4B99C26450A2339AE8A26B1DCFE95A66CD"
+    },
+    {
+      "path": "main_project/scripts/ui/inventory_feedback.gd",
+      "sha256": "A14997C4D67779EA4536FFB1B27A6ED91446EB9F2C13654C436A0E984AE3DF71"
+    }
+  ],
+  "captures": [
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-3db474ba029d4b82bea047d7c1928df8/project/tests/.runs/review/inventory-review.png",
+      "sha256": "6D36CC8B59336AC049C383D51B2F18F57FC73A559AB0CD56CB7CE4EEB401E915"
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-3db474ba029d4b82bea047d7c1928df8/project/tests/.runs/review/inventory-review-resized.png",
+      "sha256": "C34181E68A7B85DD4ECB1D83D9A196D93F949166446599F24498330A92778DC0"
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-3db474ba029d4b82bea047d7c1928df8/project/tests/.runs/review/inventory-review-message.png",
+      "sha256": "5BD7694D6A64538265A53E3359993E38BA201FB055CC0C83167E450D51D3104C"
+    }
+  ],
+  "cleanup": {
+    "removed_files": 17898.0,
+    "full_builds_remaining": 0,
+    "archived_source_entries": 16980.0,
+    "roots": [
+      {
+        "archive_sha256": "0299FB1BEB6F587B84BA5D70647465C2959564DBF2368386AE34F79DA9C7BF57",
+        "status": "incomplete",
+        "archived_sources": 1697,
+        "removed_bytes": 214108888,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-1105e17b847f4c8f84fc3802ffc685a9/VERIFICATION-COMPACTION.json",
+        "removed_files": 1736,
+        "root": "verification-rendered-1105e17b847f4c8f84fc3802ffc685a9"
+      },
+      {
+        "archive_sha256": "53B24ABB4B0280FE6D4EA9969238404084BEC1C37589C99D8D53ACF7FC809A5F",
+        "status": "incomplete",
+        "archived_sources": 1697,
+        "removed_bytes": 215940790,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-bfb14c09f309492a9663132b4f6abf29/VERIFICATION-COMPACTION.json",
+        "removed_files": 1802,
+        "root": "verification-rendered-bfb14c09f309492a9663132b4f6abf29"
+      },
+      {
+        "archive_sha256": "8828AC03155B8B9BAAD5877764ADE69A30FB7F120E29476F9E6A03FE892524A0",
+        "status": "passed",
+        "archived_sources": 1697,
+        "removed_bytes": 215943490,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-579060101fd64026af9203b9f94677fa/REVIEW-COMPACTION.json",
+        "removed_files": 1802,
+        "root": "verification-rendered-579060101fd64026af9203b9f94677fa"
+      },
+      {
+        "archive_sha256": "7EEC3D2E58AF006DF4C7EBDF2E4EBD6D59873566C5CCE76698A0D32F347A2986",
+        "status": "incomplete",
+        "archived_sources": 1697,
+        "removed_bytes": 215946391,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-2584bd719ce740fe91719298c5d74d44/VERIFICATION-COMPACTION.json",
+        "removed_files": 1802,
+        "root": "verification-rendered-2584bd719ce740fe91719298c5d74d44"
+      },
+      {
+        "archive_sha256": "AED7C6E107F92AB183CD8B853ABF351DD99E8E53C988682954A5FFBD8845F6E4",
+        "status": "passed",
+        "archived_sources": 1697,
+        "removed_bytes": 215946866,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-0bfb5233fa7c4c42b3f9554051837d6b/REVIEW-COMPACTION.json",
+        "removed_files": 1802,
+        "root": "verification-rendered-0bfb5233fa7c4c42b3f9554051837d6b"
+      },
+      {
+        "archive_sha256": "8FC4426FC3F71D36DA9C76DCA085362EF40DAD668619D35F5A40D2A1D835FDD4",
+        "status": "passed",
+        "archived_sources": 1699,
+        "removed_bytes": 215950192,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-73e0285428584aba82ebbd02bd22c833/REVIEW-COMPACTION.json",
+        "removed_files": 1804,
+        "root": "verification-rendered-73e0285428584aba82ebbd02bd22c833"
+      },
+      {
+        "archive_sha256": "BD277874BA723109700A3577DEB1FB52BA98DFCE59747A8EB9F160AF9DC3EA3C",
+        "status": "passed",
+        "archived_sources": 1699,
+        "removed_bytes": 215951967,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-3ae7091da3b240c585347d8dc041c3b4/REVIEW-COMPACTION.json",
+        "removed_files": 1804,
+        "root": "verification-rendered-3ae7091da3b240c585347d8dc041c3b4"
+      },
+      {
+        "archive_sha256": "B395513CA01A546B3AC11C60180BCED5B6FF487ADF7F434C36D0E745536C316D",
+        "status": "passed",
+        "archived_sources": 1699,
+        "removed_bytes": 214118308,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-0c29581719264468b63a27e2fd4cbb8a/VERIFICATION-COMPACTION.json",
+        "removed_files": 1738,
+        "root": "verification-headless-0c29581719264468b63a27e2fd4cbb8a"
+      },
+      {
+        "archive_sha256": "9257ECFB5F3A9D60C9D27D8A53AB46ECB71BE7E33B119F2AB6917AF69E2651AB",
+        "status": "passed",
+        "archived_sources": 1699,
+        "removed_bytes": 215950191,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-b024f733a2a443a8b8626063cd0ba7bc/VERIFICATION-COMPACTION.json",
+        "removed_files": 1804,
+        "root": "verification-rendered-b024f733a2a443a8b8626063cd0ba7bc"
+      },
+      {
+        "archive_sha256": "8DEF8307C1E2E2F30B83C95585589879FC7161DC54D7AC603C2B260064210377",
+        "status": "passed",
+        "archived_sources": 1699,
+        "removed_bytes": 215952162,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-3db474ba029d4b82bea047d7c1928df8/REVIEW-COMPACTION.json",
+        "removed_files": 1804,
+        "root": "verification-rendered-3db474ba029d4b82bea047d7c1928df8"
+      }
+    ],
+    "removed_bytes": 2155809245.0
+  },
+  "reuse": "Main equipment fixture deliberately customizes labels/pane order and uses native fallback. All six final production files and fixture exactly match focused review. Headless/rendered owner regressions reuse earlier sources differing only by four inactive classic feedback calls; headless additionally predates restored rendered-only sizing assertions; review-only fixture additions are not invoked by those regressions. The native regressions also precede a presentation-only mapping of two classic popup strings to player-facing wording; an exact one-line executed-source comparison proves this isolated change. That adapter is only instantiated by the classic skin.",
+  "deferred": [
+    "Physical input/audio and user visual acceptance",
+    "Paper-doll and contained artwork",
+    "Broader regression/export batch checkpoint",
+    "Later IMP-018 increments and named gameplay/SAVE integrations"
+  ],
+  "completed_est": "2026-11-28 09:05:50 UTC-05:00",
+  "elapsed_seconds": 1669
+}

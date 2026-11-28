@@ -21,6 +21,9 @@ var _equipment := {}
 var _names := {}
 var _presentation := {}
 var _pane_nodes := {}
+var feedback := ""
+var _feedback_focus := ""
+var _classic := false
 
 func _name(record: Dictionary) -> String:
 	if not _names.has(record.profile):
@@ -48,12 +51,14 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 	_presentation = presentation.record.value.duplicate(true)
 	selection.clear()
 	quantity_draft.clear()
+	feedback = ""
 	return {"ok":true}
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
 	context.clear()
 	selection.clear()
 	quantity_draft.clear()
+	feedback = ""
 	layer = ""
 	_generation += 1
 func active() -> bool:
@@ -68,6 +73,7 @@ func open() -> Dictionary:
 	layer = opened.id
 	mode = "info"
 	category = "all"
+	feedback = ""
 	selection.clear()
 	quantity_draft.clear()
 	_scroll.clear()
@@ -78,6 +84,7 @@ func open() -> Dictionary:
 	return {"ok":true,"kind":"opened"}
 func close() -> void:
 	if not active(): return
+	if not feedback.is_empty(): dismiss_feedback(); return
 	quantity_draft.clear()
 	shell.windows.close(layer)
 	layer = ""
@@ -112,6 +119,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 			var access: Dictionary = shell.core.items.collections.access(owner,{"session":target.session,"context":target.context},read.record)
 			if not access.ok:
 				notice = "This inventory is no longer accessible."
+				if _classic: feedback_message(notice)
 				refresh()
 				return access
 			# No semantic bindings, hidden knowledge, enchantment/curse data or
@@ -132,6 +140,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+	if _classic and not result.ok: feedback_message(notice)
 	refresh()
 	return result
 
@@ -146,6 +155,7 @@ func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 func equip_to_slot(slot: String) -> Dictionary:
 	if mode != "equip" or not _current(selection):
 		notice = "Select a carried item, then choose Equip and an equipment target."
+		if _classic: feedback_message(notice)
 		refresh()
 		return {"ok":false,"kind":"no_selection"}
 	var target := selection.duplicate(true)
@@ -155,6 +165,7 @@ func equip_to_slot(slot: String) -> Dictionary:
 func open_quantity(target: Dictionary) -> Dictionary:
 	if not _current(target):
 		notice = "Select a current item before opening quantity."
+		if _classic: feedback_message(notice)
 		refresh()
 		return {"ok":false,"kind":"unavailable_quantity"}
 	refresh() # Preserve the covered parent's actual scroll position.
@@ -189,6 +200,7 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 		result = _transfer(target,amount,fitting)
 		notice = "Committed: "+str(result.kind) if result.ok else "Cannot move: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+		if _classic and result.ok and result.has("fitting"): feedback_message(notice)
 	if not result.ok and not result.get("committed",false) and active():
 		# Preserve the original identities and draft on rejection. Reopening has
 		# a new prompt token, so an old callback cannot answer its replacement.
@@ -235,7 +247,9 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	var generation := _generation
 	var window: String = shell.windows.top().get("id","")
 	button.pressed.connect(func():
-		if shell != null and generation == _generation and shell.windows.top().get("id") == window: callback.call())
+		if shell != null and not button.disabled and generation == _generation and shell.windows.top().get("id") == window:
+			click()
+			callback.call())
 	button.focus_entered.connect(func():
 		if window == layer: _focus = key)
 	buttons[key] = button
@@ -265,7 +279,43 @@ func _panel(parent: Node, title: String, key: String) -> VBoxContainer:
 	scroll.scroll_vertical = _scroll.get(key,0)
 	_scrollers[key] = scroll
 	return rows
+func click() -> void:
+	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
+
+func feedback_message(value: String) -> void:
+	feedback = value
+	_feedback_focus = _focus
+	refresh()
+
+func dismiss_feedback() -> void:
+	feedback = ""
+	_focus = _feedback_focus
+	refresh()
+
+func _matches_category(record: Dictionary) -> bool:
+	if category == "equipment": return record.kind in ["weapon","armor"]
+	if category == "misc": return record.kind not in ["weapon","armor","ingredient"]
+	if category == "magic": return record.state.knowledge.get("magical",false)
+	if category == "ingredients": return record.kind == "ingredient"
+	return true
+
 func render() -> void:
+	var art: RefCounted = shell.host.controller.providers.inventory_art
+	# The fixed classic skin is a stock layout. Customized view definitions and
+	# other layouts retain the data-driven, accessible native presentation.
+	var stock_labels := {"all":"All","equipment":"Weapons & Armor","magic":"Magic Items","misc":"Clothing & Misc","ingredients":"Ingredients"}
+	var stock_actions := {"remove":"Remove","info":"Info","transfer":"Transfer","quantity":"Split / Move Quantity","equip":"Equip","use":"Use","exit":"Exit"}
+	var compatible: bool = context.layout == "stock" and _presentation.categories == stock_labels and _presentation.actions == stock_actions and _presentation.get("accent") == "f5df74" and _presentation.get("minimum_row_height") == 38 and _presentation.pane_order == ["accessories","equipment","carried","actions","remote"]
+	if not compatible or art == null or not art.resolve("inventory.frame").ok:
+		_classic = false
+		render_legacy()
+		return
+	_classic = true
+	_generation += 1
+	buttons.clear(); _scrollers.clear(); _pane_nodes.clear()
+	preload("res://scripts/ui/inventory_classic.gd").new().render(self)
+
+func render_legacy() -> void:
 	_generation += 1
 	buttons.clear()
 	_scrollers.clear()

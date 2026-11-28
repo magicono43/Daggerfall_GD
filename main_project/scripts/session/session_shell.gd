@@ -534,14 +534,16 @@ func render() -> void:
 	host.clear()
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
 	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
+	host.panel.add_theme_constant_override("separation",0 if showing_inventory else 14)
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,16 if showing_creation or showing_inventory else 36)
-	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,16 if showing_inventory else 36)
+	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (16 if showing_creation else 36))
+	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else 36)
 	if not showing_creation and not showing_inventory: host.label("Daggerfall GD", 30)
 	host.logging_status = Label.new()
 	host.logging_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	host.panel.add_child(host.logging_status)
 	host.update_logging_warning()
+	if showing_inventory and host.logging_status.text.is_empty(): host.logging_status.hide()
 	var state := core.snapshot()
 	if host.controller.settings != null and host.controller.settings.accepted != null:
 		host.controller.controls.attach(action_input)

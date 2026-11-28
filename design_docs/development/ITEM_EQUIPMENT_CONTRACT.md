@@ -1,5 +1,12 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 presentation extension:** The default stock definition now uses the
+classic 4:3 frame, enhanced 2×8 inventory grids, classic inventory thumbnails and
+IMP-015 click/notice resources. Customized labels/order/metrics/accent or missing
+optional art retain the existing data-driven native view. Actor-specific paper
+doll composition remains open. Owner interfaces and equipment readiness are
+unchanged. See [first window-polish evidence](evidence/IMP-018-INVENTORY-WINDOW-POLISH-2026-11-28.md).
+
 IMP-018 Increment 1 extends the accepted IMP-017 possession authority with
 `core.items.equipment`. It does not implement protection/power derivation,
 condition settlement, combat, starting grants or native equipment restore.

@@ -1,5 +1,17 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 inventory-window polish
+
+Compacted **10 exact owned preview/verification roots** after their sessions
+returned. Removed **17,898 copied/cache files / 2,155,809,245 logical bytes**;
+independently verified **16,980 executed-source ZIP entries**. Preserved reports,
+logs, inputs and reviewed normal/resized/message captures; zero full owned builds
+remain. Superseded failures remain distinct from the final passing checks.
+Non-elevated activity, containment, no-reparse and copied-binary hash checks were
+applied. External data, installed tools, user work and uncertain older roots were
+protected. No global scan or allocated-space claim. See [polish evidence](evidence/IMP-018-INVENTORY-WINDOW-POLISH-2026-11-28.md)
+and its companion audit for exact roots and receipts.
+
 ## 2026-11-28 IMP-018 Increment 1
 
 After owned engine/tool sessions returned, compacted **26 exact task-owned roots**

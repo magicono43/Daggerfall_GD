@@ -101,9 +101,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var view_profile := {}
 	for entry: Dictionary in original.entries:
 		if entry.id == "stock-view": view_profile = entry.value.duplicate(true)
-	view_profile.actions.quantity = "Move Quantity"
+	if not fixture.get("inventory_review",false): view_profile.actions.quantity = "Move Quantity"
 	view_profile.provider = "equipment.test"
-	view_profile.pane_order = ["equipment","accessories","carried","actions","remote"]
+	if not fixture.get("inventory_review",false): view_profile.pane_order = ["equipment","accessories","carried","actions","remote"]
 	write(controller.mods.root.path_join("Overrides/inventory-view.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-view","value":view_profile}]}))
 	var stock: Dictionary = original.entries[0].value.duplicate(true)
 	var custom := stock.duplicate(true)
@@ -213,7 +213,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	var dagger: Dictionary = grant().record
 	grant("dfu-item-115")
 	grant("dfu-item-109")
-	grant("dfu-item-113","player",8)
+	var stack: Dictionary = grant("dfu-item-113","player",8).record
 	for index in 35: grant("dfu-item-141")
 	grant("dfu-item-113","remote")
 	var ui: RefCounted = shell.session_shell
@@ -223,6 +223,13 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	await shell.get_tree().process_frame
 	if fixture.get("review_smoke",false):
 		var stock: RefCounted = ui.inventory_view
+		var sound: RefCounted = shell.controller.providers.creation_art
+		stock.buttons.quantity.pressed.emit()
+		await shell.get_tree().process_frame
+		check("review missing selection has readable feedback",true,stock.feedback.contains("Select a current item"))
+		ui.options()
+		await shell.get_tree().process_frame
+		var clicks: int = sound.click_submissions
 		stock.buttons["mode-equip"].pressed.emit()
 		await shell.get_tree().process_frame
 		stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
@@ -233,9 +240,76 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		stock.buttons["slot-left-hand"].pressed.emit()
 		await shell.get_tree().process_frame
 		check("review actual remove control",false,inspect(dagger).state.equipped)
+		check("review stock handlers submit click sounds",4,sound.click_submissions-clicks)
+		var item_button: Button = stock.buttons["item-carried-item-"+dagger.id.number]
+		check("review compact grid has two columns",2,item_button.get_parent().get_parent().columns)
+		check("review compact cell dimensions",Vector2(25,19),item_button.size)
+		var icons: Array = item_button.get_children().filter(func(child): return child is TextureRect)
+		check("review actual item icon present",true,not icons.is_empty())
+		check("review item icon fits cell",true,not icons.is_empty() and icons[0].position.x >= 0 and icons[0].position.y >= 0 and icons[0].get_rect().end.x <= 25 and icons[0].get_rect().end.y <= 19)
+		stock.buttons["scroll-carried1"].pressed.emit()
+		await shell.get_tree().process_frame
+		check("review compact arrow scrolls",true,stock._scrollers.carried.scroll_vertical > 0)
+		var last: Button
+		for key: String in stock.buttons:
+			if key.begins_with("item-carried-"): last = stock.buttons[key]
+		last.grab_focus()
+		for frame in 3: await shell.get_tree().process_frame
+		check("review keyboard focus scrolls last item into view",true,stock._scrollers.carried.scroll_vertical > 19)
+		var unchanged := snapshot()
+		var right := InputEventMouseButton.new(); right.button_index = MOUSE_BUTTON_RIGHT; right.pressed = true
+		last.gui_input.emit(right)
+		await shell.get_tree().process_frame
+		check("review item quantity handler opens dialog","inventory-quantity",ui.windows.top().window)
+		stock.buttons.cancel.pressed.emit()
+		await shell.get_tree().process_frame
+		check("review quantity cancel restores inventory","inventory",ui.windows.top().window)
+		check("review quantity cancel preserves owner state",unchanged,snapshot())
+		stock.buttons["mode-use"].pressed.emit()
+		await shell.get_tree().process_frame
+		stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
+		await shell.get_tree().process_frame
+		check("review owner rejection uses readable popup",true,stock.feedback.contains("Item Use requires") and stock.buttons.has("notice/dismiss"))
+		check("review notice blocks underlying controls",true,stock.buttons["mode-equip"].disabled)
+		await capture(shell,"inventory-review-message")
+		ui.options()
+		await shell.get_tree().process_frame
+		check("review Back dismisses notice without closing inventory",true,stock.active() and stock.feedback.is_empty())
+		check("review rejected Use preserves owner state",unchanged,snapshot())
+		stock.buttons["mode-transfer"].pressed.emit()
+		await shell.get_tree().process_frame
+		stock.buttons["item-carried-item-"+stack.id.number].grab_focus()
+		await shell.get_tree().process_frame
+		stock.buttons.quantity.pressed.emit()
+		await shell.get_tree().process_frame
+		check("review transfer quantity exposes explicit fitting",true,stock.buttons.has("fitting"))
+		controlled.remote_limit = 3 # Existing one plus two admitted units.
+		stock.buttons.fitting.pressed.emit()
+		await shell.get_tree().process_frame
+		check("review fitting commits owner quantity",6,inspect(stack).quantity)
+		check("review fitting reports moved and remainder",true,stock.feedback.contains("moved 2; remainder 6"))
+		ui.options()
+		await shell.get_tree().process_frame
+		controlled.remote_limit = 0
+		stock.buttons["filter-equipment"].pressed.emit()
+		await shell.get_tree().process_frame
+		check("review classic category handler","equipment",stock.category)
+		stock.buttons["mode-equip"].pressed.emit()
+		await shell.get_tree().process_frame
+		stock.buttons["item-carried-item-"+dagger.id.number].grab_focus()
+		await shell.get_tree().process_frame
 		await capture(shell,"inventory-review")
-		check("review action column readable",true,stock.buttons["mode-equip"].size.x >= 120)
+		check("review action column readable",true,stock.buttons["mode-equip"].get_global_rect().size.x >= 60)
+		observations.classic_exit = {"bottom":stock.buttons.exit.get_global_rect().end.y,"viewport":shell.get_viewport_rect().end.y,"source_size":str(stock.buttons.exit.size),"minimum":str(stock.buttons.exit.get_combined_minimum_size())}
 		check("review exit fits viewport",true,stock.buttons.exit.get_global_rect().end.y <= shell.get_viewport_rect().end.y)
+		var window := shell.get_window()
+		var original_size: Vector2i = window.size
+		window.size = Vector2i(960,600)
+		for frame in 3: await shell.get_tree().process_frame
+		check("review resized classic frame fits",true,stock.buttons.exit.get_global_rect().end.y <= shell.get_viewport_rect().end.y)
+		await capture(shell,"inventory-review-resized")
+		window.size = original_size
+		for frame in 3: await shell.get_tree().process_frame
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
