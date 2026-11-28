@@ -234,9 +234,18 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		if projection.ok:
 			entries = projection.entries.filter(view.grid_visible)
 			if key == "carried":
-				var mass := 0.0
-				for record: Dictionary in projection.entries: mass += record.weight_kg*record.quantity
-				text(root,"%.2f kg" % mass,Rect2(166,14,54,7))
+				var capacity: Dictionary = view.shell.core.items.capacity.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
+				var wording := "-- / --"
+				if capacity.ok:
+					var quantum: float = float(capacity.accounting.quantum_nanokg)/1000000000.0
+					wording = "%.2f / %s" % [capacity.load*quantum,str(capacity.capacity*quantum).trim_suffix(".0")]
+				var readout := text(root,wording,Rect2(166,14,54,7))
+				readout.add_theme_color_override("font_color",Color("eee8cd"))
+				readout.autowrap_mode = TextServer.AUTOWRAP_OFF
+				var width := readout.get_theme_font("font").get_string_size(wording,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
+				var fit := minf(1.0,54.0/maxf(1,width))
+				readout.scale = Vector2.ONE*fit; readout.size = Vector2(54/fit,7/fit)
+				view._pane_nodes["carry-readout"] = readout
 	for index in maxi(16,ceili(entries.size()/2.0)*2):
 		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
 		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])
@@ -255,7 +264,17 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		control.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 				view.click(); view.select(target); view.open_quantity(target); control.accept_event())
-		if record.quantity > 1: text(control,str(record.quantity),Rect2(2,1,21,6),true)
+		if record.quantity > 1:
+			var font: Font = art.popup_font(ThemeDB.fallback_font)
+			var count_scale: float = minf(0.75,23.0/maxf(1,font.get_string_size(str(record.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,7).x))
+			var count := text(control,str(record.quantity),Rect2(1,11,23/count_scale,7/count_scale))
+			count.scale = Vector2.ONE*count_scale; count.autowrap_mode = TextServer.AUTOWRAP_OFF
+			count.size = Vector2(23/count_scale,7/count_scale)
+			count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			count.add_theme_color_override("font_color",Color("eee8cd"))
+			count.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+			count.add_theme_constant_override("shadow_offset_x",0); count.add_theme_constant_override("shadow_offset_y",0)
+			count.set_meta("stack_count",true)
 		if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
 	scroll.scroll_vertical = view._scroll.get(key,0)
 	var rail := VScrollBar.new(); rail.position = Vector2(x+2,64)
@@ -271,7 +290,9 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 	rail.size = Vector2(5,120); root.add_child(rail)
 	# Texture/theme minimums may widen the native bar beyond the requested five
 	# pixels. Center its actual width in the nine-pixel classic arrow channel.
-	rail.position.x = x+(9-rail.size.x)/2.0
+	# User-reviewed optical offset: initial half-native correction plus one
+	# further display pixel at the normal review scale.
+	rail.position.x = x+(9-rail.size.x)/2.0-0.875
 	view._pane_nodes["rail-"+key] = rail
 	var synchronize := func():
 		if not is_instance_valid(rail): return

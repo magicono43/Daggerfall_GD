@@ -17,7 +17,8 @@ var _serial := 0
 var _focus := "filter-equipment"
 var _scroll := {}
 var _scrollers := {}
-var _quantity: SpinBox
+var _quantity: LineEdit
+var _quantity_surface := {}
 var _equipment := {}
 var _names := {}
 var _presentation := {}
@@ -202,6 +203,18 @@ func cancel_quantity(expected := "") -> void:
 	shell.windows.close(quantity_draft.prompt)
 	quantity_draft.clear()
 	shell.schedule_render()
+func submit_quantity_text(raw: String, expected: String) -> Dictionary:
+	if shell == null or expected != quantity_draft.get("prompt") or shell.windows.top().get("id") != expected: return {"ok":false,"kind":"stale_prompt"}
+	var parsed := preload("res://scripts/ui/parchment_entry.gd").whole_number(raw,int(quantity_draft.quantity))
+	if not parsed.ok:
+		quantity_draft.raw_text = raw
+		quantity_draft.error = "Enter a whole number from 1 to "+str(quantity_draft.quantity)+"."
+		preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,quantity_draft.error)
+		return {"ok":false,"kind":"invalid_quantity"}
+	return submit_quantity(int(parsed.value),false,expected)
+func confirm_quantity() -> void:
+	if is_instance_valid(_quantity) and _quantity.has_focus():
+		click(); submit_quantity_text(_quantity.text,str(_quantity.get_meta("prompt","")))
 func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionary:
 	if not expected.is_empty() and expected != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
 	if quantity_draft.is_empty() or shell.windows.top().get("id") != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
@@ -226,6 +239,8 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 		# a new prompt token, so an old callback cannot answer its replacement.
 		quantity_draft = target.duplicate(true)
 		quantity_draft["draft_value"] = amount
+		quantity_draft["raw_text"] = str(amount)
+		quantity_draft["error"] = "That quantity cannot be moved. Choose another amount or Cancel." if target.quantity_action == "transfer" else "That quantity cannot be split. Choose another amount or Cancel."
 		var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
 		quantity_draft.prompt = opened.get("id","")
 	shell.schedule_render()
@@ -470,28 +485,57 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 			else: activate(target))
 		button.focus_entered.connect(select.bind(target))
 func render_quantity() -> void:
-	buttons.clear()
-	var page := VBoxContainer.new()
-	page.theme = _style()
-	shell.host.panel.add_child(page)
-	_label(page,"Move Quantity" if quantity_draft.get("quantity_action") == "transfer" else "Split Quantity")
-	_label(page,"Original item "+str(quantity_draft.get("id",{}))+" · available at invocation: "+str(quantity_draft.get("quantity",0)))
-	_quantity = SpinBox.new()
-	_quantity.min_value = 1
-	_quantity.max_value = quantity_draft.get("quantity",1)
-	_quantity.step = 1
-	_quantity.value = quantity_draft.get("draft_value",1)
-	page.add_child(_quantity)
+	if quantity_draft.is_empty(): return
+	render() # Retain the actual inventory behind the modal input surface.
+	# Repainting the covered parent advances only UI generation. The retained
+	# prompt keeps its original owner revisions, identities, action and nonce.
+	quantity_draft.generation = _generation
+	for control: Button in buttons.values(): control.disabled = true
+	var overlay := Control.new(); overlay.size = shell.host.get_viewport_rect().size
+	overlay.set_as_top_level(true); overlay.position = Vector2.ZERO
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP; shell.host.panel.add_child(overlay)
+	var page := Control.new(); page.size = Vector2(320,200)
+	var fit := minf(overlay.size.x/320.0,overlay.size.y/240.0)
+	page.scale = Vector2(fit,fit*1.2); page.position = (overlay.size-Vector2(320,240)*fit)/2
+	page.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; overlay.add_child(page)
+	_quantity_surface = preload("res://scripts/ui/parchment_entry.gd").create(shell.host.controller.providers.creation_art,page,"Pick how many items (max %d)?" % int(quantity_draft.quantity),str(quantity_draft.get("raw_text",quantity_draft.get("draft_value",1))))
+	_quantity = _quantity_surface.editor
 	var editor := _quantity
 	var prompt: String = quantity_draft.prompt
 	var maximum: int = int(quantity_draft.quantity)
-	_button(page,"exact","Exact Quantity",func(): submit_quantity(int(editor.value),false,prompt))
-	_button(page,"all","All",func(): submit_quantity(maximum,false,prompt))
-	if quantity_draft.get("quantity_action") == "transfer": _button(page,"fitting","Take What Fits",func(): submit_quantity(maximum,true,prompt))
-	_button(page,"cancel","Cancel",cancel_quantity.bind(prompt))
-	_label(page,notice)
-	call_deferred("_focus_if_current",_generation,weakref(buttons.cancel),quantity_draft.get("prompt",""))
+	editor.set("maximum",maximum)
+	editor.set_meta("prompt",prompt)
+	editor.text_changed.connect(func(value):
+		if quantity_draft.get("prompt") != prompt: return
+		quantity_draft.raw_text = value
+		if preload("res://scripts/ui/parchment_entry.gd").whole_number(value,maximum).ok:
+			quantity_draft.error = ""; preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,""))
+	editor.connect("rejected",func():
+		if quantity_draft.get("prompt") == prompt:
+			quantity_draft.error = "Enter a whole number from 1 to "+str(maximum)+"."
+			preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,quantity_draft.error))
+	editor.text_submitted.connect(func(value):
+		if shell == null or quantity_draft.get("prompt") != prompt or shell.windows.top().get("id") != prompt: return
+		click(); submit_quantity_text(value,prompt))
+	var actions := [["exact","OK",func(): submit_quantity_text(editor.text,prompt)],["all","All",func(): submit_quantity(maximum,false,prompt)]]
+	if quantity_draft.get("quantity_action") == "transfer": actions.append(["fitting","Fit",func(): submit_quantity(maximum,true,prompt)])
+	actions.append(["cancel","Cancel",cancel_quantity.bind(prompt)])
+	for index in actions.size():
+		var spec: Array = actions[index]
+		var control := _button(_quantity_surface.panel,spec[0],spec[1],spec[2])
+		control.position = Vector2(10+index*48,24); control.custom_minimum_size = Vector2.ZERO
+		control.add_theme_font_override("font",shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font))
+		control.add_theme_font_size_override("font_size",7)
+		for state in ["normal","hover","pressed"]: control.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		var focus := StyleBoxFlat.new(); focus.bg_color = Color.TRANSPARENT; focus.border_color = Color("f3ef2c"); focus.set_border_width_all(1)
+		register_focus(control,focus)
+		for color in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]: control.add_theme_color_override(color,Color("f3ef2c"))
+		control.size = Vector2(40,9)
+	preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,str(quantity_draft.get("error","")))
+	call_deferred("_focus_if_current",_generation,weakref(editor),prompt)
+	editor.call_deferred("select_all")
 func dispose() -> void:
+	quantity_draft.clear(); _quantity_surface.clear(); _quantity = null
 	if is_instance_valid(_input): _input.queue_free()
 	_input = null
 	if shell != null and shell.core.retiring.is_connected(_retire): shell.core.retiring.disconnect(_retire)

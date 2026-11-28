@@ -225,6 +225,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	return result
 
 func review(shell: Control, fixture: Dictionary) -> Dictionary:
+	controlled.capacity_bonus = 0 # Normal review displays actual CHAR capacity.
+	controlled.revision += 1
 	var shirt := review_item("dfu-item-202","purple","0")
 	var pants := review_item("dfu-item-190","light-brown","1")
 	var mace := review_item("dfu-item-124","steel","default")
@@ -359,6 +361,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await inventory_actions_review(shell,stock,dagger)
 		await inventory_hands_review(shell,stock,dagger,mace)
 		await inventory_hover_review(shell,stock,leather,stack)
+		await inventory_quantity_review(shell,stock,stack)
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
@@ -1072,9 +1075,9 @@ func inventory_hands_review(shell: Control, stock: RefCounted, dagger: Dictionar
 	stock.category = "misc"; stock.set_mode("equip")
 	for frame in 3: await shell.get_tree().process_frame
 	var rail: VScrollBar = stock._pane_nodes["rail-carried"]
-	check("carried scrollbar centers in classic channel",167.5,rail.position.x+rail.size.x/2)
+	check("carried scrollbar centers in classic channel",166.625,rail.position.x+rail.size.x/2)
 	var remote: VScrollBar = stock._pane_nodes["rail-remote"]
-	check("remote scrollbar centers in classic channel",265.5,remote.position.x+remote.size.x/2)
+	check("remote scrollbar centers in classic channel",264.625,remote.position.x+remote.size.x/2)
 	check("long inventory exposes scrollbar",true,rail.visible)
 	rail.value = rail.max_value-rail.page
 	await shell.get_tree().process_frame
@@ -1132,3 +1135,91 @@ func inventory_hover_review(shell: Control, stock: RefCounted, armor: Dictionary
 	stock.shell.options()
 	await shell.get_tree().process_frame
 	check("quantity shortcuts leave hover owners unchanged",before,snapshot())
+
+func inventory_quantity_review(shell: Control, stock: RefCounted, arrows: Dictionary) -> void:
+	stock.set_navigation(false)
+	controlled.capacity_bonus = 0; controlled.revision += 1
+	stock._focus = "filter-equipment"; stock.refresh()
+	for frame in 3: await shell.get_tree().process_frame
+	var capacity: Dictionary = item_owner.capacity.projection(controlled,{"session":scope,"context":"player"},storage.player)
+	var q: float = float(capacity.accounting.quantum_nanokg)/1000000000.0
+	var carry: Label = stock._pane_nodes["carry-readout"]
+	check("carry text uses resolved current and max","%.2f / %s" % [capacity.load*q,str(capacity.capacity*q).trim_suffix(".0")],carry.text)
+	check("carry text is white",Color("eee8cd"),carry.get_theme_color("font_color"))
+	check("carry text fits backpack header",true,carry.get_theme_font("font").get_string_size(carry.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x*carry.scale.x <= 54.01)
+	var row: Button = stock.buttons["item-carried-"+arrows.id.category+"-"+arrows.id.number]
+	var count: Label
+	for child in row.get_children():
+		if child is Label and child.has_meta("stack_count"): count = child
+	check("stack count uses default classic font","Daggerfall FONT0003",count.get_theme_font("font").font_name)
+	check("stack count uses compact DFU text scale",0.75,count.scale.x)
+	check("stack count occupies bottom right",true,count.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and count.position.y >= 10 and count.position.x+count.size.x*count.scale.x <= row.size.x)
+	await capture(shell,"inventory-carry-stacks")
+	stock.set_mode("info") # Explicit local split, not a remote transfer.
+	await shell.get_tree().process_frame
+	row = stock.buttons["item-carried-"+arrows.id.category+"-"+arrows.id.number]
+	row.grab_focus()
+	await shell.get_tree().process_frame
+	var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_RIGHT; event.pressed = true
+	row.gui_input.emit(event)
+	await shell.get_tree().process_frame
+	var prompt: String = stock.quantity_draft.prompt
+	check("quantity prompt uses native text entry",true,stock._quantity is LineEdit and stock._quantity.has_focus())
+	check("quantity text entry stays inline with prompt",true,stock._quantity.size.y <= 12.1 and stock._quantity.position.y == 6)
+	check("quantity prompt preserves visible inventory",true,stock._pane_nodes.has("paperdoll") and stock.buttons["mode-equip"].disabled)
+	var before := snapshot()
+	for invalid in ["","0","-1","1.5","2e1","1 2","999999999999999999999","999"]:
+		stock._quantity.text = invalid
+		stock._quantity.text_submitted.emit(invalid)
+		check("numeric entry rejects "+("empty" if invalid.is_empty() else invalid),"invalid_quantity",stock.submit_quantity_text(invalid,prompt).kind)
+	check("invalid numeric entry preserves owners and prompt",true,before == snapshot() and stock.quantity_draft.prompt == prompt)
+	stock._quantity.text = "2"
+	stock._quantity.text_changed.emit("2")
+	stock._quantity.select_all()
+	check("numeric paste rejects embedded newline",false,stock._quantity.call("paste_candidate","1\n2").ok)
+	check("rejected numeric paste preserves text","2",stock._quantity.text)
+	check("valid numeric paste remains editable",true,stock._quantity.call("paste_candidate","2").ok)
+	for frame in 3: await shell.get_tree().process_frame
+	await capture(shell,"inventory-quantity-entry")
+	stock.cancel_quantity(prompt)
+	await shell.get_tree().process_frame
+	check("text entry cancellation preserves owners",before,snapshot())
+	stock.open_quantity(stock._capture(inspect(arrows),stock.context))
+	await shell.get_tree().process_frame
+	check("old numeric callback cannot resolve new prompt","stale_prompt",stock.submit_quantity_text("2",prompt).kind)
+	var current: String = stock.quantity_draft.prompt
+	controlled.remote_limit = 1
+	stock.quantity_draft.quantity_action = "transfer"
+	before = snapshot()
+	stock._quantity.text = "2"; stock._quantity.text_submitted.emit("2")
+	await shell.get_tree().process_frame
+	check("numeric transfer rejection retains editable draft",true,stock.quantity_draft.get("raw_text") == "2" and stock.quantity_draft.prompt != current and stock._quantity.text == "2")
+	check("numeric rejection preserves original owners",before,snapshot())
+	controlled.remote_limit = 0
+	stock.cancel_quantity()
+	await shell.get_tree().process_frame
+	stock.set_mode("info")
+	await shell.get_tree().process_frame
+	stock.open_quantity(stock._capture(inspect(arrows),stock.context))
+	await shell.get_tree().process_frame
+	var prior_quantity: int = inspect(arrows).quantity
+	stock._quantity.text = "2"
+	var confirm := InputEventJoypadButton.new(); confirm.button_index = JOY_BUTTON_A; confirm.pressed = true
+	stock.shell.route_controls(confirm)
+	confirm = confirm.duplicate(); confirm.pressed = false; stock.shell.route_controls(confirm)
+	await shell.get_tree().process_frame
+	check("controller confirms typed split through owner",prior_quantity-2,inspect(arrows).quantity)
+	check("typed split returns to inventory",true,stock.active() and stock.quantity_draft.is_empty())
+	stock.open_quantity(stock._capture(inspect(arrows),stock.context))
+	await shell.get_tree().process_frame
+	prior_quantity = inspect(arrows).quantity
+	stock._quantity.text = "1"
+	var enter := InputEventKey.new(); enter.keycode = KEY_ENTER; enter.pressed = true
+	Input.parse_input_event(enter)
+	await shell.get_tree().process_frame
+	enter = enter.duplicate(); enter.pressed = false; Input.parse_input_event(enter)
+	await shell.get_tree().process_frame
+	check("Enter confirms typed split through owner",prior_quantity-1,inspect(arrows).quantity)
+	check("Enter returns focus to inventory",true,stock.active() and stock.quantity_draft.is_empty())
+	stock.set_mode("equip")
+	for frame in 3: await shell.get_tree().process_frame

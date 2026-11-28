@@ -1308,3 +1308,12 @@ shortcuts, and verifies armor/arrow detail wording, FONT0003 scale, stack weight
 last-hover persistence, owner purity and display-policy compatibility/rejection.
 Full owner suites and exports remain deferred to the combined checkpoint.
 See [hover-panel evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-HOVER-2026-11-28.md).
+
+Capacity/quantity presentation now has **196 focused rendered checks**, alongside
+**143 headless equipment assertions**. It validates resolved white Current / Max,
+compact bottom-right stack labels, parchment numeric entry, keyboard/controller
+confirmation, raw paste/range rejection, cancellation, stale callbacks and editable
+owner rejection. The reusable number field shares the existing raw-paste approach;
+all item mutations remain owner requests. Full rendered owner suites and exports
+remain deferred to the combined checkpoint. See
+[quantity evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-QUANTITY-2026-11-28.md).

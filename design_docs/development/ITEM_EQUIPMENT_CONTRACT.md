@@ -1,5 +1,12 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 quantity presentation:** Carry text uses resolved ITEM load / maximum
+in white. Stack counts use bottom-right compact FONT0003. The shared parchment
+LineEdit prompt preserves exact/All/Fit and cancellation, validates raw numeric
+input/paste, and retains the original owner revisions and operation identity on
+rejection. Parent repaint updates only UI generation. See
+[quantity evidence](evidence/IMP-018-INVENTORY-QUANTITY-2026-11-28.md).
+
 **2026-11-28 hover-panel refinement:** The classic skin omits supplemental
 MOVE/QTY buttons; Remove supplies transfer, and item right-click/Ctrl-click,
 Shift+F10/Menu and spare controller X retain quantity access. Native customized

@@ -212,6 +212,7 @@ func route_controls(event: InputEvent) -> bool:
 	elif action == "ui_confirm":
 		var focused := host.get_viewport().gui_get_focus_owner()
 		if focused is Button and not focused.disabled: focused.pressed.emit()
+		elif windows.top().get("window") == "inventory-quantity" and inventory_view != null and inventory_view.has_method("confirm_quantity"): inventory_view.confirm_quantity()
 	return true
 
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:

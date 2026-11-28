@@ -1,5 +1,16 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 capacity/quantity presentation
+
+Compacted five exact owned roots after all sessions returned. Removed **8,981
+copied/cache files / 1,076,617,248 logical bytes**, verifying **8,588 archived
+source entries**. Reports, inputs, logs, executed source ZIPs and reviewed
+carry/quantity captures remain; no full owned build remains. Superseded development
+failures/captures remain distinct from final qualification. Non-elevated activity,
+containment, no-reparse and binary-hash checks protected external inputs, user work
+and other roots. No global scan or allocated-storage claim. See
+[quantity evidence](evidence/IMP-018-INVENTORY-QUANTITY-2026-11-28.md) and its audit.
+
 ## 2026-11-28 IMP-018 hover-panel polish
 
 Compacted three exact owned roots after their sessions returned. Removed **5,391
@@ -1264,3 +1275,7 @@ compacted (216,440,687 copied/cache bytes removed before source-archive overhead
 preserving and verifying source/child evidence. The archived retention record and
 `acceptance-retirement.json` are in the same maintenance evidence directory. The
 earlier space samples remain point-in-time measurements, not updated estimates.
+
+Scrollbar optical-alignment follow-up: compacted verification-rendered-5d1f491b3e6c422087b1950801c86c68 after its owned child returned; removed 1823 copied/cache files / 216058771 logical bytes and verified 1718 source entries. Retained reviewed capture/reports/logs/source ZIP; no full build remains. See the quantity evidence's follow-up audit.
+
+Second optical-offset review verification-rendered-15e4fddef69044eb852579fd2b36fb61: automatic owned-child compaction removed 1823 copied/cache files / 216058775 logical bytes; 1718 source entries verified. Reviewed capture and compact reports/logs/sources retained, no full build.

@@ -1,0 +1,242 @@
+{
+  "schema": "imp018-inventory-quantity-evidence-v1",
+  "status": "implemented and targeted-verified; user review open",
+  "started_est": "2026-11-28 16:40:36 UTC-05:00",
+  "baseline": "b470850999c8fca68f4aa11571c5a0c59b70532d",
+  "initial_working_tree": "clean",
+  "assertions": 339.0,
+  "final": [
+    {
+      "report_sha256": "BBF673ABC7D9D29C51A30F5D46F28DAECFE1A87F5B9B5F37B823162EE7A15FA1",
+      "mode": "rendered",
+      "root": "verification-rendered-55c0866652ce4e72ba4b05d3ca887340",
+      "executed_sources": [
+        {
+          "current_sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+          "executed_sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+          "scope": "byte-identical",
+          "path": "scripts/session/session_shell.gd"
+        },
+        {
+          "current_sha256": "D6A818DDF7AEE476FCF50927B82A49F11B20A5288070A193F5F83F724B1EA772",
+          "executed_sha256": "D6A818DDF7AEE476FCF50927B82A49F11B20A5288070A193F5F83F724B1EA772",
+          "scope": "byte-identical",
+          "path": "scripts/ui/inventory_classic.gd"
+        },
+        {
+          "current_sha256": "BD2D35A18D1A69D07C2CF1280117ADF0138418020E893ACE3387F4D194B1D399",
+          "executed_sha256": "BD2D35A18D1A69D07C2CF1280117ADF0138418020E893ACE3387F4D194B1D399",
+          "scope": "byte-identical",
+          "path": "scripts/ui/inventory_view.gd"
+        },
+        {
+          "current_sha256": "CFED41E6DE8C425CBEBD0D32C2F9FCDA7FBE423428775CD79DDF933FD8681827",
+          "executed_sha256": "CFED41E6DE8C425CBEBD0D32C2F9FCDA7FBE423428775CD79DDF933FD8681827",
+          "scope": "byte-identical",
+          "path": "scripts/ui/parchment_entry.gd"
+        },
+        {
+          "current_sha256": "8C38DC93FE36074B97DC80C87A9C0911656092EE26F14AC59FBB55E06B3EA79C",
+          "executed_sha256": "8C38DC93FE36074B97DC80C87A9C0911656092EE26F14AC59FBB55E06B3EA79C",
+          "scope": "byte-identical",
+          "path": "scripts/ui/quantity_entry.gd"
+        },
+        {
+          "current_sha256": "3AEFDBAAA9765553F5E35CD3E4DF9692410D02752D2BB220782747B397894A07",
+          "executed_sha256": "3AEFDBAAA9765553F5E35CD3E4DF9692410D02752D2BB220782747B397894A07",
+          "scope": "byte-identical",
+          "path": "scripts/item/collections.gd"
+        },
+        {
+          "current_sha256": "0CDD6DD8212BADBBCA9C34F523CFF1E80355CCBB0206428250FF428462BD519F",
+          "executed_sha256": "0CDD6DD8212BADBBCA9C34F523CFF1E80355CCBB0206428250FF428462BD519F",
+          "scope": "byte-identical",
+          "path": "scripts/item/capacity.gd"
+        },
+        {
+          "current_sha256": "F11E92B74E7A817ACFA6CDEA37FD8CE79F03201A3F9A97453E125570A8336F39",
+          "executed_sha256": "F11E92B74E7A817ACFA6CDEA37FD8CE79F03201A3F9A97453E125570A8336F39",
+          "scope": "byte-identical",
+          "path": "scripts/item/equipment.gd"
+        },
+        {
+          "current_sha256": "FE8820D14E6B2A669DC17C8C06EE284F50E813DF70028F0E8C3D2AACE68CE4AF",
+          "executed_sha256": "FE8820D14E6B2A669DC17C8C06EE284F50E813DF70028F0E8C3D2AACE68CE4AF",
+          "scope": "byte-identical",
+          "path": "tests/item_equipment_cases.gd"
+        }
+      ],
+      "suite": "item-equipment",
+      "assertions": 196
+    },
+    {
+      "report_sha256": "8C9490F65106A9EEF2795B801D936B5F8F11669E6F91947089335A89479B3F5C",
+      "mode": "headless",
+      "root": "verification-headless-e9b410d8b38540c0be6f1a2be27bbea4",
+      "executed_sources": [
+        {
+          "current_sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+          "executed_sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+          "scope": "byte-identical",
+          "path": "scripts/session/session_shell.gd"
+        },
+        {
+          "current_sha256": "D6A818DDF7AEE476FCF50927B82A49F11B20A5288070A193F5F83F724B1EA772",
+          "executed_sha256": "9DCCA53D86DB02BA8956165E9B8A5A305D7A8A998A71EE82FDA330347BBD2089",
+          "scope": "Only stack-label presentation block changed; headless customized native view does not execute it; final rendered checks current block.",
+          "path": "scripts/ui/inventory_classic.gd"
+        },
+        {
+          "current_sha256": "BD2D35A18D1A69D07C2CF1280117ADF0138418020E893ACE3387F4D194B1D399",
+          "executed_sha256": "BD2D35A18D1A69D07C2CF1280117ADF0138418020E893ACE3387F4D194B1D399",
+          "scope": "byte-identical",
+          "path": "scripts/ui/inventory_view.gd"
+        },
+        {
+          "current_sha256": "CFED41E6DE8C425CBEBD0D32C2F9FCDA7FBE423428775CD79DDF933FD8681827",
+          "executed_sha256": "CFED41E6DE8C425CBEBD0D32C2F9FCDA7FBE423428775CD79DDF933FD8681827",
+          "scope": "byte-identical",
+          "path": "scripts/ui/parchment_entry.gd"
+        },
+        {
+          "current_sha256": "8C38DC93FE36074B97DC80C87A9C0911656092EE26F14AC59FBB55E06B3EA79C",
+          "executed_sha256": "8C38DC93FE36074B97DC80C87A9C0911656092EE26F14AC59FBB55E06B3EA79C",
+          "scope": "byte-identical",
+          "path": "scripts/ui/quantity_entry.gd"
+        },
+        {
+          "current_sha256": "3AEFDBAAA9765553F5E35CD3E4DF9692410D02752D2BB220782747B397894A07",
+          "executed_sha256": "3AEFDBAAA9765553F5E35CD3E4DF9692410D02752D2BB220782747B397894A07",
+          "scope": "byte-identical",
+          "path": "scripts/item/collections.gd"
+        },
+        {
+          "current_sha256": "0CDD6DD8212BADBBCA9C34F523CFF1E80355CCBB0206428250FF428462BD519F",
+          "executed_sha256": "0CDD6DD8212BADBBCA9C34F523CFF1E80355CCBB0206428250FF428462BD519F",
+          "scope": "byte-identical",
+          "path": "scripts/item/capacity.gd"
+        },
+        {
+          "current_sha256": "F11E92B74E7A817ACFA6CDEA37FD8CE79F03201A3F9A97453E125570A8336F39",
+          "executed_sha256": "F11E92B74E7A817ACFA6CDEA37FD8CE79F03201A3F9A97453E125570A8336F39",
+          "scope": "byte-identical",
+          "path": "scripts/item/equipment.gd"
+        },
+        {
+          "current_sha256": "FE8820D14E6B2A669DC17C8C06EE284F50E813DF70028F0E8C3D2AACE68CE4AF",
+          "executed_sha256": "26EF1FFD42D9C4C68ED8129D45D97CB18054EED4E23EA7E7202730EB25596EFC",
+          "scope": "Only final review-only function changed for stack-scale assertion; current rendered review executes it. Headless source prefix exact.",
+          "path": "tests/item_equipment_cases.gd"
+        }
+      ],
+      "suite": "item-equipment",
+      "assertions": 143
+    }
+  ],
+  "captures": [
+    {
+      "reviewed": true,
+      "sha256": "83D9B0F4710F16C235BE5B0D4BDF9A347485A38C0B13976613F27004BC023B63",
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-55c0866652ce4e72ba4b05d3ca887340/project/tests/.runs/review/inventory-quantity-entry.png"
+    },
+    {
+      "reviewed": true,
+      "sha256": "1806348782D1F1AA77633B255048A48A78FB31A8C060921FB12F343A52E50393",
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-55c0866652ce4e72ba4b05d3ca887340/project/tests/.runs/review/inventory-carry-stacks.png"
+    }
+  ],
+  "cleanup": {
+    "roots": [
+      {
+        "archived_source_entries": 1716,
+        "root": "verification-rendered-6b7ca867ef034fa185563d12612a9748",
+        "archive_sha256": "6BCC74AB49B0FD0131887310EECDC1CBE9170AEF3EC0DF322F07369B49FA112F",
+        "removed_files": 1821,
+        "removed_bytes": 216052939,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6b7ca867ef034fa185563d12612a9748/VERIFICATION-COMPACTION.json",
+        "status": "incomplete"
+      },
+      {
+        "archived_source_entries": 1718,
+        "root": "verification-rendered-e9d64df05cca45e08cf4f38fc40dfb56",
+        "archive_sha256": "25A56C9F29A5C1F6CEDC2456EDA00E3D51BF68834C559F5BFFDAA575197FA491",
+        "removed_files": 1757,
+        "removed_bytes": 214224329,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-e9d64df05cca45e08cf4f38fc40dfb56/VERIFICATION-COMPACTION.json",
+        "status": "incomplete"
+      },
+      {
+        "archived_source_entries": 1718,
+        "root": "verification-rendered-6e5777417a994d288fa0f0c5d819c9bb",
+        "archive_sha256": "F92BF79FB782B77D2E1C9FA3FC5390E7EFAB0B4E24098D4FEBA768C99DA19ED2",
+        "removed_files": 1823,
+        "removed_bytes": 216056447,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6e5777417a994d288fa0f0c5d819c9bb/REVIEW-COMPACTION.json",
+        "status": "passed"
+      },
+      {
+        "archived_source_entries": 1718,
+        "root": "verification-headless-e9b410d8b38540c0be6f1a2be27bbea4",
+        "archive_sha256": "2EBE47EFD5B76EDD0401BC48723BBE8DB8A630E7C8FBEA2C2E4C93A1A2E3D49F",
+        "removed_files": 1757,
+        "removed_bytes": 214225565,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e9b410d8b38540c0be6f1a2be27bbea4/VERIFICATION-COMPACTION.json",
+        "status": "passed"
+      },
+      {
+        "archived_source_entries": 1718,
+        "root": "verification-rendered-55c0866652ce4e72ba4b05d3ca887340",
+        "archive_sha256": "AE5E7C0D73CD286A5CD875E87BCF3EF7E5ACB8FBFD9E085F7FB85203D6E4318F",
+        "removed_files": 1823,
+        "removed_bytes": 216057968,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-55c0866652ce4e72ba4b05d3ca887340/REVIEW-COMPACTION.json",
+        "status": "passed"
+      }
+    ],
+    "archived_source_entries": 8588.0,
+    "removed_files": 8981.0,
+    "removed_bytes": 1076617248.0,
+    "full_builds_remaining": 0
+  },
+  "deferred": [
+    "User visual/audible, physical input and OS clipboard acceptance",
+    "Full rendered owner suite, combined regressions and Windows exports at checkpoint",
+    "Later gameplay and equipment restore integrations"
+  ],
+  "completed_est": "2026-11-28 16:59:01 UTC-05:00",
+  "elapsed_seconds": 1105,
+  "scrollbar_followup": {
+    "root": "verification-rendered-5d1f491b3e6c422087b1950801c86c68",
+    "executed_sources": [
+      {
+        "sha256": "5D7047E992F933E08930147B0D29DA3B74EB7D6D203824BF5D398F61382439DF",
+        "path": "scripts/ui/inventory_classic.gd"
+      },
+      {
+        "sha256": "607518744D9421B1D359B443F7EC2C24B8165E135583056391EAE5535F5D376D",
+        "path": "tests/item_equipment_cases.gd"
+      }
+    ],
+    "native_x_adjustment": -0.5,
+    "archived_source_entries": 1718,
+    "capture_sha256": "517CD1CDDCC807F4C908A2CE83D258C6879F5DFDDD95480B1EC0645EEE47E8B1",
+    "removed_bytes": 216058771,
+    "receipt": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-5d1f491b3e6c422087b1950801c86c68/REVIEW-COMPACTION.json",
+    "reviewed": true,
+    "assertions": 196,
+    "capture": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-5d1f491b3e6c422087b1950801c86c68/project/tests/.runs/review/inventory-centered-scrollbar.png",
+    "removed_files": 1823
+  },
+  "scrollbar_followup_2": {
+    "reviewed": true,
+    "native_x_adjustment": -0.875,
+    "additional_native_shift": -0.375,
+    "removed_files": 1823,
+    "root": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-15e4fddef69044eb852579fd2b36fb61",
+    "archived_source_entries": 1718,
+    "removed_bytes": 216058775,
+    "executed_offset_verified": true,
+    "assertions": 196,
+    "capture_sha256": "517CD1CDDCC807F4C908A2CE83D258C6879F5DFDDD95480B1EC0645EEE47E8B1"
+  }
+}
