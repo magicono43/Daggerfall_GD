@@ -89,21 +89,21 @@ func render(stock: RefCounted) -> void:
 		var action: String = spec[0]
 		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
 	button(root,"gold","Gold management unavailable",Rect2(226,126,31,14),func(): view.feedback_message("Gold management is not available in this inventory yet."))
-	# Small supplemental controls preserve the established explicit transfer and
-	# quantity handlers without turning the classic Gold button into another action.
-	var move := button(root,"mode-transfer","MOVE",Rect2(224,169,18,8),view.set_mode.bind("transfer"),false)
-	var quantity := button(root,"quantity","QTY",Rect2(243,169,17,8),func(): view.open_quantity(view.selection),false)
-	for control in [move,quantity]:
-		for child in control.get_children():
-			if child is Label:
-				child.add_theme_font_override("font",art.small_font(ThemeDB.fallback_font))
-				child.add_theme_font_size_override("font_size",4)
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
-	details = text(root,"",Rect2(224,145,35,21),true)
+	# DFU uses the default FONT0003 at 0.43 scale, not the narrow FONT0002.
+	details = text(root,"",Rect2(225,145,35/0.43,32/0.43))
+	details.scale = Vector2(0.43,0.43)
+	details.add_theme_font_override("font",art.popup_font(ThemeDB.fallback_font))
+	details.add_theme_font_size_override("font_size",7)
+	details.add_theme_color_override("font_color",Color("eee8cd"))
+	details.add_theme_constant_override("line_spacing",7)
+	details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	details.clip_text = true
-	if not view.selection.is_empty():
-		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.selection.id)
-		if inspected.ok: show_item(inspected.record)
+	view._pane_nodes["hover-details"] = details
+	if not view.hovered.is_empty():
+		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.hovered.id)
+		if inspected.ok and view.shell.core.items.collections.access(view.requester.get_ref(),{"session":view.context.session,"context":view.hovered.context},inspected.record).ok: show_item(inspected.record)
+		else: view.hovered.clear()
 	accessories()
 	if not paperdoll(): placeholder_body()
 	grid(view.context,"carried",163)
@@ -121,7 +121,8 @@ func show_notice() -> void:
 
 func show_item(record: Dictionary) -> void:
 	if not is_instance_valid(details): return
-	details.text = "%s\n%d/%d\n%.2f kg" % [view._name(record),record.condition,record.maximum_condition,record.weight_kg]
+	view.hovered = {"id":record.id.duplicate(true),"context":record.custody.context}
+	details.text = preload("res://scripts/ui/inventory_info.gd").describe(view,record,true)
 
 func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) -> void:
 	var occupant := {}
@@ -139,6 +140,7 @@ func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) ->
 		var target: Dictionary = view._capture(record,view.context,slot)
 		var control := button(parent,"slot-"+slot,label+": "+view._name(record),rect,func(): view.select(target); view.activate(target),false)
 		control.focus_entered.connect(view.select.bind(target))
+		control.mouse_entered.connect(show_item.bind(record))
 		if compact:
 			for child in control.get_children(): child.queue_free()
 			icon(control,record,rect.size)

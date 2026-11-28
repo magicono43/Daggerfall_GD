@@ -261,7 +261,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("stock inventory omits All filter",false,stock.buttons.has("filter-all"))
 		check("stock equipment hidden without changing custody",true,not stock.buttons.has("item-carried-item-"+mace.id.number) and inspect(mace).custody.container == storage.player)
 		var sound: RefCounted = shell.controller.providers.creation_art
-		stock.buttons.quantity.pressed.emit()
+		stock.open_quantity(stock.selection)
 		await shell.get_tree().process_frame
 		check("review missing selection has readable feedback",true,stock.feedback.contains("Select a current item"))
 		ui.options()
@@ -319,11 +319,12 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await shell.get_tree().process_frame
 		check("review Back dismisses notice without closing inventory",true,stock.active() and stock.feedback.is_empty())
 		check("review rejected Use preserves owner state",unchanged,snapshot())
-		stock.buttons["mode-transfer"].pressed.emit()
+		stock.buttons["mode-remove"].pressed.emit()
 		await shell.get_tree().process_frame
 		stock.buttons["item-carried-"+stack.id.category+"-"+stack.id.number].grab_focus()
 		await shell.get_tree().process_frame
-		stock.buttons.quantity.pressed.emit()
+		var quantity_click := InputEventMouseButton.new(); quantity_click.button_index = MOUSE_BUTTON_RIGHT; quantity_click.pressed = true
+		stock.buttons["item-carried-"+stack.id.category+"-"+stack.id.number].gui_input.emit(quantity_click)
 		await shell.get_tree().process_frame
 		check("review transfer quantity exposes explicit fitting",true,stock.buttons.has("fitting"))
 		controlled.remote_limit = 3 # Existing one plus two admitted units.
@@ -357,6 +358,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await inventory_refinements(shell,stock,[leather,chain,plate],mace,shirt,helm,dagger,stack)
 		await inventory_actions_review(shell,stock,dagger)
 		await inventory_hands_review(shell,stock,dagger,mace)
+		await inventory_hover_review(shell,stock,leather,stack)
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
@@ -1083,3 +1085,50 @@ func inventory_hands_review(shell: Control, stock: RefCounted, dagger: Dictionar
 	await capture(shell,"inventory-hand-order")
 	var captured := Image.load_from_file(sandbox.path_join("inventory-hand-order.png"))
 	check("hand preview capture contains rendered window",true,captured != null and captured.get_pixelv(Vector2i(stock.buttons["mode-equip"].get_global_rect().get_center())).v > 0.1)
+
+func inventory_hover_review(shell: Control, stock: RefCounted, armor: Dictionary, arrows: Dictionary) -> void:
+	check("classic window omits MOVE and QTY",true,not stock.buttons.has("mode-transfer") and not stock.buttons.has("quantity"))
+	var before := snapshot()
+	stock.buttons["item-carried-item-"+armor.id.number].mouse_entered.emit()
+	var label: Label = stock._pane_nodes["hover-details"]
+	check("hover armor displays labeled physical details",true,label.text.contains("Leather Cuirass") and label.text.contains("Condition: New") and label.text.contains("Weight:") and label.text.ends_with(" kg"))
+	check("hover uses scaled default classic font",["Daggerfall FONT0003",Vector2(0.43,0.43),7],[label.get_theme_font("font").font_name,label.scale,label.get_theme_font_size("font_size")])
+	check("hover details fit full info panel",true,label.position == Vector2(225,145) and absf(label.size.y*label.scale.y-32) < 0.1)
+	for frame in 3: await shell.get_tree().process_frame
+	await capture(shell,"inventory-hover-armor")
+	stock._focus = "filter-equipment"
+	var shown: String = label.text
+	stock.refresh()
+	for frame in 3: await shell.get_tree().process_frame
+	check("last hovered item survives refresh",shown,stock._pane_nodes["hover-details"].text)
+	stock.buttons["item-carried-"+arrows.id.category+"-"+arrows.id.number].mouse_entered.emit()
+	label = stock._pane_nodes["hover-details"]
+	check("arrow hover shows total stack weight",true,label.text.contains("Weight: %.2f kg" % (inspect(arrows).weight_kg*inspect(arrows).quantity)))
+	check("arrow hover omits condition",false,label.text.contains("Condition:"))
+	check("hover presentation preserves owners",before,snapshot())
+	for frame in 3: await shell.get_tree().process_frame
+	await capture(shell,"inventory-hover-arrows")
+	var policy: Dictionary = item_owner.definitions.query("item.equipment","profiles","item-info").record.value
+	var old := policy.duplicate(true); old.erase("condition_labels")
+	check("legacy info policy keeps compatible schema",true,EquipmentData.new().validate_record("item-info",old).is_empty())
+	var bad := policy.duplicate(true); bad.condition_labels.reverse()
+	check("unordered condition display bands reject",true,not EquipmentData.new().validate_record("item-info",bad).is_empty())
+	bad = policy.duplicate(true); bad.condition_labels.pop_back()
+	check("incomplete condition display bands reject",true,not EquipmentData.new().validate_record("item-info",bad).is_empty())
+	stock.buttons["item-carried-"+arrows.id.category+"-"+arrows.id.number].grab_focus()
+	await shell.get_tree().process_frame
+	var key := InputEventKey.new(); key.keycode = KEY_F10; key.shift_pressed = true; key.pressed = true
+	Input.parse_input_event(key)
+	await shell.get_tree().process_frame
+	check("classic keyboard quantity remains reachable",true,stock.shell.windows.top().get("window") == "inventory-quantity")
+	key = key.duplicate(); key.pressed = false; Input.parse_input_event(key)
+	stock.shell.options()
+	await shell.get_tree().process_frame
+	var pad := InputEventJoypadButton.new(); pad.button_index = JOY_BUTTON_X; pad.pressed = true
+	Input.parse_input_event(pad)
+	await shell.get_tree().process_frame
+	check("classic controller quantity remains reachable",true,stock.shell.windows.top().get("window") == "inventory-quantity")
+	pad = pad.duplicate(); pad.pressed = false; Input.parse_input_event(pad)
+	stock.shell.options()
+	await shell.get_tree().process_frame
+	check("quantity shortcuts leave hover owners unchanged",before,snapshot())

@@ -1,5 +1,13 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 hover-panel refinement:** The classic skin omits supplemental
+MOVE/QTY buttons; Remove supplies transfer, and item right-click/Ctrl-click,
+Shift+F10/Menu and spare controller X retain quantity access. Native customized
+views retain their action buttons. The last accessible hovered item uses scaled
+FONT0003 and compact labeled physical text. Optional replaceable condition-display
+bands preserve legacy percentage fallback. See
+[hover evidence](evidence/IMP-018-INVENTORY-HOVER-2026-11-28.md).
+
 **2026-11-28 hand/scroll refinement:** Normal review keeps stock main-hand-first
 placement; reversed dagger ordering remains confined to mod qualification.
 Empty accessory buttons only submit the click sound. Optional paper-doll
@@ -222,8 +230,10 @@ freshly rebound view cannot restart its local counter into another view's retain
 operations. Actual native restore must preserve operation namespaces while
 constructing fresh UI scopes; that participant is not delivered here.
 
-Transfer requests the whole captured stack atomically. Quantity is a separate
-explicit action, also reachable by Ctrl-click in Transfer mode. Exact/All are
+Transfer requests the whole captured stack atomically; classic Remove supplies
+that action. Quantity is a separate explicit action, reached in the classic skin
+by item right-click, Ctrl-click in Remove mode, Shift+F10/Menu or spare controller
+X. Native customized views retain Transfer/Quantity buttons. Exact/All are
 atomic; fitting is explicit and reports the moved count and remainder. Outside
 a move context, Quantity requests the supported collection split operation.
 Prompts retain original identity/revision/source/destination/scope and action;

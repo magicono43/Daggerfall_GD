@@ -1,6 +1,6 @@
 extends RefCounted
 ## Read-only physical disclosure. No generic macro execution or hidden state.
-static func describe(view: RefCounted, record: Dictionary) -> String:
+static func describe(view: RefCounted, record: Dictionary, compact := false) -> String:
 	var configured: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles","item-info")
 	if not configured.ok: return view._name(record)
 	var policy: Dictionary = configured.record.value
@@ -17,7 +17,10 @@ static func describe(view: RefCounted, record: Dictionary) -> String:
 			elif token.kind in ["line_break","justify_left","justify_center","page_break"]: authored += "\n"
 	var material: String = record.material if not record.material.is_empty() else (record.category if record.category in ["leather","chain"] else "")
 	var condition := "%d%%" % (100*record.condition/maxi(1,record.maximum_condition)) if record.maximum_condition > 0 else "Not applicable"
-	var macros := {"%mat":material.capitalize(),"%arm":view._name(record),"%wep":view._name(record),"%mit":view._name(record),"%it":view._name(record),"%qua":condition,"%kg":"%.2f" % record.weight_kg,"%wth":str(record.value)}
+	if compact and record.maximum_condition > 0:
+		for level in policy.get("condition_labels",[]):
+			if 100*record.condition/maxi(1,record.maximum_condition) <= level.maximum: condition = level.label; break
+	var macros := {"%mat":material.capitalize(),"%arm":view._name(record),"%wep":view._name(record),"%mit":view._name(record),"%it":view._name(record),"%qua":condition,"%kg":"%.2f" % (record.weight_kg*record.quantity if compact else record.weight_kg),"%wth":str(record.value)}
 	var lines: PackedStringArray = []
 	for line in authored.split("\n"):
 		# Unknown gameplay macros never leak or fabricate a combat/protection stat.
@@ -25,5 +28,6 @@ static func describe(view: RefCounted, record: Dictionary) -> String:
 		for key: String in macros: probe = probe.replace(key,"")
 		if probe.contains("%") or line.strip_edges().is_empty(): continue
 		for key: String in macros: line = line.replace(key,macros[key])
+		if compact: line = line.replace("kilograms","kg")
 		lines.append(line.strip_edges())
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)

@@ -1,5 +1,13 @@
 # Item baseline provenance — v1
 
+## Compact condition disclosure — 2026-11-28
+
+Optional condition-display bands in `inventory_info.json` follow pinned MIT DFU
+DaggerfallUnityItemMCP; compact weight is the disclosed unit weight times quantity.
+These are replaceable presentation values, with no mechanical condition change.
+Exact source hashes and intentional limits are in
+[hover evidence](../../../design_docs/development/evidence/IMP-018-INVENTORY-HOVER-2026-11-28.md).
+
 ## Hand layer presentation — 2026-11-28
 
 Stock paper-doll hand ordering follows the user's explicit off-hand-over-main-hand

@@ -1,0 +1,101 @@
+{
+  "schema": "imp018-inventory-hover-evidence-v1",
+  "status": "implemented and focused-verified; user review open",
+  "started_est": "2026-11-28 16:19:37 UTC-05:00",
+  "baseline": "01835b82f1ca350ed54094c299c517e42f7f8d71",
+  "initial_working_tree": "clean",
+  "assertions": 165,
+  "final": {
+    "mode": "rendered",
+    "executed_sources": [
+      {
+        "sha256": "7B6859A849A89C9E465F9D027979951E74CE73B9133615A63EA391A8978ECC69",
+        "path": "content/items/inventory_info.json"
+      },
+      {
+        "sha256": "A81C84F2C6DFF0CAC6F3EF6095583A302E8B7D80CF367636D81F0BF5C703838F",
+        "path": "scripts/data/item_equipment.gd"
+      },
+      {
+        "sha256": "1FB9B0677FA494C4ED804FC57FE797D169DF19C429F0A96F7744A0A32DC58E04",
+        "path": "scripts/ui/inventory_classic.gd"
+      },
+      {
+        "sha256": "540C0EC53231A7C8BD502FCD1E1D5F1EEA810ECA5BF70D8615A5290D802A514B",
+        "path": "scripts/ui/inventory_info.gd"
+      },
+      {
+        "sha256": "163C313A3CF421BC74F790CB36B0A2E6888E89BA3AC61AF5F67340C2925A2DC8",
+        "path": "scripts/ui/inventory_view.gd"
+      },
+      {
+        "sha256": "A913141B4BA58AEFDC2008334E2D9DDED21EC4CB0F41ADB367A224AE5E0A1489",
+        "path": "scripts/ui/inventory_input.gd"
+      },
+      {
+        "sha256": "732B29E7932E1FE656E619C8A819F21E9565C2A7BE628A1987287292894799CB",
+        "path": "scripts/av/creation_art.gd"
+      },
+      {
+        "sha256": "882D74B44D6B1A3431B3B096E15F185B6DBA4B00121425E0690A2ACDF87B841E",
+        "path": "tests/item_equipment_cases.gd"
+      }
+    ],
+    "report_sha256": "A2C6B84C01F8EB8416C474F827A4528E6D1F826D2ED7D169992171B0F6644397",
+    "root": "verification-rendered-322d3e96aa474f64b8ac0ab05a5db7a9"
+  },
+  "captures": [
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-322d3e96aa474f64b8ac0ab05a5db7a9/project/tests/.runs/review/inventory-hover-armor.png",
+      "sha256": "FE0F423633B4B093BAA2A694C0B178D7CEFB435F3DAFE86FB92F570B6D3A6660",
+      "reviewed": true
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-322d3e96aa474f64b8ac0ab05a5db7a9/project/tests/.runs/review/inventory-hover-arrows.png",
+      "sha256": "D79DF6625CE730AA9FEB2C06DF18B74779EEB8952544EE87BB178873F0BA9EFD",
+      "reviewed": true
+    }
+  ],
+  "cleanup": {
+    "roots": [
+      {
+        "archive_sha256": "9E10585AA18EFF72CAA3D8EF29899BA62C80672C8365DBF34BA6606ACC5D593B",
+        "archived_source_entries": 1714,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-166b3fb581754852a90730ffccb08808/REVIEW-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1819,
+        "removed_bytes": 216038701,
+        "root": "verification-rendered-166b3fb581754852a90730ffccb08808"
+      },
+      {
+        "archive_sha256": "30A7A9A35D7655C2D135A6DB1FA567C1489BE1525EFBAC671FAEE63309C67679",
+        "archived_source_entries": 1714,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7ea7fcd3267649f3be6c675acd6c3abc/VERIFICATION-COMPACTION.json",
+        "status": "incomplete",
+        "removed_files": 1753,
+        "removed_bytes": 214208636,
+        "root": "verification-rendered-7ea7fcd3267649f3be6c675acd6c3abc"
+      },
+      {
+        "archive_sha256": "9492233AF660A31EA7D69597FFDC9B429C241586447E96982C7C21970CD3E88F",
+        "archived_source_entries": 1714,
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-322d3e96aa474f64b8ac0ab05a5db7a9/REVIEW-COMPACTION.json",
+        "status": "passed",
+        "removed_files": 1819,
+        "removed_bytes": 216041094,
+        "root": "verification-rendered-322d3e96aa474f64b8ac0ab05a5db7a9"
+      }
+    ],
+    "removed_files": 5391.0,
+    "archived_source_entries": 5142.0,
+    "removed_bytes": 646288431.0,
+    "full_builds_remaining": 0
+  },
+  "deferred": [
+    "User visual/audible and physical input acceptance",
+    "Full owner suites, combined regressions and Windows exports at checkpoint",
+    "Combat/protection labels, later equipment and specialized item/restore integrations"
+  ],
+  "completed_est": "2026-11-28 16:27:56 UTC-05:00",
+  "elapsed_seconds": 499
+}

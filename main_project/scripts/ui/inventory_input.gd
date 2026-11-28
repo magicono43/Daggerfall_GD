@@ -7,6 +7,14 @@ func _input(event: InputEvent) -> void:
 	var view: RefCounted = _view.get_ref() if _view != null else null
 	if view == null or view.shell == null or view.context.is_empty(): return
 	if view.shell.windows.top().get("window") not in ["inventory","inventory-quantity"]: return
+	# Stock classic quantity stays reachable without adding non-classic buttons.
+	# Explicit configured Confirm/Back bindings take precedence over spare X.
+	var quantity_key: bool = event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_MENU or (event.keycode == KEY_F10 and event.shift_pressed))
+	var quantity_pad: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X and view.shell.host.controller.controls.resolve_ui("button",event.button_index).is_empty()
+	if view._classic and view.active() and view.feedback.is_empty() and (quantity_key or quantity_pad):
+		view.set_navigation(true); view.click(); view.open_quantity(view.selection)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed: view.set_navigation(false)
 	elif event is InputEventMouseMotion and event.relative.length_squared() > 0: view.set_navigation(false)
 	elif event is InputEventKey and event.pressed and event.keycode in [KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_HOME,KEY_END,KEY_PAGEUP,KEY_PAGEDOWN,KEY_ENTER,KEY_SPACE]: view.set_navigation(true)

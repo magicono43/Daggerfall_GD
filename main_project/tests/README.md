@@ -1301,3 +1301,10 @@ empty-accessory click-only behavior. The focused smoke now has **149 assertions*
 accessory handlers while retaining deliberate reversed mod hand ordering. The full
 rendered owner inventory is extended but deferred to the combined checkpoint.
 See [hand/scroll evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-HANDS-2026-11-28.md).
+
+The compact hover-panel pass has **165 focused rendered checks**. It omits classic
+MOVE/QTY controls, exercises item right-click and keyboard/controller quantity
+shortcuts, and verifies armor/arrow detail wording, FONT0003 scale, stack weight,
+last-hover persistence, owner purity and display-policy compatibility/rejection.
+Full owner suites and exports remain deferred to the combined checkpoint.
+See [hover-panel evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-HOVER-2026-11-28.md).

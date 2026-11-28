@@ -46,7 +46,14 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
 	if v.get("kind") == "equip-sounds": return preload("res://scripts/data/equipment_sounds.gd").validate(id,v)
 	if v.get("kind") == "item-info":
-		if id != "item-info" or v.size() != 5 or not v.get("records") is Dictionary or v.records.size() != 5 or not v.get("fallback") is String or v.fallback.is_empty() or v.fallback.length() > 4096: return "Complete bounded item information policy required."
+		if id != "item-info" or v.size() != (6 if v.has("condition_labels") else 5) or not v.get("records") is Dictionary or v.records.size() != 5 or not v.get("fallback") is String or v.fallback.is_empty() or v.fallback.length() > 4096: return "Complete bounded item information policy required."
+		if v.has("condition_labels"):
+			if not v.condition_labels is Array or v.condition_labels.is_empty() or v.condition_labels.size() > 32: return "Bounded condition display bands required."
+			var previous := -1
+			for band in v.condition_labels:
+				if not band is Dictionary or band.size() != 2 or not N.integer(band.get("maximum"),0,101) or band.maximum <= previous or not band.get("label") is String or band.label.is_empty() or band.label.length() > 32: return "Ordered condition display bands required."
+				previous = band.maximum
+			if previous < 100: return "Condition display bands must cover full condition."
 		for family in ["armor","weapon","misc","ammo","armor-no-material"]:
 			if not N.integer(v.records.get(family),0,65534): return "Explicit TEXT.RSC item record required."
 		return ""

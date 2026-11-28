@@ -1,5 +1,16 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 hover-panel polish
+
+Compacted three exact owned roots after their sessions returned. Removed **5,391
+copied/cache files / 646,288,431 logical bytes**, verifying **5,142 archived source
+entries**. Reports, inputs, logs, source ZIPs and reviewed armor/arrow captures
+remain; no full owned build remains. Superseded import failure remains recorded
+separately. Non-elevated activity, containment, no-reparse and binary-hash checks
+protected external data, user work and other roots. No global scan or allocated
+storage claim. See [hover evidence](evidence/IMP-018-INVENTORY-HOVER-2026-11-28.md)
+and its exact-root audit.
+
 ## 2026-11-28 IMP-018 inventory hand/scroll refinement
 
 Compacted four exact owned roots after their sessions returned. Removed **7,210

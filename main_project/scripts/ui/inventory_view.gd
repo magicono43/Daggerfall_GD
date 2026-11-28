@@ -9,6 +9,7 @@ var mode := "info"
 var category := "equipment"
 var notice := ""
 var selection := {}
+var hovered := {}
 var quantity_draft := {}
 var buttons := {}
 var _generation := 0
@@ -55,6 +56,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 	_generation += 1
 	_presentation = presentation.record.value.duplicate(true)
 	_sounded.clear()
+	hovered.clear()
 	selection.clear()
 	quantity_draft.clear()
 	feedback = ""
@@ -62,6 +64,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
 	context.clear()
+	hovered.clear()
 	_sounded.clear()
 	selection.clear()
 	quantity_draft.clear()
@@ -80,6 +83,7 @@ func open() -> Dictionary:
 	layer = opened.id
 	mode = "info"
 	category = inventory_options().default_category
+	hovered.clear()
 	feedback = ""
 	selection.clear()
 	quantity_draft.clear()
