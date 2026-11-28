@@ -43,6 +43,32 @@ var _movement_audio_ready: Callable
 var _ground_message := ""
 var vitals_view: Control
 var creation_view: RefCounted
+var inventory_view: RefCounted
+
+## Mode/entry providers bind an actual admitted actor inventory. This creates
+## no possessions and grants no broader access to remote collections.
+func bind_inventory(requester: Object, context: Dictionary) -> Dictionary:
+	if windows.layers().any(func(entry: Dictionary): return entry.window in ["inventory","inventory-quantity"]): return {"ok":false,"kind":"inventory_context_busy"}
+	var read: Dictionary = core.items.definitions.query("item.equipment","profiles","stock-view")
+	if not read.ok: return read
+	var created: Dictionary = host.controller.providers.inventory_views.create(read.record.value.provider,self)
+	if not created.ok: return created
+	var candidate: RefCounted = created.view
+	var bound: Variant = candidate.bind(requester,context)
+	if not bound is Dictionary or typeof(bound.get("ok")) != TYPE_BOOL:
+		candidate.dispose()
+		return {"ok":false,"kind":"inventory_view_failure"}
+	if not bound.ok:
+		candidate.dispose()
+		return bound
+	if inventory_view != null: inventory_view.dispose()
+	inventory_view = candidate
+	return {"ok":true}
+
+func open_inventory() -> Dictionary:
+	if inventory_view == null: return {"ok":false,"kind":"unavailable","reason":"An admitted actor inventory is unavailable."}
+	var result: Variant = inventory_view.open()
+	return result if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL else {"ok":false,"kind":"inventory_view_failure"}
 var death_view: ColorRect
 var _death_movie_ticket: Dictionary = {}
 
@@ -352,6 +378,7 @@ func return_to_setup() -> void:
 
 func dispose() -> void:
 	if creation_view != null: creation_view.dispose()
+	if inventory_view != null: inventory_view.dispose()
 	if ground != null:
 		host.controller.controls.detach(ground)
 		ground.dispose()
@@ -459,8 +486,10 @@ func deliver_input() -> Array[Dictionary]:
 	if context == windows.context_generation and scope == core.gates.session and action_input.context_current(shortcuts[0]):
 		var selected := windows.dispatch_actions(shortcuts.map(func(edge: Dictionary): return edge.action))
 		if selected.kind == "dispatch":
-			# Real gameplay providers are intentionally not invented in this increment.
-			message = "%s support is unavailable." % str(selected.action).capitalize()
+			if selected.action == "inventory":
+				var opened := open_inventory()
+				message = "" if opened.ok else str(opened.get("reason",opened.get("kind","unavailable")))
+			else: message = "%s support is unavailable." % str(selected.action).capitalize()
 			schedule_render()
 		elif not windows.last_feedback.is_empty():
 			message = windows.last_feedback
@@ -469,6 +498,12 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
+	if top.get("window") == "inventory-quantity" and inventory_view != null:
+		inventory_view.cancel_quantity()
+		return
+	if top.get("window") == "inventory" and inventory_view != null:
+		inventory_view.close()
+		return
 	if top.get("window") == "creation" and creation_view != null:
 		if creation_view.cancel_nested(): return
 		# Leaving cancellable admitted creation must also cancel CORE's captured
@@ -498,9 +533,11 @@ func render() -> void:
 	_render_pending = false
 	host.clear()
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
+	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,16 if showing_creation else 36)
-	if not showing_creation: host.label("Daggerfall GD", 30)
+	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,16 if showing_creation or showing_inventory else 36)
+	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,16 if showing_inventory else 36)
+	if not showing_creation and not showing_inventory: host.label("Daggerfall GD", 30)
 	host.logging_status = Label.new()
 	host.logging_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	host.panel.add_child(host.logging_status)
@@ -568,8 +605,9 @@ func render() -> void:
 		host.button("Settings / Setup", func(): host.controller.open_setup(); host.render())
 		host.button("Controls",open_controls)
 	else:
-		host.label("Active session", 18)
-		host.label("HUD" if core.gates.hud_visible() else "")
+		if not showing_inventory:
+			host.label("Active session", 18)
+			host.label("HUD" if core.gates.hud_visible() else "")
 		var top := windows.top()
 		if top.is_empty():
 			if core.calendar.pending():
@@ -590,6 +628,12 @@ func render() -> void:
 			host.essential_button("return_setup", return_to_setup)
 		elif top.window == "settings":
 			render_settings(top)
+		elif top.window == "inventory" and inventory_view != null:
+			inventory_view.render()
+			return
+		elif top.window == "inventory-quantity" and inventory_view != null:
+			inventory_view.render_quantity()
+			return
 		elif top.window == "discard_settings":
 			host.label("Unapplied preference edit")
 			host.button("Keep Editing", func(): windows.close(top.id, true))
@@ -620,6 +664,7 @@ func render() -> void:
 	view._sync()
 
 func restore_focus() -> void:
+	if windows.top().get("window") in ["inventory","inventory-quantity"]: return
 	if windows.top().get("window") == "creation": return # Creation owns nested controls and text focus by stable action identity.
 	if windows.top().is_empty() and core.gates.gameplay_input():
 		# Returning to gameplay must not leave Space/Enter or controller Confirm

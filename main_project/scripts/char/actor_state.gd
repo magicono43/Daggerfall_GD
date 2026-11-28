@@ -434,6 +434,27 @@ func capacity_projection(scope: String, actor: String) -> Dictionary:
 	if not Formula.integer(capacity.value,0,1000000000000000): return fail("Invalid selected capacity.")
 	return {"ok":true,"session":scope,"actor":actor,"revision":view.revision,"content":view.content,"kg":capacity.value,"formula":capacity.duplicate(true)}
 
+## Narrow equipment restriction facts for the actual actor. Appearance and
+## unrelated progression/retained outcomes are never equipment admission inputs.
+func equipment_projection(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok: return view
+	var record: Dictionary = _actors[actor].record
+	var restrictions: Array = []
+	if not record.choices.custom_career.is_empty():
+		var custom: Dictionary = record.choices.custom_career
+		if not custom.get("traits") is Array: return fail("Required custom career traits unavailable.","incompatible_definition")
+		for restriction_id in custom.traits:
+			if not restriction_id is String: return fail("Typed career trait required.")
+			if restriction_id.begins_with("forbidden_"): restrictions.append(restriction_id)
+	else:
+		var career := _career(record.career)
+		if not career.ok: return career
+		var decoded: Dictionary = preload("res://scripts/char/preset_career.gd").equipment_restrictions(career.record.value.data.flags)
+		if not decoded.ok: return decoded
+		restrictions = decoded.restrictions
+	return {"ok":true,"session":scope,"actor":actor,"revision":view.revision,"content":view.content,"restrictions":restrictions,"career":record.career}
+
 func projection(scope: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or core.snapshot().session != scope or not _actors.has(actor) or _actors[actor].record.session != scope: return fail("Unknown or retired actor.","stale")

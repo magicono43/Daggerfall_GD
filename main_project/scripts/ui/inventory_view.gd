@@ -1,0 +1,408 @@
+extends RefCounted
+## Stock UI-013. Modes and selections are UI state; only ITEM commits mutations.
+## Context is an explicit composition binding, never a global player lookup.
+var shell: RefCounted
+var requester: WeakRef
+var context := {}
+var layer := ""
+var mode := "info"
+var category := "all"
+var notice := ""
+var selection := {}
+var quantity_draft := {}
+var buttons := {}
+var _generation := 0
+var _serial := 0
+var _focus := "filter-all"
+var _scroll := {}
+var _scrollers := {}
+var _quantity: SpinBox
+var _equipment := {}
+var _names := {}
+var _presentation := {}
+var _pane_nodes := {}
+
+func _name(record: Dictionary) -> String:
+	if not _names.has(record.profile):
+		var read: Dictionary = shell.core.items.definitions.query("item-spell.inputs","catalog",record.profile)
+		_names[record.profile] = str(read.get("record",{}).get("value",{}).get("data",{}).get("name",record.profile))
+	return _names[record.profile]
+
+func _init(session_shell: RefCounted) -> void:
+	shell = session_shell
+	shell.core.retiring.connect(_retire)
+	shell.host.resized.connect(_resized)
+	shell.host.get_window().size_changed.connect(_resized)
+
+func _resized() -> void:
+	if active(): refresh()
+func bind(owner: Object, value: Dictionary) -> Dictionary:
+	if not layer.is_empty() and shell.windows.layers().any(func(entry: Dictionary): return entry.id == layer): return {"ok":false,"kind":"inventory_context_busy","reason":"Close the current inventory before binding a different context."}
+	var checked: Dictionary = shell.core.items.equipment.projection(owner,value)
+	if not checked.ok: return checked
+	var presentation: Dictionary = shell.core.items.definitions.query("item.equipment","profiles","stock-view")
+	if not presentation.ok: return presentation
+	requester = weakref(owner)
+	context = value.duplicate(true)
+	_generation += 1
+	_presentation = presentation.record.value.duplicate(true)
+	selection.clear()
+	quantity_draft.clear()
+	return {"ok":true}
+func _retire(scope: String) -> void:
+	if context.get("session") != scope: return
+	context.clear()
+	selection.clear()
+	quantity_draft.clear()
+	layer = ""
+	_generation += 1
+func active() -> bool:
+	return not layer.is_empty() and shell.windows.top().get("id") == layer and context.get("session") == shell.core.snapshot().session
+func open() -> Dictionary:
+	if requester == null or requester.get_ref() == null or context.is_empty(): return {"ok":false,"kind":"unavailable","reason":"An admitted actor inventory is unavailable."}
+	var checked: Dictionary = shell.core.items.equipment.projection(requester.get_ref(),context)
+	if not checked.ok: return checked
+	if active(): return {"ok":true,"kind":"unchanged"}
+	var opened: Dictionary = shell.windows.open("inventory",context.session,{"screen":"inventory.stock-v1"})
+	if opened.kind != "applied": return opened.merged({"ok":false})
+	layer = opened.id
+	mode = "info"
+	category = "all"
+	selection.clear()
+	quantity_draft.clear()
+	_scroll.clear()
+	_focus = "filter-all"
+	_generation += 1
+	notice = "Select an action mode, then an item."
+	shell.schedule_render()
+	return {"ok":true,"kind":"opened"}
+func close() -> void:
+	if not active(): return
+	quantity_draft.clear()
+	shell.windows.close(layer)
+	layer = ""
+func _request_id() -> String:
+	_serial += 1
+	return "inventory-ui-"+layer+"-"+str(_serial)
+func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
+	var remote: bool = pane.inventory != context.inventory
+	var destination: Dictionary = context.inventory if remote else context.get("remote",{}).get("inventory",{})
+	return {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote}
+func _current(target: Dictionary) -> bool:
+	return active() and target.get("generation") == _generation and target.get("session") == context.get("session") and target.get("layer") == layer
+func select(target: Dictionary) -> void:
+	if _current(target): selection = target.duplicate(true)
+func set_mode(value: String) -> void:
+	if value not in ["info","equip","remove","transfer","use"]: return
+	mode = value
+	notice = "Mode: "+value.capitalize()
+	refresh()
+func refresh() -> void:
+	for key in _scrollers:
+		if is_instance_valid(_scrollers[key]): _scroll[key] = _scrollers[key].scroll_vertical
+	if active(): shell.schedule_render()
+func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionary:
+	if not _current(target): return {"ok":false,"kind":"stale_ui"}
+	var owner: Object = requester.get_ref()
+	var result := {}
+	if mode == "info":
+		var read: Dictionary = shell.core.items.inspect(context.session,target.id)
+		if not read.ok or read.record.revision != target.item_revision: result = {"ok":false,"kind":"stale_item"}
+		else:
+			var access: Dictionary = shell.core.items.collections.access(owner,{"session":target.session,"context":target.context},read.record)
+			if not access.ok:
+				notice = "This inventory is no longer accessible."
+				refresh()
+				return access
+			# No semantic bindings, hidden knowledge, enchantment/curse data or
+			# undisclosed contents reach inspection or hover presentation.
+			notice = "%s · %d unit(s) · %.3f kg each · condition %d / %d" % [read.record.profile,read.record.quantity,read.record.weight_kg,read.record.condition,read.record.maximum_condition]
+			result = {"ok":true,"kind":"inspected"}
+	elif mode in ["equip","remove"]:
+		if target.remote: result = {"ok":false,"kind":"not_carried"}
+		else:
+			var r: Dictionary = context.duplicate(true)
+			r.erase("remote")
+			r.merge({"request":target.request,"action":"equip" if mode == "equip" else "unequip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
+			result = shell.core.items.equipment.execute(owner,r)
+	elif mode == "transfer":
+		result = _transfer(target,quantity,fitting)
+	else: result = {"ok":false,"kind":"unavailable_owner","reason":"Item Use requires its gameplay owner; it is not available yet."}
+	if mode != "info" or not result.ok:
+		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
+		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
+		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+	refresh()
+	return result
+
+func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
+	if not _current(target): return {"ok":false,"kind":"stale_ui"}
+	if target.destination.is_empty(): return {"ok":false,"kind":"no_destination"}
+	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
+	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
+	var r := {"session":target.session,"context":target.context,"request":target.request,"action":"transfer_fitting" if fitting else "transfer","id":target.id,"quantity":target.quantity if quantity < 0 else quantity,"destination":target.destination,"mode":"automatic"}
+	return shell.core.items.collections.execute(requester.get_ref(),r)
+
+func equip_to_slot(slot: String) -> Dictionary:
+	if mode != "equip" or not _current(selection):
+		notice = "Select a carried item, then choose Equip and an equipment target."
+		refresh()
+		return {"ok":false,"kind":"no_selection"}
+	var target := selection.duplicate(true)
+	target.slot = slot
+	target.request = _request_id()
+	return activate(target)
+func open_quantity(target: Dictionary) -> Dictionary:
+	if not _current(target):
+		notice = "Select a current item before opening quantity."
+		refresh()
+		return {"ok":false,"kind":"unavailable_quantity"}
+	refresh() # Preserve the covered parent's actual scroll position.
+	quantity_draft = target.duplicate(true)
+	quantity_draft["quantity_action"] = "transfer" if mode == "transfer" and not target.destination.is_empty() else "split"
+	var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
+	quantity_draft["prompt"] = opened.get("id","")
+	quantity_draft["quantity_request"] = _request_id()
+	shell.schedule_render()
+	return opened
+func cancel_quantity(expected := "") -> void:
+	if not expected.is_empty() and expected != quantity_draft.get("prompt"): return
+	if shell.windows.top().get("id") != quantity_draft.get("prompt"): return
+	shell.windows.close(quantity_draft.prompt)
+	quantity_draft.clear()
+	shell.schedule_render()
+func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionary:
+	if not expected.is_empty() and expected != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
+	if quantity_draft.is_empty() or shell.windows.top().get("id") != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
+	var target := quantity_draft.duplicate(true)
+	shell.windows.close(target.prompt)
+	quantity_draft.clear()
+	target.request = target.quantity_request
+	var result: Dictionary
+	if target.quantity_action == "split":
+		var found: Dictionary = shell.core.items.inspect(target.session,target.id)
+		if not _current(target) or not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: result = {"ok":false,"kind":"stale_item"}
+		elif fitting: result = {"ok":false,"kind":"unsupported_quantity_policy"}
+		else: result = shell.core.items.collections.execute(requester.get_ref(),{"session":target.session,"context":target.context,"request":target.request,"action":"split","id":target.id,"quantity":amount})
+		notice = "Committed: "+str(result.kind) if result.ok else "Cannot split: "+str(result.get("kind","unavailable"))
+	else:
+		result = _transfer(target,amount,fitting)
+		notice = "Committed: "+str(result.kind) if result.ok else "Cannot move: "+str(result.get("kind","unavailable"))
+		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+	if not result.ok and not result.get("committed",false) and active():
+		# Preserve the original identities and draft on rejection. Reopening has
+		# a new prompt token, so an old callback cannot answer its replacement.
+		quantity_draft = target.duplicate(true)
+		quantity_draft["draft_value"] = amount
+		var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
+		quantity_draft.prompt = opened.get("id","")
+	shell.schedule_render()
+	return result
+func _style() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = 18
+	for state in ["normal","hover","pressed","focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("535653") if state == "normal" else Color("666343")
+		box.border_color = Color("b5aa65") if state == "focus" else Color("83877c")
+		box.set_border_width_all(2)
+		box.set_content_margin_all(7)
+		theme.set_stylebox(state,"Button",box)
+	theme.set_color("font_color","Button",Color(_presentation.get("accent","f5df74")))
+	return theme
+func _button(parent: Node, key: String, text: String, callback: Callable) -> Button:
+	var button := Button.new()
+	var action_key: String = key.trim_prefix("mode-")
+	button.text = str(_presentation.get("actions",{}).get(action_key,text))
+	if key == "quantity" and button.text.length() > 12:
+		var last_space := button.text.rfind(" ")
+		if last_space > 0: button.text = button.text.substr(0,last_space)+"\n"+button.text.substr(last_space+1)
+	if key.begins_with("mode-") and key.trim_prefix("mode-") == mode: button.text = "> "+button.text
+	button.custom_minimum_size.y = _presentation.get("minimum_row_height",38)
+	if key == "quantity": button.custom_minimum_size.y = maxf(58,button.custom_minimum_size.y)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.clip_text = true
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	button.tooltip_text = button.text
+	var art: RefCounted = shell.host.controller.providers.inventory_art
+	if art != null:
+		var original: Font = art.popup_font(shell.host.get_theme_default_font())
+		var supported := true
+		for index in button.text.length():
+			if not original.has_char(button.text.unicode_at(index)): supported = false
+		if supported: button.add_theme_font_override("font",original)
+	parent.add_child(button)
+	var generation := _generation
+	var window: String = shell.windows.top().get("id","")
+	button.pressed.connect(func():
+		if shell != null and generation == _generation and shell.windows.top().get("id") == window: callback.call())
+	button.focus_entered.connect(func():
+		if window == layer: _focus = key)
+	buttons[key] = button
+	return button
+func _label(parent: Node, text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+	return label
+func _panel(parent: Node, title: String, key: String) -> VBoxContainer:
+	var outer := VBoxContainer.new()
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.custom_minimum_size.x = 130
+	outer.size_flags_stretch_ratio = 1.5 if key == "equipment" else (0.8 if key == "accessories" else 1.0)
+	_pane_nodes[key] = outer
+	parent.add_child(outer)
+	_label(outer,title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	scroll.follow_focus = true
+	scroll.scroll_vertical = _scroll.get(key,0)
+	_scrollers[key] = scroll
+	return rows
+func render() -> void:
+	_generation += 1
+	buttons.clear()
+	_scrollers.clear()
+	_pane_nodes.clear()
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.host.panel.add_child(frame)
+	var stone := StyleBoxFlat.new()
+	stone.bg_color = Color("383d3b")
+	stone.border_color = Color("93947c")
+	stone.set_border_width_all(3)
+	stone.set_content_margin_all(10)
+	var art: RefCounted = shell.host.controller.providers.inventory_art
+	var texture: Dictionary = art.resolve("inventory.frame") if art != null else {"ok":false}
+	if texture.ok:
+		var tiled := StyleBoxTexture.new()
+		tiled.texture = texture.texture
+		# A stone-only source patch avoids baking classic button labels or
+		# fixed slot geometry into the accessible, moddable native controls.
+		tiled.region_rect = Rect2(0,12,20,18)
+		tiled.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		tiled.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		tiled.set_content_margin_all(10)
+		frame.add_theme_stylebox_override("panel",tiled)
+	else: frame.add_theme_stylebox_override("panel",stone)
+	var page := VBoxContainer.new()
+	page.theme = _style()
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(page)
+	page.custom_minimum_size.y = maxf(320,shell.host.size.y-70)
+	_equipment = shell.core.items.equipment.projection(requester.get_ref(),context)
+	if not _equipment.ok: _label(page,"Inventory unavailable: "+str(_equipment.get("kind"))); return
+	var tabs := HBoxContainer.new()
+	page.add_child(tabs)
+	for filter_key in _presentation.categories:
+		var filter: String = filter_key
+		_button(tabs,"filter-"+filter,("> " if category == filter else "")+str(_presentation.categories[filter]),func(): category = filter; refresh())
+	var panes := HBoxContainer.new()
+	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(panes)
+	var accessories := _panel(panes,"Accessories","accessories")
+	var body := _panel(panes,"Equipped · "+str(context.actor),"equipment")
+	var doll := preload("res://scripts/ui/inventory_doll.gd").new()
+	body.add_child(doll)
+	body.move_child(doll,0)
+	_label(body,"Equipment mannequin")
+	# Committed stable targets, including empty/custom slots. A multi-slot
+	# reservation always captures the whole item's identity and revision.
+	for slot in _equipment.slots:
+		var metadata: Dictionary = _equipment.slots[slot]
+		var occupant := {}
+		for entry: Dictionary in _equipment.items.values():
+			if slot in entry.reserves: occupant = entry
+		var rows: VBoxContainer = accessories if metadata.region == "accessory" else body
+		if occupant.is_empty():
+			var empty := _button(rows,"slot-"+slot,metadata.label+" · —",equip_to_slot.bind(slot))
+			empty.tooltip_text = "Stable equipment slot: "+slot
+		else:
+			var record: Dictionary = shell.core.items.inspect(context.session,occupant.id).record
+			var target := _capture(record,context,slot)
+			var button := _button(rows,"slot-"+slot,metadata.label+" · "+_name(record),func(): select(target); activate(target))
+			button.focus_entered.connect(select.bind(target))
+	_pane(panes,context,"Carried","carried")
+	var actions := VBoxContainer.new()
+	actions.custom_minimum_size.x = 130
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.size_flags_stretch_ratio = 0.7
+	panes.add_child(actions)
+	_pane_nodes["actions"] = actions
+	_label(actions,"Action mode")
+	for value in ["info","equip","remove","transfer","use"]:
+		var action: String = value
+		_button(actions,"mode-"+action,("• " if mode == action else "")+action.capitalize(),set_mode.bind(action))
+	_button(actions,"quantity","Split / Move\nQuantity",func(): open_quantity(selection))
+	_button(actions,"exit","Exit",close)
+	if not context.get("remote",{}).is_empty(): _pane(panes,context.remote,"Accessible remote","remote")
+	else:
+		var remote := _panel(panes,"Remote","remote")
+		_label(remote,"No accessible remote inventory.")
+	for index in _presentation.pane_order.size(): panes.move_child(_pane_nodes[_presentation.pane_order[index]],index)
+	_label(page,notice)
+	_label(page,"Tab / arrows / controller: navigate · Confirm: active mode · Back: close")
+	var focused: Button = buttons.get(_focus,buttons.get("filter-all"))
+	if focused != null: call_deferred("_focus_if_current",_generation,weakref(focused),layer)
+
+func _focus_if_current(generation: int, reference: WeakRef, window: String) -> void:
+	if shell == null or generation != _generation or shell.windows.top().get("id") != window: return
+	var control: Control = reference.get_ref()
+	if is_instance_valid(control) and control.is_inside_tree(): control.grab_focus()
+func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
+	var rows := _panel(parent,title,key)
+	var projection: Dictionary = shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
+	if not projection.ok: _label(rows,"Unavailable: "+str(projection.get("kind"))); return
+	for record: Dictionary in projection.entries:
+		if category == "equipment" and record.kind not in ["weapon","armor"]: continue
+		if category == "misc" and record.kind in ["weapon","armor","ingredient"]: continue
+		# Only explicitly disclosed magic knowledge is a display filter. An
+		# enchantment flag alone must not reveal a hidden magical property.
+		if category == "magic" and not record.state.knowledge.get("magical",false): continue
+		if category == "ingredients" and record.kind != "ingredient": continue
+		var target := _capture(record,pane)
+		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
+		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
+			select(target)
+			if mode == "transfer" and Input.is_key_pressed(KEY_CTRL): open_quantity(target)
+			else: activate(target))
+		button.focus_entered.connect(select.bind(target))
+func render_quantity() -> void:
+	buttons.clear()
+	var page := VBoxContainer.new()
+	page.theme = _style()
+	shell.host.panel.add_child(page)
+	_label(page,"Move Quantity" if quantity_draft.get("quantity_action") == "transfer" else "Split Quantity")
+	_label(page,"Original item "+str(quantity_draft.get("id",{}))+" · available at invocation: "+str(quantity_draft.get("quantity",0)))
+	_quantity = SpinBox.new()
+	_quantity.min_value = 1
+	_quantity.max_value = quantity_draft.get("quantity",1)
+	_quantity.step = 1
+	_quantity.value = quantity_draft.get("draft_value",1)
+	page.add_child(_quantity)
+	var editor := _quantity
+	var prompt: String = quantity_draft.prompt
+	var maximum: int = int(quantity_draft.quantity)
+	_button(page,"exact","Exact Quantity",func(): submit_quantity(int(editor.value),false,prompt))
+	_button(page,"all","All",func(): submit_quantity(maximum,false,prompt))
+	if quantity_draft.get("quantity_action") == "transfer": _button(page,"fitting","Take What Fits",func(): submit_quantity(maximum,true,prompt))
+	_button(page,"cancel","Cancel",cancel_quantity.bind(prompt))
+	_label(page,notice)
+	call_deferred("_focus_if_current",_generation,weakref(buttons.cancel),quantity_draft.get("prompt",""))
+func dispose() -> void:
+	if shell != null and shell.core.retiring.is_connected(_retire): shell.core.retiring.disconnect(_retire)
+	if shell != null and shell.host.resized.is_connected(_resized): shell.host.resized.disconnect(_resized)
+	if shell != null and shell.host.get_window().size_changed.is_connected(_resized): shell.host.get_window().size_changed.disconnect(_resized)
+	context.clear()
+	requester = null
+	buttons.clear()
+	_pane_nodes.clear()
+	_scrollers.clear()
+	_names.clear()
+	shell = null

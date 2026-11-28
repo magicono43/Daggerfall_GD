@@ -1,5 +1,14 @@
 # ITEM persistence participant v1
 
+**IMP-018 Increment-1 readiness gate:** [Equipment admission](ITEM_EQUIPMENT_CONTRACT.md)
+does not yet supply a native equipment restore participant. Capture explicitly
+gates equipment requester contexts, live bindings and retained equipment receipts.
+Preflight gates an equipment context, equipped state or equipment state binding
+without that participant. Existing controlled typed-reference acknowledgments
+remain valid in their previous non-equipped scope; they cannot reconstruct this
+owner's slot arrangement/preparation. The maintained negative cases verify
+rejection without modifying payload, outgoing ITEM state or restore context.
+
 IMP-017 increment 4 implements `core.items.persistence`. SAVE still owns file
 transport, generation integrity, slots and multi-owner orchestration (IMP-022).
 CORE owns replacement, gating, cleanup and Session Restored (IMP-023). A successful

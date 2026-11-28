@@ -1,5 +1,17 @@
 # ITEM collections v1
 
+**IMP-018 Increment-1 equipment extension:** [Equipment admission and stock
+inventory](ITEM_EQUIPMENT_CONTRACT.md) adds ITEM-owned bindings on this same
+possession store. Its locked complete plan uses the existing collection state,
+admission, identity allocation and callback-free commitment. The equipped-state
+exception is confined to that active equipment request/touched identities;
+ordinary transfer/split/consume callers still receive
+`required_equipment_transition`. A final equipment freshness guard follows all
+capacity callbacks; existing tender guard ordering is unchanged. Equipment,
+construction, collection and monetary operation identities cannot collide.
+The stock view now routes actual collection requests, including explicit local
+split, whole/Exact/All transfer and separately opted-in fitting.
+
 **Increment-4 participant extension:** [ITEM persistence v1](ITEM_PERSISTENCE_CONTRACT.md) adds isolated capture, decimal high-water preservation, durable custody/context/request operation identity, exact-load preflight and gated atomic hydration. Earlier statements that native ITEM capture is pending describe prior delivery scopes. Full SAVE/room orchestration and live-owner gates remain with their named tasks.
 
 **Increment-3 extension, 2026-11-27:** Optional capacity/money requester bindings,

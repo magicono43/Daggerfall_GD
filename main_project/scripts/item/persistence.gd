@@ -111,6 +111,10 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or not core.formula_owner_valid(scope,authority,"item.value"): return failure("unauthorized","Capture requires the current composed coordinator and ready ITEM scope.")
+	if not authority.equipment._actors.is_empty() or not authority.equipment._receipts.is_empty(): return failure("unsupported_equipment_restore","Equipment bindings, preparation and transition receipts require their versioned restore participant; capture is gated until that integration is delivered.")
+	for binding: Dictionary in authority._contexts.values():
+		for context: Dictionary in binding.contexts.values():
+			if context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester compatibility requires its versioned restore participant.")
 	if _busy or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
 	if not _plain(references,0,[],[0],true): return failure("invalid_reference","Bounded plain reference records required.")
 	_busy = true
@@ -261,6 +265,7 @@ func _validate(p: Variant) -> Dictionary:
 	for key in p.contexts:
 		var context: Variant = p.contexts[key]
 		if not context is Dictionary or not State.Paths.valid_id(context.get("id","")) or not State.Paths.valid_id(context.get("custody","")) or key != context.custody+":"+context.id: return failure("invalid_custody","Malformed durable requester claim.")
+		if context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester restore is not yet supported.")
 		if context.size() not in [5,6,7,8] or not context.get("pool") is Array or typeof(context.get("worn")) != TYPE_BOOL or typeof(context.get("copy")) != TYPE_BOOL: return failure("invalid_custody","Complete typed requester declaration required.")
 		for field in context:
 			if field not in ["id","custody","pool","worn","copy","collections","capacity","money"]: return failure("invalid_custody","Unknown requester declaration field.")
@@ -359,7 +364,7 @@ func _validate(p: Variant) -> Dictionary:
 		linked_claims[authority._id_key(ref.item)+":"+ref.kind+":"+ref.owner] = true
 	for r: Dictionary in p.possessions:
 		var item_key: String = authority._id_key(r.id)
-		if r.state.get("equipped",false) and not linked_claims.has(item_key+":equipment"): return failure("invalid_reference","Equipped possession requires its equipment participant reference.")
+		if r.state.get("equipped",false) or r.state.bindings.has("equipment"): return failure("unsupported_equipment_restore","Live equipped state requires its versioned equipment restore participant; typed link acknowledgments alone do not reconstruct slot bindings or preparation.")
 		for kind in r.state.bindings:
 			if kind not in ["equipment","light","quest","service","effect"] or not linked_claims.has(item_key+":"+kind+":"+r.state.bindings[kind]): return failure("invalid_reference","Required durable binding needs its explicit supported owner reference: "+kind)
 	return {"ok":true}

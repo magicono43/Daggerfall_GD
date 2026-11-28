@@ -76,3 +76,35 @@ does not establish a shipped patch set. No DFU spell correction is enabled.
 The export include filter explicitly carries the JSON files and license in the
 PCK. Reads use Godot FileAccess on `res://`, never an absolute filesystem reader.
 The versioned reader contract is `scripts/data/ITEM_SPELL_INPUTS.md`.
+## Equipment admission baseline (IMP-018 Increment 1)
+
+`equipment.json` is project-authored native policy derived from approved
+ITEM-010/011, UI-013 and COMBAT-002, with static mapping evidence from the pinned
+DFU 1.1.1 tree. Source files remain read-only:
+
+- `Assets/Scripts/Game/Items/ItemEquipTable.cs`, SHA-256
+  `BE69135BED71BC7B90D4EE7B9C669E5D346072602C53DCA05E0092C581F92FE9`.
+- `Assets/Scripts/Game/UserInterfaceWindows/DaggerfallInventoryWindow.cs`, SHA-256
+  `1B805ED4588762B303C7A2A0F63B4ADD55E4FB4F7BEFE190CD05DA8AC8399746`.
+
+The 105 mappings cover the already constructible 11 armor, 18 non-arrow weapon
+and 76 clothing profiles. Native slot/layout IDs are project identities, not
+classic enum positions. The baseline retains paired accessories/cloaks,
+one-/two-handed weapon distinctions, left-hand shields and default two-handed
+bows. An explicit mapping is required for added materials/categories/profiles.
+Unconstructible jewellery/gems and baseline ammunition gain no implicit equip
+permission. New curse content is not included.
+
+Intentional differences follow the approved rules: validate the whole plan
+before splitting/displacing; use the actual actor inventory; retain displaced
+possessions; perform whole multi-slot cleanup once; and report shield's initial
+opposite-hand selection only for a genuine transition. Real combat timing,
+protection and powers remain their named owners/increments. No parity against
+the original executable is claimed. DFU's MIT notice remains in `DFU_LICENSE.txt`.
+
+Stock UI optionally reads the user's local `INVE00I0.IMG`, `ART_PAL.COL` and
+`FONT0003.FNT` through DATA/AV interfaces. These classic files are not redistributed.
+The frame/font targets have readable native fallbacks. The neutral equipment
+mannequin is project-authored vector drawing, explicitly labeled as a fallback;
+it is not a fabricated portrait of the captured actor. View presentation uses
+declared DATA fields and AV replacement targets, independently of slot mechanics.

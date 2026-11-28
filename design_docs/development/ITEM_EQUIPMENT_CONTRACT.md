@@ -1,0 +1,226 @@
+# ITEM equipment admission and stock inventory v1
+
+IMP-018 Increment 1 extends the accepted IMP-017 possession authority with
+`core.items.equipment`. It does not implement protection/power derivation,
+condition settlement, combat, starting grants or native equipment restore.
+See the [increment evidence](evidence/IMP-018-increment-1-2026-11-28.md).
+
+## Definitions and identity
+
+`item.equipment:profiles` uses `item-equipment-v1` and the ordinary DATA/MOD
+add, whole-resource replace, and record patch operations. Shipped definitions,
+resolved enabled packages, then captured loose overrides retain the existing
+precedence and provenance. A failed effective composition publishes nothing.
+Use **patch**, rather than replacing a resource with one record, for a small edit.
+
+The shipped resource has one `stock` layout, 105 item mappings for the supported
+construction subset, and `stock-view`. The layout has 26 named slots, including
+paired amulets, bracelets, rings, bracers, marks, crystals and cloaks. The owner
+and view consume declared slots; neither assumes that count. Unconstructible
+jewellery/gem grants are not manufactured to populate the accessory controls.
+Ordinary arrows have no stock equipment mapping. A supported explicit mod profile
+is necessary to add an equipment arrangement for them.
+
+Layout slots have a stable key plus `label`, `region` (`body` or `accessory`) and
+`hand` (`none`, `left`, `right`). Additional hands reject without a supported
+combat policy. Presentation labels and order do not establish permission.
+
+An item mapping's key is `<layout>-<construction-profile>`. It declares:
+
+- `profile`, `layout`, and ordered `placements`. Each placement has an anchor
+  `slot`, a nonempty complete `reserves` set including its anchor, and explicit
+  additional `conflicts`. Every referenced slot must exist.
+- `hand_role`: none, weapon, shield, two-handed or bow. Hand roles need a declared
+  hand anchor. Stock two-handed/default-bow mappings reserve both hands; this does
+  not select the attack hand or authorize an additional attack source.
+- `durability`: durable or explicitly non-durable. Durable zero condition or a
+  missing positive maximum rejects admission; a non-durable profile is distinct.
+- Common `restrictions` plus explicit construction `categories` and `materials`
+  maps to stable career trait keys. `none` represents an absent physical material.
+  An added material/category requires its own map; it gains no permission from a
+  display name, source ordinal, raw bit shift or a new construction coefficient.
+  Only supported `forbidden_…` career restriction families are admitted, and
+  every mapped restriction must resolve in the published
+  `char.career:policy#stock.traits` registry; unknown/typo keys reject the complete
+  candidate instead of silently becoming ineffective restrictions. The delivered
+  ordinary composition supplies that CHAR career-policy dependency.
+- Schema/provenance, and optional declared removal compatibility described below.
+
+Imported career bits are interpreted once by
+`preset_career.equipment_restrictions`, shared with creation disclosure. CHAR's
+`equipment_projection(session, actor)` returns only actor/content/revision,
+career identity and actual preset or captured custom-career restrictions. ITEM
+does not copy CHAR retention or use appearance to infer race/gender admission.
+Restriction publication applies to future admission. Ordinary career prohibitions
+do not veto unequip; no runtime career transformation is introduced here.
+
+## Requester and request contract
+
+An existing collection requester context may add:
+
+```text
+equipment: {
+  contract: "equipment-transition-v1", actor, layout, provider,
+  removal_providers: [optional explicitly supported provider keys]
+}
+```
+
+CORE binds the actual ready requester and weak session lifetime. Exactly one
+equipment inventory context per actor is admitted. The participant implements
+typed synchronous `equipment_prepare(Dictionary) -> Dictionary` and
+`equipment_complete(Dictionary) -> Dictionary`. Missing/malformed methods reject
+binding; there is no always-success production participant. The requester still
+implements IMP-017's collection state, admission, time and revision interfaces.
+
+`execute(requester, request)` requires exactly the supported fields:
+`session`, `context`, `request`, `action` (equip/unequip), `actor`, typed
+`inventory` container ID, `layout`, typed item `id`, `item_revision`,
+`equipment_revision`, `slot` (empty means automatic for equip), and explicit
+boolean `displace`. Equipment is a reference to inventory-owned possessions,
+never a second custody store. Access must resolve the actual actor/context and
+current collection membership.
+
+Explicit incompatible slots reject. Automatic placement uses declared order,
+preferring a completely open compatible placement; if none is open, the first
+declared arrangement requires displacement permission. UI sorting is irrelevant.
+The plan resolves direct conflicts, reverse conflicts and complete outgoing
+multi-slot items. Forbid-displacement protects every other affected item.
+
+Equip separates exactly one supported homogeneous per-unit unit when necessary,
+using IMP-017's state validation, admission, allocator and owned collection commit.
+The original remainder keeps its identity; the singleton gets a fresh identity
+of the same category. Unsupported separation rejects before allocation. Displaced
+items retain their inventory custody, identity and physical/semantic state.
+Unequip releases the whole item arrangement. A valid same-arrangement equip is a
+retained explicit no-op with no new split, timing, participant activation or sound.
+
+The shared ITEM operation lock prevents requester/provider reentry across
+construction, collections, equipment and tender. All four retain conflicting
+operation identities. Exact successful retries return retained outcomes;
+changed-input retries conflict. Stale item, arrangement, actor, session or
+provider revisions reject before owned commitment. Equipment's final freshness
+fence follows all capacity callbacks without changing tender's guard ordering.
+
+## Transition, timing and removal participation
+
+Preparation is pure and receives a detached versioned plan containing actual
+actor/inventory/session/operation/provider identity, complete outgoing references,
+the incoming record (including an explicit pending separation identity where
+needed), placement, hand role, actor revision and declared removal requirements.
+An actual shield equip reports the opposite hand as `initial_hand_selection`;
+other changes report `unchanged`. No-op, refresh and restore do not report a new
+shield selection. Equipment occupancy and attack-hand/source selection remain
+different facts.
+
+Successful preparation must return `contract: equipment-transition-v1` and
+explicit left/right timing contributions, each containing bounded nonnegative
+integer `outgoing_ms` and `incoming_ms`. There is no implicit zero duration and
+no indexing of weapon timing tables with shields/clothing. The controlled
+fixture's 17/23 and 19/29 ms are **test inputs, not gameplay timings**.
+Real preparation accumulation/progress, cancellation and attack provenance remain
+COMBAT-002/IMP-019/041 obligations. Protection/powers remain Increment 2 and the
+real MAGIC/CHAR owner integrations.
+
+Owned collection publication and complete slot bindings commit without callbacks
+between them. The receipt and outstanding delivery are retained before scoped
+CORE recovery gates and participant acknowledgment. Failed acknowledgment returns
+the committed outcome with `equipment-participant-acknowledgment`; dependent
+gameplay is gated. Retry delivers only that same completion. Participants must
+acknowledge idempotently by session/operation, including a lost response after
+their own commitment. New equipment changes for that actor remain blocked until
+acknowledgment; successful recovery releases only its own gate.
+
+Mods may declare removal providers before DATA preparation through
+`declare_item_removal_provider`. A mapping can select:
+
+```text
+removal: { provider, forced: "recovery-required", feedback: "resisted" }
+```
+
+The current requester must explicitly bind that provider in `removal_providers`.
+Its composed preparation participant admits or vetoes the outgoing plan. The
+controlled curse example qualifies that interface; no vanilla curse, discovery,
+cure or freely available override flag is introduced. Public veto feedback is
+normalized and cannot echo hidden provider metadata. `forced_removal_status`
+reports required recovery for break, expiry, form-change or source-loss; their
+actual lifecycle owners are not delivered in this increment. No forced operation
+silently bypasses a voluntary veto or removes part of a multi-slot arrangement.
+
+## Stock UI and supported customization
+
+The stable screen is `inventory`, with `inventory-quantity` as its child.
+`session_shell.bind_inventory(requester, context)` accepts actual
+`{session, context, actor, layout, inventory}` and optional
+`remote: {context, inventory}`. It grants no possessions or access. The normal
+inventory input action opens the same view used by the disposable review.
+Rebinding while either inventory layer exists rejects. Fresh opening resets
+mode/filter/selection; returning from a child preserves valid focus and scroll.
+
+`stock-view` exposes named action labels, category labels, pane order, accent and
+bounded minimum row height. Required Info/Equip/Remove/Transfer/Use/Quantity/Exit
+actions and all five panes remain reachable. Slot targets come from the selected
+layout. Stable control keys are `mode-<action>`, `filter-<category>`, `slot-<slot>`,
+`item-<pane>-<category>-<number>`, `quantity` and `exit`. Presentation edits cannot
+change ITEM admission. The optional `inventory.frame` AV target uses local classic
+`INVE00I0.IMG`; classic `FONT0003.FNT` is used only for supported glyph strings,
+with readable native controls/fallback. A labeled neutral mannequin is the
+current fallback; actor-specific art composition and further icon/layout polish
+remain open. No screenshot is represented as original-executable parity.
+
+`stage_inventory_view(package, version, factory)` is the inventory-only
+`inventory-view-v1` replacement registration. Before DATA preparation, a trusted
+application composition can stage an unbound `(RefCounted) -> RefCounted` factory.
+Existing MOD package/version/order checks admit the controlled registration;
+the resolved DATA `provider` selects it. A view implements bind/open/active,
+render/render_quantity, close/cancel_quantity and dispose with the stock opening
+context, owner validation and scoped lifecycle contract. Unknown providers and
+invalid factory declarations reject before publication. Failed creation/binding
+retains the previous view and performs no owner action. This loads no executable
+package code and does not close IMP-050/051's trust/runtime/export gates. The
+qualified example factory creates the same stock view, not a second test UI.
+
+Selection/focus/filter/mode/refresh are pure. Committed `[E]` markers and complete
+equipment targets use stable item identity. Selecting a carried row and then an
+empty equipment target in Equip mode requests that explicit slot. Old control
+callbacks carry their rendered generation and window identity. Inspection shows
+ordinary disclosed physical fields, never raw contents/bindings/curse metadata;
+the Magic filter requires an explicit disclosed knowledge fact.
+UI operation nonces also include the original CORE window-layer identity, so a
+freshly rebound view cannot restart its local counter into another view's retained
+operations. Actual native restore must preserve operation namespaces while
+constructing fresh UI scopes; that participant is not delivered here.
+
+Transfer requests the whole captured stack atomically. Quantity is a separate
+explicit action, also reachable by Ctrl-click in Transfer mode. Exact/All are
+atomic; fitting is explicit and reports the moved count and remainder. Outside
+a move context, Quantity requests the supported collection split operation.
+Prompts retain original identity/revision/source/destination/scope and action;
+rejection preserves the draft, cancellation changes nothing, and an old response
+cannot resolve a replacement prompt. No failed whole transfer opens a picker.
+Use discloses its unavailable gameplay owner. Merchant/loot/service transactions
+are not supplied by the generic remote pane.
+
+Requester-scoped window gates pause stock inventory. A supported no-UI-pause
+profile keeps input ownership and independent focus/device/recovery gates. Session
+retirement invalidates old UI and owner requests; focus restoration never acts.
+Stock view sizing refreshes on host/window resize; the rendered fixture also
+qualifies a smaller 960×600 window and retains its actual capture.
+
+## Persistence and qualification limits
+
+Capture explicitly rejects live equipment contexts, bindings or transition
+receipts. Load preflight rejects an equipment context, equipped state or an
+equipment state binding without the versioned equipment restore participant.
+Existing IMP-017 controlled typed-reference tests do not reconstruct this owner.
+This gate prevents silent omission of bindings/preparation/retained transitions.
+Full equipment capture/restore and bow reconciliation remain named IMP-023 and
+COMBAT/MAGIC joint obligations, not native SAVE readiness.
+
+Maintained DEV-014 selection is `item-equipment` / `item-equipment-v1` through
+independent headless/rendered commands. The exact assertion inventory is
+`tests/item_equipment_inventory.json`. `tools/review_inventory.ps1` prepares a
+fresh disposable controlled review without first running the full equipment
+suite; `-SmokeTest` exercises the actual stock equip/remove controls and compacts
+its copied build. Automated input is not physical mouse/keyboard/controller or
+human visual acceptance. Broad regressions and exports remain the final IMP-018
+checkpoint, except explicitly selected affected-boundary checks in the evidence.

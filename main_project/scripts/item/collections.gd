@@ -25,7 +25,7 @@ func retire() -> void:
 	_receipts.clear()
 	_busy = false
 func request_claimed(key: String) -> bool:
-	return _receipts.has(key) or _authority.get_ref().money.request_claimed(key)
+	return _receipts.has(key) or _authority.get_ref().money.request_claimed(key) or _authority.get_ref().equipment.request_claimed(key)
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 func _provider_result(value: Variant) -> Dictionary:
@@ -132,7 +132,7 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 	if not clock.ok: return clock
 	if record.state.expiry != 0 and record.state.expiry <= clock.value: return failure("expired")
 	if action == "reference": return p
-	if record.state.equipped: return failure("required_equipment_transition","Live equipment owner is not delivered.")
+	if record.state.equipped and not _authority.get_ref().equipment.authorizes(request,record): return failure("required_equipment_transition","Remove equipment through its owner before transferring it.")
 	if p.contract.provider == "builtin.ordinary-v1" and (record.state.quest or record.state.enchanted or not record.state.bindings.is_empty()): return failure("required_provider")
 	if p.contract.provider != "builtin.ordinary-v1":
 		var auth: Dictionary = _authority.get_ref().context(owner,request)
@@ -222,7 +222,7 @@ func execute(owner: Object, request: Dictionary) -> Dictionary:
 	if not auth.value.has("collections"): return failure("unauthorized")
 	if not Policy.Paths.valid_id(request.get("request","")): return failure("invalid_request")
 	var key: String = authority.operation_key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.money.request_claimed(key): return failure("request_conflict")
+	if authority._receipts.has(key) or authority._generation.has(key) or authority.money.request_claimed(key) or authority.equipment.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		return _receipts[key].outcome.duplicate(true) if _receipts[key].input == request else failure("request_conflict")
 	if _busy or not authority._begin(request): return failure("busy")
@@ -477,7 +477,7 @@ func _admit(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionary:
 		if not result.ok: return result.duplicate(true)
 		if not authority.context(owner,request).ok: return failure("stale_session")
 	return {"ok":true}
-func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable()) -> Dictionary:
+func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable(), final_guard := Callable()) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var capacity_before: Dictionary = authority.capacity.validate(owner,request,plan)
 	if not capacity_before.ok: return capacity_before
@@ -502,6 +502,12 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	var capacity_after: Dictionary = authority.capacity.validate(owner,request,plan)
 	if not capacity_after.ok: return capacity_after
 	if capacity_after != capacity_before: return failure("stale_capacity")
+	# Equipment's final pure freshness fence follows every capacity callback;
+	# existing tender guards retain their original before-capacity ordering.
+	if final_guard.is_valid():
+		var guarded := _provider_result(final_guard.call())
+		if not guarded.ok: return guarded
+		if not authority.context(owner,request).ok: return failure("stale_session")
 	var allocated: Dictionary = authority._allocator.allocate_many(categories)
 	if not allocated.ok: return allocated
 	var finalized := {}

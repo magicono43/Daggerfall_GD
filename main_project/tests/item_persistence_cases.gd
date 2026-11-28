@@ -316,6 +316,16 @@ func persistence_checks() -> void:
 	reject_payload("missing equipment reference",bad)
 	bad = saved.duplicate(true)
 	for r: Dictionary in bad.possessions:
+		if r.id == bad.references[0].item: r.state.equipped = true
+	reject_payload("live equipment without restore participant",bad)
+	bad = saved.duplicate(true)
+	for key in bad.contexts:
+		if bad.contexts[key].has("collections"):
+			bad.contexts[key]["equipment"] = {"contract":"equipment-transition-v1","actor":"player","layout":"stock","provider":"controlled.equipment-v1"}
+			break
+	reject_payload("equipment context without restore participant",bad)
+	bad = saved.duplicate(true)
+	for r: Dictionary in bad.possessions:
 		if r.has("money") and r.money.form == "letter": r.money.remaining = 0
 	reject_payload("exhausted live letter",bad)
 	bad = saved.duplicate(true)

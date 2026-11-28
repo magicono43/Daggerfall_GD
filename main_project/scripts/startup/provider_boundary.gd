@@ -16,7 +16,10 @@ var layouts: RefCounted
 var variants: RefCounted
 var geography: RefCounted
 var creation_art: RefCounted
+var inventory_art: RefCounted
+var inventory_views := preload("res://scripts/ui/inventory_views.gd").new()
 var item_collection_semantics: RefCounted
+var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
 var _baseline_setup: Dictionary = {}
 
@@ -96,7 +99,14 @@ func enable_item_construction() -> Dictionary:
 	registered = register_content_adapter(item_collection_semantics,"",[])
 	if not registered.ok: return registered
 	item_capacity_tender = preload("res://scripts/data/item_capacity_tender.gd").new()
-	return register_content_adapter(item_capacity_tender,"",[])
+	registered = register_content_adapter(item_capacity_tender,"",[])
+	if not registered.ok: return registered
+	item_equipment = preload("res://scripts/data/item_equipment.gd").new()
+	item_equipment.views = inventory_views
+	registered = register_content_adapter(item_equipment,"",[])
+	if not registered.ok: return registered
+	inventory_art = preload("res://scripts/av/inventory_art.gd").new()
+	return inventory_art.declare(self) if media != null else {"ok":true}
 
 func declare_item_money_provider(id: String, rules: Array) -> Dictionary:
 	if item_capacity_tender == null or not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
@@ -105,6 +115,14 @@ func declare_item_money_provider(id: String, rules: Array) -> Dictionary:
 func declare_item_collection_semantics(id: String, rules: Array) -> Dictionary:
 	if item_collection_semantics == null or not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
 	return item_collection_semantics.declare_provider(id,rules)
+
+func declare_item_removal_provider(id: String) -> Dictionary:
+	if item_equipment == null or not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
+	return item_equipment.declare_removal_provider(id)
+
+func stage_inventory_view(provider: String, version: String, factory: Callable) -> Dictionary:
+	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
+	return inventory_views.stage(provider,version,factory)
 
 func enable_actor_inputs() -> Dictionary:
 	var candidate := preload("res://scripts/data/actor_inputs.gd").new()
@@ -119,6 +137,9 @@ func enable_media_replacements() -> Dictionary:
 		if layouts != null: layouts.media = candidate
 		media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate
+		if inventory_art != null:
+			var art_registered: Dictionary = inventory_art.declare(self)
+			if not art_registered.ok: return art_registered
 	return registered
 
 func enable_classic_media(required_sources: Array) -> bool:
@@ -175,6 +196,8 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 	# expensive full DATA preparation; valid requests still rebuild fresh DATA.
 	if not hooks.ok:
 		return {"ok":false,"kind":"formula_preflight","source":"formula_hooks","reason":"Repair or explicitly omit invalid formula contributions before entry.","formulas":hooks}
+	var inventory: Dictionary = inventory_views.prepare(mods)
+	if not inventory.ok: return inventory
 	var content: Dictionary = definitions.prepare(mods)
 	if not content.ok:
 		return content
@@ -212,6 +235,8 @@ func discard_classic_candidate() -> void:
 func dispose() -> void:
 	before_menu = Callable()
 	if creation_art != null: creation_art.dispose()
+	if inventory_art != null: inventory_art.dispose()
+	inventory_views.dispose()
 	if media != null: media.dispose()
 	if media_preferences != null: media_preferences.dispose()
 	if presentation != null:

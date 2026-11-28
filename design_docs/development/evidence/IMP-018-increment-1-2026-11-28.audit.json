@@ -1,0 +1,616 @@
+{
+  "schema": "imp018-increment1-evidence-v1",
+  "status": "implemented-and-targeted-verified; user review/acceptance open",
+  "started_est": "2026-11-28 04:15:18 UTC-05:00",
+  "completed_est": "2026-11-28 08:14:37 UTC-05:00",
+  "elapsed_seconds": 14359,
+  "source_revision": "f74bf289c4eca1a4d412dd624674218a8667ebf8",
+  "initial_working_tree": "clean",
+  "scope": "IMP-018 Increment 1 only",
+  "assertions": 666,
+  "commands": [
+    {
+      "status": "passed",
+      "report_sha256": "CE44A9DCE2B4010AD202AFCAAE133F8EB1B22D44BA854052DB9A98D272C00325",
+      "report": "main_project/tests/.runs/verification-headless-6371d5793863413aacd21ebb64846bb8/report.json",
+      "total": 119,
+      "reproduction": {
+        "arguments": {
+          "Clock": null,
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "Scenario": [],
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "Suite": "item-equipment",
+          "Seed": null,
+          "InputSequence": "",
+          "Fixture": "item-equipment-v1",
+          "TimeoutSeconds": 240
+        },
+        "command": "./main_project/tools/verify_headless.ps1"
+      },
+      "scope": "headless item-equipment",
+      "primary": 119,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fresh_process": 0,
+      "source_revision": "f74bf289c4eca1a4d412dd624674218a8667ebf8",
+      "source_access_guard": "Windows read handles sharing READ only held across child: source write opens denied",
+      "classic_source": "C:\\Games\\Daggerfall\\arena2",
+      "observations": {
+        "complete_preparation_usec": 16814177,
+        "equipment_1000_queries_usec": 86548,
+        "equipment_cached_records": 7,
+        "inventory_250_grants_usec": 6557387
+      },
+      "matched_current_inputs": 21,
+      "source_mismatches": [],
+      "unexecuted_ui_changes": []
+    },
+    {
+      "status": "passed",
+      "report_sha256": "6400B06611CD06C55982DE50873466CC5C8B3BF46AC5770295D797F8346BCEB9",
+      "report": "main_project/tests/.runs/verification-rendered-61e4659baa2e46f39384f88db735968c/report.json",
+      "total": 131,
+      "reproduction": {
+        "arguments": {
+          "Clock": null,
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "Scenario": [],
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "Suite": "item-equipment",
+          "Seed": null,
+          "InputSequence": "",
+          "Fixture": "item-equipment-v1",
+          "TimeoutSeconds": 240
+        },
+        "command": "./main_project/tools/verify_rendered.ps1"
+      },
+      "scope": "rendered item-equipment",
+      "primary": 131,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fresh_process": 0,
+      "source_revision": "f74bf289c4eca1a4d412dd624674218a8667ebf8",
+      "source_access_guard": "Windows read handles sharing READ only held across child: source write opens denied",
+      "classic_source": "C:\\Games\\Daggerfall\\arena2",
+      "observations": {
+        "complete_preparation_usec": 16985580,
+        "equipment_1000_queries_usec": 88930,
+        "equipment_cached_records": 7,
+        "inventory_250_grants_usec": 6618881
+      },
+      "matched_current_inputs": 21,
+      "source_mismatches": [],
+      "unexecuted_ui_changes": []
+    },
+    {
+      "status": "passed",
+      "report_sha256": "84A8915A2A6BF94F738EF672473A2D88576C53FE24F9DF52EF2C87691A143052",
+      "report": "main_project/tests/.runs/verification-headless-49c04216ed4742f6a50d9ec12225f0e7/report.json",
+      "total": 200,
+      "reproduction": {
+        "command": "./main_project/tools/verify_headless.ps1",
+        "arguments": {
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "Fixture": "item-collections-v1",
+          "Scenario": [],
+          "TimeoutSeconds": 240,
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "InputSequence": "",
+          "Seed": null,
+          "Clock": null,
+          "Suite": "item-collections"
+        }
+      },
+      "scope": "headless item-collections",
+      "primary": 200,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fresh_process": 0,
+      "source_revision": "f74bf289c4eca1a4d412dd624674218a8667ebf8",
+      "source_access_guard": "Windows read handles sharing READ only held across child: source write opens denied",
+      "classic_source": "C:\\Games\\Daggerfall\\arena2",
+      "observations": {
+        "collection_500_insert_usec": 13977326,
+        "collection_500_query_100_usec": 19667,
+        "complete_preparation_usec": 20763435,
+        "eligibility_calls": 1964,
+        "preparation": {
+          "intake_usec": 10605850,
+          "prepare_serial": 2,
+          "prepare_usec": 14880745,
+          "projection_usec": 635305,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 180,
+              "validate_usec": 16
+            },
+            "actor.inputs": {
+              "copy_usec": 15268,
+              "validate_usec": 1585
+            },
+            "char.biography": {
+              "copy_usec": 67548,
+              "validate_usec": 1129
+            },
+            "char.career": {
+              "copy_usec": 49250,
+              "validate_usec": 2374
+            },
+            "char.creation": {
+              "copy_usec": 9011,
+              "validate_usec": 6
+            },
+            "char.identity": {
+              "copy_usec": 1601,
+              "validate_usec": 2271
+            },
+            "char.starting": {
+              "copy_usec": 17493,
+              "validate_usec": 5949
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 38621,
+              "validate_usec": 28335
+            },
+            "geography.inputs": {
+              "copy_usec": 334614,
+              "validate_usec": 198278
+            },
+            "item-spell.inputs": {
+              "copy_usec": 178770,
+              "validate_usec": 3365
+            },
+            "item.capacity-tender": {
+              "copy_usec": 8287,
+              "validate_usec": 29
+            },
+            "item.collections": {
+              "copy_usec": 14576,
+              "validate_usec": 39
+            },
+            "item.construction": {
+              "copy_usec": 20463,
+              "validate_usec": 876343
+            },
+            "item.equipment": {
+              "copy_usec": 15651,
+              "validate_usec": 1368
+            },
+            "layout.inputs": {
+              "copy_usec": 561089,
+              "validate_usec": 121862
+            },
+            "media.assets": {
+              "copy_usec": 296359,
+              "validate_usec": 8
+            },
+            "mod.preferences": {
+              "copy_usec": 564,
+              "validate_usec": 6
+            },
+            "move.air": {
+              "copy_usec": 224,
+              "validate_usec": 4
+            },
+            "move.feedback": {
+              "copy_usec": 51,
+              "validate_usec": 3
+            },
+            "move.ground": {
+              "copy_usec": 112,
+              "validate_usec": 3
+            },
+            "move.mechanism": {
+              "copy_usec": 75,
+              "validate_usec": 4
+            },
+            "rule.holidays": {
+              "copy_usec": 316709,
+              "validate_usec": 19859
+            },
+            "text.catalogs": {
+              "copy_usec": 169527,
+              "validate_usec": 28
+            },
+            "text.fonts": {
+              "copy_usec": 210,
+              "validate_usec": 21
+            },
+            "time.calendar": {
+              "copy_usec": 46,
+              "validate_usec": 4
+            },
+            "world.variants": {
+              "copy_usec": 552611,
+              "validate_usec": 47338
+            }
+          }
+        }
+      },
+      "matched_current_inputs": 20,
+      "source_mismatches": [],
+      "unexecuted_ui_changes": [
+        {
+          "reason": "Final one-line CORE-window namespace addition to stock UI request IDs. Exact runtime archive comparison verifies the difference. These headless owner regressions do not instantiate or invoke stock inventory; current headless/rendered equipment and focused review qualify that changed path.",
+          "archived_runtime_differs_only_in_window_nonce": true,
+          "snapshot_manifest_sha256": "7CA27452C3DABF9FC075962087203089D911CEE57DB7E5730CDBB94740F42CEC",
+          "current_sha256": "79D28D452CD86BAC1910DEAFD5AE4A6EFE8EBC5AE9EACBCFA03B383D1BCE123D",
+          "path": "main_project/scripts/ui/inventory_view.gd",
+          "archived_runtime_matches_current": false
+        }
+      ]
+    },
+    {
+      "status": "passed",
+      "report_sha256": "2B591DA5B3BC204A7FAB7EF7B36B70D6EB0BAE6B5FB886C8B5E08D6A25386EFD",
+      "report": "main_project/tests/.runs/verification-headless-e5837c3b8ef74be9be4a45977b6769c4/report.json",
+      "total": 202,
+      "reproduction": {
+        "command": "./main_project/tools/verify_headless.ps1",
+        "arguments": {
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "Fixture": "item-persistence-v1",
+          "Scenario": [],
+          "TimeoutSeconds": 240,
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "InputSequence": "",
+          "Seed": null,
+          "Clock": null,
+          "Suite": "item-persistence"
+        }
+      },
+      "scope": "headless item-persistence",
+      "primary": 163,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fresh_process": 39,
+      "source_revision": "f74bf289c4eca1a4d412dd624674218a8667ebf8",
+      "source_access_guard": "Windows read handles sharing READ only held across child: source write opens denied",
+      "classic_source": "C:\\Games\\Daggerfall\\arena2",
+      "observations": {
+        "capture_500_usec": 734111,
+        "complete_preparation_usec": 17140802,
+        "hydration_link_rebuild_usec": 99364,
+        "invalid_publication_usec": 20911167,
+        "preflight_usec": 510955,
+        "query_500_entries_100_usec": 21898,
+        "tender_prepare_full_composition_20_usec": 26042,
+        "transfer_500_entries_20_usec": 1626847,
+        "volume_construction_transfer_usec": 14115605
+      },
+      "matched_current_inputs": 20,
+      "source_mismatches": [],
+      "unexecuted_ui_changes": [
+        {
+          "reason": "Final one-line CORE-window namespace addition to stock UI request IDs. Exact runtime archive comparison verifies the difference. These headless owner regressions do not instantiate or invoke stock inventory; current headless/rendered equipment and focused review qualify that changed path.",
+          "archived_runtime_differs_only_in_window_nonce": true,
+          "snapshot_manifest_sha256": "7CA27452C3DABF9FC075962087203089D911CEE57DB7E5730CDBB94740F42CEC",
+          "current_sha256": "79D28D452CD86BAC1910DEAFD5AE4A6EFE8EBC5AE9EACBCFA03B383D1BCE123D",
+          "path": "main_project/scripts/ui/inventory_view.gd",
+          "archived_runtime_matches_current": false
+        }
+      ]
+    },
+    {
+      "fresh_process": 0,
+      "total": 14,
+      "result": "main_project/tests/.runs/verification-rendered-b335e1f81fee4a7ca29da32a3167bb4e/project/tests/.runs/review/result.json",
+      "matched_current_archived_inputs": 21,
+      "primary": 14,
+      "result_sha256": "4D2BE3C1A0C7876021B25C0DDD33C127A439D843E5CFEA7292D536C9D0E2CFE2",
+      "scope": "focused review smoke",
+      "status": "passed",
+      "source_mismatches": [],
+      "human_pass": false,
+      "reproduction": "& ./main_project/tools/review_inventory.ps1 -SmokeTest"
+    }
+  ],
+  "current_production_test_hashes": {
+    "main_project/content/items/equipment.json": "D3166882040F466CD83A35AD183185CD4DB286431B0FE30CEA1C5D229EEFEAC1",
+    "main_project/scripts/av/inventory_art.gd": "55DD1814D295737F68D1EC71ACF5F8675B8E03F8171FF759216D2A921B529068",
+    "main_project/scripts/char/actor_state.gd": "23A233FDFD954D9D6F4C580B28501D9E7EDAAF8D31A0FFD6A0A4B0DB28602D8E",
+    "main_project/scripts/char/preset_career.gd": "8C14E9440D04D5F7C5BA8C8BB481703CF19F209660636AD5E24E5AE6B5D32AA1",
+    "main_project/scripts/data/classic_access.gd": "C4D4CF780CF654EC1BD5D00F9B76CC71561C4A4599A894FE2D0FD07AB7A6D989",
+    "main_project/scripts/data/item_equipment.gd": "B0EF9B61E7DA42D8E49DF166645F2CE6BC318C3290EFAA4478BEB38691A5041F",
+    "main_project/scripts/item/collections.gd": "3AEFDBAAA9765553F5E35CD3E4DF9692410D02752D2BB220782747B397894A07",
+    "main_project/scripts/item/construction_owner.gd": "72BDD45D90C0CDEAA35F32D8C0753D4D4658318A6DFA131BCC30FCB536841173",
+    "main_project/scripts/item/equipment.gd": "1054A27210E684259E85AB3303D9101497BF7D690511479499A08DAD3F2D7396",
+    "main_project/scripts/item/money.gd": "645D55DFEBAF58EDE00E0CBCA0B64BE71E53E445FA7AB28EA17705981D4A91E2",
+    "main_project/scripts/item/persistence.gd": "F6A3F5FA3BB9424AB58760CCFAAA9F26E242F971797CDA6ACC6E729C7E12739E",
+    "main_project/scripts/session/session_shell.gd": "0C496F2B30AE2A0CDFA4B1A5F46ED7A57608C6D56A6CFE4B32E17CF57004F7C6",
+    "main_project/scripts/startup/provider_boundary.gd": "C90E9D430387FC51395A5E94E300E41D95930D4915FCD8F5282FD4D77EB20C4F",
+    "main_project/scripts/startup/startup_shell.gd": "99C0A736A401E771C225CD132DE2DB33D728FF388D44BB9B8C8E45EE26DAE90E",
+    "main_project/scripts/ui/inventory_doll.gd": "AC888C2EADBB92CB06B6DC14C1F8ABC0887E035388E56C3D5B03263490E2ED6D",
+    "main_project/scripts/ui/inventory_view.gd": "79D28D452CD86BAC1910DEAFD5AE4A6EFE8EBC5AE9EACBCFA03B383D1BCE123D",
+    "main_project/scripts/ui/inventory_views.gd": "86EC7D68D32BF2064EE31F277315F0F27A520BDD9637D49D14652349E51D05A6",
+    "main_project/tests/item_equipment_cases.gd": "92B89C76BB540B2C6126FF0340582A8931BC4831A6739E98842922DAA60C52E4",
+    "main_project/tests/item_equipment_inventory.json": "017599A5253212A025484224ACC871CA091DE6FBDFAA7BDB6AB09956C9958DCC",
+    "main_project/tests/item_persistence_cases.gd": "13E7F3A8A833F95360335D7F27CEACB156DC9E67F015E4163F34696F25001675",
+    "main_project/tests/item_persistence_inventory.json": "722DCA4E94F7687BC5639C78905350E2E546148ED31ED8CAB147D7B9B9849227"
+  },
+  "current_tool_hashes": {
+    "main_project/tools/verify.ps1": "0AC75A08028A905B0AAE17BA849B75433186CB447075941072C2FA7E9DEC002B",
+    "main_project/tools/review_inventory.ps1": "BC4244E5EF8D2C002D9B834CA9709BE35F5C213FE30FB39ECDB501632BFC4865",
+    "main_project/tools/run_artifacts.ps1": "7E9682B5FC92F7917A411CB79907BEDFDE43307C9516B3438B05234175904490",
+    "main_project/tools/item_equipment_fixture.ps1": "49402727D788F6BFAAA659BA85409367609A079742D478E63BC959A64DFCB268"
+  },
+  "cleanup": {
+    "files": 45586.0,
+    "roots": 26,
+    "limits": "Only exact task-owned roots; no global history/storage scan or allocated-byte claim. Source archives independently hash-verified before deletion; native/bank copies require exact authoritative hashes.",
+    "records": [
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-d53e0550f7ae421ba12883851e23118a/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214038007,
+        "files": 1728,
+        "source_entries": 1689,
+        "root": "verification-headless-d53e0550f7ae421ba12883851e23118a",
+        "archive_sha256": "92895228364494299989CC1FF3D5428561289C8363DDC0A7F7A2376E71B802BD"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-0cde92838c9342cd94b617fbce6a7bcd/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214038126,
+        "files": 1728,
+        "source_entries": 1689,
+        "root": "verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+        "archive_sha256": "657A7D128C10C024E985029ADFF566AEB976B6FD670B14EFCE3724A2DC4095A2"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-c26c529821a84847a688756de46f3231/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214045834,
+        "files": 1732,
+        "source_entries": 1693,
+        "root": "verification-headless-c26c529821a84847a688756de46f3231",
+        "archive_sha256": "1F85455E2E6F049BACAC518E00BC3AB4B455800322487250D8D873BA80891613"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-fa0fe973139641ce9572423f6c021727/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214051989,
+        "files": 1732,
+        "source_entries": 1693,
+        "root": "verification-headless-fa0fe973139641ce9572423f6c021727",
+        "archive_sha256": "A239387BE3F942D12498C4709294D40060272D827D828DD9D18E1E268D57F078"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-41cb927660024f769ed3d5ee45503365/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214059391,
+        "files": 1732,
+        "source_entries": 1693,
+        "root": "verification-headless-41cb927660024f769ed3d5ee45503365",
+        "archive_sha256": "D42ACA38A0FB762DBF27ABD488B81ACE8827C1A0CCE588E9478CDD3FBACEDE7A"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-983e0c085a704eb0a077c8a36d8b91b0/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214072789,
+        "files": 1732,
+        "source_entries": 1693,
+        "root": "verification-headless-983e0c085a704eb0a077c8a36d8b91b0",
+        "archive_sha256": "5BACC62C288F513DE1C724BE5B483D231EFD222AC5444E69305C199F600054B8"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-9e2a5350d1d24434bb6b02f36a537f0b/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214075895,
+        "files": 1732,
+        "source_entries": 1693,
+        "root": "verification-headless-9e2a5350d1d24434bb6b02f36a537f0b",
+        "archive_sha256": "0B5DE8B1A451F27C4DA9F8F0EF5B1F89FC10CC5CE28B80253A0D0DF360954094"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-a28ab3c2ef98465b91b3f1852737999f/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214083212,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-a28ab3c2ef98465b91b3f1852737999f",
+        "archive_sha256": "1314D67562D8C71FA39BCA68889D83F79F9993A96348D56C13D4B9CF7088B4EE"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-8cf9961a91ff48649024852d9f4b4d3b/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214085714,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-8cf9961a91ff48649024852d9f4b4d3b",
+        "archive_sha256": "A2060F0A8170C665D78AB32CE35CE4DD8D491E34599E36CB116D5C6A4875055B"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-5ad5254121104ebf842d5b68d24fab59/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214088280,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-5ad5254121104ebf842d5b68d24fab59",
+        "archive_sha256": "0AD7BBFC586D79A690108C686E72CF9CE06EC08142FDBF9370D0E7E5A1B35C55"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-137b2ecee58c45f3a89f50ba500eb934/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214088280,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-137b2ecee58c45f3a89f50ba500eb934",
+        "archive_sha256": "22990F71B9A9B91F2B773E848498095ECF22BC6B785786CDD2A97C96CC2454A3"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-156b40c765f14516813822c7f2137a78/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215893623,
+        "files": 1798,
+        "source_entries": 1693,
+        "root": "verification-rendered-156b40c765f14516813822c7f2137a78",
+        "archive_sha256": "0F0C3B3D1294F976342267A84ACF2691FC76471F4025AC5BB62554BA076BE5E2"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-caa76bb78b0d4a6f96cf0b807182aafe/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215915600,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-caa76bb78b0d4a6f96cf0b807182aafe",
+        "archive_sha256": "830192D2D74D36FC49E43D4340D878FE91FB0698ECF1CD30C4352D1FC4823395"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-afc954a2d45a4279b7404b8af5ecb956/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215921258,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-afc954a2d45a4279b7404b8af5ecb956",
+        "archive_sha256": "C4ED9A3517BB3499F85376BB61120ABF87CEB1FACA54B0DA773A0887946DCE2F"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-35fdac541f70461ba9ace1791fc633e8/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214089374,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-35fdac541f70461ba9ace1791fc633e8",
+        "archive_sha256": "63F34761C55695EF7C0D0C7B63F55E89977B5915D331FBE29064446C76F13AEF"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-cc76aad844e64690aa49c525c2a5aae6/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214090885,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-cc76aad844e64690aa49c525c2a5aae6",
+        "archive_sha256": "90EF133CCC75B7B0C87CA187D17A516E3DF9E742BB3EEF12DCD945FBBD122805"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-7fee070141dc4d3ca5f6a2ab05590253/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214091295,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-7fee070141dc4d3ca5f6a2ab05590253",
+        "archive_sha256": "F22D85769EFF8B3ED2CDF941C964A0FCE7177E17185E1D3BF039036E34AD79AD"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-6371d5793863413aacd21ebb64846bb8/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214091621,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-6371d5793863413aacd21ebb64846bb8",
+        "archive_sha256": "7A2A48934510F5ADE11B94F161D066C856788E92DB93D7A15FFBDD0F91AC96F4"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-61e4659baa2e46f39384f88db735968c/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215923505,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-61e4659baa2e46f39384f88db735968c",
+        "archive_sha256": "50EB746F368BF6E7DF7A11449B530824AB43E3AD10B54CDB2CC94216168A48FB"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-49c04216ed4742f6a50d9ec12225f0e7/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214091609,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-49c04216ed4742f6a50d9ec12225f0e7",
+        "archive_sha256": "C55AB6E5404B20C0171BA1900F4840B2AF19DBD979E4C365DAE14E8D874726AB"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-e5837c3b8ef74be9be4a45977b6769c4/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214091609,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-e5837c3b8ef74be9be4a45977b6769c4",
+        "archive_sha256": "4520EB49464269F4F0C62807AC2E3106B3F850C9570866696E0476734E8C98CF"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-headless-d08b5018556f4fe8b2765f0c1a46d0f9/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 214091611,
+        "files": 1734,
+        "source_entries": 1695,
+        "root": "verification-headless-d08b5018556f4fe8b2765f0c1a46d0f9",
+        "archive_sha256": "DFBFCABB55B09BD9478ABEF74D84DED02B07B298B02FDE476AAEA7C60632D627"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-f18fa669d63140febb55d2b04d6eca43/VERIFICATION-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215923494,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-f18fa669d63140febb55d2b04d6eca43",
+        "archive_sha256": "4A76254EC354BA208E50F11F68B146EA3B555BA3CC113F4C3B5549631283B440"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-950b325cc6194e1c9d9ee6872972fa41/REVIEW-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215898263,
+        "files": 1798,
+        "source_entries": 1693,
+        "root": "verification-rendered-950b325cc6194e1c9d9ee6872972fa41",
+        "archive_sha256": "24C91944512ECDFA70A6D2DE7F6AC4C4EC9506286FB611DB290BD201E22AC3E7"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-f29123a591d441d8adc5df4cc879477f/REVIEW-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215920164,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-f29123a591d441d8adc5df4cc879477f",
+        "archive_sha256": "7A1BBFCF3111F7C2FC5FAC10AB5CD64A00081E0CE34EC82507AB98A3180E2BEC"
+      },
+      {
+        "receipt": "main_project/tests/.runs/verification-rendered-b335e1f81fee4a7ca29da32a3167bb4e/REVIEW-COMPACTION.json",
+        "status": "compacted",
+        "compression_deferred": [],
+        "logical_bytes": 215923504,
+        "files": 1800,
+        "source_entries": 1695,
+        "root": "verification-rendered-b335e1f81fee4a7ca29da32a3167bb4e",
+        "archive_sha256": "6C8819203291C05CB06E6AED56FB210B15910762C2F08B973A6842966BB84BD7"
+      }
+    ],
+    "full_owned_builds_retained": 0,
+    "logical_bytes": 5580684932.0
+  },
+  "controlled": "Entry, timing/removal, accessible remote composition and view factory. Real DATA/MOD/CORE/CHAR/ITEM and stock handlers.",
+  "deferred": [
+    "IMP-018 Increment 2 protection/powers",
+    "IMP-018 Increment 3 wear/break/repair",
+    "COMBAT IMP-019/041 real timing/cancellation/selected source and left-bow preference/reconciliation",
+    "MAGIC IMP-034/058",
+    "IMP-023 actual equipment/room restore",
+    "IMP-036 playable initial possessions",
+    "full SAVE and M2",
+    "actor-specific paper-doll art/further UI polish",
+    "physical-device and user acceptance",
+    "combined final checkpoint regressions/exports"
+  ]
+}

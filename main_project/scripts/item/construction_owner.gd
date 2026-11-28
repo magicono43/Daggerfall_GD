@@ -17,6 +17,7 @@ var collections: RefCounted
 var capacity: RefCounted
 var money: RefCounted
 var persistence: RefCounted
+var equipment: RefCounted
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
@@ -24,6 +25,7 @@ func _init(core: SessionLifecycle) -> void:
 	capacity = preload("res://scripts/item/capacity.gd").new(self)
 	money = preload("res://scripts/item/money.gd").new(self)
 	persistence = preload("res://scripts/item/persistence.gd").new(self)
+	equipment = preload("res://scripts/item/equipment.gd").new(self)
 
 ## Durable requester identity comes from CORE-validated exclusive custody claims.
 ## Runtime Objects authorize a call, but never identify a retained operation.
@@ -39,6 +41,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 	var pending := {}
 	var custody_claims := {}
 	var capacity_claims := {}
+	var equipment_claims := {}
 	var own_service := false
 	for service: Dictionary in services:
 		if service.get("provider") == self: own_service = service == service_binding()
@@ -48,9 +51,13 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 		if pending.has(owner.get_instance_id()): return fail("Duplicate requester binding.")
 		var contexts := {}
 		for raw: Variant in service.item_contexts:
-			if not raw is Dictionary or raw.size() not in [5,6,7,8] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or not Data.keys(raw.get("pool")) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
+			if not raw is Dictionary or raw.size() not in [5,6,7,8,9] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or not Data.keys(raw.get("pool")) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
-				if field not in ["id","custody","pool","worn","copy","collections","capacity","money"]: return fail("Unknown requester field.")
+				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment"]: return fail("Unknown requester field.")
+			if raw.has("equipment") and (not raw.has("collections") or not equipment.binding_valid(owner,raw.equipment)): return fail("Complete equipment transition participant required.")
+			if raw.has("equipment"):
+				if equipment_claims.has(raw.equipment.actor): return fail("One equipment inventory context per actor required.")
+				equipment_claims[raw.equipment.actor] = true
 			if raw.has("collections"):
 				if not raw.has("collections") or not collections.binding_valid(owner,raw.collections): return fail("Complete collection provider contract required.")
 			if raw.has("capacity") and (not raw.has("collections") or not capacity.binding_valid(owner,raw.capacity)): return fail("Complete capacity binding required.")
@@ -301,6 +308,7 @@ func retire_scope(scope: String) -> void:
 	collections.retire()
 	capacity.retire()
 	money.retire()
+	equipment.retire()
 	_allocator = IDs.new() # Empty replacement scope; prepared hydration restores saved high water.
 
 func dispose() -> void:

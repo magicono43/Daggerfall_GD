@@ -199,7 +199,11 @@
     "preserve input semantic property-key",
     "reject semantic policy-kind",
     "preserve input semantic policy-kind",
-    "custom semantic hydration does not repeat intake"
+    "custom semantic hydration does not repeat intake",
+    "reject live equipment without restore participant",
+    "preserve input live equipment without restore participant",
+    "reject equipment context without restore participant",
+    "preserve input equipment context without restore participant"
   ],
   "fixture": "item-persistence-v1",
   "reload-rendered": [
@@ -411,6 +415,10 @@
     "preserve input semantic property-key",
     "reject semantic policy-kind",
     "preserve input semantic policy-kind",
-    "custom semantic hydration does not repeat intake"
+    "custom semantic hydration does not repeat intake",
+    "reject live equipment without restore participant",
+    "preserve input live equipment without restore participant",
+    "reject equipment context without restore participant",
+    "preserve input equipment context without restore participant"
   ]
 }

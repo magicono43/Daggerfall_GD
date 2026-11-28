@@ -26,15 +26,13 @@ static func resolve(data: Dictionary, policy: Dictionary, numeric: Dictionary) -
 			if int(flags[category]) & int(tolerances[target]): selected.append(category+"/"+target); active += 1
 		if active > 1: return {"ok":false,"reason":"Preset has unresolved overlapping tolerance flags."}
 	var packed: int = int(flags.weapon_armor_shields)
+	var equipment := equipment_restrictions(flags)
+	if not equipment.ok: return equipment
 	for pair in [["short_blade",1],["long_blade",2],["hand_to_hand",4],["axe",8],["blunt",16],["missile",32]]:
-		if packed & int(pair[1]): selected.append("forbidden_weaponry/"+pair[0])
+		if "forbidden_weaponry/"+pair[0] in equipment.restrictions: selected.append("forbidden_weaponry/"+pair[0])
 		if (packed >> 16) & int(pair[1]): selected.append("expertise/"+pair[0])
-	for pair in [["leather",1],["chain",2],["plate",4]]:
-		if (packed >> 6) & int(pair[1]): selected.append("forbidden_armor/"+pair[0])
-	for pair in [["buckler",1],["round",2],["kite",4],["tower",8]]:
-		if (packed >> 9) & int(pair[1]): selected.append("forbidden_shield/"+pair[0])
-	for pair in [["iron",1],["steel",2],["silver",4],["elven",8],["dwarven",16],["mithril",32],["adamantium",64],["ebony",128],["orcish",256],["daedric",512]]:
-		if int(flags.forbidden_materials) & int(pair[1]): selected.append("forbidden_material/"+pair[0])
+	for restriction in equipment.restrictions:
+		if not restriction.begins_with("forbidden_weaponry/"): selected.append(restriction)
 	for pair in [["undead",1],["daedra",2],["humanoid",4],["animals",8]]:
 		if int(flags.attack_modifier) & int(pair[1]): selected.append("bonus_to_hit/"+pair[0])
 		if int(flags.attack_modifier) & (int(pair[1]) << 4): selected.append("phobia/"+pair[0])
@@ -67,6 +65,23 @@ static func multiplier(numeric: Dictionary, key: String) -> Dictionary:
 	var formats = preload("res://scripts/data/actor_input_formats.gd")
 	if not ratio is Dictionary or not formats.integer(ratio.get("numerator"),0,1000000) or not formats.integer(ratio.get("denominator"),1,1000000): return {"ok":false,"reason":"Required CHAR numeric spell-point policy unavailable."}
 	return {"ok":true,"numerator":int(ratio.numerator),"denominator":int(ratio.denominator)}
+
+## One imported-bit interpretation for creation disclosure and live CHAR facts.
+## Native equipment maps added types/materials explicitly to stable trait keys.
+static func equipment_restrictions(flags: Dictionary) -> Dictionary:
+	var packed: int = int(flags.get("weapon_armor_shields",-1))
+	var materials: int = int(flags.get("forbidden_materials",-1))
+	if packed < 0 or materials < 0 or packed & ~0x3f1fff or materials & ~1023: return {"ok":false,"kind":"incompatible_definition","reason":"Unsupported preset equipment bits."}
+	var restrictions: Array = []
+	for pair in [["short_blade",1],["long_blade",2],["hand_to_hand",4],["axe",8],["blunt",16],["missile",32]]:
+		if packed & int(pair[1]): restrictions.append("forbidden_weaponry/"+pair[0])
+	for pair in [["leather",1],["chain",2],["plate",4]]:
+		if (packed >> 6) & int(pair[1]): restrictions.append("forbidden_armor/"+pair[0])
+	for pair in [["buckler",1],["round",2],["kite",4],["tower",8]]:
+		if (packed >> 9) & int(pair[1]): restrictions.append("forbidden_shield/"+pair[0])
+	for pair in [["iron",1],["steel",2],["silver",4],["elven",8],["dwarven",16],["mithril",32],["adamantium",64],["ebony",128],["orcish",256],["daedric",512]]:
+		if materials & int(pair[1]): restrictions.append("forbidden_material/"+pair[0])
+	return {"ok":true,"restrictions":restrictions}
 
 static func custom_multiplier(value: Dictionary, numeric: Dictionary) -> Dictionary:
 	var key := "5" # Encoded career case without Increased Magery; value is DATA-owned.

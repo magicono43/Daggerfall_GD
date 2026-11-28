@@ -1230,3 +1230,41 @@ activation and owner queries, not physical-device or playable-room testing.
 Windows debug/release exports select `-ItemPersistence` and run both display
 modes plus separate-process reconstruction. See the
 [participant contract](../../design_docs/development/ITEM_PERSISTENCE_CONTRACT.md).
+## IMP-018 Increment 1 — equipment and stock inventory
+
+The registered DEV-014 selection is `item-equipment` / `item-equipment-v1`.
+Run the independent commands from the repository root:
+
+```powershell
+& ./main_project/tools/verify_headless.ps1 -Suite item-equipment -Fixture item-equipment-v1 -ClassicSource C:/Games/Daggerfall/arena2 -TimeoutSeconds 240
+& ./main_project/tools/verify_rendered.ps1 -Suite item-equipment -Fixture item-equipment-v1 -ClassicSource C:/Games/Daggerfall/arena2 -TimeoutSeconds 240
+```
+
+`item_equipment_inventory.json` freezes exact assertion names for each mode.
+The fixture publishes through the complete normal adapter composition and tests
+actual CORE/CHAR/ITEM requests: ordered automatic/explicit placement, complete
+hand and multi-slot displacement, singleton separation, broken/career rejection,
+mod material/layout mappings, removal-provider vetoes, recovery, request conflicts,
+actor changes, reentry and stale retirement. It adds 250 real carried entries and
+measures 1,000 bounded equipment point queries without inventing a time budget.
+
+The stock window is reached through the actual inventory input/window route.
+Its owner-backed controls exercise whole/Exact/fitting movement, quantity rejection
+and cancellation, local split, stale controls, UI data edits, controlled factory
+replacement, pause/live input, focus return, scrolling and viewport fit. Rendered
+controller/input checks are simulated, not physical-device or human acceptance.
+Timing, removal policy and entry providers are controlled; real combat/MAGIC,
+actor-specific paper-doll composition, equipment restore and M2 remain open.
+
+For a focused disposable human review, run
+`& ./main_project/tools/review_inventory.ps1` (PowerShell 7). It uses the same stock
+view/handlers and one valid normal publication, rather than first running the
+full suite. `-SmokeTest` activates the actual equip/remove controls and records a
+non-human result. Closing the owned engine preserves compact evidence and removes
+the reproducible copied build. See the [contract](../../design_docs/development/ITEM_EQUIPMENT_CONTRACT.md)
+and [increment evidence](../../design_docs/development/evidence/IMP-018-increment-1-2026-11-28.md).
+
+The affected `item-persistence` inventory adds four assertions for live equipment
+and equipment-context preflight rejection. Those failures preserve the original
+input and cannot claim successful empty-equipment restoration. Earlier IMP-017
+typed-reference fixtures retain their accepted controlled scope.

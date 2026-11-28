@@ -1,0 +1,110 @@
+extends RefCounted
+## Equipment identities and admission maps use the ordinary locked DATA/MOD path.
+const DOMAIN := "item.equipment"
+const VERSION := "item-equipment-v1"
+const Paths = preload("res://scripts/mod/package_library.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+var _sealed := false
+var _removal_providers := {}
+var views: RefCounted
+
+func declare_removal_provider(id: String) -> Dictionary:
+	if _sealed: return {"ok":false,"kind":"registration_closed"}
+	if not Paths.valid_id(id) or _removal_providers.has(id): return {"ok":false,"kind":"invalid_provider"}
+	_removal_providers[id] = true
+	return {"ok":true}
+
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","char.career"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[]}
+func validate_resource_path(path: String) -> String:
+	return "" if path == "profiles" else "Equipment profiles required."
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/items","file":"equipment.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/equipment.json")}]
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+static func keys(value: Variant, empty := false) -> bool:
+	if not value is Array or (value.is_empty() and not empty) or value.size() > 256: return false
+	var seen := {}
+	for key in value:
+		if not key is String or not Paths.valid_id(key) or seen.has(key): return false
+		seen[key] = true
+	return true
+static func traits(value: Variant) -> bool:
+	if not value is Array or value.size() > 256: return false
+	var seen := {}
+	for key in value:
+		if not key is String or seen.has(key): return false
+		var parts: PackedStringArray = key.split("/")
+		if parts.size() != 2 or not Paths.valid_id(parts[0]) or not Paths.valid_id(parts[1]) or not parts[0].begins_with("forbidden_"): return false
+		seen[key] = true
+	return true
+func validate_record(id: String, v: Dictionary) -> String:
+	_sealed = true
+	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
+	if v.get("kind") == "view":
+		if id != "stock-view" or v.size() != 9 or not v.get("provider") is String or (v.provider != "stock.inventory-v1" and (views == null or not views.available(v.provider))): return "Declared inventory view contract required; executable replacements require the MOD runtime/trust gate."
+		if not v.get("actions") is Dictionary or v.actions.size() != 7 or not v.get("categories") is Dictionary or v.categories.size() != 5: return "Required inventory actions and filters must remain reachable."
+		for key in ["info","equip","remove","transfer","use","quantity","exit"]:
+			if not v.actions.get(key) is String or v.actions[key].is_empty() or v.actions[key].length() > 64: return "Bounded action labels required."
+		for key in ["all","equipment","magic","misc","ingredients"]:
+			if not v.categories.get(key) is String or v.categories[key].is_empty() or v.categories[key].length() > 64: return "Bounded category labels required."
+		if not keys(v.get("pane_order")) or v.pane_order.size() != 5: return "Complete pane order required."
+		for key in ["accessories","equipment","carried","actions","remote"]:
+			if key not in v.pane_order: return "Missing required pane."
+		if not v.get("accent") is String or not Color.html_is_valid(v.accent) or not N.integer(v.get("minimum_row_height"),32,72): return "Valid accent and reachable row height required."
+		return ""
+	if v.get("kind") == "layout":
+		if v.size() != 4 or not v.get("slots") is Dictionary or v.slots.is_empty() or v.slots.size() > 256: return "Complete bounded layout required."
+		var hands := {}
+		for slot in v.slots:
+			var s: Variant = v.slots[slot]
+			if not Paths.valid_id(slot) or not s is Dictionary or s.size() != 3 or not s.get("label") is String or s.label.is_empty() or s.get("region") not in ["body","accessory"] or s.get("hand") not in ["none","left","right"]: return "Typed slot metadata required."
+			if s.hand != "none":
+				if hands.has(s.hand): return "Additional hands require a future supported combat policy."
+				hands[s.hand] = true
+		return ""
+	if v.get("kind") == "item":
+		if id != str(v.get("layout",""))+"-"+str(v.get("profile","")): return "Item mapping key must be layout-profile."
+		if v.size() != (12 if v.has("removal") else 11) or not Paths.valid_id(v.get("profile","")) or not Paths.valid_id(v.get("layout","")) or not v.get("placements") is Array or v.placements.is_empty() or v.placements.size() > 256 or v.get("durability") not in ["durable","non-durable"] or v.get("hand_role") not in ["none","weapon","shield","two-handed","bow"] or not traits(v.get("restrictions")): return "Complete explicit item admission profile required."
+		if v.has("removal"):
+			if not v.removal is Dictionary or v.removal.size() != 3 or not _removal_providers.has(v.removal.get("provider")) or v.removal.get("forced") != "recovery-required" or v.removal.get("feedback") != "resisted": return "Declared removal provider and explicit supported forced-lifecycle recovery required."
+		for field in ["categories","materials"]:
+			if not v.get(field) is Dictionary or v[field].is_empty(): return "Explicit category/material mapping required."
+			for key in v[field]:
+				if (key != "none" and not Paths.valid_id(key)) or not traits(v[field][key]): return "Explicit stable restriction mapping required."
+		var anchors := {}
+		for p in v.placements:
+			if not p is Dictionary or p.size() != 3 or not Paths.valid_id(p.get("slot","")) or anchors.has(p.slot) or not keys(p.get("reserves")) or not keys(p.get("conflicts"),true) or p.slot not in p.reserves: return "Unique ordered complete placements required."
+			anchors[p.slot] = true
+		return ""
+	return "Unknown equipment record kind."
+func validate_references(resources: Dictionary) -> Array:
+	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
+	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
+	var career_traits: Dictionary = resources.get("char.career:policy",{}).get("records",{}).get("stock",{}).get("value",{}).get("traits",{})
+	var issues: Array = []
+	var claims := {}
+	for id in records:
+		var v: Dictionary = records[id].value
+		if v.kind != "item": continue
+		var layout: Dictionary = records.get(v.layout,{}).get("value",{})
+		var profile: Dictionary = construction.get(v.profile,{}).get("value",{})
+		var claim: String = v.layout+":"+v.profile
+		if claims.has(claim) or layout.get("kind") != "layout" or profile.get("kind") != "template":
+			issues.append({"source":id,"reason":"Unique existing layout/template binding required."})
+			continue
+		claims[claim] = true
+		var restriction_keys: Array = v.restrictions.duplicate()
+		for field in ["categories","materials"]:
+			for mapped: Array in v[field].values(): restriction_keys.append_array(mapped)
+		for restriction in restriction_keys:
+			if not career_traits.has(restriction): issues.append({"source":id,"reason":"Unresolved career restriction: "+restriction})
+		for p in v.placements:
+			for slot in p.reserves+p.conflicts:
+				if not layout.slots.has(slot): issues.append({"source":id,"reason":"Missing declared slot: "+slot})
+			if v.hand_role != "none" and layout.slots.get(p.slot,{}).get("hand","none") == "none": issues.append({"source":id,"reason":"A hand role requires a declared supported hand anchor."})
+		for category in v.categories:
+			if not profile.styles.has(category): issues.append({"source":id,"reason":"Unsupported construction category."})
+		for material in v.materials:
+			if material != "none" and material not in profile.materials: issues.append({"source":id,"reason":"Unsupported construction material."})
+	return issues

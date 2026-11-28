@@ -1,0 +1,4603 @@
+{
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "kind": "layout",
+        "slots": {
+          "head": {
+            "region": "body",
+            "hand": "none",
+            "label": "head"
+          },
+          "chest": {
+            "region": "body",
+            "hand": "none",
+            "label": "chest"
+          },
+          "gloves": {
+            "region": "body",
+            "hand": "none",
+            "label": "gloves"
+          },
+          "legs": {
+            "region": "body",
+            "hand": "none",
+            "label": "legs"
+          },
+          "left-pauldron": {
+            "region": "body",
+            "hand": "none",
+            "label": "left pauldron"
+          },
+          "right-pauldron": {
+            "region": "body",
+            "hand": "none",
+            "label": "right pauldron"
+          },
+          "feet": {
+            "region": "body",
+            "hand": "none",
+            "label": "feet"
+          },
+          "shirt": {
+            "region": "body",
+            "hand": "none",
+            "label": "shirt"
+          },
+          "pants": {
+            "region": "body",
+            "hand": "none",
+            "label": "pants"
+          },
+          "shoes": {
+            "region": "body",
+            "hand": "none",
+            "label": "shoes"
+          },
+          "cloak-first": {
+            "region": "body",
+            "hand": "none",
+            "label": "cloak first"
+          },
+          "cloak-second": {
+            "region": "body",
+            "hand": "none",
+            "label": "cloak second"
+          },
+          "right-hand": {
+            "region": "body",
+            "hand": "right",
+            "label": "right hand"
+          },
+          "left-hand": {
+            "region": "body",
+            "hand": "left",
+            "label": "left hand"
+          },
+          "amulet-first": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "amulet first"
+          },
+          "amulet-second": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "amulet second"
+          },
+          "bracelet-first": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "bracelet first"
+          },
+          "bracelet-second": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "bracelet second"
+          },
+          "ring-first": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "ring first"
+          },
+          "ring-second": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "ring second"
+          },
+          "mark-first": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "mark first"
+          },
+          "mark-second": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "mark second"
+          },
+          "crystal-first": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "crystal first"
+          },
+          "crystal-second": {
+            "region": "accessory",
+            "hand": "none",
+            "label": "crystal second"
+          },
+          "bracer-first": {
+            "hand": "none",
+            "region": "accessory",
+            "label": "bracer first"
+          },
+          "bracer-second": {
+            "hand": "none",
+            "region": "accessory",
+            "label": "bracer second"
+          }
+        },
+        "schema": "item-equipment-v1",
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-102",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "chest"
+            ],
+            "slot": "chest",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-102",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-103",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "gloves"
+            ],
+            "slot": "gloves",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-103",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-104",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "legs"
+            ],
+            "slot": "legs",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-104",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-105",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "left-pauldron"
+            ],
+            "slot": "left-pauldron",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-105",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-106",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-pauldron"
+            ],
+            "slot": "right-pauldron",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-106",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-107",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "head"
+            ],
+            "slot": "head",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-107",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-108",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [
+            "forbidden_armor/chain"
+          ],
+          "plate": [
+            "forbidden_armor/plate"
+          ],
+          "leather": [
+            "forbidden_armor/leather"
+          ]
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "feet"
+            ],
+            "slot": "feet",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-108",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-109",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [],
+          "plate": [],
+          "leather": []
+        },
+        "restrictions": [
+          "forbidden_shield/buckler"
+        ],
+        "hand_role": "shield",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-109",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-110",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [],
+          "plate": [],
+          "leather": []
+        },
+        "restrictions": [
+          "forbidden_shield/round"
+        ],
+        "hand_role": "shield",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-110",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-111",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [],
+          "plate": [],
+          "leather": []
+        },
+        "restrictions": [
+          "forbidden_shield/kite"
+        ],
+        "hand_role": "shield",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-111",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-112",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "chain": [],
+          "plate": [],
+          "leather": []
+        },
+        "restrictions": [
+          "forbidden_shield/tower"
+        ],
+        "hand_role": "shield",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-112",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-113",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/short_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-113",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-114",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/short_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-114",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-115",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/blunt"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-115",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-116",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/short_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-116",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-117",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/short_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-117",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-118",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-118",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-119",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-119",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-120",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-120",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-121",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-121",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-122",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-122",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-123",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/long_blade"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-123",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-124",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/blunt"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-124",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-125",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/blunt"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-125",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-126",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/blunt"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-126",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-127",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/axe"
+        ],
+        "hand_role": "weapon",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-127",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-128",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/axe"
+        ],
+        "hand_role": "two-handed",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-128",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-129",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/missile"
+        ],
+        "hand_role": "bow",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-129",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-130",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "iron": [
+            "forbidden_material/iron"
+          ],
+          "steel": [
+            "forbidden_material/steel"
+          ],
+          "silver": [
+            "forbidden_material/silver"
+          ],
+          "elven": [
+            "forbidden_material/elven"
+          ],
+          "dwarven": [
+            "forbidden_material/dwarven"
+          ],
+          "mithril": [
+            "forbidden_material/mithril"
+          ],
+          "adamantium": [
+            "forbidden_material/adamantium"
+          ],
+          "ebony": [
+            "forbidden_material/ebony"
+          ],
+          "orcish": [
+            "forbidden_material/orcish"
+          ],
+          "daedric": [
+            "forbidden_material/daedric"
+          ]
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "weapon": []
+        },
+        "restrictions": [
+          "forbidden_weaponry/missile"
+        ],
+        "hand_role": "bow",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "right-hand",
+              "left-hand"
+            ],
+            "slot": "right-hand",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-130",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-141",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-141",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-142",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-142",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-143",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-143",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-144",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-144",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-145",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-145",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-146",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-146",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-147",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-147",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-148",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-148",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-149",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-149",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-150",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-150",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-151",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-151",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-152",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-152",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-153",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-153",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-154",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "cloak-first"
+            ],
+            "slot": "cloak-first",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "cloak-second"
+            ],
+            "slot": "cloak-second",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-154",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-155",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "cloak-first"
+            ],
+            "slot": "cloak-first",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "cloak-second"
+            ],
+            "slot": "cloak-second",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-155",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-156",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-156",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-157",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-157",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-158",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-158",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-159",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-159",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-160",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-160",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-161",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-161",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-162",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-162",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-163",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-163",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-164",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-164",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-165",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-165",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-166",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-166",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-167",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-167",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-168",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-168",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-169",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-169",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-170",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-170",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-171",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-171",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-172",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-172",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-173",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-173",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-174",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-174",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-175",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-175",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-176",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-176",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-177",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-177",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-178",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-178",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-179",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-179",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-180",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-180",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-181",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-181",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-182",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-182",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-183",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-183",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-184",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-184",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-185",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-185",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-186",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-186",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-187",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-187",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-188",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-188",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-189",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shoes"
+            ],
+            "slot": "shoes",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-189",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-190",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-190",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-191",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "cloak-first"
+            ],
+            "slot": "cloak-first",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "cloak-second"
+            ],
+            "slot": "cloak-second",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-191",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-192",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "cloak-first"
+            ],
+            "slot": "cloak-first",
+            "conflicts": []
+          },
+          {
+            "reserves": [
+              "cloak-second"
+            ],
+            "slot": "cloak-second",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-192",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-193",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-193",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-194",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-194",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-195",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-195",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-196",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-196",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-197",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-197",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-198",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-198",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-199",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-199",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-200",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-200",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-201",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-201",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-202",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-202",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-203",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-203",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-204",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-204",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-205",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-205",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-206",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-206",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-207",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-207",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-208",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-208",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-209",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-209",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-210",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-210",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-211",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-211",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-212",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-212",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-213",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "pants"
+            ],
+            "slot": "pants",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-213",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-214",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-214",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-215",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-215",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-dfu-item-216",
+      "value": {
+        "schema": "item-equipment-v1",
+        "materials": {
+          "none": []
+        },
+        "provenance": {
+          "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
+          "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
+          "license": "MIT reference; project-authored native identities"
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "kind": "item",
+        "placements": [
+          {
+            "reserves": [
+              "shirt"
+            ],
+            "slot": "shirt",
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "profile": "dfu-item-216",
+        "layout": "stock"
+      }
+    },
+    {
+      "id": "stock-view",
+      "value": {
+        "schema": "item-equipment-v1",
+        "actions": {
+          "remove": "Remove",
+          "info": "Info",
+          "transfer": "Transfer",
+          "quantity": "Split / Move Quantity",
+          "equip": "Equip",
+          "use": "Use",
+          "exit": "Exit"
+        },
+        "provider": "stock.inventory-v1",
+        "provenance": {
+          "replacement": "Versioned data edits; executable replacement remains MOD trust/runtime gated",
+          "source": "Project-authored UI-001 through UI-005 and UI-013"
+        },
+        "categories": {
+          "all": "All",
+          "equipment": "Weapons & Armor",
+          "magic": "Magic Items",
+          "misc": "Clothing & Misc",
+          "ingredients": "Ingredients"
+        },
+        "accent": "f5df74",
+        "kind": "view",
+        "minimum_row_height": 38,
+        "pane_order": [
+          "accessories",
+          "equipment",
+          "carried",
+          "actions",
+          "remote"
+        ]
+      }
+    }
+  ],
+  "domain": "item.equipment"
+}

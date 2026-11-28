@@ -1,3 +1,10 @@
+**IMP-018 Increment 1 delivery, 2026-11-28:** Equipment slots/admission and the
+stock inventory are implemented and targeted-verified; user review remains open.
+See [execution evidence](evidence/IMP-018-increment-1-2026-11-28.md). Increments 2/3,
+combined checks/exports, real combat/MAGIC/native equipment restore, further UI
+polish and M2 remain open. READY below continues to describe planning readiness,
+not parent completion or acceptance. No subsequent increment was started.
+
 **IMP-017 complete / IMP-018 Increment 1 handoff, 2026-11-28:** The user considers IMP-017 completed, accepting its assigned delivery including mod-support repairs. See [acceptance](evidence/IMP-017-ACCEPTANCE-2026-11-28.md). Accepted IMP-016/017 clear IMP-018's listed prerequisite edges; its [Increment-1 prompt](handoffs/IMP-018-INCREMENT-1-PROMPT.md) is prepared with classic inventory presentation established from Increment 1 and comprehensive verification/exports batched at the final checkpoint. Preparation starts no implementation/chat. Accepted repairs remain uncommitted; separate full SAVE/room/live-owner/native-actor/M2 gates remain open. Earlier status notes retain history.
 
 **IMP-017 mod support repairs verified, 2026-11-28:** Authorized F1/F2 corrections passed **1,886 assertions across eight commands**, including independent headless/rendered/fresh-process checks and Windows debug/release persistence exports. See [repair evidence](evidence/IMP-017-MOD-SUPPORT-REPAIRS-2026-11-28.md). Changes remain uncommitted for user review. All four increment acceptances retain their scopes; parent acceptance and separate SAVE/room/live-owner/M2 gates remain open. Earlier open-finding/no-authorization notes remain historical.

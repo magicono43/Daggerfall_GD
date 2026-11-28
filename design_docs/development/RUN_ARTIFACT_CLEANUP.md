@@ -1,5 +1,26 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 Increment 1
+
+After owned engine/tool sessions returned, compacted **26 exact task-owned roots**
+(23 verification/development copies and three focused review smoke copies).
+Removed **45,586 files / 5,580,684,932 logical bytes** of copied builds, native/bank
+copies and caches. Independently hash-verified **44,044 executed-source ZIP entries**
+before deletion. Original reports, fixture inputs, logs and reviewed normal/resized
+captures remain. **Zero full owned builds remain**, with no compression deferrals.
+
+Non-elevated activity, absolute containment and no-reparse checks guarded cleanup;
+copied native/bank deletion required exact authoritative hashes. External classic/
+reference inputs, installed tools, unique evidence, user work and older uncertain
+roots were protected. This bounded increment performed no global history/storage
+scan and makes no allocated-byte or global physical-reclamation claim. The earlier
+global >8-GiB retention review remains recorded in the preceding task history.
+
+See [delivery evidence](evidence/IMP-018-increment-1-2026-11-28.md) and its
+[machine audit](evidence/IMP-018-increment-1-2026-11-28.audit.json) for exact roots,
+source/archive identities and cleanup receipts. Focused inventory review now
+uses the shared close-and-compact helper after its own successful child exits.
+
 ## 2026-11-28 IMP-017 mod support repairs
 
 Compacted nine exact task-owned verification/export roots after all owned runners

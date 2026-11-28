@@ -1,5 +1,13 @@
 # ITEM construction and identity v1
 
+**IMP-018 Increment-1 equipment extension:** The CORE-created authority now owns
+the [equipment admission collaborator](ITEM_EQUIPMENT_CONTRACT.md), referencing
+these possessions instead of duplicating custody. Actual actor/context, stable
+layout/slot/profile mappings, current revisions and complete admission precede
+any one-unit separation. Its retained request keys also conflict with construction,
+generation, collection and monetary operations. Construction grants alone still
+do not equip an item or establish playable entry/protection/powers/native restore.
+
 **Increment-4 participant extension:** [ITEM persistence v1](ITEM_PERSISTENCE_CONTRACT.md) adds isolated capture, decimal high-water preservation, durable custody/context/request operation identity, exact-load preflight and gated atomic hydration. Earlier statements that native ITEM capture is pending describe prior delivery scopes. Full SAVE/room orchestration and live-owner gates remain with their named tasks.
 
 **Increment-3 extension, 2026-11-27:** The same CORE-created authority now owns
