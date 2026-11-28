@@ -1,5 +1,7 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 inventory refinements:** Stock view adds replaceable inventory options for equipped visibility, All availability and default category; legacy complete v1 replacements retain their former defaults. Published equip-sounds mappings feed post-commit replacement-aware audio. Nonmaterial armor categories require explicit materials.none bindings before publication. See [refinement evidence](evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).
+
 **2026-11-28 paper-doll extension:** The stock native body/head/background and
 equipment compositor now consumes the actual CHAR identity and committed ITEM
 bindings. DATA owns its replaceable presentation configuration; pixel hits and

@@ -44,6 +44,7 @@ func button(parent: Control, key: String, label: String, rect: Rect2, callback: 
 		box.bg_color = Color(0.75,0.75,0.3,0.14) if state in ["hover","focus"] else Color.TRANSPARENT
 		if state == "focus": box.border_color = Color("c4b751"); box.set_border_width_all(1)
 		node.add_theme_stylebox_override(state,box)
+		if state == "focus": view.register_focus(node,box)
 	if sprite: image(parent,"selected" if selected else "frame",rect,rect)
 	parent.move_child(node,parent.get_child_count()-1)
 	if not sprite:
@@ -77,10 +78,11 @@ func render(stock: RefCounted) -> void:
 	for spec in tab_specs:
 		var category: String = spec[0]
 		button(root,"filter-"+category,str(view._presentation.categories.get(category,category)),spec[1],func(): view.category = category; view._scroll.clear(); view.refresh(),true,view.category == category)
-	# Backpack is the explicit All filter; no synthetic capacity is displayed.
+	# The stock backpack is a context icon, not an extra category tab.
 	image(root,"backpack",Rect2(165,12,55,34))
-	var all := button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
-	all.text = ""; for child in all.get_children(): child.queue_free()
+	if view.show_all():
+		var all := button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
+		all.text = ""; for child in all.get_children(): child.queue_free()
 	if not view.context.get("remote",{}).is_empty(): image(root,"remote",Rect2(263,12,55,34))
 	button(root,"wagon","Wagon access unavailable",Rect2(226,14,31,14),func(): view.feedback_message("Wagon access requires its gameplay owner."))
 	for spec in [["info",36],["equip",58],["remove",80],["use",103]]:
@@ -107,7 +109,7 @@ func render(stock: RefCounted) -> void:
 	grid(view.context,"carried",163)
 	if not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
 	else: grid({},"remote",261)
-	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-all"))
+	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-equipment"))
 	if not view.feedback.is_empty():
 		for control: Button in view.buttons.values(): control.disabled = true
 		preload("res://scripts/ui/inventory_feedback.gd").new(view,root).show()
@@ -226,7 +228,7 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 	if not pane.is_empty():
 		var projection: Dictionary = view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 		if projection.ok:
-			entries = projection.entries.filter(view._matches_category)
+			entries = projection.entries.filter(view.grid_visible)
 			if key == "carried":
 				var mass := 0.0
 				for record: Dictionary in projection.entries: mass += record.weight_kg*record.quantity

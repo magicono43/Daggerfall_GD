@@ -1,5 +1,9 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 inventory refinements
+
+Compacted nine exact owned roots after all sessions returned. Removed **16,145 copied/cache files / 1,938,468,277 logical bytes**; verified **15,399 archived source entries**. Reports, logs, inputs, executed source ZIPs and reviewed captures remain; no full owned build remains. Applied non-elevated activity, containment, no-reparse and binary-hash checks. External inputs, user work and other roots remain protected. See [refinement evidence](evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md) and its exact-root audit. Failed development runs remain distinct from final passes.
+
 ## 2026-11-28 IMP-018 paper doll
 
 Compacted **eight exact owned preview/verification roots** after their sessions

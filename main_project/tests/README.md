@@ -1284,3 +1284,5 @@ Helmet, both cloak layers, stale callbacks, controller slot confirmation and
 restoration of unobscured pixels are covered. Normal review carries helmet and
 both cloaks for interaction; actual gameplay starting grants remain separate.
 See [paper-doll evidence](../../design_docs/development/evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
+
+Inventory refinements extend the focused smoke to **117 checks**, covering all 13 equip clips, post-commit deduplication/rejections, stock non-stack and grid visibility, legacy view options, and mouse/keyboard focus. The owner suite additionally covers real leather/chain admission, career restrictions and upfront no-material mapping validation. See [refinement evidence](../../design_docs/development/evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).

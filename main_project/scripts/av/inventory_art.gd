@@ -5,6 +5,9 @@ func declare(providers: RefCounted) -> Dictionary:
 	media = providers.media
 	definitions = providers.definitions
 	if media == null: return {"ok":false,"reason":"Inventory art requires the media resolver."}
+	for key in preload("res://scripts/data/equipment_sounds.gd").KEYS:
+		var checked: Dictionary = media.register_target("inventory.equip."+key,"audio",[],_equip_baseline.bind(key))
+		if not checked.ok: return checked
 	for entry in [["frame","INVE00I0.IMG"],["selected","INVE01I0.IMG"],["arrows-green","INVE06I0.IMG"],["arrows-red","INVE07I0.IMG"]]:
 		var target: String = "inventory."+entry[0]
 		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])))
@@ -25,6 +28,34 @@ func declare(providers: RefCounted) -> Dictionary:
 	return {"ok":true}
 
 var _icons := {}
+var _equip_clips := {}
+var _equip_voices: Array[WeakRef] = []
+var equip_submissions := 0
+var last_equip_sound := ""
+func _equip_baseline(key: String) -> Dictionary:
+	var read: Dictionary = definitions.query("item.equipment","profiles","equip-sounds")
+	if not read.ok: return read
+	return _sound_baseline({"ordinal":int(read.record.value.clips[key])})
+func equip_sound(record: Dictionary, layout: String) -> String:
+	var read: Dictionary = definitions.query("item.equipment","profiles","equip-sounds")
+	if not read.ok: return ""
+	var policy: Dictionary = read.record.value
+	if record.kind == "weapon": return policy.weapons.get(record.profile,"")
+	if record.kind == "armor":
+		var mapping: Dictionary = definitions.query("item.equipment","profiles",layout+"-"+record.profile)
+		if record.profile in policy.plate_profiles or (mapping.ok and mapping.record.value.get("hand_role") == "shield"): return "plate"
+		return policy.armor.get(record.category,"")
+	return policy.types.get(record.kind,"")
+func play_equip(host: Node, record: Dictionary, layout: String) -> void:
+	var key := equip_sound(record,layout)
+	if key.is_empty(): return
+	if not _equip_clips.has(key): _equip_clips[key] = media.resolve("inventory.equip."+key,"audio")
+	var instance: Dictionary = preload("res://scripts/av/replacement_instances.gd").audio(_equip_clips[key])
+	if not instance.ok: return
+	var player: AudioStreamPlayer = instance.player
+	host.add_child(player); player.finished.connect(player.queue_free)
+	_equip_voices = _equip_voices.filter(func(reference): return reference.get_ref() != null)
+	_equip_voices.append(weakref(player)); player.play(); equip_submissions += 1; last_equip_sound = key
 var _doll_sources := {}
 var doll_compositor: RefCounted
 func doll_source(file: String, record := 0) -> Dictionary:
@@ -85,6 +116,10 @@ func item_icon(record: Dictionary) -> Dictionary:
 	return _icons[key]
 
 func dispose() -> void:
+	for reference in _equip_voices:
+		var player: Object = reference.get_ref()
+		if is_instance_valid(player): player.stop(); player.queue_free()
+	_equip_voices.clear(); _equip_clips.clear(); equip_submissions = 0; last_equip_sound = ""
 	if doll_compositor != null: doll_compositor.dispose()
 	doll_compositor = null
 	_doll_sources.clear()

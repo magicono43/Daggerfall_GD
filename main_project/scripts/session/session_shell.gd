@@ -205,6 +205,7 @@ func route_controls(event: InputEvent) -> bool:
 	if windows.top().is_empty() and core.gates.gameplay_input(): return false
 	if kind == "button" and code == JOY_BUTTON_START: return false # Independent recovery.
 	var action: String = host.controller.controls.resolve_ui(kind,code)
+	if inventory_view != null and inventory_view.has_method("set_navigation") and windows.top().get("window") in ["inventory","inventory-quantity"]: inventory_view.set_navigation(true)
 	if action.is_empty() and not (kind == "button" and code in [JOY_BUTTON_A,JOY_BUTTON_B]): return false
 	_ui_controller_down[identity].consumed = true
 	if action == "ui_back": options()

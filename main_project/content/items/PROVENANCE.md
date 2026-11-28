@@ -1,5 +1,9 @@
 # Item baseline provenance — v1
 
+## Inventory refinements — 2026-11-28
+
+Equipment sound selectors and exceptions derive from pinned DFU GetEquipSound/SoundClips (MIT; existing full notice retained). Original audio stays external. Eleven armor mappings explicitly bind nonmaterial leather/chain categories through materials.none, preserving category/career restrictions. View options remain replaceable DATA. Exact provenance and verification: [refinement evidence](../../../design_docs/development/evidence/IMP-018-INVENTORY-REFINEMENTS-2026-11-28.md).
+
 ## Construction semantic baseline — IMP-017 increment 1, 2026-11-27
 
 `construction.json` (SHA-256

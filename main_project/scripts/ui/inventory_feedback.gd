@@ -13,6 +13,7 @@ func display_text(value: String, _field: String) -> String:
 	return {"Item Use requires its gameplay owner; it is not available yet.":"Using items is not available yet.","Wagon access requires its gameplay owner.":"Wagon access is not available yet."}.get(value,value)
 func _bind_button(button: Button, key: String, callback: Callable) -> void:
 	inventory.buttons[key] = button
+	inventory.register_focus(button,button.get_theme_stylebox("focus"))
 	button.set_meta("accessible_label","Dismiss inventory message")
 	var generation: int = inventory._generation
 	button.pressed.connect(func():

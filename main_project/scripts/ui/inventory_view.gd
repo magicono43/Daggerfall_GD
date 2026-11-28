@@ -6,14 +6,14 @@ var requester: WeakRef
 var context := {}
 var layer := ""
 var mode := "info"
-var category := "all"
+var category := "equipment"
 var notice := ""
 var selection := {}
 var quantity_draft := {}
 var buttons := {}
 var _generation := 0
 var _serial := 0
-var _focus := "filter-all"
+var _focus := "filter-equipment"
 var _scroll := {}
 var _scrollers := {}
 var _quantity: SpinBox
@@ -24,6 +24,9 @@ var _pane_nodes := {}
 var feedback := ""
 var _feedback_focus := ""
 var _classic := false
+var navigation_focus := false
+var _input: Node
+var _sounded := {}
 
 func _name(record: Dictionary) -> String:
 	if not _names.has(record.profile):
@@ -33,6 +36,8 @@ func _name(record: Dictionary) -> String:
 
 func _init(session_shell: RefCounted) -> void:
 	shell = session_shell
+	_input = preload("res://scripts/ui/inventory_input.gd").new()
+	_input.bind(self); shell.host.add_child(_input)
 	shell.core.retiring.connect(_retire)
 	shell.host.resized.connect(_resized)
 	shell.host.get_window().size_changed.connect(_resized)
@@ -49,6 +54,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 	context = value.duplicate(true)
 	_generation += 1
 	_presentation = presentation.record.value.duplicate(true)
+	_sounded.clear()
 	selection.clear()
 	quantity_draft.clear()
 	feedback = ""
@@ -56,6 +62,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
 	context.clear()
+	_sounded.clear()
 	selection.clear()
 	quantity_draft.clear()
 	feedback = ""
@@ -72,12 +79,12 @@ func open() -> Dictionary:
 	if opened.kind != "applied": return opened.merged({"ok":false})
 	layer = opened.id
 	mode = "info"
-	category = "all"
+	category = inventory_options().default_category
 	feedback = ""
 	selection.clear()
 	quantity_draft.clear()
 	_scroll.clear()
-	_focus = "filter-all"
+	_focus = "filter-"+category
 	_generation += 1
 	notice = "Select an action mode, then an item."
 	shell.schedule_render()
@@ -129,10 +136,16 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	elif mode in ["equip","remove"]:
 		if target.remote: result = {"ok":false,"kind":"not_carried"}
 		else:
+			var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
 			var r: Dictionary = context.duplicate(true)
 			r.erase("remote")
 			r.merge({"request":target.request,"action":"equip" if mode == "equip" else "unequip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
 			result = shell.core.items.equipment.execute(owner,r)
+			if r.action == "equip" and sound_read.ok and result.ok and result.get("committed",false) and result.get("kind") != "unchanged" and result.get("equipment_revision",-1) > target.equipment_revision:
+				var sound_id: String = context.session+"/"+context.actor
+				if result.equipment_revision > _sounded.get(sound_id,0):
+					_sounded[sound_id] = result.equipment_revision
+					shell.host.controller.providers.inventory_art.play_equip(shell.host,sound_read.record,context.layout)
 	elif mode == "transfer":
 		result = _transfer(target,quantity,fitting)
 	else: result = {"ok":false,"kind":"unavailable_owner","reason":"Item Use requires its gameplay owner; it is not available yet."}
@@ -253,7 +266,25 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	button.focus_entered.connect(func():
 		if window == layer: _focus = key)
 	buttons[key] = button
+	register_focus(button,button.get_theme_stylebox("focus"))
 	return button
+
+func register_focus(control: Control, style: StyleBox) -> void:
+	control.set_meta("inventory_focus",style)
+	control.add_theme_stylebox_override("focus",style if navigation_focus else StyleBoxEmpty.new())
+func set_navigation(value: bool) -> void:
+	if navigation_focus == value: return
+	navigation_focus = value
+	for control in buttons.values():
+		if is_instance_valid(control) and control.has_meta("inventory_focus"): control.add_theme_stylebox_override("focus",control.get_meta("inventory_focus") if value else StyleBoxEmpty.new())
+func show_all() -> bool:
+	return inventory_options().show_all
+func inventory_options() -> Dictionary:
+	# Existing complete v1 view replacements without this additive field keep
+	# their prior display behavior. The shipped stock definition opts in explicitly.
+	return _presentation.get("inventory",{"hide_equipped":false,"show_all":true,"default_category":"all"})
+func grid_visible(record: Dictionary) -> bool:
+	return not (inventory_options().hide_equipped and record.state.equipped) and _matches_category(record)
 func _label(parent: Node, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -293,8 +324,8 @@ func dismiss_feedback() -> void:
 	refresh()
 
 func _matches_category(record: Dictionary) -> bool:
-	if category == "equipment": return record.kind in ["weapon","armor"]
-	if category == "misc": return record.kind not in ["weapon","armor","ingredient"]
+	if category == "equipment": return record.kind in ["weapon","armor","ammo"]
+	if category == "misc": return record.kind not in ["weapon","armor","ammo","ingredient"]
 	if category == "magic": return record.state.knowledge.get("magical",false)
 	if category == "ingredients": return record.kind == "ingredient"
 	return true
@@ -352,6 +383,7 @@ func render_legacy() -> void:
 	page.add_child(tabs)
 	for filter_key in _presentation.categories:
 		var filter: String = filter_key
+		if filter == "all" and not show_all(): continue
 		_button(tabs,"filter-"+filter,("> " if category == filter else "")+str(_presentation.categories[filter]),func(): category = filter; refresh())
 	var panes := HBoxContainer.new()
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -398,7 +430,7 @@ func render_legacy() -> void:
 	for index in _presentation.pane_order.size(): panes.move_child(_pane_nodes[_presentation.pane_order[index]],index)
 	_label(page,notice)
 	_label(page,"Tab / arrows / controller: navigate · Confirm: active mode · Back: close")
-	var focused: Button = buttons.get(_focus,buttons.get("filter-all"))
+	var focused: Button = buttons.get(_focus,buttons.get("filter-equipment"))
 	if focused != null: call_deferred("_focus_if_current",_generation,weakref(focused),layer)
 
 func _focus_if_current(generation: int, reference: WeakRef, window: String) -> void:
@@ -410,12 +442,7 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 	var projection: Dictionary = shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
 	if not projection.ok: _label(rows,"Unavailable: "+str(projection.get("kind"))); return
 	for record: Dictionary in projection.entries:
-		if category == "equipment" and record.kind not in ["weapon","armor"]: continue
-		if category == "misc" and record.kind in ["weapon","armor","ingredient"]: continue
-		# Only explicitly disclosed magic knowledge is a display filter. An
-		# enchantment flag alone must not reveal a hidden magical property.
-		if category == "magic" and not record.state.knowledge.get("magical",false): continue
-		if category == "ingredients" and record.kind != "ingredient": continue
+		if not grid_visible(record): continue
 		var target := _capture(record,pane)
 		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
@@ -446,6 +473,8 @@ func render_quantity() -> void:
 	_label(page,notice)
 	call_deferred("_focus_if_current",_generation,weakref(buttons.cancel),quantity_draft.get("prompt",""))
 func dispose() -> void:
+	if is_instance_valid(_input): _input.queue_free()
+	_input = null
 	if shell != null and shell.core.retiring.is_connected(_retire): shell.core.retiring.disconnect(_retire)
 	if shell != null and shell.host.resized.is_connected(_resized): shell.host.resized.disconnect(_resized)
 	if shell != null and shell.host.get_window().size_changed.is_connected(_resized): shell.host.get_window().size_changed.disconnect(_resized)

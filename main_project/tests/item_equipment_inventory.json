@@ -118,7 +118,15 @@
     "live UI retains input gate",
     "live UI suppresses ordinary pause",
     "CHAR initializes player",
-    "CHAR initializes companion"
+    "CHAR initializes companion",
+    "published inventory options retain mod overrides",
+    "modded inventory can show equipped grid items",
+    "nonmetal armor preserves no-metal construction",
+    "real leather armor admission succeeds",
+    "real chain armor admission succeeds",
+    "nonmetal armor retains actual career restrictions",
+    "nonmetal career rejection preserves owners",
+    "nonmetal mapping omission rejects before publication"
   ],
   "rendered": [
     "removal provider declared before publication",
@@ -251,7 +259,15 @@
     "CHAR initializes player",
     "CHAR initializes companion",
     "stock-inventory frame available",
-    "stock-inventory-resized frame available"
+    "stock-inventory-resized frame available",
+    "published inventory options retain mod overrides",
+    "modded inventory can show equipped grid items",
+    "nonmetal armor preserves no-metal construction",
+    "real leather armor admission succeeds",
+    "real chain armor admission succeeds",
+    "nonmetal armor retains actual career restrictions",
+    "nonmetal career rejection preserves owners",
+    "nonmetal mapping omission rejects before publication"
   ],
   "schema": "item-equipment-inventory-v1",
   "fixture": "item-equipment-v1"

@@ -37,8 +37,8 @@ class Participant:
 	func bindings() -> Array:
 		var contexts := []
 		for actor in ["player","companion"]:
-			contexts.append({"id":actor,"custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-141","dfu-item-131"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":actor,"layout":"stock" if actor == "player" else "custom","provider":"controlled.equipment-v1","removal_providers":["controlled.curse-v1"]}})
-		contexts.append({"id":"remote","custody":"equipment-review","pool":["dfu-item-113"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]}})
+			contexts.append({"id":actor,"custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-141","dfu-item-131","dfu-item-102"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":actor,"layout":"stock" if actor == "player" else "custom","provider":"controlled.equipment-v1","removal_providers":["controlled.curse-v1"]}})
+		contexts.append({"id":"remote","custody":"equipment-review","pool":["dfu-item-113","dfu-item-131"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]}})
 		for entry in contexts:
 			if entry.id == "player": entry.pool.append_array(review_items)
 		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
@@ -107,6 +107,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not fixture.get("inventory_review",false): view_profile.actions.quantity = "Move Quantity"
 	view_profile.provider = "equipment.test"
 	if not fixture.get("inventory_review",false): view_profile.pane_order = ["equipment","accessories","carried","actions","remote"]
+	if not fixture.get("inventory_review",false): view_profile.inventory = {"hide_equipped":false,"show_all":true,"default_category":"all"}
 	write(controller.mods.root.path_join("Overrides/inventory-view.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-view","value":view_profile}]}))
 	var stock: Dictionary = original.entries[0].value.duplicate(true)
 	var custom := stock.duplicate(true)
@@ -114,22 +115,25 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	custom.slots["rune-second"] = {"label":"Second rune","region":"accessory","hand":"none"}
 	var dagger: Dictionary
 	var clothing: Dictionary
+	var custom_armor: Dictionary
 	for entry: Dictionary in original.entries:
 		if entry.id == "stock-dfu-item-113": dagger = entry.value.duplicate(true)
 		if entry.id == "stock-dfu-item-141": clothing = entry.value.duplicate(true)
+		if entry.id == "stock-dfu-item-102": custom_armor = entry.value.duplicate(true)
 	dagger.placements.reverse() # Automatic order is mod data, independent of UI.
 	dagger.materials["bronze"] = ["forbidden_material/iron"]
 	var companion_dagger := dagger.duplicate(true)
 	companion_dagger.layout = "custom"
+	custom_armor.layout = "custom"
 	clothing.layout = "custom"
 	clothing["removal"] = {"provider":"controlled.curse-v1","forced":"recovery-required","feedback":"resisted"}
 	clothing.placements = [{"slot":"rune-first","reserves":["rune-first","rune-second"],"conflicts":[]}]
 	var package := manifest("equipment.test")
-	package.content = ["equipment.json","stack.json","construction.json"]
+	package.content = ["equipment.json","construction.json"] if fixture.get("inventory_review",false) else ["equipment.json","stack.json","construction.json"]
 	package.capabilities = ["data.item-equipment-v1","data.item-collections-v1","data.item-construction-v1"]
 	var root: String = controller.mods.root.path_join("Mods/Equipment")
 	write(root.path_join("mod.json"),JSON.stringify(package))
-	var additions := [{"id":"custom","value":custom},{"id":"custom-dfu-item-141","value":clothing},{"id":"custom-dfu-item-113","value":companion_dagger}]
+	var additions := [{"id":"custom","value":custom},{"id":"custom-dfu-item-141","value":clothing},{"id":"custom-dfu-item-113","value":companion_dagger},{"id":"custom-dfu-item-102","value":custom_armor}]
 	var construction: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/construction.json"))
 	var bronze := {}
 	var dagger_construction := {}
@@ -145,7 +149,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("extra hand schema rejects",false,EquipmentData.new().validate_record("custom",invalid).is_empty())
 		check("nonrestriction ability cannot masquerade as career prohibition",false,EquipmentData.traits(["expertise/short_blade"]))
 	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
-	write(root.path_join("stack.json"),JSON.stringify({"domain":"item.collections","path":"policies","operation":"patch","entries":[{"id":"weapon","value":{"eligible":true}}]}))
+	write(root.path_join("stack.json"),JSON.stringify({"domain":"item.collections","path":"policies","operation":"patch","entries":[] if fixture.get("inventory_review",false) else [{"id":"weapon","value":{"eligible":true}}]}))
 	var invalid_dagger := companion_dagger.duplicate(true)
 	invalid_dagger.materials.bronze = ["forbidden_material/irno"]
 	var invalid_additions := additions.duplicate(true)
@@ -196,7 +200,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		capture.skills.erase("added-skill")
 		# Captured custom-career facts are owned by CHAR. The alternate actor
 		# proves actor-specific source selection rather than a global-player test.
-		capture.choices.custom_career = {"traits":["forbidden_weaponry/short_blade"] if actor == "companion" else []}
+		capture.choices.custom_career = {"traits":["forbidden_weaponry/short_blade","forbidden_armor/chain"] if actor == "companion" else []}
 		check("CHAR initializes "+actor,true,core.actors.fresh(scope,core.ticket(),capture,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},[{"id":"controlled-source","provider":sources}]).ok)
 	core.complete_baseline(core.ticket(),{"ok":true,"services":controlled.bindings()})
 	check("real equipment requester ready",true,core.snapshot().ready)
@@ -223,6 +227,9 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	var helm := review_item("dfu-item-107","steel","5")
 	var inner := review_item("dfu-item-191","red","0")
 	var outer := review_item("dfu-item-192","blue","0")
+	var leather := review_item("dfu-item-102","leather","default","leather")
+	var chain := review_item("dfu-item-102","chain","default","chain")
+	var plate := review_item("dfu-item-102","steel","default")
 	execute(mace,"equip","right-hand")
 	execute(shirt)
 	execute(pants)
@@ -231,7 +238,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	var dagger: Dictionary = grant().record
 	grant("dfu-item-115")
 	grant("dfu-item-109")
-	var stack: Dictionary = grant("dfu-item-113","player",8).record
+	var stack: Dictionary = grant("dfu-item-131","player",8).record
 	for index in 35: grant("dfu-item-141")
 	grant("dfu-item-113","remote")
 	var ui: RefCounted = shell.session_shell
@@ -244,7 +251,11 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		ui.inventory_view._focus = "mode-equip"
 	await shell.get_tree().process_frame
 	if fixture.get("review_smoke",false):
+		AudioServer.set_bus_mute(0,true) # Only this disposable smoke process; human preview stays audible.
 		var stock: RefCounted = ui.inventory_view
+		check("stock inventory defaults to weapons and armor","equipment",stock.category)
+		check("stock inventory omits All filter",false,stock.buttons.has("filter-all"))
+		check("stock equipment hidden without changing custody",true,not stock.buttons.has("item-carried-item-"+mace.id.number) and inspect(mace).custody.container == storage.player)
 		var sound: RefCounted = shell.controller.providers.creation_art
 		stock.buttons.quantity.pressed.emit()
 		await shell.get_tree().process_frame
@@ -257,11 +268,13 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
 		await shell.get_tree().process_frame
 		check("review actual equip control",true,inspect(dagger).state.equipped)
+		check("equipped grid item disappears",false,stock.buttons.has("item-carried-item-"+dagger.id.number))
 		stock.buttons["mode-remove"].pressed.emit()
 		await shell.get_tree().process_frame
 		stock.buttons["slot-left-hand"].pressed.emit()
 		await shell.get_tree().process_frame
 		check("review actual remove control",false,inspect(dagger).state.equipped)
+		check("removed item returns to grid",true,stock.buttons.has("item-carried-item-"+dagger.id.number))
 		check("review stock handlers submit click sounds",4,sound.click_submissions-clicks)
 		var item_button: Button = stock.buttons["item-carried-item-"+dagger.id.number]
 		check("review compact grid has two columns",2,item_button.get_parent().get_parent().columns)
@@ -269,6 +282,8 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		var icons: Array = item_button.get_children().filter(func(child): return child is TextureRect)
 		check("review actual item icon present",true,not icons.is_empty())
 		check("review item icon fits cell",true,not icons.is_empty() and icons[0].position.x >= 0 and icons[0].position.y >= 0 and icons[0].get_rect().end.x <= 25 and icons[0].get_rect().end.y <= 19)
+		stock.buttons["filter-misc"].pressed.emit()
+		await shell.get_tree().process_frame
 		stock.buttons["scroll-carried1"].pressed.emit()
 		await shell.get_tree().process_frame
 		check("review compact arrow scrolls",true,stock._scrollers.carried.scroll_vertical > 0)
@@ -287,6 +302,8 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await shell.get_tree().process_frame
 		check("review quantity cancel restores inventory","inventory",ui.windows.top().window)
 		check("review quantity cancel preserves owner state",unchanged,snapshot())
+		stock.buttons["filter-equipment"].pressed.emit()
+		await shell.get_tree().process_frame
 		stock.buttons["mode-use"].pressed.emit()
 		await shell.get_tree().process_frame
 		stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
@@ -300,7 +317,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("review rejected Use preserves owner state",unchanged,snapshot())
 		stock.buttons["mode-transfer"].pressed.emit()
 		await shell.get_tree().process_frame
-		stock.buttons["item-carried-item-"+stack.id.number].grab_focus()
+		stock.buttons["item-carried-"+stack.id.category+"-"+stack.id.number].grab_focus()
 		await shell.get_tree().process_frame
 		stock.buttons.quantity.pressed.emit()
 		await shell.get_tree().process_frame
@@ -333,6 +350,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		window.size = original_size
 		for frame in 3: await shell.get_tree().process_frame
 		await paperdoll_review(shell,stock,mace,shield,helm,inner,outer)
+		await inventory_refinements(shell,stock,[leather,chain,plate],mace,shirt,helm,dagger,stack)
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
@@ -341,14 +359,114 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	result.downstream = "Disposable stock inventory review; controlled initialization/timing/removal only."
 	return result
 
-func review_item(profile: String, dye: String, style: String) -> Dictionary:
+func review_item(profile: String, dye: String, style: String, armor_category := "plate") -> Dictionary:
 	var definition: Dictionary = item_owner.definitions.query("item.construction","profiles",profile).record.value
-	var r: Dictionary = request("player").merged({"profile":profile,"body":"female-elf","category":"neutral" if definition.type == "clothing" else ("plate" if definition.type == "armor" else "weapon"),"style":style,"dye":dye,"quantity":1})
-	if definition.type != "clothing": r.material = "steel"
+	var r: Dictionary = request("player").merged({"profile":profile,"body":"female-elf","category":"neutral" if definition.type == "clothing" else (armor_category if definition.type == "armor" else "weapon"),"style":style,"dye":dye,"quantity":1})
+	if r.category in ["plate","weapon"]: r.material = "steel"
 	var made: Dictionary = item_owner.construct(controlled,r)
 	if not made.ok: push_error("Review construction failed: "+str(made)); return {}
 	item_owner.collections.execute(controlled,request("player").merged({"action":"insert","id":made.record.id,"quantity":1,"destination":storage.player,"mode":"no_stack"}))
 	return item_owner.inspect(scope,made.record.id).record
+
+func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace: Dictionary, shirt: Dictionary, helm: Dictionary, dagger: Dictionary, arrows: Dictionary) -> void:
+	var audio: RefCounted = shell.controller.providers.inventory_art
+	var all_clips := true
+	var hashes := {}
+	for key in preload("res://scripts/data/equipment_sounds.gd").KEYS:
+		var clip: Dictionary = audio.media.resolve("inventory.equip."+key,"audio")
+		all_clips = all_clips and clip.ok and clip.get("resource",{}).get("stream") is AudioStreamWAV and clip.resource.stream.data.size() > 0
+		if clip.ok: hashes[key] = preload("res://scripts/data/actor_input_formats.gd").sha256(clip.resource.stream.data)
+	check("all thirteen equipment audio families decode",true,all_clips)
+	var distinct := {}
+	for key in ["leather","chain","plate","short-blade","mace"]: distinct[hashes.get(key,"")] = true
+	check("stock equipment families use distinct samples",5,distinct.size())
+	observations.equip_sound_hashes = hashes
+	check("blade sound routing","short-blade",audio.equip_sound(inspect(dagger),"stock"))
+	check("mace sound routing","mace",audio.equip_sound(inspect(mace),"stock"))
+	check("clothing sound routing","clothing",audio.equip_sound(inspect(shirt),"stock"))
+	check("helm keeps plate sound even for leather","plate",audio.equip_sound({"kind":"armor","profile":helm.profile,"category":"leather"},"stock"))
+	check("shield keeps plate sound even for leather","plate",audio.equip_sound({"kind":"armor","profile":"dfu-item-109","category":"leather"},"stock"))
+	var bad: Dictionary = item_owner.definitions.query("item.equipment","profiles","equip-sounds").record.value.duplicate(true)
+	bad.clips.leather = "not-an-ordinal"
+	check("invalid equipment audio selector rejects",true,not preload("res://scripts/data/equipment_sounds.gd").validate("equip-sounds",bad).is_empty())
+	var original_view: Dictionary = stock._presentation.duplicate(true)
+	var legacy: Dictionary = original_view.duplicate(true); legacy.erase("inventory"); legacy.provider = "stock.inventory-v1"
+	check("legacy complete view definitions remain valid","",shell.controller.providers.item_equipment.validate_record("stock-view",legacy))
+	stock._presentation = legacy
+	check("legacy view replacement retains display defaults",{"hide_equipped":false,"show_all":true,"default_category":"all"},stock.inventory_options())
+	stock._presentation = original_view
+	bad = original_view.duplicate(true); bad.provider = "stock.inventory-v1"; bad.inventory.default_category = "all"
+	check("hidden All cannot be the default category",true,not shell.controller.providers.item_equipment.validate_record("stock-view",bad).is_empty())
+	var unchanged := snapshot()
+	for record in [inspect(dagger),inspect(armor[0]),inspect(shirt)]:
+		var eligible: Dictionary = item_owner.collections.eligibility(controlled,request("player"),record.id)
+		check("stock gear cannot stack "+record.kind,false,eligible.eligible)
+		var input: Dictionary = request("player").merged({"profile":record.profile,"body":record.body,"category":record.category,"style":record.style,"dye":record.dye,"quantity":2})
+		if record.category in ["plate","weapon"]: input.material = record.material
+		check("stock multiple gear quantity rejects "+record.kind,false,item_owner.construct(controlled,input).ok)
+	check("denied gear stacks preserve owner state",unchanged,snapshot())
+	check("ordinary arrows remain stackable",true,item_owner.collections.eligibility(controlled,request("player"),arrows.id).eligible)
+	var identical: Dictionary = item_owner.construct(controlled,request("player").merged({"profile":dagger.profile,"body":dagger.body,"category":dagger.category,"material":dagger.material,"style":dagger.style,"dye":dagger.dye,"quantity":1}))
+	var inserted: Dictionary = item_owner.collections.execute(controlled,request("player").merged({"action":"insert","id":identical.record.id,"quantity":1,"destination":storage.player,"mode":"automatic"}))
+	check("automatic insertion keeps identical weapons separate",true,inserted.ok and item_owner.inspect(scope,identical.record.id).ok and inspect(dagger).quantity == 1 and item_owner.inspect(scope,identical.record.id).record.quantity == 1)
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	var previous := {}
+	for index in armor.size():
+		var record: Dictionary = inspect(armor[index])
+		var button_key: String = "item-carried-item-"+record.id.number
+		stock.buttons[button_key].pressed.emit()
+		await shell.get_tree().process_frame
+		check("committed armor equip sound "+record.category,["leather","chain","plate"][index],audio.last_equip_sound)
+		check("equipped armor hidden from grid "+record.category,false,stock.buttons.has(button_key))
+		if not previous.is_empty(): check("displaced armor returns to grid "+record.category,true,stock.buttons.has("item-carried-item-"+previous.id.number))
+		previous = record
+	# Retained results must not replay audio, including two calls before repaint.
+	var target: Dictionary = stock._capture(inspect(armor[0]),stock.context)
+	var count_before: int = audio.equip_submissions
+	check("equipment sound original operation commits",true,stock.activate(target).ok)
+	check("equipment sound duplicate operation retained",true,stock.activate(target).ok)
+	check("duplicate equipment outcome sounds once",count_before+1,audio.equip_submissions)
+	await shell.get_tree().process_frame
+	target = stock._capture(inspect(armor[0]),stock.context,"chest")
+	count_before = audio.equip_submissions
+	check("equipment no-op stays unchanged","unchanged",stock.activate(target).kind)
+	check("equipment no-op is silent",count_before,audio.equip_submissions)
+	await shell.get_tree().process_frame
+	controlled.fail_prepare = true
+	unchanged = snapshot()
+	target = stock._capture(inspect(armor[1]),stock.context)
+	check("equipment rejected transition stays rejected",false,stock.activate(target).ok)
+	check("equipment rejection is silent",count_before,audio.equip_submissions)
+	check("equipment rejection preserves bindings",unchanged,snapshot())
+	controlled.fail_prepare = false
+	await shell.get_tree().process_frame
+	stock.dismiss_feedback()
+	await shell.get_tree().process_frame
+	stock.set_mode("remove")
+	await shell.get_tree().process_frame
+	stock.buttons["slot-chest"].pressed.emit()
+	await shell.get_tree().process_frame
+	check("unequip does not play an equip sound",count_before,audio.equip_submissions)
+	# Exercise actual engine input, retaining focus while changing only its ink.
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	var key := InputEventKey.new(); key.keycode = KEY_TAB; key.pressed = true
+	Input.parse_input_event(key)
+	await shell.get_tree().process_frame
+	key = key.duplicate(); key.pressed = false; Input.parse_input_event(key)
+	check("keyboard restores visible inventory focus",true,stock.navigation_focus and stock.buttons["mode-equip"].get_theme_stylebox("focus") is StyleBoxFlat)
+	await capture(shell,"inventory-keyboard-focus")
+	var pointer := InputEventMouseButton.new(); pointer.button_index = MOUSE_BUTTON_LEFT; pointer.pressed = true
+	pointer.position = stock.buttons["mode-equip"].get_global_rect().get_center()
+	Input.parse_input_event(pointer)
+	await shell.get_tree().process_frame
+	pointer = pointer.duplicate(); pointer.pressed = false; Input.parse_input_event(pointer)
+	await shell.get_tree().process_frame
+	check("mouse click removes focus border",true,not stock.navigation_focus and stock.buttons["mode-equip"].get_theme_stylebox("focus") is StyleBoxEmpty)
+	check("mouse retains usable keyboard focus",true,shell.get_viewport().gui_get_focus_owner() != null)
+	await capture(shell,"inventory-stock-refined")
+	observations.audio_smoke_muted = true
 
 func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shield: Dictionary, helm: Dictionary, inner: Dictionary, outer: Dictionary) -> void:
 	var art: RefCounted = shell.controller.providers.inventory_art
@@ -523,7 +641,7 @@ func owner_cases() -> void:
 	check("displaced multi slot item retained unequipped",false,inspect(custom_item).state.equipped)
 	check("multi slot replacement owns all reservations",replacement.id,equipment("companion").items.values()[0].id)
 	custom_item = replacement
-	check("actual companion career projection",["forbidden_weaponry/short_blade"],core.actors.equipment_projection(scope,"companion").restrictions)
+	check("actual companion career projection",["forbidden_weaponry/short_blade","forbidden_armor/chain"],core.actors.equipment_projection(scope,"companion").restrictions)
 	check("actor inventory cannot cross authorize","unauthorized",item_owner.equipment.execute(controlled,command(custom_item,"unequip","",true,"companion").merged({"actor":"player"},true)).kind)
 	controlled.veto = true
 	before = snapshot()
@@ -586,6 +704,29 @@ func owner_cases() -> void:
 	check("equipment capture explicitly gated","unsupported_equipment_restore",item_owner.persistence.capture(controlled,scope).kind)
 	var transfer := request().merged({"action":"transfer","id":shield.id,"quantity":1,"destination":storage.remote,"mode":"automatic"})
 	check("collection cannot bypass equipment owner","required_equipment_transition",item_owner.collections.execute(controlled,transfer).kind)
+	nonmetal_owner_cases()
+
+func nonmetal_armor(category: String, actor := "player") -> Dictionary:
+	var made: Dictionary = item_owner.construct(controlled,request(actor).merged({"profile":"dfu-item-102","body":"male-human","category":category,"quantity":1,"style":"default"}))
+	if not made.ok: push_error("Nonmetal fixture construction failed: "+str(made)); return {}
+	item_owner.collections.execute(controlled,request(actor).merged({"action":"insert","id":made.record.id,"quantity":1,"destination":storage[actor],"mode":"no_stack"}))
+	return item_owner.inspect(scope,made.record.id).record
+
+func nonmetal_owner_cases() -> void:
+	var leather := nonmetal_armor("leather")
+	var chain := nonmetal_armor("chain")
+	check("nonmetal armor preserves no-metal construction",["",""],[leather.material,chain.material])
+	check("real leather armor admission succeeds",true,execute(leather).ok)
+	check("real chain armor admission succeeds",true,execute(chain).ok)
+	var restricted := nonmetal_armor("chain","companion")
+	var before := snapshot()
+	check("nonmetal armor retains actual career restrictions","career_restriction",execute(restricted,"equip","",true,"companion").kind)
+	check("nonmetal career rejection preserves owners",before,snapshot())
+	var definitions: RefCounted = item_owner.definitions
+	var broken: Dictionary = definitions.query("item.equipment","profiles","stock-dfu-item-102").record.value.duplicate(true)
+	broken.materials.erase("none")
+	var resources := {"item.equipment:profiles":{"records":{"stock":{"value":definitions.query("item.equipment","profiles","stock").record.value},"stock-dfu-item-102":{"value":broken}}},"item.construction:profiles":{"records":{"policy":{"value":definitions.query("item.construction","profiles","policy").record.value},"dfu-item-102":{"value":definitions.query("item.construction","profiles","dfu-item-102").record.value}}},"char.career:policy":{"records":{"stock":{"value":definitions.query("char.career","policy","stock").record.value}}}}
+	check("nonmetal mapping omission rejects before publication",true,EquipmentData.new().validate_references(resources).any(func(issue): return str(issue.reason).contains("requires explicit none")))
 func performance_cases() -> void:
 	var made := true
 	var started := Time.get_ticks_usec()
@@ -622,6 +763,7 @@ func ui_cases(shell: Control) -> void:
 	await shell.get_tree().process_frame
 	var stock: RefCounted = ui.inventory_view
 	check("stock modes are real controls",true,stock.buttons.has("mode-equip") and stock.buttons.has("mode-transfer") and stock.buttons.has("quantity"))
+	check("published inventory options retain mod overrides",["all",true,false],[stock.category,stock.buttons.has("filter-all"),stock._presentation.inventory.hide_equipped])
 	check("published UI edit reaches stock control","Move Quantity",stock.buttons.quantity.text.replace("\n"," "))
 	check("open inventory rejects context rebinding","inventory_context_busy",ui.bind_inventory(controlled,binding).kind)
 	var row: Dictionary = grant().record
@@ -633,6 +775,7 @@ func ui_cases(shell: Control) -> void:
 	check("stock equip handler reaches ITEM",true,stock.activate(target).ok)
 	# A retained stale target cannot act on the replacement arrangement.
 	ui.render()
+	check("modded inventory can show equipped grid items",true,stock.buttons.has("item-carried-"+row.id.category+"-"+row.id.number))
 	check("stale stock row rejects","stale_ui",stock.activate(target).kind)
 	stock.mode = "transfer"
 	row = grant("dfu-item-113","player",4).record

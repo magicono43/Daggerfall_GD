@@ -180,12 +180,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -249,12 +251,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -318,12 +322,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -387,12 +393,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -456,12 +464,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -525,12 +535,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -594,12 +606,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [
@@ -663,12 +677,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [],
@@ -728,12 +744,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [],
@@ -793,12 +811,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [],
@@ -858,12 +878,14 @@
           ],
           "daedric": [
             "forbidden_material/daedric"
-          ]
+          ],
+          "none": []
         },
         "provenance": {
           "policy": "Explicit mappings, no legacy native slot indices or automatic added-type permissions",
           "source": "Project-authored ITEM-010/011 and static DFU ItemEquipTable.cs mappings",
-          "license": "MIT reference; project-authored native identities"
+          "license": "MIT reference; project-authored native identities",
+          "nonmetal_binding": "Explicit no-material mapping for construction leather/chain categories; career category restrictions remain authoritative."
         },
         "categories": {
           "chain": [],
@@ -4575,6 +4597,11 @@
           "exit": "Exit"
         },
         "provider": "stock.inventory-v1",
+        "inventory": {
+          "hide_equipped": true,
+          "show_all": false,
+          "default_category": "equipment"
+        },
         "provenance": {
           "replacement": "Versioned data edits; executable replacement remains MOD trust/runtime gated",
           "source": "Project-authored UI-001 through UI-005 and UI-013"
