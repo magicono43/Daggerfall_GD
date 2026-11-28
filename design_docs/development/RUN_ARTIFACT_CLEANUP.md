@@ -1,5 +1,18 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 paper doll
+
+Compacted **eight exact owned preview/verification roots** after their sessions
+returned. Removed **14,355 copied/cache files / 1,724,094,681 logical bytes** and
+independently verified **13,648 executed-source ZIP entries**. Reports, inputs,
+logs and reviewed outfit/helmet/cloak/resized captures remain; no full owned build
+is retained. The incomplete development timeout remains distinct from final passes.
+Non-elevated activity, containment, no-reparse and copied-binary hash checks were
+applied. External classic/reference inputs, installed tools, user work and older
+uncertain roots were protected. No global scan or allocated-byte claim. See
+[paper-doll evidence](evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md) and its audit
+for exact roots, source/report hashes and receipts.
+
 ## 2026-11-28 IMP-018 inventory-window polish
 
 Compacted **10 exact owned preview/verification roots** after their sessions

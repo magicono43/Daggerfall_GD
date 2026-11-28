@@ -3917,7 +3917,7 @@
         ],
         "visual": {
           "provider": "classic-item-appearance-v1",
-          "record": 21,
+          "record": 22,
           "archives": {
             "male-human": 241,
             "male-elf": 240,
@@ -3934,7 +3934,8 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
           "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
-          "license": "MIT; see PROVENANCE.md"
+          "license": "MIT; see PROVENANCE.md",
+          "paperdoll_correction": "DFU GetInventoryTextureRecord: reserve template base record for cloak interior; exterior starts at base+1. Bundled baseline only; later DATA overrides win."
         },
         "materials": [],
         "default_dye": "blue"
@@ -3982,7 +3983,7 @@
         ],
         "visual": {
           "provider": "classic-item-appearance-v1",
-          "record": 30,
+          "record": 31,
           "archives": {
             "male-human": 241,
             "male-elf": 240,
@@ -3999,7 +4000,8 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
           "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
-          "license": "MIT; see PROVENANCE.md"
+          "license": "MIT; see PROVENANCE.md",
+          "paperdoll_correction": "DFU GetInventoryTextureRecord: reserve template base record for cloak interior; exterior starts at base+1. Bundled baseline only; later DATA overrides win."
         },
         "materials": [],
         "default_dye": "blue"
@@ -6345,7 +6347,7 @@
         ],
         "visual": {
           "provider": "classic-item-appearance-v1",
-          "record": 21,
+          "record": 22,
           "archives": {
             "female-human": 237,
             "female-elf": 236,
@@ -6362,7 +6364,8 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
           "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
-          "license": "MIT; see PROVENANCE.md"
+          "license": "MIT; see PROVENANCE.md",
+          "paperdoll_correction": "DFU GetInventoryTextureRecord: reserve template base record for cloak interior; exterior starts at base+1. Bundled baseline only; later DATA overrides win."
         },
         "materials": [],
         "default_dye": "blue"
@@ -6410,7 +6413,7 @@
         ],
         "visual": {
           "provider": "classic-item-appearance-v1",
-          "record": 30,
+          "record": 31,
           "archives": {
             "female-human": 237,
             "female-elf": 236,
@@ -6427,7 +6430,8 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
           "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
-          "license": "MIT; see PROVENANCE.md"
+          "license": "MIT; see PROVENANCE.md",
+          "paperdoll_correction": "DFU GetInventoryTextureRecord: reserve template base record for cloak interior; exterior starts at base+1. Bundled baseline only; later DATA overrides win."
         },
         "materials": [],
         "default_dye": "blue"

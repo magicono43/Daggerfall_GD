@@ -32,12 +32,15 @@ class Participant:
 	var applications := 0
 	var initial_shields := 0
 	var remote_limit := 0
+	var review_items: Array = []
 	func initialize_baseline(_ticket: Dictionary) -> Dictionary: return {"pending":true}
 	func bindings() -> Array:
 		var contexts := []
 		for actor in ["player","companion"]:
 			contexts.append({"id":actor,"custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-141","dfu-item-131"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":actor,"layout":"stock" if actor == "player" else "custom","provider":"controlled.equipment-v1","removal_providers":["controlled.curse-v1"]}})
 		contexts.append({"id":"remote","custody":"equipment-review","pool":["dfu-item-113"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]}})
+		for entry in contexts:
+			if entry.id == "player": entry.pool.append_array(review_items)
 		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
 	func collection_now() -> int: return 0
 	func collection_revision() -> int: return revision
@@ -177,6 +180,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core.formulas = controller.providers.formulas
 	item_owner = core.items
 	controlled = Participant.new()
+	if fixture.get("inventory_review",false): controlled.review_items = ["dfu-item-202","dfu-item-190","dfu-item-124","dfu-item-107","dfu-item-191","dfu-item-192"]
 	controlled.items = item_owner
 	controlled.actors = core.actors
 	core.provider = controlled
@@ -186,6 +190,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	actor_ticket = core.ticket()
 	for actor in ["player","companion"]:
 		var capture: Dictionary = preload("res://tests/actor_state_cases.gd").new().captured(actor)
+		if fixture.get("inventory_review",false):
+			capture.identity.portrait = "classic-00"
+			if actor == "player": capture.identity.race = "dark-elf"
 		capture.skills.erase("added-skill")
 		# Captured custom-career facts are owned by CHAR. The alternate actor
 		# proves actor-specific source selection rather than a global-player test.
@@ -210,6 +217,17 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	return result
 
 func review(shell: Control, fixture: Dictionary) -> Dictionary:
+	var shirt := review_item("dfu-item-202","purple","0")
+	var pants := review_item("dfu-item-190","light-brown","1")
+	var mace := review_item("dfu-item-124","steel","default")
+	var helm := review_item("dfu-item-107","steel","5")
+	var inner := review_item("dfu-item-191","red","0")
+	var outer := review_item("dfu-item-192","blue","0")
+	execute(mace,"equip","right-hand")
+	execute(shirt)
+	execute(pants)
+	var shield: Dictionary = grant("dfu-item-109").record
+	execute(shield,"equip","left-hand")
 	var dagger: Dictionary = grant().record
 	grant("dfu-item-115")
 	grant("dfu-item-109")
@@ -220,6 +238,10 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("review binds stock owner",true,ui.bind_inventory(controlled,view_context().merged({"remote":{"context":"remote","inventory":storage.remote}})).ok)
 	check("review opens stock inventory",true,ui.open_inventory().ok)
 	ui.inventory_view.notice = "Controlled review: ITEM possessions and stock UI are real. Timing/removal participants are controlled; combat, powers and native equipment restore remain pending."
+	if not fixture.get("review_smoke",false):
+		ui.inventory_view.category = "equipment"
+		ui.inventory_view.mode = "equip"
+		ui.inventory_view._focus = "mode-equip"
 	await shell.get_tree().process_frame
 	if fixture.get("review_smoke",false):
 		var stock: RefCounted = ui.inventory_view
@@ -310,6 +332,7 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await capture(shell,"inventory-review-resized")
 		window.size = original_size
 		for frame in 3: await shell.get_tree().process_frame
+		await paperdoll_review(shell,stock,mace,shield,helm,inner,outer)
 		stock.close()
 		await shell.get_tree().process_frame
 	var result := terminal(fixture)
@@ -317,6 +340,144 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 	result["human_pass"] = false
 	result.downstream = "Disposable stock inventory review; controlled initialization/timing/removal only."
 	return result
+
+func review_item(profile: String, dye: String, style: String) -> Dictionary:
+	var definition: Dictionary = item_owner.definitions.query("item.construction","profiles",profile).record.value
+	var r: Dictionary = request("player").merged({"profile":profile,"body":"female-elf","category":"neutral" if definition.type == "clothing" else ("plate" if definition.type == "armor" else "weapon"),"style":style,"dye":dye,"quantity":1})
+	if definition.type != "clothing": r.material = "steel"
+	var made: Dictionary = item_owner.construct(controlled,r)
+	if not made.ok: push_error("Review construction failed: "+str(made)); return {}
+	item_owner.collections.execute(controlled,request("player").merged({"action":"insert","id":made.record.id,"quantity":1,"destination":storage.player,"mode":"no_stack"}))
+	return item_owner.inspect(scope,made.record.id).record
+
+func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shield: Dictionary, helm: Dictionary, inner: Dictionary, outer: Dictionary) -> void:
+	var art: RefCounted = shell.controller.providers.inventory_art
+	check("paper doll uses actual CHAR identity","dark-elf",core.actors.appearance_projection(scope,"player").race)
+	check("paper doll retired scope rejected",false,core.actors.appearance_projection("retired","player").ok)
+	check("paper doll produced composed control",true,stock._pane_nodes.has("paperdoll"))
+	if not stock._pane_nodes.has("paperdoll"):
+		observations.paperdoll_failure = art.paperdoll(core,stock.context,stock._equipment)
+		return
+	var doll: Control = stock._pane_nodes.paperdoll
+	var pose: Dictionary = doll.pose
+	var baseline_pixels: PackedByteArray = pose.image.get_data()
+	check("paper doll morphology comes from actor","female-elf",pose.morphology)
+	check("paper doll native canvas",Vector2i(110,184),pose.image.get_size())
+	var before := snapshot()
+	var builds: int = art.doll_compositor.builds
+	art.paperdoll(core,stock.context,stock._equipment)
+	check("paper doll refresh reuses committed arrangement",builds,art.doll_compositor.builds)
+	check("paper doll rendering is owner-pure",before,snapshot())
+	stock.set_mode("info")
+	await shell.get_tree().process_frame
+	stock.buttons["slot-shirt"].grab_focus()
+	var confirm := InputEventJoypadButton.new(); confirm.button_index = JOY_BUTTON_A; confirm.pressed = true
+	check("paper doll controller confirms a real slot target",true,stock.shell.route_controls(confirm))
+	confirm.pressed = false; stock.shell.route_controls(confirm)
+	check("paper doll controller inspection preserves owners",before,snapshot())
+	var resources := []
+	var policy: Dictionary = item_owner.definitions.query("char.career","policy","stock").record.value
+	for race in policy.races:
+		for gender in ["male","female"]:
+			var appearance: Dictionary = policy.races[race].appearance[gender]
+			var checked := true
+			for source in [art.doll_source(appearance.body),art.doll_source(appearance.clothed),art.doll_source(appearance.heads,0),art.doll_source(appearance.background)]: checked = checked and source.ok
+			resources.append(checked)
+	check("paper doll all sixteen body mappings decode",true,resources.size() == 16 and resources.all(func(ok): return ok))
+	var worker := preload("res://scripts/av/paperdoll_compositor.gd").new(art)
+	worker._surface = Image.create(4,4,false,Image.FORMAT_RGBA8); worker._hits.resize(16); worker._hits.fill(-1); worker._origin = Vector2i(200,8)
+	var blue := Image.create(2,2,false,Image.FORMAT_RGBA8); blue.fill(Color.BLUE)
+	worker.blit({"image":blue,"offset":Vector2i(201,9)},0)
+	var clear := Image.create(1,1,false,Image.FORMAT_RGBA8)
+	worker.blit({"image":clear,"offset":Vector2i(202,10),"mask":PackedByteArray([1])},1)
+	check("paper doll erasure clears underlying pixels",0.0,worker._surface.get_pixel(2,2).a)
+	check("paper doll erasure clears hit ownership",-1,worker._hits[10])
+	var red := Image.create(1,1,false,Image.FORMAT_RGBA8); red.fill(Color.RED)
+	worker.blit({"image":red,"offset":Vector2i(201,9)},1)
+	check("paper doll later visible layer owns hit",1,worker._hits[5])
+	check("paper doll source origin aligns pixels",Color.RED,worker._surface.get_pixel(1,1))
+	var translucent := Image.create(1,1,false,Image.FORMAT_RGBA8); translucent.fill(Color(1,0,0,0.5))
+	worker.blit({"image":translucent,"offset":Vector2i(202,9)},2)
+	var blended: Color = worker._surface.get_pixel(2,1)
+	check("paper doll translucent replacements retain lower layers",true,absf(blended.r-0.5) < 0.01 and absf(blended.b-0.5) < 0.01 and blended.a == 1)
+	worker.dispose()
+	var schema := preload("res://scripts/data/item_paperdoll.gd")
+	var bad: Dictionary = pose.policy.duplicate(true); bad.focus_regions.head = [109,0,10,10]
+	check("paper doll invalid focus region rejects",true,not schema.validate("paperdoll-stock",bad).is_empty())
+	bad = pose.policy.duplicate(true); bad["size"] = [-1,184]
+	check("paper doll invalid canvas rejects",true,not schema.validate("paperdoll-stock",bad).is_empty())
+	var identity: Dictionary = core.actors.appearance_projection(scope,"player")
+	var incompatible := identity.duplicate(); incompatible.portrait = "unmapped-portrait"
+	var resolver := preload("res://scripts/av/paperdoll_compositor.gd").new(art)
+	check("paper doll never substitutes an unknown portrait",false,resolver.build(core,stock.context,stock._equipment,incompatible).ok)
+	resolver.dispose()
+	observations.short_shirt_source_offsets = []
+	for record in [52,54]:
+		var source: Dictionary = shell.controller.providers.classic.inventory_icon_source(237,record)
+		observations.short_shirt_source_offsets.append({"record":record,"offset":[source.pixels.offset_x,source.pixels.offset_y]})
+	check("paper doll real helmet equips",true,execute(helm).ok)
+	stock.refresh()
+	await shell.get_tree().process_frame
+	doll = stock._pane_nodes.paperdoll; pose = doll.pose
+	var helm_view := inspect(helm).duplicate(true); helm_view.visual.archive = 246
+	var helmet_pixels: Dictionary = art.item_icon(helm_view)
+	check("paper doll real helmet carries erasure mask",true,helmet_pixels.mask.count(1) > 0)
+	var erased := false
+	var offset: Vector2i = helmet_pixels.offset-Vector2i(200,8)
+	for i in helmet_pixels.mask.size():
+		if helmet_pixels.mask[i] == 0: continue
+		var p := offset+Vector2i(i%helmet_pixels.image.get_width(),i/helmet_pixels.image.get_width())
+		if p.x >= 0 and p.y >= 0 and p.x < 110 and p.y < 184 and art.doll_compositor._surface.get_pixelv(p).a == 0: erased = true
+	check("paper doll real helmet erases underlying head pixels",true,erased)
+	await capture(shell,"inventory-paperdoll-helmet")
+	execute(inspect(helm),"unequip")
+	check("paper doll first cloak equips",true,execute(inner,"equip","cloak-first").ok)
+	check("paper doll second cloak equips",true,execute(outer,"equip","cloak-second").ok)
+	stock.refresh()
+	await shell.get_tree().process_frame
+	pose = stock._pane_nodes.paperdoll.pose
+	check("paper doll second cloak selects only its interior","cloak-second",pose.interior)
+	check("paper doll both cloak exteriors remain layers",true,"cloak-first" in pose.draw_order and "cloak-second" in pose.draw_order)
+	check("paper doll cloak exterior skips interior record",true,pose.entries.any(func(entry): return entry.id == inner.id and entry.record == 22) and pose.entries.any(func(entry): return entry.id == outer.id and entry.record == 31))
+	await capture(shell,"inventory-paperdoll-cloaks")
+	execute(inspect(outer),"unequip")
+	stock.refresh()
+	await shell.get_tree().process_frame
+	check("paper doll remaining cloak recovers its interior","cloak-first",stock._pane_nodes.paperdoll.pose.interior)
+	execute(inspect(inner),"unequip")
+	stock.refresh()
+	await shell.get_tree().process_frame
+	check("paper doll removal rebuild restores unobscured artwork",baseline_pixels,stock._pane_nodes.paperdoll.pose.image.get_data())
+	# Render and click an actual visible mace pixel through the stock GUI path.
+	execute(inspect(mace),"equip","right-hand")
+	stock.set_mode("remove")
+	await shell.get_tree().process_frame
+	doll = stock._pane_nodes.paperdoll; pose = doll.pose
+	var index := -1
+	for i in pose.entries.size():
+		if pose.entries[i].id == mace.id: index = i
+	var pixel: int = pose.hits.find(index) if index >= 0 else -1
+	check("paper doll visible item has hit pixels",true,pixel >= 0)
+	if pixel >= 0:
+		var old_callback: Callable = doll.item_activated.get_connections()[0].callable
+		var point := Vector2(pixel%110,pixel/110)+Vector2(0.5,0.5)
+		var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_LEFT; event.pressed = true; event.position = doll.get_global_transform_with_canvas()*point
+		Input.parse_input_event(event)
+		await shell.get_tree().process_frame
+		event = event.duplicate(); event.pressed = false; Input.parse_input_event(event)
+		await shell.get_tree().process_frame
+		check("paper doll pixel click removes whole committed item",false,inspect(mace).state.equipped)
+		before = snapshot(); old_callback.call(index)
+		check("paper doll stale pixel callback cannot replay",before,snapshot())
+	# Leave a readable, deliberately controlled general-inventory outfit for review.
+	execute(inspect(mace),"equip","right-hand")
+	execute(inspect(shield),"equip","left-hand")
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	stock.buttons["mode-equip"].grab_focus()
+	await shell.get_tree().process_frame
+	observations.paperdoll = {"builds":art.doll_compositor.builds,"last_build_usec":stock._pane_nodes.paperdoll.pose.build_usec,"layers":stock._pane_nodes.paperdoll.pose.layers}
+	await capture(shell,"inventory-paperdoll")
 func owner_cases() -> void:
 	check("missing transition participant rejects binding",false,item_owner.equipment.binding_valid(RefCounted.new(),{"contract":"equipment-transition-v1","actor":"player","layout":"stock","provider":"unavailable.v1"}))
 	var decoded: Dictionary = preload("res://scripts/char/preset_career.gd").equipment_restrictions({"weapon_armor_shields":1153,"forbidden_materials":2})

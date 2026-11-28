@@ -1,0 +1,12 @@
+{
+  "domain": "item.equipment", "path": "profiles", "operation": "add",
+  "entries": [{"id":"paperdoll-stock","value":{
+    "schema":"item-equipment-v1", "kind":"paperdoll", "layout":"stock",
+    "provenance":{"source":"Pinned DFU 1.1.1 PaperDollRenderer, PaperDoll and ItemEquipTable; MIT","policy":"Presentation only; clothed baseline when uncovered; no protection values fabricated"},
+    "origin":[200,8], "size":[110,184], "background_crop":[8,7,110,184], "waist":40,
+    "morphologies":{"breton":"human","redguard":"human","nord":"human","dark-elf":"elf","high-elf":"elf","wood-elf":"elf","khajiit":"khajiit","argonian":"argonian"},
+    "cloaks":["cloak-second","cloak-first"], "upper_cover":["shirt","chest"], "lower_cover":["pants"],
+    "focus_regions":{"head":[45,0,35,35],"chest":[38,35,45,43],"gloves":[30,80,26,30],"legs":[38,77,44,62],"left-pauldron":[77,33,30,30],"right-pauldron":[16,33,30,30],"feet":[30,146,60,35],"shirt":[38,35,45,43],"pants":[38,77,44,62],"shoes":[30,146,60,35],"cloak-first":[0,25,24,130],"cloak-second":[86,25,24,130],"right-hand":[0,65,30,65],"left-hand":[75,65,35,65]},
+    "offset_corrections":[]
+  }}]
+}

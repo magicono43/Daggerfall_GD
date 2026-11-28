@@ -1,0 +1,30 @@
+extends RefCounted
+## Presentation-only equipment resource; never fit, protection or equip policy.
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const Paths = preload("res://scripts/mod/package_library.gd")
+static func vector(value: Variant, count: int, low: int, high: int) -> bool:
+	if not value is Array or value.size() != count: return false
+	for coordinate in value:
+		if not N.integer(coordinate,low,high): return false
+	return true
+static func validate(id: String, v: Dictionary) -> String:
+	if v.size() != 14 or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
+	if not vector(v.get("origin"),2,-512,512) or not vector(v.get("size"),2,1,256) or not vector(v.get("background_crop"),4,0,512) or not N.integer(v.get("waist"),1,256): return "Bounded paper-doll coordinates required."
+	if v["size"][0]*v["size"][1] > 65536 or v.background_crop[2] != v["size"][0] or v.background_crop[3] != v["size"][1]: return "Matching bounded background crop required."
+	if not v.get("morphologies") is Dictionary or v.morphologies.is_empty() or v.morphologies.size() > 256: return "Explicit race morphology mapping required."
+	for race in v.morphologies:
+		if not Paths.valid_id(race) or not Paths.valid_id(v.morphologies[race]): return "Stable morphology identities required."
+	for field in ["cloaks","upper_cover","lower_cover"]:
+		if not v.get(field) is Array or v[field].size() > 256: return "Explicit coverage slots required."
+		var seen := {}
+		for slot in v[field]:
+			if not slot is String or not Paths.valid_id(slot) or seen.has(slot): return "Unique coverage slots required."
+			seen[slot] = true
+	if not v.get("focus_regions") is Dictionary or v.focus_regions.size() > 256: return "Bounded focus regions required."
+	for slot in v.focus_regions:
+		var r: Variant = v.focus_regions[slot]
+		if not Paths.valid_id(slot) or not vector(r,4,0,256) or r[2] < 1 or r[3] < 1 or r[0]+r[2] > v["size"][0] or r[1]+r[3] > v["size"][1]: return "Focus region outside paper doll."
+	if not v.get("offset_corrections") is Array or v.offset_corrections.size() > 256: return "Bounded offset corrections required."
+	for correction in v.offset_corrections:
+		if not correction is Dictionary or correction.size() != 4 or not N.integer(correction.get("archive"),0,511) or not vector(correction.get("position"),2,-512,512) or not vector(correction.get("records"),2,0,127) or not vector(correction.get("expected"),2,-512,512): return "Input-matched source offset correction required."
+	return ""

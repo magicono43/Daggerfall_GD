@@ -1275,3 +1275,12 @@ The affected `item-persistence` inventory adds four assertions for live equipmen
 and equipment-context preflight rejection. Those failures preserve the original
 input and cannot claim successful empty-equipment restoration. Earlier IMP-017
 typed-reference fixtures retain their accepted controlled scope.
+
+The paper-doll pass expands `review_inventory.ps1 -SmokeTest` to **70 focused
+checks**. It uses a real initialized Dark Elf actor and owner-backed outfit,
+validates all sixteen body/head source mappings, layering/masks/alpha and cache
+purity, and sends a simulated GUI pixel click to remove an entire equipped item.
+Helmet, both cloak layers, stale callbacks, controller slot confirmation and
+restoration of unobscured pixels are covered. Normal review carries helmet and
+both cloaks for interaction; actual gameplay starting grants remain separate.
+See [paper-doll evidence](../../design_docs/development/evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).

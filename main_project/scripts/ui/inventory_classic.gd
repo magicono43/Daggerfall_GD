@@ -103,7 +103,7 @@ func render(stock: RefCounted) -> void:
 		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.selection.id)
 		if inspected.ok: show_item(inspected.record)
 	accessories()
-	placeholder_body()
+	if not paperdoll(): placeholder_body()
 	grid(view.context,"carried",163)
 	if not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
 	else: grid({},"remote",261)
@@ -150,12 +150,49 @@ func accessories() -> void:
 	scroll.add_child(content); view._scrollers.accessories = scroll; scroll.scroll_vertical = view._scroll.get("accessories",0)
 	for index in slots.size(): slot_button(content,slots[index],Rect2(1+23*(index%2),1+31*(index/2),21,20))
 
+func paperdoll() -> bool:
+	var pose: Dictionary = art.paperdoll(view.shell.core,view.context,view._equipment)
+	if not pose.ok: return false
+	var doll := preload("res://scripts/ui/inventory_paperdoll.gd").new()
+	doll.position = Vector2(49,13)
+	doll.configure(pose)
+	var fit := Vector2(110.0/doll.size.x,184.0/doll.size.y)
+	doll.scale = fit
+	root.add_child(doll)
+	view._pane_nodes["paperdoll"] = doll
+	var generation: int = view._generation
+	var target := func(index: int) -> Dictionary:
+		if view.shell == null or generation != view._generation or not view.active() or index < 0 or index >= pose.entries.size(): return {}
+		var entry: Dictionary = pose.entries[index]
+		var read: Dictionary = view.shell.core.items.inspect(view.context.session,entry.id)
+		return view._capture(read.record,view.context,entry.slot) if read.ok else {}
+	doll.item_activated.connect(func(index):
+		var captured: Dictionary = target.call(index)
+		if captured.is_empty(): return
+		view.click(); view.select(captured); view.activate(captured))
+	doll.item_hovered.connect(func(index):
+		var captured: Dictionary = target.call(index)
+		if captured.is_empty(): doll.tooltip_text = ""; return
+		var record: Dictionary = view.shell.core.items.inspect(view.context.session,captured.id).record
+		doll.tooltip_text = view._name(record); show_item(record))
+	# Keyboard/controller targets remain real slot requests, even when artwork
+	# overlaps or an item is completely hidden behind a later layer. Mouse input
+	# passes through these focus-only targets to the pixel hit surface.
+	for slot in view._equipment.slots:
+		if view._equipment.slots[slot].region == "accessory": continue
+		var r: Array = pose.policy.focus_regions.get(slot,[0,0,pose.policy["size"][0],pose.policy["size"][1]])
+		slot_button(root,slot,Rect2(Vector2(49,13)+Vector2(r[0],r[1])*fit,Vector2(r[2],r[3])*fit))
+		var control: Button = view.buttons["slot-"+slot]
+		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for child in control.get_children(): child.queue_free()
+	return true
+
 func placeholder_body() -> void:
 	var backing := ColorRect.new(); backing.position = Vector2(49,13); backing.size = Vector2(112,184)
 	backing.color = Color("244847"); backing.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(backing)
 	var doll := preload("res://scripts/ui/inventory_doll.gd").new()
 	doll.position = Vector2(81,18); doll.size = Vector2(170,290); doll.scale = Vector2(0.28,0.28); root.add_child(doll)
-	text(root,"PAPER DOLL\nSeparate art pass",Rect2(68,101,80,14),true)
+	text(root,"PAPER DOLL\nArt unavailable",Rect2(68,101,80,14),true)
 	var scroll := ScrollContainer.new(); scroll.position = Vector2(51,119); scroll.size = Vector2(108,76)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; root.add_child(scroll)
 	var content := Control.new()

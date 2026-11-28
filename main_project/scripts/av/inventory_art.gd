@@ -13,9 +13,36 @@ func declare(providers: RefCounted) -> Dictionary:
 		var target: String = "inventory."+entry[0]
 		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind("INVE16I0.CIF",entry[1])))
 		if not checked.ok: return checked
+	for race in 8:
+		var sources: Array = [["SCBG%02dI0.IMG" % race,0]]
+		for gender in 2:
+			for dressed in 2: sources.append(["BODY%d%dI%d.IMG" % [gender,race,dressed],0])
+			for face in 10: sources.append(["FACE%d%dI0.CIF" % [gender,race],face])
+		for source in sources:
+			var target := "inventory.doll."+str(source[0]).to_lower()+"."+str(source[1])
+			var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.paperdoll_image.bind(source[0],source[1])))
+			if not checked.ok: return checked
 	return {"ok":true}
 
 var _icons := {}
+var _doll_sources := {}
+var doll_compositor: RefCounted
+func doll_source(file: String, record := 0) -> Dictionary:
+	var key := file.to_lower()+"."+str(record)
+	if _doll_sources.has(key): return _doll_sources[key]
+	var original: Dictionary = _decode_once("inventory.doll."+key,classic.paperdoll_image.bind(file,record))
+	if not original.ok: _doll_sources[key] = original; return original
+	var selected: Dictionary = resolve("inventory.doll."+key)
+	if not selected.ok: return selected
+	var image: Image = selected.texture.get_image()
+	if image.get_size() != original.image.get_size(): return {"ok":false,"reason":"Paper-doll replacement requires matching native image dimensions."}
+	_doll_sources[key] = {"ok":true,"image":image,"offset":original.offset,"provenance":selected.provenance}
+	return _doll_sources[key]
+
+func paperdoll(core: RefCounted, context: Dictionary, equipment: Dictionary) -> Dictionary:
+	if doll_compositor == null: doll_compositor = preload("res://scripts/av/paperdoll_compositor.gd").new(self)
+	return doll_compositor.compose(core,context,equipment)
+
 func item_icon(record: Dictionary) -> Dictionary:
 	var visual: Dictionary = record.get("visual",{})
 	if visual.get("provider") != "classic-item-appearance-v1": return {"ok":false}
@@ -24,6 +51,8 @@ func item_icon(record: Dictionary) -> Dictionary:
 	var source: Dictionary = classic.inventory_icon_source(int(visual.archive),int(visual.record))
 	if not source.ok: _icons[key] = source; return source
 	var pixels: Dictionary = source.pixels
+	var mask: PackedByteArray = pixels.indices.duplicate()
+	for index in mask.size(): mask[index] = 1 if mask[index] == 255 else 0
 	# DFU ImageProcessing.ChangeDye: palette-index swaps, never RGB tinting.
 	var code := int(visual.get("dye_adapter",{}).get("code",18))
 	var swaps: Array = []
@@ -52,9 +81,12 @@ func item_icon(record: Dictionary) -> Dictionary:
 	var rgba: Dictionary = preload("res://scripts/data/classic_image.gd").new().rgba(pixels,source.colors,0)
 	if not rgba.ok: _icons[key] = rgba; return rgba
 	var image := Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)
-	_icons[key] = {"ok":true,"texture":ImageTexture.create_from_image(image)}
+	_icons[key] = {"ok":true,"texture":ImageTexture.create_from_image(image),"image":image,"mask":mask,"offset":Vector2i(pixels.offset_x,pixels.offset_y)}
 	return _icons[key]
 
 func dispose() -> void:
+	if doll_compositor != null: doll_compositor.dispose()
+	doll_compositor = null
+	_doll_sources.clear()
 	_icons.clear()
 	super.dispose()

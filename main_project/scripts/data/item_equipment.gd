@@ -19,7 +19,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/items","file":"equipment.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/equipment.json")}]
+	return [{"root":"res://content/items","file":"equipment.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/equipment.json")},{"root":"res://content/items","file":"paperdoll.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/paperdoll.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func keys(value: Variant, empty := false) -> bool:
@@ -41,6 +41,7 @@ static func traits(value: Variant) -> bool:
 func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
+	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
 	if v.get("kind") == "view":
 		if id != "stock-view" or v.size() != 9 or not v.get("provider") is String or (v.provider != "stock.inventory-v1" and (views == null or not views.available(v.provider))): return "Declared inventory view contract required; executable replacements require the MOD runtime/trust gate."
 		if not v.get("actions") is Dictionary or v.actions.size() != 7 or not v.get("categories") is Dictionary or v.categories.size() != 5: return "Required inventory actions and filters must remain reachable."
@@ -82,10 +83,18 @@ func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
 	var career_traits: Dictionary = resources.get("char.career:policy",{}).get("records",{}).get("stock",{}).get("value",{}).get("traits",{})
+	var races: Dictionary = resources.get("char.career:policy",{}).get("records",{}).get("stock",{}).get("value",{}).get("races",{})
 	var issues: Array = []
 	var claims := {}
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "paperdoll":
+			for race in v.morphologies:
+				if not races.has(race): issues.append({"source":id,"reason":"Paper-doll race missing: "+race})
+			var layout: Dictionary = records.get(v.layout,{}).get("value",{})
+			if layout.get("kind") != "layout": issues.append({"source":id,"reason":"Paper-doll layout missing."}); continue
+			for slot in v.cloaks+v.upper_cover+v.lower_cover+v.focus_regions.keys():
+				if not layout.slots.has(slot): issues.append({"source":id,"reason":"Paper-doll slot missing: "+slot})
 		if v.kind != "item": continue
 		var layout: Dictionary = records.get(v.layout,{}).get("value",{})
 		var profile: Dictionary = construction.get(v.profile,{}).get("value",{})

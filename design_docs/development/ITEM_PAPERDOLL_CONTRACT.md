@@ -1,0 +1,96 @@
+# Stock inventory paper doll — native presentation v1
+
+This IMP-018 presentation extension consumes committed ITEM equipment and CHAR
+identity. It does not equip items, derive protection, grant powers or establish
+fresh-start/SAVE readiness. See [execution evidence](evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
+
+## Ownership and definitions
+
+`CHAR.appearance_projection(session, actor)` returns only live scope/content,
+actor, birth race, gender and selected portrait identity. Unknown/retired scopes
+reject through the existing vital projection check. AV resolves appearance files
+from published `char.career:policy#stock` and the selected portrait's explicit
+classic record from `char.identity:policy#stock`. Unknown identities never default
+to another race, gender or face.
+
+`item.equipment:profiles#paperdoll-<layout>` is an optional presentation record in
+the ordinary DATA/MOD domain. `content/items/paperdoll.json` provides the stock
+record. The schema retains `item-equipment-v1`, kind `paperdoll`, provenance and:
+
+| Field | Meaning |
+| --- | --- |
+| `layout` | Existing stable equipment layout identity |
+| `origin` | Classic source-coordinate origin, stock `[200,8]` |
+| `size` | Native canvas dimensions, stock `[110,184]`, bounded to 65,536 pixels |
+| `background_crop` | Native background crop `[x,y,width,height]`, stock `[8,7,110,184]` |
+| `waist` | Source body split in native pixels, stock 40 |
+| `morphologies` | Explicit race-to-construction-body morphology mapping |
+| `cloaks` | Ordered outermost-first interior selection slots |
+| `upper_cover`, `lower_cover` | Bound slots suppressing baked clothes on each body half |
+| `focus_regions` | Per-slot keyboard/controller focus rectangles in native canvas pixels |
+| `offset_corrections` | Archive/record sets with exact expected and replacement native positions |
+
+Schema checks numeric bounds, complete fields, distinct slot lists, focus
+containment and correction structure. Reference checks resolve layout/slots and
+race identities. Add/replace/patch precedence and contributor provenance remain
+the existing DATA contract. Presentation configuration cannot create equipment
+slots or bypass admission. Missing optional art/mappings use the neutral fallback
+and existing stable slot controls; incompatible art does not erase possessions.
+
+## Composition and source art
+
+`AV.paperdoll_compositor` paints a native RGBA surface and parallel item-index hit
+map. It uses the encoded source offsets minus the configured origin:
+
+1. Interior of the first occupied slot in `cloaks` (stock: second cloak, then first).
+2. Body, clothed source halves only where uncovered, then the selected head.
+3. Equipped body images sorted by resolved item-template `drawOrderOrEffect`;
+   equal orders use stable slot-name ordering. Each committed item is drawn once,
+   regardless of reservation count. Accessories retain their separate controls.
+
+The clothed uncovered baseline follows DFU's non-nude composition approach; it
+does not add a player preference or change equipment eligibility. Item source
+archives follow the actor's morphology where the published construction mapping
+supports it; otherwise the item's explicit source appearance remains available.
+This is presentation adaptation, not a new race/gender fit restriction.
+
+One-handed weapons use their right-hand record when committed to a right-hand
+anchor. Cloak interiors use the template's base record; exterior appearance
+references now start at base+1 in the four corrected bundled cloak profiles.
+Those packaged corrections do not rewrite later mod overrides. Palette dye swaps
+reuse the existing inventory art path. Index zero is transparent; index 0xff
+erases underlying character pixels and hit ownership, revealing the background.
+Ordinary transparency leaves lower layers intact; partial alpha blends with them.
+
+Body/head/background targets use `inventory.doll.<lowercase filename>.<record>`
+through the existing replacement-aware media registry. The bounded classic
+BODY/FACE/SCBG families remain external, read-only and accessed through DATA.
+Replacements currently require the original native image dimensions and retain
+the encoded source offset. Arbitrary-resolution/custom-rectangle replacement and
+a new general item-bitmap replacement protocol are not delivered by this pass.
+Item template/archive/style/dye mappings and the paper-doll layout remain DATA
+replaceable; trusted alternative inventory view factories remain supported.
+
+Only the bounded equipped set is inspected to form the cache signature. Scope,
+content, identity, layout, equipment revision and equipped visual signatures
+invalidate composition; unchanged focus/mode/refresh reuses it. The cache owns
+only presentation resources and is disposed with inventory art. It never copies
+the whole content catalog or reconstructs equipment to answer a pixel query.
+
+## Interaction and limits
+
+`inventory_paperdoll.gd` samples the same native-coordinate hit map as the visible
+texture. Godot transforms scaled mouse coordinates back into that space. A hit
+maps to stable whole-item identity and the committed anchor, then uses the stock
+Info/Equip/Remove handler and its current scope/revision checks. Window generation
+guards reject obsolete callbacks. Keyboard/controller slot targets remain real
+Buttons; their mouse filters let pointer input reach the pixel hit surface.
+Covered/custom/multi-slot items remain reachable through stable slot and carried
+controls even when no visible hit pixels remain. Clicks use the IMP-015 sound.
+
+The classic body surface fits the reserved 110×184 region, with no mannequin or
+textual slot list over a qualified actor. Optional-source failure retains the
+labeled fallback. No armor numbers are invented: protection labels await the
+actual Increment-2 projection. MAGIC transformations/overrides, fresh-character
+starting grants, equipment persistence, physical-device acceptance and full M2
+integration remain with their named owners/checkpoints.

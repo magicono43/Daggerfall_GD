@@ -108,3 +108,16 @@ The frame/font targets have readable native fallbacks. The neutral equipment
 mannequin is project-authored vector drawing, explicitly labeled as a fallback;
 it is not a fabricated portrait of the captured actor. View presentation uses
 declared DATA fields and AV replacement targets, independently of slot mechanics.
+
+## Paper-doll cloak appearance correction — 2026-11-28
+
+IMP-018's native compositor revealed that bundled `dfu-item-154`, `155`, `191`
+and `192` used the cloak interior as the first exterior appearance. Pinned DFU
+`ItemHelper.GetInventoryTextureRecord` adds one before applying the variant;
+`GetCloakInteriorImage` retains the template base record. Corrected only the
+bundled profiles' `visual.record`: casual 21→22 and formal 30→31, with per-profile
+correction provenance. Template source records, stable identities, properties,
+styles and later DATA/mod override precedence are unchanged. No external classic
+or reference file was modified. This uses the existing DFU MIT provenance/license
+and the standing PROJECT-DATA-D01 authorization. See the
+[paper-doll evidence](../../../design_docs/development/evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).

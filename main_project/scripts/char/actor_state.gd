@@ -480,6 +480,12 @@ func vital_projection(scope: String, actor: String) -> Dictionary:
 	var entry: Dictionary = _actors[actor]
 	return {"ok":true,"actor":actor,"session":scope,"content":entry.record.content,"revision":entry.record.revision,"current":entry.record.current.duplicate(),"maximum":entry.derived.limits.duplicate(),"units":entry.derived.units.duplicate(),"pending_outcomes":Activity.unresolved(entry.record),"zero_health":entry.record.current.health == 0,"zero_fatigue":entry.record.current.fatigue == 0}
 
+func appearance_projection(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok: return view
+	var identity: Dictionary = _actors[actor].record.identity
+	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
+
 func presentation_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view

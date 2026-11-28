@@ -1,5 +1,11 @@
 # ITEM construction and identity v1
 
+**2026-11-28 paper-doll consumer:** [IMP-018's compositor](ITEM_PAPERDOLL_CONTRACT.md)
+now consumes the existing appearance mappings. Four bundled cloak exterior
+references were corrected to reserve the template base record for the interior;
+later mod overrides retain precedence. This does not reopen IMP-017 acceptance
+or add construction/fit mechanics. See [paper-doll evidence](evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
+
 **IMP-018 Increment-1 equipment extension:** The CORE-created authority now owns
 the [equipment admission collaborator](ITEM_EQUIPMENT_CONTRACT.md), referencing
 these possessions instead of duplicating custody. Actual actor/context, stable

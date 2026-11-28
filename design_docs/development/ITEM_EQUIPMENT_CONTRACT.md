@@ -1,5 +1,12 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 paper-doll extension:** The stock native body/head/background and
+equipment compositor now consumes the actual CHAR identity and committed ITEM
+bindings. DATA owns its replaceable presentation configuration; pixel hits and
+keyboard/controller targets reuse stock owner requests. Protection/MAGIC/SAVE
+readiness is unchanged. See the [paper-doll contract](ITEM_PAPERDOLL_CONTRACT.md)
+and [delivery evidence](evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
+
 **2026-11-28 presentation extension:** The default stock definition now uses the
 classic 4:3 frame, enhanced 2×8 inventory grids, classic inventory thumbnails and
 IMP-015 click/notice resources. Customized labels/order/metrics/accent or missing

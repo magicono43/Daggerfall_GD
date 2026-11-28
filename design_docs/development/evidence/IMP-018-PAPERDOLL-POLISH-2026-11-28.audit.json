@@ -1,0 +1,433 @@
+{
+  "schema": "imp018-paperdoll-evidence-v1",
+  "status": "implemented and targeted-verified; user visual review open",
+  "started_est": "2026-11-28 11:09:38 UTC-05:00",
+  "baseline": "e8ef380fdf7b5a18bdc04d46457467b9779c6f20",
+  "initial_working_tree": "clean",
+  "assertions": 323.0,
+  "final": [
+    {
+      "root": "verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc",
+      "executed_sources": [
+        {
+          "path": "content/items/construction.json",
+          "sha256": "793A0542C1894C511DADE269E6A348D433EE61595FD512024235A8875762BC01"
+        },
+        {
+          "path": "content/items/paperdoll.json",
+          "sha256": "AAD99CA5939FC2A42DD95CFB6B5503CA56E074FB020996FF2FF4BF869EEAA72C"
+        },
+        {
+          "path": "scripts/av/inventory_art.gd",
+          "sha256": "6075069407AFBA4E48873440847557932BD423B6FE88AD34CCE5F3D8AABD5F90"
+        },
+        {
+          "path": "scripts/av/paperdoll_compositor.gd",
+          "sha256": "6F1F385FA4879B28B25E682EC1B642E1D70B9DFF6F91F583E3CE309ECF41FD43"
+        },
+        {
+          "path": "scripts/char/actor_state.gd",
+          "sha256": "5E968F5BB4767C0A920F71CE3168C9687D85450BA236313E38B964974D741F9E"
+        },
+        {
+          "path": "scripts/data/classic_access.gd",
+          "sha256": "355E9A1A2AF25A9F52789D74D26D2022B73D2257857E515DB85E7E0BCB0BB7A3"
+        },
+        {
+          "path": "scripts/data/item_equipment.gd",
+          "sha256": "12A199B069509AF818145282DF923CB62AAA41C1E7C5A4419B25A95D5835CB45"
+        },
+        {
+          "path": "scripts/data/item_paperdoll.gd",
+          "sha256": "E924E9415546953001415131B69492633A6A42F42EFB74F61EA62B62479B408D"
+        },
+        {
+          "path": "scripts/ui/inventory_classic.gd",
+          "sha256": "2FB8C2D00E982B6E82E60F2151AB2195D408FBF7E852854CBED966E7C2BEBA5B"
+        },
+        {
+          "path": "scripts/ui/inventory_paperdoll.gd",
+          "sha256": "F889734DA78493A3A8CFACC43110C367EBEB1BA66438437A573A9EF221531ED8"
+        },
+        {
+          "path": "tests/item_equipment_cases.gd",
+          "sha256": "5E1EFC3500D8E85D6BE364A09488625DECC627DFC7830FCD00A93914F0B397A3"
+        }
+      ],
+      "report_sha256": "9C64A632491E595B9EFC8CBD1C61850D73CD7E0317A3AECC318F0981690D52E6",
+      "suite": "item-equipment",
+      "observations": {
+        "classic_exit": {
+          "bottom": 648.0,
+          "minimum": "(0.0, 0.0)",
+          "source_size": "(39.0, 22.0)",
+          "viewport": 648.0
+        },
+        "complete_preparation_usec": 3,
+        "paperdoll": {
+          "builds": 9,
+          "last_build_usec": 10455,
+          "layers": 4
+        },
+        "short_shirt_source_offsets": [
+          {
+            "offset": [
+              237,
+              43
+            ],
+            "record": 52
+          },
+          {
+            "offset": [
+              237,
+              43
+            ],
+            "record": 54
+          }
+        ]
+      },
+      "mode": "rendered",
+      "assertions": 70
+    },
+    {
+      "root": "verification-headless-51067ff36d6e497d9345a53006c626a2",
+      "executed_sources": [
+        {
+          "path": "content/items/construction.json",
+          "sha256": "793A0542C1894C511DADE269E6A348D433EE61595FD512024235A8875762BC01"
+        },
+        {
+          "path": "content/items/paperdoll.json",
+          "sha256": "AAD99CA5939FC2A42DD95CFB6B5503CA56E074FB020996FF2FF4BF869EEAA72C"
+        },
+        {
+          "path": "scripts/av/inventory_art.gd",
+          "sha256": "6075069407AFBA4E48873440847557932BD423B6FE88AD34CCE5F3D8AABD5F90"
+        },
+        {
+          "path": "scripts/av/paperdoll_compositor.gd",
+          "sha256": "6F1F385FA4879B28B25E682EC1B642E1D70B9DFF6F91F583E3CE309ECF41FD43"
+        },
+        {
+          "path": "scripts/char/actor_state.gd",
+          "sha256": "5E968F5BB4767C0A920F71CE3168C9687D85450BA236313E38B964974D741F9E"
+        },
+        {
+          "path": "scripts/data/classic_access.gd",
+          "sha256": "355E9A1A2AF25A9F52789D74D26D2022B73D2257857E515DB85E7E0BCB0BB7A3"
+        },
+        {
+          "path": "scripts/data/item_equipment.gd",
+          "sha256": "12A199B069509AF818145282DF923CB62AAA41C1E7C5A4419B25A95D5835CB45"
+        },
+        {
+          "path": "scripts/data/item_paperdoll.gd",
+          "sha256": "E924E9415546953001415131B69492633A6A42F42EFB74F61EA62B62479B408D"
+        },
+        {
+          "path": "scripts/ui/inventory_classic.gd",
+          "sha256": "2FB8C2D00E982B6E82E60F2151AB2195D408FBF7E852854CBED966E7C2BEBA5B"
+        },
+        {
+          "path": "scripts/ui/inventory_paperdoll.gd",
+          "sha256": "F889734DA78493A3A8CFACC43110C367EBEB1BA66438437A573A9EF221531ED8"
+        },
+        {
+          "path": "tests/item_equipment_cases.gd",
+          "sha256": "5E1EFC3500D8E85D6BE364A09488625DECC627DFC7830FCD00A93914F0B397A3"
+        }
+      ],
+      "report_sha256": "761E42DA2FFC108F56173D8BAD73CCCDDF64E3D3C077EBAA4B931974A3D41B0E",
+      "suite": "item-equipment",
+      "observations": {
+        "complete_preparation_usec": 16744377,
+        "equipment_1000_queries_usec": 86618,
+        "equipment_cached_records": 7,
+        "inventory_250_grants_usec": 6565040
+      },
+      "mode": "headless",
+      "assertions": 119
+    },
+    {
+      "root": "verification-headless-d8cbd2bcef944088acbaebd80b5f2659",
+      "executed_sources": [
+        {
+          "path": "content/items/construction.json",
+          "sha256": "793A0542C1894C511DADE269E6A348D433EE61595FD512024235A8875762BC01"
+        },
+        {
+          "path": "content/items/paperdoll.json",
+          "sha256": "AAD99CA5939FC2A42DD95CFB6B5503CA56E074FB020996FF2FF4BF869EEAA72C"
+        },
+        {
+          "path": "scripts/av/inventory_art.gd",
+          "sha256": "6075069407AFBA4E48873440847557932BD423B6FE88AD34CCE5F3D8AABD5F90"
+        },
+        {
+          "path": "scripts/av/paperdoll_compositor.gd",
+          "sha256": "6F1F385FA4879B28B25E682EC1B642E1D70B9DFF6F91F583E3CE309ECF41FD43"
+        },
+        {
+          "path": "scripts/char/actor_state.gd",
+          "sha256": "5E968F5BB4767C0A920F71CE3168C9687D85450BA236313E38B964974D741F9E"
+        },
+        {
+          "path": "scripts/data/classic_access.gd",
+          "sha256": "355E9A1A2AF25A9F52789D74D26D2022B73D2257857E515DB85E7E0BCB0BB7A3"
+        },
+        {
+          "path": "scripts/data/item_equipment.gd",
+          "sha256": "12A199B069509AF818145282DF923CB62AAA41C1E7C5A4419B25A95D5835CB45"
+        },
+        {
+          "path": "scripts/data/item_paperdoll.gd",
+          "sha256": "E924E9415546953001415131B69492633A6A42F42EFB74F61EA62B62479B408D"
+        },
+        {
+          "path": "scripts/ui/inventory_classic.gd",
+          "sha256": "2FB8C2D00E982B6E82E60F2151AB2195D408FBF7E852854CBED966E7C2BEBA5B"
+        },
+        {
+          "path": "scripts/ui/inventory_paperdoll.gd",
+          "sha256": "F889734DA78493A3A8CFACC43110C367EBEB1BA66438437A573A9EF221531ED8"
+        },
+        {
+          "path": "tests/item_equipment_cases.gd",
+          "sha256": "5E1EFC3500D8E85D6BE364A09488625DECC627DFC7830FCD00A93914F0B397A3"
+        }
+      ],
+      "report_sha256": "EA711F0011C928F46950F9878A8FEB9B077B30C14D04DECF98FC6767FE9F04FE",
+      "suite": "item-construction",
+      "observations": {
+        "complete_preparation_usec": 40852883,
+        "construction_200_usec": 90220,
+        "preparation": {
+          "intake_usec": 10638682,
+          "prepare_serial": 2,
+          "prepare_usec": 14950778,
+          "projection_usec": 623247,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 182,
+              "validate_usec": 17
+            },
+            "actor.inputs": {
+              "copy_usec": 15334,
+              "validate_usec": 1384
+            },
+            "char.biography": {
+              "copy_usec": 67396,
+              "validate_usec": 1118
+            },
+            "char.career": {
+              "copy_usec": 50147,
+              "validate_usec": 2358
+            },
+            "char.creation": {
+              "copy_usec": 9266,
+              "validate_usec": 8
+            },
+            "char.identity": {
+              "copy_usec": 1763,
+              "validate_usec": 2005
+            },
+            "char.starting": {
+              "copy_usec": 17346,
+              "validate_usec": 6018
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 37522,
+              "validate_usec": 27910
+            },
+            "geography.inputs": {
+              "copy_usec": 333758,
+              "validate_usec": 196998
+            },
+            "item-spell.inputs": {
+              "copy_usec": 183681,
+              "validate_usec": 3559
+            },
+            "item.capacity-tender": {
+              "copy_usec": 8911,
+              "validate_usec": 31
+            },
+            "item.collections": {
+              "copy_usec": 14576,
+              "validate_usec": 26
+            },
+            "item.construction": {
+              "copy_usec": 20240,
+              "validate_usec": 890000
+            },
+            "item.equipment": {
+              "copy_usec": 15750,
+              "validate_usec": 1310
+            },
+            "layout.inputs": {
+              "copy_usec": 560443,
+              "validate_usec": 121346
+            },
+            "media.assets": {
+              "copy_usec": 292129,
+              "validate_usec": 10
+            },
+            "mod.preferences": {
+              "copy_usec": 561,
+              "validate_usec": 6
+            },
+            "move.air": {
+              "copy_usec": 221,
+              "validate_usec": 4
+            },
+            "move.feedback": {
+              "copy_usec": 55,
+              "validate_usec": 3
+            },
+            "move.ground": {
+              "copy_usec": 114,
+              "validate_usec": 4
+            },
+            "move.mechanism": {
+              "copy_usec": 77,
+              "validate_usec": 3
+            },
+            "rule.holidays": {
+              "copy_usec": 320365,
+              "validate_usec": 20084
+            },
+            "text.catalogs": {
+              "copy_usec": 173645,
+              "validate_usec": 28
+            },
+            "text.fonts": {
+              "copy_usec": 208,
+              "validate_usec": 22
+            },
+            "time.calendar": {
+              "copy_usec": 45,
+              "validate_usec": 4
+            },
+            "world.variants": {
+              "copy_usec": 569511,
+              "validate_usec": 49410
+            }
+          }
+        },
+        "preview_200_usec": 72237
+      },
+      "mode": "headless",
+      "assertions": 134
+    }
+  ],
+  "captures": [
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc/project/tests/.runs/review/inventory-paperdoll.png",
+      "sha256": "F30BCD70D3974608C3D058A929F52C0E7C9095217B8A398032BE94A92ADA16F3",
+      "reviewed": true
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc/project/tests/.runs/review/inventory-paperdoll-helmet.png",
+      "sha256": "A31B6ACB823F2E11E8AC8BFE205CC3CE60F2D08652C4A52AE3FEBB57E2151C60",
+      "reviewed": true
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc/project/tests/.runs/review/inventory-paperdoll-cloaks.png",
+      "sha256": "14C524B6678E101BA236BA06C4492C3E8142D543449F48E5100CD0723DF1A865",
+      "reviewed": true
+    },
+    {
+      "path": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc/project/tests/.runs/review/inventory-review-resized.png",
+      "sha256": "22656097144E994E271C9799A791BA49718410BBF62F902BE1EBA83094B8335E",
+      "reviewed": true
+    }
+  ],
+  "cleanup": {
+    "archived_source_entries": 13648.0,
+    "roots": [
+      {
+        "status": "incomplete",
+        "root": "verification-rendered-72862d9eb3884aa0bfc40b46ebd91405",
+        "removed_files": 1810,
+        "archive_sha256": "372BDB25212EB9DFD8EC92ADE994958330CA65D4A29CC2DC47CE65CBCFE68804",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-72862d9eb3884aa0bfc40b46ebd91405/VERIFICATION-COMPACTION.json",
+        "removed_bytes": 215878327,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-rendered-184d08ccec13498ea5453f4ac13b9c46",
+        "removed_files": 1811,
+        "archive_sha256": "0731811610B9A38A8DED2EF1258C711FFE8566D06A30D582B5BC7FA033592B08",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-184d08ccec13498ea5453f4ac13b9c46/REVIEW-COMPACTION.json",
+        "removed_bytes": 215978828,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-rendered-16753d8a59724d36b8c4c5bf02458d31",
+        "removed_files": 1811,
+        "archive_sha256": "3D1541D66F0DBFBF21530AC27400848AC93F83786B8BE3A8B3395A4080B1D8D9",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-16753d8a59724d36b8c4c5bf02458d31/REVIEW-COMPACTION.json",
+        "removed_bytes": 215981969,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-rendered-97484ae1686446bd9c509c4730955828",
+        "removed_files": 1811,
+        "archive_sha256": "225B03BD277EA7080E54D6BA5AC524EDEAF01518F49526B613F5FEF5DEBE3FF1",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-97484ae1686446bd9c509c4730955828/REVIEW-COMPACTION.json",
+        "removed_bytes": 215983178,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-rendered-6c9482d2d29844f6ae6ac17f7cbdad1d",
+        "removed_files": 1811,
+        "archive_sha256": "23F58A9728C362156565CB24F4D4BB1C08E7B2618EED6105892202E893500697",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6c9482d2d29844f6ae6ac17f7cbdad1d/REVIEW-COMPACTION.json",
+        "removed_bytes": 215983718,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc",
+        "removed_files": 1811,
+        "archive_sha256": "05FEC72A8999D43CA93D23FC04B48CEA12CE0C54D80527AC70EA582ECD98E417",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-c60c094ccdb84dbb8a6b6fdd244f31fc/REVIEW-COMPACTION.json",
+        "removed_bytes": 215984143,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-headless-51067ff36d6e497d9345a53006c626a2",
+        "removed_files": 1745,
+        "archive_sha256": "E3A98297CA3B8DD1E05AB676D9FB8CFAB8D64DFEA9A0C79B1D333B65DB4F5004",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-51067ff36d6e497d9345a53006c626a2/VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214152259,
+        "archived_source_entries": 1706
+      },
+      {
+        "status": "passed",
+        "root": "verification-headless-d8cbd2bcef944088acbaebd80b5f2659",
+        "removed_files": 1745,
+        "archive_sha256": "96B304C1EA4DFCC733DFB3844A16AA7F6FA22BE1A5F3E670D3CBEE72C2DDA805",
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-d8cbd2bcef944088acbaebd80b5f2659/VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214152259,
+        "archived_source_entries": 1706
+      }
+    ],
+    "removed_files": 14355.0,
+    "removed_bytes": 1724094681.0,
+    "full_builds_remaining": 0
+  },
+  "deferred": [
+    "User visual, audible and physical input acceptance",
+    "Armor/protection labels and later IMP-018 increments",
+    "MAGIC forms, geographic backgrounds, fresh-character and equipment restore integration",
+    "General item bitmap/high-resolution replacement contract",
+    "Broad combined regressions and Windows exports"
+  ],
+  "completed_est": "2026-11-28 11:43:18 UTC-05:00",
+  "elapsed_seconds": 2020
+}
