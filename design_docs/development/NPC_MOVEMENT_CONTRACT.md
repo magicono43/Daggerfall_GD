@@ -1,0 +1,204 @@
+# NPC movement and positioning — IMP-020 Increment 3
+
+Execution and verification status belong to the increment evidence. This contract
+defines the bounded implementation; it does not certify later COMBAT, MAGIC,
+door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
+
+## Composition, clocks and physical authority
+
+CORE constructs `npc/movement.gd` beside sensing. A session may declare one ready
+NPC coordination service with `npc_movement:true`. Missing providers leave this
+integration unavailable. This optional seam preserves unrelated accepted fixtures;
+it does not make normal full gameplay entry available. The provider implements
+`movement_context`, `movement_media`, `movement_door`, `movement_open`,
+`movement_bash` and `movement_contact`. The movement course labels it controlled.
+Real owners must supply their actual facts, permissions and retained results.
+
+Provider packets always carry the session and actor; route/media/door packets
+also carry the exact layout ticket. Required successful responses are:
+
+| Method | Response and authority |
+| --- | --- |
+| `movement_context` | `{ok,paralyzed,knockback,mode,attack_movement,attack_multiplier,observed,provenance}`. Strict booleans; mode `profile/ground/aquatic/air`; attack permission `free/hold/reduced`, multiplier 0..1. Empty observed facts are valid; otherwise require sight `sample_ns`, `level`, `paralyzed`, `facing_away`, `bow`, `weapon_sheathed`. |
+| `movement_media` | `{ok,revision,bounds,water,hazards,provenance}`. Finite bounded AABB environment, at most 64 AABB water volumes and 64 stable hazard IDs. Input includes ordered swept path, actual/query capsule shape, mode and strict `planning`. Actual contact carries its retained original clock context; planning carries an empty context and cannot apply effects. |
+| `movement_route` (optional) | `{ok,points}` with at most 16 finite Vector3 waypoints within eight metres. Exact session/actor/target/layout/content and authorized destination are input. Physical/media checks remain mandatory. |
+| `movement_door` | `{ok:true,found:false}` or complete `{ok,found,id,revision,position,closed,moving,locked,held,bash_eligible,useful,provenance}`. Door identity/state/usefulness are authoritative owner facts, not a nearest-object guess. |
+| `movement_open`, `movement_bash` | Checked `ok` acknowledgement and owner outcome for explicit stable `request`, `door`, `revision`, `purpose`, actor/target/session/layout. Opening must revalidate state/revision; bashing is an intent for COMBAT admission, never a mutation permission. |
+| `movement_contact` | Checked `ok` acknowledgement, retaining actual request identity/path/shape/clock and any owner outcome. Failure preserves the packet for recovery; it cannot become a successful miss or restart travel. |
+
+Provider callbacks are monitored for engine errors and rechecked against scope.
+The `ok` field must be a boolean. A malformed/unavailable owner result is technical
+failure; a route blocked by valid geometry is an ordinary wait/reassessment.
+
+The shell orders committed TIME → sensing → NPC movement → player MOVE. Movement
+requires that exact committed, current sensing/TIME interval, a ready live session,
+and eligible simulation. Duplicate delivery returns retained results. Changed
+eligibility, obsolete intervals and uncommitted clocks fail. Movement supports
+positive intervals up to one eligible second, sliced into at most twenty 50 ms
+steps. Longer sources must segment physical intervals. No wall clock, UI query,
+route result or door request refreshes perception or pursuit.
+
+NPC consumes registered actors and sensing's authorized destination, including
+area uncertainty and pursuit expiry. It never reads a hidden target's live pose.
+MOVE owns physical pose, collision shape and sequence receipts. `actor_motor.gd`
+is a narrow adapter over existing placement-authority capsule geometry helpers;
+it does not duplicate player input, gait, camera, billing or air coordination.
+The shared pure `_follow_ground_route` is also used by the player, preserving
+rounded stair-lip descent and bounded clearance checks. Construction's support-gap
+allowance can exceed the player's settled contact tolerance; the first NPC step
+settles within the validated step-down envelope.
+
+Probes subdivide routes by the smaller of profile stride and one quarter radius.
+Every fragment requires full capsule clearance and, for ground movement, actual
+capsule support, centre/footprint floors and bounded slope/step/drop following.
+MOVE also checks its live actor registry before the physics broad phase catches
+up with newly committed bodies. A physical sequence commits once, after the entire
+bounded route is qualified synchronously. The same sequence with changed inputs
+fails; queries never assign pose. Unsupported ground requests containing vertical
+motion fail. Unsafe/unavailable support produces a safe stop and diagnostic,
+not an invented swim, airborne controller or placement recovery success.
+
+## Published profiles and supported extensions
+
+`npc.movement:profiles` / `npc-movement-v1` uses ordinary add/replace/patch,
+package and loose override precedence, field provenance, reference validation,
+atomic publication and existing content locking. Archetypes have a typed
+`movement` reference. Legacy archetypes-v1 records without the field map through
+DATA to replaceable `stock`; an empty, invalid or missing referenced profile fails.
+Owners cache resolved profiles by content ticket, never clone the full catalog
+for a point query. Stock references are explicit in shipped archetypes.
+
+The strict schema declares locomotion (`ground`, `aquatic`, `air`), per-archetype
+enhanced-positioning eligibility, optional level-biased retreat and a bounded
+rational strafe chance, speed in m/s,
+spacing/crowded bands in metres, decision/retry cadence in eligible nanoseconds,
+bounded detour distance/count, approach-band multiplier, maneuver/attack speed fractions, independent door
+opening/bashing capabilities, door reach, automatic clearance and shortened
+height, surface policy and hazard routing (`contact` or `avoid`). Surface fields
+reuse the existing ground-policy validator. Unsupported traversal such as climbing
+and breath effects fails explicitly; this increment does not pretend to implement
+those owner mechanics. A mod can select supported air/aquatic traversal or an
+effect provider can supply a currently authorized locomotion mode. A real effect
+integration must enforce grants and revocation, rather than treating a setting
+as an unconditional MAGIC capability.
+
+Ground actors can walk supported submerged floors without upward swimming or
+stock breath depletion. Aquatic movement requires the entire body and segment
+inside one declared convex AABB water volume. Air movement requires physical
+clearance. The controlled media seam supplies bounded environment, water volumes,
+revision, hazard identities and provenance. LOC's ready collision geometry is
+always required; every path point/body must also remain inside LOC's actual ready
+environment bounds. A wider media declaration cannot authorize unloaded space,
+and media attestation cannot fabricate a successful collision route.
+Land-water transitions for ground movement retain the same support checks.
+
+Direct movement precedes bounded local detours. Failure waits and retries from
+the actual pose. Waypoints are transient and scoped to actor/target/layout/content;
+each segment revalidates geometry and medium. An optional pure `movement_route`
+provider can return at most sixteen finite local waypoints, each within eight
+metres of the current actor. Only validated reachable segments can execute. This
+consumes the first waypoint as the next local segment; the provider must retain
+or recompute its broader route when asked again. Remaining points are validated
+but are not an execution queue. This is an extension seam, not unrestricted script
+execution or a complete navmesh.
+
+Stock traversable hazards can be entered. Planning only obtains facts. After
+actual travel, NPC requests the hazard owner using actual swept segment contact
+classification and a stable actor/motion-sequence identity. Failed acknowledgements
+retain the exact request before further travel, including before a later attack
+hold. Original committed TIME interval, substep offset/duration and eligible sample
+time travel with the contact; retry cannot present the old contact as a new instant.
+`eligible_ns` is the movement owner's accumulated eligible clock, not an absolute
+calendar timestamp; the retained TIME packet and substep offset identify the
+committed interval. NPC never advances TIME from that derived counter.
+Failed contact classification retains the travelled path/shape before querying
+again. Owner callbacks must retain effects by that identity. Cancellation preserves
+unacknowledged contact packets in scoped retired diagnostics; session retirement
+ends this transient scope. Durable outstanding effects need their real owner/SAVE
+contracts. Avoid policy rejects recognized hazardous segments; immunity and risk
+classification can be supplied by the owner without planning applying an effect.
+
+## Positioning, restrictions and randomness
+
+Enhanced Combat AI now defaults **On** in startup and NPC, as required by NPC-015
+and the user's 2026-11-29 clarification. Explicitly saved Off remains Off;
+infighting remains Off. Stock controls still use the settings owner and existing
+live-application/persistence failure semantics. Earlier Increment-2 Off-default
+evidence is historical, not the current baseline.
+
+Classic behavior approaches to configured spacing and faces accepted destinations.
+Enhanced behavior adds crowded backstep, strafe and level-biased retreat.
+Stock spacing is 2.25 m, crowded band 1.1 m, approach band 2.75 times spacing,
+approach speed 4 m/s, strafe fraction 1/4,
+backstep fraction 1/2 and attack reduction fraction 1/2. These are replaceable
+project metre tuning, not original-executable verification. Stock strafe chance is
+1/4, with even side and a retained 1–2 eligible-second window. Configured decision
+duration scales that window (1 ms–4 s base duration, bounded by the RULE primitive).
+Relative level uses NPC-015's signed truncation,
+clamped -4..4 bias, ten-outcome draw, >4 advance and approved retreat multiplier.
+Forced advance evaluates unseen status or currently observed paralysis, facing,
+bow/sheathed player state before the level draw. Target-state packets must cite
+an accepted sight sample; they contain no live hidden position. Current observed
+levels are checked against CHAR, and the actor's own level comes from CHAR's narrow
+progression projection. The course resolves fresh observed facing through actual
+MOVE snapshots; paralysis and bow/drawn-state facts remain explicitly controlled.
+Providers are responsible for truthful observed facts at that sample. Forced
+advance can reinterpret a retained retreat without consuming another draw.
+Mods can choose classic positioning for an archetype while the global setting is
+On, independently disable level-biased retreat, and vary strafe chance, including
+zero/guaranteed outcomes. The global Off setting still selects classic behavior.
+The strict `strafe_chance` object requires both `numerator` and `denominator`;
+ordinary field patching replaces that complete nested object.
+
+`npc-tactics` is a distinct RULE purpose, using unchanged `rpg-rng-v1` derivation;
+only the composed movement owner receives it. Existing purpose keys and numeric
+algorithms are unchanged. Each settled partial draw and choice is retained across
+technical retry. Diagnostics and geometry probes do not draw. A target/geometry
+change invalidates affected maneuvers. Pause suspends time and preserves choices;
+paralysis/knockback discard voluntary choices. Recovery reassesses the actual MOVE
+pose. Real forced displacement remains COMBAT-012; this seam never applies a hit
+or substitutes voluntary movement for knockback. Attack hold/reduced permissions
+are separate inputs, with admission, captured target and commitment still COMBAT.
+
+## Doors and temporary clearance
+
+Shipped class/watch archetypes reference `door-capable`, informed by DFU
+`EnemyBasics.cs` class/watch `CanOpenDoors` assignments; other bounded course
+archetypes use an explicit non-door-capable profile. Opening and bashing remain
+independent moddable booleans. Eligible bashing defaults enabled independently of
+Enhanced Combat AI. This is not a full classic creature capability catalog.
+
+A blocked useful route supplies a checked stable door ID/revision, state, reach,
+lock/hold, eligibility and provenance. NPC checks current actor, target, pursuit,
+layout and reach before submitting explicit `open` or `bash` purpose. Open/moving,
+ineligible and obsolete doors cannot toggle or become substitute targets.
+Callbacks retain request identity. Real owners must revalidate revision/state
+when accepting the request. The controlled owner returns requests/intents only;
+it does not unlock, move, execute links, roll, damage or publish bash noise.
+COMBAT/Increment 4 alone admits opportunities and cadence. Route retry timing
+does not create a private bash cadence or permission to commit. IMP-042 retains
+real door locks/motion/authored-link and occupancy qualification. There is no
+failed-actor-attack fallback or exterior transition authority.
+
+MOVE can reduce a tall body to its published clearance height only from a clear
+current capsule to a clear smaller volume, preserving the sole. Each physical
+step attempts normal-height restoration only if expansion is clear. No occupant
+is pushed or ignored. Mods can disable the automatic adjustment. Actual shape
+and ready geometry remain authoritative; no capsule resize certifies a door's
+mutation or authored links. NPC eye projection follows the actual capsule height.
+Hazard classification retains the committed ordered swept path and actual shape,
+including the up/across/down fragments of steps. This increment does not introduce
+enemy attack/contact origins.
+
+## Provenance and remaining integrations
+
+New code/content is project-authored. DFU-informed ratios, decision formulae and
+class/watch door capability choices retain existing DFU MIT attribution. No DFU
+code was copied, no dependency/native build changed, and reference/classic inputs
+remain read-only. Exact original parity is not claimed.
+
+The maintained course uses real CORE/DATA/MOD/RULE/TIME/CHAR/ITEM/LOC/MOVE and
+registered bodies. Effect, observed tactical state, media/hazard and door-response
+providers are controlled. Live COMBAT damage, real MAGIC, IMP-042, WORLD residency/
+population, native NPC/equipment SAVE, Increment 4, parent acceptance and M2 stay
+open. Routes rebuild after restore; in-memory receipts are not native SAVE.

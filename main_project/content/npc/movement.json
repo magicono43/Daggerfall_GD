@@ -1,0 +1,105 @@
+{
+  "domain": "npc.movement",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "schema": "npc-movement-v1",
+        "mode": "ground",
+        "speed": 4.0,
+        "spacing": 2.25,
+        "crowded": 1.1,
+        "decision_ns": 1000000000,
+        "retry_ns": 250000000,
+        "detour_metres": 2.0,
+        "detour_probes": 8,
+        "strafe_multiplier": 0.25,
+        "backstep_multiplier": 0.5,
+        "attack_multiplier": 0.5,
+        "automatic_clearance": true,
+        "clearance_height": 1.65,
+        "open_doors": false,
+        "bash_doors": false,
+        "door_reach": 2.0,
+        "hazard_policy": "contact",
+        "surface": {
+          "crouch_height": 0.9,
+          "standing_eye": 1.6,
+          "crouched_eye": 0.75,
+          "posture_seconds": 0.18,
+          "stair_seconds": 0.12,
+          "walk_degrees": 45.0,
+          "support_degrees": 80.0,
+          "step_up": 0.5,
+          "step_down": 0.5,
+          "contact_gap": 0.01,
+          "probe_stride": 0.05,
+          "camera_radius": 0.1,
+          "motion_margin": 0.001
+        },
+        "provenance": {
+          "license": "project; DFU reference MIT attribution retained",
+          "source": "Project-authored metre tuning; NPC-013/014/015 approved DFU-informed ratios. No exact original parity."
+        },
+        "approach_multiplier": 2.75,
+        "enhanced_positioning": true,
+        "level_retreat": true,
+        "strafe_chance": {
+          "numerator": 1,
+          "denominator": 4
+        }
+      }
+    },
+    {
+      "value": {
+        "schema": "npc-movement-v1",
+        "mode": "ground",
+        "speed": 4.0,
+        "spacing": 2.25,
+        "crowded": 1.1,
+        "decision_ns": 1000000000,
+        "retry_ns": 250000000,
+        "detour_metres": 2.0,
+        "detour_probes": 8,
+        "strafe_multiplier": 0.25,
+        "backstep_multiplier": 0.5,
+        "attack_multiplier": 0.5,
+        "automatic_clearance": true,
+        "clearance_height": 1.65,
+        "open_doors": true,
+        "bash_doors": true,
+        "door_reach": 2.0,
+        "hazard_policy": "contact",
+        "surface": {
+          "crouch_height": 0.9,
+          "standing_eye": 1.6,
+          "crouched_eye": 0.75,
+          "posture_seconds": 0.18,
+          "stair_seconds": 0.12,
+          "walk_degrees": 45.0,
+          "support_degrees": 80.0,
+          "step_up": 0.5,
+          "step_down": 0.5,
+          "contact_gap": 0.01,
+          "probe_stride": 0.05,
+          "camera_radius": 0.1,
+          "motion_margin": 0.001
+        },
+        "provenance": {
+          "license": "project; DFU reference MIT attribution retained",
+          "source": "DFU EnemyBasics class/watch CanOpenDoors assignments and NPC-014 independently enabled bash baseline; bounded recreation profile"
+        },
+        "approach_multiplier": 2.75,
+        "enhanced_positioning": true,
+        "level_retreat": true,
+        "strafe_chance": {
+          "numerator": 1,
+          "denominator": 4
+        }
+      },
+      "id": "door-capable"
+    }
+  ]
+}

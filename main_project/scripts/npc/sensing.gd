@@ -29,7 +29,7 @@ var _next_reassessment := {}
 var _busy := false
 var _geometry_generation := 0
 var infighting := false
-var enhanced := false
+var enhanced := true
 var faults := {} # Failure-only acknowledgement qualification.
 
 func _init(core: RefCounted) -> void: _core = weakref(core)

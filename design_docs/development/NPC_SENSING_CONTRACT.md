@@ -136,7 +136,8 @@ eligible active seconds; old impact clues retain their age and cannot reset a
 stale clue to a fresh full budget. Expiry clears active destination, not lifetime
 prior encounter. Loss of target eligibility clears active pursuit.
 
-Enhanced Combat AI defaults off. Consecutive accepted visual samples provide
+Enhanced Combat AI defaults on (Increment 3, NPC-015); explicitly saved Off remains
+respected. Consecutive accepted visual samples provide
 velocity; target switches, invalid gaps or excessive sample speed invalidate
 prediction. The default sample/post-loss horizon is 1 second, velocity limit
 12 m/s, projection displacement 4 metres and assumed pursuer speed 4 m/s.
@@ -176,7 +177,7 @@ practice acknowledgement is claimed as native SAVE.
 ## Preferences and qualification
 
 Startup settings declares `npc/infighting` and `npc/enhanced_combat_ai` as live
-booleans, default false. Stock title/setup and session Settings controls submit
+booleans: infighting defaults false, Enhanced Combat AI defaults true. Stock title/setup and session Settings controls submit
 through `StartupSettingsOwner.apply` to sensing. Rejection retains prior effective
 values; failed persistence retains an accepted live application and permits Save
 retry. Initial persisted values apply once, rather than every render.

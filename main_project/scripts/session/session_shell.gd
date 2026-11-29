@@ -106,6 +106,12 @@ func advance_calendar(delta: float) -> bool:
 			message = "NPC sensing requires recovery: "+str(perception.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-sensing")
 			return false
+	if core.movement._provider != null and core.gates.simulation():
+		var motion: Dictionary = core.movement.advance(core._calendar_current.duplicate(true))
+		if not motion.ok:
+			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
+			core.required_service_lost(original_scope,"npc-movement")
+			return false
 	return true
 
 func retry_calendar_settlement() -> Dictionary:
@@ -293,7 +299,7 @@ func schedule_render() -> void:
 
 func synchronize_startup() -> void:
 	if not _npc_preferences_loaded and host.controller.settings != null and host.controller.settings.accepted != null:
-		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",false)})
+		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",true)})
 		_npc_preferences_loaded = true
 	vitals_view.media = host.controller.providers.get("media")
 	if host.controller.providers.get("layouts") != null and dungeon_assembly == null:

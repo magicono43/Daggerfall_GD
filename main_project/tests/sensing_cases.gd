@@ -44,6 +44,8 @@ func step(ns := 62500000) -> Dictionary:
 	frame_hold = core.gates.acquire("sensing-fixture","",["simulation"])
 	return result
 var shell_owner: RefCounted
+func create_capabilities() -> RefCounted: return Capabilities.new()
+func configure_services() -> void: pass
 func mutation(callback: Callable) -> void:
 	callback.call()
 	await loc.get_tree().physics_frame
@@ -134,7 +136,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	for index in 6: vector.append("%08x" % independent.source.raw().value)
 	check("sensing independent purpose vector",["6c882f59","e99271e4","6310963d","a8c6d68c","40cbc7e4","85e8b5b8"],vector)
 	core.randomness._material_provider = fixed_material
-	provider = Capabilities.new()
+	provider = create_capabilities()
 	var unbound := preload("res://scripts/npc/sensing.gd").new(core)
 	check("sensing omitted provider remains unavailable",true,unbound.bind("controlled-omission",[]).ok and unbound.projection("controlled-omission","missing").get("kind") == "perception_provider_unavailable")
 	check("sensing duplicate providers reject",false,unbound.bind("controlled-duplicate",[{"npc_perception":true},{"npc_perception":true}]).ok)
@@ -152,6 +154,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var actor_service: Dictionary = core.actors.service_binding(scope)
 	actor_service.player_actor = "player"
 	provider.services = [actor_service,core.items.service_binding(),{"role":"sensing-course","owner":"NPC","provider":provider,"lifetime":"session","ready":true,"required":true,"npc_perception":true,"enemy_contexts":{"authored":["valid","alternative","class","watch","custom"]}}]
+	if provider.has_method("movement_context"): provider.services[-1].npc_movement = true
+	configure_services()
 	check("sensing baseline admitted",true,core.complete_baseline(original,{"ok":true,"services":provider.services}))
 	loc = shell_owner.dungeon_assembly
 	var geometry_request := request(loc,"packs/npc.course#course")

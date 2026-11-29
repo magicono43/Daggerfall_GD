@@ -1,5 +1,17 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-020 Increment 3
+
+Compacted 34 exact inactive owned movement/development/regression roots.
+Removed 62,150 copied/cache files / 7,321,714,485 logical bytes;
+verified 60,274 archived source entries. Preserved original reports,
+logs, inputs and captures, including the failed first visible review. One current
+build is retained for the requested visible review with a 24-hour expiry;
+0 targets deferred. Used the shared containment, no-reparse, activity,
+archive/native hash and evidence-preservation checks. No unrelated history sweep
+or allocated-space claim. See [execution evidence](evidence/IMP-020-INCREMENT-3-2026-11-29.md)
+and its machine audit for exact paths and receipts.
+
 ## 2026-11-29 IMP-020 Increment 2
 
 Compacted 33 exact owned sensing/development/regression roots after all children

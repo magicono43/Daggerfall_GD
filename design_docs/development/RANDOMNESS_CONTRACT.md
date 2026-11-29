@@ -1,5 +1,16 @@
 # Randomness contract
 
+## IMP-020 tactics extension — 2026-11-29
+
+`npc-tactics` uses unchanged `rpg-rng-v1` derivation and is leased only to CORE's
+composed NPC movement owner. Existing purpose keys/vectors are unchanged. NPC
+retains partial tactical draws, choices and decision windows; a route query or
+technical retry cannot reroll them. See [movement](NPC_MOVEMENT_CONTRACT.md) for
+clocks and provider boundaries. This does not deliver attack cadence or SAVE.
+Independent Python hashlib/PCG calculation with 32 zero bytes yields initstate
+`4a844a43264bef8c`, initseq `24b0d672e4f9a0e7` and first six raw values
+`d0657120 687a400c a1e8d901 6067ae73 629c2246 40a2656d`.
+
 ## IMP-020 perception extension — 2026-11-29
 
 `npc-perception` is derived by unchanged `rpg-rng-v1` and bound to the composed

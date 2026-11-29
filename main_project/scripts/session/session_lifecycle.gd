@@ -11,6 +11,7 @@ var actors: RefCounted # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var enemies: RefCounted
 var sensing: RefCounted
+var movement: RefCounted
 var _enemy_requesters := {}
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -91,6 +92,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(enemies.retire_scope)
 	sensing = preload("res://scripts/npc/sensing.gd").new(self)
 	retiring.connect(sensing.retire_scope)
+	movement = preload("res://scripts/npc/movement.gd").new(self)
+	retiring.connect(movement.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -420,6 +423,12 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var bound_services: Array = result.services.duplicate()
+	var movement_binding: Dictionary = movement.bind(_state.session,result.services)
+	if not movement_binding.ok:
+		_commit({"ready":false,"phase":"replacement"},movement_binding.kind)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	if movement_binding.available: bound_services.append(movement.service_binding())
 	if sensory_binding.available: bound_services.append(sensing.service_binding())
 	var composed_bindings := validate_bindings(bound_services)
 	if not composed_bindings.ok:
@@ -453,6 +462,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var random_services: Array = result.services.duplicate()
+	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)

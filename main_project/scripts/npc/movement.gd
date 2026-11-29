@@ -1,0 +1,370 @@
+extends RefCounted
+## NPC selects routes/tactics; MOVE alone writes body pose. Optional owner facts
+## are supplied explicitly. Missing providers never imply permissive effects/media.
+const Data = preload("res://scripts/data/npc_movement.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+var _core: WeakRef
+var _provider: WeakRef
+var _scope := ""
+var _states := {}
+var _profiles := {}
+var _content := -1
+var _packet := {}
+var _result := {}
+var _busy := false
+var _elapsed := 0
+var retired_contacts := {}
+
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
+func service_binding() -> Dictionary:
+	return {"role":"npc-movement","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-tactics"]}
+func bind(scope: String, services: Array) -> Dictionary:
+	var selected := services.filter(func(s: Dictionary): return s.get("npc_movement",false))
+	if selected.size() > 1: return failure("ambiguous_movement_provider")
+	_scope = scope
+	_provider = null
+	if selected.is_empty(): return {"ok":true,"available":false}
+	var s: Dictionary = selected[0]
+	if s.get("owner") != "NPC" or s.get("lifetime") != "session" or not s.get("ready",false) or not is_instance_valid(s.get("provider")): return failure("invalid_movement_provider")
+	for method in ["movement_context","movement_media","movement_door","movement_open","movement_bash","movement_contact"]:
+		if not s.provider.has_method(method): return failure("missing_movement_method")
+	_provider = weakref(s.provider)
+	return {"ok":true,"available":true}
+func current() -> bool:
+	var core: RefCounted = _core.get_ref()
+	return core != null and core.snapshot().session == _scope and core.snapshot().ready and core.gates.simulation() and not core.busy() and _provider != null and is_instance_valid(_provider.get_ref())
+func _call(method: String, r: Dictionary) -> Dictionary:
+	if not current(): return failure("provider_unavailable")
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	var value: Variant = _provider.get_ref().call(method,r.duplicate(true))
+	OS.remove_logger(monitor)
+	if not current() or not monitor.errors.is_empty() or not value is Dictionary or typeof(value.get("ok")) != TYPE_BOOL or not value.ok: return failure("provider_failure")
+	return value
+func profile(actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var a: Dictionary = core.enemies.movement_actor(_scope,actor)
+	if not a.ok: return a
+	var content: int = core.actors.definitions.content_ticket()
+	if content != _content: _profiles.clear(); _content = content
+	if not _profiles.has(a.movement):
+		var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"profiles",a.movement)
+		if not read.ok: return read
+		_profiles[a.movement] = read.record.value.duplicate(true)
+	return {"ok":true,"value":_profiles[a.movement].duplicate(true)}
+func _context(actor: String, intent: Dictionary) -> Dictionary:
+	var c := _call("movement_context",{"session":_scope,"actor":actor,"target":intent.target,"observation":intent.track.get("observation",{}),"interval":_packet.duplicate(true)})
+	if not c.ok: return c
+	if not E.keys(c,["ok","paralyzed","knockback","mode","attack_movement","attack_multiplier","observed","provenance"]) or c.mode not in ["profile","ground","aquatic","air"] or c.attack_movement not in ["free","hold","reduced"] or not E.number(c.attack_multiplier,0,1) or not c.observed is Dictionary or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_movement_context")
+	for field in ["paralyzed","knockback"]:
+		if typeof(c[field]) != TYPE_BOOL: return failure("invalid_forced_state")
+	if not c.observed.is_empty():
+		if not E.keys(c.observed,["sample_ns","level","paralyzed","facing_away","bow","weapon_sheathed"]) or c.observed.sample_ns != intent.track.get("observation",{}).get("simulation_ns") or intent.track.get("observation",{}).get("sense") != "sight" or not E.N.integer(c.observed.level,1,1000000): return failure("unobserved_target_facts")
+		if c.observed.sample_ns == _core.get_ref().sensing._elapsed:
+			var level: Dictionary = _core.get_ref().actors.enemy_generation_context(_scope,intent.target)
+			if not level.ok or level.level != c.observed.level: return failure("observed_level_owner_mismatch")
+		for field in ["paralyzed","facing_away","bow","weapon_sheathed"]:
+			if typeof(c.observed[field]) != TYPE_BOOL: return failure("invalid_observed_state")
+	return c
+
+func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode: String, p: Dictionary, planning := true, path: Array = [], shape: Dictionary = {}, contact: Dictionary = {}) -> Dictionary:
+	var points: Array = [from,to] if path.is_empty() else path
+	if shape.is_empty():
+		var physical: Dictionary = _core.get_ref().enemies.placement.sensory_pose(_scope,actor,ticket)
+		if not physical.ok: return physical
+		shape = physical.shape
+	var c := _call("movement_media",{"session":_scope,"actor":actor,"layout_ticket":ticket,"from":from,"to":to,"path":points.duplicate(),"shape":shape.duplicate(),"mode":mode,"planning":planning,"contact":contact.duplicate(true)})
+	if not c.ok: return c
+	if not E.keys(c,["ok","revision","bounds","water","hazards","provenance"]) or not E.N.integer(c.revision,1,1000000000) or not c.bounds is AABB or not c.water is Array or c.water.size() > 64 or not E.ids(c.hazards) or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_medium")
+	for volume in [c.bounds]+c.water:
+		if not volume is AABB or not volume.position.is_finite() or not volume.size.is_finite() or volume.size.x <= 0 or volume.size.y <= 0 or volume.size.z <= 0 or volume.position.abs().length() > 16384 or volume.size.length() > 32768: return failure("invalid_medium_bounds")
+	var extent := Vector3(float(shape.radius),float(shape.height)*0.5,float(shape.radius))
+	var loaded: Dictionary = _core.get_ref().enemies.placement.assembly.actor_environment(ticket)
+	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
+	for position: Vector3 in points:
+		if not loaded.bounds.has_point(position-extent) or not loaded.bounds.has_point(position+extent): return failure("outside_loaded_geometry")
+		if not c.bounds.has_point(position-extent) or not c.bounds.has_point(position+extent): return failure("outside_media_scope")
+	if mode == "aquatic":
+		var enclosed := false
+		for water in c.water:
+			if not water is AABB: return failure("invalid_water")
+			var all_inside := true
+			for position: Vector3 in points:
+				if not water.has_point(position-extent) or not water.has_point(position+extent): all_inside = false; break
+			if all_inside: enclosed = true
+		if not enclosed: return failure("water_boundary")
+	if planning and p.hazard_policy == "avoid" and not c.hazards.is_empty(): return failure("hazard_avoided")
+	return c
+
+func _recover_contact(actor: String, s: Dictionary, p: Dictionary) -> Dictionary:
+	if not s.pending_media.is_empty():
+		var segment: Dictionary = s.pending_media
+		var contacted := _media(actor,s.ticket,segment.from,segment.to,segment.mode,p,false,segment.path,segment.shape,segment.clock)
+		if not contacted.ok: return contacted
+		if not contacted.hazards.is_empty():
+			s.pending = {"session":_scope,"actor":actor,"layout_ticket":s.ticket.duplicate(true),"id":segment.id,"position":segment.to,"path":segment.path.duplicate(),"shape":segment.shape.duplicate(),"clock":segment.clock.duplicate(true),"hazards":contacted.hazards.duplicate(),"revision":contacted.revision}
+		s.pending_media.clear()
+	if not s.pending.is_empty():
+		var ack := _call("movement_contact",s.pending)
+		if not ack.ok: return ack
+		s.pending.clear()
+	return {"ok":true}
+
+func _draw(s: Dictionary, key: String, bound: int) -> Dictionary:
+	if s.draws.has(key): return {"ok":true,"value":s.draws[key]}
+	var lease: Dictionary = _core.get_ref().randomness.source(_scope,self,"npc-tactics")
+	if not lease.ok: return lease
+	var result: Dictionary = lease.source.bounded(bound)
+	if result.ok: s.draws[key] = result.value
+	return result
+
+func _tactic(s: Dictionary, intent: Dictionary, c: Dictionary, p: Dictionary, a: Dictionary, position: Vector3, destination: Vector3) -> Dictionary:
+	var delta := destination-position
+	if (p.mode if c.mode == "profile" else c.mode) == "ground": delta.y = 0
+	var forward := Vector3(delta.x,0,delta.z).normalized()
+	if forward.length_squared() < 0.5: forward = s.forward
+	var distance := delta.length()
+	var base := {"ok":true,"motion":delta.normalized(),"forward":forward,"multiplier":1.0,"kind":"approach"}
+	if not _core.get_ref().sensing.enhanced or not p.enhanced_positioning:
+		if distance <= float(p.spacing): base.motion = Vector3.ZERO; base.kind = "face"
+		return base
+	var observed: Dictionary = c.observed
+	var fresh_visible: bool = intent.track.get("observation",{}).get("sense") == "sight" and intent.track.get("observation",{}).get("simulation_ns") == _core.get_ref().sensing._elapsed
+	var forced := not fresh_visible
+	if fresh_visible and not observed.is_empty(): forced = observed.paralyzed or observed.facing_away or (intent.target == _core.get_ref().player_actor and (observed.bow or observed.weapon_sheathed))
+	if forced and distance > float(p.spacing): return base
+	if distance < float(p.crowded) and not forced: return base.merged({"motion":-delta.normalized(),"kind":"backstep","multiplier":float(p.backstep_multiplier)},true)
+	if distance > float(p.spacing)*float(p.approach_multiplier) and s.choice.get("kind") != "retreat": return base
+	if s.choice.is_empty():
+		var strafe := _draw(s,"strafe",int(p.strafe_chance.denominator))
+		if not strafe.ok: return strafe
+		var interval := _draw(s,"interval",int(p.decision_ns)+1)
+		if not interval.ok: return interval
+		var side := _draw(s,"side",2)
+		if not side.ok: return side
+		var kind := "approach"
+		var retreat := 1.0
+		if not forced and p.level_retreat:
+			if observed.is_empty(): return failure("visible_target_facts_unavailable")
+			var roll := _draw(s,"level",10)
+			if not roll.ok: return roll
+			var m := clampi(int(float(a.level-int(observed.level))/2.0),-4,4)
+			var r := m+int(roll.value)
+			if r <= 4: kind = "retreat"; retreat = 2.25*(1.0+0.25*(2-r))
+		if int(strafe.value) < int(p.strafe_chance.numerator): kind = "strafe"
+		s.choice = {"kind":kind,"side":int(side.value)*2-1,"retreat":retreat}
+		s.until = _elapsed+int(p.decision_ns)+int(interval.value)
+	var chosen: Dictionary = s.choice
+	match chosen.kind:
+		"strafe": return base.merged({"motion":forward.cross(Vector3.UP)*chosen.side,"kind":"strafe","multiplier":float(p.strafe_multiplier)},true)
+		"retreat":
+			if forced:
+				if distance <= float(p.spacing): base.motion = Vector3.ZERO; base.kind = "face"
+				return base # Reinterpret the retained choice without a new draw.
+			if distance < float(p.spacing)*float(chosen.retreat): return base.merged({"motion":-delta.normalized(),"kind":"retreat","multiplier":float(p.backstep_multiplier)},true)
+			return base.merged({"motion":Vector3.ZERO,"kind":"hold"},true)
+	if distance <= float(p.spacing): base.motion = Vector3.ZERO; base.kind = "face"
+	return base
+
+func _probe(actor: String, ticket: Dictionary, motion: Vector3, p: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,ticket)
+	if not pose.ok: return pose
+	var physical: Dictionary = core.enemies.placement.probe_motion(self,_scope,actor,ticket,motion,p.surface,mode,clearance_height)
+	if not physical.ok: return physical
+	var medium := _media(actor,ticket,physical.path[0],physical.position,mode,p,true,physical.path,physical.shape)
+	return physical.merged({"media":medium},true) if medium.ok else medium
+
+func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+	if not pose.ok: return pose
+	var r := {"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"position":pose.position,"destination":destination}
+	var door := _call("movement_door",r)
+	if not door.ok: return door
+	var fresh: Dictionary = core.enemies.movement_actor(_scope,actor)
+	var pursuit: Dictionary = core.sensing.projection(_scope,actor)
+	if not fresh.ok or fresh.layout_ticket != a.layout_ticket or not pursuit.ok or pursuit.target != intent.target or pursuit.destination.is_empty(): return failure("stale_door_route")
+	if typeof(door.get("found")) != TYPE_BOOL: return failure("invalid_door")
+	if not door.found: return {"ok":true,"kind":"no_door"}
+	if not E.keys(door,["ok","found","id","revision","position","closed","moving","locked","held","bash_eligible","useful","provenance"]) or not E.IDs.valid_id(door.id) or not E.N.integer(door.revision,1,1000000000) or not door.position is Vector3 or not door.position.is_finite(): return failure("invalid_door")
+	if not door.provenance is String or door.provenance.is_empty(): return failure("invalid_door")
+	for field in ["found","closed","moving","locked","held","bash_eligible","useful"]:
+		if typeof(door[field]) != TYPE_BOOL: return failure("invalid_door")
+	if not door.useful or pose.position.distance_to(door.position) > float(p.door_reach) or not door.closed or door.moving: return {"ok":true,"kind":"door_wait"}
+	var kind := ""
+	if p.open_doors and not door.locked and not door.held: kind = "open"
+	var visible: bool = intent.track.get("observation",{}).get("sense") == "sight" and intent.track.get("observation",{}).get("simulation_ns") == core.sensing._elapsed
+	if p.bash_doors and door.locked and door.bash_eligible and not visible: kind = "bash"
+	if kind.is_empty(): return {"ok":true,"kind":"door_ineligible"}
+	# Stable request across callbacks/retry. COMBAT alone admits a new cadence.
+	var key: String = str(_packet.interval)+":"+door.id+":"+str(door.revision)+":"+kind
+	if s.doors.has(key): return s.doors[key].duplicate(true)
+	r.merge({"door":door.id,"revision":door.revision,"purpose":kind,"request":actor+":"+key},true)
+	var response := _call("movement_"+kind,r)
+	if response.ok: s.doors[key] = response.duplicate(true)
+	return response
+
+func advance(packet: Dictionary) -> Dictionary:
+	if _busy or not current(): return failure("ineligible_or_stale")
+	var core: RefCounted = _core.get_ref()
+	if not core.calendar.ordinary_interval_settled(packet) or not core.calendar_interval_current(packet) or core.sensing._last_packet != packet: return failure("unsettled_interval")
+	if packet == _packet and _result.get("ok",false): return _result.duplicate(true)
+	if packet != _packet:
+		if packet.interval <= int(_packet.get("interval",-1)) or packet.elapsed_ns <= 0 or packet.elapsed_ns > 1000000000: return failure("interval_capacity_or_stale")
+		_packet = packet.duplicate(true)
+		_elapsed += int(packet.elapsed_ns)
+		_result = {}
+	_busy = true
+	var results := {}
+	for actor in core.enemies.sensory_roster(_scope):
+		var moved := _advance_actor(actor)
+		results[actor] = moved
+		if not moved.ok:
+			_busy = false
+			return moved
+	_busy = false
+	_result = {"ok":true,"actors":results}
+	return _result.duplicate(true)
+
+func _advance_actor(actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var a: Dictionary = core.enemies.movement_actor(_scope,actor)
+	var intent: Dictionary = core.sensing.projection(_scope,actor)
+	if not a.ok: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
+	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
+	if not vital.ok: return vital
+	if not vital.living: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
+	if not intent.ok: return intent # Technical sensing failure retains the maneuver.
+	var progression: Dictionary = core.actors.enemy_generation_context(_scope,actor)
+	if not progression.ok: return progression
+	a.level = progression.level
+	var read := profile(actor)
+	if not read.ok: return read
+	var p: Dictionary = read.value
+	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+	if not pose.ok: return pose
+	if not _states.has(actor): _states[actor] = {"target":"","ticket":a.layout_ticket.duplicate(true),"mode":"","enhanced":core.sensing.enhanced,"choice":{},"draws":{},"until":0,"retry":0,"sequence":0,"interval":-1,"done":0,"forward":pose.forward,"doors":{},"pending_media":{},"pending":{},"route":Vector3.ZERO,"has_route":false}
+	var s: Dictionary = _states[actor]
+	var recovered := _recover_contact(actor,s,p)
+	if not recovered.ok: return recovered
+	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
+	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
+	if s.ticket != a.layout_ticket or s.target != intent.target:
+		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
+	var c := _context(actor,intent)
+	if not c.ok: return c
+	if c.paralyzed or c.knockback:
+		s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
+		return _finish(s,{"ok":true,"kind":"forced_state"})
+	if intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0:
+		s.choice.clear(); s.draws.clear(); s.has_route = false; s.retry = 0
+		return _finish(s,{"ok":true,"kind":"pursuit_stopped"})
+	if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
+	var destination: Variant = intent.destination.get("position",intent.destination.get("centre"))
+	if not destination is Vector3 or not destination.is_finite(): return failure("destination_precision")
+	if intent.destination.get("precision") == "area" and pose.position.distance_to(destination) <= float(intent.destination.get("radius",0)): return _finish(s,{"ok":true,"kind":"search_area"})
+	var mode: String = p.mode if c.mode == "profile" else c.mode
+	if s.mode != mode or s.enhanced != core.sensing.enhanced:
+		s.mode = mode; s.enhanced = core.sensing.enhanced; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
+	if _elapsed >= int(s.until): s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = _elapsed+int(p.decision_ns)
+	if _elapsed < int(s.retry): return _finish(s,{"ok":true,"kind":"wait"})
+	var last := {"ok":true,"kind":"hold"}
+	while s.done < int(_packet.elapsed_ns):
+		pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+		if not pose.ok: return pose
+		c = _context(actor,intent)
+		if not c.ok: return c
+		if c.paralyzed or c.knockback:
+			s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
+			return _finish(s,{"ok":true,"kind":"forced_state"})
+		if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
+		mode = p.mode if c.mode == "profile" else c.mode
+		if s.mode != mode:
+			s.mode = mode; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
+		var tactic := _tactic(s,intent,c,p,a,pose.position,destination)
+		if not tactic.ok: return tactic
+		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
+		var speed: float = float(p.speed)*float(tactic.multiplier)
+		if c.attack_movement == "reduced": speed *= float(p.attack_multiplier)*float(c.attack_multiplier)
+		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
+		if mode == "ground": motion.y = 0
+		if tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
+		var checked := _probe(actor,a.layout_ticket,motion,p,mode)
+		if not checked.ok and p.automatic_clearance and float(a.body.height) > float(p.clearance_height) and float(p.clearance_height) >= float(a.body.radius)*2:
+			var smaller := _probe(actor,a.layout_ticket,motion,p,mode,float(p.clearance_height))
+			if smaller.ok:
+				var resized: Dictionary = core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(p.clearance_height),p.surface)
+				if resized.ok: checked = smaller
+		if not checked.ok and tactic.kind == "approach":
+			var direct: Vector3 = destination-pose.position
+			if mode == "ground": direct.y = 0
+			direct = direct.normalized()
+			if s.has_route and pose.position.distance_to(s.route) < 0.3: s.has_route = false
+			if not s.has_route and _provider.get_ref().has_method("movement_route"):
+				var extension := _call("movement_route",{"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"content":_content,"from":pose.position,"destination":intent.destination.duplicate(true),"mode":mode})
+				if not extension.ok: return extension
+				if not extension.get("points") is Array or extension.points.size() > 16: return failure("invalid_route_extension")
+				for point in extension.points:
+					if not point is Vector3 or not point.is_finite() or point.distance_to(pose.position) > 8.0: return failure("invalid_route_extension")
+				if not extension.points.is_empty():
+					var candidate := _probe(actor,a.layout_ticket,extension.points[0]-pose.position,p,mode)
+					if candidate.ok: s.route = candidate.position; s.has_route = true
+			if not s.has_route:
+				for index in int(p.detour_probes):
+					var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
+					var direction := direct.rotated(Vector3.UP,angle)
+					var candidate := _probe(actor,a.layout_ticket,direction*float(p.detour_metres),p,mode)
+					if candidate.ok: s.route = candidate.position; s.has_route = true; break
+			if s.has_route:
+				var route_delta: Vector3 = Vector3(s.route)-pose.position
+				if mode == "ground": route_delta.y = 0
+				motion = route_delta.normalized()*speed*(float(ns)/1e9)
+				checked = _probe(actor,a.layout_ticket,motion,p,mode)
+				if checked.ok: tactic.kind = "detour"
+		if not checked.ok:
+			var door := _doors(actor,s,intent,p,a,destination)
+			if not door.ok: return door
+			s.retry = _elapsed+int(p.retry_ns)
+			return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
+		var actual: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+		if not actual.ok: return actual
+		var latest: Dictionary = core.sensing.projection(_scope,actor)
+		if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
+		var restrictions := _context(actor,latest)
+		if not restrictions.ok or restrictions != c: return failure("movement_context_changed")
+		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":tactic.forward,"mode":mode}
+		last = core.enemies.placement.advance_actor(self,request,p.surface)
+		if not last.ok: return last
+		s.sequence += 1; s.done += ns; s.forward = tactic.forward
+		last.tactic = tactic.kind
+		# Restoration keeps the same sole, only after a full expanded volume check.
+		core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(a.body.height),p.surface)
+		if not last.blocked and last.travel.length_squared() > 0:
+			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
+			var contact := _recover_contact(actor,s,p)
+			if not contact.ok: return contact
+	return _finish(s,last)
+
+func _finish(s: Dictionary, result: Dictionary) -> Dictionary:
+	s.complete = true; s.result = result.duplicate(true)
+	return result
+func projection(scope: String, actor: String) -> Dictionary:
+	if scope != _scope or not _states.has(actor): return failure("stale")
+	var s: Dictionary = _states[actor]
+	return {"ok":true,"target":s.target,"choice":s.choice.duplicate(true),"result":s.get("result",{}).duplicate(true),"sequence":s.sequence,"native_save_ready":false}
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _scope = ""; _provider = null; _elapsed = 0
+	retired_contacts.clear()
+
+func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
+	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return
+	_retire_actor_state(actor)
+
+func _retire_actor_state(actor: String) -> void:
+	if not _states.has(actor): return
+	if not _states[actor].pending.is_empty() or not _states[actor].pending_media.is_empty(): retired_contacts[actor] = {"contact":_states[actor].pending.duplicate(true),"classification":_states[actor].pending_media.duplicate(true)}
+	_states.erase(actor)
+	_result.clear()

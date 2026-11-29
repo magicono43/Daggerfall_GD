@@ -1,5 +1,13 @@
 # Increment-3 locomotion extension
 
+IMP-020 Increment 3 extends the independent registered NPC capsules through a
+MOVE-owned actor motor adapter, with full swept segments, media/capability checks,
+live occupancy and foot-preserving temporary clearance. The pure ground-follow
+helper is shared with the player. See the
+[NPC movement contract](../../../design_docs/development/NPC_MOVEMENT_CONTRACT.md).
+Player input/gait/billing remains in its existing coordinator. NPC movement does
+not establish real MAGIC, COMBAT, door mutation, full entry or native SAVE.
+
 IMP-020 Increment 2 adds narrow `sensory_pose` projections to this authority and
 the separate NPC placement authority. They return current eye/centre/forward/RID
 only for the exact session/layout ticket and physics space. Historical placement

@@ -84,7 +84,8 @@
           "watch_bonus_max": 6,
           "skill_offset": 30,
           "casting_skill": 80
-        }
+        },
+        "movement": "stock"
       },
       "id": "course-monster"
     },
@@ -137,7 +138,8 @@
           "watch_bonus_max": 6,
           "skill_offset": 30,
           "casting_skill": 80
-        }
+        },
+        "movement": "door-capable"
       },
       "id": "course-class"
     },
@@ -190,7 +192,8 @@
           "watch_bonus_max": 6,
           "skill_offset": 30,
           "casting_skill": 80
-        }
+        },
+        "movement": "door-capable"
       },
       "id": "course-watch"
     },
@@ -243,7 +246,8 @@
           "watch_bonus_max": 6,
           "skill_offset": 30,
           "casting_skill": 80
-        }
+        },
+        "movement": "stock"
       },
       "id": "course-custom"
     }

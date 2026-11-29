@@ -95,7 +95,9 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	actor.basis = Basis.looking_at(forward,Vector3.UP)
 	collider.shape = _shape(body)
 	var result := fresh.merged({"kind":"committed","actor":r.actor,"placement_committed":true,"forward":forward},true)
-	_bodies[r.actor] = {"node":actor,"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
+	var motor := preload("res://scripts/move/actor_motor.gd").new()
+	motor.configure(actor,collider,assembly,r.layout_ticket)
+	_bodies[r.actor] = {"node":actor,"motor":motor,"request":r.duplicate(true),"sequence":0,"last":{},"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
 	_busy = false
 	return result
@@ -103,6 +105,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 func remove(scope: String, actor: String) -> void:
 	if not _bodies.has(actor) or _bodies[actor].session != scope: return
 	var body: Node = _bodies[actor].node
+	_bodies[actor].motor.free()
 	_bodies.erase(actor)
 	if is_instance_valid(body): body.free()
 
@@ -129,4 +132,86 @@ func sensory_pose(scope: String, actor: String, ticket: Dictionary) -> Dictionar
 	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket or not is_instance_valid(assembly) or assembly.placement_space(ticket) == null: return failure("stale")
 	var node: CharacterBody3D = _bodies[actor].node
 	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != assembly.placement_space(ticket): return failure("stale")
-	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(_bodies[actor].body.height)*0.35,"forward":-node.global_basis.z,"rid":node.get_rid()}
+	var shape := {"radius":float(_bodies[actor].motor._shape.shape.radius),"height":float(_bodies[actor].motor._shape.shape.height)}
+	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(shape.height)*0.35,"shape":shape,"forward":-node.global_basis.z,"rid":node.get_rid()}
+
+func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref() if _core != null else null
+	return core != null and owner == core.movement and core.snapshot().session == scope and core.gates.simulation() and _bodies.has(actor) and _bodies[actor].session == scope and _bodies[actor].layout_ticket == ticket and _current(_bodies[actor].request)
+
+## Pure bounded route probe; shares the player's capsule support/step kernel.
+func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
+	if not _motion_current(owner,scope,actor,ticket): return failure("stale")
+	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
+	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
+	var state: Dictionary = _bodies[actor]
+	var position: Vector3 = state.node.global_position
+	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position)
+	var original: CollisionShape3D = state.motor._shape
+	if not is_finite(clearance_height) or clearance_height < float(state.body.radius)*2 or clearance_height > float(state.body.height): return failure("invalid_clearance")
+	position += Vector3.UP*(clearance_height-float(original.shape.height))*0.5
+	if not state.motor.resize(clearance_height,position,tuning): return failure("clearance_blocked")
+	# A detached query shape, never installed on the physical body. Only the
+	# synchronous pure geometry kernel borrows this view; no callback can run here.
+	var query_shape := CollisionShape3D.new()
+	query_shape.shape = _shape({"radius":state.body.radius,"height":clearance_height})
+	state.motor._shape = query_shape
+	var result := _probe_body_motion(scope,actor,displacement,tuning,mode,position)
+	state.motor._shape = original
+	query_shape.free()
+	return result
+
+func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3) -> Dictionary:
+	var state: Dictionary = _bodies[actor]
+	var path: Array = [position]
+	var pieces: int = maxi(1,ceili(displacement.length()/minf(float(tuning.probe_stride),float(state.body.radius)*0.25)))
+	if pieces > 1024: return failure("segment_capacity")
+	for index in pieces:
+		var checked: Dictionary = state.motor.segment(position,displacement/float(pieces),tuning,mode == "ground")
+		if not checked.ok: return checked
+		path.append_array(checked.get("via",[]))
+		position = checked.position
+		path.append(position)
+		# Newly committed/moved occupants can precede the physics server's broad
+		# phase synchronization. The live MOVE registry closes that same-frame gap.
+		for other in _bodies:
+			if other == actor or _bodies[other].session != scope: continue
+			var occupied: Dictionary = _bodies[other]
+			var other_height: float = occupied.motor._shape.shape.height
+			var delta: Vector3 = position-occupied.node.global_position
+			if absf(delta.y) < (float(state.motor._shape.shape.height)+other_height)*0.5 and Vector2(delta.x,delta.z).length() < float(state.body.radius)+float(occupied.body.radius)+float(tuning.motion_margin): return failure("occupied")
+	return {"ok":true,"position":position,"path":path,"shape":{"radius":float(state.motor._shape.shape.radius),"height":float(state.motor._shape.shape.height)}}
+
+## Each sequence has one physical result. Retrying cannot repeat travel.
+func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dictionary:
+	if not _motion_current(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{})): return failure("stale")
+	var s: Dictionary = _bodies[r.actor]
+	if r.get("sequence") == s.sequence: return s.last.result.duplicate(true) if s.last.get("request") == r else failure("identity_conflict")
+	if r.get("from") != s.node.global_position: return failure("pose_changed")
+	if r.get("sequence") != s.sequence+1 or not r.get("motion") is Vector3 or not r.get("forward") is Vector3 or not r.forward.is_finite() or absf(r.forward.y) > 0.000001 or absf(r.forward.length()-1) > 0.000001: return failure("invalid_motion")
+	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode)
+	var start: Vector3 = s.node.global_position
+	if checked.ok:
+		# The complete subdivided full-capsule route was checked synchronously.
+		# MOVE commits only that measured path, never an arbitrary destination.
+		s.node.global_position = checked.position
+		s.position = checked.position
+	s.node.basis = Basis.looking_at(r.forward,Vector3.UP)
+	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":not checked.ok}
+	result.path = checked.get("path",[start]).duplicate()
+	result.shape = {"radius":float(s.motor._shape.shape.radius),"height":float(s.motor._shape.shape.height)}
+	s.sequence = r.sequence
+	s.last = {"request":r.duplicate(true),"result":result.duplicate(true)}
+	return result
+
+func clearance(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, height: float, tuning: Dictionary) -> Dictionary:
+	if not _motion_current(owner,scope,actor,ticket): return failure("stale")
+	var s: Dictionary = _bodies[actor]
+	if not is_finite(height) or height < float(s.body.radius)*2 or height > float(s.body.height): return failure("invalid_clearance")
+	var shape: CapsuleShape3D = s.motor._shape.shape
+	var centre: Vector3 = s.node.global_position+Vector3.UP*(height-shape.height)*0.5
+	if not s.motor.resize(height,centre,tuning): return failure("clearance_blocked")
+	shape.height = height
+	s.node.global_position = centre
+	s.position = centre
+	return {"ok":true,"height":height}

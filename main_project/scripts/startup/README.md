@@ -1,7 +1,9 @@
 # Application settings extensions
 
 IMP-020 Increment 2 declares live `npc/infighting` and `npc/enhanced_combat_ai`
-booleans, both default off, through the ordinary settings owner. Stock controls
+booleans through the ordinary settings owner. Increment 3 corrects Enhanced Combat
+AI to default on under NPC-015; explicit saved Off is preserved and infighting
+still defaults off. Stock controls
 invoke `apply_npc_setting`; sensing applies accepted values independently of
 saving. Initial persisted application happens once. Rejection, failed save,
 retry and fresh-process behavior are qualified by the named sensing fixture.

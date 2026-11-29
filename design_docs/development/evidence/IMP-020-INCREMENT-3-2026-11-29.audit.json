@@ -1,0 +1,1072 @@
+{
+  "schema": "imp020-increment3-evidence-v1",
+  "status": "implemented-targeted-verified-user-review-open",
+  "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+  "start_est": "2026-11-29 08:00:46 EST (UTC-05:00)",
+  "end_est": "2026-11-29 10:06:08 EST (UTC-05:00)",
+  "elapsed_seconds": 7522,
+  "user_accepted": false,
+  "parent_complete": false,
+  "m2_ready": false,
+  "matrix": [
+    {
+      "suite": "npc-movement",
+      "fixture": "npc-movement-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 140,
+      "reload": 4,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-735d1bca98c54387b65ae490212d7615\\report.json",
+      "report_sha256": "A18B82E0AC724566A8C4A8419FD903A4BB8AE20C0546963D46F276C7E129E90A",
+      "result_sha256": "B1CF25680D85F8E7DADE8EF43B8ED1C6C07D6F9D178C24590BB8CA89F7C3E3F8",
+      "reload_sha256": "F5359AB05F0F08717A23CA41FE30D289CBACD0FACA8F1A74D6C81C7ACE9F7431",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "tests\\movement_cases.gd",
+        "tests\\movement_inventory.json"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Headless methods and roster are unchanged; only render_sensing and its rendered-only inventory changed. Dedicated normalized source/roster proof retained. Final independent rendered checks qualify review focus isolation and ordinary focus recovery.",
+      "observations": {
+        "complete_composition_prepare_usec": 21383114,
+        "first_movement": {
+          "actors": {
+            "enemy-1": {
+              "blocked": false,
+              "kind": "moved",
+              "ok": true,
+              "path": [
+                "(5.0, 0.91, -5.0)",
+                "(5.0, 0.91, -5.04)",
+                "(5.0, 0.885, -5.04)",
+                "(5.0, 0.885, -5.08)",
+                "(5.0, 0.885, -5.08)",
+                "(5.0, 0.885, -5.12)",
+                "(5.0, 0.885, -5.12)",
+                "(5.0, 0.885, -5.16)",
+                "(5.0, 0.885, -5.16)",
+                "(5.0, 0.885, -5.2)",
+                "(5.0, 0.885, -5.2)"
+              ],
+              "position": "(5.0, 0.885, -5.2)",
+              "shape": {
+                "height": 1.79999995231628,
+                "radius": 0.300000011920929
+              },
+              "tactic": "approach",
+              "travel": "(0.0, -0.025, -0.2)"
+            },
+            "enemy-2": {
+              "kind": "attack_hold",
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "first_probe": {
+          "ok": true,
+          "path": [
+            "(5.0, 0.885, -5.2)",
+            "(5.0, 0.885, -5.233333)",
+            "(5.0, 0.885, -5.233333)",
+            "(5.0, 0.885, -5.266666)",
+            "(5.0, 0.885, -5.266666)",
+            "(5.0, 0.885, -5.3)",
+            "(5.0, 0.885, -5.3)"
+          ],
+          "position": "(5.0, 0.885, -5.3)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "incline_probe": {
+          "ok": true,
+          "path": [
+            "(4.23401, 0.885, -13.09206)",
+            "(4.23401, 0.885, -13.14206)",
+            "(4.23401, 0.885, -13.14206)",
+            "(4.23401, 0.885, -13.19206)",
+            "(4.23401, 0.885, -13.19206)",
+            "(4.23401, 0.885, -13.24206)",
+            "(4.23401, 0.885, -13.24206)",
+            "(4.23401, 0.885, -13.29206)",
+            "(4.23401, 0.885, -13.29206)",
+            "(4.23401, 0.885, -13.34206)",
+            "(4.23401, 0.885, -13.34206)",
+            "(4.23401, 1.073845, -13.34206)",
+            "(4.23401, 1.073845, -13.39207)",
+            "(4.23401, 0.940938, -13.39207)",
+            "(4.23401, 1.092043, -13.39207)",
+            "(4.23401, 1.092043, -13.44207)",
+            "(4.23401, 0.988319, -13.44207)",
+            "(4.23401, 1.110242, -13.44207)",
+            "(4.23401, 1.110242, -13.49207)",
+            "(4.23401, 1.018942, -13.49207)",
+            "(4.23401, 1.128441, -13.49207)",
+            "(4.23401, 1.128441, -13.54207)",
+            "(4.23401, 1.039081, -13.54207)",
+            "(4.23401, 1.14664, -13.54207)",
+            "(4.23401, 1.14664, -13.59207)",
+            "(4.23401, 1.057584, -13.59207)",
+            "(4.23401, 1.164838, -13.59207)",
+            "(4.23401, 1.164838, -13.64207)",
+            "(4.23401, 1.07583, -13.64207)",
+            "(4.23401, 1.092931, -13.68905)",
+            "(4.23401, 1.092282, -13.68905)",
+            "(4.23401, 1.109383, -13.73604)",
+            "(4.23401, 1.109383, -13.73604)",
+            "(4.23401, 1.126485, -13.78302)",
+            "(4.23401, 1.126485, -13.78302)",
+            "(4.23401, 1.143586, -13.83)",
+            "(4.23401, 1.143586, -13.83)",
+            "(4.23401, 1.160687, -13.87699)",
+            "(4.23401, 1.160687, -13.87699)",
+            "(4.23401, 1.177788, -13.92397)",
+            "(4.23401, 1.177788, -13.92397)",
+            "(4.23401, 1.194889, -13.97096)",
+            "(4.23401, 1.194889, -13.97096)",
+            "(4.23401, 1.21199, -14.01794)",
+            "(4.23401, 1.21199, -14.01794)",
+            "(4.23401, 1.229091, -14.06493)",
+            "(4.23401, 1.229091, -14.06493)",
+            "(4.23401, 1.246192, -14.11191)",
+            "(4.23401, 1.246192, -14.11191)",
+            "(4.23401, 1.263293, -14.1589)",
+            "(4.23401, 1.263293, -14.1589)",
+            "(4.23401, 1.280394, -14.20588)",
+            "(4.23401, 1.280394, -14.20588)",
+            "(4.23401, 1.297495, -14.25287)",
+            "(4.23401, 1.297495, -14.25287)",
+            "(4.23401, 1.314596, -14.29985)",
+            "(4.23401, 1.314596, -14.29985)",
+            "(4.23401, 1.331697, -14.34684)",
+            "(4.23401, 1.331697, -14.34684)"
+          ],
+          "position": "(4.23401, 1.331697, -14.34684)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "movement": {
+          "position": "(4.653062, 0.885, -15.77704)",
+          "state": {
+            "choice": {},
+            "native_save_ready": false,
+            "ok": true,
+            "result": {
+              "blocked": false,
+              "kind": "moved",
+              "ok": true,
+              "path": [
+                "(4.653062, 0.885, -15.77704)",
+                "(4.653062, 0.885, -15.77704)",
+                "(4.653062, 0.885, -15.77704)"
+              ],
+              "position": "(4.653062, 0.885, -15.77704)",
+              "shape": {
+                "height": 1.79999995231628,
+                "radius": 0.300000011920929
+              },
+              "tactic": "face",
+              "travel": "(0.0, 0.0, 0.0)"
+            },
+            "sequence": 348,
+            "target": "player"
+          }
+        },
+        "performance": {
+          "construction_usec": 65713,
+          "registered_actors": 34,
+          "ten_sensing_and_movement_updates_usec": 1249158
+        },
+        "publication_timings": {
+          "intake_usec": 10725712,
+          "prepare_serial": 4,
+          "prepare_usec": 15561187,
+          "projection_usec": 621131,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 176,
+              "validate_usec": 17
+            },
+            "actor.inputs": {
+              "copy_usec": 15432,
+              "validate_usec": 1290
+            },
+            "char.biography": {
+              "copy_usec": 68224,
+              "validate_usec": 1105
+            },
+            "char.career": {
+              "copy_usec": 50780,
+              "validate_usec": 2353
+            },
+            "char.creation": {
+              "copy_usec": 9106,
+              "validate_usec": 6
+            },
+            "char.identity": {
+              "copy_usec": 1554,
+              "validate_usec": 1942
+            },
+            "char.starting": {
+              "copy_usec": 18031,
+              "validate_usec": 6058
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 40322,
+              "validate_usec": 28723
+            },
+            "geography.inputs": {
+              "copy_usec": 355133,
+              "validate_usec": 197070
+            },
+            "item-spell.inputs": {
+              "copy_usec": 182428,
+              "validate_usec": 3636
+            },
+            "item.capacity-tender": {
+              "copy_usec": 9250,
+              "validate_usec": 32
+            },
+            "item.collections": {
+              "copy_usec": 15241,
+              "validate_usec": 27
+            },
+            "item.construction": {
+              "copy_usec": 21738,
+              "validate_usec": 960956
+            },
+            "item.equipment": {
+              "copy_usec": 19750,
+              "validate_usec": 2863
+            },
+            "layout.inputs": {
+              "copy_usec": 583788,
+              "validate_usec": 120081
+            },
+            "media.assets": {
+              "copy_usec": 294837,
+              "validate_usec": 9
+            },
+            "mod.preferences": {
+              "copy_usec": 571,
+              "validate_usec": 6
+            },
+            "move.air": {
+              "copy_usec": 231,
+              "validate_usec": 5
+            },
+            "move.feedback": {
+              "copy_usec": 53,
+              "validate_usec": 4
+            },
+            "move.ground": {
+              "copy_usec": 115,
+              "validate_usec": 3
+            },
+            "move.mechanism": {
+              "copy_usec": 77,
+              "validate_usec": 3
+            },
+            "npc.archetypes": {
+              "copy_usec": 263181,
+              "validate_usec": 555
+            },
+            "npc.movement": {
+              "copy_usec": 138012,
+              "validate_usec": 7
+            },
+            "npc.sensing": {
+              "copy_usec": 210,
+              "validate_usec": 3
+            },
+            "rule.holidays": {
+              "copy_usec": 321115,
+              "validate_usec": 19750
+            },
+            "text.catalogs": {
+              "copy_usec": 171248,
+              "validate_usec": 27
+            },
+            "text.fonts": {
+              "copy_usec": 211,
+              "validate_usec": 21
+            },
+            "time.calendar": {
+              "copy_usec": 46,
+              "validate_usec": 4
+            },
+            "world.variants": {
+              "copy_usec": 563157,
+              "validate_usec": 48039
+            }
+          }
+        },
+        "sensing_point_queries": {
+          "count": 1000,
+          "usec": 62054
+        },
+        "step_probe": {
+          "ok": true,
+          "path": [
+            "(4.23401, 0.885, -13.09206)",
+            "(4.23401, 0.885, -13.14006)",
+            "(4.23401, 0.885, -13.14006)",
+            "(4.23401, 0.885, -13.18806)",
+            "(4.23401, 0.885, -13.18806)",
+            "(4.23401, 0.885, -13.23606)",
+            "(4.23401, 0.885, -13.23606)",
+            "(4.23401, 0.885, -13.28407)",
+            "(4.23401, 0.885, -13.28407)",
+            "(4.23401, 0.885, -13.33207)",
+            "(4.23401, 0.885, -13.33207)",
+            "(4.23401, 0.885, -13.38007)",
+            "(4.23401, 0.885, -13.38007)",
+            "(4.23401, 0.885, -13.42807)",
+            "(4.23401, 0.885, -13.42807)",
+            "(4.23401, 0.885, -13.47607)",
+            "(4.23401, 0.885, -13.47607)",
+            "(4.23401, 1.135, -13.47607)",
+            "(4.23401, 1.135, -13.52407)",
+            "(4.23401, 0.965035, -13.52407)",
+            "(4.23401, 1.135, -13.52407)",
+            "(4.23401, 1.135, -13.57207)",
+            "(4.23401, 1.034171, -13.57207)",
+            "(4.23401, 1.135, -13.57207)",
+            "(4.23401, 1.135, -13.62007)",
+            "(4.23401, 1.077916, -13.62007)",
+            "(4.23401, 1.135, -13.62007)",
+            "(4.23401, 1.135, -13.66807)",
+            "(4.23401, 1.106241, -13.66807)",
+            "(4.23401, 1.135, -13.66807)",
+            "(4.23401, 1.135, -13.71607)",
+            "(4.23401, 1.123368, -13.71607)",
+            "(4.23401, 1.135, -13.71607)",
+            "(4.23401, 1.135, -13.76407)",
+            "(4.23401, 1.133357, -13.76407)",
+            "(4.23401, 1.133357, -13.81207)",
+            "(4.23401, 1.135, -13.81207)",
+            "(4.23401, 1.135, -13.86007)",
+            "(4.23401, 1.135, -13.86007)",
+            "(4.23401, 1.135, -13.90807)",
+            "(4.23401, 1.135, -13.90807)",
+            "(4.23401, 1.135, -13.95607)",
+            "(4.23401, 1.135, -13.95607)",
+            "(4.23401, 1.135, -14.00407)",
+            "(4.23401, 1.135, -14.00407)",
+            "(4.23401, 1.135, -14.05207)",
+            "(4.23401, 1.135, -14.05207)",
+            "(4.23401, 1.135, -14.10007)",
+            "(4.23401, 1.135, -14.10007)",
+            "(4.23401, 1.135, -14.14807)",
+            "(4.23401, 1.135, -14.14807)",
+            "(4.23401, 1.135, -14.19607)",
+            "(4.23401, 1.135, -14.19607)",
+            "(4.23401, 1.135, -14.24407)",
+            "(4.23401, 1.135, -14.24407)",
+            "(4.23401, 1.135, -14.29207)",
+            "(4.23401, 1.135, -14.29207)"
+          ],
+          "position": "(4.23401, 1.135, -14.29207)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "trace": [
+          {
+            "label": "accepted sight",
+            "position": "(5.0, 0.91, -10.0)",
+            "precision": "exact",
+            "prior": true,
+            "reason": "accepted-sight",
+            "remaining_ns": 12500000000,
+            "sense": "sight",
+            "target": "player"
+          }
+        ]
+      }
+    },
+    {
+      "suite": "ground-movement",
+      "fixture": "ground-movement-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 1197,
+      "reload": 14,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-bf9f25610db0451384db98c063eba4e9\\report.json",
+      "report_sha256": "055DE58E92E24069A4F88A37A4E79167E682B487416A758B3EC232C06B0CDB9D",
+      "result_sha256": "B97527501C8C993B8BAA2DD7BD3485F3EFB208020747B05BEDF9F4B6015F444D",
+      "reload_sha256": "9742979558F959B89E3EEDFFE077A0D114395FD463C7DCD32455E38FF9D47388",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "scripts\\data\\npc_movement.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\npc\\movement.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\movement.json",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "npc-sensing",
+      "fixture": "npc-sensing-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 153,
+      "reload": 3,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-53fc3410573943f4a365991b178ff918\\report.json",
+      "report_sha256": "45EFC22885F8CDEFD3265FD93F09788C65986460405C0B20548F5938933A2499",
+      "result_sha256": "B3B0B382EB99E6A9ECC6EEA97557425D5E41529A63BFAE333FCC62C24CF89A6F",
+      "reload_sha256": "C3AC7C6A8247D671F01653174F6D062B3917E037EBEA9A4AC38728404CD611F8",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "scripts\\data\\npc_movement.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\npc\\movement.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\movement.json",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "enemy-construction",
+      "fixture": "enemy-construction-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 106,
+      "reload": 0,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-084d94abbaca45caabb324c7a677c754\\report.json",
+      "report_sha256": "18232E032647B26E2E1994F4EB407CB2108F2206CE4356A69239B35387F722B1",
+      "result_sha256": "2259425FC52B292FA46E28694E08D6C3AD1B349799905FC2026C82090991AD00",
+      "reload_sha256": null,
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "scripts\\data\\npc_movement.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\npc\\movement.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\movement.json",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "randomness-session",
+      "fixture": "randomness-session-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 115,
+      "reload": 15,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c62bbef085b44c24ab0361a3430afcc8\\report.json",
+      "report_sha256": "292D4508CFCA9239A9DE62A3EE29B1BC39D27B899BEDFCBCBC0073D1E7BFF2BA",
+      "result_sha256": "0BBEC2DA60C91E37956B3BE6E99475FE3C88DEB1760B3B0C773202B3A30DFAEC",
+      "reload_sha256": "67E4F33F0AB0C41B2DE131CD7FB52D21751588A2CC4F47DC20128BD1C8744830",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "scripts\\data\\npc_movement.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\npc\\movement.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\movement.json",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "m1-composition",
+      "fixture": "m1-composition-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 33,
+      "reload": 12,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3fcf6ee5987f4949b07d824d61b489b5\\report.json",
+      "report_sha256": "4F9D41C8AAA9B2B6DFD1312041C0F1B818E4145F2B96D0D90CD2BB3FC550F339",
+      "result_sha256": "0F83CE67FE557ECC99F8B4186903A64BA238204277716D6E22E4AA03D2E2F505",
+      "reload_sha256": "5BD7255E31BE19F036B845D493CCB3573B963FF3500ECC49ED7BA92FF19A7A5B",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "tests\\movement_cases.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\movement_inventory.json"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "session",
+      "fixture": "m1-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 263,
+      "reload": 0,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-014721b06d5f4cb7974fc8b88711f242\\report.json",
+      "report_sha256": "F1EEBBEB7DEC50E840B665964143C126E599FB1784E4BDEDF1BA7366E724B177",
+      "result_sha256": "359F3CDB57066773844367043868795316E2E891DC2555BF23C47168671797E4",
+      "reload_sha256": null,
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "scripts\\data\\npc_movement.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\npc\\movement.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\movement.json",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "actor-state",
+      "fixture": "actor-state-v1",
+      "mode": "headless",
+      "status": "passed",
+      "primary": 740,
+      "reload": 527,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-da98b6a060ad489db6d59f37cb208202\\report.json",
+      "report_sha256": "A5A532E80C9245E8F720901C648E3992AEE39047FEFB52F46BB58E71DD6D0702",
+      "result_sha256": "8E5450B00E8E5C66016A0BED0F0AF589B28F6FBAA455F78FE78B537EB8B505B4",
+      "reload_sha256": "530A88225076CFFD915D0F5B7E169ADB1FD7FA5CC2E211C61B3A6C29685D3B5B",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [
+        "content\\npc\\movement.json",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\movement_inventory.json",
+        "scripts\\data\\npc_movement.gd",
+        "scripts\\npc\\movement.gd",
+        "tests\\movement_cases.gd"
+      ],
+      "runtime_source_differences": [],
+      "freshness_scope": "Version-scoped owner evidence: later NPC tactical-profile and contact-clock/review paths do not change this owner's exercised paths. Final NPC and ordinary composition selections separately qualify publication and changed execution. Not a fresh whole-project pass.",
+      "observations": {}
+    },
+    {
+      "suite": "npc-movement",
+      "fixture": "npc-movement-v1",
+      "mode": "rendered",
+      "status": "passed",
+      "primary": 146,
+      "reload": 4,
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-763e6ce38d81402db1f45291f58191ac\\report.json",
+      "report_sha256": "34D90AC48AB4D835D6F0077868CD457D9CB126D3F5FEC0F5353E510DD7655ABE",
+      "result_sha256": "CF291136DA0886A0A70FA90007561101CDA7253AF5FADD288F86FDA4DA79FE21",
+      "reload_sha256": "5BD51F86C1F8E4BA8BE1C824D27ED7858073705E082171ED1B8066712810DB02",
+      "source_revision": "04d374a254a27444c558f908964570d8dd58c833",
+      "differing_current_inputs": [],
+      "runtime_source_differences": [],
+      "freshness_scope": "All recorded inputs match final source.",
+      "observations": {
+        "complete_composition_prepare_usec": 20967157,
+        "first_movement": {
+          "actors": {
+            "enemy-1": {
+              "blocked": false,
+              "kind": "moved",
+              "ok": true,
+              "path": [
+                "(5.0, 0.91, -5.0)",
+                "(5.0, 0.91, -5.04)",
+                "(5.0, 0.885, -5.04)",
+                "(5.0, 0.885, -5.08)",
+                "(5.0, 0.885, -5.08)",
+                "(5.0, 0.885, -5.12)",
+                "(5.0, 0.885, -5.12)",
+                "(5.0, 0.885, -5.16)",
+                "(5.0, 0.885, -5.16)",
+                "(5.0, 0.885, -5.2)",
+                "(5.0, 0.885, -5.2)"
+              ],
+              "position": "(5.0, 0.885, -5.2)",
+              "shape": {
+                "height": 1.79999995231628,
+                "radius": 0.300000011920929
+              },
+              "tactic": "approach",
+              "travel": "(0.0, -0.025, -0.2)"
+            },
+            "enemy-2": {
+              "kind": "attack_hold",
+              "ok": true
+            }
+          },
+          "ok": true
+        },
+        "first_probe": {
+          "ok": true,
+          "path": [
+            "(5.0, 0.885, -5.2)",
+            "(5.0, 0.885, -5.233333)",
+            "(5.0, 0.885, -5.233333)",
+            "(5.0, 0.885, -5.266666)",
+            "(5.0, 0.885, -5.266666)",
+            "(5.0, 0.885, -5.3)",
+            "(5.0, 0.885, -5.3)"
+          ],
+          "position": "(5.0, 0.885, -5.3)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "incline_probe": {
+          "ok": true,
+          "path": [
+            "(4.23401, 0.885, -13.09206)",
+            "(4.23401, 0.885, -13.14206)",
+            "(4.23401, 0.885, -13.14206)",
+            "(4.23401, 0.885, -13.19206)",
+            "(4.23401, 0.885, -13.19206)",
+            "(4.23401, 0.885, -13.24206)",
+            "(4.23401, 0.885, -13.24206)",
+            "(4.23401, 0.885, -13.29206)",
+            "(4.23401, 0.885, -13.29206)",
+            "(4.23401, 0.885, -13.34206)",
+            "(4.23401, 0.885, -13.34206)",
+            "(4.23401, 1.073845, -13.34206)",
+            "(4.23401, 1.073845, -13.39207)",
+            "(4.23401, 0.940938, -13.39207)",
+            "(4.23401, 1.092043, -13.39207)",
+            "(4.23401, 1.092043, -13.44207)",
+            "(4.23401, 0.988319, -13.44207)",
+            "(4.23401, 1.110242, -13.44207)",
+            "(4.23401, 1.110242, -13.49207)",
+            "(4.23401, 1.018942, -13.49207)",
+            "(4.23401, 1.128441, -13.49207)",
+            "(4.23401, 1.128441, -13.54207)",
+            "(4.23401, 1.039081, -13.54207)",
+            "(4.23401, 1.14664, -13.54207)",
+            "(4.23401, 1.14664, -13.59207)",
+            "(4.23401, 1.057584, -13.59207)",
+            "(4.23401, 1.164838, -13.59207)",
+            "(4.23401, 1.164838, -13.64207)",
+            "(4.23401, 1.07583, -13.64207)",
+            "(4.23401, 1.092931, -13.68905)",
+            "(4.23401, 1.092282, -13.68905)",
+            "(4.23401, 1.109383, -13.73604)",
+            "(4.23401, 1.109383, -13.73604)",
+            "(4.23401, 1.126485, -13.78302)",
+            "(4.23401, 1.126485, -13.78302)",
+            "(4.23401, 1.143586, -13.83)",
+            "(4.23401, 1.143586, -13.83)",
+            "(4.23401, 1.160687, -13.87699)",
+            "(4.23401, 1.160687, -13.87699)",
+            "(4.23401, 1.177788, -13.92397)",
+            "(4.23401, 1.177788, -13.92397)",
+            "(4.23401, 1.194889, -13.97096)",
+            "(4.23401, 1.194889, -13.97096)",
+            "(4.23401, 1.21199, -14.01794)",
+            "(4.23401, 1.21199, -14.01794)",
+            "(4.23401, 1.229091, -14.06493)",
+            "(4.23401, 1.229091, -14.06493)",
+            "(4.23401, 1.246192, -14.11191)",
+            "(4.23401, 1.246192, -14.11191)",
+            "(4.23401, 1.263293, -14.1589)",
+            "(4.23401, 1.263293, -14.1589)",
+            "(4.23401, 1.280394, -14.20588)",
+            "(4.23401, 1.280394, -14.20588)",
+            "(4.23401, 1.297495, -14.25287)",
+            "(4.23401, 1.297495, -14.25287)",
+            "(4.23401, 1.314596, -14.29985)",
+            "(4.23401, 1.314596, -14.29985)",
+            "(4.23401, 1.331697, -14.34684)",
+            "(4.23401, 1.331697, -14.34684)"
+          ],
+          "position": "(4.23401, 1.331697, -14.34684)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "movement": {
+          "position": "(4.653062, 0.885, -15.77704)",
+          "state": {
+            "choice": {},
+            "native_save_ready": false,
+            "ok": true,
+            "result": {
+              "blocked": false,
+              "kind": "moved",
+              "ok": true,
+              "path": [
+                "(4.653062, 0.885, -15.77704)",
+                "(4.653062, 0.885, -15.77704)",
+                "(4.653062, 0.885, -15.77704)"
+              ],
+              "position": "(4.653062, 0.885, -15.77704)",
+              "shape": {
+                "height": 1.79999995231628,
+                "radius": 0.300000011920929
+              },
+              "tactic": "face",
+              "travel": "(0.0, 0.0, 0.0)"
+            },
+            "sequence": 348,
+            "target": "player"
+          }
+        },
+        "performance": {
+          "construction_usec": 77528,
+          "registered_actors": 34,
+          "ten_sensing_and_movement_updates_usec": 1320031
+        },
+        "publication_timings": {
+          "intake_usec": 10757285,
+          "prepare_serial": 4,
+          "prepare_usec": 15684651,
+          "projection_usec": 635609,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 172,
+              "validate_usec": 16
+            },
+            "actor.inputs": {
+              "copy_usec": 15821,
+              "validate_usec": 1390
+            },
+            "char.biography": {
+              "copy_usec": 69661,
+              "validate_usec": 1390
+            },
+            "char.career": {
+              "copy_usec": 52688,
+              "validate_usec": 2392
+            },
+            "char.creation": {
+              "copy_usec": 9586,
+              "validate_usec": 7
+            },
+            "char.identity": {
+              "copy_usec": 1649,
+              "validate_usec": 2062
+            },
+            "char.starting": {
+              "copy_usec": 17796,
+              "validate_usec": 5981
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 39957,
+              "validate_usec": 28876
+            },
+            "geography.inputs": {
+              "copy_usec": 343085,
+              "validate_usec": 201827
+            },
+            "item-spell.inputs": {
+              "copy_usec": 186152,
+              "validate_usec": 3497
+            },
+            "item.capacity-tender": {
+              "copy_usec": 9043,
+              "validate_usec": 32
+            },
+            "item.collections": {
+              "copy_usec": 15032,
+              "validate_usec": 27
+            },
+            "item.construction": {
+              "copy_usec": 21510,
+              "validate_usec": 864960
+            },
+            "item.equipment": {
+              "copy_usec": 18514,
+              "validate_usec": 2632
+            },
+            "layout.inputs": {
+              "copy_usec": 578466,
+              "validate_usec": 123777
+            },
+            "media.assets": {
+              "copy_usec": 373682,
+              "validate_usec": 12
+            },
+            "mod.preferences": {
+              "copy_usec": 630,
+              "validate_usec": 7
+            },
+            "move.air": {
+              "copy_usec": 286,
+              "validate_usec": 6
+            },
+            "move.feedback": {
+              "copy_usec": 66,
+              "validate_usec": 7
+            },
+            "move.ground": {
+              "copy_usec": 154,
+              "validate_usec": 5
+            },
+            "move.mechanism": {
+              "copy_usec": 84,
+              "validate_usec": 4
+            },
+            "npc.archetypes": {
+              "copy_usec": 310487,
+              "validate_usec": 653
+            },
+            "npc.movement": {
+              "copy_usec": 146476,
+              "validate_usec": 6
+            },
+            "npc.sensing": {
+              "copy_usec": 222,
+              "validate_usec": 3
+            },
+            "rule.holidays": {
+              "copy_usec": 334250,
+              "validate_usec": 20653
+            },
+            "text.catalogs": {
+              "copy_usec": 181910,
+              "validate_usec": 31
+            },
+            "text.fonts": {
+              "copy_usec": 337,
+              "validate_usec": 33
+            },
+            "time.calendar": {
+              "copy_usec": 62,
+              "validate_usec": 3
+            },
+            "world.variants": {
+              "copy_usec": 580138,
+              "validate_usec": 48882
+            }
+          }
+        },
+        "sensing_point_queries": {
+          "count": 1000,
+          "usec": 94074
+        },
+        "step_probe": {
+          "ok": true,
+          "path": [
+            "(4.23401, 0.885, -13.09206)",
+            "(4.23401, 0.885, -13.14006)",
+            "(4.23401, 0.885, -13.14006)",
+            "(4.23401, 0.885, -13.18806)",
+            "(4.23401, 0.885, -13.18806)",
+            "(4.23401, 0.885, -13.23606)",
+            "(4.23401, 0.885, -13.23606)",
+            "(4.23401, 0.885, -13.28407)",
+            "(4.23401, 0.885, -13.28407)",
+            "(4.23401, 0.885, -13.33207)",
+            "(4.23401, 0.885, -13.33207)",
+            "(4.23401, 0.885, -13.38007)",
+            "(4.23401, 0.885, -13.38007)",
+            "(4.23401, 0.885, -13.42807)",
+            "(4.23401, 0.885, -13.42807)",
+            "(4.23401, 0.885, -13.47607)",
+            "(4.23401, 0.885, -13.47607)",
+            "(4.23401, 1.135, -13.47607)",
+            "(4.23401, 1.135, -13.52407)",
+            "(4.23401, 0.965035, -13.52407)",
+            "(4.23401, 1.135, -13.52407)",
+            "(4.23401, 1.135, -13.57207)",
+            "(4.23401, 1.034171, -13.57207)",
+            "(4.23401, 1.135, -13.57207)",
+            "(4.23401, 1.135, -13.62007)",
+            "(4.23401, 1.077916, -13.62007)",
+            "(4.23401, 1.135, -13.62007)",
+            "(4.23401, 1.135, -13.66807)",
+            "(4.23401, 1.106241, -13.66807)",
+            "(4.23401, 1.135, -13.66807)",
+            "(4.23401, 1.135, -13.71607)",
+            "(4.23401, 1.123368, -13.71607)",
+            "(4.23401, 1.135, -13.71607)",
+            "(4.23401, 1.135, -13.76407)",
+            "(4.23401, 1.133357, -13.76407)",
+            "(4.23401, 1.133357, -13.81207)",
+            "(4.23401, 1.135, -13.81207)",
+            "(4.23401, 1.135, -13.86007)",
+            "(4.23401, 1.135, -13.86007)",
+            "(4.23401, 1.135, -13.90807)",
+            "(4.23401, 1.135, -13.90807)",
+            "(4.23401, 1.135, -13.95607)",
+            "(4.23401, 1.135, -13.95607)",
+            "(4.23401, 1.135, -14.00407)",
+            "(4.23401, 1.135, -14.00407)",
+            "(4.23401, 1.135, -14.05207)",
+            "(4.23401, 1.135, -14.05207)",
+            "(4.23401, 1.135, -14.10007)",
+            "(4.23401, 1.135, -14.10007)",
+            "(4.23401, 1.135, -14.14807)",
+            "(4.23401, 1.135, -14.14807)",
+            "(4.23401, 1.135, -14.19607)",
+            "(4.23401, 1.135, -14.19607)",
+            "(4.23401, 1.135, -14.24407)",
+            "(4.23401, 1.135, -14.24407)",
+            "(4.23401, 1.135, -14.29207)",
+            "(4.23401, 1.135, -14.29207)"
+          ],
+          "position": "(4.23401, 1.135, -14.29207)",
+          "shape": {
+            "height": 1.79999995231628,
+            "radius": 0.300000011920929
+          }
+        },
+        "trace": [
+          {
+            "label": "accepted sight",
+            "position": "(5.0, 0.91, -10.0)",
+            "precision": "exact",
+            "prior": true,
+            "reason": "accepted-sight",
+            "remaining_ns": 12500000000,
+            "sense": "sight",
+            "target": "player"
+          }
+        ],
+        "visible_motion": {
+          "frames": 50,
+          "travel_metres": 8.63317039608955,
+          "window_id": 8455186
+        }
+      }
+    }
+  ],
+  "headless_render_only_reuse": {
+    "headless_report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-735d1bca98c54387b65ae490212d7615\\report.json",
+    "headless_methods_unchanged": true,
+    "headless_roster_unchanged": true,
+    "normalized_methods_sha256": "e6de8cd832e22d4c24331e6f5b3e33b79c6ab7d61b1ff3b1e81028b82c289ce7",
+    "changed_scope": "render_sensing and rendered-only roster; ordinary-focus restoration assertion added after headless snapshot; startup review focus guard already in executed headless snapshot"
+  },
+  "changed_file_manifest": {
+    "design_docs/development/IMPLEMENTATION_READINESS.md": "D0FCE8891F33AA52497098DD33704330E5FE67C50E8B73E79D9780C214164053",
+    "design_docs/development/NPC_MOVEMENT_CONTRACT.md": "51EB2A3DE038A6E346FE63D7A6CD1BE9C72A1318B5E3590BBCE6E75E4906F72A",
+    "design_docs/development/NPC_SENSING_CONTRACT.md": "B3C4C0147A828DBA9A7ED8F3220484FFB7177E43B1111737E9417737A0C9EC5F",
+    "design_docs/development/RANDOMNESS_CONTRACT.md": "15D54E968DD98938203C3DF4EF2FA9194BB7D0FFD37E8A0FB523A726137C2B86",
+    "design_docs/development/RUN_ARTIFACT_CLEANUP.md": "3EECB5F6D462081766EDA7B8E0A4479E1B4BBD84AA8823A14F5908700254557D",
+    "design_docs/development/TASK_BACKLOG.md": "253889C76D63897F527AAF08C0822555DA547EFE02249F762470C152DCF004EC",
+    "design_docs/development/evidence/IMP-020-INCREMENT-3-2026-11-29.md": "8A3FB93E836D515C97860A96C4CC84A67514D2CBE659E69303BD095DA784FB36",
+    "design_docs/development/evidence/IMP-020-INCREMENT-3-REVIEW-2026-11-29.md": "C5B1E0A7B35DF4E8AC6EEEB3CF91292CFD1777EB0FF93CD909A70344EE17A747",
+    "design_docs/development/tasks/IMP-020.md": "EBF14B67E0BCF0E9478D05ED3153A35DEAC2DB6C440B192C55C0371F3CAFB0AA",
+    "main_project/content/npc/archetypes.json": "F6DA4AF74E3FAF94C9E878B9EF7D429F45E50AF325DB2AFBDEAFEF9867323D09",
+    "main_project/content/npc/movement.json": "6D9388705237E1EA2268769D617695CCCCC926508C9305D02512D9C3B77BFD2B",
+    "main_project/scripts/data/enemy_archetypes.gd": "A8DAA84CB2DE72EB0BAFD3B2A1C617DF5B4F81B376CE2883841D8F204336F235",
+    "main_project/scripts/data/npc_movement.gd": "0888277505DC0CDB2CDBB763AA3C26649AAEE01DC50C03B426C49788FDF9DDEB",
+    "main_project/scripts/move/PLACEMENT.md": "587909617B0D00C3058BBFB738112C08E51CCE2B11796CEDBE53601FF77F1E19",
+    "main_project/scripts/move/actor_motor.gd": "08BD016A5109C64BBD2BBD9E4F5EFE87A67E87F9434566F3EEBC094ABE61B36A",
+    "main_project/scripts/move/actor_placement.gd": "120E12AA28B1A605BB7CF338D429253F6FADAF1BB7BC0B497918A2B534EDC8C3",
+    "main_project/scripts/move/placement_authority.gd": "213D46BAA691578E7CE19824490FA57632299CC32CAED977984A151CFBD5511E",
+    "main_project/scripts/npc/enemy_construction.gd": "30A493651254DE3FEAB4F315DEC560E364044298AE3A243871D5C76DA81E942F",
+    "main_project/scripts/npc/movement.gd": "B38006B8AC9F130F4A6F51137B33B2BFA5FA742860457939F3C78230324D16D3",
+    "main_project/scripts/npc/sensing.gd": "1537E73ACED9FBC2CBC369B6EF933E562CC53DE3FE85C4DBEFF57808BA4C842A",
+    "main_project/scripts/rule/seed_derivation.gd": "68AFC23FDE434CC17E133A10BFE145C82A0658694F3CD8F592AEE4D03E26D7FA",
+    "main_project/scripts/session/session_lifecycle.gd": "707515E48F7C325748D7DA3E85D4139458AD0B6514DE81374324DAE81BB05185",
+    "main_project/scripts/session/session_shell.gd": "003E186EDC41D0B816B8630FB2866C86F4B8E32027EFF8C98CA96ACD9678DD45",
+    "main_project/scripts/startup/README.md": "72276EEBA7AF13B9CC4114B50D0369C73A3AD55FE3C02D41E02214B48E8D3029",
+    "main_project/scripts/startup/provider_boundary.gd": "8196546B838F4619CDE64C0316E46F5B2532305754F93C419400BF0F2FE38AFD",
+    "main_project/scripts/startup/startup_controller.gd": "98ADB045388A1832753986F4DBE1C2CD7EEE9C174D34BB03C9F0061A35EA5014",
+    "main_project/scripts/startup/startup_shell.gd": "5D155BD5A53AC213D53160D3CA55EA9BD98D06CE558F4B6BEA6F250AAE02BDD6",
+    "main_project/tests/actor_state_cases.gd": "27B3EED925B1970B4129B5DC68CBCBAD0B63C4D76D4F61219BD80B782693FA04",
+    "main_project/tests/m1_composition_cases.gd": "710089D6184EA1C66D054E95572E6A57540D8DBBCE3FFF9F11A3A79F0059446B",
+    "main_project/tests/movement_cases.gd": "37DBFA50D3D0D94BC5F82B48358BFA4A7C6C09ACE4AD7C00665A851A3104D0AE",
+    "main_project/tests/movement_inventory.json": "B9DC0CF0B2CFE6D3D768622147B55F371D18BDE31607F346EE38C347CB321707",
+    "main_project/tests/movement_reload.gd": "1B64D03BCE5706CBAC3A1582ECDF2C307E8B4DB185A2D48EA7DFF2F7F18793A8",
+    "main_project/tests/random_session_cases.gd": "C2A1DA001F92E6ECFD5F8EE1548404BF11EFEA20758E982051D2B4AB8A3DB5B8",
+    "main_project/tests/sensing_cases.gd": "0AE31EBF8180E9F28D88AE728E50BA5305D51E4C264F63827C1DD84D0D285235",
+    "main_project/tools/review_npc_movement.ps1": "E0697DAB4D80591A885F24C7B22C4343FFEA7DAF1288248D18059F1E20DBEE3F",
+    "main_project/tools/run_artifacts.ps1": "DD5C3BC992117F7C2BAAD0B62ECFA7D3629260C42A0602F1AB190723F1256725",
+    "main_project/tools/verify.ps1": "6BB53A458D61184AE7BE2302FC306775B64775833F8A8CC060B04AC835E49CB9"
+  },
+  "deferred": [
+    "combined parent encounter and debug/release exports",
+    "Increment 4 attack admission/cadence/commitment",
+    "real COMBAT/MAGIC and IMP-042 mutation/links",
+    "WORLD population/residency/full entry",
+    "native NPC/equipment SAVE and real restoration",
+    "physical-device and user acceptance"
+  ],
+  "cleanup": {
+    "compacted": [
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5b7fba76db42420d9653dc89399cbe14",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-5a1b26889e5440e8b94ae80993e7f93c",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-735d1bca98c54387b65ae490212d7615",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-5b153df6287649199ae1e5b6e82d0e72",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-ff66989e5a8c4895ba8679fd67f272ae",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c6ff795197ed45a9ab9e65ba0ad60c81",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e194836fa7a841b29f1e7e95d949f425",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-972b0f435cdf467c8aa2d91492d07365",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-577bb2d785e94866af8dd759ce2015ab",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-bb0edf5ea8504829b8c841db44a62bf4",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5175e29b3d3f4e0aab946df23eae89a8",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-df8b46958cd74754bdb2b54d4c75e32c",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e991c41f84924587853893c8e253a6fd",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-ed5ecff52d2a4101a1bf57ef76a4e775",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-087365b413824799a7adb42453602d05",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-2f626b0798124112ab5d943b934d905e",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-8ed41acc799843dfa58493292bf83b1e",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-fc40a8f3020f43d1a0509932432dc5a2",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-5ca4e45479a84d0e92f2d5a063f45276",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3191e73a58dc4ac0902b8a0253bc6336",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-073a09e159b64e0fbb7aa0d173e2f0e9",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-ff12f6e22c484e52bdf2e35d3b6a9253",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7c22e0bcf5cf4ecc94f568b380880be4",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b1988918999240eea56a234604a6b5e9",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-a186dd1a0c1c47c18618c259bb707574",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-4363f56961b14f6d9e8b5b53bbdb04ae",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-bf9f25610db0451384db98c063eba4e9",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-53fc3410573943f4a365991b178ff918",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-084d94abbaca45caabb324c7a677c754",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c62bbef085b44c24ab0361a3430afcc8",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-34fc48d4803d496288e66884ebde2529",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-014721b06d5f4cb7974fc8b88711f242",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-da98b6a060ad489db6d59f37cb208202",
+      "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3fcf6ee5987f4949b07d824d61b489b5"
+    ],
+    "removed_bytes": 7321714485,
+    "verified_source_entries": 60274,
+    "retained": [
+      {
+        "expiry": "2026-11-30T15:02:50.8274777Z",
+        "reason": "requested visible movement review",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-763e6ce38d81402db1f45291f58191ac"
+      }
+    ],
+    "deferred": [],
+    "removed_files": 62150
+  },
+  "visible_review": {
+    "left": {
+      "enhanced": true,
+      "paused": false,
+      "paralyzed": false
+    },
+    "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-763e6ce38d81402db1f45291f58191ac",
+    "simulated_input": true,
+    "expiry": "2026-11-30T15:03:08.3617656Z",
+    "pid": 18940,
+    "user_accepted": false,
+    "physical_device_verified": false,
+    "observed": [
+      "actual registered bodies moved: 8.33m at 2.2 active seconds to 14.54m at 19.0 seconds",
+      "Pause held elapsed at 13.7 seconds and unchanged body pose across separate observations",
+      "Resume advanced to 14.8 seconds",
+      "Enhanced Off diagnostic false at 19.0 seconds; On diagnostic true at 30.0 seconds"
+    ],
+    "status": "visible-running-simulated-input-checked",
+    "first_launch": {
+      "pid": 13616,
+      "computer_use": "activate_window timed out twice; no interaction claim",
+      "result": "incomplete; focus hold invalidated controlled preparation",
+      "repair": "explicit review ignores desktop focus; normal focus gates separately checked"
+    },
+    "window_handle": 17892658
+  }
+}

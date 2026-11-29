@@ -492,7 +492,7 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	var base_ray := PhysicsRayQueryParameters3D.create(start,start+Vector3.DOWN*(_shape.shape.height+tuning.step_up))
 	base_ray.exclude = [_actor.get_rid()]
 	var base := space.intersect_ray(base_ray)
-	if top.is_empty() or base.is_empty() or top.normal.y < cos(deg_to_rad(tuning.walk_degrees)) or top.position.y-base.position.y > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy"}
+	if top.is_empty() or base.is_empty() or top.normal.y < cos(deg_to_rad(tuning.walk_degrees)) or top.position.y-base.position.y > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy","start":start,"ahead":ahead,"top":top.get("position"),"base":base.get("position"),"normal":top.get("normal"),"obstacle":obstacle_normal}
 	# Lift only as far as the measured tread requires. A larger configured
 	# allowance must not invent extra headroom requirements on smaller stairs.
 	var lift: float = clampf(top.position.y-(start.y-_shape.shape.height*0.5)+tuning.contact_gap,0,tuning.step_up)
@@ -511,7 +511,42 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	var rise: float = destination.y-start.y
 	if rise > tuning.step_up+0.00001 or rise < -tuning.step_down-0.00001: return {"ok":false,"reason":"step_height_bound"}
 	if not _clear_route(space,across,destination,p): return {"ok":false,"reason":"step_down_clearance"}
-	return {"ok":true,"position":destination,"normal":support.normal,"rise":rise,"ground_y":support.ground_y}
+	return {"ok":true,"position":destination,"normal":support.normal,"rise":rise,"ground_y":support.ground_y,"raised":raised,"across":across}
+
+## Shared pure capsule descent, including rounded stair-lip clearance.
+func _follow_ground_route(space: PhysicsDirectSpaceState3D, candidate: Vector3, p: Dictionary, tuning: Dictionary, support: Dictionary) -> Dictionary:
+	# Down following is a bounded correction after the swept voluntary path.
+	var drop: float = maxf(0,support.distance-maxf(0,tuning.contact_gap-p.margin))
+	if drop > tuning.step_down+0.00001:
+		return {"ok":false,"kind":"unsafe_drop"}
+	var followed := candidate+Vector3.DOWN*drop
+	var follow_route_clear := false
+	if support.normal.y > 0.99999 and support.has("plane_y"):
+		var level := followed
+		level.y = support.plane_y+maxf(0,tuning.contact_gap-p.margin)
+		# A clear flat landing has an exact height. Keep cast quantization
+		# from accumulating hover; a rounded stair lip can still obstruct
+		# this route, in which case retain its measured capsule clearance.
+		follow_route_clear = _clear_route(space,candidate,level,p)
+		if follow_route_clear: followed = level
+		else: followed.y = maxf(followed.y,level.y)
+	if not follow_route_clear and not _clear_route(space,candidate,followed,p):
+		# Mixed tread/riser contacts can make the centre plane propose a
+		# descent through the preceding lip. Find a clear prefix of this
+		# bounded downward route, then require real nearby support again.
+		var clear_fraction := 0.0
+		var blocked_fraction := 1.0
+		for probe in 12:
+			var middle: float = (clear_fraction+blocked_fraction)*0.5
+			if _clear_route(space,candidate,candidate.lerp(followed,middle),p): clear_fraction = middle
+			else: blocked_fraction = middle
+		var limited: Vector3 = candidate.lerp(followed,clear_fraction)
+		var limited_support := _ground_support(space,limited,p,tuning,tuning.contact_gap*3,float(support.get("support_ny",1.0)))
+		if not limited_support.ok or not _clear_route(space,candidate,limited,p):
+			return {"ok":false,"kind":"support_follow_blocked"}
+		followed = limited
+		support = limited_support
+	return {"ok":true,"position":followed,"support":support}
 
 ## Only the coordinator advances this body. Travel is subdivided spatially,
 ## preventing endpoint probes from catching a distant floor across a gap.
@@ -688,40 +723,13 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			break
 		var before_following := candidate
 		if not stepped:
-			# Down following is a bounded correction after the swept voluntary path.
-			var drop: float = maxf(0,target_support.distance-maxf(0,tuning.contact_gap-p.margin))
-			if drop > tuning.step_down+0.00001:
-				handoff_pending = true
+			var following := _follow_ground_route(space,candidate,p,tuning,target_support)
+			if not following.ok:
+				if following.kind == "unsafe_drop": handoff_pending = true
+				else: contact_reason = "follow_clearance"
 				break
-			var followed := candidate+Vector3.DOWN*drop
-			var follow_route_clear := false
-			if target_support.normal.y > 0.99999 and target_support.has("plane_y"):
-				var level := followed
-				level.y = target_support.plane_y+maxf(0,tuning.contact_gap-p.margin)
-				# A clear flat landing has an exact height. Keep cast quantization
-				# from accumulating hover; a rounded stair lip can still obstruct
-				# this route, in which case retain its measured capsule clearance.
-				follow_route_clear = _clear_route(space,candidate,level,p)
-				if follow_route_clear: followed = level
-				else: followed.y = maxf(followed.y,level.y)
-			if not follow_route_clear and not _clear_route(space,candidate,followed,p):
-				# Mixed tread/riser contacts can make the centre plane propose a
-				# descent through the preceding lip. Find a clear prefix of this
-				# bounded downward route, then require real nearby support again.
-				var clear_fraction := 0.0
-				var blocked_fraction := 1.0
-				for probe in 12:
-					var middle: float = (clear_fraction+blocked_fraction)*0.5
-					if _clear_route(space,candidate,candidate.lerp(followed,middle),p): clear_fraction = middle
-					else: blocked_fraction = middle
-				var limited: Vector3 = candidate.lerp(followed,clear_fraction)
-				var limited_support := _ground_support(space,limited,p,tuning,tuning.contact_gap*3,float(target_support.get("support_ny",1.0)))
-				if not limited_support.ok or not _clear_route(space,candidate,limited,p):
-					contact_reason = "follow_clearance"
-					break
-				followed = limited
-				target_support = limited_support
-			candidate = followed
+			candidate = following.position
+			target_support = following.support
 		var connector_motion: bool = not stepped and (support.get("connector",false) or target_support.get("connector",false))
 		if connector_motion and candidate.distance_to(start) > distance:
 			# Lip following is voluntary corridor travel, not a free stair/drop
