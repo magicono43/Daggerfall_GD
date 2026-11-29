@@ -33,6 +33,15 @@ class Participant:
 	var veto := false
 	var fail_prepare := false
 	var fail_delivery := false
+	var condition_outcomes := {}
+	var condition_phases := {}
+	var condition_order: Array = []
+	var condition_fail := ""
+	var condition_lost_ack := ""
+	var condition_power := false
+	var condition_veto := false
+	var condition_reenter := Callable()
+	var condition_reentry := {}
 	var changed := false
 	var reenter := Callable()
 	var reentry_result := {}
@@ -92,6 +101,8 @@ class Participant:
 			if entry.has("equipment"):
 				entry.equipment["power_providers"] = ["controlled.powers-v1"]
 				entry.equipment["property_provider"] = "controlled.properties-v1"
+				entry.equipment["condition_participants"] = ["controlled.breaks-v1","controlled.protected-v1"]
+				entry.equipment["condition_providers"] = {"wear":"controlled.combat-v1","repair":"controlled.repair-v1","charge":"controlled.magic-v1","maximum":"controlled.properties-v1","profile":"controlled.properties-v1"}
 			if entry.id == "player": entry.capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 			if entry.id == "player": entry.pool.append_array(review_items)
 		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
@@ -105,6 +116,23 @@ class Participant:
 			for entry: Dictionary in r.after: total += entry.quantity
 			if total > remote_limit: return {"ok":false,"kind":"admission_rejected"}
 		return {"ok":true}
+	func condition_reconstruct_prepare(_r: Dictionary) -> Dictionary: return {"ok":true}
+	func condition_prepare(r: Dictionary) -> Dictionary:
+		if condition_outcomes.get(r.outcome,{}) != r.request: return {"ok":false,"kind":"unauthorized_outcome"}
+		if condition_veto: return {"ok":false,"kind":"protected_break_rejected"}
+		return {"ok":true,"contract":"item-condition-v1","participants":r.requirements,"phase":"committed-power" if condition_power and r.action == "wear" else ("physical-wear" if r.action == "wear" else r.action)}
+	func condition_phase(r: Dictionary) -> Dictionary:
+		if condition_fail == r.delivery: return {"ok":false,"kind":"controlled_failure"}
+		var key: String = r.operation+":"+r.delivery
+		if not condition_phases.has(key):
+			condition_phases[key] = r.duplicate(true)
+			condition_order.append(r.delivery)
+			if r.delivery == "breaks" and condition_reenter.is_valid():
+				condition_reentry = condition_reenter.call()
+				condition_reenter = Callable()
+		if condition_lost_ack == r.delivery: return {"ok":false,"kind":"controlled_lost_ack"}
+		return {"ok":true}
+
 	func equipment_prepare(r: Dictionary) -> Dictionary:
 		preparations += 1
 		if reenter.is_valid():
@@ -203,6 +231,44 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	var additions := [{"id":"custom","value":custom},{"id":"custom-dfu-item-141","value":clothing},{"id":"custom-dfu-item-113","value":companion_dagger},{"id":"custom-dfu-item-102","value":custom_armor}]
 	additions.append({"id":"controlled-protection","value":{"schema":"item-equipment-v1","kind":"protection","provenance":{"source":"Explicit controlled mod overlap fixture, not stock gameplay"},"coverage":["chest"],"dependencies":["category","material"],"values":{"neutral":{"none":-5}}}})
+	var condition_base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/condition.json")).entries[0].value
+	var condition_breaks: Dictionary = condition_base.duplicate(true)
+	condition_breaks.breaks = "controlled.breaks-v1"
+	additions.append({"id":"controlled-break-condition","value":condition_breaks})
+	var condition_charge: Dictionary = condition_base.duplicate(true)
+	condition_charge.charge = "energy"
+	condition_charge.charge_maximum = 20
+	additions.append({"id":"controlled-charge-condition","value":condition_charge})
+	var condition_charge_destroy: Dictionary = condition_charge.duplicate(true)
+	condition_charge_destroy.charge_fate = "destroy"
+	additions.append({"id":"controlled-charge-destroy","value":condition_charge_destroy})
+	var condition_protected: Dictionary = condition_breaks.duplicate(true)
+	condition_protected.protected = "participant"
+	condition_protected.protection_provider = "controlled.protected-v1"
+	additions.append({"id":"controlled-protected-condition","value":condition_protected})
+	var protected_mapping: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-115")[0].value.duplicate(true)
+	protected_mapping.layout = "custom"
+	protected_mapping.hand_role = "none"
+	protected_mapping.condition = "controlled-protected-condition"
+	protected_mapping.removal = {"provider":"controlled.curse-v1","forced":"compatible-break","feedback":"resisted"}
+	protected_mapping.placements = [{"slot":"rune-first","reserves":["rune-first","rune-second"],"conflicts":[]}]
+	protected_mapping.powers = [{"id":"protected-comfort","provider":"controlled.powers-v1","readiness":"equipped","reactivation":"genuine-cycle"}]
+	additions.append({"id":"custom-dfu-item-115","value":protected_mapping})
+	var retained_artifact: Dictionary = condition_base.duplicate(true)
+	retained_artifact.classification = "artifact"
+	retained_artifact.fate = "retain"
+	additions.append({"id":"controlled-retained-artifact","value":retained_artifact})
+	var homogeneous: Dictionary = condition_base.duplicate(true)
+	homogeneous.representation = "homogeneous-per-unit-v1"
+	additions.append({"id":"controlled-homogeneous","value":homogeneous})
+	companion_dagger.condition = "controlled-homogeneous"
+	additions[2].value = companion_dagger
+	var nondurable: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-141")[0].value.duplicate(true)
+	nondurable.layout = "custom"
+	nondurable.profile = "dfu-item-131"
+	nondurable.durability = "non-durable"
+	nondurable.condition = "non-durable-condition"
+	additions.append({"id":"custom-dfu-item-131","value":nondurable})
 	var unbound: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-109")[0].value.duplicate(true)
 	unbound.layout = "custom"
 	unbound["powers"] = [{"id":"unbound-ward","provider":"controlled.unbound-v1","readiness":"equipped","reactivation":"genuine-cycle"}]
@@ -224,6 +290,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
 	write(root.path_join("stack.json"),JSON.stringify({"domain":"item.collections","path":"policies","operation":"patch","entries":[] if fixture.get("inventory_review",false) else [{"id":"weapon","value":{"eligible":true}}]}))
 	var invalid_dagger := companion_dagger.duplicate(true)
+	invalid_dagger.condition = "missing-condition-profile"
 	invalid_dagger.materials.bronze = ["forbidden_material/irno"]
 	var invalid_additions := additions.duplicate(true)
 	invalid_additions[2].value = invalid_dagger
@@ -245,6 +312,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("invalid equipment package rejects atomically",false,controller.prepared_content.ok)
 		check("invalid candidate publishes nothing",-1,controller.providers.definitions.content_ticket())
 		check("unknown career mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("forbidden_material/irno")))
+		check("invalid condition reference rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("condition profile missing")))
 		check("invalid protection mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("protection dependency mapping")))
 		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
 		write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
@@ -285,13 +353,30 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if fixture.get("inventory_review",false): return await review(shell,fixture)
 	owner_cases()
 	protection_power_cases()
+	preload("res://tests/item_condition_cases.gd").new().run(self)
 	performance_cases()
 	await ui_cases(shell)
+	var condition_cases := preload("res://tests/item_condition_cases.gd").new()
+	condition_cases.h = self
+	var condition_stale: Dictionary = condition_cases.request(grant("dfu-item-113","companion",1,1).record,"wear",1,"","companion")
 	var stale := command(grant().record)
 	controlled.fail_delivery = true
 	check("session retirement starts with retained partial transition","recovery_required",item_owner.equipment.execute(controlled,stale).kind)
-	core.request({"id":"end-equipment-session","mode":"return","origin":scope})
-	core.confirm(core.ticket(),true)
+	var retired_from_gate := {"done":false}
+	var retire_at_cleanup: bool = DisplayServer.get_name() != "headless"
+	observations["condition_retirement_gate"] = "cleanup" if retire_at_cleanup else "outer"
+	var retire_observer := func() -> void:
+		if retired_from_gate.done or not item_owner.condition.pending("companion"): return
+		if retire_at_cleanup and not item_owner.equipment._pending.has("companion"): return
+		retired_from_gate.done = true
+		core.request({"id":"end-equipment-session","mode":"return","origin":scope})
+		core.confirm(core.ticket(),true)
+	core.gates.changed.connect(retire_observer)
+	check("condition gate observer retirement rejects stale continuation","stale_session",item_owner.condition.execute(controlled,condition_stale).get("kind","unexpected-success"))
+	core.gates.changed.disconnect(retire_observer)
+	check("condition retired session rejects callbacks","stale_session",item_owner.condition.execute(controlled,condition_stale).kind)
+	check("condition retirement clears all scoped receipts",true,retired_from_gate.done and item_owner.condition._receipts.is_empty() and item_owner.condition._pending.is_empty() and item_owner.condition._retired.is_empty() and item_owner.condition._episodes.is_empty() and item_owner.condition._profiles.is_empty() and item_owner.condition._outcomes.is_empty())
+	condition_cases.h = null
 	check("retired equipment request rejects","stale_session",item_owner.equipment.execute(controlled,stale).kind)
 	check("retirement clears equipment references",true,item_owner.equipment._actors.is_empty())
 	check("retirement clears CHAR protection",true,core.actors.protection._actors.is_empty())
@@ -439,8 +524,10 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await inventory_hands_review(shell,stock,dagger,mace)
 		await inventory_hover_review(shell,stock,leather,stack)
 		await inventory_quantity_review(shell,stock,stack)
+		await inventory_condition_review(shell,stock)
 		stock.close()
 		await shell.get_tree().process_frame
+	if fixture.get("condition_review",false) and not fixture.get("review_smoke",false): await inventory_condition_review(shell,ui.inventory_view,true)
 	var result := terminal(fixture)
 	result["review_smoke"] = fixture.get("review_smoke",false)
 	result["human_pass"] = false
@@ -905,9 +992,9 @@ func protection_power_cases() -> void:
 	check("coordinated reconstruction retry is retained",true,item_owner.equipment.reconcile(controlled,reconstruct).ok)
 	controlled.changed_material = "iron"
 	var property_request := request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":inspect(armor).revision,"provider":"controlled.properties-v1"}})
-	var property_before := snapshot()
-	check("material change requiring condition conversion rejects",false,item_owner.equipment.reconcile(controlled,property_request).ok)
-	check("rejected material change preserves all ITEM facts",property_before,snapshot())
+	var property_before := inspect(armor).duplicate(true)
+	check("material maximum decrease clamps current condition",true,item_owner.equipment.reconcile(controlled,property_request).ok and inspect(armor).condition == mini(property_before.condition,inspect(armor).maximum_condition))
+	check("material conversion preserves identity custody and resources",[property_before.id,property_before.custody,property_before.state],[inspect(armor).id,inspect(armor).custody,inspect(armor).state])
 	controlled.changed_material = "elven"
 	property_request = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":inspect(armor).revision,"provider":"controlled.properties-v1"}})
 	check("authorized material change commits through ITEM",true,item_owner.equipment.reconcile(controlled,property_request).ok)
@@ -1173,6 +1260,7 @@ func ui_cases(shell: Control) -> void:
 		await capture(shell,"stock-inventory-resized")
 		window.size = original_size
 		for frame in 3: await shell.get_tree().process_frame
+	await inventory_condition_review(shell,stock)
 	stock.close()
 	check("inventory close restores window",true,ui.windows.top().is_empty())
 	view_factory.fail_create = true
@@ -1376,6 +1464,48 @@ func inventory_hover_review(shell: Control, stock: RefCounted, armor: Dictionary
 	stock.shell.options()
 	await shell.get_tree().process_frame
 	check("quantity shortcuts leave hover owners unchanged",before,snapshot())
+
+func inventory_condition_review(shell: Control, stock: RefCounted, human := false) -> void:
+	if not stock.feedback.is_empty(): stock.dismiss_feedback()
+	var cases := preload("res://tests/item_condition_cases.gd").new()
+	cases.h = self
+	var item: Dictionary = grant("dfu-item-113","player",1,4).record
+	execute(item)
+	stock.refresh()
+	await shell.get_tree().process_frame
+	check("stock controlled wear changes actual source",true,cases.apply(item,"wear",1).ok and inspect(item).condition == 3)
+	stock.notice = "Controlled condition review: wear 4 to 3. Repair and wear authorization are test providers."
+	stock.hovered = stock._capture(inspect(item),view_context())
+	stock.refresh()
+	await shell.get_tree().process_frame
+	stock.mode = "info"
+	var described: Dictionary = stock.activate(stock._capture(inspect(item),view_context()))
+	check("stock Info discloses actual condition",true,described.kind == "inspected" and stock.feedback.contains("3 / "+str(inspect(item).maximum_condition)))
+	stock.feedback_message("Controlled condition review\n"+stock.feedback)
+	if DisplayServer.get_name() != "headless": await capture(shell,"inventory-condition-worn")
+	if human: await shell.get_tree().create_timer(2.0).timeout
+	stock.dismiss_feedback()
+	check("stock controlled break uses owner",true,cases.apply(item,"wear",3).ok)
+	await shell.get_tree().process_frame
+	check("stock genuine break shows concise notice","An item has broken.",stock.feedback)
+	check("stock broken source leaves paper doll",false,inspect(item).state.equipped)
+	stock.feedback_message("Controlled condition review\n"+stock.feedback)
+	if DisplayServer.get_name() != "headless": await capture(shell,"inventory-condition-broken")
+	if human: await shell.get_tree().create_timer(2.0).timeout
+	stock.dismiss_feedback()
+	cases.apply(item,"wear",1)
+	await shell.get_tree().process_frame
+	check("stock rebuild cannot repeat break notice","",stock.feedback)
+	check("stock controlled repair updates actual source",true,cases.apply(item,"repair",4).ok and inspect(item).condition == 4)
+	stock.hovered = stock._capture(inspect(item),view_context())
+	stock.notice = "Controlled condition review complete: same item repaired to 4. No repair service, price or combat gameplay is supplied."
+	stock.refresh()
+	await shell.get_tree().process_frame
+	stock.activate(stock._capture(inspect(item),view_context()))
+	stock.feedback_message("Controlled condition review\n"+stock.feedback)
+	if DisplayServer.get_name() != "headless": await capture(shell,"inventory-condition-repaired")
+	if not human: stock.dismiss_feedback()
+	cases.h = null
 
 func inventory_quantity_review(shell: Control, stock: RefCounted, arrows: Dictionary) -> void:
 	stock.set_navigation(false)

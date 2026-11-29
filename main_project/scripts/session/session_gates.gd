@@ -13,9 +13,11 @@ var hud_bound := false
 
 func acquire(owner: String, scope: String, channels: Array) -> int:
 	_next += 1
-	_holds[_next] = {"owner": owner, "scope": scope, "channels": channels.duplicate()}
+	# Observers may synchronously acquire another hold or retire this scope.
+	var token := _next
+	_holds[token] = {"owner": owner, "scope": scope, "channels": channels.duplicate()}
 	changed.emit()
-	return _next
+	return token
 
 func release(token: int, owner: String) -> bool:
 	if not _holds.has(token) or _holds[token].owner != owner:

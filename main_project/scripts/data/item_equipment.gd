@@ -27,7 +27,7 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
 	var result: Array = []
-	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","condition.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -50,6 +50,12 @@ static func traits(value: Variant) -> bool:
 func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
+	if v.get("kind") == "condition-wear":
+		if v.size() != 11 or typeof(v.get("weapon")) != TYPE_BOOL or typeof(v.get("defense")) != TYPE_BOOL or typeof(v.get("shield_replaces_armor")) != TYPE_BOOL or typeof(v.get("require_weapon")) != TYPE_BOOL: return "Explicit wear routing required."
+		for field in ["numerator","offset","denominator","fallback_percent"]:
+			if not N.integer(v.get(field),1 if field == "denominator" else 0,100 if field == "fallback_percent" else 1000000): return "Bounded wear coefficients required."
+		return ""
+	if v.get("kind") == "condition": return preload("res://scripts/data/item_condition.gd").validate(v)
 	if v.get("kind") in ["protection","protection-policy"]: return preload("res://scripts/data/equipment_protection.gd").validate(v)
 	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
 	if v.get("kind") == "equip-sounds": return preload("res://scripts/data/equipment_sounds.gd").validate(id,v)
@@ -91,6 +97,11 @@ func validate_record(id: String, v: Dictionary) -> String:
 				hands[s.hand] = true
 		return ""
 	if v.get("kind") == "item":
+		if v.has("condition"):
+			if not Paths.valid_id(v.condition): return "Explicit condition profile required."
+			var without_condition: Dictionary = v.duplicate(true)
+			without_condition.erase("condition")
+			return validate_record(id,without_condition)
 		if v.has("powers"):
 			if not v.powers is Array or v.powers.size() > 64: return "Bounded source powers required."
 			var power_ids := {}
@@ -104,7 +115,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if id != str(v.get("layout",""))+"-"+str(v.get("profile","")): return "Item mapping key must be layout-profile."
 		if v.size() != (13 if v.has("removal") else 12) or not Paths.valid_id(v.get("profile","")) or not Paths.valid_id(v.get("layout","")) or not v.get("placements") is Array or v.placements.is_empty() or v.placements.size() > 256 or v.get("durability") not in ["durable","non-durable"] or v.get("hand_role") not in ["none","weapon","shield","two-handed","bow"] or not traits(v.get("restrictions")): return "Complete explicit item admission profile required."
 		if v.has("removal"):
-			if not v.removal is Dictionary or v.removal.size() != 3 or not _removal_providers.has(v.removal.get("provider")) or v.removal.get("forced") != "recovery-required" or v.removal.get("feedback") != "resisted": return "Declared removal provider and explicit supported forced-lifecycle recovery required."
+			if not v.removal is Dictionary or v.removal.size() != 3 or not _removal_providers.has(v.removal.get("provider")) or v.removal.get("forced") not in ["recovery-required","compatible-break"] or v.removal.get("feedback") != "resisted": return "Declared removal provider and explicit supported forced-lifecycle recovery required."
 		for field in ["categories","materials"]:
 			if not v.get(field) is Dictionary or v[field].is_empty(): return "Explicit category/material mapping required."
 			for key in v[field]:
@@ -149,6 +160,8 @@ func validate_references(resources: Dictionary) -> Array:
 			for slot in v.get("hand_order",[]):
 				if layout.slots.get(slot,{}).get("hand","none") == "none": issues.append({"source":id,"reason":"Paper-doll hand order requires a declared hand slot."})
 		if v.kind != "item": continue
+		if not v.has("condition") or records.get(v.get("condition",""),{}).get("value",{}).get("kind") != "condition": issues.append({"source":id,"reason":"Explicit condition profile missing."})
+		elif records[v.condition].value.durability != v.durability: issues.append({"source":id,"reason":"Condition and equipment durability disagree."})
 		var layout: Dictionary = records.get(v.layout,{}).get("value",{})
 		var profile: Dictionary = construction.get(v.profile,{}).get("value",{})
 		var claim: String = v.layout+":"+v.profile

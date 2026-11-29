@@ -29,6 +29,7 @@ var _classic := false
 var navigation_focus := false
 var _input: Node
 var _sounded := {}
+var _condition_notices := {}
 
 func _name(record: Dictionary) -> String:
 	if not _names.has(record.profile):
@@ -41,8 +42,16 @@ func _init(session_shell: RefCounted) -> void:
 	_input = preload("res://scripts/ui/inventory_input.gd").new()
 	_input.bind(self); shell.host.add_child(_input)
 	shell.core.retiring.connect(_retire)
+	shell.core.items.condition.notice_ready.connect(_condition_notice)
 	shell.host.resized.connect(_resized)
 	shell.host.get_window().size_changed.connect(_resized)
+
+func _condition_notice(event: Dictionary) -> void:
+	if event.session != context.get("session") or event.actor != context.get("actor") or _condition_notices.has(event.operation): return
+	_condition_notices[event.operation] = true
+	if active():
+		feedback_message(event.text)
+		refresh()
 
 func _resized() -> void:
 	if active(): refresh()
@@ -65,6 +74,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
 	context.clear()
+	_condition_notices.clear()
 	hovered.clear()
 	_sounded.clear()
 	selection.clear()
@@ -535,6 +545,8 @@ func render_quantity() -> void:
 	call_deferred("_focus_if_current",_generation,weakref(editor),prompt)
 	editor.call_deferred("select_all")
 func dispose() -> void:
+	if shell != null and shell.core.items.condition.notice_ready.is_connected(_condition_notice): shell.core.items.condition.notice_ready.disconnect(_condition_notice)
+	_condition_notices.clear()
 	quantity_draft.clear(); _quantity_surface.clear(); _quantity = null
 	if is_instance_valid(_input): _input.queue_free()
 	_input = null

@@ -17,6 +17,7 @@ var collections: RefCounted
 var capacity: RefCounted
 var money: RefCounted
 var persistence: RefCounted
+var condition: RefCounted
 var equipment: RefCounted
 
 func _init(core: SessionLifecycle) -> void:
@@ -25,6 +26,7 @@ func _init(core: SessionLifecycle) -> void:
 	capacity = preload("res://scripts/item/capacity.gd").new(self)
 	money = preload("res://scripts/item/money.gd").new(self)
 	persistence = preload("res://scripts/item/persistence.gd").new(self)
+	condition = preload("res://scripts/item/condition.gd").new(self)
 	equipment = preload("res://scripts/item/equipment.gd").new(self)
 
 ## Durable requester identity comes from CORE-validated exclusive custody claims.
@@ -309,6 +311,7 @@ func retire_scope(scope: String) -> void:
 	capacity.retire()
 	money.retire()
 	equipment.retire()
+	condition.retire()
 	_allocator = IDs.new() # Empty replacement scope; prepared hydration restores saved high water.
 
 func dispose() -> void:

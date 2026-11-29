@@ -1,5 +1,7 @@
 # ITEM collections v1
 
+**2026-11-28 IMP-018 Increment 3:** Increment 3 adds ITEM-owned per-unit `state.provenance["condition-profile"]` selections. Existing exact state compatibility and splits preserve them; explicit and implicit selections do not merge silently. Pending condition lifecycles block incumbent mutation through the shared state boundary. Provisional semantic intake remains ID-free until normal allocation. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
+
 **IMP-018 Increment-1 equipment extension:** [Equipment admission and stock
 inventory](ITEM_EQUIPMENT_CONTRACT.md) adds ITEM-owned bindings on this same
 possession store. Its locked complete plan uses the existing collection state,

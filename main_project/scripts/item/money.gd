@@ -54,7 +54,7 @@ func intake(owner: Object, request: Dictionary) -> Dictionary:
 	for field in request:
 		if field not in ["session","context","request","profile","quantity","face"]: return A.fail("invalid_request")
 	var key := _key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key): return A.fail("request_conflict")
+	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if _receipts.has(key): return _receipts[key].outcome.duplicate(true) if _receipts[key].input == request else A.fail("request_conflict")
 	if not authority._begin(request): return A.fail("busy")
 	var result := _intake(owner,request,auth.value)
@@ -296,7 +296,7 @@ func commit(owner: Object, request: Dictionary, accepted: Dictionary) -> Diction
 	if not auth.ok: return auth
 	if not auth.value.has("money") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
 	var key := _key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key): return A.fail("request_conflict")
+	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if not authority._begin(request): return A.fail("busy")
 	if _receipts.has(key):
 		var previous: Dictionary = _receipts[key]

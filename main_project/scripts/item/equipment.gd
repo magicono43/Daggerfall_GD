@@ -26,7 +26,9 @@ func failure(kind: String, reason := "") -> Dictionary:
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 func binding_valid(owner: Object, v: Variant) -> bool:
-	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider")) or v.get("contract") != TRANSITION: return false
+	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider"))+int(v.has("condition_providers"))+int(v.has("condition_participants")) or v.get("contract") != TRANSITION: return false
+	if v.has("condition_participants") and not Data.keys(v.condition_participants,true): return false
+	if v.has("condition_providers") and not _authority.get_ref().condition.binding_valid(owner,v.condition_providers): return false
 	if v.has("removal_providers") and not Data.keys(v.removal_providers,true): return false
 	if v.has("power_providers") and not Data.keys(v.power_providers,true): return false
 	if v.has("property_provider") and not Data.Paths.valid_id(v.property_provider): return false
@@ -66,17 +68,17 @@ func projection(owner: Object, r: Dictionary) -> Dictionary:
 	var layout := definition(r.layout)
 	if not layout.ok: return layout
 	var committed: Dictionary = _actors.get(r.actor,{"revision":0,"items":{}})
-	return {"ok":true,"actor":r.actor,"layout":r.layout,"revision":committed.revision,"items":committed.items.duplicate(true),"slots":layout.value.slots,"pending":_pending.has(r.actor)}
+	return {"ok":true,"actor":r.actor,"layout":r.layout,"revision":committed.revision,"items":committed.items.duplicate(true),"slots":layout.value.slots,"pending":_pending.has(r.actor) or _authority.get_ref().condition.pending(r.actor)}
 
 ## Narrow read-only status for CHAR; no custody or retained receipt disclosure.
 func contribution_status(scope: String, actor: String) -> Dictionary:
 	if _authority.get_ref()._scope != scope: return failure("stale_session")
 	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
-	return {"ok":true,"revision":state.revision,"item_count":state.items.size(),"pending":_pending.has(actor)}
+	return {"ok":true,"revision":state.revision,"item_count":state.items.size(),"pending":_pending.has(actor) or _authority.get_ref().condition.pending(actor)}
 ## Internal capability is confined to the current locked equipment plan. Public
 ## collection requests cannot supply it or use a generic bypass flag.
 func authorizes(r: Dictionary, record: Dictionary) -> bool:
-	return not _permit.is_empty() and r.get("session") == _permit.session and r.get("request") == _permit.request and r.get("context") == _permit.context and r.get("action") in ["equip","unequip","source-refresh"] and _authority.get_ref().collections._key(record.id) in _permit.items
+	return not _permit.is_empty() and r.get("session") == _permit.session and r.get("request") == _permit.request and r.get("context") == _permit.context and r.get("action") in ["equip","unequip","source-refresh","condition","break","retire-broken"] and _authority.get_ref().collections._key(record.id) in _permit.items
 func _traits(r: Dictionary) -> Dictionary:
 	return _authority.get_ref()._core.get_ref().actors.equipment_projection(r.session,r.actor)
 func _mapping(r: Dictionary, item: Dictionary) -> Dictionary:
@@ -101,12 +103,12 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	if r.has("source") and (r.get("action") != "equip" or not r.source is Dictionary or r.source.size() != 2 or not r.source.get("context") is String or not a.collections._valid_id(r.source.get("inventory"),"container") or r.source.inventory == r.inventory): return failure("invalid_request")
 	if not Data.Paths.valid_id(r.get("request","")) or r.get("action") not in ["equip","unequip"] or not a.collections._valid_id(r.get("id")) or not N.integer(r.get("item_revision"),1,9007199254740991) or not N.integer(r.get("equipment_revision"),0,9007199254740991) or typeof(r.get("displace")) != TYPE_BOOL or not r.get("slot") is String: return failure("invalid_request")
 	var key: String = a.operation_key(owner,r)
-	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key): return failure("request_conflict")
+	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		if _receipts[key].input != r: return failure("request_conflict")
 		if not a._begin(r): return failure("busy")
 		return a._end(_deliver(owner,key))
-	if _pending.has(r.actor): return failure("recovery_required","The previous equipment transition needs its participant acknowledgment.")
+	if _pending.has(r.actor) or _authority.get_ref().condition.pending(r.actor): return failure("recovery_required","The previous equipment transition needs its participant acknowledgment.")
 	if not a._begin(r): return failure("busy")
 	var result := _execute(owner,r,auth.value,key)
 	_permit.clear()
@@ -121,12 +123,12 @@ func reconcile(owner: Object, r: Dictionary) -> Dictionary:
 	if not auth.ok: return auth
 	if r.size() != 7+int(r.has("retained"))+int(r.has("source_change")) or (r.has("retained") and r.has("source_change")) or not Data.Paths.valid_id(r.get("request","")) or not N.integer(r.get("equipment_revision"),0,9007199254740991): return failure("invalid_request")
 	var key: String = a.operation_key(owner,r)
-	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key): return failure("request_conflict")
+	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		if _receipts[key].input != r: return failure("request_conflict")
 		if not a._begin(r): return failure("busy")
 		return a._end(_deliver(owner,key))
-	if _pending.has(r.actor): return failure("recovery_required")
+	if _pending.has(r.actor) or _authority.get_ref().condition.pending(r.actor): return failure("recovery_required")
 	var before: Dictionary = _actors.get(r.actor,{"revision":0,"items":{}})
 	if before.revision != r.equipment_revision: return failure("stale_equipment")
 	var initial_traits := _traits(r)
@@ -201,7 +203,7 @@ func _source_changes(owner: Object, r: Dictionary, auth: Dictionary, before: Dic
 	if not proposed.ok: return proposed
 	if not a.context(owner,r).ok: return failure("stale_session")
 	if proposed.size() != 2 or not Data.Paths.valid_id(proposed.get("material","")): return failure("unsupported_property_change")
-	var input := {"session":r.session,"context":r.context,"request":r.request,"profile":record.profile,"body":record.body,"category":record.category,"style":record.style,"material":proposed.material,"quantity":record.quantity,"condition":record.condition}
+	var input := {"session":r.session,"context":r.context,"request":r.request,"profile":record.profile,"body":record.body,"category":record.category,"style":record.style,"material":proposed.material,"quantity":record.quantity,"condition":0}
 	var authorization: Dictionary = auth.duplicate(true)
 	authorization.worn = true
 	if record.profile not in authorization.pool: authorization.pool.append(record.profile)
@@ -209,6 +211,8 @@ func _source_changes(owner: Object, r: Dictionary, auth: Dictionary, before: Dic
 	if not calculated.ok: return calculated
 	var candidate: Dictionary = record.duplicate(true)
 	for field in ["material","dye","value","weight_nanokg","weight_kg","maximum_condition","visual"]: candidate[field] = calculated.record[field]
+	if candidate.maximum_condition <= 0: return failure("required_condition_migration")
+	candidate.condition = mini(record.condition,candidate.maximum_condition)
 	candidate.revision += 1
 	var mapping := _mapping(r,candidate)
 	if not mapping.ok: return mapping

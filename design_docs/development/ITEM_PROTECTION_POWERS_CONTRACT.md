@@ -1,5 +1,7 @@
 # Equipment protection and power participants — IMP-018 Increment 2
 
+**2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
+
 Extends [equipment admission](ITEM_EQUIPMENT_CONTRACT.md), ITEM-012 and
 RULE-013. ITEM owns possessions/bindings and retained coordination; DATA owns
 resolved profiles; CHAR owns the resulting physical protection projection;

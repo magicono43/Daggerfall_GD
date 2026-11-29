@@ -1,0 +1,113 @@
+{
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ordinary-condition",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "condition",
+        "provenance": {
+          "source": "ITEM-013-D01/D03/D04; approved project baseline, 2026-11-28"
+        },
+        "durability": "durable",
+        "repairable": true,
+        "fate": "retain",
+        "representation": "single-unit-v1",
+        "classification": "physical",
+        "charge": "",
+        "charge_fate": "retain",
+        "breaks": "",
+        "warning_percent": 0,
+        "protected": "reject",
+        "protection_provider": "",
+        "charge_maximum": 0
+      }
+    },
+    {
+      "id": "enchanted-condition",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "condition",
+        "provenance": {
+          "source": "ITEM-013-D01/D03/D04; approved project baseline, 2026-11-28"
+        },
+        "durability": "durable",
+        "repairable": true,
+        "fate": "destroy",
+        "representation": "single-unit-v1",
+        "classification": "enchanted",
+        "charge": "",
+        "charge_fate": "retain",
+        "breaks": "",
+        "warning_percent": 0,
+        "protected": "reject",
+        "protection_provider": "",
+        "charge_maximum": 0
+      }
+    },
+    {
+      "id": "artifact-condition",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "condition",
+        "provenance": {
+          "source": "ITEM-013-D01/D03/D04; approved project baseline, 2026-11-28"
+        },
+        "durability": "durable",
+        "repairable": true,
+        "fate": "destroy",
+        "representation": "single-unit-v1",
+        "classification": "artifact",
+        "charge": "",
+        "charge_fate": "retain",
+        "breaks": "",
+        "warning_percent": 0,
+        "protected": "reject",
+        "protection_provider": "",
+        "charge_maximum": 0
+      }
+    },
+    {
+      "id": "non-durable-condition",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "condition",
+        "provenance": {
+          "source": "ITEM-013-D01/D03/D04; approved project baseline, 2026-11-28"
+        },
+        "durability": "non-durable",
+        "repairable": false,
+        "fate": "retain",
+        "representation": "single-unit-v1",
+        "classification": "physical",
+        "charge": "",
+        "charge_fate": "retain",
+        "breaks": "",
+        "warning_percent": 0,
+        "protected": "reject",
+        "protection_provider": "",
+        "charge_maximum": 0
+      }
+    },
+    {
+      "id": "physical-wear",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "condition-wear",
+        "provenance": {
+          "source": "RULE-016-D04/D05; approved baseline"
+        },
+        "weapon": true,
+        "defense": true,
+        "shield_replaces_armor": true,
+        "numerator": 10,
+        "offset": 50,
+        "denominator": 100,
+        "fallback_percent": 20,
+        "require_weapon": true
+      }
+    }
+  ],
+  "domain": "item.equipment"
+}

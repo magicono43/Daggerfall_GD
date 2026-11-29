@@ -1,5 +1,7 @@
 # Stock inventory paper doll — native presentation v1
 
+**2026-11-28 IMP-018 Increment 3:** Increment 3 breaks publish whole-source binding removal through ITEM/CHAR coordination; the doll continues to render authoritative bindings and qualified protection only. Stock condition disclosure and once-only notices are read-only UI observers. No layering, hit precedence, slot artwork or accepted presentation layout was redesigned. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
+
 **2026-11-28 hand layer extension:** Optional `hand_order` lists up to two unique
 declared hand slots. Stock uses `[right-hand,left-hand]`, so off-hand pixels and
 hits win overlaps. Only occupied hand layers exchange their existing draw

@@ -215,7 +215,8 @@
         "durability": "durable",
         "profile": "dfu-item-102",
         "layout": "stock",
-        "protection": "protection-dfu-item-102"
+        "protection": "protection-dfu-item-102",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -287,7 +288,8 @@
         "durability": "durable",
         "profile": "dfu-item-103",
         "layout": "stock",
-        "protection": "protection-dfu-item-103"
+        "protection": "protection-dfu-item-103",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -359,7 +361,8 @@
         "durability": "durable",
         "profile": "dfu-item-104",
         "layout": "stock",
-        "protection": "protection-dfu-item-104"
+        "protection": "protection-dfu-item-104",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -431,7 +434,8 @@
         "durability": "durable",
         "profile": "dfu-item-105",
         "layout": "stock",
-        "protection": "protection-dfu-item-105"
+        "protection": "protection-dfu-item-105",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -503,7 +507,8 @@
         "durability": "durable",
         "profile": "dfu-item-106",
         "layout": "stock",
-        "protection": "protection-dfu-item-106"
+        "protection": "protection-dfu-item-106",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -575,7 +580,8 @@
         "durability": "durable",
         "profile": "dfu-item-107",
         "layout": "stock",
-        "protection": "protection-dfu-item-107"
+        "protection": "protection-dfu-item-107",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -647,7 +653,8 @@
         "durability": "durable",
         "profile": "dfu-item-108",
         "layout": "stock",
-        "protection": "protection-dfu-item-108"
+        "protection": "protection-dfu-item-108",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -715,7 +722,8 @@
         "durability": "durable",
         "profile": "dfu-item-109",
         "layout": "stock",
-        "protection": "protection-dfu-item-109"
+        "protection": "protection-dfu-item-109",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -783,7 +791,8 @@
         "durability": "durable",
         "profile": "dfu-item-110",
         "layout": "stock",
-        "protection": "protection-dfu-item-110"
+        "protection": "protection-dfu-item-110",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -851,7 +860,8 @@
         "durability": "durable",
         "profile": "dfu-item-111",
         "layout": "stock",
-        "protection": "protection-dfu-item-111"
+        "protection": "protection-dfu-item-111",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -919,7 +929,8 @@
         "durability": "durable",
         "profile": "dfu-item-112",
         "layout": "stock",
-        "protection": "protection-dfu-item-112"
+        "protection": "protection-dfu-item-112",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -990,7 +1001,8 @@
         "durability": "durable",
         "profile": "dfu-item-113",
         "layout": "stock",
-        "protection": "protection-dfu-item-113"
+        "protection": "protection-dfu-item-113",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1061,7 +1073,8 @@
         "durability": "durable",
         "profile": "dfu-item-114",
         "layout": "stock",
-        "protection": "protection-dfu-item-114"
+        "protection": "protection-dfu-item-114",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1126,7 +1139,8 @@
         "durability": "durable",
         "profile": "dfu-item-115",
         "layout": "stock",
-        "protection": "protection-dfu-item-115"
+        "protection": "protection-dfu-item-115",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1197,7 +1211,8 @@
         "durability": "durable",
         "profile": "dfu-item-116",
         "layout": "stock",
-        "protection": "protection-dfu-item-116"
+        "protection": "protection-dfu-item-116",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1268,7 +1283,8 @@
         "durability": "durable",
         "profile": "dfu-item-117",
         "layout": "stock",
-        "protection": "protection-dfu-item-117"
+        "protection": "protection-dfu-item-117",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1339,7 +1355,8 @@
         "durability": "durable",
         "profile": "dfu-item-118",
         "layout": "stock",
-        "protection": "protection-dfu-item-118"
+        "protection": "protection-dfu-item-118",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1410,7 +1427,8 @@
         "durability": "durable",
         "profile": "dfu-item-119",
         "layout": "stock",
-        "protection": "protection-dfu-item-119"
+        "protection": "protection-dfu-item-119",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1481,7 +1499,8 @@
         "durability": "durable",
         "profile": "dfu-item-120",
         "layout": "stock",
-        "protection": "protection-dfu-item-120"
+        "protection": "protection-dfu-item-120",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1552,7 +1571,8 @@
         "durability": "durable",
         "profile": "dfu-item-121",
         "layout": "stock",
-        "protection": "protection-dfu-item-121"
+        "protection": "protection-dfu-item-121",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1617,7 +1637,8 @@
         "durability": "durable",
         "profile": "dfu-item-122",
         "layout": "stock",
-        "protection": "protection-dfu-item-122"
+        "protection": "protection-dfu-item-122",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1682,7 +1703,8 @@
         "durability": "durable",
         "profile": "dfu-item-123",
         "layout": "stock",
-        "protection": "protection-dfu-item-123"
+        "protection": "protection-dfu-item-123",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1753,7 +1775,8 @@
         "durability": "durable",
         "profile": "dfu-item-124",
         "layout": "stock",
-        "protection": "protection-dfu-item-124"
+        "protection": "protection-dfu-item-124",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1818,7 +1841,8 @@
         "durability": "durable",
         "profile": "dfu-item-125",
         "layout": "stock",
-        "protection": "protection-dfu-item-125"
+        "protection": "protection-dfu-item-125",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1883,7 +1907,8 @@
         "durability": "durable",
         "profile": "dfu-item-126",
         "layout": "stock",
-        "protection": "protection-dfu-item-126"
+        "protection": "protection-dfu-item-126",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -1954,7 +1979,8 @@
         "durability": "durable",
         "profile": "dfu-item-127",
         "layout": "stock",
-        "protection": "protection-dfu-item-127"
+        "protection": "protection-dfu-item-127",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2019,7 +2045,8 @@
         "durability": "durable",
         "profile": "dfu-item-128",
         "layout": "stock",
-        "protection": "protection-dfu-item-128"
+        "protection": "protection-dfu-item-128",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2084,7 +2111,8 @@
         "durability": "durable",
         "profile": "dfu-item-129",
         "layout": "stock",
-        "protection": "protection-dfu-item-129"
+        "protection": "protection-dfu-item-129",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2149,7 +2177,8 @@
         "durability": "durable",
         "profile": "dfu-item-130",
         "layout": "stock",
-        "protection": "protection-dfu-item-130"
+        "protection": "protection-dfu-item-130",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2182,7 +2211,8 @@
         "durability": "durable",
         "profile": "dfu-item-141",
         "layout": "stock",
-        "protection": "protection-dfu-item-141"
+        "protection": "protection-dfu-item-141",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2215,7 +2245,8 @@
         "durability": "durable",
         "profile": "dfu-item-142",
         "layout": "stock",
-        "protection": "protection-dfu-item-142"
+        "protection": "protection-dfu-item-142",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2248,7 +2279,8 @@
         "durability": "durable",
         "profile": "dfu-item-143",
         "layout": "stock",
-        "protection": "protection-dfu-item-143"
+        "protection": "protection-dfu-item-143",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2281,7 +2313,8 @@
         "durability": "durable",
         "profile": "dfu-item-144",
         "layout": "stock",
-        "protection": "protection-dfu-item-144"
+        "protection": "protection-dfu-item-144",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2314,7 +2347,8 @@
         "durability": "durable",
         "profile": "dfu-item-145",
         "layout": "stock",
-        "protection": "protection-dfu-item-145"
+        "protection": "protection-dfu-item-145",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2347,7 +2381,8 @@
         "durability": "durable",
         "profile": "dfu-item-146",
         "layout": "stock",
-        "protection": "protection-dfu-item-146"
+        "protection": "protection-dfu-item-146",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2380,7 +2415,8 @@
         "durability": "durable",
         "profile": "dfu-item-147",
         "layout": "stock",
-        "protection": "protection-dfu-item-147"
+        "protection": "protection-dfu-item-147",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2413,7 +2449,8 @@
         "durability": "durable",
         "profile": "dfu-item-148",
         "layout": "stock",
-        "protection": "protection-dfu-item-148"
+        "protection": "protection-dfu-item-148",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2446,7 +2483,8 @@
         "durability": "durable",
         "profile": "dfu-item-149",
         "layout": "stock",
-        "protection": "protection-dfu-item-149"
+        "protection": "protection-dfu-item-149",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2479,7 +2517,8 @@
         "durability": "durable",
         "profile": "dfu-item-150",
         "layout": "stock",
-        "protection": "protection-dfu-item-150"
+        "protection": "protection-dfu-item-150",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2512,7 +2551,8 @@
         "durability": "durable",
         "profile": "dfu-item-151",
         "layout": "stock",
-        "protection": "protection-dfu-item-151"
+        "protection": "protection-dfu-item-151",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2545,7 +2585,8 @@
         "durability": "durable",
         "profile": "dfu-item-152",
         "layout": "stock",
-        "protection": "protection-dfu-item-152"
+        "protection": "protection-dfu-item-152",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2578,7 +2619,8 @@
         "durability": "durable",
         "profile": "dfu-item-153",
         "layout": "stock",
-        "protection": "protection-dfu-item-153"
+        "protection": "protection-dfu-item-153",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2618,7 +2660,8 @@
         "durability": "durable",
         "profile": "dfu-item-154",
         "layout": "stock",
-        "protection": "protection-dfu-item-154"
+        "protection": "protection-dfu-item-154",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2658,7 +2701,8 @@
         "durability": "durable",
         "profile": "dfu-item-155",
         "layout": "stock",
-        "protection": "protection-dfu-item-155"
+        "protection": "protection-dfu-item-155",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2691,7 +2735,8 @@
         "durability": "durable",
         "profile": "dfu-item-156",
         "layout": "stock",
-        "protection": "protection-dfu-item-156"
+        "protection": "protection-dfu-item-156",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2724,7 +2769,8 @@
         "durability": "durable",
         "profile": "dfu-item-157",
         "layout": "stock",
-        "protection": "protection-dfu-item-157"
+        "protection": "protection-dfu-item-157",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2757,7 +2803,8 @@
         "durability": "durable",
         "profile": "dfu-item-158",
         "layout": "stock",
-        "protection": "protection-dfu-item-158"
+        "protection": "protection-dfu-item-158",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2790,7 +2837,8 @@
         "durability": "durable",
         "profile": "dfu-item-159",
         "layout": "stock",
-        "protection": "protection-dfu-item-159"
+        "protection": "protection-dfu-item-159",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2823,7 +2871,8 @@
         "durability": "durable",
         "profile": "dfu-item-160",
         "layout": "stock",
-        "protection": "protection-dfu-item-160"
+        "protection": "protection-dfu-item-160",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2856,7 +2905,8 @@
         "durability": "durable",
         "profile": "dfu-item-161",
         "layout": "stock",
-        "protection": "protection-dfu-item-161"
+        "protection": "protection-dfu-item-161",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2889,7 +2939,8 @@
         "durability": "durable",
         "profile": "dfu-item-162",
         "layout": "stock",
-        "protection": "protection-dfu-item-162"
+        "protection": "protection-dfu-item-162",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2922,7 +2973,8 @@
         "durability": "durable",
         "profile": "dfu-item-163",
         "layout": "stock",
-        "protection": "protection-dfu-item-163"
+        "protection": "protection-dfu-item-163",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2955,7 +3007,8 @@
         "durability": "durable",
         "profile": "dfu-item-164",
         "layout": "stock",
-        "protection": "protection-dfu-item-164"
+        "protection": "protection-dfu-item-164",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -2988,7 +3041,8 @@
         "durability": "durable",
         "profile": "dfu-item-165",
         "layout": "stock",
-        "protection": "protection-dfu-item-165"
+        "protection": "protection-dfu-item-165",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3021,7 +3075,8 @@
         "durability": "durable",
         "profile": "dfu-item-166",
         "layout": "stock",
-        "protection": "protection-dfu-item-166"
+        "protection": "protection-dfu-item-166",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3054,7 +3109,8 @@
         "durability": "durable",
         "profile": "dfu-item-167",
         "layout": "stock",
-        "protection": "protection-dfu-item-167"
+        "protection": "protection-dfu-item-167",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3087,7 +3143,8 @@
         "durability": "durable",
         "profile": "dfu-item-168",
         "layout": "stock",
-        "protection": "protection-dfu-item-168"
+        "protection": "protection-dfu-item-168",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3120,7 +3177,8 @@
         "durability": "durable",
         "profile": "dfu-item-169",
         "layout": "stock",
-        "protection": "protection-dfu-item-169"
+        "protection": "protection-dfu-item-169",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3153,7 +3211,8 @@
         "durability": "durable",
         "profile": "dfu-item-170",
         "layout": "stock",
-        "protection": "protection-dfu-item-170"
+        "protection": "protection-dfu-item-170",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3186,7 +3245,8 @@
         "durability": "durable",
         "profile": "dfu-item-171",
         "layout": "stock",
-        "protection": "protection-dfu-item-171"
+        "protection": "protection-dfu-item-171",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3219,7 +3279,8 @@
         "durability": "durable",
         "profile": "dfu-item-172",
         "layout": "stock",
-        "protection": "protection-dfu-item-172"
+        "protection": "protection-dfu-item-172",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3252,7 +3313,8 @@
         "durability": "durable",
         "profile": "dfu-item-173",
         "layout": "stock",
-        "protection": "protection-dfu-item-173"
+        "protection": "protection-dfu-item-173",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3285,7 +3347,8 @@
         "durability": "durable",
         "profile": "dfu-item-174",
         "layout": "stock",
-        "protection": "protection-dfu-item-174"
+        "protection": "protection-dfu-item-174",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3318,7 +3381,8 @@
         "durability": "durable",
         "profile": "dfu-item-175",
         "layout": "stock",
-        "protection": "protection-dfu-item-175"
+        "protection": "protection-dfu-item-175",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3351,7 +3415,8 @@
         "durability": "durable",
         "profile": "dfu-item-176",
         "layout": "stock",
-        "protection": "protection-dfu-item-176"
+        "protection": "protection-dfu-item-176",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3384,7 +3449,8 @@
         "durability": "durable",
         "profile": "dfu-item-177",
         "layout": "stock",
-        "protection": "protection-dfu-item-177"
+        "protection": "protection-dfu-item-177",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3417,7 +3483,8 @@
         "durability": "durable",
         "profile": "dfu-item-178",
         "layout": "stock",
-        "protection": "protection-dfu-item-178"
+        "protection": "protection-dfu-item-178",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3450,7 +3517,8 @@
         "durability": "durable",
         "profile": "dfu-item-179",
         "layout": "stock",
-        "protection": "protection-dfu-item-179"
+        "protection": "protection-dfu-item-179",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3483,7 +3551,8 @@
         "durability": "durable",
         "profile": "dfu-item-180",
         "layout": "stock",
-        "protection": "protection-dfu-item-180"
+        "protection": "protection-dfu-item-180",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3516,7 +3585,8 @@
         "durability": "durable",
         "profile": "dfu-item-181",
         "layout": "stock",
-        "protection": "protection-dfu-item-181"
+        "protection": "protection-dfu-item-181",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3549,7 +3619,8 @@
         "durability": "durable",
         "profile": "dfu-item-182",
         "layout": "stock",
-        "protection": "protection-dfu-item-182"
+        "protection": "protection-dfu-item-182",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3582,7 +3653,8 @@
         "durability": "durable",
         "profile": "dfu-item-183",
         "layout": "stock",
-        "protection": "protection-dfu-item-183"
+        "protection": "protection-dfu-item-183",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3615,7 +3687,8 @@
         "durability": "durable",
         "profile": "dfu-item-184",
         "layout": "stock",
-        "protection": "protection-dfu-item-184"
+        "protection": "protection-dfu-item-184",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3648,7 +3721,8 @@
         "durability": "durable",
         "profile": "dfu-item-185",
         "layout": "stock",
-        "protection": "protection-dfu-item-185"
+        "protection": "protection-dfu-item-185",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3681,7 +3755,8 @@
         "durability": "durable",
         "profile": "dfu-item-186",
         "layout": "stock",
-        "protection": "protection-dfu-item-186"
+        "protection": "protection-dfu-item-186",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3714,7 +3789,8 @@
         "durability": "durable",
         "profile": "dfu-item-187",
         "layout": "stock",
-        "protection": "protection-dfu-item-187"
+        "protection": "protection-dfu-item-187",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3747,7 +3823,8 @@
         "durability": "durable",
         "profile": "dfu-item-188",
         "layout": "stock",
-        "protection": "protection-dfu-item-188"
+        "protection": "protection-dfu-item-188",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3780,7 +3857,8 @@
         "durability": "durable",
         "profile": "dfu-item-189",
         "layout": "stock",
-        "protection": "protection-dfu-item-189"
+        "protection": "protection-dfu-item-189",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3813,7 +3891,8 @@
         "durability": "durable",
         "profile": "dfu-item-190",
         "layout": "stock",
-        "protection": "protection-dfu-item-190"
+        "protection": "protection-dfu-item-190",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3853,7 +3932,8 @@
         "durability": "durable",
         "profile": "dfu-item-191",
         "layout": "stock",
-        "protection": "protection-dfu-item-191"
+        "protection": "protection-dfu-item-191",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3893,7 +3973,8 @@
         "durability": "durable",
         "profile": "dfu-item-192",
         "layout": "stock",
-        "protection": "protection-dfu-item-192"
+        "protection": "protection-dfu-item-192",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3926,7 +4007,8 @@
         "durability": "durable",
         "profile": "dfu-item-193",
         "layout": "stock",
-        "protection": "protection-dfu-item-193"
+        "protection": "protection-dfu-item-193",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3959,7 +4041,8 @@
         "durability": "durable",
         "profile": "dfu-item-194",
         "layout": "stock",
-        "protection": "protection-dfu-item-194"
+        "protection": "protection-dfu-item-194",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -3992,7 +4075,8 @@
         "durability": "durable",
         "profile": "dfu-item-195",
         "layout": "stock",
-        "protection": "protection-dfu-item-195"
+        "protection": "protection-dfu-item-195",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4025,7 +4109,8 @@
         "durability": "durable",
         "profile": "dfu-item-196",
         "layout": "stock",
-        "protection": "protection-dfu-item-196"
+        "protection": "protection-dfu-item-196",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4058,7 +4143,8 @@
         "durability": "durable",
         "profile": "dfu-item-197",
         "layout": "stock",
-        "protection": "protection-dfu-item-197"
+        "protection": "protection-dfu-item-197",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4091,7 +4177,8 @@
         "durability": "durable",
         "profile": "dfu-item-198",
         "layout": "stock",
-        "protection": "protection-dfu-item-198"
+        "protection": "protection-dfu-item-198",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4124,7 +4211,8 @@
         "durability": "durable",
         "profile": "dfu-item-199",
         "layout": "stock",
-        "protection": "protection-dfu-item-199"
+        "protection": "protection-dfu-item-199",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4157,7 +4245,8 @@
         "durability": "durable",
         "profile": "dfu-item-200",
         "layout": "stock",
-        "protection": "protection-dfu-item-200"
+        "protection": "protection-dfu-item-200",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4190,7 +4279,8 @@
         "durability": "durable",
         "profile": "dfu-item-201",
         "layout": "stock",
-        "protection": "protection-dfu-item-201"
+        "protection": "protection-dfu-item-201",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4223,7 +4313,8 @@
         "durability": "durable",
         "profile": "dfu-item-202",
         "layout": "stock",
-        "protection": "protection-dfu-item-202"
+        "protection": "protection-dfu-item-202",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4256,7 +4347,8 @@
         "durability": "durable",
         "profile": "dfu-item-203",
         "layout": "stock",
-        "protection": "protection-dfu-item-203"
+        "protection": "protection-dfu-item-203",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4289,7 +4381,8 @@
         "durability": "durable",
         "profile": "dfu-item-204",
         "layout": "stock",
-        "protection": "protection-dfu-item-204"
+        "protection": "protection-dfu-item-204",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4322,7 +4415,8 @@
         "durability": "durable",
         "profile": "dfu-item-205",
         "layout": "stock",
-        "protection": "protection-dfu-item-205"
+        "protection": "protection-dfu-item-205",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4355,7 +4449,8 @@
         "durability": "durable",
         "profile": "dfu-item-206",
         "layout": "stock",
-        "protection": "protection-dfu-item-206"
+        "protection": "protection-dfu-item-206",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4388,7 +4483,8 @@
         "durability": "durable",
         "profile": "dfu-item-207",
         "layout": "stock",
-        "protection": "protection-dfu-item-207"
+        "protection": "protection-dfu-item-207",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4421,7 +4517,8 @@
         "durability": "durable",
         "profile": "dfu-item-208",
         "layout": "stock",
-        "protection": "protection-dfu-item-208"
+        "protection": "protection-dfu-item-208",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4454,7 +4551,8 @@
         "durability": "durable",
         "profile": "dfu-item-209",
         "layout": "stock",
-        "protection": "protection-dfu-item-209"
+        "protection": "protection-dfu-item-209",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4487,7 +4585,8 @@
         "durability": "durable",
         "profile": "dfu-item-210",
         "layout": "stock",
-        "protection": "protection-dfu-item-210"
+        "protection": "protection-dfu-item-210",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4520,7 +4619,8 @@
         "durability": "durable",
         "profile": "dfu-item-211",
         "layout": "stock",
-        "protection": "protection-dfu-item-211"
+        "protection": "protection-dfu-item-211",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4553,7 +4653,8 @@
         "durability": "durable",
         "profile": "dfu-item-212",
         "layout": "stock",
-        "protection": "protection-dfu-item-212"
+        "protection": "protection-dfu-item-212",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4586,7 +4687,8 @@
         "durability": "durable",
         "profile": "dfu-item-213",
         "layout": "stock",
-        "protection": "protection-dfu-item-213"
+        "protection": "protection-dfu-item-213",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4619,7 +4721,8 @@
         "durability": "durable",
         "profile": "dfu-item-214",
         "layout": "stock",
-        "protection": "protection-dfu-item-214"
+        "protection": "protection-dfu-item-214",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4652,7 +4755,8 @@
         "durability": "durable",
         "profile": "dfu-item-215",
         "layout": "stock",
-        "protection": "protection-dfu-item-215"
+        "protection": "protection-dfu-item-215",
+        "condition": "ordinary-condition"
       }
     },
     {
@@ -4685,7 +4789,8 @@
         "durability": "durable",
         "profile": "dfu-item-216",
         "layout": "stock",
-        "protection": "protection-dfu-item-216"
+        "protection": "protection-dfu-item-216",
+        "condition": "ordinary-condition"
       }
     },
     {

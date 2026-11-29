@@ -16,10 +16,14 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 			if token.kind == "text": authored += token.text
 			elif token.kind in ["line_break","justify_left","justify_center","page_break"]: authored += "\n"
 	var material: String = record.material if not record.material.is_empty() else (record.category if record.category in ["leather","chain"] else "")
-	var condition := "%d%%" % (100*record.condition/maxi(1,record.maximum_condition)) if record.maximum_condition > 0 else "Not applicable"
-	if compact and record.maximum_condition > 0:
+	var durable: bool = mapping.ok and mapping.record.value.durability == "durable"
+	var condition := "%d%%" % (100*record.condition/maxi(1,record.maximum_condition)) if durable and record.maximum_condition > 0 else "Not applicable"
+	if compact and durable and record.maximum_condition > 0:
 		for level in policy.get("condition_labels",[]):
 			if 100*record.condition/maxi(1,record.maximum_condition) <= level.maximum: condition = level.label; break
+		condition += " (%d / %d)" % [record.condition,record.maximum_condition]
+	elif durable and record.maximum_condition > 0:
+		condition = "%d / %d%s" % [record.condition,record.maximum_condition," (Broken)" if record.condition == 0 else ""]
 	var macros := {"%mat":material.capitalize(),"%arm":view._name(record),"%wep":view._name(record),"%mit":view._name(record),"%it":view._name(record),"%qua":condition,"%kg":"%.2f" % (record.weight_kg*record.quantity if compact else record.weight_kg),"%wth":str(record.value)}
 	var lines: PackedStringArray = []
 	for line in authored.split("\n"):

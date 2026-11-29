@@ -1,5 +1,7 @@
 # ITEM construction and identity v1
 
+**2026-11-28 IMP-018 Increment 3:** Increment 3 condition/profile changes use their separately authorized owner interface, not generic appearance edits or identity retirement. Explicit profile selections live in per-unit state, so generic special-state copy grants remain gated. Checked equipment material refresh clamps to a supported lower positive maximum without refill. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
+
 **2026-11-28 paper-doll consumer:** [IMP-018's compositor](ITEM_PAPERDOLL_CONTRACT.md)
 now consumes the existing appearance mappings. Four bundled cloak exterior
 references were corrected to reserve the template base record for the interior;

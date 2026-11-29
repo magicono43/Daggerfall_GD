@@ -1,5 +1,15 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 Increment 3
+
+Compacted 45 exact owned condition/equipment/checkpoint/export roots after
+owned sessions returned. Removed 85,139 copied/cache files / 12,255,502,489
+logical bytes; verified 78,024 source archive entries. Preserved reports,
+inputs, source identities and reviewed captures; zero full owned builds remain.
+Containment, non-elevated activity, no-reparse, native/bank hash and exact installed
+template-target checks guarded cleanup. No allocated-space claim. See
+[execution evidence](evidence/IMP-018-INCREMENT-3-2026-11-28.md) and its audit.
+
 ## 2026-11-28 IMP-018 Increment 2
 
 Compacted **14 exact owned verification/review roots** after all runners returned.

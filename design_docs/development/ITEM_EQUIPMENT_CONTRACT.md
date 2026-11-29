@@ -1,5 +1,7 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
+
 **2026-11-28 Increment 2:** [Protection and power participant contract](ITEM_PROTECTION_POWERS_CONTRACT.md)
 extends the retained lifecycle with explicit physical profiles, CHAR projections,
 source-power admission/delivery, checked refresh/material reconciliation and

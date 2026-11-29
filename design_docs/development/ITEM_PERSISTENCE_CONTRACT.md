@@ -1,5 +1,7 @@
 # ITEM persistence participant v1
 
+**2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
+
 **IMP-018 Increment-1 readiness gate:** [Equipment admission](ITEM_EQUIPMENT_CONTRACT.md)
 does not yet supply a native equipment restore participant. Capture explicitly
 gates equipment requester contexts, live bindings and retained equipment receipts.

@@ -111,6 +111,9 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or not core.formula_owner_valid(scope,authority,"item.value"): return failure("unauthorized","Capture requires the current composed coordinator and ready ITEM scope.")
+	if not authority.condition._receipts.is_empty(): return failure("unsupported_condition_restore","Condition lifecycle receipts require versioned restore participants; save temporarily blocked.")
+	for record: Dictionary in authority._possessions.values():
+		if record.get("state",{}).get("provenance",{}).has("condition-profile"): return failure("unsupported_condition_restore","Explicit condition profile selections require their versioned restore participant, including split sources.")
 	if not authority.equipment._actors.is_empty() or not authority.equipment._receipts.is_empty(): return failure("unsupported_equipment_restore","Equipment bindings, preparation and transition receipts require their versioned restore participant; capture is gated until that integration is delivered.")
 	for binding: Dictionary in authority._contexts.values():
 		for context: Dictionary in binding.contexts.values():
@@ -206,6 +209,7 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	for field in ["profile","kind","category","stack_type","material","style","dye"]:
 		if not r.get(field) is String: return failure("invalid_record","Missing typed field: "+field)
 	if not r.get("state") is Dictionary: return failure("invalid_state","Explicit durable per-unit state required.")
+	if r.state.get("provenance") is Dictionary and r.state.provenance.has("condition-profile"): return failure("unsupported_condition_restore","Explicit per-unit condition profiles need the condition restore participant.")
 	if not r.get("pending_consumers") is Array: return failure("invalid_record","Explicit consumer diagnostic state required.")
 	if r.has("money"):
 		var m: Variant = r.money

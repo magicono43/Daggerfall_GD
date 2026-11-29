@@ -18,6 +18,7 @@ param(
     [switch]$ActorInputs,
     [switch]$ActorState,
     [switch]$ItemPersistence,
+    [switch]$ItemEquipment,
     [switch]$GroundMovement,
     [switch]$CalendarClock,
     [switch]$CreationDraft,
@@ -59,6 +60,7 @@ if ($VariantInputs) { $LayoutInputs = $true }
 . "$PSScriptRoot/item_spell_fixture.ps1"
 . "$PSScriptRoot/item_construction_fixture.ps1"
 . "$PSScriptRoot/item_persistence_fixture.ps1"
+. "$PSScriptRoot/item_equipment_fixture.ps1"
 . "$PSScriptRoot/faction_quest_fixture.ps1"
 . "$PSScriptRoot/geography_fixture.ps1"
 . "$PSScriptRoot/layout_fixture.ps1"
@@ -103,6 +105,7 @@ if ($ItemSpellInputs) { $report.fixture = 'item-spell-inputs-v1'; $report.reprod
 if ($CalendarClock) { $report.fixture = 'calendar-clock-v1' }
 if ($CreationDraft) { $report.fixture = 'creation-draft-v1' }
 if ($ActorState) { $report.fixture = if ($GroundMovement) { 'ground-movement-v1' } else { 'actor-state-v1' } }
+if ($ItemEquipment) { $report.fixture = 'item-equipment-v1'; $report.reproduction.arguments.ItemEquipment = $true }
 if ($ItemPersistence) { $report.fixture = 'item-persistence-v1'; $report.reproduction.arguments.ItemPersistence = $true }
 if ($ActorInputs) { $report.fixture = 'actor-inputs-v1'; $report.reproduction.arguments.ActorInputs = $true }
 if ($NativeMedia) { $report.fixture = 'native-v1'; $report.reproduction.arguments.NativeMedia = $true }
@@ -114,8 +117,8 @@ if ($LocaleFonts) { $report.fixture = 'locale-fonts-v1'; $report.reproduction.ar
 if ($StructuredText) { $report.fixture = 'structured-text-v1'; $report.reproduction.arguments.StructuredText = $true }
 if ($TextCatalog) { $report.fixture = 'text-v1'; $report.reproduction.arguments.TextCatalog = $true }
 if ($FormulaExtraError -and !$FormulaFault) { throw 'Additional formula errors require the explicit fault scenario' }
-if (($LayoutInputs -or $GeographyInputs -or $FactionQuestInputs -or $ItemSpellInputs -or $ActorState -or $ActorInputs -or $NativeMedia -or $MediaReplacements -or $TranslationPreferences -or $LocaleFonts -or $StructuredText -or $TextCatalog -or $ModDiscovery -or $DependencyPlanning -or $DefinitionPublication -or $Formula -or $FormulaFault) -and !$ClassicSource) { throw 'Mod checks require an explicit real -ClassicSource' }
-if (@($CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
+if (($ItemEquipment -or $LayoutInputs -or $GeographyInputs -or $FactionQuestInputs -or $ItemSpellInputs -or $ActorState -or $ActorInputs -or $NativeMedia -or $MediaReplacements -or $TranslationPreferences -or $LocaleFonts -or $StructuredText -or $TextCatalog -or $ModDiscovery -or $DependencyPlanning -or $DefinitionPublication -or $Formula -or $FormulaFault) -and !$ClassicSource) { throw 'Mod checks require an explicit real -ClassicSource' }
+if (@($ItemEquipment,$CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
 $env:APPDATA = "$run/engine-roaming"
 $env:LOCALAPPDATA = "$run/engine-local"
 New-Item -ItemType Directory -Force "$env:APPDATA/Godot/export_templates",$env:LOCALAPPDATA | Out-Null
@@ -166,7 +169,7 @@ if ($FactionQuestInputs) {
     }
 }
 $checks = @()
-if ($DungeonAssembly -or $ActorState) {
+if ($ItemEquipment -or $DungeonAssembly -or $ActorState) {
     $report.source_hashes = @{}
     foreach ($folder in @('scripts','tests','content')) {
         foreach ($file in Get-ChildItem -LiteralPath "$runtimeProject/$folder" -Recurse -File) {
@@ -197,13 +200,13 @@ foreach ($mode in @('headless','rendered')) {
         if ((Split-Path $selectedRoot -Leaf) -ine 'ARENA2') { $selectedRoot = Join-Path $selectedRoot 'ARENA2' }
         $lockedRoot = "$sandbox/locked/ARENA2"
         New-Item -ItemType Directory -Force $lockedRoot | Out-Null
-        foreach ($name in ($(if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) { @(Get-ItemConstructionSourceNames) } else { @() }) + $(if ($CreationDraft) { @('CHAR00I0.IMG','CHAR01I0.IMG','CHAR02I0.IMG','CHAR03I0.IMG','CHAR04I0.IMG','CHAR05I0.IMG','TMAP00I0.IMG','CHGN00I0.IMG','BIOG00I0.IMG','CUST00I0.IMG','CUST08I0.IMG','ART_PAL.COL','MAP.PAL','TAMRIEL2.IMG','CLASSES.DAT') + @(Get-CreationAppearanceNames) + @(Get-CreationBookNames) + @(Get-CreationOptionalMediaNames $selectedRoot) } else { @() }) + $(if ($DungeonAssembly -or $LayoutInputs) { @('TEXTURE.199','TEXTURE.210') } else { @() }) + $(if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs) { @('WOODS.WLD','CLIMATE.PAK','POLITIC.PAK') } else { @() }) + $(if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs -or $ItemSpellInputs -or $FactionQuestInputs) { @('SPELLS.STD','MAGIC.DEF') } else { @() }) + $(if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs -or $ActorInputs -or $ItemSpellInputs -or $FactionQuestInputs) { Get-ActorSourceNames } else { @() }) + @('ARCH3D.BSA','BLOCKS.BSA','MAPS.BSA','DAGGER.SND') + $(if ($ClassicMedia -or $NativeMedia) { @('MIDI.BSA','TEXTURE.321','TEXTURE.024','TEXTURE.002','INVE00I0.IMG','APAINT.CIF','BUTTONS.RCI','ART_PAL.COL','ANIM0011.VID') } else { @() }) + $(if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $TranslationPreferences -or $StructuredText -or $LocaleFonts) { @('TEXT.RSC') } else { @() }))) {
+        foreach ($name in ($(if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) { @(Get-ItemConstructionSourceNames) } else { @() }) + $(if ($CreationDraft) { @('CHAR00I0.IMG','CHAR01I0.IMG','CHAR02I0.IMG','CHAR03I0.IMG','CHAR04I0.IMG','CHAR05I0.IMG','TMAP00I0.IMG','CHGN00I0.IMG','BIOG00I0.IMG','CUST00I0.IMG','CUST08I0.IMG','ART_PAL.COL','MAP.PAL','TAMRIEL2.IMG','CLASSES.DAT') + @(Get-CreationAppearanceNames) + @(Get-CreationBookNames) + @(Get-CreationOptionalMediaNames $selectedRoot) } else { @() }) + $(if ($DungeonAssembly -or $LayoutInputs) { @('TEXTURE.199','TEXTURE.210') } else { @() }) + $(if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs) { @('WOODS.WLD','CLIMATE.PAK','POLITIC.PAK') } else { @() }) + $(if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs -or $ItemSpellInputs -or $FactionQuestInputs) { @('SPELLS.STD','MAGIC.DEF') } else { @() }) + $(if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $LayoutInputs -or $GeographyInputs -or $ActorInputs -or $ItemSpellInputs -or $FactionQuestInputs) { Get-ActorSourceNames } else { @() }) + @('ARCH3D.BSA','BLOCKS.BSA','MAPS.BSA','DAGGER.SND') + $(if ($ClassicMedia -or $NativeMedia) { @('MIDI.BSA','TEXTURE.321','TEXTURE.024','TEXTURE.002','INVE00I0.IMG','APAINT.CIF','BUTTONS.RCI','ART_PAL.COL','ANIM0011.VID') } else { @() }) + $(if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState -or $TranslationPreferences -or $StructuredText -or $LocaleFonts) { @('TEXT.RSC') } else { @() }))) {
             $before[$name] = (Get-FileHash -LiteralPath (Join-Path $selectedRoot $name) -Algorithm SHA256).Hash
             $guards += [IO.File]::Open((Join-Path $selectedRoot $name), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
             New-Item -ItemType Directory -Force (Split-Path -Parent "$lockedRoot/$name") | Out-Null
             [IO.File]::WriteAllBytes("$lockedRoot/$name", [byte[]]@(1,0,0,2,42,232,3,0,0,1,0,0,0))
         }
-        if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) {
+        if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) {
             $contextSources = Get-Content -LiteralPath "$runtimeProject/content/layouts/dungeon_context.json" -Raw | ConvertFrom-Json
             if ($DungeonContext) {
                 $observation = Get-Content -LiteralPath "$runtimeProject/tests/dungeon_context_observation.json" -Raw | ConvertFrom-Json
@@ -211,7 +214,7 @@ foreach ($mode in @('headless','rendered')) {
                     foreach ($archive in $block.texture_archives) { $contextSources.resource_sources += @{file=('TEXTURE.{0:000}' -f $archive);format='classic-texture-v1'} }
                 }
             }
-            if ($CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) { $contextSources.resource_sources += (Get-Content -LiteralPath "$project/tests/location_source_observation.json" -Raw | ConvertFrom-Json).resource_sources }
+            if ($ItemEquipment -or $CreationDraft -or $CalendarClock -or $DungeonAssembly -or $M1Composition -or $ActorState) { $contextSources.resource_sources += (Get-Content -LiteralPath "$project/tests/location_source_observation.json" -Raw | ConvertFrom-Json).resource_sources }
             foreach ($source in $contextSources.resource_sources) {
                 $name = $source.file
                 if ($before.ContainsKey($name)) { continue }
@@ -265,6 +268,7 @@ foreach ($mode in @('headless','rendered')) {
         $fixture.fixture = if ($FormulaExtraError) { 'formula-extra-error-v1' } else { 'formula-v1' }
     }
     if ($ActorState) { $fixture.mode = if ($ItemPersistence) { 'item-persistence_reload' } elseif ($CreationDraft) { 'creation-draft_reload' } elseif ($GroundMovement) { 'ground-movement' } else { 'actor-state' }; $fixture.fixture = if ($GroundMovement) { 'ground-movement-v1' } else { 'actor-state-v1' } }
+    if ($ItemEquipment) { $fixture.mode = 'item-equipment'; $fixture.fixture = 'item-equipment-v1' }
     if ($ItemPersistence) { $fixture.mode = 'item-persistence'; $fixture.fixture = 'item-persistence-v1' }
     if ($CalendarClock) { $fixture.mode = 'calendar-clock'; $fixture.fixture = 'calendar-clock-v1' }
     if ($CreationDraft) { $fixture.mode = 'creation-draft'; $fixture.fixture = 'creation-draft-v1' }
@@ -334,6 +338,7 @@ foreach ($mode in @('headless','rendered')) {
     if ($CalendarClock -and !(Test-CalendarInventory $result $mode)) { throw 'Incomplete exported calendar inventory' }
     if ($GroundMovement -and !(Test-GroundInventory $result $mode)) { throw 'Incomplete exported ground inventory' }
     if ($ItemPersistence -and !(Test-ItemPersistenceInventory $result $mode)) { throw 'Incomplete exported ITEM persistence inventory' }
+    if ($ItemEquipment -and !(Test-ItemEquipmentInventory $result $mode)) { throw 'Incomplete exported equipment and condition inventory' }
     if ($ActorState -and !$ItemPersistence -and !$GroundMovement -and !(Test-ActorStateInventory $result $mode)) { throw 'Incomplete exported actor state inventory' }
     if ($ActorInputs -and !(Test-ActorInventory $result $mode)) { throw 'Incomplete exported actor input assertion inventory' }
     if ($NativeMedia -and !(Test-NativeInventory $result $mode)) { throw 'Incomplete exported native terminal inventory' }
@@ -353,7 +358,7 @@ foreach ($mode in @('headless','rendered')) {
         if ($after[$name] -ne $before[$name]) { throw 'Classic source changed' }
     }
     if ($M1Composition -and !(Test-CompositionInventory $result $mode)) { throw 'Incomplete exported M1 inventory' }
-    $expected = if ($CreationDraft -or $CalendarClock) { $result.count } elseif ($ActorState) { $result.count } elseif ($DungeonAssembly) { Get-DungeonExpectedCount $mode } elseif ($M1Composition) { Get-CompositionExpectedCount $mode } elseif ($VariantInputs) { Get-VariantExpectedCount $mode } elseif ($LayoutInputs) { if ($mode -eq 'headless') {369} else {372} } elseif ($GeographyInputs) { if ($mode -eq 'headless') {200} else {202} } elseif ($FactionQuestInputs) { if ($mode -eq 'headless') {132} else {134} } elseif ($ItemSpellInputs) { if ($mode -eq 'headless') {160} else {162} } elseif ($ActorInputs) { if ($mode -eq 'headless') {236} else {238} } elseif ($NativeMedia) { Get-NativeExpectedCount $mode } elseif ($MediaReplacements) { if ($mode -eq 'headless') {168} else {173} } elseif ($ClassicMedia) { if ($mode -eq 'headless') {119} else {136} } elseif ($TranslationPreferences) { if ($mode -eq 'headless') {149} else {164} } elseif ($LocaleFonts) { if ($mode -eq 'headless') {419} else {441} } elseif ($StructuredText) { if ($mode -eq 'headless') {284} else {294} } elseif ($TextCatalog) { if ($mode -eq 'headless') {121} else {127} } elseif ($DefinitionPublication) { if ($mode -eq 'headless') {111} else {117} } elseif ($DependencyPlanning) { if ($mode -eq 'headless') {87} else {101} } elseif ($ModDiscovery) { if ($mode -eq 'headless') {119} else {136} } else { if ($mode -eq 'headless') {97} else {100} }
+    $expected = if ($ItemEquipment) { @((Get-Content "$PSScriptRoot/../tests/item_equipment_inventory.json" -Raw | ConvertFrom-Json).$mode).Count } elseif ($CreationDraft -or $CalendarClock) { $result.count } elseif ($ActorState) { $result.count } elseif ($DungeonAssembly) { Get-DungeonExpectedCount $mode } elseif ($M1Composition) { Get-CompositionExpectedCount $mode } elseif ($VariantInputs) { Get-VariantExpectedCount $mode } elseif ($LayoutInputs) { if ($mode -eq 'headless') {369} else {372} } elseif ($GeographyInputs) { if ($mode -eq 'headless') {200} else {202} } elseif ($FactionQuestInputs) { if ($mode -eq 'headless') {132} else {134} } elseif ($ItemSpellInputs) { if ($mode -eq 'headless') {160} else {162} } elseif ($ActorInputs) { if ($mode -eq 'headless') {236} else {238} } elseif ($NativeMedia) { Get-NativeExpectedCount $mode } elseif ($MediaReplacements) { if ($mode -eq 'headless') {168} else {173} } elseif ($ClassicMedia) { if ($mode -eq 'headless') {119} else {136} } elseif ($TranslationPreferences) { if ($mode -eq 'headless') {149} else {164} } elseif ($LocaleFonts) { if ($mode -eq 'headless') {419} else {441} } elseif ($StructuredText) { if ($mode -eq 'headless') {284} else {294} } elseif ($TextCatalog) { if ($mode -eq 'headless') {121} else {127} } elseif ($DefinitionPublication) { if ($mode -eq 'headless') {111} else {117} } elseif ($DependencyPlanning) { if ($mode -eq 'headless') {87} else {101} } elseif ($ModDiscovery) { if ($mode -eq 'headless') {119} else {136} } else { if ($mode -eq 'headless') {97} else {100} }
     $formulaExpected = if ($FormulaFault) { 18 } elseif ($mode -eq 'headless') { 82 } else { 84 }
     if (($Formula -or $FormulaFault) -and $result.count -ne $formulaExpected) { throw 'Incomplete formula export inventory' }
     $sessionExpected = if ($mode -eq 'headless') { 115 } else { 116 }

@@ -162,3 +162,15 @@ not introduce general magical stacking, damage reduction, condition scaling or
 original-executable parity. Profiles and policy retain normal DATA/MOD replacement
 and loose override precedence. DFU MIT attribution remains `DFU_LICENSE.txt`;
 external classic and pinned reference files are unchanged.
+
+## Condition profiles — IMP-018 Increment 3, 2026-11-28
+
+`condition.json` is project-authored from approved ITEM-013-D01–D12 and
+RULE-016-D04/D05. Ordinary physical retention, explicit enchanted/artifact
+destruction, separate charge depletion, repairability, resource representation,
+protected participants and disabled-by-default inert warning configuration are
+explicit DATA/MOD profiles. No art, texture ordinal, arbitrary power name or
+controlled test power establishes enchantment/artifact status or destruction.
+Existing DFU-derived construction maxima and art retain their source/license
+records above. No reference/classic input was changed. See
+[condition contract](../../../design_docs/development/ITEM_CONDITION_CONTRACT.md).

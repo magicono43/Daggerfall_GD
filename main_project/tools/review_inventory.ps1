@@ -1,7 +1,8 @@
 param(
     [string]$ClassicSource = 'C:/Games/Daggerfall/arena2',
     [string]$Godot = 'C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
-    [switch]$SmokeTest
+    [switch]$SmokeTest,
+    [switch]$ConditionReview
 )
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Run with installed PowerShell 7.' }
@@ -22,7 +23,7 @@ function Copy-InventoryReview([string]$From,[string]$To) {
 }
 Copy-InventoryReview $source $project
 New-Item -ItemType Directory -Force $case | Out-Null
-$fixture = @{sandbox=$case.Replace('\','/');mode='item-equipment';fixture='inventory-review-v1';inputs=@{};classic_source=$ClassicSource;inventory_review=$true;popup_preview=$true;review_smoke=[bool]$SmokeTest}
+$fixture = @{sandbox=$case.Replace('\','/');mode='item-equipment';fixture='inventory-review-v1';inputs=@{};classic_source=$ClassicSource;inventory_review=$true;popup_preview=$true;review_smoke=[bool]$SmokeTest;condition_review=[bool]$ConditionReview}
 $fixture | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$case/fixture.json"
 $report = @{schema='inventory-review-preparation-v1';root=$run;runtime_project=$project;suite='item-equipment';mode='rendered';fixture='inventory-review-v1';status='incomplete';scenarios=@(@{root=$case});build=@{source_revision=(& git -C "$source/.." rev-parse HEAD)};qualification='Focused review setup only; no full-suite or human-acceptance claim.'}
 $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$run/report.json"
