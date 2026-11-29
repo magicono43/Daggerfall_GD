@@ -1,7 +1,18 @@
 extends RefCounted
 ## Validated replaceable assembly inputs; gameplay bindings remain later owners.
 static func reason(value: Variant) -> String:
-	if not value is Dictionary or value.size() != 4+int(value.has("doorways"))+int(value.has("placement_policy")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if not value is Dictionary or value.size() != 4+int(value.has("doorways"))+int(value.has("placement_policy"))+int(value.has("actor_environment")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if value.has("actor_environment"):
+		var environment: Variant = value.actor_environment
+		if not environment is Dictionary or environment.size() != 4 or environment.get("schema") != "authored-actor-environment-v1" or environment.get("water") not in ["dry","water"] or not environment.get("provenance") is Dictionary or environment.provenance.is_empty(): return "Explicit authored actor environment required."
+		var bounds: Variant = environment.get("bounds")
+		if not bounds is Dictionary or bounds.size() != 2: return "Bounded actor environment required."
+		for field in ["minimum","maximum"]:
+			if not bounds.get(field) is Array or bounds[field].size() != 3: return "Three metre environment coordinates required."
+			for number in bounds[field]:
+				if not (number is float or number is int) or not is_finite(float(number)) or absf(float(number)) > 8192: return "Finite bounded environment coordinates required."
+		for axis in 3:
+			if bounds.minimum[axis] >= bounds.maximum[axis]: return "Ordered nonempty environment bounds required."
 	if value.has("placement_policy"):
 		var problem := preload("res://scripts/data/placement_policy.gd").reason(value.placement_policy)
 		if not problem.is_empty(): return problem

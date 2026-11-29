@@ -1,0 +1,296 @@
+{
+  "schema": "imp020-increment1-evidence-v1",
+  "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+  "status": "implemented-targeted-verified-user-review-open",
+  "matrix": [
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "enemy-construction",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 106,
+      "current_runtime": true,
+      "root": "verification-headless-55b4c4f3cf0e4abe8de48b67a194f14b",
+      "reload": 0
+    },
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "rendered",
+      "suite": "enemy-construction",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 108,
+      "current_runtime": true,
+      "root": "verification-rendered-ad76acd666bf481081de9838b88ed7a7",
+      "reload": 0
+    },
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "actor-state",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 740,
+      "current_runtime": true,
+      "root": "verification-headless-0521c52fffa74def87516f0065061b71",
+      "reload": 527
+    },
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "item-equipment",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 366,
+      "current_runtime": true,
+      "root": "verification-headless-717b8e7eaff648b59199f28f4ab6cd5e",
+      "reload": 0
+    },
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "m1-composition",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 33,
+      "current_runtime": true,
+      "root": "verification-headless-eb18e5685f0840d49beaf0141ff398f1",
+      "reload": 12
+    },
+    {
+      "later_changed_inputs": [],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "location-assembly",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 1417,
+      "current_runtime": true,
+      "root": "verification-headless-1418e6359ba643709b7eb79cb14b9270",
+      "reload": 1136
+    },
+    {
+      "later_changed_inputs": [
+        "scripts\\char\\actor_state.gd",
+        "tests\\enemy_construction_cases.gd",
+        "tests\\enemy_construction_inventory.json",
+        "scripts\\item\\construction_owner.gd",
+        "scripts\\npc\\enemy_construction.gd",
+        "tests\\m1_composition_cases.gd",
+        "scripts\\session\\session_lifecycle.gd"
+      ],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "randomness-session",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 115,
+      "current_runtime": false,
+      "root": "verification-headless-cc284acf2de042fb84a23ea5910ad329",
+      "reload": 15
+    },
+    {
+      "later_changed_inputs": [
+        "scripts\\npc\\enemy_construction.gd",
+        "scripts\\item\\construction_owner.gd",
+        "tests\\enemy_construction_cases.gd",
+        "tests\\enemy_construction_inventory.json",
+        "tests\\m1_composition_cases.gd",
+        "scripts\\session\\session_lifecycle.gd",
+        "scripts\\char\\actor_state.gd"
+      ],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "ground-movement",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 1197,
+      "current_runtime": false,
+      "root": "verification-headless-dd690b7f450b47dab62ad40a978d3c30",
+      "reload": 14
+    },
+    {
+      "later_changed_inputs": [
+        "tests\\m1_composition_cases.gd",
+        "tests\\enemy_construction_inventory.json",
+        "tests\\enemy_construction_cases.gd",
+        "scripts\\npc\\enemy_construction.gd",
+        "scripts\\session\\session_lifecycle.gd",
+        "scripts\\char\\actor_state.gd",
+        "scripts\\item\\construction_owner.gd"
+      ],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "session",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 263,
+      "current_runtime": false,
+      "root": "verification-headless-a8389918d0f94a4eaa764463c5a6bb76",
+      "reload": 0
+    },
+    {
+      "later_changed_inputs": [
+        "tests\\enemy_construction_inventory.json",
+        "scripts\\char\\actor_state.gd",
+        "tests\\random_session_cases.gd",
+        "scripts\\session\\session_lifecycle.gd",
+        "tests\\enemy_construction_cases.gd",
+        "scripts\\npc\\enemy_construction.gd",
+        "tests\\m1_composition_cases.gd",
+        "scripts\\item\\construction_owner.gd"
+      ],
+      "status": "passed",
+      "mode": "headless",
+      "suite": "randomness",
+      "source_revision": "393b0ecf5486abce6fbdc8eb241d762523e76092",
+      "primary": 108,
+      "current_runtime": false,
+      "root": "verification-headless-6f121b4fa0804f37a082fffbb907e8d5",
+      "reload": 0
+    }
+  ],
+  "performance": [
+    {
+      "NPC_validator": {
+        "copy_usec": 268817,
+        "validate_usec": 234
+      },
+      "candidate_prepare_usec": 15500925,
+      "initial_prepare_usec": 22057681,
+      "root": "verification-headless-55b4c4f3cf0e4abe8de48b67a194f14b",
+      "point_queries": {
+        "count": 1000,
+        "usec": 28988
+      }
+    },
+    {
+      "NPC_validator": {
+        "copy_usec": 264251,
+        "validate_usec": 224
+      },
+      "candidate_prepare_usec": 15337916,
+      "initial_prepare_usec": 21043221,
+      "root": "verification-rendered-ad76acd666bf481081de9838b88ed7a7",
+      "point_queries": {
+        "count": 1000,
+        "usec": 29728
+      }
+    }
+  ],
+  "source_freshness": [
+    {
+      "root": "verification-headless-55b4c4f3cf0e4abe8de48b67a194f14b",
+      "changed": []
+    },
+    {
+      "root": "verification-rendered-ad76acd666bf481081de9838b88ed7a7",
+      "changed": []
+    },
+    {
+      "root": "verification-headless-0521c52fffa74def87516f0065061b71",
+      "changed": []
+    },
+    {
+      "root": "verification-headless-717b8e7eaff648b59199f28f4ab6cd5e",
+      "changed": []
+    },
+    {
+      "root": "verification-headless-eb18e5685f0840d49beaf0141ff398f1",
+      "changed": []
+    },
+    {
+      "root": "verification-headless-1418e6359ba643709b7eb79cb14b9270",
+      "changed": []
+    }
+  ],
+  "cleanup": {
+    "deferred": 0,
+    "full_builds": [],
+    "verified_archive_entries": 59452,
+    "removed_bytes": 7304942077,
+    "removed_files": 61050,
+    "roots": 34
+  },
+  "storage": {
+    "files": 134931,
+    "utc": "2026-11-29T05:20:43.8696473Z",
+    "logical_bytes": 14745468455,
+    "reparse_targets": "excluded"
+  },
+  "threshold_review": [
+    {
+      "root": "verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+      "suite": "item-equipment",
+      "status": "incomplete",
+      "markers": [
+        "CLOSED-VERIFICATION.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-4356bbc649e047858548df86c0329ba7",
+      "suite": "creation-draft",
+      "status": "passed",
+      "markers": [
+        "CLOSED-HUMAN-REVIEW.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-headless-675ad9d62ccf461598550b9f68122efa",
+      "suite": "item-persistence",
+      "status": "failed",
+      "markers": [],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-bcceb5b1b1004383a1e4727e90c50d08",
+      "suite": "creation-popup-preview",
+      "status": "passed",
+      "markers": [
+        "CLOSED-HUMAN-REVIEW.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-5eae2bff7b4542d4ab82fa3702ebf952",
+      "suite": "creation-popup-preview",
+      "status": "passed",
+      "markers": [
+        "CLOSED-HUMAN-REVIEW.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-ca9905cfc8a9400e95242b1d7a3adc54",
+      "suite": "creation-popup-preview",
+      "status": "failed",
+      "markers": [
+        "CLOSED-HUMAN-REVIEW.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-5c906db4374640daa52499043ad7ac66",
+      "suite": "creation-popup-preview",
+      "status": "failed",
+      "markers": [
+        "CLOSED-HUMAN-REVIEW.json"
+      ],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    },
+    {
+      "root": "verification-rendered-ce9c10bf5cc348d0ad4e8708dcd4877d",
+      "suite": "ground-movement",
+      "status": "failed",
+      "markers": [],
+      "owned": false,
+      "decision": "Deferred: outside this session ownership; current activity/retention and unique inputs not qualified."
+    }
+  ]
+}

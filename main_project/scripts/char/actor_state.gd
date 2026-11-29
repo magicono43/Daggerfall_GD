@@ -25,6 +25,87 @@ var lethal: RefCounted
 signal lethal_committed(outcome: Dictionary)
 var _motion_custody: Dictionary = {}
 var protection: RefCounted
+var _enemy_candidates := {}
+
+## Typed NPC preparation, separate from captured player creation and progression.
+## Preparation is private CHAR state. NPC supplies retained RULE results, never
+## a forged player creation receipt. Required ITEM work may use the prepared
+## actor projection; public availability still belongs to the NPC registry.
+func prepare_enemy(owner: RefCounted, scope: String, operation: String, actor: String, archetype: String, assignment: Dictionary) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.enemies or not core.enemy_operation_current(scope,operation,actor): return fail("Current NPC construction required.","stale")
+	var begun := _begin(scope,{},actor)
+	if not begun.ok: return begun
+	var read: Dictionary = definitions.query("npc.archetypes","catalog",archetype)
+	if not read.ok: return _end(read)
+	var v: Dictionary = read.record.value
+	var health: Variant = assignment.get("health")
+	if v.kind != "archetype" or not preload("res://scripts/rule/enemy_health.gd").valid_state(health) or not health.settled or not _number(assignment.get("level"),1,4096): return _end(fail("Settled validated NPC assignment required."))
+	var input := {"operation":operation,"archetype":archetype,"assignment":assignment.duplicate(true),"content":_content}
+	if _enemy_candidates.has(actor): return _end({"ok":true,"actor":actor,"prepared":true}) if _enemy_candidates[actor].input == input else _end(fail("Changed enemy construction identity.","identity_conflict"))
+	if _actors.has(actor): return _end(fail("Actor identity already allocated.","identity_conflict"))
+	var skills := {}
+	var attributes := {}
+	for id in Policy.ATTRIBUTES: attributes[id] = int(v.attributes[id])
+	var spells: Array = preload("res://scripts/data/enemy_archetypes.gd").spells_at(v,int(assignment.level))
+	for id in Policy.SKILLS: skills[id] = mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*int(assignment.level)+int(v.setup.skill_offset))
+	if not spells.is_empty():
+		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
+	var record := {"schema":"enemy-actor-state-v1","actor":actor,"session":scope,"content":_content,"career":archetype,"identity":{"name":archetype,"race":"enemy","gender":"none","portrait":"neutral-capsule"},"choices":{"custom_career":{"traits":[]}},"attributes":attributes,"skills":skills,"base_health":int(health.total),"base_armor":int(v.base_armor),"current":{},"breath":{"reserve":null,"policy":"unavailable"},"progression":{"actual_level":int(assignment.level),"pending":[]},"obligations":[],"required_sources":[],"revision":1,"enemy":{"operation":operation,"assignment":assignment.duplicate(true),"spells":v.spells.duplicate(),"casting_ready":false,"body":v.body}}
+	var derived := _derive(record,{}, {"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}})
+	if not derived.ok: return _end(derived)
+	record.enemy.spells = spells
+	derived.limits.magicka = 0 if spells.is_empty() else int(v.setup.magicka_per_level)*int(assignment.level)+int(v.setup.magicka_offset)
+	for pool in ["health","fatigue","magicka"]: record.current[pool] = derived.limits[pool]
+	if not _fresh() or not core.enemy_operation_current(scope,operation,actor): return _end(fail("Retired enemy preparation.","stale"))
+	_enemy_candidates[actor] = {"input":input,"entry":{"record":record,"derived":derived,"definition":read.record.identity.duplicate(true)},"committed":false}
+	return _end({"ok":true,"actor":actor,"prepared":true})
+
+func commit_enemy(owner: RefCounted, scope: String, operation: String, actor: String) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.enemies or not core.enemy_operation_current(scope,operation,actor) or not _enemy_candidates.has(actor): return fail("Current prepared NPC required.","stale")
+	var candidate: Dictionary = _enemy_candidates[actor]
+	if candidate.input.operation != operation or candidate.entry.record.session != scope: return fail("Enemy identity conflict.")
+	if not candidate.committed:
+		_actors[actor] = candidate.entry
+		_bindings[actor] = []
+		candidate.committed = true
+	return {"ok":true,"actor":actor,"registered":true}
+
+func enemy_equipment_projection(owner: RefCounted, scope: String, actor: String) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.items or not _enemy_candidates.has(actor) or not core.enemies.item_actor_current(scope,actor): return fail("Admitted NPC ITEM preparation required.","stale")
+	var entry: Dictionary = _enemy_candidates[actor].entry
+	return {"ok":true,"session":scope,"actor":actor,"revision":entry.record.revision,"content":entry.record.content,"restrictions":[],"career":entry.record.career,"maximum":entry.derived.limits.duplicate(true),"current":entry.record.current.duplicate(true)}
+
+func enemy_construction_present(scope: String, actor: String) -> bool:
+	return _enemy_candidates.has(actor) and _enemy_candidates[actor].entry.record.session == scope
+
+## Capture only the actual progression input needed by fresh NPC construction;
+## do not copy player choices, grants, practice or retained outcome histories.
+func enemy_generation_context(scope: String, actor: String) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or core.snapshot().session != scope or not _actors.has(actor) or _actors[actor].record.session != scope: return fail("Current progression actor required.","stale")
+	var record: Dictionary = _actors[actor].record
+	var level: Variant = record.get("progression",{}).get("actual_level")
+	if not _number(level,1,1000000): return fail("Supported actual progression level required.")
+	return {"ok":true,"actor":actor,"session":scope,"revision":record.revision,"content":record.content,"level":int(level)}
+
+func enemy_properties(scope: String, actor: String) -> Dictionary:
+	if not enemy_construction_present(scope,actor): return fail("Enemy actor absent.","stale")
+	var record: Dictionary = _enemy_candidates[actor].entry.record
+	var body: Dictionary = definitions.query("npc.archetypes","catalog",record.enemy.body)
+	if not body.ok: return body
+	return {"ok":true,"actor":actor,"session":scope,"content":record.content,"base_armor":record.base_armor,"body":body.record.identity.duplicate(true),"group":body.record.value.group,"language":body.record.value.language,"base_weight_classic":int(body.record.value.base_weight_classic),"combat_mapping_ready":false}
+
+func remove_enemy(owner: RefCounted, scope: String, actor: String) -> bool:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.enemies or not _enemy_candidates.has(actor) or _enemy_candidates[actor].entry.record.session != scope: return false
+	_enemy_candidates.erase(actor)
+	_actors.erase(actor)
+	_bindings.erase(actor)
+	protection.retire(actor)
+	return true # Removal grants no death, practice, loot or quest outcome.
 
 ## Short actor-write custody spanning physical commitment and activity intake.
 ## MOVE may retain it under a failed delivery; no actor revision may invalidate
@@ -347,6 +428,7 @@ func _publish(record: Dictionary, derived: Dictionary, sources: Array) -> Dictio
 	return _end({"ok":true,"actor":record.actor,"revision":record.revision,"baseline_valid":true,"entry_ready":false})
 
 func reconcile(scope: String, ticket: Dictionary, actor: String, revision: int, content: int) -> Dictionary:
+	if _enemy_candidates.has(actor): return fail("NPC reconciliation requires its typed construction contract.","unsupported")
 	if _motion_custody.has(actor): return fail("Settle performed MOVE activity before changing actor sources.","busy")
 	if _vital_busy: return fail("Vital publication in progress.","busy")
 	if _actors.has(actor) and not _actors[actor].record.get("lethal",{}).get("active",{}).is_empty(): return fail("Source reconciliation waits for lethal settlement.","busy")
@@ -470,6 +552,7 @@ func projection(scope: String, actor: String) -> Dictionary:
 
 ## Narrow coherent physics capability snapshot; never copies actor retention.
 func ground_capabilities(scope: String, actor: String) -> Dictionary:
+	if _enemy_candidates.has(actor): return fail("NPC motor integration belongs to IMP-020 Increment 3.","unsupported")
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
 	var entry: Dictionary = _actors[actor]
@@ -489,6 +572,7 @@ func appearance_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
 
 func presentation_projection(scope: String, actor: String) -> Dictionary:
+	if _enemy_candidates.has(actor): return fail("Enemy presentation uses the NPC construction projection.","unsupported")
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
 	var record: Dictionary = _actors[actor].record
@@ -505,6 +589,8 @@ func death_fact_current(scope: String, actor: String, event: Dictionary) -> bool
 	return record.session == scope and record.current.health == 0 and not event.is_empty() and state.get("dead") == event and state.get("events",{}).get(event.get("caller"),{}).get(event.get("operation"),{}).get("phase") == "dead"
 
 func retire_scope(scope: String) -> void:
+	for actor in _enemy_candidates.keys():
+		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
 	for actor in _actors.keys():
 		if _actors[actor].record.session == scope:
 			_release_vital_hold(actor)
@@ -515,6 +601,7 @@ func retire_scope(scope: String) -> void:
 			protection.retire(actor)
 
 func dispose() -> void:
+	_enemy_candidates.clear()
 	protection._actors.clear()
 	_motion_custody.clear()
 	for actor in _vital_holds.keys(): _release_vital_hold(actor)

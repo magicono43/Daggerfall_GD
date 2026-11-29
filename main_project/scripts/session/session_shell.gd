@@ -302,6 +302,13 @@ func synchronize_startup() -> void:
 		core.placement = placement
 		host.add_child(placement)
 		core.retiring.connect(placement.retire_scope)
+		var enemy_placement := preload("res://scripts/move/actor_placement.gd").new()
+		enemy_placement.name = "EnemyPlacement"
+		placement.add_child(enemy_placement)
+		enemy_placement.bind(core,dungeon_assembly)
+		core.enemies.placement = enemy_placement
+		dungeon_assembly.geometry_committed.connect(core.enemies.geometry_changed)
+		core.retiring.connect(enemy_placement.retire_scope)
 		ground = preload("res://scripts/move/ground_coordinator.gd").new(core,action_input,view,placement)
 		replace_movement_audio()
 		host.controller.controls.attach(ground)

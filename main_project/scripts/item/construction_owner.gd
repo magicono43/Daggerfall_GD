@@ -84,6 +84,31 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 func fail(reason: String, kind := "invalid_construction") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 
+## Narrow dynamic construction custody for an admitted NPC operation. Existing
+## requester, collection and equipment bindings are preserved. This does not
+## authorize arbitrary equipment participants or pretend to be an inventory.
+func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, pool: Array, layout := "") -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or pool.is_empty(): return fail("Current composed NPC/ITEM custody required.","unauthorized")
+	if not core.enemies.construction_current(scope,actor): return fail("Admitted NPC actor required.","unauthorized")
+	for profile in pool:
+		var read := definition(profile)
+		if not read.ok or read.record.value.kind != "template": return fail("Required enemy ITEM template unavailable.")
+	var id := owner.get_instance_id()
+	var collection_binding := {"provider":"builtin.ordinary-v1","types":[]}
+	if not collections.binding_valid(owner,collection_binding): return fail("Required NPC collection participant unavailable.")
+	var equipment_binding := {"contract":"equipment-transition-v1","actor":actor,"layout":layout,"provider":"npc.initial-loadout-v1"}
+	if not layout.is_empty() and not equipment.binding_valid(owner,equipment_binding): return fail("Required NPC equipment map unavailable.")
+	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
+	var contexts: Dictionary = _contexts[id].contexts
+	if contexts.has(actor):
+		for profile in pool:
+			if profile not in contexts[actor].pool: contexts[actor].pool.append(profile)
+	else:
+		contexts[actor] = {"id":actor,"custody":actor,"pool":pool.duplicate(),"worn":not layout.is_empty(),"copy":false,"collections":collection_binding}
+		if not layout.is_empty(): contexts[actor].equipment = equipment_binding
+	return {"ok":true}
+
 func definition(id: String) -> Dictionary:
 	return definitions.query(Data.DOMAIN,"profiles",id) if definitions != null else fail("Definitions unavailable.")
 
@@ -93,6 +118,7 @@ func context(owner: Object, request: Dictionary) -> Dictionary:
 	if core == null or not is_instance_valid(owner) or request.get("session") != _scope or _scope.is_empty() or not core.formula_owner_valid(_scope,self,"item.value"): return fail("Current ready ITEM session required.","stale_session")
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
 	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")): return fail("Explicit owner context required.","unauthorized")
+	if owner == core.enemies and not core.enemies.item_request_current(_scope,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 
 func formula_operation_current(value: Dictionary) -> bool:

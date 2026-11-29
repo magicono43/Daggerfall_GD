@@ -70,7 +70,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("all initial purpose counters zero", zero_counts(), active(core).sources)
 	var scope: String = core.snapshot().session
 	var handles: Dictionary = {}
-	for purpose: String in Seeds.PURPOSES:
+	for purpose: String in ["combat","progression","loot","quest"]:
 		handles[purpose] = source(core, owner, purpose)
 	check("UI cannot obtain owner source", false, core.randomness.source(scope, shell, "combat").ok)
 	check("undeclared purpose rejected", false, core.randomness.source(scope, owner, "presentation").ok)
@@ -91,7 +91,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		"progression":["ff0b25f6","8e983a84","62fc69c9","0e66c3a5","dbd3a6dd","92396db2"],
 		"loot":["75503fb1","6e1b6c39","32e421f2","c05d3b04","e8e299bf","596e4412"],
 		"quest":["ed178ad9","b2f009c0","2c2b9c5f","610284ca","018b5f81","9709605b"]}, untouched)
-	check("interleaved raw counts", [27,6,6,6], Seeds.PURPOSES.map(func(p: String): return active(core).sources[p].raw_count))
+	check("interleaved raw counts", [27,6,6,6,0], Seeds.PURPOSES.map(func(p: String): return active(core).sources[p].raw_count))
 	var before := active(core)
 	var copy: Dictionary = core.randomness.snapshot()
 	copy.sources.combat.raw_count = 10000
@@ -295,12 +295,19 @@ func shell_cases(shell: Control, fixture: Dictionary) -> void:
 	shell.controller.providers = startup
 	shell.controller.check_content()
 	var ui: RefCounted = shell.session_shell
+	# This legacy source-lifetime fixture deliberately substitutes a non-DATA
+	# startup provider. Real calendar readiness belongs to calendar-clock and the
+	# ordinary-composition fixtures, not this controlled reward owner.
+	ui.core.calendar.definitions = null
 	var owner := Owner.new()
 	ui.core.provider = owner
 	ui.focus_changed(true)
 	shell.render()
-	await click(shell,"New Game")
-	check("stock entry initializes OS-backed session sources", [true,64], [ui.core.snapshot().ready,str(active(ui.core).get("material_hex", "")).length()])
+	# The modern stock New Game control opens CHAR creation, which this focused
+	# controlled startup provider intentionally cannot supply. Exercise the real
+	# shell/CORE entry seam here; creation controls have their own maintained suite.
+	check("controlled shell new-session request","Succeeded",ui.request("new").kind)
+	check("shell entry initializes OS-backed session sources", [true,64], [ui.core.snapshot().ready,str(active(ui.core).get("material_hex", "")).length()])
 	var before := active(ui.core)
 	var storage: RefCounted = shell.controller.storage.adapter
 	await click(shell,"Pause")
@@ -326,7 +333,7 @@ func shell_cases(shell: Control, fixture: Dictionary) -> void:
 	await click(shell,"Discard and Continue")
 	check("stock return disposes session sources", "", active(ui.core).scope)
 	check("storage lease survives source teardown", true,shell.controller.storage.adapter == storage)
-	await click(shell,"New Game")
+	check("controlled shell second new-session request","Succeeded",ui.request("new").kind)
 	check("new stock character gets independent zero counters", zero_counts(),active(ui.core).sources)
 	evidence.append({"stock_first_initialization":before,"stock_second_initialization":active(ui.core),"entropy":"OS.get_entropy(32)"})
 

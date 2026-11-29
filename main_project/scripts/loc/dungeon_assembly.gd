@@ -1,4 +1,5 @@
 extends Node
+signal geometry_committed(ticket: Dictionary)
 ## LOC owns staged/committed geometry. CORE alone owns entry eligibility.
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Geometry = preload("res://scripts/loc/dungeon_geometry.gd")
@@ -562,10 +563,10 @@ func finish(ticket: Dictionary) -> Dictionary:
 		_markers = _stage.markers
 		if prior != null: Geometry.release(prior)
 	_stage.clear()
-	var result := projection(ticket)
 	var request: Dictionary = ticket.request
 	_receipts[Hash.digest([request.requester,request.id])] = {"request":request.duplicate(true),"result":{"ok":true,"kind":"assembled","ticket":ticket.duplicate(true)}}
-	return result
+	if ticket.request.core_ticket.is_empty(): geometry_committed.emit(ticket.duplicate(true))
+	return projection(ticket)
 
 func projection(ticket: Dictionary) -> Dictionary:
 	var view := _view(ticket)
@@ -665,6 +666,18 @@ func placement_space(ticket: Dictionary) -> PhysicsDirectSpaceState3D:
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	return viewport.find_world_3d().direct_space_state
 
+## Static authored environmental qualification, separate from collision. The
+## general WORLD/water providers are not inferred from a ready floor or texture.
+func actor_environment(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	var environment: Dictionary = view.get("actor_environment",{})
+	if environment.is_empty(): return _result("actor_environment_unavailable")
+	var low: Array = environment.bounds.minimum
+	var high: Array = environment.bounds.maximum
+	var minimum := Vector3(low[0],low[1],low[2])
+	var maximum := Vector3(high[0],high[1],high[2])
+	return {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum,maximum-minimum),"provenance":environment.provenance.duplicate(true)}
+
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
@@ -743,6 +756,7 @@ func activate(ticket: Dictionary) -> Dictionary:
 	_prepared_environment = null
 	_prepared = {}
 	if prior != null: Geometry.release(prior)
+	geometry_committed.emit(ticket.duplicate(true))
 	return readiness(ticket)
 
 func _drop_prepared() -> void:

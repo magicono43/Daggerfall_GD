@@ -80,7 +80,9 @@ func contribution_status(scope: String, actor: String) -> Dictionary:
 func authorizes(r: Dictionary, record: Dictionary) -> bool:
 	return not _permit.is_empty() and r.get("session") == _permit.session and r.get("request") == _permit.request and r.get("context") == _permit.context and r.get("action") in ["equip","unequip","source-refresh","condition","break","retire-broken"] and _authority.get_ref().collections._key(record.id) in _permit.items
 func _traits(r: Dictionary) -> Dictionary:
-	return _authority.get_ref()._core.get_ref().actors.equipment_projection(r.session,r.actor)
+	var authority: RefCounted = _authority.get_ref()
+	var actors: RefCounted = authority._core.get_ref().actors
+	return actors.enemy_equipment_projection(authority,r.session,r.actor) if actors.enemy_construction_present(r.session,r.actor) else actors.equipment_projection(r.session,r.actor)
 func _mapping(r: Dictionary, item: Dictionary) -> Dictionary:
 	var mapped := definition(r.layout+"-"+item.profile)
 	if not mapped.ok: return mapped

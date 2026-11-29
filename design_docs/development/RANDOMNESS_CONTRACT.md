@@ -1,5 +1,19 @@
 # Randomness contract
 
+## IMP-020 NPC generation extension — 2026-11-28
+
+The additional purpose key is `npc-generation`, derived by the unchanged
+`rpg-rng-v1` algorithm. CORE binds it only to the composed NPC construction owner;
+it is separate from ITEM's `loot` stream. The original four derivations and vectors
+are unchanged. NPC retains assigned level/health and partial construction facts;
+RNG remains a revocable source, not an operation-result owner.
+
+For 32 zero initialization bytes, an independent Python hashlib/int-mask
+calculation yields initstate `da8451f57ae3c78d`, initseq `2c3d0d22f2c17769`, and
+first six outputs `c960cd29 597a2d93 beb1e07e 61cb27f9 bbfbd07f de8311a7`.
+The named NPC fixture verifies these values, owned-purpose binding and RULE-019
+singleton/partial health draws. Exact execution status belongs to its ledger.
+
 Selected for IMP-006 on 2026-11-18 under approved GAD-06 and the user's instruction to select the remaining algorithm. Windows is the initial verification target. These numeric contracts apply to future platform adapters.
 
 ## Selection and alternatives

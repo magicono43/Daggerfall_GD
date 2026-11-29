@@ -114,3 +114,11 @@ valid source pose/context. Activation can retire the source; later failure uses
 CORE cleanup/recovery, without promising source rollback. Retired callbacks cannot
 publish a pose into a replacement session. No clock advance, fatigue, effect debt,
 entry rewards or gameplay reaction is produced by probes or pose commitment.
+# Actor-scoped NPC extension — IMP-020 Increment 1
+
+`actor_placement.gd` is a separate MOVE collaborator. It creates independent
+capsules against the actual active LOC space, checks full volume/swept support,
+retains physical receipts and rechecks before registration/recovery. It never
+uses or excludes the player body. Dry ground is qualified; flying/swimming support
+providers remain unavailable. The accepted player doorway path below is unchanged.
+See [the contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md).

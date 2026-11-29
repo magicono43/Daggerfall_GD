@@ -1,0 +1,134 @@
+# NPC construction and authored placement — IMP-020 Increment 1
+
+This bounded course supplies construction and authored-slot placement. It does
+not supply ambient selection, classic dungeon population, pursuit, live attacks,
+casting, native NPC SAVE, full entry or M2 acceptance.
+
+## Ownership and interfaces
+
+CORE composes `enemies`, binds session requesters with explicit
+`enemy_contexts:{context:[slot IDs]}`, and binds the independent random purpose
+`npc-generation`. Only ready LOC/NPC/QUEST session services can declare these
+grants. A request contains exactly `session`, `operation`, `context`, `slot`,
+`archetype`, and the current `layout_ticket`. Retargeting an operation rejects.
+
+NPC captures the narrow CHAR actor/session/revision/content/level projection once,
+without copying player creation history. Its retained operation tracks
+assignment, each independent health result, ITEM work, candidate index, physical
+commitment, CHAR registration, availability and activation separately. An exact
+retry continues outstanding work; committed construction returns its settled
+result. Queries cannot draw or create possessions.
+
+CHAR's `prepare_enemy` uses an NPC schema, not a captured player-creation receipt.
+It owns assigned health, pools, attributes and skills. `commit_enemy` registers
+that prepared state only after required ITEM work and MOVE placement. ITEM can
+read a narrowly authorized prepared actor projection while constructing initial
+equipment. That projection grants no public NPC availability or live attack.
+
+MOVE's `actor_placement.gd` owns separate real CharacterBody3D capsules. It uses
+the same active LOC physics space and exact geometry ticket, a full capsule
+clearance query and downward capsule sweep/contact normal. Occupants include
+registered physics bodies and MOVE's newly committed bodies. The latter closes
+the interval before physics-server registration. The player body is never reused
+or excluded from enemy clearance. Final checks follow admission callbacks and
+precede registration, including when recovering a prior physical commitment.
+
+LOC's `geometry_committed` notification retires bindings to replaced layouts.
+Placement requires an explicit bounded `authored-actor-environment-v1` LOC
+declaration. The complete capsule must fit its bounds and dry/water suitability;
+absence of an environment provider is unavailable rather than guessed support.
+Session retirement removes bodies and CHAR state, revokes source capabilities
+and discards session-only construction retention. Removal is never death and
+awards no loot, kill, practice or quest outcome. ITEM retains custody until its
+own retirement/disposition; removal does not destroy possessions through NPC.
+
+Cancellation after ITEM equipment committed but before its acknowledgement enters
+`cancelling`. NPC removes availability and physical placement immediately, retains
+the private CHAR candidate and captured ITEM request, and redelivers only that
+acknowledgement until closure. It never rerolls, reallocates, resumes placement or
+emits activation while closing. CORE's live predicate excludes closing operations;
+ITEM separately admits only the exact pending recovery request. Committed actors
+allow narrowly scoped read-only ITEM projections, not new initial grants. Terminal
+possessions remain known quarantined custody until ITEM disposition/session retirement.
+
+## Definitions and supported content
+
+`npc.archetypes:catalog`, schema `npc-archetypes-v1`, uses the ordinary DATA/MOD
+add/replace/patch path: shipped definitions, enabled package order, captured loose
+overrides, full validation and atomic locked menu publication. Matching replacements
+retain definition identities and provider/field provenance. Point reads use the
+registry's detached single-record query; NPC has no copied global definition graph.
+
+The catalog has typed `archetype`, `body`, `loadout`, and `slot` records:
+
+- Archetypes declare monster/class/watch/custom policy, bounded authored/player
+  levels, health policy, all eight authored stats, base armor, body/loadout refs,
+  independent team/reaction, spell metadata and construction parameters.
+- Parameters declare skill offset/rate/cap, casting-school skill, magicka
+  offset/rate, watch bonus bounds and spell-tier divisor. Shipped values use
+  `min(100,5*L+30)`, school skill 80, `10*L+100` magicka for assigned spells,
+  inclusive watch bonus 3–6, and tier divisor 3. Explicit lists and up to seven
+  authored class tiers are supported. Required spell refs bind structural
+  `item-spell.inputs` spell-source records; **casting remains unavailable**.
+- Bodies explicitly declare metre capsule dimensions, locomotion/water policy,
+  group, language or intentional `none`, and base classic weight. The verified
+  physical scope is dry ground, radius 0.05–1 m and height 2*radius–3 m.
+  Flying/swimming declarations receive an unavailable-support-provider outcome.
+  Base armor is an explicit CHAR construction fact. Enemy live defense integration
+  remains pending; CHAR never substitutes the player's unarmored protection policy.
+- Loadouts explicitly permit empty entries. Nonempty supported loadouts use real
+  ITEM custody, ordinary collections and equipment transitions. Fixed entries
+  carry explicit ITEM construction parameters. Generated loadouts use one scoped
+  template pool and captured player-level or assigned enemy-level quality.
+  Equipment layouts/maps are required refs. Initial nonmagical equipment is
+  assigned while the actor is unpublished, with explicit zero live equip time.
+  Live re-equipping, curse removal, enchantment/power and protected-state providers
+  cannot be replaced by this initial-assignment participant.
+- Slots bind a layout, placed record, allowed archetypes, ordered authored sole
+  poses/facing and required/optional outcome. Up to sixteen explicit candidates
+  are permitted. There is no procedural fallback or incumbent displacement.
+
+Technical limits are 4,096 retained operations per session, 4,096 class-health
+rolls, HP parameter at most 1,000,000 and max health 1,000,000,000. Validate the
+entire worst-case sum before draws. `enemy_health.gd` exposes pure begin/step
+operations; NPC retains each returned partial state. Singleton ranges consume
+one logical bounded draw. Existing stream derivation and four old vectors remain
+unchanged; the new stream uses the distinct ASCII key `npc-generation`.
+
+## Baseline provenance and limits
+
+The six shipped records are **project-authored course content**: one humanoid
+body, an explicitly empty loadout, and four named course construction profiles.
+Stats, HP parameters and body size are explicit replaceable course choices,
+not claimed classic career/mobile-table conversions. The mod fixture supplies
+its authored slots and real ITEM template/loadout refs, and independently changes
+monster health, level, reaction and team through package/loose overrides.
+
+The numeric policies implement approved NPC-005 and RULE-019 decisions. The
+course monster health bounds 9–16 and armor 6 are informed by DFU's Rat entry;
+the humanoid body/stat pairing is an intentional project-authored course choice.
+DFU EnemyBasics/EnemyEntity were inspected as reference; no source code, art or raw
+data payload is copied. See the catalog README for attribution. No new dependency
+is introduced.
+Existing ITEM and LOC classic resources retain their existing provenance/licenses.
+The body/property inventory is complete for these course profiles, not a claim to
+have mapped the entire classic creature corpus or supplied stock population tables.
+
+Runtime enemy handles are session-scoped transient identities. `restore` rejects
+explicitly until IMP-023 qualifies saved branch allocation and owner reconstruction.
+Owner-level retained results and current ITEM possessions do not establish native
+SAVE. Full game entry and later IMP-020 increments require their real providers.
+
+## Qualification and human review
+
+DEV-014 selection: `enemy-construction` / `enemy-construction-v1`, with separate
+headless and rendered invocations of the maintained verification launchers.
+The fixture uses the complete ordinary adapter composition, selected read-only
+classic installation, real initialized TIME/CHAR/ITEM/LOC/MOVE/RULE/CORE, a controlled
+entry/requester and explicit 32-zero-byte initialization material. The changed
+upstream player-level check is controlled fixture input, not a leveling test.
+
+The rendered result retains `enemy-course.png`: neutral capsules represent
+committed enemies and a box marks blocked placement. There is no enemy art,
+pursuit, attack, spell playback or physical-device qualification claim. Review
+the compact execution ledger for exact versioned results and deferred obligations.

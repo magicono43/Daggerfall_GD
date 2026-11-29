@@ -266,6 +266,7 @@ func _hit_region_exists(id: String) -> bool:
 
 func _candidate_extension(candidate: Dictionary) -> void:
 	if not _rmb(): return
+	candidate.actor_environment = _stage.input.data.location_assembly.get("actor_environment",{}).duplicate(true)
 	candidate.schema = "location-assembly-v1"
 	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(_stage.input.data.location_assembly.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))
 	candidate.area = _stage.ticket.request.area.duplicate(true)

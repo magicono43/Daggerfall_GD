@@ -9,6 +9,29 @@ var preferences: RefCounted
 var placement: Node # Composed MOVE authority; never a replacement lifecycle.
 var actors: RefCounted # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
+var enemies: RefCounted
+var _enemy_requesters := {}
+
+func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
+	return enemies != null and enemies.live_operation_current(scope,operation,actor)
+
+func enemy_requester_current(owner: Object, scope: String, context: String, slot: String) -> bool:
+	if not is_instance_valid(owner) or scope != _state.session or not _state.ready or not gates.safe or busy(): return false
+	var binding: Dictionary = _enemy_requesters.get(owner.get_instance_id(),{})
+	return not binding.is_empty() and binding.owner.get_ref() == owner and slot in binding.contexts.get(context,[])
+
+func _bind_enemy_requesters(services: Array) -> Dictionary:
+	var pending := {}
+	for service: Dictionary in services:
+		if not service.has("enemy_contexts"): continue
+		if service.owner not in ["LOC","NPC","QUEST"] or service.lifetime != "session" or not service.get("ready",false) or not service.enemy_contexts is Dictionary: return {"ok":false,"reason":"Typed NPC requester context required."}
+		var owner: Object = service.provider
+		if pending.has(owner.get_instance_id()): return {"ok":false,"reason":"Duplicate NPC requester."}
+		for context in service.enemy_contexts:
+			if not preload("res://scripts/mod/package_library.gd").valid_id(context) or not preload("res://scripts/data/enemy_archetypes.gd").ids(service.enemy_contexts[context]): return {"ok":false,"reason":"Unique authored slot grants required."}
+		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":service.enemy_contexts.duplicate(true)}
+	_enemy_requesters = pending
+	return {"ok":true}
 var creation := preload("res://scripts/char/creation_draft.gd").new() # Runtime CHAR draft, separate from actors and UI instances.
 
 func require_placement(original: Dictionary, layout_ticket: Dictionary) -> bool:
@@ -63,6 +86,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(actors.retire_scope)
 	items = preload("res://scripts/item/construction_owner.gd").new(self)
 	retiring.connect(items.retire_scope)
+	enemies = preload("res://scripts/npc/enemy_construction.gd").new(self)
+	retiring.connect(enemies.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -407,7 +432,14 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},vital_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, result.services)
+	var enemy_bindings := _bind_enemy_requesters(result.services)
+	if not enemy_bindings.ok:
+		_commit({"ready":false,"phase":"replacement"},enemy_bindings.reason)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	var random_services: Array = result.services.duplicate()
+	random_services.append(enemies.service_binding())
+	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)
 	var activity_bindings := _validate_activity_bindings(result.services)
 	if not activity_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},activity_bindings.reason)

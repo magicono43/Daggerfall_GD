@@ -194,3 +194,12 @@ Session Restored, full story entry, SAVE, progression, activity, UI-006 or death
 readiness follows from a valid baseline. Later increments retain their approved
 activity/collapse and death/UI responsibilities. Increment 2's intake qualification
 does not close those real-owner or native SAVE gates.
+# NPC construction extension — IMP-020 Increment 1
+
+`actor_state.gd` has a typed private `prepare_enemy` / `commit_enemy` boundary.
+It does not reuse player capture receipts or duplicate vitals in NPC. Actual ITEM
+authority can read a narrow prepared equipment projection. Enemy base armor and
+body/group/language/weight are explicit facts in `enemy_properties`; the player's
+unarmored protection policy is never an implicit enemy definition. Native NPC
+restore, live defense/motor integration and later enemy behavior remain gated.
+See [the contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md).

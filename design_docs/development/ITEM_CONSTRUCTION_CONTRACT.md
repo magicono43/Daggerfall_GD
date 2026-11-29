@@ -251,3 +251,13 @@ Material registration leaves combat, equipment and SAVE consumers explicitly
 pending. Collections/split/merge/removal are increment 2; capacity/tender are 3.
 Live starting grants, loot, rewards and trade retain their named IMP gates.
 The increment evidence owns the verification/deferred-check ledger.
+# NPC construction custody extension — IMP-020 Increment 1
+
+ITEM accepts narrow dynamic construction contexts only from CORE's actual NPC
+owner for an admitted actor. Existing requester bindings remain intact. Each
+context has exclusive actor custody, validated template pool, ordinary collection
+participant and optional explicit equipment layout. NPC retains item/collection/
+equipment request identities, and retries use ITEM's existing receipts. Initial
+equipment assignment is confined to unpublished actors with no outgoing gear,
+removal or powers; its explicit zero live equip time does not supply a COMBAT
+timing provider. See [the NPC contract](NPC_CONSTRUCTION_CONTRACT.md).

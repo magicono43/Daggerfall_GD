@@ -1,5 +1,23 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-020 Increment 1
+
+Compacted 34 exact owned verification roots after all runners returned. Removed
+61,050 copied/cache files / 7,304,942,077 logical bytes and verified 59,452 source
+archive entries. Reports, inputs, failed reproductions, source identities and
+reviewed captures remain; zero full owned builds remain, with no deferred targets.
+Applied the shared helper's containment, non-elevated activity, no-reparse,
+archive and authoritative binary/bank hash guards. No allocated-space claim.
+See [execution evidence](evidence/IMP-020-INCREMENT-1-2026-11-29.md) and its
+[machine audit](evidence/IMP-020-INCREMENT-1-2026-11-29.audit.json).
+
+Final total `.runs` logical inventory: 14,745,468,455 bytes, excluding reparse
+targets. Reviewed the eight largest retained roots at the 8 GiB threshold; these
+are older equipment/persistence/creator/movement runs outside current qualified
+ownership, including failed/incomplete runs. Deferred uncertain retention/activity
+and unique-input status; no unrelated deletion was performed. Exact root review is
+linked in the increment evidence.
+
 ## 2026-11-28 IMP-018 Increment 3
 
 Compacted 45 exact owned condition/equipment/checkpoint/export roots after

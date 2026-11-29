@@ -1,0 +1,128 @@
+extends RefCounted
+## Explicit bounded NPC construction definitions; no art-derived mechanics.
+const DOMAIN := "npc.archetypes"
+const VERSION := "npc-archetypes-v1"
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const IDs = preload("res://scripts/mod/package_library.gd")
+const Actor = preload("res://scripts/data/actor_baseline.gd")
+const Health = preload("res://scripts/rule/enemy_health.gd")
+
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+func validate_resource_path(path: String) -> String:
+	return "" if path == "catalog" else "Enemy construction uses catalog."
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/npc","file":"archetypes.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/archetypes.json")}]
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+static func keys(value: Variant, fields: Array) -> bool:
+	if not value is Dictionary or value.size() != fields.size(): return false
+	for field in fields:
+		if not value.has(field): return false
+	return true
+static func number(value: Variant, low: float, high: float) -> bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(value)) and value >= low and value <= high
+static func ids(values: Variant) -> bool:
+	if not values is Array or values.size() > 64: return false
+	var seen := {}
+	for id in values:
+		if not IDs.valid_id(id) or seen.has(id): return false
+		seen[id] = true
+	return true
+
+static func spells_at(v: Dictionary, level: int) -> Array:
+	if v.spells.mode == "explicit": return v.spells.entries.duplicate()
+	return v.spells.tiers[mini(v.spells.tiers.size()-1,level/int(v.setup.spell_tier_divisor))].duplicate()
+
+func validate_record(_id: String, v: Dictionary) -> String:
+	if v.get("schema") != VERSION: return "Versioned enemy definition required."
+	match v.get("kind"):
+		"slot":
+			if not keys(v,["schema","kind","layout","placement","record","archetypes","poses","required","provenance"]) or not ids(v.archetypes) or v.archetypes.is_empty() or not preload("res://scripts/data/geography_inputs.gd").valid_ref(v.layout) or not IDs.valid_id(v.placement) or not (v.record == "@ground" or IDs.valid_id(v.record)) or typeof(v.required) != TYPE_BOOL or not v.poses is Array or v.poses.is_empty() or v.poses.size() > 16: return "Explicit scoped slot and bounded authored alternatives required."
+			for pose in v.poses:
+				if not keys(pose,["sole","forward"]) or not pose.sole is Array or pose.sole.size() != 3 or not pose.forward is Array or pose.forward.size() != 3: return "Explicit metre sole and unit forward required."
+				for component in pose.sole:
+					if not number(component,-8192,8192): return "Unsupported local pose extent."
+				for component in pose.forward:
+					if not number(component,-1,1): return "Finite facing required."
+				var forward := Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
+				if absf(forward.y) > 0.000001 or absf(forward.length()-1.0) > 0.000001: return "Horizontal unit facing required."
+		"body":
+			if not keys(v,["schema","kind","radius","height","locomotion","water","group","language","base_weight_classic","provenance"]): return "Complete body/property mapping required."
+			if not number(v.radius,0.05,1.0) or not number(v.height,float(v.radius)*2,3.0) or v.locomotion not in ["ground","flying","swimming"] or v.water not in ["dry","required"]: return "Unsupported capsule/locomotion/water profile."
+			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in Actor.SKILLS) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
+		"loadout":
+			if not keys(v,["schema","kind","quality","equipment_layout","entries","provenance"]) or not (v.equipment_layout == "none" or IDs.valid_id(v.equipment_layout)) or v.quality not in ["player-level","enemy-level","fixed"] or not v.entries is Array or v.entries.size() > 32: return "Explicit bounded loadout required (empty entries valid)."
+			var seen := {}
+			for entry in v.entries:
+				if not keys(entry,["id","mode","profile","parameters","equipped","required"]) or not IDs.valid_id(entry.id) or seen.has(entry.id) or entry.mode not in ["fixed","generated"] or not IDs.valid_id(entry.profile) or not entry.parameters is Dictionary or typeof(entry.equipped) != TYPE_BOOL or typeof(entry.required) != TYPE_BOOL: return "Typed unique ITEM loadout entry required."
+				if (v.quality == "fixed") != (entry.mode == "fixed"): return "Fixed quality requires explicit fixed items; generated quality requires generation."
+				if entry.equipped and v.equipment_layout == "none": return "Equipped loadout requires an explicit equipment layout."
+				if entry.mode == "generated" and v.entries.size() != 1: return "The supported generated loadout uses one explicitly scoped ITEM template pool."
+				seen[entry.id] = true
+		"archetype":
+			if not keys(v,["schema","kind","policy","level","health","attributes","base_armor","body","loadout","spells","setup","team","reaction","provenance"]): return "Complete archetype required; spell/loadout omission is not empty."
+			if not keys(v.setup,["skill_per_level","skill_offset","skill_cap","casting_skill","magicka_per_level","magicka_offset","watch_bonus_min","watch_bonus_max","spell_tier_divisor"]): return "Resolved construction parameters required."
+			for field in v.setup:
+				if not N.integer(v.setup[field],1 if field == "spell_tier_divisor" else 0,1000): return "Unsupported construction parameter domain."
+			if v.setup.watch_bonus_min > v.setup.watch_bonus_max or v.setup.watch_bonus_max > 64: return "Bounded ordered watch bonus required."
+			if v.policy not in ["monster","class","watch","custom"] or not IDs.valid_id(v.body) or not IDs.valid_id(v.loadout) or not IDs.valid_id(v.team) or v.reaction not in ["hostile","neutral","friendly"] or not N.integer(v.base_armor,-1000,1000): return "Unsupported construction policy or required identity."
+			if not keys(v.level,["mode","minimum","maximum"]) or v.level.mode not in ["authored","player"] or not N.integer(v.level.minimum,1,Health.MAX_LEVEL) or not N.integer(v.level.maximum,1,Health.MAX_LEVEL) or v.level.minimum > v.level.maximum: return "Bounded level policy required."
+			if v.policy == "monster" and v.level.mode != "authored": return "Stock monsters require authored level."
+			if v.policy in ["class","watch"] and v.level.mode != "player": return "Stock classes/watch capture player level."
+			if v.policy == "watch" and v.level.maximum > Health.MAX_LEVEL-int(v.setup.watch_bonus_max): return "Watch level envelope must allow all bonus draws."
+			if not v.health is Dictionary: return "Explicit health policy required."
+			var health: Dictionary = v.health.duplicate(true)
+			if health.get("mode") == "class": health.level = int(v.level.maximum)+(int(v.setup.watch_bonus_max) if v.policy == "watch" else 0)
+			var invalid := Health.reason(health)
+			if not invalid.is_empty(): return invalid
+			if (v.policy == "monster" and health.mode != "monster") or (v.policy in ["class","watch"] and health.mode != "class"): return "Health policy conflicts with declared stock construction."
+			if not v.attributes is Dictionary or v.attributes.size() != Actor.ATTRIBUTES.size(): return "All authored attributes required."
+			for attribute in Actor.ATTRIBUTES:
+				if not N.integer(v.attributes.get(attribute),0,1000000): return "Invalid authored attribute."
+			if not keys(v.spells,["mode","entries","tiers"]) or v.spells.mode not in ["explicit","class-tiers"] or not ids(v.spells.entries) or not v.spells.tiers is Array or v.spells.tiers.size() > 7: return "Explicit bounded spell policy required; empty entries are valid."
+			if v.spells.mode == "explicit" and not v.spells.tiers.is_empty(): return "Explicit spell lists do not consume tiers."
+			if v.spells.mode == "class-tiers" and (v.spells.tiers.is_empty() or not v.spells.entries.is_empty()): return "Declared complete supported class tiers required."
+			for tier in v.spells.tiers:
+				if not ids(tier): return "Typed tier spell references required."
+		_: return "Unknown required enemy definition kind."
+	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Definition provenance required."
+	return ""
+
+func validate_references(resources: Dictionary) -> Array:
+	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
+	var issues: Array = []
+	for id in records:
+		var v: Dictionary = records[id].value
+		if v.kind == "slot":
+			for archetype in v.archetypes:
+				if records.get(archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":archetype,"reason":"Required slot archetype absent."})
+			var parts: PackedStringArray = v.layout.split("#")
+			var layout: Dictionary = resources.get("layout.inputs:"+parts[0],{}).get("records",{}).get(parts[1],{}).get("value",{})
+			var placement := {}
+			for p in layout.get("data",{}).get("placements",[]):
+				if p.id == v.placement: placement = p
+			var block := {}
+			if placement.has("block"):
+				var block_parts: PackedStringArray = placement.block.split("#")
+				if block_parts.size() == 2: block = resources.get("layout.inputs:"+block_parts[0],{}).get("records",{}).get(block_parts[1],{}).get("value",{})
+			var found: bool = v.record == "@ground" and block.get("data",{}).get("format") == "RMB" and block.get("data",{}).get("structure",{}).has("ground")
+			for record in block.get("data",{}).get("records",[]):
+				found = found or record.id == v.record
+			if layout.get("kind") != "layout" or not found: issues.append({"source":id,"target":v.layout+"/"+v.placement+"/"+v.record,"reason":"Required stable layout/placed-slot binding absent."})
+		if v.kind == "archetype":
+			for field in ["body","loadout"]:
+				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
+			var spell_refs: Array = v.spells.entries.duplicate()
+			for tier in v.spells.tiers: spell_refs.append_array(tier)
+			for spell in spell_refs:
+				if resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell_source": issues.append({"source":id,"target":spell,"reason":"Required structural spell metadata absent; casting remains unavailable."})
+		if v.kind == "loadout":
+			if v.equipment_layout != "none" and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout,{}).get("value",{}).get("kind") != "layout": issues.append({"source":id,"target":v.equipment_layout,"reason":"Required equipment layout absent."})
+			for entry in v.entries:
+				if entry.required and resources.get("item.construction:profiles",{}).get("records",{}).get(entry.profile,{}).get("value",{}).get("kind") != "template": issues.append({"source":id,"target":entry.profile,"reason":"Required ITEM template absent."})
+				if entry.required and entry.equipped and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout+"-"+entry.profile,{}).get("value",{}).get("kind") != "item": issues.append({"source":id,"target":entry.profile,"reason":"Required equipment item map absent."})
+	for issue in issues:
+		issue.referring = records[issue.source].identity.duplicate(true)
+		issue.provider = records[issue.source].winner.duplicate(true)
+	return issues

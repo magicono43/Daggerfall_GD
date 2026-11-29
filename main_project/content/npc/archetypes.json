@@ -1,0 +1,248 @@
+{
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.3,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "base_weight_classic": 350
+      },
+      "id": "ground-humanoid"
+    },
+    {
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none"
+      },
+      "id": "empty"
+    },
+    {
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "team": "course-enemies",
+        "policy": "monster",
+        "loadout": "empty",
+        "health": {
+          "minimum": 9,
+          "mode": "monster",
+          "maximum": 16
+        },
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "body": "ground-humanoid",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "minimum": 1,
+          "mode": "authored",
+          "maximum": 1
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 50,
+          "willpower": 50,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        }
+      },
+      "id": "course-monster"
+    },
+    {
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "team": "course-enemies",
+        "policy": "class",
+        "loadout": "empty",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 8
+        },
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "body": "ground-humanoid",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "minimum": 1,
+          "mode": "player",
+          "maximum": 100
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 50,
+          "willpower": 50,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        }
+      },
+      "id": "course-class"
+    },
+    {
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "team": "course-enemies",
+        "policy": "watch",
+        "loadout": "empty",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 8
+        },
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "body": "ground-humanoid",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "minimum": 1,
+          "mode": "player",
+          "maximum": 100
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 50,
+          "willpower": 50,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        }
+      },
+      "id": "course-watch"
+    },
+    {
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "team": "course-enemies",
+        "policy": "custom",
+        "loadout": "empty",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 8
+        },
+        "provenance": {
+          "version": "npc-archetypes-v1",
+          "source": "project-authored bounded construction baseline"
+        },
+        "body": "ground-humanoid",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "minimum": 1,
+          "mode": "authored",
+          "maximum": 1
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 50,
+          "willpower": 50,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        }
+      },
+      "id": "course-custom"
+    }
+  ],
+  "domain": "npc.archetypes"
+}
