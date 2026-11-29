@@ -45,6 +45,8 @@ var vitals_view: Control
 var creation_view: RefCounted
 var inventory_view: RefCounted
 var _npc_preferences_loaded := false
+var _attack_recovery_hold := 0
+var _attack_recovery_packet := {}
 
 ## Mode/entry providers bind an actual admitted actor inventory. This creates
 ## no possessions and grants no broader access to remote collections.
@@ -77,6 +79,7 @@ func advance_calendar(delta: float) -> bool:
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
 	# composed clock is required before any eligible physical work can follow.
 	if core.calendar.definitions == null: return true
+	if not _attack_recovery_packet.is_empty(): return false
 	if not core.calendar.pending() and not core.gates.simulation(): return true
 	if core.calendar.pending() and core.busy(): return false # Load preflight retains backlog; no new input or fatal recovery.
 	if core.calendar.committing(): return false
@@ -106,6 +109,15 @@ func advance_calendar(delta: float) -> bool:
 			message = "NPC sensing requires recovery: "+str(perception.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-sensing")
 			return false
+	if core.combat.available() and core.gates.simulation():
+		var attacks: Dictionary = core.combat.advance(core._calendar_current.duplicate(true))
+		if core.gates.session != original_scope: return false
+		if not attacks.ok:
+			message = "Enemy attack requires recovery: "+str(attacks.get("kind","unavailable"))
+			_attack_recovery_packet = core._calendar_current.duplicate(true)
+			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input"])
+			schedule_render()
+			return false
 	if core.movement._provider != null and core.gates.simulation():
 		var motion: Dictionary = core.movement.advance(core._calendar_current.duplicate(true))
 		if not motion.ok:
@@ -113,6 +125,28 @@ func advance_calendar(delta: float) -> bool:
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
 	return true
+
+func retry_enemy_attacks() -> Dictionary:
+	if _attack_recovery_packet.is_empty() or _attack_recovery_packet.session != core.snapshot().session: return {"ok":false,"kind":"obsolete_attack_recovery"}
+	var original_scope: String = core.snapshot().session
+	core.gates.release(_attack_recovery_hold,"enemy-attack-recovery")
+	_attack_recovery_hold = 0
+	var result: Dictionary = core.combat.advance(_attack_recovery_packet)
+	if core.snapshot().session != original_scope: return result
+	if result.ok:
+		# No voluntary motion occurred in the interrupted packet. Reassess from
+		# actual MOVE pose on a fresh interval, without a catch-up displacement.
+		_attack_recovery_packet.clear(); message = ""
+	else:
+		_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",core.snapshot().session,["simulation","input"])
+		message = "Enemy attack recovery remains pending: "+str(result.get("kind","unavailable"))
+	schedule_render()
+	return result
+
+func retire_attack_recovery(scope: String) -> void:
+	if _attack_recovery_packet.get("session") != scope: return
+	core.gates.release(_attack_recovery_hold,"enemy-attack-recovery")
+	_attack_recovery_hold = 0; _attack_recovery_packet.clear()
 
 func retry_calendar_settlement() -> Dictionary:
 	if not core.calendar.pending() or not core.calendar.scheduler.operation.failed: return {"ok":false,"kind":"rejected","reason":"No retained calendar failure to reconcile."}
@@ -230,6 +264,7 @@ func route_controls(event: InputEvent) -> bool:
 
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core = Lifecycle.new(material_provider)
+	core.retiring.connect(retire_attack_recovery)
 	windows = Windows.new(core)
 	action_input = Actions.new(core,windows)
 	host = shell
@@ -638,7 +673,10 @@ func render() -> void:
 			host.label("HUD" if core.gates.hud_visible() else "")
 		var top := windows.top()
 		if top.is_empty():
-			if core.calendar.pending():
+			if not _attack_recovery_packet.is_empty():
+				host.label("Enemy attack settlement requires recovery.")
+				host.button("Retry enemy attack settlement",retry_enemy_attacks)
+			elif core.calendar.pending():
 				host.label("Required calendar settlement is pending.")
 				if core.calendar.scheduler.operation.failed:
 					host.label("Owner reconciliation is required before retry.")

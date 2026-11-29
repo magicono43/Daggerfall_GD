@@ -1,0 +1,453 @@
+{
+  "start_est": "2026-11-29 10:16:29 EST (UTC-05:00)",
+  "changed_file_manifest": [
+    {
+      "path": "design_docs/development/ENEMY_ATTACK_COMMITMENT_CONTRACT.md",
+      "sha256": "B5189B0A94E3ABE187EA1DB813AF5B3536565222A84E58027C96C78C13ACD435"
+    },
+    {
+      "path": "design_docs/development/evidence/IMP-020-INCREMENT-4-2026-11-29.md",
+      "sha256": "122A5202FC8989447DA0D25B5224727FE3BB3B19FEB5D36029B8B95F3829F5E1"
+    },
+    {
+      "path": "design_docs/development/evidence/IMP-020-INCREMENT-4-REVIEW-2026-11-29.md",
+      "sha256": "64FC3902D071DD6E1701FDF5C5CFDBC3F8E5657F0B3FD55CD86E327584EB26FF"
+    },
+    {
+      "path": "design_docs/development/IMPLEMENTATION_READINESS.md",
+      "sha256": "6B969427569E4E852B7A9169B4E4701C542AC68E6452F87AFAA7D4EC7E74A58D"
+    },
+    {
+      "path": "design_docs/development/NPC_MOVEMENT_CONTRACT.md",
+      "sha256": "33EE408AFCC33C83060425D8F55E33DDB0368D2264233BF9A85D8620474C8E95"
+    },
+    {
+      "path": "design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+      "sha256": "C4A3A30B69FB46015B754834F540B4A6BE167212FD3FCDFA45044C79C25100C4"
+    },
+    {
+      "path": "design_docs/development/TASK_BACKLOG.md",
+      "sha256": "BCB470EEF0A55A03D46904233C3E60A2ADC0D55162D0C629A73163EA4315D36D"
+    },
+    {
+      "path": "design_docs/development/tasks/IMP-020.md",
+      "sha256": "B834F1016BD00428B1CF79FD3C6EDA44DE2C31A2B1D16B360426370D290BAE17"
+    },
+    {
+      "path": "main_project/content/combat/enemy_attacks.json",
+      "sha256": "BF096FDB7B202DCFACDDC98AC3BBAA3E07FBD4D34C0283C72552903B5257F537"
+    },
+    {
+      "path": "main_project/scripts/char/actor_state.gd",
+      "sha256": "F90AAB3C149E24EB9900FAFDE7AD2CA19AF59F903E61648CA4B586B963FDACF2"
+    },
+    {
+      "path": "main_project/scripts/combat/enemy_attacks.gd",
+      "sha256": "828012F2827E93440E57CE22870836D30C81B93A2ACE07F89EE35F20AFB1791A"
+    },
+    {
+      "path": "main_project/scripts/combat/melee_contact.gd",
+      "sha256": "9A80A6CD5618D5CFBF551BBAB3B22C6ABFB4DF7E369EF4F27A1E5715C30F99CC"
+    },
+    {
+      "path": "main_project/scripts/data/enemy_archetypes.gd",
+      "sha256": "282F681CE6122DC296D2E6C493260DEC8E02CD007401E5E57F60CDA75F1A9BB8"
+    },
+    {
+      "path": "main_project/scripts/data/enemy_attacks.gd",
+      "sha256": "4603C1BBD04845C05BD3CBD4B6128CC1B58917003DE4041B0AB5405A6505C5E5"
+    },
+    {
+      "path": "main_project/scripts/item/equipment.gd",
+      "sha256": "E33717B612D7DEE27220B606E44AB68F6C9F00DA803BFA2DA3E006CB233EBCE4"
+    },
+    {
+      "path": "main_project/scripts/move/placement_authority.gd",
+      "sha256": "23289BE341702682B34418B1CD685ADAC1D73348645BF3CAB8F73DEC2DDF48FD"
+    },
+    {
+      "path": "main_project/scripts/npc/enemy_construction.gd",
+      "sha256": "CCC93D810AB5877E5BB391D9D2375F9308C782CB2BD7AAD5B0BB8BEA99671384"
+    },
+    {
+      "path": "main_project/scripts/npc/movement.gd",
+      "sha256": "07D018CA767AC9871EC3DBD143A9E4C43EE588DA4137E996CFBADF34976DBDAE"
+    },
+    {
+      "path": "main_project/scripts/rule/enemy_melee_policy.gd",
+      "sha256": "37E10A1A78A79F27D2543E50FE0FA2A9E9F8503691A1B15ADB1A09B980F8C977"
+    },
+    {
+      "path": "main_project/scripts/session/session_lifecycle.gd",
+      "sha256": "0B4B7C4B26CA34CEF669F6CC1D9EA77B745D27C8E13CF8BF43972E5E7E90F105"
+    },
+    {
+      "path": "main_project/scripts/session/session_shell.gd",
+      "sha256": "D0CA36CAA368AE2AFF22C3F6DBE751A02A92FFAEEED0D19659F80ADD33DDC92D"
+    },
+    {
+      "path": "main_project/scripts/startup/provider_boundary.gd",
+      "sha256": "BB6BCC63B980767B6115BA9D2C6D95597C59E31411FB0E4A8F04F28072D2D0B9"
+    },
+    {
+      "path": "main_project/scripts/startup/startup_shell.gd",
+      "sha256": "CAD0DA595B620E07FEAF5F1D6EEC8B94256CC9FDEF45CA3576D66E0C3AF70628"
+    },
+    {
+      "path": "main_project/tests/attack_cases.gd",
+      "sha256": "A38692AADDD2B3B3D4AAAB7EA2C461C8DB90B676CCCAB74DC00F27BB6264CA2F"
+    },
+    {
+      "path": "main_project/tests/attack_inventory.json",
+      "sha256": "8FD8B2AFC115BBAA4AE838745DA4085AD8FE1C1C76371661AA57D91C59F38E78"
+    },
+    {
+      "path": "main_project/tests/sensing_cases.gd",
+      "sha256": "053E37DEE104AAEACBF193B2BBD7C8A6859704A28596681876B6699387E94C32"
+    },
+    {
+      "path": "main_project/tools/review_enemy_attacks.ps1",
+      "sha256": "1274C14017784F1B58DCE22B16A86C512E36786DB9F1CB48581730549782B009"
+    },
+    {
+      "path": "main_project/tools/run_artifacts.ps1",
+      "sha256": "B19A840B220EE8F834A80C601AD3AC5E46B45A5EE454A634DE74370EDB3C7D36"
+    },
+    {
+      "path": "main_project/tools/verify.ps1",
+      "sha256": "E714155D5391F2AFAA12BFC17DA8A2FB5BF1D078D66131D419C8D1BCADC6BCFF"
+    }
+  ],
+  "schema": "imp020-increment4-evidence-v1",
+  "mod_support_review_started": false,
+  "comprehensive_verification_started": false,
+  "deferred": [
+    "Later mod-support review unstarted.",
+    "Comprehensive IMP-020/project suites, broad stress/platform sweeps and debug/release checkpoint exports await that review AND separate explicit manual user permission.",
+    "Real IMP-019/041 damage; IMP-034/064 MAGIC; IMP-042 door mutation/links/noise; IMP-021 corpse/loot; IMP-029 quest death.",
+    "IMP-023/native NPC/equipment SAVE; released-attack persistence; WORLD population/streaming/full entry; parent acceptance and M2."
+  ],
+  "cleanup": {
+    "schema": "imp020-increment4-cleanup-v1",
+    "roots": [
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-393558a8f6ca47a7adb43d86e127a602\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214886324,
+        "removed_files": 1823,
+        "status": "compacted",
+        "source_entries": 1784,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-393558a8f6ca47a7adb43d86e127a602"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-410b0294942644c2b17b468d3de2e57e\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214922534,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-410b0294942644c2b17b468d3de2e57e"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-70d581954f374cabb78c98ba12cd0744\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214919415,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-70d581954f374cabb78c98ba12cd0744"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-733f5133bb2f44428f6420bf84fc2819\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214922926,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-733f5133bb2f44428f6420bf84fc2819"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-7c6fac6805ea4a61ac8ecc6628e05ff2\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214924594,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-7c6fac6805ea4a61ac8ecc6628e05ff2"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-907426c330f44488a236c6842e669dc9\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214905973,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-907426c330f44488a236c6842e669dc9"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-926c4651a02b4f97b79f819e01d0438d\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214914710,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-926c4651a02b4f97b79f819e01d0438d"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-9c9f3a5e28284fbe92bf543f8424decb\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214909649,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-9c9f3a5e28284fbe92bf543f8424decb"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-a52b854d83bf4dadb9a7c6ce9540acd9\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214923982,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-a52b854d83bf4dadb9a7c6ce9540acd9"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-a54fc78e78f7439195133a7e9b774655\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214876560,
+        "removed_files": 1821,
+        "status": "compacted",
+        "source_entries": 1782,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-a54fc78e78f7439195133a7e9b774655"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b1c4fe19716645afa436a40c2fcd0697\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214876588,
+        "removed_files": 1821,
+        "status": "compacted",
+        "source_entries": 1782,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b1c4fe19716645afa436a40c2fcd0697"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b6589fe29dc246bab666528b9f53e3f7\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214925221,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b6589fe29dc246bab666528b9f53e3f7"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-bba01ff01b2545d4a0abae6afffec8df\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214877306,
+        "removed_files": 1821,
+        "status": "compacted",
+        "source_entries": 1782,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-bba01ff01b2545d4a0abae6afffec8df"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c89424134751458e926f687554b7580e\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214918318,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c89424134751458e926f687554b7580e"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e544e764ecf3425cb84f97010aabc32d\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214925221,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e544e764ecf3425cb84f97010aabc32d"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-eb1950fd63c4447c8f1e0c71d6477ad5\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 214917585,
+        "removed_files": 1824,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-eb1950fd63c4447c8f1e0c71d6477ad5"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-025da7b7b45042c09587c7e5ec9520bc\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 217183949,
+        "removed_files": 1893,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-025da7b7b45042c09587c7e5ec9520bc"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6c8c26947aed404fb000a2a63e884411\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 217184370,
+        "removed_files": 1893,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6c8c26947aed404fb000a2a63e884411"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7e8ad65fa35f47f0bc750f0a27ec5008\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 217184982,
+        "removed_files": 1893,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7e8ad65fa35f47f0bc750f0a27ec5008"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-d4c8739992604689b4bada3baaa725fd\\VERIFICATION-COMPACTION.json",
+        "removed_bytes": 217182923,
+        "removed_files": 1893,
+        "status": "compacted",
+        "source_entries": 1785,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-d4c8739992604689b4bada3baaa725fd"
+      }
+    ],
+    "prior_review": {
+      "action": "Untouched; outside owned cleanup inventory.",
+      "recorded_pid": 18940,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-763e6ce38d81402db1f45291f58191ac",
+      "pid_absent": true
+    },
+    "retained": {
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7",
+      "reason": "Verified visible attack course; smoke passed. Retain for active review with launcher expiry."
+    }
+  },
+  "m2_ready": false,
+  "user_accepted": false,
+  "elapsed_seconds": 5826,
+  "matrix": [
+    {
+      "current_input_differences": [],
+      "report_sha256": "539EC102179FB639E38ABEFF2848984AF370B32A61D8B939ED7E5DC52DD10E01",
+      "primary": 161,
+      "attack_scaling": {
+        "actors": 34,
+        "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+        "updates": 10,
+        "usec": 716961
+      },
+      "relaunch": 0,
+      "complete_composition_prepare_usec": 21178442,
+      "visible_attacks": null,
+      "result_sha256": "B9A1DCFC1BE98ED31838AE323D2B8E6D4A7D5FCFCE2A61E84B9145C9F8967567",
+      "fixture": "enemy-attacks-v1",
+      "suite": "enemy-attacks",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b6589fe29dc246bab666528b9f53e3f7\\report.json",
+      "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b6589fe29dc246bab666528b9f53e3f7\\project\\tests\\.runs\\scenario-1\\result.json",
+      "mode": "headless",
+      "source_revision": "dca2f572ba8cce2dfa05fa2a08c36dc70067600a",
+      "status": "passed"
+    },
+    {
+      "current_input_differences": [],
+      "report_sha256": "6938A2C2338FE472EB91D9C48506D9DE8B41E8673E7C739D217591BFBB6C1E7B",
+      "primary": 167,
+      "attack_scaling": {
+        "actors": 34,
+        "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+        "updates": 10,
+        "usec": 747776
+      },
+      "relaunch": 0,
+      "complete_composition_prepare_usec": 20684303,
+      "visible_attacks": {
+        "frames": 160,
+        "markers": 3,
+        "receipts": 3,
+        "recoveries": 3,
+        "window_id": 12780580,
+        "windups": 3
+      },
+      "result_sha256": "0DF7A5EE3DE2AAA644580D859B36D800E05814A1CB2BD1C5B30EB03D47FFC00B",
+      "fixture": "enemy-attacks-v1",
+      "suite": "enemy-attacks",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7\\report.json",
+      "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7\\project\\tests\\.runs\\scenario-1\\result.json",
+      "mode": "rendered",
+      "source_revision": "dca2f572ba8cce2dfa05fa2a08c36dc70067600a",
+      "status": "passed"
+    },
+    {
+      "current_input_differences": [],
+      "report_sha256": "69CD66BD3D2C14EDC0992376EDC95A38FBAC33A71A31AA07EA7FC9F1BCC18DD6",
+      "primary": 140,
+      "attack_scaling": null,
+      "relaunch": 4,
+      "complete_composition_prepare_usec": 21575393,
+      "visible_attacks": null,
+      "result_sha256": "9FB53217FDBF5C1CF76782A3162EEEB110532BD4AAD3E6F48209FF553A191D3B",
+      "fixture": "npc-movement-v1",
+      "suite": "npc-movement",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e544e764ecf3425cb84f97010aabc32d\\report.json",
+      "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-e544e764ecf3425cb84f97010aabc32d\\project\\tests\\.runs\\scenario-1\\result.json",
+      "mode": "headless",
+      "source_revision": "dca2f572ba8cce2dfa05fa2a08c36dc70067600a",
+      "status": "passed"
+    }
+  ],
+  "current_freshness": "All three final targeted reports match every current game input hash; no final reuse exception.",
+  "status": "implemented-targeted-verified-user-review-open",
+  "source_revision": "dca2f572ba8cce2dfa05fa2a08c36dc70067600a",
+  "visible_review": {
+    "smoke": {
+      "result_sha256": "275F42399A126B82A05EC586834AC2FC48BB1924ED6992B7EACAFEF54533C74D",
+      "count": 167,
+      "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7\\project\\tests\\.runs\\scenario-1\\human-121e1bf9046048af889aec99cad9e9c4/result.json",
+      "visible": {
+        "frames": 160,
+        "markers": 3,
+        "receipts": 3,
+        "recoveries": 3,
+        "window_id": 8324246,
+        "windups": 3
+      }
+    },
+    "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7",
+    "direct_sandbox_window_handle": 0,
+    "second": {
+      "controlled": true,
+      "controls": {
+        "far": false,
+        "knockback": false,
+        "paralyzed": false,
+        "paused": false
+      },
+      "elapsed": 38.9999999999999,
+      "frames": 780,
+      "interval_ns": 2108163265,
+      "marker": true,
+      "phase": "recovery",
+      "receipts": 15
+    },
+    "fixture": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7\\project\\tests\\.runs\\scenario-1\\human-89c74a28fedd4ac1aed17be33a293efb\\fixture.json",
+    "window_evidence": "Visible launcher receipt, matching Godot viewport native handle and progressing heartbeat; direct sandbox window info may be unavailable.",
+    "expiry": "2026-11-30T16:48:32.1188683Z",
+    "ready": {
+      "actor": "enemy-1",
+      "controlled_resolution": true,
+      "session": "session-2",
+      "target": "player",
+      "window_id": 13370404
+    },
+    "user_accepted": false,
+    "pid": 18200,
+    "manual_controls_exercised_by_agent": false,
+    "first": {
+      "controlled": true,
+      "controls": {
+        "far": false,
+        "knockback": false,
+        "paralyzed": false,
+        "paused": false
+      },
+      "elapsed": 27.0000000000002,
+      "frames": 540,
+      "interval_ns": 1629336735,
+      "marker": true,
+      "phase": "finished",
+      "receipts": 10
+    },
+    "status": "visible-running",
+    "capture": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-47af701b488147eeb132a9c429e524c7\\project\\tests\\.runs\\scenario-1\\human-89c74a28fedd4ac1aed17be33a293efb\\interactive-review.png",
+    "window_handle": 13370404,
+    "simulated_input": true,
+    "physical_device_verified": false
+  },
+  "end_est": "2026-11-29 11:53:35 EST (UTC-05:00)",
+  "parent_complete": false,
+  "development_render_only_proof": {
+    "scope": "Historical development evidence only; later common-path changes were followed by fresh final headless/rendered runs.",
+    "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp020-increment4\\headless-render-only-reuse.json"
+  },
+  "exports_started": false
+}

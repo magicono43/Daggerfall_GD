@@ -27,6 +27,26 @@ var _motion_custody: Dictionary = {}
 var protection: RefCounted
 var _enemy_candidates := {}
 
+## COMBAT reads current actor pacing; no mutable record or resolution authority.
+func attack_capabilities(scope: String, actor: String) -> Dictionary:
+	var vital := vital_projection(scope,actor)
+	if not vital.ok: return vital
+	var entry: Dictionary = _actors[actor]
+	var speed: Dictionary = entry.derived.attributes.speed
+	if not _number(speed.live,0,1000000) or not _number(speed.permanent,1,1000000): return fail("Unsupported attack Speed.")
+	return {"ok":true,"living":not vital.zero_health,"speed":int(speed.live),"permanent_speed":int(speed.permanent),"revision":vital.revision}
+
+func enemy_cadence_context(scope: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var level := enemy_generation_context(scope,core.player_actor)
+	if not level.ok: return level
+	var reflex: String = _actors[core.player_actor].record.identity.reflexes
+	var policy: Dictionary = definitions.query("char.identity","policy","stock")
+	if not policy.ok: return policy
+	var parameters: Dictionary = policy.record.value.reflexes.get(reflex,{})
+	if not parameters.has("timer_adjustment"): return fail("Current CHAR reflex definition required.")
+	return {"ok":true,"level":level.level,"reflex":reflex,"adjustment":int(parameters.timer_adjustment)}
+
 func perception_capabilities(scope: String, actor: String) -> Dictionary:
 	var vital := vital_projection(scope,actor)
 	if not vital.ok: return vital

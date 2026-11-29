@@ -1,5 +1,10 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-020 Increment 4
+
+Compacted 20 exact inactive owned verification/development roots after all owned children returned. Removed 36,746 copied/cache files / 4,307,283,130 logical bytes; verified 35,690 source archive entries. Preserved reports, logs, inputs and reviewed captures, including superseded failures. One verified build remains for the active visible attack review with a recorded 24-hour expiry; zero owned targets deferred. Used the shared containment, activity, no-reparse, archive/native hash and evidence-preservation guards. The exact earlier Increment-3 review root was left untouched. No global history sweep or allocated-space claim. See [execution evidence](evidence/IMP-020-INCREMENT-4-2026-11-29.md) and its machine audit.
+
+
 ## 2026-11-29 IMP-020 Increment 3
 
 Compacted 34 exact inactive owned movement/development/regression roots.

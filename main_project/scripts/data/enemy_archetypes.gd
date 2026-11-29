@@ -8,7 +8,7 @@ const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"npc.sensing","npc.movement","layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -69,6 +69,8 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			var fields := ["schema","kind","policy","level","health","attributes","base_armor","body","loadout","spells","setup","team","reaction","provenance"]
 			if v.has("sensing"): fields.append("sensing")
 			if v.has("movement"): fields.append("movement")
+			if v.has("attack"): fields.append("attack")
+			if not IDs.valid_id(v.get("attack","stock")): return "Typed attack profile required."
 			if not IDs.valid_id(v.get("movement","stock")): return "Typed movement profile required."
 			if v.has("sensing") and not v.sensing is String: return "Typed sensing profile identity required."
 			if not keys(v,fields) or not IDs.valid_id(sensing_id(v)): return "Complete archetype and valid sensing reference required; spell/loadout omission is not empty."
@@ -121,6 +123,7 @@ func validate_references(resources: Dictionary) -> Array:
 				found = found or record.id == v.record
 			if layout.get("kind") != "layout" or not found: issues.append({"source":id,"target":v.layout+"/"+v.placement+"/"+v.record,"reason":"Required stable layout/placed-slot binding absent."})
 		if v.kind == "archetype":
+			if resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{}).get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})
 			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
 			if resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{}).get("schema") != "npc-movement-v1": issues.append({"source":id,"target":v.get("movement","stock"),"reason":"Required movement profile absent."})
 			for field in ["body","loadout"]:

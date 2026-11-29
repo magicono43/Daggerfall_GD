@@ -1,0 +1,299 @@
+extends RefCounted
+## COMBAT retains admission, clock, marker and resolution obligations. NPC owns
+## fresh decisions; rendering observes this owner and cannot trigger outcomes.
+const Data = preload("res://scripts/data/enemy_attacks.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+const Contact = preload("res://scripts/combat/melee_contact.gd")
+const Policy = preload("res://scripts/rule/enemy_melee_policy.gd")
+var _core: WeakRef
+var _provider: WeakRef
+var _scope := ""
+var _states := {}
+var _profiles := {}
+var _packet := {}
+var _result := {}
+var _busy := false
+var _serial := 0
+var _content := -1
+var retired_obligations := {}
+var _outcomes := {} # Bounded compact receipts, independently addressable by ID.
+const MAX_ATTACKS := 65536
+
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
+func service_binding() -> Dictionary:
+	return {"role":"enemy-attacks","owner":"COMBAT","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["combat"]}
+func bind(scope: String, services: Array) -> Dictionary:
+	var selected := services.filter(func(s: Dictionary): return s.get("enemy_attack_resolution",false))
+	if selected.size() > 1: return failure("ambiguous_attack_provider")
+	_scope = scope; _provider = null
+	if selected.is_empty(): return {"ok":true,"available":false}
+	var s: Dictionary = selected[0]
+	if s.get("owner") != "COMBAT" or s.get("lifetime") != "session" or not s.get("ready",false) or not is_instance_valid(s.get("provider")): return failure("invalid_attack_provider")
+	for method in ["attack_restrictions","attack_resolve","attack_door"]:
+		if not s.provider.has_method(method): return failure("missing_attack_method")
+	_provider = weakref(s.provider)
+	return {"ok":true,"available":true}
+func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
+func current() -> bool:
+	var core: RefCounted = _core.get_ref()
+	return core != null and core.snapshot().session == _scope and core.snapshot().ready and not core.busy() and core.gates.simulation() and available()
+func _call(method: String, request: Dictionary) -> Dictionary:
+	if not current(): return failure("attack_provider_unavailable")
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	var value: Variant = _provider.get_ref().call(method,request.duplicate(true))
+	OS.remove_logger(monitor)
+	if not current() or not monitor.errors.is_empty() or not value is Dictionary or value.get("ok") != true: return failure("attack_technical_failure")
+	return value
+func profile(actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var actor_info: Dictionary = core.enemies.movement_actor(_scope,actor)
+	if not actor_info.ok: return actor_info
+	var ticket: int = core.actors.definitions.content_ticket()
+	if ticket != _content: _profiles.clear(); _content = ticket
+	if not _profiles.has(actor_info.attack):
+		var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"profiles",actor_info.attack)
+		if not read.ok: return read
+		_profiles[actor_info.attack] = read.record.value.duplicate(true)
+	return {"ok":true,"value":_profiles[actor_info.attack].duplicate(true)}
+func projection(scope: String, actor: String) -> Dictionary:
+	if scope != _scope or not _states.has(actor): return failure("attack_absent")
+	return {"ok":true,"state":_states[actor].duplicate(true)}
+func result(scope: String, attack: String) -> Dictionary:
+	return {"ok":true,"receipt":_outcomes[attack].duplicate(true)} if scope == _scope and _outcomes.has(attack) else failure("obsolete_attack")
+func _retain(a: Dictionary) -> void:
+	_outcomes[a.id] = {"id":a.id,"intent":a.intent.duplicate(true),"phase":a.phase,"marker":a.marker,"outcome":a.outcome.duplicate(true),"cancelled":a.cancelled,"cancellation":a.get("cancellation",""),"windup_ns":a.windup_ns,"recovery_ns":a.recovery_ns,"draws":a.draws.duplicate(true)}
+func movement_permission(actor: String) -> Dictionary:
+	var attack: Dictionary = _states.get(actor,{}).get("attack",{})
+	if attack.is_empty() or attack.phase in ["finished","cancelled"]: return {"mode":"free","multiplier":1.0}
+	return {"mode":attack.profile.movement,"multiplier":float(attack.profile.movement_multiplier)}
+func _restrictions(actor: String) -> Dictionary:
+	var value := _call("attack_restrictions",{"session":_scope,"actor":actor})
+	if not value.ok: return value
+	if not E.keys(value,["ok","paralyzed","disabled","knockback","block_start","interrupt","provenance"]) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_attack_restrictions")
+	for field in ["paralyzed","disabled","knockback","block_start","interrupt"]:
+		if typeof(value[field]) != TYPE_BOOL: return failure("invalid_attack_restrictions")
+	return value
+func _source_valid(actor: String, source: Dictionary) -> Dictionary:
+	var read: Dictionary = _core.get_ref().items.equipment.attack_sources(_scope,actor)
+	if not read.ok: return read
+	return {"ok":true,"valid":source in read.sources}
+func _cancel(s: Dictionary, reason: String) -> void:
+	if s.attack.is_empty() or s.attack.phase in ["finished","cancelled"]: return
+	# A released owner obligation survives interruption and has its own receipt.
+	s.attack.cancelled = true
+	if s.attack.pending.is_empty(): s.attack.phase = "cancelled"
+	s.attack.cancellation = reason
+	_retain(s.attack)
+func _draw(s: Dictionary, key: String, bound: int) -> Dictionary:
+	if s.draws.has(key): return {"ok":true,"value":s.draws[key]}
+	var lease: Dictionary = _core.get_ref().randomness.source(_scope,self,"combat")
+	if not lease.ok: return lease
+	var value: Dictionary = lease.source.bounded(bound)
+	if value.ok: s.draws[key] = value.value
+	return value
+func _door(intent: Dictionary, start: bool, profile_value: Dictionary, ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var value := _call("attack_door",{"session":_scope,"actor":intent.actor,"door":intent.target,"revision":intent.door_revision,"start":start,"layout_ticket":ticket})
+	if not value.ok: return value
+	if not E.keys(value,["ok","id","revision","closed","moving","eligible","position","provenance"]) or value.id != intent.target or not E.N.integer(value.revision,1,1000000000) or not value.position is Vector3 or not value.position.is_finite() or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_door_contact")
+	for field in ["closed","moving","eligible"]:
+		if typeof(value[field]) != TYPE_BOOL: return failure("invalid_door_contact")
+	if not value.closed or value.moving:
+		core.movement.bash_unavailable(self,_scope,intent.actor,intent.target)
+		return {"ok":true,"kind":"door_skipped"}
+	if not value.eligible or (start and value.revision != intent.door_revision):
+		core.movement.bash_unavailable(self,_scope,intent.actor,intent.target)
+		return {"ok":true,"kind":"door_ineligible"}
+	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,intent.actor,ticket)
+	if not pose.ok: return pose
+	var delta: Vector3 = value.position-pose.position
+	if delta.length() > float(profile_value.reach)*float(profile_value.metres_per_reference) or not Contact.within_cone(pose.forward,delta,profile_value.start_degrees if start else profile_value.commit_degrees): return {"ok":true,"kind":"miss"}
+	var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(ticket)
+	if space == null: return failure("door_geometry_unavailable")
+	var ray := PhysicsRayQueryParameters3D.create(pose.position,value.position)
+	ray.exclude = [pose.rid]; ray.hit_from_inside = true
+	var obstacle: Dictionary = space.intersect_ray(ray)
+	if not obstacle.is_empty() and obstacle.position.distance_to(value.position) > 0.00001: return {"ok":true,"kind":"blocked"}
+	# Door owner must attest the particular surface and blocking geometry at the
+	# eventual IMP-042 joint. This provider remains explicitly controlled today.
+	return {"ok":true,"kind":"contact","point":value.position,"door_revision":value.revision}
+func _contact(intent: Dictionary, start: bool, p: Dictionary, ticket: Dictionary) -> Dictionary:
+	if intent.purpose == "door-bash": return _door(intent,start,p,ticket)
+	var vital: Dictionary = _core.get_ref().actors.vital_projection(_scope,intent.target)
+	if not vital.ok or vital.zero_health: return {"ok":true,"kind":"miss"}
+	return Contact.query(_core.get_ref(),_scope,intent.actor,intent.target,ticket,p,start)
+func _deliver(a: Dictionary) -> Dictionary:
+	if a.pending.is_empty(): return {"ok":true}
+	var value := _call("attack_resolve",a.pending)
+	if not value.ok: return value
+	if not E.keys(value,["ok","operation","kind","controlled","completed","provenance"]) or value.operation != a.id or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
+	a.outcome = value.duplicate(true); a.pending.clear()
+	a.phase = "cancelled" if a.cancelled else "recovery"
+	_retain(a)
+	return {"ok":true}
+func _marker(actor: String, s: Dictionary) -> Dictionary:
+	var a: Dictionary = s.attack
+	if a.marker: return _deliver(a)
+	var valid := _source_valid(actor,a.intent.source)
+	if not valid.ok: return valid
+	if not valid.valid: _cancel(s,"source_changed"); return {"ok":true}
+	var contact := _contact(a.intent,false,a.profile,a.ticket)
+	if not contact.ok: return contact
+	a.marker = true
+	if contact.kind != "contact":
+		a.outcome = contact.duplicate(true); a.phase = "recovery"
+		_retain(a)
+		return {"ok":true}
+	a.pending = {"session":_scope,"operation":a.id,"intent":a.intent.duplicate(true),"contact":contact.duplicate(true),"layout_ticket":a.ticket.duplicate(true)}
+	a.phase = "settling"
+	return _deliver(a)
+
+func advance(packet: Dictionary) -> Dictionary:
+	if _busy or not current(): return failure("attack_ineligible_or_stale")
+	var core: RefCounted = _core.get_ref()
+	# Exact retained replay may cross a pause/focus eligibility generation. It
+	# cannot cross another TIME packet, modify input, progress twice or reroll.
+	var replay: bool = packet == _packet and packet == core._calendar_current
+	if not core.calendar.ordinary_interval_settled(packet) or (not replay and (not core.calendar_interval_current(packet) or core.sensing._last_packet != packet)): return failure("unsettled_attack_interval")
+	if packet == _packet and _result.get("ok",false): return _result.duplicate(true)
+	if packet != _packet:
+		if _result.get("pending",false): return failure("pending_attack_interval")
+		if int(packet.get("interval",-1)) <= int(_packet.get("interval",-1)) or not E.N.integer(packet.get("elapsed_ns"),1,1000000000): return failure("attack_interval_capacity_or_stale")
+		_packet = packet.duplicate(true); _result = {"pending":true}
+	_busy = true
+	var results := {}
+	var roster: Array = core.enemies.sensory_roster(_scope)
+	for actor in _states.keys():
+		if actor not in roster:
+			var old: Dictionary = _states[actor]
+			_cancel(old,"actor_retired")
+			if not old.attack.is_empty() and not old.attack.pending.is_empty():
+				var delivered := _deliver(old.attack)
+				if not delivered.ok: _busy = false; return delivered
+			_states.erase(actor)
+	for actor in roster:
+		var value := _advance_actor(actor)
+		results[actor] = value
+		if not value.ok: _busy = false; return value
+	_busy = false
+	_result = {"ok":true,"actors":results}
+	return _result.duplicate(true)
+func _advance_actor(actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var p_result := profile(actor)
+	if not p_result.ok: return p_result
+	var p: Dictionary = p_result.value
+	if not _states.has(actor): _states[actor] = {"remaining_ns":0,"phase_ns":0,"attack":{},"packet":-1,"progressed":-1,"draws":{}}
+	var s: Dictionary = _states[actor]
+	if s.packet == _packet.interval: return {"ok":true,"kind":"retained"}
+	var facts: Dictionary = core.actors.attack_capabilities(_scope,actor)
+	if not facts.ok: return facts
+	var restrictions := _restrictions(actor)
+	if not restrictions.ok: return restrictions
+	if not facts.living or restrictions.paralyzed or restrictions.disabled or restrictions.interrupt:
+		_cancel(s,"actor_restricted")
+		s.erase("admission"); s.draws.clear()
+	if not s.attack.is_empty() and s.attack.phase not in ["finished","cancelled"]:
+		var source := _source_valid(actor,s.attack.intent.source)
+		if not source.ok: return source
+		if not source.valid: _cancel(s,"source_changed")
+	var frozen: bool = restrictions.paralyzed or restrictions.disabled
+	var had_attack: bool = not s.attack.is_empty() and s.attack.phase not in ["finished","cancelled"]
+	if s.progressed != _packet.interval:
+		s.eligible_offsets = []
+		if not frozen:
+			var previous_remaining: int = s.remaining_ns
+			var first: int = int(p.opportunity_ns)-int(s.phase_ns)
+			if first < previous_remaining:
+				first += ceili(float(previous_remaining-first)/float(p.opportunity_ns))*int(p.opportunity_ns)
+			s.remaining_ns = maxi(0,int(s.remaining_ns)-int(_packet.elapsed_ns))
+			# At most sixteen chronological eligible opportunities, no queued debt.
+			# Stock 16 Hz fits every supported <=1-second packet. Faster authored
+			# ticks explicitly coalesce surplus unsuccessful opportunities.
+			for index in 16:
+				var offset: int = first+index*int(p.opportunity_ns)
+				if offset > int(_packet.elapsed_ns): break
+				s.eligible_offsets.append(offset)
+			s.phase_ns = (int(s.phase_ns)+int(_packet.elapsed_ns)) % int(p.opportunity_ns)
+			if had_attack: s.attack.elapsed_ns += int(_packet.elapsed_ns)
+		s.progressed = _packet.interval
+	if had_attack:
+		var a: Dictionary = s.attack
+		if not a.pending.is_empty():
+			var recovered := _deliver(a)
+			if not recovered.ok: return recovered
+		if not a.cancelled and a.elapsed_ns >= a.windup_ns:
+			var committed := _marker(actor,s)
+			if not committed.ok: return committed
+		if a.pending.is_empty() and a.elapsed_ns >= a.windup_ns+a.recovery_ns and not a.cancelled: a.phase = "finished"
+		_retain(a)
+		s.packet = _packet.interval
+		return {"ok":true,"kind":a.phase}
+	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet:
+		s.packet = _packet.interval; return {"ok":true,"kind":"waiting"}
+	var admission: Dictionary = s.get("admission",{})
+	var proposed: Dictionary = core.movement.attack_intent(actor) if admission.is_empty() else {"ok":true,"available":true,"intent":admission.intent.duplicate(true)}
+	if not proposed.ok: return proposed
+	if not proposed.get("available",false): s.packet = _packet.interval; return {"ok":true,"kind":"no_intent"}
+	var intent: Dictionary = proposed.intent
+	if not E.keys(intent,["actor","source","target","purpose","door_revision"]) or intent.actor != actor or not intent.source is Dictionary or not E.IDs.valid_id(intent.target) or intent.target == actor or intent.purpose not in ["actor-melee","door-bash"] or not E.N.integer(intent.door_revision,0,1000000000): return failure("invalid_attack_intent")
+	var info: Dictionary = core.enemies.movement_actor(_scope,actor)
+	if not info.ok: return failure("obsolete_attack_actor")
+	if not admission.is_empty():
+		if info.layout_ticket != admission.ticket: s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":"admission_obsolete"}
+		p = admission.profile.duplicate(true)
+	var source := _source_valid(actor,intent.source)
+	if not source.ok: return source
+	if not source.valid: s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":"source_rejected"}
+	var contact := _contact(intent,true,p,info.layout_ticket)
+	if not contact.ok: return contact
+	if contact.kind != "contact": s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":contact.kind}
+	var context: Dictionary = core.actors.enemy_cadence_context(_scope) if admission.is_empty() else admission.context.duplicate(true)
+	if not context.ok: return context
+	if _outcomes.size() >= MAX_ATTACKS: return failure("attack_retention_capacity")
+	# Final admission checks precede gate, then interval. Retain both on retry.
+	var pacing: Dictionary = facts if admission.is_empty() else admission.facts
+	var speed := maxi(int(p.speed_floor),int(pacing.speed))
+	s.admission = {"intent":intent.duplicate(true),"profile":p.duplicate(true),"facts":pacing.duplicate(true),"context":context.duplicate(true),"ticket":info.layout_ticket.duplicate(true)}
+	var admitted_offset := -1
+	for offset: int in s.eligible_offsets:
+		var gate := _draw(s,"gate-"+str(offset),speed)
+		if not gate.ok: return gate
+		if Policy.opportunity_passes(p,speed,int(gate.value)): admitted_offset = offset; break
+	if admitted_offset < 0: s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":"opportunity_failed"}
+	var interval := _draw(s,"interval",int(p.interval_max)-int(p.interval_min)+1)
+	if not interval.ok: return interval
+	_serial += 1
+	var timing := Policy.timing(p,int(pacing.permanent_speed),speed)
+	var after_start: int = int(_packet.elapsed_ns)-admitted_offset
+	s.remaining_ns = maxi(0,Policy.interval_ns(p,int(p.interval_min)+int(interval.value),int(context.level),int(context.adjustment))-after_start)
+	s.attack = {"id":"enemy-melee-"+str(_serial),"intent":intent.duplicate(true),"ticket":info.layout_ticket.duplicate(true),"profile":p.duplicate(true),"windup_ns":timing.windup_ns,"recovery_ns":timing.recovery_ns,"elapsed_ns":after_start,"phase":"windup","marker":false,"pending":{},"outcome":{},"cancelled":false,"draws":s.draws.duplicate(true),"cadence":context.duplicate(true),"speed":speed,"start_offset_ns":admitted_offset}
+	_retain(s.attack)
+	s.draws.clear(); s.erase("admission")
+	if after_start >= s.attack.windup_ns:
+		var committed := _marker(actor,s)
+		if not committed.ok: return committed
+		if after_start >= s.attack.windup_ns+s.attack.recovery_ns: s.attack.phase = "finished"; _retain(s.attack)
+	s.packet = _packet.interval
+	return {"ok":true,"kind":"admitted","attack":s.attack.id}
+
+## Controlled restore seam only. Native SAVE binding is deliberately absent.
+func cancel_unreleased_for_restore(scope: String) -> Dictionary:
+	if scope != _scope: return failure("stale_attack_scope")
+	for s: Dictionary in _states.values():
+		_cancel(s,"load_cancelled")
+		s.phase_ns = 0; s.prior_phase = 0; s.draws.clear()
+	return {"ok":true,"native_save":false}
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	for actor in _states:
+		var a: Dictionary = _states[actor].attack
+		if not a.is_empty() and not a.pending.is_empty(): retired_obligations[a.id] = a.duplicate(true)
+	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _outcomes.clear(); _scope = ""; _provider = null
+
+func actor_unavailable(owner: RefCounted, scope: String, actor: String) -> void:
+	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return
+	_cancel(_states[actor],"actor_retired")
+	if _states[actor].attack.is_empty() or _states[actor].attack.pending.is_empty(): _states.erase(actor)

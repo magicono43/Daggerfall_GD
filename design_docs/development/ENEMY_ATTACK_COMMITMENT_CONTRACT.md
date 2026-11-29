@@ -1,0 +1,67 @@
+# Enemy attack commitment — IMP-020 Increment 4
+
+Execution and source identities belong to [the increment evidence](evidence/IMP-020-INCREMENT-4-2026-11-29.md). This is the COMBAT-015/016 melee commitment boundary, not IMP-019/041 damage, IMP-042 door mutation, native NPC SAVE, parent acceptance or M2.
+
+## Composition and ownership
+
+CORE composes `combat/enemy_attacks.gd`, retires it with the session and binds its existing RULE `combat` purpose. Existing stream names/derivation are unchanged. One optional ready COMBAT service declares `enemy_attack_resolution:true` and implements `attack_restrictions`, `attack_door` and `attack_resolve`. Missing service means unavailable integration, not a successful hit. The delivered fixture labels its resolver, effects and route selector **controlled**. Production composition runs TIME → NPC sensing → COMBAT → NPC movement. MOVE remains the only physical pose writer.
+
+NPC `movement.attack_intent` submits actor, explicit source, intended target, purpose (`actor-melee` or `door-bash`) and door revision. The NPC provider's `movement_attack_source` selects an identity from the actual ITEM projection; it cannot manufacture a missing weapon. This is a controlled RULE-012 selector today, not the stronger-natural/material implementation. The selected route's material, accuracy, component and damage processing remain IMP-019/041. An ineffective weapon never triggers a natural/unarmed retry.
+
+CHAR projects current living state, live/permanent Speed and the actual player's level and locked CHAR-010 reflex definition. ITEM projects explicit natural identity and equipped, positive-condition weapons, including equipment revision and original typed possession identity. Pending equipment/condition recovery is technical unavailability. An equipment change invalidates captured identity, including a natural source selected before replacement. No copies of CHAR histories or whole ITEM catalogs are made.
+
+## Admission, scheduling and receipts
+
+New actor: expired interval, zero fractional opportunity phase, no attack, no queued intent. It must wait for an eligible tick. Validate current actor/restrictions, fresh NPC intent, source, target/contact, cadence context and retention capacity before opportunity draws. Each passing gate is followed by exactly one inclusive interval draw at genuine admission. Invalid geometry/absent intent consumes no interval draw. Admission captures source/target/purpose, geometry ticket, profile, positive wind-up/recovery, Speed, cadence context and assigned draws. AI retargeting changes future intent only.
+
+`rule/enemy_melee_policy.gd` supplies pure arithmetic. Stock interval is `max(0,U-50*(L-10)+CHAR adjustment)/980` seconds, `U=1500..3000` inclusive. On independent 62,500,000 eligible-nanosecond opportunities, `S=max(8,live Speed)`, `Q=floor(S/8)+6`, unbiased `R=0..S-1`, pass when `R>=Q`. These are initiation gates, not accuracy or natural-component reflex checks.
+
+Packets must be settled current TIME packets, at most one eligible second. Per actor, visit at most sixteen chronological otherwise-eligible ticks, skipping ticks before interval expiry; admit at most one attack per packet. Stock 16 Hz fits this bound. Faster authored ticks explicitly coalesce excess unsuccessful opportunities with no debt or queued burst. Progress the new interval and captured timeline by the packet remainder after the admitted offset. A skipped visual marker still commits once. A packet beginning with an unfinished attack cannot admit a replacement after finishing it within that packet. Zero interval cannot recurse or bypass a later opportunity.
+
+Technical errors stop the packet; newer packets are rejected until its outstanding work is recovered. Assigned draws, elapsed time, marker and emitted request survive exact retry. Exact packet replay may cross a pause/focus eligibility generation but cannot cross another TIME packet. Actor retirement can invalidate sensing; replay may finish issued obligations, while new starts require fresh sensing. Callback queries, diagnostics, duplicate packets and receipt reads cannot roll or deliver again.
+
+The stock session shell holds simulation/input on an attack failure and exposes **Retry enemy attack settlement**. `retry_enemy_attacks` releases only its own hold, retries the exact packet and re-holds on failure; it does not mark required owners permanently lost. Other pause/focus holds remain authoritative. No voluntary movement was performed in that interrupted packet, so retry settles COMBAT only and subsequent movement reassesses on a fresh interval without catch-up displacement. Retirement releases this scoped recovery hold.
+
+An attack ID is a session-scoped `enemy-melee-N` operation handle, not a new persistent instance category. Compact detached receipts remain addressable through `result(session,id)` after later attacks and actor removal. Capacity is 65,536 admitted operations per session; reject before new draws at capacity. This is explicit bounded retention, not native SAVE identity allocation. Marker delivery is simulation-owned; there is no presentation callback that authorizes damage.
+
+## Geometry and native scale
+
+MOVE's current capsule is the sole supported combat collider. The player projection now supplies its real current capsule dimensions just as the NPC projection does. Origin is the attacker capsule centre, including current clearance height. Native geometry uses `dungeon-geometry-metres-v1`, 0.025 metres/classic unit; the chosen DFU reference-unit mapping is 1 reference unit = 1 Godot metre (90 classic units = 2.25 metres). This is an explicit baseline, not original-executable parity.
+
+Reach is measured to a valid capsule surface contact, not the target centre. Stock reach is 2.25 metres for both player and AI. Start/commit horizontal half-angles are strictly below 22.5°/35.156°. The cone uses the contact direction; a conservative 0.00001-degree exclusion strip handles float32 boundary rounding without extending an authored cone. No positive reach epsilon or rear proximity bypass is used. A zero-length genuine overlap still requires a forward-valid contact and obstruction check.
+
+If the origin is already inside the intended capsule, use its centre direction to disambiguate facing before testing surface paths; an overlapping rear capsule cannot qualify through a zero-distance point.
+
+Contacts are deterministic: nearest capsule surface/overlap and seven latitude bands by sixteen azimuths, including caps. Every qualifying path checks current solid world collision and interposing actors. The MOVE registry closes same-frame actor broad-phase lag; blocker poses are sampled once per query, not for every candidate. World rays exclude only attacker/intended collider and detect an origin inside a solid. A wall, floor or closed solid door can block all paths; an exposed upper/side surface can remain reachable. No blocker is substituted as target. This finite surface inventory supports capsules, not arbitrary custom limb meshes or a promise to find every infinitesimal gap.
+
+Bounded prediction adds 0..1 metre at initiation only; stock is zero. Commitment always uses actual current reach. Reach/facing/prediction/scale extensions are validated profile data. Cleaves, custom collider algorithms, independent projectiles and ranged/spell cadence are not silently enabled by this schema; unsupported fields fail validation.
+
+An authored start or commit half-angle of exactly 180° explicitly selects omnidirectional facing at that stage, including overlap; all smaller angles retain strict directional checks. Stock values remain directional. This permits a declared mod extension rather than a default rear bypass.
+
+## Restrictions, settlement and movement
+
+The strict restriction projection explicitly declares paralysis, disable, knockback, start-block and interrupt booleans plus provenance. Cosmetic Hurt is not an interrupt. Pause blocks advancement and retains the active timeline/interval. Paralysis and disable cancel unfinished work and freeze interval/opportunity time. Death/explicit interrupt cancel unfinished work. Source replacement/removal/break cancels without fallback. Knockback alone progresses interval and existing swing but suppresses starts. An expired interval never discards unfinished recovery.
+
+At marker, revalidate actual actor/source/captured target and geometry. `miss`, `blocked`, `door_skipped`, cancellation and technical failure remain distinct. For contact, issue one immutable `attack_resolve` request with session, operation, captured intent, current contact and layout ticket. The provider must retain phase obligations and deduplicate `(session,operation)`, including lost acknowledgements. Its strict receipt contains matching operation, outcome (`hit`, `miss`, `blocked`, `ineffective`, `zero`, `door-request`), explicit controlled flag, stable completed-phase IDs and provenance. COMBAT never applies health, wear, links, noise or a second local damage formula.
+
+Cancellation after request emission retains that outstanding obligation and completed provider facts; it cannot replay the attack or retarget it. Actor removal cancels immediately and allows outstanding acknowledgement recovery. Session retirement revokes execution and retains any unresolved issued requests in `retired_obligations` diagnostics. Such unresolved obligations are not certified native SAVE/cleanup success.
+
+During wind-up/settlement/recovery, actual COMBAT profile permission overrides the fixture/context attack movement field. `hold` stops voluntary motion; `reduced` combines the captured attack multiplier with the existing NPC movement profile multiplier. Both use the real Increment-3/MOVE path, keeping captured target/timing and later contact checks. Outside active work, permission is free. Enhanced default On, saved Off, independent bash capability and ordinary focus behavior are preserved.
+
+## Explicit doors
+
+Movement's checked blocked-route path retains explicit door identity/revision and useful-pursuit purpose. When COMBAT is present it offers an intent rather than calling a private bash cadence. Admission additionally requires the current movement profile's independent bash capability, pursuit and an unseen intended actor. Actor contact failure never consults remembered doors.
+
+The controlled door projection returns matching identity, current revision, surface point, closed/moving/eligible state and provenance. COMBAT checks reach/cone and real intervening collision. At commitment, open/moving skips without resolution, closing, substitution or interval reset; ineligible doors also skip. The eventual IMP-042 owner must qualify true door surface/state, lock/hold rules, persistent mutation, exact links, occupancy and authoritative noise. The present controlled `door-request` receipt performs none of those mutations.
+
+An unavailable/changed door also invalidates that exact NPC future bash intent through a checked COMBAT→NPC notification. It cannot leave stale remembered bashing suppressing later fresh actor decisions. This does not redirect the active captured attack or change its interval.
+
+## DATA, bounds, provenance and pending SAVE
+
+`combat.enemy-attacks:profiles`, schema `enemy-attacks-v1`, uses ordinary add/replace/patch, package order, captured loose precedence, field provenance, atomic publication and run-long content locking. Archetype `attack` is a stable typed reference; legacy archetypes-v1 omissions explicitly map through DATA to replaceable `stock`. Missing/invalid explicit refs fail. Owners cache point profiles by content ticket, never the full graph.
+
+The strict shipped schema is authoritative for supported fields. Integers are bounded; Speed 0..1,000,000 and permanent Speed 1..1,000,000 are supported. Timing uses permanent/max(floor,live), clamped to positive authored 0.125..8 stock scaling, then rounded to at least one nanosecond. Stock wind-up/recovery are 0.375 seconds each. Profiles validate positive 1 ms..10 s base durations/ticks, ordered interval values, safe divisors, bounded movement fractions/cones, scale and prediction, and a maximum computed million-second interval including supported reflex adjustment. These are project tuning/engineering bounds, not claims of vanilla animation fidelity.
+
+Project-authored implementation; cadence/angle/reach defaults are informed by unchanged DFU `EnemyAttack.cs` under its existing MIT attribution. No new dependency/native build or reference/classic mutation. PROJECT-DATA-D01 authorizes this documented, replaceable baseline.
+
+`cancel_unreleased_for_restore` is a controlled in-memory seam: cancel unfinished wind-up, preserve remaining interval, completed receipts and issued obligations, reset opportunity phase and require fresh decision. It does not bind SAVE or restore released projectiles. Native NPC/equipment SAVE, coherent partial-component snapshots and independent released attacks remain their named integration gates. See the evidence's controlled-vs-real matrix and deferred authorization ledger.

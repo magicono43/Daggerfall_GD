@@ -1,5 +1,7 @@
 # NPC movement and positioning — IMP-020 Increment 3
 
+Increment 4 adds the [COMBAT commitment boundary](ENEMY_ATTACK_COMMITMENT_CONTRACT.md): actual admitted attack permission feeds this movement owner, and a checked explicit bash route feeds COMBAT's shared cadence. Source selection and restriction/resolution providers are explicitly controlled until their real integrations. Earlier Increment-3-only statements below retain their original scope.
+
 Execution and verification status belong to the increment evidence. This contract
 defines the bounded implementation; it does not certify later COMBAT, MAGIC,
 door mutation, WORLD population, native SAVE, parent IMP-020 or M2.

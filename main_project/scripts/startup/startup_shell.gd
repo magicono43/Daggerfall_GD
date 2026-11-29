@@ -57,7 +57,7 @@ func _ready() -> void:
 	if inputs.is_empty():
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
-	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
+	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload"]:
 		var resource_sources: Array = []
 		if fixture.get("mode") in ["dungeon-assembly","dungeon-assembly_reload"]:
@@ -454,7 +454,7 @@ func _notification(what: int) -> void:
 	# This disposable course accounts explicit eligible intervals and supplies
 	# its own Pause control. Desktop focus must not invalidate setup mid-await.
 	# Ordinary gameplay and all non-review fixtures retain normal focus gates.
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") == "npc-movement" and fixture.get("interactive_review",false):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") in ["enemy-attacks","npc-movement"] and fixture.get("interactive_review",false):
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		close_editor()
@@ -535,7 +535,7 @@ func _process(_delta: float) -> void:
 func fixture_actor_material(_ticket: Dictionary, _mode: String) -> Dictionary:
 	# Pass through the existing CORE constructor seam; no second lifecycle/RNG.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
-	if fixture.get("mode") in ["npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
+	if fixture.get("mode") in ["enemy-attacks","npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
 		var material := PackedByteArray()
 		material.resize(32)
 		return seeds.validate_material(material)
@@ -599,6 +599,8 @@ func run_fixture() -> void:
 		script_path = "res://tests/dependency_reload_cases.gd"
 	elif fixture.get("mode") == "randomness":
 		script_path = "res://tests/randomness_cases.gd"
+	elif fixture.get("mode") == "enemy-attacks":
+		script_path = "res://tests/attack_cases.gd"
 	elif fixture.get("mode") == "npc-movement":
 		script_path = "res://tests/movement_cases.gd"
 	elif fixture.get("mode") == "npc-movement_reload":

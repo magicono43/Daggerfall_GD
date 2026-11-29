@@ -34,6 +34,7 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_stealth_hook(preload("res://scripts/rule/stealth_formula.gd").new().calculate)
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/sensing_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/npc_movement.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_attacks.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/actor_baseline.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_archetypes.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/ground_policy.gd").new(),"",[])

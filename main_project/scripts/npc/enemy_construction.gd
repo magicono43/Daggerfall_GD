@@ -287,6 +287,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
 	if was_available and core.movement != null: core.movement.actor_unavailable(self,s.request.session,s.actor)
+	if was_available and core.combat != null: core.combat.actor_unavailable(self,s.request.session,s.actor)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before
 	# its required acknowledgment. Keep private CHAR preparation until that retained
 	# work settles; neither cancellation nor late delivery can publish an enemy.
@@ -373,4 +374,4 @@ func movement_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor)
 	if not current.ok: return current
 	var s: Dictionary = _operations[_actors[actor]]
-	return current.merged({"movement":s.archetype.get("movement","stock"),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
+	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)

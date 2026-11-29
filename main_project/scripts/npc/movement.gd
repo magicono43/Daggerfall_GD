@@ -14,6 +14,34 @@ var _result := {}
 var _busy := false
 var _elapsed := 0
 var retired_contacts := {}
+var _bash_intents := {}
+
+func bash_unavailable(owner: RefCounted, scope: String, actor: String, door: String) -> void:
+	if owner != _core.get_ref().combat or scope != _scope: return
+	if _bash_intents.get(actor,{}).get("door") == door: _bash_intents.erase(actor)
+
+## NPC submits fresh intent, with controlled RULE source selection until IMP-019.
+## Durable active target/source/timing belongs exclusively to COMBAT.
+func attack_intent(actor: String) -> Dictionary:
+	if not current(): return failure("npc_attack_unavailable")
+	var core: RefCounted = _core.get_ref()
+	var intent: Dictionary = core.sensing.projection(_scope,actor)
+	if not intent.ok: return intent
+	if intent.target.is_empty() or intent.destination.is_empty(): return {"ok":true,"available":false}
+	var sources: Dictionary = core.items.equipment.attack_sources(_scope,actor)
+	if not sources.ok: return sources
+	if not _provider.get_ref().has_method("movement_attack_source"): return failure("required_attack_route_selector")
+	var chosen := _call("movement_attack_source",{"session":_scope,"actor":actor,"target":intent.target,"sources":sources.sources.duplicate(true)})
+	if not chosen.ok: return chosen
+	if not chosen.get("source") is Dictionary or chosen.source not in sources.sources: return failure("invalid_attack_source_choice")
+	var bash: Dictionary = _bash_intents.get(actor,{})
+	var policy := profile(actor)
+	if not policy.ok: return policy
+	var visible: bool = intent.track.get("observation",{}).get("sense") == "sight" and intent.track.get("observation",{}).get("simulation_ns") == core.sensing._elapsed
+	if not bash.is_empty() and policy.value.bash_doors and not visible and bash.target == intent.target and bash.layout_ticket == core.enemies.movement_actor(_scope,actor).get("layout_ticket"):
+		return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":bash.door,"purpose":"door-bash","door_revision":bash.revision}}
+	# Awareness is a decision input, never proof of current physical contact.
+	return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":intent.target,"purpose":"actor-melee","door_revision":0}}
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -66,6 +94,11 @@ func _context(actor: String, intent: Dictionary) -> Dictionary:
 			if not level.ok or level.level != c.observed.level: return failure("observed_level_owner_mismatch")
 		for field in ["paralyzed","facing_away","bow","weapon_sheathed"]:
 			if typeof(c.observed[field]) != TYPE_BOOL: return failure("invalid_observed_state")
+	var combat: RefCounted = _core.get_ref().combat
+	if combat.available():
+		var permission: Dictionary = combat.movement_permission(actor)
+		c.attack_movement = permission.mode
+		c.attack_multiplier = permission.multiplier
 	return c
 
 func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode: String, p: Dictionary, planning := true, path: Array = [], shape: Dictionary = {}, contact: Dictionary = {}) -> Dictionary:
@@ -177,6 +210,7 @@ func _probe(actor: String, ticket: Dictionary, motion: Vector3, p: Dictionary, m
 	return physical.merged({"media":medium},true) if medium.ok else medium
 
 func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3) -> Dictionary:
+	_bash_intents.erase(actor)
 	var core: RefCounted = _core.get_ref()
 	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 	if not pose.ok: return pose
@@ -199,9 +233,12 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	if p.bash_doors and door.locked and door.bash_eligible and not visible: kind = "bash"
 	if kind.is_empty(): return {"ok":true,"kind":"door_ineligible"}
 	# Stable request across callbacks/retry. COMBAT alone admits a new cadence.
-	var key: String = str(_packet.interval)+":"+door.id+":"+str(door.revision)+":"+kind
+	var key: String = str(_packet.get("interval",core.sensing._last_packet.get("interval",-1)))+":"+door.id+":"+str(door.revision)+":"+kind
 	if s.doors.has(key): return s.doors[key].duplicate(true)
 	r.merge({"door":door.id,"revision":door.revision,"purpose":kind,"request":actor+":"+key},true)
+	if kind == "bash" and core.combat.available():
+		_bash_intents[actor] = r.duplicate(true)
+		return {"ok":true,"kind":"combat_bash_intent","admitted":false}
 	var response := _call("movement_"+kind,r)
 	if response.ok: s.doors[key] = response.duplicate(true)
 	return response
@@ -356,7 +393,7 @@ func projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"target":s.target,"choice":s.choice.duplicate(true),"result":s.get("result",{}).duplicate(true),"sequence":s.sequence,"native_save_ready":false}
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
-	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _scope = ""; _provider = null; _elapsed = 0
+	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _bash_intents.clear(); _scope = ""; _provider = null; _elapsed = 0
 	retired_contacts.clear()
 
 func actor_unavailable(owner: Object, scope: String, actor: String) -> void:

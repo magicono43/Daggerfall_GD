@@ -46,6 +46,7 @@ func step(ns := 62500000) -> Dictionary:
 var shell_owner: RefCounted
 func create_capabilities() -> RefCounted: return Capabilities.new()
 func configure_services() -> void: pass
+func validate_course_publication(_controller: RefCounted) -> void: pass
 func mutation(callback: Callable) -> void:
 	callback.call()
 	await loc.get_tree().physics_frame
@@ -98,6 +99,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not controller.prepared_content.get("ok",false):
 		evidence.issues = controller.prepared_content.get("issues",[])
 		return result(fixture)
+	validate_course_publication(controller)
 	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"stock","value":{"full_cone_degrees":361}}]}))
 	controller.mods.rescan()
 	controller.check_content()

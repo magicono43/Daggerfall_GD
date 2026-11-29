@@ -25,6 +25,24 @@ func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
+
+## Explicit natural identity or an equipped weapon identity. Material/route choice
+## remains RULE-012; this projection never substitutes after resolution failure.
+func attack_sources(scope: String, actor: String) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if a._scope != scope or not a._core.get_ref().actors.vital_projection(scope,actor).ok: return failure("stale_session")
+	if _pending.has(actor) or a.condition.pending(actor): return failure("required_recovery")
+	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
+	var sources: Array = [{"kind":"natural","actor":actor,"equipment_revision":state.revision}]
+	var keys: Array = state.items.keys(); keys.sort()
+	for key in keys:
+		var slot: Dictionary = state.items[key]
+		var read: Dictionary = a.inspect(scope,slot.id)
+		if not read.ok: return read
+		if read.record.kind != "weapon": continue
+		if read.record.condition <= 0: continue
+		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
+	return {"ok":true,"sources":sources,"revision":state.revision}
 func binding_valid(owner: Object, v: Variant) -> bool:
 	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider"))+int(v.has("condition_providers"))+int(v.has("condition_participants")) or v.get("contract") != TRANSITION: return false
 	if v.has("condition_participants") and not Data.keys(v.condition_participants,true): return false
