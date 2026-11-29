@@ -118,7 +118,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	for i in 1000: owner.building_definition(layout,source.placement,building)
 	observations.directory_query_usec = Time.get_ticks_usec()-started
-	owner.core.provider = preload("res://tests/controlled_session_provider.gd").new()
+	owner.core.provider = preload("res://tests/controlled_calendar_entry.gd").new()
+	owner.core.provider.core = owner.core
 	check("controlled CORE seam","Succeeded",owner.core.request({"id":"location-session","mode":"new","origin":"","selection":{}}).kind)
 	for model: String in source.uv_vectors:
 		var decoded: Dictionary = owner.layouts.classic.decode_model(int(model))

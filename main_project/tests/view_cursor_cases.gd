@@ -300,6 +300,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	shell.controller.route = "main_menu"
 	stock.synchronize_startup()
 	stock.core.provider = Provider.new()
+	# This asset-independent input fixture has no published DATA/TIME provider.
+	# Match action_input_cases; the calendar suite qualifies real composition.
+	stock.core.calendar.definitions = null
 	check("stock session admits controlled provider",stock.request("new").kind == "Succeeded")
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame
@@ -398,4 +401,4 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("rendered camera presents controlled facing geometry",red_pixels > 100)
 		image.save_png(str(fixture.sandbox).path_join("view-cursor.png"))
 		world.queue_free()
-	return {"ok":checks.all(func(item: Dictionary): return item.expected == item.actual),"checks":checks,"count":checks.size(),"engine":Engine.get_version_info(),"display":DisplayServer.get_name(),"fixture":fixture.fixture,"inputs":{"sequence":"view-cursor-v1","controller":"injected","elapsed":"explicit eligible seconds"}}
+	return {"ok":checks.all(func(item: Dictionary): return item.expected == item.actual),"checks":checks,"count":checks.size(),"engine":Engine.get_version_info(),"display":DisplayServer.get_name(),"fixture":fixture.fixture,"inputs":{"sequence":"view-cursor-v1","controller":"injected","elapsed":"explicit eligible seconds","calendar":"unavailable in asset-independent input fixture; qualified by calendar-clock-v1"}}

@@ -35,6 +35,8 @@ func run(shell: Control, _fixture: Dictionary) -> Dictionary:
 	var stock: RefCounted = shell.session_shell
 	shell.controller.route = "main_menu"
 	stock.core.provider = preload("res://tests/controlled_session_provider.gd").new()
+	# Controlled, asset-independent review; real DATA/TIME is not supplied.
+	stock.core.calendar.definitions = null
 	stock.synchronize_startup()
 	stock.request("new")
 	geometry(shell)

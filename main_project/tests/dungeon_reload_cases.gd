@@ -13,7 +13,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("fresh baseline uses shipped annotation","@shipped/layout-inputs-v1",selected.record.winner.provider)
 	check("fresh baseline has connection declarations",true,selected.record.value.data.has("assembly"))
 	var core: RefCounted = shell.session_shell.core
-	core.provider = preload("res://tests/controlled_session_provider.gd").new()
+	core.provider = preload("res://tests/controlled_calendar_entry.gd").new()
+	core.provider.core = core
 	check("fresh controlled CORE session","Succeeded",core.request({"id":"fresh-assembly-session","mode":"new","origin":"","selection":{}}).kind)
 	var owner: Node = shell.session_shell.dungeon_assembly
 	var result: Dictionary = await assemble(owner,request(owner,"packs/classic#"+source.location))

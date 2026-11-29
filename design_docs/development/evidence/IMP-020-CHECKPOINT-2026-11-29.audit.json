@@ -1,0 +1,2605 @@
+{
+  "schema": "IMP-020-comprehensive-checkpoint-v1",
+  "status": "combined-checkpoint-verified",
+  "started_est": "2026-11-29 13:29:49 EST (UTC-05:00)",
+  "ended_utc": "2026-11-29 21:39:13 UTC",
+  "base_revision": "cc7d38f",
+  "current_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+  "working_tree": [
+    " M design_docs/development/IMPLEMENTATION_READINESS.md",
+    " M design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+    " M design_docs/development/TASK_BACKLOG.md",
+    " M design_docs/development/tasks/IMP-020.md",
+    " M main_project/tests/actor_state_cases.gd",
+    " M main_project/tests/binding_config_cases.gd",
+    " M main_project/tests/binding_review.gd",
+    " M main_project/tests/classic_cases.gd",
+    " M main_project/tests/dungeon_cases.gd",
+    " M main_project/tests/dungeon_reload_cases.gd",
+    " M main_project/tests/location_cases.gd",
+    " M main_project/tests/m1_composition_cases.gd",
+    " M main_project/tests/mod_cases.gd",
+    " M main_project/tests/view_cursor_cases.gd",
+    " M main_project/tests/view_review.gd",
+    " M main_project/tools/verify_startup_export.ps1",
+    "?? design_docs/development/evidence/IMP-020-CHECKPOINT-2026-11-29.audit.json",
+    "?? design_docs/development/evidence/IMP-020-CHECKPOINT-2026-11-29.md",
+    "?? main_project/tools/enemy_export_checkpoint.ps1"
+  ],
+  "planned_commands": 81,
+  "passed_commands": 81,
+  "reused_repair_reports": 5,
+  "expected_negative_probes": 1,
+  "positive_checkpoint_reports": 80,
+  "unexplained_freshness_issues": [],
+  "reports": [
+    {
+      "source_revision": null,
+      "qualification_of": null,
+      "step": 1,
+      "source_count": 530,
+      "expected_exit": null,
+      "engine": null,
+      "assertions": 1188,
+      "parameters": {
+        "configuration": "debug",
+        "kind": "export"
+      },
+      "sha256": "C8601F98DBF2E5C67A08A687EA881CB8FA5D6E2458715DDF3098F5CC41C15FE6",
+      "expected_report_status": null,
+      "scenarios": 0,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/result.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 2,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 2,
+      "parameters": {
+        "fixture": "m1-v1",
+        "suite": "qualification",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "399DDDCAA479235CF7AA6C1E12EFF8BAF8642EB0404F559F769B969C2053D493",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-279edd4ab4064e759d0f711bc70f7b4e/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 3,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 84,
+      "parameters": {
+        "fixture": "m1-v1",
+        "suite": "startup",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "6F891109B4D333F129B0E6D2204B339713A394B35E16FB675C0D18A6A6C62EC9",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-647a7f383dd7498aa06328c7d7c45668/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 4,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 263,
+      "parameters": {
+        "fixture": "m1-v1",
+        "suite": "session",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "88AC49135F1F2BE1AAA73A355F44861886E8EE2B8A3F4E1F1C76DD99390B60E4",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-06f745dc5c05465abef7b448b4e0a881/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 5,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 33,
+      "parameters": {
+        "suite": "m1-composition",
+        "fixture": "m1-composition-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "A3A31D51C0D11B106122ED35DC18458B92B388A291ECCD2924F396F24533780F",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 12,
+      "report": "main_project/tests/.runs/verification-headless-3f3d45503eb943b388b3025f28dcf16a/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 6,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 106,
+      "parameters": {
+        "suite": "enemy-construction",
+        "fixture": "enemy-construction-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "8911EFC9142D053F4D4252F6775D6C2C9AC765F4ADE1A68F775EBAF99BA9F0CA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-ab49934aa6c04f469a9d70c08d761e9a/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 7,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 108,
+      "parameters": {
+        "suite": "randomness",
+        "fixture": "randomness-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "275456D3F3144D43D111ECDD96622D85E62604506929B02D0194BBC0A222F787",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-8aae534fddb14c629e888b979f17e933/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 8,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 115,
+      "parameters": {
+        "suite": "randomness-session",
+        "fixture": "randomness-session-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "4F6704E2B9B20AAF538ECB7CCC647883E51BC9C73CF9D52E0261A8EAB33DDFE8",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 15,
+      "report": "main_project/tests/.runs/verification-headless-34e9e71e476c412d9a3fc66c3fd4664d/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 9,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 82,
+      "parameters": {
+        "suite": "formula",
+        "fixture": "formula-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "175AE60CB698C94752A0C455A4AF7E6F2D8C89DBDAD3CDB1FC781C2E77FFC4BD",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-03a1a2eb89e14b66bfa38d527f36c315/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 10,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 18,
+      "parameters": {
+        "suite": "formula-fault",
+        "fixture": "formula-v1",
+        "mode": "headless",
+        "kind": "verify"
+      },
+      "sha256": "551B5FF57A8C97E95D27A95D14B9936E7C82AE62896EB779D75766CFA91E390C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-ec2c5b0e46e04abe9c73f05b8076cf79/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 11,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 119,
+      "parameters": {
+        "suite": "mods",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "mods-v1"
+      },
+      "sha256": "2A0BB1FBDE4A17B5299FDBADE658C01DB0B355FE794E83CCCBAA757E7AE7C60A",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-7a04fdcea0f748d183a7036f0b500902/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 12,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 87,
+      "parameters": {
+        "suite": "planning",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "planning-v1"
+      },
+      "sha256": "63068A8B4790D3349F8EC24526DF6811557ED6A1DFCD1554E9EEBD15E61ED445",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-cba8c3b48c7c49ad84f6f27f76999172/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 13,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 111,
+      "parameters": {
+        "suite": "publication",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "publication-v1"
+      },
+      "sha256": "35A6D7830291DC13D7AD5364260A934EF851396E5E60FC0C1FEE03941E99605C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-0d3b798fc95c4103b7199f0b0e8e1ecc/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 14,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 121,
+      "parameters": {
+        "suite": "text",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "text-v1"
+      },
+      "sha256": "AAFCBA6BA95F823297192C3E092F363BDCF7B55245EC0A227A16908A9B0699DD",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-2a75be7a9fc346f9af58b4d6b7330503/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 15,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 284,
+      "parameters": {
+        "suite": "structured-text",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "structured-text-v1"
+      },
+      "sha256": "2282600FEE582ECE19DC9500D3F7A95139FCDA487C944B79B1F2CA0B094017FA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-67c687d1ae744b58b72f1a1ffc36bd7d/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 16,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 419,
+      "parameters": {
+        "suite": "locale-fonts",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "locale-fonts-v1"
+      },
+      "sha256": "06D845DAFD29F73C7927A6442DC4492A247AF7C0D5EAB514CF3A140497AE5781",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-headless-1f4f3fd25649401ba3d8c86533871b09/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 17,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 149,
+      "parameters": {
+        "suite": "translation-preferences",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "translation-preferences-v1"
+      },
+      "sha256": "B3D885AEF74A1E566142A7B3304B8B46368B7D6AA60EFA44BAF36EDE47CE7F70",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-headless-b195486610254f9cbf9105bfdec5ee25/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 18,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 97,
+      "parameters": {
+        "mode": "headless",
+        "suite": "classic",
+        "kind": "verify",
+        "fixture": "classic-v1"
+      },
+      "sha256": "84A6F9001B5D56A5543FD7795233FFBF073D2C20B18BE1ED3EB4B5D121391E08",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-dd832b96b8d74708a44a83d5057736b8/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 19,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 119,
+      "parameters": {
+        "mode": "headless",
+        "suite": "media",
+        "kind": "verify",
+        "fixture": "media-v1"
+      },
+      "sha256": "2EC245D976162D6B024C08B4857547DD6D53D5EC55345B629BE00B0704C06DAC",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-d8856d5f863745ac89bc8216d4a1ac98/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 20,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 168,
+      "parameters": {
+        "mode": "headless",
+        "suite": "replacements",
+        "kind": "verify",
+        "fixture": "replacements-v1"
+      },
+      "sha256": "F11042BC890EC1B20F08257491A66A6411D06195A2E5D98494A9E22556AB4544",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-headless-50ef08411b8b43ba8aac956339a2837e/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 21,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 345,
+      "parameters": {
+        "mode": "headless",
+        "suite": "native",
+        "kind": "verify",
+        "fixture": "native-v1"
+      },
+      "sha256": "D2952BF4F75CC93823B212724D00C7D0D7B17DE64CFA9F03B14B8F2A1A4AD4CA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 11,
+      "report": "main_project/tests/.runs/verification-headless-e3cd80197a5b429d8653ea9af1fdc560/report.json"
+    },
+    {
+      "source_revision": null,
+      "qualification_of": null,
+      "step": 22,
+      "source_count": 0,
+      "expected_exit": null,
+      "engine": null,
+      "assertions": 48,
+      "parameters": {
+        "mode": "headless",
+        "suite": "native-libraries",
+        "kind": "verify",
+        "fixture": "native-libraries-v1"
+      },
+      "sha256": "284E162FBC26FE2F237663F09295E9F0A16A0545BCC010459CCA5F0A10B338F3",
+      "expected_report_status": null,
+      "scenarios": 0,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json"
+    },
+    {
+      "source_revision": null,
+      "qualification_of": null,
+      "step": 23,
+      "source_count": 0,
+      "expected_exit": null,
+      "engine": null,
+      "assertions": 16,
+      "parameters": {
+        "mode": "headless",
+        "suite": "native-banks",
+        "kind": "verify",
+        "fixture": "native-banks-v1"
+      },
+      "sha256": "C6E95E5A96E2600F94DDEB0075E269D99DDC1AFCE678D25E3015D18689EBD3B1",
+      "expected_report_status": null,
+      "scenarios": 0,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/native-libraries-headless-45e572b37ade4383bea13dcff1258aa6/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 24,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 236,
+      "parameters": {
+        "mode": "headless",
+        "suite": "actor-inputs",
+        "kind": "verify",
+        "fixture": "actor-inputs-v1"
+      },
+      "sha256": "2D9FDD97B77B525996E540C43381B93FFED925FDC16BBCC044B4C4909C2852FD",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-29bd4988d59a414c88ddb02e837007c8/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 25,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 740,
+      "parameters": {
+        "suite": "actor-state",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "actor-state-v1"
+      },
+      "sha256": "058909835A06E68A26F8E20C3BA5408EC099843A09BB6CF0E5BC1A24804A84D2",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 527,
+      "report": "main_project/tests/.runs/verification-headless-6c50506cc19340cb9aa3a4e60f2436a1/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 26,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 3982,
+      "parameters": {
+        "suite": "creation-draft",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "creation-draft-v1"
+      },
+      "sha256": "A96F314674B9141920D0211EF4152FD5E5AA4E50F383EFAC5F26EE882942FB68",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-ab8f313ef9784e808652f4bc54eaec2f/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 27,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1197,
+      "parameters": {
+        "suite": "ground-movement",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "ground-movement-v1"
+      },
+      "sha256": "1048056E879A46E3793608C4222D7E8B0B9C8AFA450CFBB6B0C7F49C9452EB66",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/verification-headless-45b3e3efbe79428e927f012cb80fb98f/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 28,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 509,
+      "parameters": {
+        "suite": "calendar-clock",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "calendar-clock-v1"
+      },
+      "sha256": "1AB9675089D4B159B22CD5AD76AF27BF7FA27F1D1D3422F17E2A86CF0D6B8E6E",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-22a5638e5a704149ad316ab8dfdd44a5/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 29,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 160,
+      "parameters": {
+        "suite": "item-spell-inputs",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-spell-inputs-v1"
+      },
+      "sha256": "D02C756E158CE6738C2C8BBA9115CE7BAF4D6169C355B41DBDBD4AB91287EB25",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-658577e7da9c48b7b9c02d9a0f9a8315/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 30,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 134,
+      "parameters": {
+        "suite": "item-construction",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-construction-v1"
+      },
+      "sha256": "C9C44B5BEB7EFF5521844AADBB9882BA66E46EB5C5B869268B622EEA72F28D81",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-8e29a4050d4b43e0a71fdaa4a606a88c/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 31,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 200,
+      "parameters": {
+        "suite": "item-collections",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-collections-v1"
+      },
+      "sha256": "AA0B99DE103C9CAFD96BC426864B610056CB18848ED980D2198DD5416EC9E086",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-d7eff1e1297248b3aa3a1e315682b050/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 32,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 366,
+      "parameters": {
+        "suite": "item-equipment",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-equipment-v1"
+      },
+      "sha256": "365936C68CDC9761E51716C2CD83BA167BFB80875CDC943DF3F0D776BC8638EA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-7aa30e9bcfae48eda74ea95511e82c0f/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 33,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 180,
+      "parameters": {
+        "suite": "item-capacity-tender",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-capacity-tender-v1"
+      },
+      "sha256": "21DEB7F95901FF3208A42BF95CD7E860934219CD870570C1119E3654458B1222",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-abe20f642f8841a5bcd7fdaef09e9385/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 34,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 163,
+      "parameters": {
+        "suite": "item-persistence",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "item-persistence-v1"
+      },
+      "sha256": "94CB79DB980FAC57C6E7B2A7A2CEC5DF7683271A0D3AB254384153C1C016CE0A",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 39,
+      "report": "main_project/tests/.runs/verification-headless-c7e4bdf1d9404374a52ebe1097d653ec/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 35,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 132,
+      "parameters": {
+        "suite": "faction-quest-inputs",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "faction-quest-inputs-v1"
+      },
+      "sha256": "8E05EB3E31138C3B36C2DD43B081FB83E87FA308CFD2DDE2725847D358F561DF",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-d4177665dbd944928618c8cdab775051/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 36,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 200,
+      "parameters": {
+        "suite": "geography-inputs",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "geography-inputs-v1"
+      },
+      "sha256": "293F5C5729EBA1939196606961BA3E8DCFBCACDE30813D5940F0EB5B67B57453",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-9bc609dbfee342849ccd8d9af0cafe94/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 37,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 369,
+      "parameters": {
+        "suite": "layout-inputs",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "layout-inputs-v1"
+      },
+      "sha256": "26AA52FE6D574C149720ED9B4335BB6D39CF95E7152BF7556A3E097CB33E9204",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 15,
+      "report": "main_project/tests/.runs/verification-headless-6a780a67fb6046bda3996a6f4f1862bc/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 38,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 497,
+      "parameters": {
+        "suite": "variant-inputs",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "variant-inputs-v1"
+      },
+      "sha256": "EA96145FC89D547C332362AEA135B0E87E9FF8302924C8DE0FA6E07C02E68678",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 21,
+      "report": "main_project/tests/.runs/verification-headless-d2a47ad8fa1d47cc9bf307e58f19135a/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 39,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 85,
+      "parameters": {
+        "suite": "view-cursor",
+        "fixture": "view-cursor-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "95BBDE8A68AF50FD93D783CBE34A045379FA5F442DAC1FE808F4FD50D2A26C1E",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-0e38cdc503584d13a5542fa492683026/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 40,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 72,
+      "parameters": {
+        "suite": "binding-config",
+        "fixture": "binding-config-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "6B36D7C6030C913056CD818E448A35D639808D082C8351B7C8E02C2DEAF5D73C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-headless-bdf2637d9d5d4a3b8a620a4f210101f3/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 41,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 119,
+      "parameters": {
+        "suite": "action-input",
+        "fixture": "action-input-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "FC154CCF918C49C0EADCDEBCCDFBEB83DD0319D3BA823E36AE43810EEF4C408C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-c726f49cb8de4bc09e4a5ea2f9430460/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 42,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1609,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-assembly-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "F0C323E17F73DAC86731638AA4A423564771ABE07C925457E85010EB40A89F82",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 15,
+      "report": "main_project/tests/.runs/verification-headless-d5bf1de157e0440eb67a0ca602485ca0/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 43,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1790,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-context-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "E4178948AC82B42A4C72E938681AF477FFD5ACFFFF00FD7F0C842725B318B2CE",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 27,
+      "report": "main_project/tests/.runs/verification-headless-bfd8f5c6d56c4316b4e21c9f4226477b/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 44,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 2277,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-markers-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "6BFF290B1429EA8F8AE417658A74C87B775C8B80D013E182994DF4B39718D674",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 35,
+      "report": "main_project/tests/.runs/verification-headless-6f2db9f73e81491c97efd489ddc33c0e/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 45,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1417,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "location-assembly-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "7DBE9619E8C09B3D906092DB34674DD4803F07712FE8FAFA424809F2C27646D1",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 1136,
+      "report": "main_project/tests/.runs/verification-headless-e6e0f0b7e18f4633a76902aa775f3043/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 46,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 92,
+      "parameters": {
+        "suite": "startup",
+        "fixture": "m1-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "FC3C383D3B8E903BC112DFF63C4C0133536A86DDF36C51B5C16A5200BAE49499",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-d4a2bfcc52b04e99b5cf140b49002d81/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 47,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 265,
+      "parameters": {
+        "suite": "session",
+        "fixture": "m1-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "96F8377438C349BDC058536F7DDD0F4A330F09061D7BB6022942E3D3FA81DF84",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-0ed6c6f7ac3e436fa911c1741119f708/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 48,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 34,
+      "parameters": {
+        "suite": "m1-composition",
+        "fixture": "m1-composition-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "CE021AADA5FAC0A2E4257572DC6D40FD50E61F6957D14999C383FEF3EB1B660E",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 13,
+      "report": "main_project/tests/.runs/verification-rendered-5f601ea400024de3999e843c3996d02b/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 49,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 108,
+      "parameters": {
+        "suite": "enemy-construction",
+        "fixture": "enemy-construction-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "B8C72AE6D88EC99B1829CE87E032EDBBD25A5E7205AF8287212669AFC1FC6CAE",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-9cfc05f6203045bbac6d3d27339b6992/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 50,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 152,
+      "parameters": {
+        "suite": "npc-movement",
+        "fixture": "npc-movement-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "3FFB99A449A3A4BE9C3BDBFD16C422903604AD88081674DA8D16C9E62A324DEE",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 4,
+      "report": "main_project/tests/.runs/verification-rendered-998da744615a4f4c8b907a352df74340/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 51,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 759,
+      "parameters": {
+        "suite": "actor-state",
+        "fixture": "actor-state-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "88F545620530DE3AFEDF4F32B557C546A655EEC9C61B8379FACB7129BBC6BD06",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 533,
+      "report": "main_project/tests/.runs/verification-rendered-cffe1b74fcb041d69334ab042480ccb5/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 52,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 84,
+      "parameters": {
+        "suite": "formula",
+        "fixture": "formula-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "49B39157A5DF2C6C5172C97FC658F62B70D0317AFBF61A5EAC8536365E1774F8",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-f1dccb1a7a814f2d997fefd85446bbd5/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 53,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1198,
+      "parameters": {
+        "suite": "ground-movement",
+        "fixture": "ground-movement-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "E5CC68F85DEB5BE7737223F77DA71B729DD69125B71CAB137EF79D40C8AC1C19",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/verification-rendered-81d5a0fabe4d4b9581eaf5865711ce4c/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 54,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 4020,
+      "parameters": {
+        "suite": "creation-draft",
+        "fixture": "creation-draft-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "2029BE7E512ADA1130715DAA006B03BA75015FD185272BAD2F1A6215A056E8B2",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-rendered-25cbb4097e5d42bc96924d81112a62f7/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 55,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 516,
+      "parameters": {
+        "suite": "calendar-clock",
+        "fixture": "calendar-clock-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "26B5F2E03D1CE51917E160C8EF680E9321E1CDDE2AAE94608C60593007E7E50E",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-c82d3aa96af24cd3a1e549454675ad5a/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 56,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 100,
+      "parameters": {
+        "suite": "classic",
+        "fixture": "classic-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "EE9239A3222D2E672DD3A842C687F5B4EB8C3CE67F4E305719E241B115E04745",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-8b4ae5af6b164043a86609f48e41d3ce/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 57,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 136,
+      "parameters": {
+        "suite": "media",
+        "fixture": "media-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "2BFE003BE06286EE2117CD15E9F015D4F26CEF4C83F9C20753FB7CA5A8CEED89",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-abf04ba8b6b544d194b78a22a86e24b1/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 58,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 173,
+      "parameters": {
+        "suite": "replacements",
+        "fixture": "replacements-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "D615AEA7A38EEE8D7273452380C58E93F251FC301756B8F77B2B49476D7A1195",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-rendered-647d2341e5e840e49752b427316c172b/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 59,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 375,
+      "parameters": {
+        "suite": "native",
+        "fixture": "native-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "E1A9B2848DE344F3F60BD9752C3722D4AE8D6FDD3FB3BD9DC79C26ACE392A1EA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 11,
+      "report": "main_project/tests/.runs/verification-rendered-c79f0406a6194270b7bea7167c0ef122/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 60,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 136,
+      "parameters": {
+        "suite": "mods",
+        "fixture": "mods-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "8A754B52E3AFBE147799D2ECBBA1A556FE888D98DE5996EBE102EDCCDA3C1502",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-rendered-17b14cfedb8645b0a8b0874d55252d48/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 61,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 117,
+      "parameters": {
+        "suite": "publication",
+        "fixture": "publication-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "B99A690D2E40E36DFC200B94FC93E8815BA1E92273550BC41E0204F74A4FAC90",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-rendered-2a8e565499514405b5f931780205c065/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 62,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 162,
+      "parameters": {
+        "suite": "item-spell-inputs",
+        "fixture": "item-spell-inputs-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "6EA9A054E853C854DD3C816A0A3B284F29FBDDFB4BB62EB16FF9FFDE1651D8D7",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-edc757cee2ad4cae92d57da36f1d5e14/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 63,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 136,
+      "parameters": {
+        "suite": "item-construction",
+        "fixture": "item-construction-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "9197CAA0C25802E839AA4FCADCE7D9E669DFC9E6930B5412B24BB9D495AA7BA2",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-4b350ba3f86d4864ad8ca9c1408c1a91/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 64,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 204,
+      "parameters": {
+        "suite": "item-collections",
+        "fixture": "item-collections-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "C5AF83DD5DDBCAECBE48386930A7F3EA5D5E0616A490839FE76012DF73BE56CE",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-6a5dccd048bc4b2a994bbcdec3b45b44/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 65,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 386,
+      "parameters": {
+        "suite": "item-equipment",
+        "fixture": "item-equipment-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "2266635A3BB846890C7781D97FE8BB8E6E29D2F74E550A5F428053C4B2014598",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-2091283e6ce84d66bdd63aede0e4fa14/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 66,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 185,
+      "parameters": {
+        "suite": "item-capacity-tender",
+        "fixture": "item-capacity-tender-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "04E52CFC21AA0E411F76DB7CB00EBA7BC902143A85B7B6A7DB99A8CBFE40091D",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-2aa2785456f542368181889564cbda27/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 67,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 167,
+      "parameters": {
+        "suite": "item-persistence",
+        "fixture": "item-persistence-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "D208D93752392B077E9A4C7E92456DE9A5935C641719064D146B4602DB143E32",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 43,
+      "report": "main_project/tests/.runs/verification-rendered-a523f87c891f403da1ced8a4deed02d9/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 68,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 89,
+      "parameters": {
+        "suite": "view-cursor",
+        "fixture": "view-cursor-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "2A9B71E378A091CC352E18DF2A360F8B70B79C58C13B02A460E62185FFCE4562",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-rendered-d3b296cc38194d748bc399e33035103d/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 69,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 73,
+      "parameters": {
+        "suite": "binding-config",
+        "fixture": "binding-config-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "7858E2D28D4D994B390B76C80A99F3C0CECC29C4934E61B6C523D5F744A449CB",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 8,
+      "report": "main_project/tests/.runs/verification-rendered-7916ecf87ddc443c88af8f5f64603734/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 70,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 124,
+      "parameters": {
+        "suite": "action-input",
+        "fixture": "action-input-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "7C0BB9BB48E77130411D031A4ABD751B7D0E57E31509E121E2A9144D6FC52006",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-72e5441d41e24427ab8cde0c41798d13/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 71,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 441,
+      "parameters": {
+        "suite": "locale-fonts",
+        "fixture": "locale-fonts-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "70BE37261F91D181D2A63E6FC843A1D706DE5AF7354BEC3D96FEB18F6CFEDDBD",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-rendered-4b15b982ac01422b890abbb09413756c/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 72,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 294,
+      "parameters": {
+        "suite": "structured-text",
+        "fixture": "structured-text-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "540CD1120B5B14507E65DF96854A7DFBAC5C661B722BB2669F7BCA96D1675C69",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-41f5440539ef4170a27525bfe1ae8265/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 73,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 164,
+      "parameters": {
+        "suite": "translation-preferences",
+        "fixture": "translation-preferences-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "8D914397AFF628BF530745403F279C5FBFEAFD979570D55C3524EEFBD8624499",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 10,
+      "report": "main_project/tests/.runs/verification-rendered-1f7b349470dc4bb7b12aa0594bd5ab96/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 74,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1615,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-assembly-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "023F6F1900D94D11CFA5350FF59EEFDDD3371E508CC85CE3A0883ECECB8B9760",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 21,
+      "report": "main_project/tests/.runs/verification-rendered-c1652e8904f54d6499f21ec232103ff0/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 75,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1803,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-context-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "A085165BCBBEED2C4A0DD402E707F0094DD0759F360842A02D28E8FBE3FC87A1",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 33,
+      "report": "main_project/tests/.runs/verification-rendered-8a073fc41397450691845ee7ea8b70e4/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 76,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 2292,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "dungeon-markers-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "D00A3287B726F0DEFB3A029DCFDD1835BB0446AE5AA34AF8CEB329E9DE999A55",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 41,
+      "report": "main_project/tests/.runs/verification-rendered-b2600b964ac34ee28a7f6e879a5d29e0/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 77,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1437,
+      "parameters": {
+        "suite": "dungeon-assembly",
+        "fixture": "location-assembly-v1",
+        "kind": "verify",
+        "mode": "rendered"
+      },
+      "sha256": "BE992B85E9764205E34B48341E4564312AF508493A5D47DFBB4019D93640FDF5",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 1144,
+      "report": "main_project/tests/.runs/verification-rendered-f1b97965e1f040f6a9bf391141ce0e28/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 78,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1197,
+      "parameters": {
+        "suite": "ground-movement",
+        "fixture": "ground-movement-v1",
+        "input_sequence": "air-cap-2",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "34CF87629935316B8308DAA82B7C3DCD7F09E99BB763ADFCC0BE6417A4A915D6",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/verification-headless-7dc0c15f820e4cb1a02947d88eda26c5/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 79,
+      "source_count": 1088,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 1197,
+      "parameters": {
+        "suite": "ground-movement",
+        "fixture": "ground-movement-v1",
+        "input_sequence": "calendar-rate-3",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "FB3B51FCE1DA9ECE687B8A1EB32A188995CFFD08ABEE0077389388A1F387C6F5",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/verification-headless-643e29ce425548ff8264260f8ba800f8/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": "2026-11-29T21:17:48.493981Z",
+      "step": 80,
+      "source_count": 1088,
+      "expected_exit": 2,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 18,
+      "parameters": {
+        "suite": "formula-fault",
+        "fixture": "formula-extra-error-v1",
+        "kind": "verify",
+        "mode": "headless"
+      },
+      "sha256": "625A99EF4EB7E236C21993DA224CBA5CB0EA01A662918F9E3217878A3F80FAF2",
+      "expected_report_status": "incomplete",
+      "scenarios": 1,
+      "status": "incomplete",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-41b4e75c972f46c6a9fcb16d1b7d2fa5/report.json"
+    },
+    {
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "qualification_of": null,
+      "step": 81,
+      "source_count": 1394,
+      "expected_exit": null,
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "assertions": 1188,
+      "parameters": {
+        "configuration": "release",
+        "kind": "export"
+      },
+      "sha256": "95FFDE397084D88EDCC643B5DAB32D43F419E4A4F1175B57FBF341EAE03D2A40",
+      "expected_report_status": null,
+      "scenarios": 0,
+      "status": "passed",
+      "reload_assertions": 14,
+      "report": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/result.json"
+    },
+    {
+      "source_revision": "331858d4de54873fc07fa96ef0332c6f0061fea0",
+      "qualification_of": null,
+      "step": 0,
+      "source_count": 1087,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 175,
+      "parameters": {
+        "suite": "enemy-attacks",
+        "mode": "headless",
+        "kind": "reused-repair"
+      },
+      "sha256": "AE8496BD73295438C5079EA7DCA03888BE3D79B530F202735EF3EC893FEAFF3C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-headless-4b52a6a8a54c4471a2c71f96f7634a39/report.json"
+    },
+    {
+      "source_revision": "331858d4de54873fc07fa96ef0332c6f0061fea0",
+      "qualification_of": null,
+      "step": 0,
+      "source_count": 1087,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 181,
+      "parameters": {
+        "suite": "enemy-attacks",
+        "mode": "rendered",
+        "kind": "reused-repair"
+      },
+      "sha256": "893BA2CDE06295890AE4DF52E6180FA36C994762061291838DD576898371D47C",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 0,
+      "report": "main_project/tests/.runs/verification-rendered-22c0a82f6cee4db39e1b9beda5ad3757/report.json"
+    },
+    {
+      "source_revision": "331858d4de54873fc07fa96ef0332c6f0061fea0",
+      "qualification_of": null,
+      "step": 0,
+      "source_count": 1087,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 159,
+      "parameters": {
+        "suite": "npc-sensing",
+        "mode": "headless",
+        "kind": "reused-repair"
+      },
+      "sha256": "7DA45CD3A01A1AFCD779525E281E81029969CB4109E4DF18A934A3B9D002C0EA",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 3,
+      "report": "main_project/tests/.runs/verification-headless-399a9312c3ef4f69853d8b9c5fb57cfa/report.json"
+    },
+    {
+      "source_revision": "331858d4de54873fc07fa96ef0332c6f0061fea0",
+      "qualification_of": null,
+      "step": 0,
+      "source_count": 1087,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 161,
+      "parameters": {
+        "suite": "npc-sensing",
+        "mode": "rendered",
+        "kind": "reused-repair"
+      },
+      "sha256": "7834118CC58AD5F447457D5420B2E541FB45B6F6557AE89EBD2EA24A5FAAC9F2",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 3,
+      "report": "main_project/tests/.runs/verification-rendered-072ba5622417409194193fed6fc8b2e2/report.json"
+    },
+    {
+      "source_revision": "331858d4de54873fc07fa96ef0332c6f0061fea0",
+      "qualification_of": null,
+      "step": 0,
+      "source_count": 1087,
+      "expected_exit": null,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "assertions": 146,
+      "parameters": {
+        "suite": "npc-movement",
+        "mode": "headless",
+        "kind": "reused-repair"
+      },
+      "sha256": "6FF0C721F3F7899F729FC7084F1E6B4135D2D5BFAF82EA2B4851E09020647828",
+      "expected_report_status": null,
+      "scenarios": 1,
+      "status": "passed",
+      "reload_assertions": 4,
+      "report": "main_project/tests/.runs/verification-headless-ca047dcac1bc40469cc93635d4000d07/report.json"
+    }
+  ],
+  "exports": [
+    {
+      "children": [
+        {
+          "assertions": 106,
+          "sha256": "A12C5BCD99C5B1E3DEC3286E0002E49CBD322DF6574921D692F767BF0A867B4C",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/enemy-construction/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 108,
+          "sha256": "64269C1ED8EC6974222E14EBFAC374A68136598F1EBA03732270E392A1F90D04",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/enemy-construction/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 159,
+          "sha256": "15BAA6E6D19B772CFBE323A68DEA76FB2FFC71B43E1E1721D5A140E306CED65C",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-sensing/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 3,
+          "sha256": "2DE9161BF4E3093ECF7CCE2C71BC6D3E6E00869EB945002DE5526C0FC9F536E4",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-sensing/headless/reload-result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 161,
+          "sha256": "8592F764A55F1857431B46EB977D713CD0759105951DAAAB8EDF29652CCBB30D",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-sensing/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 3,
+          "sha256": "D8646A1FB2DC320F48C1D3C002966B3D700955E38AF919EB90C5197135B6EBB0",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-sensing/rendered/reload-result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 146,
+          "sha256": "AE913BF62A6457F31E9E1673228EDC64E0D9AC7FB5F94D5AF34F2190E1961828",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-movement/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 4,
+          "sha256": "A6B0F2E6F126B061CC6476D7B7F9124C7F58C106870A7771EC00E650A900E961",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-movement/headless/reload-result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 152,
+          "sha256": "688C221E1C275CBF46A41DAC5E65085907F63AD79E7F99FA9CC50C22C7F99D3A",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-movement/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 4,
+          "sha256": "298922CEEC1F0287762CB74E6D689381AC5FE280F302B4F952758BFDBB022B0C",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/npc-movement/rendered/reload-result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 175,
+          "sha256": "4886303E6CA45D29A14019B203E4CBE3B1AA8F4C24827BB2A6AC5E63F69315E3",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/enemy-attacks/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 181,
+          "sha256": "6F3C7F13F649A4DD378F5189BC852EFCC029BF10138EF6C55D9087A21C940A07",
+          "path": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/build/tests/.runs/enemy-attacks/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        }
+      ],
+      "pck_sha256": "FAE7925C0C1232E14FD6CC502BB6CF59FCBABA3DC633053F3817356F94BEF18C",
+      "executable_sha256": "51498B72B3A237F882EBD7D1787F06A4BC1EAF0572DAAB93837ADCFD3CFDC107",
+      "report": "main_project/tests/.runs/export-3111ce7a061d4bdca09fc5ec6adc5204/result.json",
+      "performance": [
+        {
+          "sensing_point_queries": {
+            "count": 1000,
+            "usec": 89758
+          },
+          "display": "headless",
+          "complete_composition_prepare_usec": 21360654,
+          "bounded_attack_scaling": {
+            "actors": 34,
+            "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+            "updates": 10,
+            "usec": 714745
+          }
+        },
+        {
+          "sensing_point_queries": {
+            "count": 1000,
+            "usec": 91287
+          },
+          "display": "Windows",
+          "complete_composition_prepare_usec": 20841716,
+          "bounded_attack_scaling": {
+            "actors": 34,
+            "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+            "updates": 10,
+            "usec": 740849
+          }
+        }
+      ],
+      "report_sha256": "C8601F98DBF2E5C67A08A687EA881CB8FA5D6E2458715DDF3098F5CC41C15FE6",
+      "source_revision": null,
+      "top_engine_metadata_present": false,
+      "configuration": "debug"
+    },
+    {
+      "children": [
+        {
+          "assertions": 106,
+          "sha256": "C0BD6B701A723BBFBD97939EDC1DCBE8E04F6228A0B5F79DC1039573AA4DEE74",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/enemy-construction/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 108,
+          "sha256": "267B9FAD4EBD89A9FA213A0CCB49A6FE227F9874C2B87F57472BC077D57B0D27",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/enemy-construction/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 159,
+          "sha256": "EF8A69C1A4D8B6F365046B9A9714FA09DD44B1EEFAEFE6695792EB98E39244E5",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-sensing/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 3,
+          "sha256": "2E99320B8816DBAB669B76E7DEF0F81BA0D123619950502C9F00352311F9C620",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-sensing/headless/reload-result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 161,
+          "sha256": "0BEB12AF3518BC42DC1125F4320A42D0209DD539E1554D07B105DFF90AA4E828",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-sensing/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 3,
+          "sha256": "2836E87EC5640A9E8DE229FEB7A6396E5AC7F43CA9A125A51A308294EA896CBD",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-sensing/rendered/reload-result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 146,
+          "sha256": "EAA625F3697FA3D9F368A1F37442A72AB8CBD67082C730A66FA0C2F55B2769CB",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-movement/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 4,
+          "sha256": "74FBE615324AED266759C2A72B2D1B0E7FFCCE5369D9233A6B329E7DE05530C6",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-movement/headless/reload-result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 152,
+          "sha256": "4D191DD472D981B7AC690C9D1C3410AA111D9BEE362CF03128F0AE231519A272",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-movement/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 4,
+          "sha256": "0C3C99EFC09AD77AB675AE92EFE0F1FCE390B9428A3B4B5393EED768758EC130",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/npc-movement/rendered/reload-result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 175,
+          "sha256": "2AB5AB9448FC53976919FA54C880080775CB94C21A51267C44ED137B512F9AA9",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/enemy-attacks/headless/result.json",
+          "display": "headless",
+          "engine": "4.7.2-stable (official)"
+        },
+        {
+          "assertions": 181,
+          "sha256": "62A074CF24F733455AF0076ED4E8419870412C95624C3D7981BC8A3506003F89",
+          "path": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/build/tests/.runs/enemy-attacks/rendered/result.json",
+          "display": "Windows",
+          "engine": "4.7.2-stable (official)"
+        }
+      ],
+      "pck_sha256": "7F82D5F9B3F5DC1ECC99AC8D210234394A0BBB4BA6C73D5DFC05C4E75BBCAFAE",
+      "executable_sha256": "D34D36F3BE1A6C49C56525AE86469B92E4F417DDF0B43CF00DD80C385C4B0562",
+      "report": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/result.json",
+      "performance": [
+        {
+          "sensing_point_queries": {
+            "count": 1000,
+            "usec": 77877
+          },
+          "display": "headless",
+          "complete_composition_prepare_usec": 18906447,
+          "bounded_attack_scaling": {
+            "actors": 34,
+            "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+            "updates": 10,
+            "usec": 630747
+          }
+        },
+        {
+          "sensing_point_queries": {
+            "count": 1000,
+            "usec": 81140
+          },
+          "display": "Windows",
+          "complete_composition_prepare_usec": 18496526,
+          "bounded_attack_scaling": {
+            "actors": 34,
+            "scope": "Complete current adapter composition; 32 attack-disabled real actors plus two encounter actors, not full population/game entry",
+            "updates": 10,
+            "usec": 667706
+          }
+        }
+      ],
+      "report_sha256": "95FFDE397084D88EDCC643B5DAB32D43F419E4A4F1175B57FBF341EAE03D2A40",
+      "source_revision": "cc7d38feb9191b01d2dcddcfe95064038d616c26",
+      "top_engine_metadata_present": true,
+      "configuration": "release"
+    }
+  ],
+  "superseded_failed_attempts": [
+    {
+      "finished_utc": "2026-11-29T18:55:50.0733361Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-840dad1b5ece4232b321355dec290068/report.json",
+          "sha256": "200C56DD7C0BB32F9720858654A0A943BE4EEF5DB7FFCBA42D1EFB9F91CA5FE6",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 5,
+      "started_utc": "2026-11-29T18:54:17.4968551Z",
+      "parameters": {
+        "fixture": "m1-composition-v1",
+        "suite": "m1-composition",
+        "mode": "headless",
+        "kind": "verify"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T19:04:04.3646523Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-cc61e4739c034476a39b2894ac5a5c20/report.json",
+          "sha256": "AB413DE8946364F020B8B3F8F1C8E21AD4DA52D26D7EC2C3E9934534F20021FA",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 11,
+      "started_utc": "2026-11-29T19:03:25.0751605Z",
+      "parameters": {
+        "suite": "mods",
+        "fixture": "mods-v1",
+        "mode": "headless",
+        "kind": "verify"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T19:10:27.3717079Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-cf75a29872054250823777f5734ff833/report.json",
+          "sha256": "33B86C6B77E96BFC08096F8D32F062FDFF25C9E9CA81A94291A19519FBE2CD3E",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 18,
+      "started_utc": "2026-11-29T19:09:53.5071826Z",
+      "parameters": {
+        "suite": "classic",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "classic-v1"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T19:11:31.7339877Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-24f94c00fbd74cee99ea5e8c6d82bd75/report.json",
+          "sha256": "D78AED294FBCE06BF078C11EA4B8480C653DB0AEF3D164FAB7B0CDA957DDAFD6",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 18,
+      "started_utc": "2026-11-29T19:11:02.2730355Z",
+      "parameters": {
+        "kind": "verify",
+        "mode": "headless",
+        "fixture": "classic-v1",
+        "suite": "classic"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T19:12:37.2625421Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-b22d4fa7105c43f78403324614829aa0/report.json",
+          "sha256": "BA5CD58D8330B512DCF0E55DD4F0E71BB3C75E783867295FAF8FB32EDBD4BA47",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 18,
+      "started_utc": "2026-11-29T19:12:07.3234596Z",
+      "parameters": {
+        "mode": "headless",
+        "fixture": "classic-v1",
+        "kind": "verify",
+        "suite": "classic"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T19:26:13.3638406Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-e271d717031546a0ba8c5b38ae951259/report.json",
+          "sha256": "E0A39671FD834F563477D938C3EBF0A29693637CF5E59A8DCA2ECB28206CC334",
+          "status": "failed",
+          "reasons": [
+            "Assertion failure"
+          ]
+        }
+      ],
+      "step": 25,
+      "started_utc": "2026-11-29T19:24:19.0002918Z",
+      "parameters": {
+        "mode": "headless",
+        "suite": "actor-state",
+        "kind": "verify",
+        "fixture": "actor-state-v1"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T20:02:02.0152325Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-4517e9026a1d47bda51d695ec2fe9fc6/report.json",
+          "sha256": "77B3AB50F572EB010C772485A161A78981DB36DB52E714CC4B6B112B753EFCA9",
+          "status": "incomplete",
+          "reasons": [
+            "Engine reported a script error; terminal assertions cannot qualify this run"
+          ]
+        }
+      ],
+      "step": 39,
+      "started_utc": "2026-11-29T20:01:34.015173Z",
+      "parameters": {
+        "suite": "view-cursor",
+        "mode": "headless",
+        "kind": "verify",
+        "fixture": "view-cursor-v1"
+      }
+    },
+    {
+      "finished_utc": "2026-11-29T21:18:21.2371487Z",
+      "records": [
+        {
+          "report": "main_project/tests/.runs/verification-headless-41b4e75c972f46c6a9fcb16d1b7d2fa5/report.json",
+          "sha256": "625A99EF4EB7E236C21993DA224CBA5CB0EA01A662918F9E3217878A3F80FAF2",
+          "status": "incomplete",
+          "reasons": [
+            "Engine reported a script error; terminal assertions cannot qualify this run"
+          ]
+        }
+      ],
+      "step": 80,
+      "started_utc": "2026-11-29T21:17:48.493981Z",
+      "parameters": {
+        "suite": "formula-fault",
+        "fixture": "formula-extra-error-v1",
+        "kind": "verify",
+        "mode": "headless"
+      }
+    }
+  ],
+  "scoped_source_exceptions": [
+    {
+      "reason": "Unused actor-state fixture exact adapter list corrected to include delivered combat.enemy-attacks; actor-state independently rerun.",
+      "affected_reports": 27,
+      "source": "tests\\actor_state_cases.gd"
+    },
+    {
+      "reason": "Input/manual-review run-only setup declares unavailable DATA/TIME in asset-independent fixtures; not executed by this earlier scope. Geometry/shared helpers unchanged; automated input scopes rerun.",
+      "affected_reports": 41,
+      "source": "tests\\binding_config_cases.gd"
+    },
+    {
+      "reason": "Input/manual-review run-only setup declares unavailable DATA/TIME in asset-independent fixtures; not executed by this earlier scope. Geometry/shared helpers unchanged; automated input scopes rerun.",
+      "affected_reports": 41,
+      "source": "tests\\binding_review.gd"
+    },
+    {
+      "reason": "Classic-suite run and unused provider constant changed; dedicated startup-shell dispatch invokes run. Media uses unchanged helper methods. Classic is independently rerun.",
+      "affected_reports": 22,
+      "source": "tests\\classic_cases.gd"
+    },
+    {
+      "reason": "Only dungeon/location run setup changed to calendar-aware controlled session provider; earlier scopes do not invoke those runs, shared helpers unchanged. Full dungeon/location courses follow.",
+      "affected_reports": 44,
+      "source": "tests\\dungeon_cases.gd"
+    },
+    {
+      "reason": "Only dungeon/location run setup changed to calendar-aware controlled session provider; earlier scopes do not invoke those runs, shared helpers unchanged. Full dungeon/location courses follow.",
+      "affected_reports": 44,
+      "source": "tests\\dungeon_reload_cases.gd"
+    },
+    {
+      "reason": "Only dungeon/location run setup changed to calendar-aware controlled session provider; earlier scopes do not invoke those runs, shared helpers unchanged. Full dungeon/location courses follow.",
+      "affected_reports": 44,
+      "source": "tests\\location_cases.gd"
+    },
+    {
+      "reason": "Unused fixture; dedicated m1-composition dispatch only. Corrected exact domain expectation is independently rerun.",
+      "affected_reports": 9,
+      "source": "tests\\m1_composition_cases.gd"
+    },
+    {
+      "reason": "Only mod_cases.run changed. Earlier executed startup/session/construction/RNG/formula/composition/enemy courses do not invoke that run; shared helpers unchanged. Mods itself is rerun.",
+      "affected_reports": 15,
+      "source": "tests\\mod_cases.gd"
+    },
+    {
+      "reason": "Input/manual-review run-only setup declares unavailable DATA/TIME in asset-independent fixtures; not executed by this earlier scope. Geometry/shared helpers unchanged; automated input scopes rerun.",
+      "affected_reports": 41,
+      "source": "tests\\view_cursor_cases.gd"
+    },
+    {
+      "reason": "Input/manual-review run-only setup declares unavailable DATA/TIME in asset-independent fixtures; not executed by this earlier scope. Geometry/shared helpers unchanged; automated input scopes rerun.",
+      "affected_reports": 41,
+      "source": "tests\\view_review.gd"
+    },
+    {
+      "reason": "Export qualification/report tooling only; no executed game/content/native change",
+      "affected_reports": 1,
+      "source": "tools/enemy_export_checkpoint.ps1"
+    },
+    {
+      "reason": "Export qualification/report tooling only; no executed game/content/native change",
+      "affected_reports": 1,
+      "source": "tools/verify_startup_export.ps1"
+    },
+    {
+      "reason": "Export qualification/report tooling only; no executed game/content/native change",
+      "affected_reports": 5,
+      "source": "tools\\verify_startup_export.ps1"
+    }
+  ],
+  "generated_metadata_and_native_fault_exceptions": [
+    {
+      "native_case": "missing-midi",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 1
+    },
+    {
+      "native_case": "corrupt-midi",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 0
+    },
+    {
+      "native_case": "missing-video",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 1
+    },
+    {
+      "native_case": "corrupt-video",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 0
+    },
+    {
+      "native_case": "unsupported-abi",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 1,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 0
+    },
+    {
+      "native_case": "invalid-runtime-manifest",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-aa8aab9af24c4ad9ad306a16fa063063/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 0
+    },
+    {
+      "native_case": "missing-default-bank",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-45e572b37ade4383bea13dcff1258aa6/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 1
+    },
+    {
+      "native_case": "corrupt-default-bank",
+      "generated_metadata": 219,
+      "reason": "Generated metadata only when absent in main project with existing source; intentional missing/ABI fault copies verified against authoritative inputs and maintained fault transformation; unused actor-state/input/manual-review run-only fixture changes are not executed in native cases",
+      "report": "main_project/tests/.runs/native-libraries-headless-45e572b37ade4383bea13dcff1258aa6/report.json",
+      "verified_abi_fault_manifest": 0,
+      "unused_fixture_sources": [
+        "tests/actor_state_cases.gd",
+        "tests/binding_config_cases.gd",
+        "tests/binding_review.gd",
+        "tests/dungeon_cases.gd",
+        "tests/dungeon_reload_cases.gd",
+        "tests/location_cases.gd",
+        "tests/view_cursor_cases.gd",
+        "tests/view_review.gd"
+      ],
+      "disabled_copies_matching_authoritative_payload": 0
+    },
+    {
+      "report": "main_project/tests/.runs/export-ea2fab40823f4fe2be82e73640f77c16/result.json",
+      "generated_metadata": 216,
+      "reason": "Import-generated UID/import metadata absent in main project, with existing source asset; retained in executed-source archive"
+    }
+  ],
+  "source_records": [
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/plan.json",
+      "sha256": "803DFC68EF8690AB58A61E490978295DF289D7779C2EE498E7315877DABF1809"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/journal.json",
+      "sha256": "9AA50B68622A0277CA25FAA6F4478288D205E9DCEEC3FE8B0B22EDE81DB5D453"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/final-audit.json",
+      "sha256": "712FF968C2F152C6AEC0EB15FC053889080F94153EFA3E4DE5D1BB36E3C0220D"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/cleanup-audit.json",
+      "sha256": "5454B2C63D5E59C7D42B7E31D7E14DBAB604576863F3E96023E9EC2395719B70"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/reuse-audit.json",
+      "sha256": "89B6DB72B16E00637EEA4421B8782C143461325385309AEECA54A1AEBE813991"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/debug-export-audit.json",
+      "sha256": "6DECDFF6F9857085B5A2F74CDC78E0C1684ADB8C68761732BAB6E5B6DA3B8FCE"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/initial-debug-pack-inventory.json",
+      "sha256": "BC09A13A2C039F63CFABE3CAE7D03AAC245696C5ADF1160E600A2A67310BA94C"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/run.ps1",
+      "sha256": "E9A75E90B770E7FB0C04DEEBC182A2A03262D52E4B9F374E3FA3786F6C32E80C"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/audit.ps1",
+      "sha256": "C73FF1C00126FDC973250B6C7ACE76B0A44A4C53EAFC728426F72E3B11F8BF4F"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/cleanup_audit.ps1",
+      "sha256": "05F78676BFB130F28EAC6E9DD6A136C22BB822D0E338C028D5AC5C7B5427468C"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/compact.ps1",
+      "sha256": "ACB7718183F5CD8C8411A6FC4CCCC5344B51D976155F73C7D7D27FFAA3CD8141"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/compact_owned.ps1",
+      "sha256": "4E54C7A41367949B58D3D287D3E4C69A21CE002A5828B440499D4BB5BAF0C203"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/compact_export.ps1",
+      "sha256": "9318CEDB3A828682838658B3FF565B564DF0567F62FA351378D831875F55A648"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/compact_native.ps1",
+      "sha256": "A0E97D43B0A71B53250078473F8A782B060E6A890F87BB7D8090F0D48E44F193"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/qualify_negative.ps1",
+      "sha256": "164F7A6DCAEF94BDCC4B19F3E99580AD3A9C425E747E555A5EE3562D108DAB27"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/negative-probe-qualification.json",
+      "sha256": "3DBC2DD776AD5D81831AEA89A4142380CE6A87A3C4C20A2F6822E1156146C735"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/final-export-tool-hashes.json",
+      "sha256": "6F79B707E4BFAF2ED8A119DEBE3B66BA425519C12564A707BDBE0128E73CF9E1"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/final-export-tools/verify_startup_export.ps1",
+      "sha256": "68C74FB388DE0A83491E88511F3378826AC6B7FF1D6D19FA291509222ADA231A"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/final-export-tools/enemy_export_checkpoint.ps1",
+      "sha256": "F568D2908E8F53E520803E9D735E4EB3C46E60E261E941AF0E41084480A9434E"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/initial-export-tools/verify_startup_export.ps1",
+      "sha256": "18D642C6C6273E5B53E13B9AF7311001749277EAE67B27745A9D042CC28AD8E2"
+    },
+    {
+      "path": "main_project/tests/.runs/imp020-checkpoint/initial-export-tools/enemy_export_checkpoint.ps1",
+      "sha256": "594E0102A388C4737C1A30F942ABAA11BF517E37F6B6B82AE396FD94BE42FF9D"
+    }
+  ],
+  "debug_metadata_exception": "Original aggregate omitted top engine/revision fields; actual 12 child reports validate 4.7.2. Original v1 tool sources, report and companion audit retained. Subsequent game changes are unused fixture run/expectation corrections only.",
+  "cleanup": {
+    "receipts": 98,
+    "allocated_space_claim": false,
+    "full_owned_builds_retained": 0,
+    "owned_roots": 88,
+    "outstanding_receipts": [],
+    "removed_logical_bytes": 20882616857.0,
+    "unrelated_roots": "Untouched; old human-review build and uncertain historical outputs protected",
+    "removed_files": 175736.0,
+    "verified_archive_entries": 138001.0
+  },
+  "user_accepted": false,
+  "parent_accepted": false,
+  "m2_accepted": false,
+  "remaining_real_integrations": [
+    "IMP-019/041 damage/material/components",
+    "COMBAT-012 displacement",
+    "IMP-034/064 MAGIC",
+    "IMP-042 doors/links/noise",
+    "IMP-021 corpse/loot",
+    "IMP-029 quest death",
+    "IMP-023/native NPC/equipment SAVE",
+    "independent released-attack persistence",
+    "WORLD population/streaming/full entry",
+    "active/full-population performance",
+    "physical-device/user acceptance"
+  ]
+}

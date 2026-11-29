@@ -4,6 +4,7 @@ param(
     [string]$Templates = "$env:APPDATA/Godot/export_templates/4.7.2.stable",
     [string]$ClassicSource = '',
     [switch]$M1Composition,
+    [switch]$EnemyCheckpoint,
     [switch]$DungeonAssembly,
     [switch]$DungeonContext,
     [switch]$DungeonMarkers,
@@ -44,7 +45,7 @@ if ($LocationAssembly) { $DungeonAssembly = $true; $Fixture = 'location-assembly
 elseif ($DungeonMarkers) { $DungeonContext = $true; $DungeonAssembly = $true; $Fixture = 'dungeon-markers-v1' }
 elseif ($DungeonContext) { $DungeonAssembly = $true; $Fixture = 'dungeon-context-v1' }
 if ($DungeonAssembly) {
-    foreach ($selection in @('M1Composition','ModDiscovery','DependencyPlanning','DefinitionPublication','TextCatalog','StructuredText','LocaleFonts','TranslationPreferences','ActorInputs','ItemSpellInputs','FactionQuestInputs','GeographyInputs','LayoutInputs','VariantInputs','ClassicMedia','MediaReplacements','NativeMedia','Randomness','RandomnessSession','Formula','FormulaFault','FormulaExtraError')) {
+    foreach ($selection in @('EnemyCheckpoint','M1Composition','ModDiscovery','DependencyPlanning','DefinitionPublication','TextCatalog','StructuredText','LocaleFonts','TranslationPreferences','ActorInputs','ItemSpellInputs','FactionQuestInputs','GeographyInputs','LayoutInputs','VariantInputs','ClassicMedia','MediaReplacements','NativeMedia','Randomness','RandomnessSession','Formula','FormulaFault','FormulaExtraError')) {
         if ((Get-Variable -Name $selection -ValueOnly)) { throw 'DungeonAssembly requires its independent export selection.' }
     }
 }
@@ -97,6 +98,7 @@ function Copy-ExportResources([string]$Source, [string]$Destination) {
     }
 }
 try {
+if ($EnemyCheckpoint) { if (!$ClassicSource) { throw 'Enemy checkpoint requires an explicit classic source' }; $report.fixture = 'enemy-checkpoint-v1'; $report.reproduction.arguments.EnemyCheckpoint = $true }
 if ($M1Composition) { $report.fixture = 'm1-composition-v1' }
 if ($LayoutInputs) { $report.fixture = 'layout-inputs-v1'; $report.reproduction.arguments.LayoutInputs = $true }
 if ($GeographyInputs) { $report.fixture = 'geography-inputs-v1'; $report.reproduction.arguments.GeographyInputs = $true }
@@ -118,7 +120,7 @@ if ($StructuredText) { $report.fixture = 'structured-text-v1'; $report.reproduct
 if ($TextCatalog) { $report.fixture = 'text-v1'; $report.reproduction.arguments.TextCatalog = $true }
 if ($FormulaExtraError -and !$FormulaFault) { throw 'Additional formula errors require the explicit fault scenario' }
 if (($ItemEquipment -or $LayoutInputs -or $GeographyInputs -or $FactionQuestInputs -or $ItemSpellInputs -or $ActorState -or $ActorInputs -or $NativeMedia -or $MediaReplacements -or $TranslationPreferences -or $LocaleFonts -or $StructuredText -or $TextCatalog -or $ModDiscovery -or $DependencyPlanning -or $DefinitionPublication -or $Formula -or $FormulaFault) -and !$ClassicSource) { throw 'Mod checks require an explicit real -ClassicSource' }
-if (@($ItemEquipment,$CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
+if (@($EnemyCheckpoint,$ItemEquipment,$CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
 $env:APPDATA = "$run/engine-roaming"
 $env:LOCALAPPDATA = "$run/engine-local"
 New-Item -ItemType Directory -Force "$env:APPDATA/Godot/export_templates",$env:LOCALAPPDATA | Out-Null
@@ -134,7 +136,7 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path "$build/Startup.exe") -or !(Test-ScriptD
     Get-Content "$run/export.log" -Tail 30
     throw "Windows export failed: $run"
 }
-if ($CreationDraft -or $CalendarClock) {
+if ($EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
     $report.source_revision = (& git -C $project rev-parse HEAD)
     $report.working_tree = @(& git -C $project status --short)
     $report.source_hashes = @{}
@@ -169,8 +171,8 @@ if ($FactionQuestInputs) {
     }
 }
 $checks = @()
-if ($ItemEquipment -or $DungeonAssembly -or $ActorState) {
-    $report.source_hashes = @{}
+if ($EnemyCheckpoint -or $ItemEquipment -or $DungeonAssembly -or $ActorState) {
+    if (!$EnemyCheckpoint) { $report.source_hashes = @{} }
     foreach ($folder in @('scripts','tests','content')) {
         foreach ($file in Get-ChildItem -LiteralPath "$runtimeProject/$folder" -Recurse -File) {
             if ($file.Extension -in @('.gd','.json','.bytes')) {
@@ -187,6 +189,10 @@ Copy-Item -LiteralPath "$project/native/media/provenance" -Destination "$license
 Copy-Item -LiteralPath "$project/native/media/dependencies.lock.json","$project/native/media/README.md" -Destination $licenseRoot
 Copy-Item -LiteralPath "$project/content/media/banks/GENERALUSER_LICENSE.txt" -Destination $licenseRoot
 $report.native_media_sha256 = (Get-FileHash "$project/native/media/bin/media_windows.dll").Hash
+if ($EnemyCheckpoint) {
+    . "$PSScriptRoot/enemy_export_checkpoint.ps1"
+    $checks = @(Invoke-EnemyExportCheckpoint -Build $build -Run $run -RuntimeProject $runtimeProject -ClassicSource $ClassicSource -Report $report)
+} else {
 foreach ($mode in @('headless','rendered')) {
     $sandbox = "$build/tests/.runs/$mode"
     New-Item -ItemType Directory -Force $sandbox | Out-Null
@@ -327,7 +333,7 @@ foreach ($mode in @('headless','rendered')) {
         throw "Exported startup failed: $mode; $run"
     }
     $result = Get-Content "$sandbox/result.json" -Raw | ConvertFrom-Json
-    $report.engine = $result.engine
+    if (!$EnemyCheckpoint) { $report.engine = $result.engine }
     if ($DungeonAssembly -and !(Test-DungeonInventory $result $mode)) { throw 'Incomplete exported dungeon inventory' }
     if ($VariantInputs -and !(Test-VariantInventory $result $mode)) { throw 'Incomplete exported variant inventory' }
     if ($LayoutInputs -and !$VariantInputs -and !(Test-LayoutInventory $result $mode)) { throw 'Incomplete exported layout inventory' }
@@ -358,7 +364,7 @@ foreach ($mode in @('headless','rendered')) {
         if ($after[$name] -ne $before[$name]) { throw 'Classic source changed' }
     }
     if ($M1Composition -and !(Test-CompositionInventory $result $mode)) { throw 'Incomplete exported M1 inventory' }
-    $expected = if ($ItemEquipment) { @((Get-Content "$PSScriptRoot/../tests/item_equipment_inventory.json" -Raw | ConvertFrom-Json).$mode).Count } elseif ($CreationDraft -or $CalendarClock) { $result.count } elseif ($ActorState) { $result.count } elseif ($DungeonAssembly) { Get-DungeonExpectedCount $mode } elseif ($M1Composition) { Get-CompositionExpectedCount $mode } elseif ($VariantInputs) { Get-VariantExpectedCount $mode } elseif ($LayoutInputs) { if ($mode -eq 'headless') {369} else {372} } elseif ($GeographyInputs) { if ($mode -eq 'headless') {200} else {202} } elseif ($FactionQuestInputs) { if ($mode -eq 'headless') {132} else {134} } elseif ($ItemSpellInputs) { if ($mode -eq 'headless') {160} else {162} } elseif ($ActorInputs) { if ($mode -eq 'headless') {236} else {238} } elseif ($NativeMedia) { Get-NativeExpectedCount $mode } elseif ($MediaReplacements) { if ($mode -eq 'headless') {168} else {173} } elseif ($ClassicMedia) { if ($mode -eq 'headless') {119} else {136} } elseif ($TranslationPreferences) { if ($mode -eq 'headless') {149} else {164} } elseif ($LocaleFonts) { if ($mode -eq 'headless') {419} else {441} } elseif ($StructuredText) { if ($mode -eq 'headless') {284} else {294} } elseif ($TextCatalog) { if ($mode -eq 'headless') {121} else {127} } elseif ($DefinitionPublication) { if ($mode -eq 'headless') {111} else {117} } elseif ($DependencyPlanning) { if ($mode -eq 'headless') {87} else {101} } elseif ($ModDiscovery) { if ($mode -eq 'headless') {119} else {136} } else { if ($mode -eq 'headless') {97} else {100} }
+    $expected = if ($ItemEquipment) { @((Get-Content "$PSScriptRoot/../tests/item_equipment_inventory.json" -Raw | ConvertFrom-Json).$mode).Count } elseif ($EnemyCheckpoint -or $CreationDraft -or $CalendarClock) { $result.count } elseif ($ActorState) { $result.count } elseif ($DungeonAssembly) { Get-DungeonExpectedCount $mode } elseif ($M1Composition) { Get-CompositionExpectedCount $mode } elseif ($VariantInputs) { Get-VariantExpectedCount $mode } elseif ($LayoutInputs) { if ($mode -eq 'headless') {369} else {372} } elseif ($GeographyInputs) { if ($mode -eq 'headless') {200} else {202} } elseif ($FactionQuestInputs) { if ($mode -eq 'headless') {132} else {134} } elseif ($ItemSpellInputs) { if ($mode -eq 'headless') {160} else {162} } elseif ($ActorInputs) { if ($mode -eq 'headless') {236} else {238} } elseif ($NativeMedia) { Get-NativeExpectedCount $mode } elseif ($MediaReplacements) { if ($mode -eq 'headless') {168} else {173} } elseif ($ClassicMedia) { if ($mode -eq 'headless') {119} else {136} } elseif ($TranslationPreferences) { if ($mode -eq 'headless') {149} else {164} } elseif ($LocaleFonts) { if ($mode -eq 'headless') {419} else {441} } elseif ($StructuredText) { if ($mode -eq 'headless') {284} else {294} } elseif ($TextCatalog) { if ($mode -eq 'headless') {121} else {127} } elseif ($DefinitionPublication) { if ($mode -eq 'headless') {111} else {117} } elseif ($DependencyPlanning) { if ($mode -eq 'headless') {87} else {101} } elseif ($ModDiscovery) { if ($mode -eq 'headless') {119} else {136} } else { if ($mode -eq 'headless') {97} else {100} }
     $formulaExpected = if ($FormulaFault) { 18 } elseif ($mode -eq 'headless') { 82 } else { 84 }
     if (($Formula -or $FormulaFault) -and $result.count -ne $formulaExpected) { throw 'Incomplete formula export inventory' }
     $sessionExpected = if ($mode -eq 'headless') { 115 } else { 116 }
@@ -379,11 +385,12 @@ foreach ($mode in @('headless','rendered')) {
     }
     $report.checks = $checks
 }
+}
 $report.ok = $true
 $report.status = 'passed'
 $report.native_sha256 = (Get-FileHash "$project/native/storage/bin/storage_windows.dll").Hash
 $report.executable_sha256 = (Get-FileHash "$build/Startup.exe").Hash
-$report.engine = $result.engine
+if (!$EnemyCheckpoint) { $report.engine = $result.engine }
 Write-Output "Windows $Configuration export PASS: headless and rendered startup; evidence: $run"
 } catch {
     $report.error = $_.Exception.Message

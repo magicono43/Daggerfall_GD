@@ -1,5 +1,20 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-020 combined checkpoint
+
+Compacted 88 exact owned completed verification/export roots, with 98 retained
+receipts: removed 175,736 files / 20,882,616,857 logical bytes and verified
+138,001 source archive entries. Reports, failed attempts, the intentionally rejected
+formula diagnostic probe, typed inputs, logs, licenses and reviewed captures remain.
+Zero full owned builds or outstanding owned cleanup targets remain. Verified
+containment, source archives, dependency hashes and absence of planned deleted
+outputs; unlinked only exact installed-template/fixture junctions without deleting
+their targets. Owned synchronous children returned before cleanup; no review build
+was launched from these roots. The earlier human-review build and unrelated
+historical outputs were protected. No allocated-space claim or history sweep.
+See [checkpoint evidence](evidence/IMP-020-CHECKPOINT-2026-11-29.md) and its
+[machine audit](evidence/IMP-020-CHECKPOINT-2026-11-29.audit.json).
+
 ## 2026-11-29 IMP-020 Increment 4
 
 Compacted 20 exact inactive owned verification/development roots after all owned children returned. Removed 36,746 copied/cache files / 4,307,283,130 logical bytes; verified 35,690 source archive entries. Preserved reports, logs, inputs and reviewed captures, including superseded failures. One verified build remains for the active visible attack review with a recorded 24-hour expiry; zero owned targets deferred. Used the shared containment, activity, no-reparse, archive/native hash and evidence-preservation guards. The exact earlier Increment-3 review root was left untouched. No global history sweep or allocated-space claim. See [execution evidence](evidence/IMP-020-INCREMENT-4-2026-11-29.md) and its machine audit.

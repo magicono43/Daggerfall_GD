@@ -250,10 +250,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("unavailable history falls back to Default", "default", history.selected)
 	write(owner.path, JSON.stringify(owner.committed))
 	var history_before: String = owner.committed.last_successful
+	# Publication is delivered. Exercise a real rejected contribution instead of
+	# assuming that later DATA work is unavailable; keep MOD editable for UI cases.
+	write(owner.root.path_join("Overrides/mod-discovery-rejection.json"), "{broken")
 	controller.select_folder(fixture.classic_source)
-	check("real DATA still reaches unavailable downstream gate", "package_recovery", controller.route)
+	check("real DATA reaches rejected contribution gate", "package_recovery", controller.route)
 	check("no main-menu readiness fabricated", false, controller.menu_entered)
-	check("Continue rejected before real publication", false, controller.continue_to_menu().get("ok", true))
+	var rejected: Dictionary = controller.continue_to_menu()
+	check("Continue rejects identified malformed loose contribution", true, not rejected.get("ok", true) and str(rejected).contains("mod-discovery-rejection.json"))
 	check("unsuccessful entry cannot advance profile history", history_before, owner.committed.last_successful)
 	check("planning is independent of DATA readiness", [owner.validate_dependencies().ok, false], [owner.selection().dependency_ready, owner.selection().data_ready])
 	# CORE storage modes use separate libraries and profile files, each under a lease.
@@ -300,7 +304,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("invalid store preserved", "{broken", FileAccess.get_file_as_string(owner.path))
 	write(owner.path, JSON.stringify(owner.committed))
 	check("repaired profile store retries", true, damaged.initialize().ok)
-	controller.set_route("package_recovery", {"ok": false, "reason": "Dependency planning and DATA publication await later accepted increments."})
+	controller.set_route("package_recovery", {"ok": false, "reason": "Fixture-authored malformed loose contribution blocks publication."})
 	owner.status = {}
 	shell.render()
 	if DisplayServer.get_name() != "headless":
@@ -344,4 +348,4 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		ok = ok and item.expected == item.actual
 	return {"ok": ok, "checks": checks, "count": checks.size(), "engine": Engine.get_version_info(), "display": DisplayServer.get_name(),
 		"fixture": fixture.fixture, "inputs": fixture.inputs, "source": fixture.classic_source, "packages": owner.discovery,
-		"profile": owner.selection(), "downstream": "Real CORE storage, MOD selection/planning and classic DATA readers; definition publication and SAVE compatibility unavailable. No controlled success provider."}
+		"profile": owner.selection(), "downstream": "Real CORE storage, MOD selection/planning, classic DATA readers and publication rejection of an explicitly malformed disposable loose contribution. Successful publication is covered by the publication suite; native SAVE remains unavailable. No controlled success provider."}

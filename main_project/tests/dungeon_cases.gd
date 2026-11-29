@@ -185,7 +185,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	observations.publication = registry.timings.duplicate(true)
 	observations.initial_startup_usec = shell.startup_elapsed_usec
 	var core: RefCounted = shell.session_shell.core
-	core.provider = preload("res://tests/controlled_session_provider.gd").new()
+	core.provider = preload("res://tests/controlled_calendar_entry.gd").new()
+	core.provider.core = core
 	check("controlled session lifecycle seam","Succeeded",core.request({"id":"assembly-session","mode":"new","origin":"","selection":{}}).kind)
 	var owner: Node = shell.session_shell.dungeon_assembly
 	check("normal shell composes LOC owner",true,owner != null)

@@ -1,10 +1,9 @@
 extends RefCounted
 const Access = preload("res://scripts/data/classic_access.gd")
-const Provider = preload("res://scripts/startup/provider_boundary.gd")
-const ControlledPackages = preload("res://tests/classic_startup_provider.gd")
 const FILES = ["ARCH3D.BSA", "BLOCKS.BSA", "MAPS.BSA", "DAGGER.SND"]
 var checks: Array[Dictionary] = []
 var records: Array = []
+var session_entries: Array = []
 var sandbox := ""
 
 func check(id: String, expected: Variant, actual: Variant) -> void:
@@ -162,9 +161,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("Windows exclusive file lock fails read-only open", false, locked.ok)
 	check("unreadable source category", "source_unavailable", locked.failures[0].kind)
 	check("unreadable file context", true, str(locked.failures[0].source).ends_with("ARCH3D.BSA"))
-	# Normal setup requests: real DATA, stock package failure first.
+	# Keep the normal composed providers: session owners retain their definitions.
+	# Replacing the startup provider here would leave those owners bound to an
+	# unpublished registry and would no longer exercise production composition.
 	var controller = shell.controller
-	controller.providers = Provider.new()
 	controller.check_content()
 	var original: String = controller.settings.value(controller.settings.accepted, "startup/classic_path")
 	controller.select_folder("")
@@ -200,16 +200,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		shell.picker.hide()
 	else:
 		controller.select_folder(source)
-	check("real DATA reaches stock package gate", "package_recovery", controller.route)
-	check("stock package provider remains unavailable", false, controller.result.ok)
-	check("real DATA active despite unavailable packages", true, controller.providers.classic.ready())
-	check("no menu readiness fabricated", false, controller.menu_entered)
+	check("real DATA and publication reach menu", "main_menu", controller.route)
+	check("stock publication succeeds", true, controller.result.ok)
+	check("real DATA readers remain active", true, controller.providers.classic.ready())
+	check("actual publication establishes menu readiness", true, controller.menu_entered and controller.providers.definitions.active().ready)
 	if DisplayServer.get_name() != "headless":
-		await rendered_capture(shell, "classic-package-gate")
-	controller.providers.dispose()
-	controller.providers = ControlledPackages.new()
-	controller.check_content()
-	check("controlled package interface reaches menu", "main_menu", controller.route)
+		await rendered_capture(shell, "classic-publication")
+	controller.continue_to_menu()
+	check("repeated Continue retains real menu", "main_menu", controller.route)
 	var retained: Array = controller.providers.classic.inventory()
 	var previous_disk := FileAccess.get_file_as_string(controller.settings.path)
 	controller.storage.adapter.faults["settings_stage"] = true
@@ -229,9 +227,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# Delivered CORE lifecycle, with explicitly controlled CHAR/WORLD readiness.
 	var lifecycle = shell.session_shell.core
 	lifecycle.startup_route_changed("main_menu")
-	lifecycle.provider = preload("res://tests/controlled_session_provider.gd").new()
+	lifecycle.provider = preload("res://tests/controlled_calendar_entry.gd").new()
+	lifecycle.provider.core = lifecycle
 	for number in 2:
 		var entry: Dictionary = lifecycle.request({"id": "classic-character-%d" % number, "mode": "new", "origin": "", "selection": {"fixture": number}})
+		session_entries.append(entry.duplicate(true))
 		check("controlled character entry %d" % number, "Succeeded", entry.get("outcome", entry.get("kind")))
 		var scope: String = lifecycle.snapshot().session
 		var returned: Dictionary = lifecycle.request({"id": "classic-return-%d" % number, "mode": "return", "origin": scope})
@@ -251,7 +251,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		ok = ok and item.expected == item.actual
 	return {"ok": ok, "checks": checks, "count": checks.size(), "engine": Engine.get_version_info(), "display": DisplayServer.get_name(),
 		"fixture": fixture.fixture, "selected_source": source, "records": records, "validation_usec": validation_usec,
-		"validation": valid, "inputs": fixture.inputs, "downstream": "Stock IMP-005 rejection; controlled package and character results only for named interface cases"}
+		"validation": valid, "inputs": fixture.inputs, "session_entries": session_entries, "downstream": "Real CORE/MOD/DATA publication and retained classic readers; character/world entry uses the calendar-aware controlled provider. Native SAVE/full gameplay remain unqualified."}
 
 func payload_hash(bytes: PackedByteArray) -> String:
 	var context := HashingContext.new()

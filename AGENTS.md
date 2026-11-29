@@ -17,7 +17,7 @@
 
 ## Objective and target
 
-Build the approved Daggerfall-style RPG in **Godot 4.7.2**, progressing through playable vertical slices in [the roadmap](design_docs/development/ROADMAP.md). Verify Windows first and preserve the approved platform adapter boundaries.
+Build the approved Daggerfall-style RPG in **Godot 4.7.2**, progressing through playable vertical slices in [the roadmap](design_docs/development/ROADMAP.md). Prioritize Windows within the verification scope authorized below and preserve the approved platform adapter boundaries.
 
 - Keep `reference_material/` (including `reference_material/daggerfall-unity-1.1.1-cve-2025/`), `base_data_files/`, and external classic data read-only. Use DFU as evidence for specified behavior.
 - Create recreation code in `main_project/`, which contains `project.godot` and is the game directory for IMP-001. Repository-relative documentation paths start at this repository root; Godot `res://` paths start at `main_project/`.
@@ -107,11 +107,11 @@ Start with the assigned `design_docs/development/tasks/IMP-NNN.md`. Read its lin
 2. Implement the assigned increment through normal entry points. Reuse existing logic and keep changes focused. Preserve user work and unrelated behavior.
 3. Use descriptive names, explicit interfaces and readable Godot conventions. Document units, ownership and non-obvious ordering. Avoid speculative frameworks, unrelated refactors and formatting churn.
 4. Reuse shared validators and owner contracts. Follow verified dependency waves instead of numeric IMP order. Keep named joint checks open until real providers pass.
-5. Pin new libraries, build options and relevant licenses/provenance. Verify Windows export compatibility where required. Preserve approved media/mod runtime selections. Explain a material dependency or toolchain change before adopting it.
+5. Pin new libraries, build options and relevant licenses/provenance. Windows export compatibility remains a required gate where specified, but executing export qualification requires the user's explicit authorization below; otherwise record it as pending. Preserve approved media/mod runtime selections. Explain a material dependency or toolchain change before adopting it.
 
 ### Integration and performance checks
 
-- When changing shared startup, publication or query paths, assess their cost with the complete current adapter composition and realistic data volumes. Small fixtures alone do not establish acceptable scaling.
+- When changing shared startup, publication or query paths, assess their cost with focused checks using the complete current adapter composition and realistic data volumes. Small fixtures alone do not establish acceptable scaling. This requirement does not authorize a comprehensive checkpoint or broad regression/performance matrix.
 - Avoid whole-catalog copying or repeated graph construction for point queries. Prefer owner-maintained, validated lookup indexes and narrowly scoped detached projections. Preserve ownership, atomic publication, candidate tickets and content locking.
 - Before repeating expensive preparation, identify what could have changed since the previous validation. Reuse preparation only within a verified scope that preserves freshness and failure handling.
 - For preference UI changes, verify the actual stock control handler through its owner interface. Check application outcome independently from persistence, including rejection, failed saving and fresh-process relaunch.
@@ -128,29 +128,92 @@ Start with the assigned `design_docs/development/tasks/IMP-NNN.md`. Read its lin
 
 ## Verification and completion
 
+### Explicit user authorization for comprehensive verification
+
+**User instruction, 2026-11-29:** No agent may start a comprehensive verification
+checkpoint unless the user explicitly tells the agent to perform it and authorizes
+that specific scope. This applies to every agent, including delegated agents.
+
+- This restriction covers comprehensive feature/project qualification, broad
+  regression or integration matrices, broad stress/performance/platform sweeps,
+  and Windows debug/release export builds or qualification. Do not start any of
+  these automatically at the end of an increment, Implementation, mod review,
+  repair, UI iteration or acceptance checkpoint.
+- Ordinary authorization to implement, fix, review, test or verify a change,
+  acceptance of an increment, and completion of a mod review do **not** authorize
+  this broader work. Neither do task/specification acceptance criteria, a skill's
+  default workflow, an agent-authored plan/handoff, or historical approvals.
+  They identify obligations; the user must explicitly authorize their execution.
+  One explicit user instruction can both request and authorize the named scope;
+  do not require a second confirmation for permission already granted.
+- Authorization applies only to the requested checkpoint and scope. It is not
+  standing permission for later checkpoints, extra configurations or broader
+  sweeps. Do not evade this rule by renaming comprehensive work "targeted,"
+  splitting a matrix across commands/turns, or delegating it to another agent.
+- Continue proportionate targeted checks for the changed behavior and directly
+  affected callers within the authorized task, including focused independent
+  headless/rendered checks and necessary boundary/performance checks. Do not
+  silently expand these into a broad matrix or export run.
+- Without explicit authorization, leave comprehensive checks and exports
+  **deferred, awaiting explicit user instruction and authorization**. Record the
+  exact outstanding gates and readiness limits; do not waive them, count them as
+  passing, or claim parent/milestone completion. A final checkpoint's being due
+  is not permission to run it.
+
+This rule controls execution wherever wording elsewhere in this file, a task,
+contract or skill says checks are "required," "at checkpoints" or "at completion."
+Historical full-corpus verification directions also do not grant standing
+permission to repeat corpus sweeps during unrelated work.
+
+### Concurrent execution — user preference, 2026-11-29
+
+- Run independent authorized work concurrently when practical, including reads,
+  analysis, documentation checks and focused tests. Verification does not have
+  to run entirely in sequential order. This updates the earlier blanket
+  one-heavy-suite-at-a-time wording; the authorization gate above still applies.
+- Prefer one demanding job at a time: large imports/builds, exports, expensive
+  full-catalog suites, GPU-heavy rendering or media/stress runs. Lightweight
+  independent work may continue alongside it. Overlap demanding jobs only when
+  resource capacity and isolation make that sensible and desktop responsiveness
+  and result validity can be preserved.
+- Use bounded concurrency. Start with a modest number of jobs and reduce overlap
+  if CPU/GPU saturation, memory pressure, disk contention or desktop hitches
+  appear. Do not maximize concurrency merely because more processes can launch.
+- Keep dependent steps and jobs that contend for mutable state, input focus,
+  audio devices or other shared resources sequential. Give concurrent checks
+  isolated storage/output roots, fixture environments and logs; preserve exact
+  source/input identities and never clean up an active job's artifacts.
+- Run timing/performance measurements without competing workloads when contention
+  could distort the result. Independent headless/rendered commands remain
+  separate evidence even when safe to overlap; concurrency never permits skipping
+  required checks or treating an interrupted/incomplete run as passing.
+
 ### Iterative UI polish — user preference, 2026-11-26
 
 For small presentation iterations, use the repository's
 [fast-ui-polish skill](.agents/skills/fast-ui-polish/SKILL.md). Default to a focused
-rendered preview and affected control/focus/scrolling checks. Batch broader
-regressions after several approved changes; run exports/comprehensive checks at
-presentation checkpoints. This refines the per-iteration headless/rendered cadence
+rendered preview and affected control/focus/scrolling checks. Defer broader
+regressions and exports/comprehensive checks to a separately and explicitly
+user-authorized presentation checkpoint. Several approved changes alone do not
+authorize that checkpoint. This refines the per-iteration headless/rendered cadence
 below for visual-only changes. Functional/owner-boundary changes need appropriate
-targeted verification, and named acceptance gates remain required at their actual
-checkpoint. Record deferred checks accurately. Do not rerun the full creator and
-both exports, or scan all historical artifacts, for every spacing/color tweak.
+targeted verification, and named acceptance gates remain required but pending
+until their execution is authorized. Record deferred checks accurately. Do not
+rerun the full creator and both exports, or scan all historical artifacts, for
+every spacing/color tweak.
 
-- Select checks for the changed behavior and its affected callers; unrelated IMP
-  work does not automatically require the dungeon stress suite. Run heavy suites
-  and exports one at a time to reduce desktop hitches (user preference discussed
-  2026-11-23). Parallelize lightweight independent inspection where useful.
-- Run the task's automated and manual checks through production interfaces with disposable storage. Control seed, clock and input where relevant.
-- Use independent headless and rendered commands under IMP-003/DEV-014. Run the rendered suite for frame, presentation or playback behavior and exported checks where the task requires them.
+- Select targeted checks for the changed behavior and its affected callers;
+  unrelated IMP work does not automatically require the dungeon stress suite.
+  Schedule independent checks concurrently where practical under the concurrency
+  guidance above; prefer one demanding job at a time rather than serializing
+  every operation.
+- Run authorized automated and manual checks through production interfaces with disposable storage. Control seed, clock and input where relevant. Task checklists do not override the explicit authorization gate above.
+- Use independent headless and rendered commands under IMP-003/DEV-014 for the targeted scope. Run focused rendered checks for affected frame, presentation or playback behavior. Broader suites and required exported checks remain pending until explicitly authorized by the user.
 - Assert rejected, interrupted, repeated and restored outcomes as specified. Record fixture/build identity, expected/actual results, and unavailable or skipped checks.
 - Controlled providers verify interfaces. Milestone acceptance requires the named real integrations. Never mark unverified functionality complete or count an unavailable required check as passing.
 - Report implemented scope, verification evidence, remaining integration obligations and blockers.
 - Keep `.runs` small: after verification, preserve compact reports/logs and necessary reviewed captures, then remove disposable copied projects, exports, dependency copies and caches. A report reference does not justify retaining its entire build. Retain a full build only for an active, concrete debugging/review need, with a recorded expiry. Follow [RUN_ARTIFACT_CLEANUP.md](design_docs/development/RUN_ARTIFACT_CLEANUP.md), protect unique inputs and active roots, and record cleanup.
-- **Standing cleanup authorization:** Routine cleanup of understood, inactive, reproducible outputs inside `main_project/tests/.runs/` is already authorized as part of verification. Do not ask for a new task-level confirmation for each cleanup batch or chat. Apply the cleanup guide's path, activity and evidence-preservation checks. Prefer ordinary workspace access and reliable non-elevated activity evidence; do not introduce an elevated process-query dependency when adequate evidence is already available. Defer uncertain targets and report them instead of requesting permission to delete them blindly. This authorization excludes unique inputs, required evidence, authoritative files, installed tools and external data; it does not override host-enforced permissions or authorize changing security settings.
+- **Standing cleanup authorization:** Routine cleanup of understood, inactive, reproducible outputs inside `main_project/tests/.runs/` is already authorized as part of verification. This authorizes cleanup and its necessary safety/evidence checks, not new comprehensive checks or exports to generate, refresh or requalify artifacts. Do not ask for a new task-level confirmation for each cleanup batch or chat. Apply the cleanup guide's path, activity and evidence-preservation checks. Prefer ordinary workspace access and reliable non-elevated activity evidence; do not introduce an elevated process-query dependency when adequate evidence is already available. Defer uncertain targets and report them instead of requesting permission to delete them blindly. This authorization excludes unique inputs, required evidence, authoritative files, installed tools and external data; it does not override host-enforced permissions or authorize changing security settings.
 
 ## Documentation and clarification
 
