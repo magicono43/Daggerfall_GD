@@ -8,6 +8,14 @@ static func vector(value: Variant, count: int, low: int, high: int) -> bool:
 		if not N.integer(coordinate,low,high): return false
 	return true
 static func validate(id: String, v: Dictionary) -> String:
+	if v.has("protection_labels"):
+		if not v.protection_labels is Dictionary or v.protection_labels.size() != 7 or not vector(v.get("size"),2,1,256): return "Explicit body-part label positions required."
+		for part in preload("res://scripts/data/equipment_protection.gd").PARTS:
+			if not vector(v.protection_labels.get(part),2,0,256): return "Bounded body-part label position required."
+			if v.protection_labels[part][0] >= v["size"][0] or v.protection_labels[part][1] >= v["size"][1]: return "Protection label outside paper doll."
+		var previous: Dictionary = v.duplicate(true)
+		previous.erase("protection_labels")
+		return validate(id,previous)
 	if v.size() != (15 if v.has("hand_order") else 14) or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
 	if not vector(v.get("origin"),2,-512,512) or not vector(v.get("size"),2,1,256) or not vector(v.get("background_crop"),4,0,512) or not N.integer(v.get("waist"),1,256): return "Bounded paper-doll coordinates required."
 	if v["size"][0]*v["size"][1] > 65536 or v.background_crop[2] != v["size"][0] or v.background_crop[3] != v["size"][1]: return "Matching bounded background crop required."

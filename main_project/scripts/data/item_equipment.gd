@@ -6,7 +6,14 @@ const Paths = preload("res://scripts/mod/package_library.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 var _sealed := false
 var _removal_providers := {}
+var _power_providers := {}
 var views: RefCounted
+
+func declare_power_provider(id: String) -> Dictionary:
+	if _sealed: return {"ok":false,"kind":"registration_closed"}
+	if not Paths.valid_id(id) or _power_providers.has(id): return {"ok":false,"kind":"invalid_provider"}
+	_power_providers[id] = true
+	return {"ok":true}
 
 func declare_removal_provider(id: String) -> Dictionary:
 	if _sealed: return {"ok":false,"kind":"registration_closed"}
@@ -20,7 +27,7 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
 	var result: Array = []
-	for file in ["equipment.json","paperdoll.json","equipment_sounds.json","inventory_info.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -43,6 +50,7 @@ static func traits(value: Variant) -> bool:
 func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
+	if v.get("kind") in ["protection","protection-policy"]: return preload("res://scripts/data/equipment_protection.gd").validate(v)
 	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
 	if v.get("kind") == "equip-sounds": return preload("res://scripts/data/equipment_sounds.gd").validate(id,v)
 	if v.get("kind") == "item-info":
@@ -83,8 +91,18 @@ func validate_record(id: String, v: Dictionary) -> String:
 				hands[s.hand] = true
 		return ""
 	if v.get("kind") == "item":
+		if v.has("powers"):
+			if not v.powers is Array or v.powers.size() > 64: return "Bounded source powers required."
+			var power_ids := {}
+			for power in v.powers:
+				if not power is Dictionary or power.size() != 4 or not Paths.valid_id(power.get("id","")) or power_ids.has(power.id) or not _power_providers.has(power.get("provider")) or power.get("readiness") not in ["equipped","ready"] or power.get("reactivation") != "genuine-cycle": return "Declared source power provider/readiness/reactivation required."
+				power_ids[power.id] = true
+			var without_powers: Dictionary = v.duplicate(true)
+			without_powers.erase("powers")
+			return validate_record(id,without_powers)
+		if not Paths.valid_id(v.get("protection","")): return "Explicit protection profile required."
 		if id != str(v.get("layout",""))+"-"+str(v.get("profile","")): return "Item mapping key must be layout-profile."
-		if v.size() != (12 if v.has("removal") else 11) or not Paths.valid_id(v.get("profile","")) or not Paths.valid_id(v.get("layout","")) or not v.get("placements") is Array or v.placements.is_empty() or v.placements.size() > 256 or v.get("durability") not in ["durable","non-durable"] or v.get("hand_role") not in ["none","weapon","shield","two-handed","bow"] or not traits(v.get("restrictions")): return "Complete explicit item admission profile required."
+		if v.size() != (13 if v.has("removal") else 12) or not Paths.valid_id(v.get("profile","")) or not Paths.valid_id(v.get("layout","")) or not v.get("placements") is Array or v.placements.is_empty() or v.placements.size() > 256 or v.get("durability") not in ["durable","non-durable"] or v.get("hand_role") not in ["none","weapon","shield","two-handed","bow"] or not traits(v.get("restrictions")): return "Complete explicit item admission profile required."
 		if v.has("removal"):
 			if not v.removal is Dictionary or v.removal.size() != 3 or not _removal_providers.has(v.removal.get("provider")) or v.removal.get("forced") != "recovery-required" or v.removal.get("feedback") != "resisted": return "Declared removal provider and explicit supported forced-lifecycle recovery required."
 		for field in ["categories","materials"]:
@@ -107,6 +125,15 @@ func validate_references(resources: Dictionary) -> Array:
 	var claims := {}
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "protection":
+			if records.get("protection-policy",{}).get("value",{}).get("kind") != "protection-policy": issues.append({"source":id,"reason":"Protection composition policy required."})
+		if v.kind == "item" and v.has("protection"):
+			var protection: Dictionary = records.get(v.protection,{}).get("value",{})
+			if protection.get("kind") != "protection": issues.append({"source":id,"reason":"Protection profile missing."})
+			else:
+				for category in v.categories:
+					for material in v.materials:
+						if not protection.values.get(category,{}).has(material): issues.append({"source":id,"reason":"Explicit protection dependency mapping missing: "+category+"/"+material})
 		if v.kind == "equip-sounds":
 			for profile in v.weapons:
 				if construction.get(profile,{}).get("value",{}).get("type") != "weapon": issues.append({"source":id,"reason":"Equipment sound weapon missing: "+profile})

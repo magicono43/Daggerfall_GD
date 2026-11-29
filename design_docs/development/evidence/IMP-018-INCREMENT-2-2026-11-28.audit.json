@@ -1,0 +1,4784 @@
+{
+  "schema": "imp018-increment2-evidence-v1",
+  "started_est": "2026-11-28 17:28:02 EST",
+  "baseline": "b5d6b97e4df227ec2e6fd796b62d8611dec8e19c",
+  "initial_tree": "clean",
+  "status": "targeted-verified-user-review-open",
+  "final": [
+    {
+      "test_only_differences": [
+        {
+          "executed_sha256": "91ED1A9DDCEED1FD0D1190E3787F635C4D4B201344355B75A28F969BB69B8D00",
+          "scope": "Only the actor-state run adapter-roster expectation changes. Equipment fixtures use the unchanged captured() helper; equipment production inputs are byte-identical.",
+          "current_sha256": "2AC2B8888E3D1437BF7ACC97D0D67CCA218C87C05FEEE3AA990E667E6EBFD749",
+          "path": "tests\\actor_state_cases.gd"
+        }
+      ],
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-959b7df0c1f74c2380e534a51829341f",
+      "reload_ok": null,
+      "checks": 228,
+      "source_mismatches": [],
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "C357A7E700363B01959CF6AC4284833AFA396C001877F3C5363A1567E446BC09",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 17383639,
+        "equipment_1000_queries_usec": 96163,
+        "equipment_cached_records": 16,
+        "inventory_250_grants_usec": 7420871
+      }
+    },
+    {
+      "test_only_differences": [
+        {
+          "executed_sha256": "91ED1A9DDCEED1FD0D1190E3787F635C4D4B201344355B75A28F969BB69B8D00",
+          "scope": "Only the actor-state run adapter-roster expectation changes. Equipment fixtures use the unchanged captured() helper; equipment production inputs are byte-identical.",
+          "current_sha256": "2AC2B8888E3D1437BF7ACC97D0D67CCA218C87C05FEEE3AA990E667E6EBFD749",
+          "path": "tests\\actor_state_cases.gd"
+        }
+      ],
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-638f8c2145a74395922ab5cde771dc0e",
+      "reload_ok": null,
+      "checks": 245,
+      "source_mismatches": [],
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "1D841C7782467F1D3BFEC75A780E579232F0D0AC3C79970158978245C3525F4C",
+      "mode": "rendered",
+      "observations": {
+        "complete_preparation_usec": 17395544,
+        "equipment_1000_queries_usec": 105176,
+        "equipment_cached_records": 16,
+        "inventory_250_grants_usec": 7803854
+      }
+    },
+    {
+      "test_only_differences": [],
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b7b3bd18879e493e8733de9e4caa5255",
+      "reload_ok": true,
+      "checks": 740,
+      "source_mismatches": [],
+      "reload_checks": 527,
+      "suite": "actor-state",
+      "report_sha256": "A8AEEEC94728805E5D0CFF03E40823CE532BC69AEE65A80A1ABDDA192369D13D",
+      "mode": "headless",
+      "observations": {
+        "activity": {
+          "activity_record": {
+            "activity": {
+              "active": "",
+              "breath": {
+                "breathable": false,
+                "delay": 0,
+                "holding": false,
+                "remainder": 0
+              },
+              "checks": {},
+              "count": 7,
+              "episodes": {},
+              "events": {},
+              "fatigue_remainder": 0,
+              "game": 360000000,
+              "interval_owner": "controlled-interval",
+              "policy": {
+                "activity": {
+                  "athleticism": [
+                    {
+                      "denominator": 1.0,
+                      "numerator": 1.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 9.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 8.0
+                    }
+                  ],
+                  "game_minute_unit": "game-microsecond",
+                  "jump_cost": 11.0,
+                  "practice_amounts": {
+                    "climbing": 1.0,
+                    "jumping": 1.0,
+                    "rappel": 1.0,
+                    "running": 1.0,
+                    "swimming": 1.0
+                  },
+                  "practice_cap": 20000.0,
+                  "priority": [
+                    "climbing",
+                    "running",
+                    "swimming",
+                    "ordinary"
+                  ],
+                  "rates": {
+                    "climbing": 22.0,
+                    "ordinary": 11.0,
+                    "running": 88.0,
+                    "swimming": 11.0,
+                    "swimming-failure": 44.0
+                  },
+                  "running_cadence_usec": 250000.0,
+                  "schema": "actor-activity-policy-v1",
+                  "simulation_unit": "simulated-microsecond"
+                },
+                "recovery": {
+                  "breath": {
+                    "delay_usec": 0.0,
+                    "mode": "instant",
+                    "rate": 1.0,
+                    "unit": "simulated-microsecond"
+                  },
+                  "collapse_duration_usec": 3600000000.0,
+                  "health_divisor": 1000.0,
+                  "health_term": 60.0,
+                  "medical_amount": 1.0,
+                  "minimum": 1.0,
+                  "outcomes": {
+                    "safe": "safe-hour",
+                    "swimming": "lethal",
+                    "threat": "lethal"
+                  },
+                  "pool_divisor": 8.0,
+                  "rapid_term": 100.0,
+                  "schema": "actor-recovery-policy-v1"
+                }
+              },
+              "receipts": {
+                "controlled-interval": {
+                  "activity-4102": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 60000000,
+                        "end_sim": 5000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4102",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 0,
+                        "start_sim": 0
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4102",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": false
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4102",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 1,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4102",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9269,
+                      "applied": 11,
+                      "before": 9280,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4102",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "ordinary": 11
+                      },
+                      "requested": 11,
+                      "revision": 2,
+                      "schema": "applied-activity-v1",
+                      "selected": "ordinary",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4103": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 120000000,
+                        "end_sim": 10000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4103",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 60000000,
+                        "start_sim": 5000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4103",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": true,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4103",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 2,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4103",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9181,
+                      "applied": 88,
+                      "before": 9269,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4103",
+                      "phase": "committed",
+                      "practice": {
+                        "running": {
+                          "after": 20,
+                          "applied": 20,
+                          "before": 0,
+                          "ok": true,
+                          "remainder": 0,
+                          "requested": 20
+                        }
+                      },
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 88,
+                      "revision": 3,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4104": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 180000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4104",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 120000000,
+                        "start_sim": 10000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4104",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": true,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4104",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 3,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4104",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 88,
+                      "before": 9181,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4104",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 88,
+                      "revision": 4,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4121": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 240000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4121",
+                        "numerator": 12,
+                        "ownership": "rest",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 180000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4121",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4121",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 4,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4121",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4121",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 5,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4122": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 300000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4122",
+                        "numerator": 12,
+                        "ownership": "training",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 240000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4122",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4122",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 5,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4122",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4122",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 6,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4123": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 360000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4123",
+                        "numerator": 12,
+                        "ownership": "travel",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 300000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4123",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4123",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 6,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4123",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4123",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 7,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4124": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 360000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4124",
+                        "numerator": 12,
+                        "ownership": "paused",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 360000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4124",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4124",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 7,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4124",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 0,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4124",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 8,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  }
+                }
+              },
+              "resolved_count": 0,
+              "running_remainder": 0,
+              "schema": "activity-retention-v1",
+              "settlements": {},
+              "simulation": 15000000,
+              "swimming_check": {},
+              "swimming_remainder": 0,
+              "swimming_tick": 0
+            },
+            "actor": "active",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 9093,
+              "health": 31,
+              "magicka": 102
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 0,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 20,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 8,
+            "schema": "actor-state-v3",
+            "session": "session-15",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 0,
+              "pending_count": 0,
+              "receipt_count": 0,
+              "receipts": {},
+              "schema": "vital-retention-v1",
+              "transitions": {}
+            }
+          },
+          "contributions_per_source": 256,
+          "dense_activity_1000_usec": 825525,
+          "dense_sources": 16,
+          "retained_activity_2000_usec": 729676,
+          "safe_record": {
+            "activity": {
+              "active": "",
+              "breath": {
+                "breathable": false,
+                "delay": 0,
+                "holding": false,
+                "remainder": 0
+              },
+              "checks": {},
+              "count": 1,
+              "episodes": {
+                "1": {
+                  "classification": "safe",
+                  "classification_context": {
+                    "motion": {
+                      "ok": true,
+                      "revision": 1,
+                      "swimming": false
+                    },
+                    "providers": {
+                      "motion": {
+                        "id": "controlled-motion",
+                        "revision": 1
+                      },
+                      "threat": {
+                        "id": "controlled-threat",
+                        "revision": 1
+                      }
+                    },
+                    "threat": {
+                      "ok": true,
+                      "purpose": "exhaustion",
+                      "revision": 1,
+                      "threat": false
+                    }
+                  },
+                  "elapsed": 3600000000,
+                  "lethal": {},
+                  "medical": {
+                    "after": 1,
+                    "applied": 1,
+                    "before": 0,
+                    "ok": true,
+                    "remainder": 0,
+                    "requested": 1
+                  },
+                  "phase": "resolved",
+                  "reason": "safe-hour-settled",
+                  "recovery": {
+                    "after": {
+                      "fatigue": 1160,
+                      "health": 27,
+                      "magicka": 93
+                    },
+                    "applied": {
+                      "fatigue": 1160,
+                      "health": 2,
+                      "magicka": 12
+                    },
+                    "before": {
+                      "fatigue": 0,
+                      "health": 25,
+                      "magicka": 81
+                    },
+                    "context": {
+                      "environment": "darkness",
+                      "fatigue_allowed": true,
+                      "health_allowed": true,
+                      "magicka_allowed": true,
+                      "no_magicka": false,
+                      "ok": true,
+                      "rapid": "none",
+                      "revision": 1
+                    },
+                    "endurance_live": 50,
+                    "maxima": {
+                      "breath": 25,
+                      "fatigue": 9280,
+                      "health": 31,
+                      "magicka": 102
+                    },
+                    "medical": {
+                      "after": 1,
+                      "applied": 1,
+                      "before": 0,
+                      "ok": true,
+                      "remainder": 0,
+                      "requested": 1
+                    },
+                    "medical_live": 10,
+                    "ok": true,
+                    "rates": {
+                      "fatigue": 1160,
+                      "health": 2,
+                      "magicka": 12
+                    }
+                  },
+                  "resolution": {
+                    "kind": "completed-safe-hour"
+                  },
+                  "stopped": true,
+                  "time": {
+                    "elapsed_usec": 3600000000,
+                    "events": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "ok": true,
+                    "phase": "completed",
+                    "revision": 1
+                  },
+                  "transition": "1"
+                }
+              },
+              "events": {},
+              "fatigue_remainder": 0,
+              "game": 3600000000,
+              "interval_owner": "controlled-interval",
+              "policy": {
+                "activity": {
+                  "athleticism": [
+                    {
+                      "denominator": 1.0,
+                      "numerator": 1.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 9.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 8.0
+                    }
+                  ],
+                  "game_minute_unit": "game-microsecond",
+                  "jump_cost": 11.0,
+                  "practice_amounts": {
+                    "climbing": 1.0,
+                    "jumping": 1.0,
+                    "rappel": 1.0,
+                    "running": 1.0,
+                    "swimming": 1.0
+                  },
+                  "practice_cap": 20000.0,
+                  "priority": [
+                    "climbing",
+                    "running",
+                    "swimming",
+                    "ordinary"
+                  ],
+                  "rates": {
+                    "climbing": 22.0,
+                    "ordinary": 11.0,
+                    "running": 88.0,
+                    "swimming": 11.0,
+                    "swimming-failure": 44.0
+                  },
+                  "running_cadence_usec": 250000.0,
+                  "schema": "actor-activity-policy-v1",
+                  "simulation_unit": "simulated-microsecond"
+                },
+                "recovery": {
+                  "breath": {
+                    "delay_usec": 0.0,
+                    "mode": "instant",
+                    "rate": 1.0,
+                    "unit": "simulated-microsecond"
+                  },
+                  "collapse_duration_usec": 3600000000.0,
+                  "health_divisor": 1000.0,
+                  "health_term": 60.0,
+                  "medical_amount": 1.0,
+                  "minimum": 1.0,
+                  "outcomes": {
+                    "safe": "safe-hour",
+                    "swimming": "lethal",
+                    "threat": "lethal"
+                  },
+                  "pool_divisor": 8.0,
+                  "rapid_term": 100.0,
+                  "schema": "actor-recovery-policy-v1"
+                }
+              },
+              "receipts": {
+                "controlled-interval": {
+                  "activity-4142": {
+                    "request": {
+                      "actor": "safe",
+                      "caller": "controlled-interval",
+                      "clock": {},
+                      "content": 3,
+                      "context": {
+                        "action": "advance",
+                        "transition": "1"
+                      },
+                      "kind": "exhaustion",
+                      "operation": "activity-4142",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 6,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4142",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "continuation_allowed": true,
+                      "elapsed": 3600000000,
+                      "episode": "1",
+                      "kind": "exhaustion",
+                      "ok": true,
+                      "phase": "resolved",
+                      "reason": "safe-hour-settled"
+                    }
+                  }
+                }
+              },
+              "resolved_count": 1,
+              "running_remainder": 0,
+              "schema": "activity-retention-v1",
+              "settlements": {
+                "activity-vitals": {
+                  "drain-4141": "1"
+                }
+              },
+              "simulation": 0,
+              "swimming_check": {},
+              "swimming_remainder": 0,
+              "swimming_tick": 0
+            },
+            "actor": "safe",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 1160,
+              "health": 27,
+              "magicka": 93
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 1,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 0,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 9,
+            "schema": "actor-state-v3",
+            "session": "session-15",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 1,
+              "pending_count": 1,
+              "receipt_count": 5,
+              "receipts": {
+                "activity-vitals": {
+                  "drain-4139": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4139",
+                      "pool": "fatigue",
+                      "revision": 1,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 9280,
+                      "applied": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4139",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 0,
+                      "revision": 2,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "internal-64"
+                    }
+                  },
+                  "drain-4139-health": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 6,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "health",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4139-health",
+                      "pool": "health",
+                      "revision": 2,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "points"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 25,
+                      "applied": 6,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "health",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 31,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 31,
+                      "ok": true,
+                      "operation": "drain-4139-health",
+                      "phase": "committed",
+                      "pool": "health",
+                      "remainder": 0,
+                      "requested": 6,
+                      "revision": 3,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "points"
+                    }
+                  },
+                  "drain-4140": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4140",
+                      "pool": "fatigue",
+                      "revision": 3,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 9280,
+                      "applied": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4140",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 0,
+                      "revision": 4,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "internal-64"
+                    }
+                  },
+                  "drain-4140-magicka": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 21,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "magicka",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4140-magicka",
+                      "pool": "magicka",
+                      "revision": 4,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "points"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 81,
+                      "applied": 21,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "magicka",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 102,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 102,
+                      "ok": true,
+                      "operation": "drain-4140-magicka",
+                      "phase": "committed",
+                      "pool": "magicka",
+                      "remainder": 0,
+                      "requested": 21,
+                      "revision": 5,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "points"
+                    }
+                  },
+                  "drain-4141": {
+                    "acknowledged": true,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 1000000000,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4141",
+                      "pool": "fatigue",
+                      "revision": 5,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 0,
+                      "applied": 9280,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": false,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4141",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 999990720,
+                      "requested": 1000000000,
+                      "revision": 6,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": true,
+                      "unit": "internal-64"
+                    }
+                  }
+                }
+              },
+              "schema": "vital-retention-v1",
+              "transitions": {
+                "1": {
+                  "after": 0,
+                  "before": 9280,
+                  "context": {
+                    "attribution": {
+                      "cause": "exhaustion",
+                      "component": "fatigue",
+                      "source": "controlled-fatigue"
+                    },
+                    "caller": "activity-vitals",
+                    "kind": "vital-intake",
+                    "operation": "drain-4141"
+                  },
+                  "outcome": "owner-unavailable",
+                  "pending": true,
+                  "pool": "fatigue"
+                }
+              }
+            }
+          },
+          "source": "controlled MOVE/TIME/traits/threat/restrictions; real composed CHAR/CORE/DATA/RULE/RNG"
+        },
+        "actor_count": 138,
+        "actor_projection_2000_usec": 256421,
+        "catalog_records": 34242,
+        "construct_128_actors_16_sources_256_contributions_usec": 848287,
+        "crowd_projection_1000_usec": 414836,
+        "final_publication_phases": {
+          "intake_usec": 10670000,
+          "prepare_serial": 3,
+          "prepare_usec": 15088053,
+          "projection_usec": 645457,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 149,
+              "validate_usec": 15
+            },
+            "actor.inputs": {
+              "copy_usec": 15573,
+              "validate_usec": 1382
+            },
+            "char.biography": {
+              "copy_usec": 67568,
+              "validate_usec": 1130
+            },
+            "char.career": {
+              "copy_usec": 49707,
+              "validate_usec": 2391
+            },
+            "char.creation": {
+              "copy_usec": 9348,
+              "validate_usec": 7
+            },
+            "char.identity": {
+              "copy_usec": 1719,
+              "validate_usec": 1989
+            },
+            "char.starting": {
+              "copy_usec": 17524,
+              "validate_usec": 6132
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 38541,
+              "validate_usec": 28786
+            },
+            "geography.inputs": {
+              "copy_usec": 349658,
+              "validate_usec": 202026
+            },
+            "item-spell.inputs": {
+              "copy_usec": 191695,
+              "validate_usec": 3547
+            },
+            "item.capacity-tender": {
+              "copy_usec": 10084,
+              "validate_usec": 35
+            },
+            "item.collections": {
+              "copy_usec": 15822,
+              "validate_usec": 29
+            },
+            "item.construction": {
+              "copy_usec": 21951,
+              "validate_usec": 861687
+            },
+            "item.equipment": {
+              "copy_usec": 18781,
+              "validate_usec": 2455
+            },
+            "layout.inputs": {
+              "copy_usec": 580891,
+              "validate_usec": 148903
+            },
+            "media.assets": {
+              "copy_usec": 308857,
+              "validate_usec": 10
+            },
+            "mod.preferences": {
+              "copy_usec": 571,
+              "validate_usec": 7
+            },
+            "move.air": {
+              "copy_usec": 227,
+              "validate_usec": 4
+            },
+            "move.feedback": {
+              "copy_usec": 52,
+              "validate_usec": 4
+            },
+            "move.ground": {
+              "copy_usec": 116,
+              "validate_usec": 3
+            },
+            "move.mechanism": {
+              "copy_usec": 75,
+              "validate_usec": 4
+            },
+            "rule.holidays": {
+              "copy_usec": 335891,
+              "validate_usec": 20852
+            },
+            "text.catalogs": {
+              "copy_usec": 177597,
+              "validate_usec": 30
+            },
+            "text.fonts": {
+              "copy_usec": 222,
+              "validate_usec": 23
+            },
+            "time.calendar": {
+              "copy_usec": 47,
+              "validate_usec": 4
+            },
+            "world.variants": {
+              "copy_usec": 572410,
+              "validate_usec": 48585
+            }
+          }
+        },
+        "invalid_hook_recheck_usec": 787408,
+        "lethal": {
+          "2000_point_retries_usec": 139595,
+          "4096_lethal_events_usec": 1444415,
+          "dead": {
+            "actor": "death-empty",
+            "after": 0,
+            "applied": 31,
+            "attribution": {
+              "cause": "damage",
+              "component": "strike",
+              "source": "controlled-lethal"
+            },
+            "before": 31,
+            "caller": "lethal-combat",
+            "continuation_allowed": false,
+            "kind": "lethal",
+            "maximum": 31,
+            "ok": true,
+            "operation": "event-4107",
+            "phase": "dead",
+            "reason": "confirmed-death",
+            "remainder": 999999969,
+            "requested": 1000000000,
+            "restored": 0,
+            "revision": 3,
+            "schema": "lethal-outcome-v1",
+            "session": "session-18"
+          },
+          "elapsed_msec": 9202,
+          "real_movie": {
+            "frames": 29,
+            "source": "real classic ANIM0012.VID decoder/audio/video backend; controlled creation and menu failure",
+            "terminals": [
+              {
+                "kind": "Skipped",
+                "reason": "",
+                "scope": {
+                  "attempt": "death-23",
+                  "operation": "char-death-return-3",
+                  "session": ""
+                },
+                "source": {
+                  "converter": "classic-vid-v1",
+                  "sha256": "7724df81ba4bc2c0cae35b1f1be6149dc7126e8a19b05a8f05187c2efc786a57",
+                  "source": "C:/Games/Daggerfall/arena2/ANIM0012.VID"
+                }
+              }
+            ]
+          },
+          "source": "real CHAR/CORE/DATA/UI/view, controlled benefit owner and cinematic lifecycle",
+          "survived": {
+            "actor": "death-player",
+            "after": 3,
+            "applied": 31,
+            "attribution": {
+              "cause": "damage",
+              "component": "strike",
+              "source": "controlled-lethal"
+            },
+            "before": 31,
+            "caller": "lethal-combat",
+            "continuation_allowed": true,
+            "kind": "lethal",
+            "maximum": 31,
+            "ok": true,
+            "operation": "event-2",
+            "phase": "prevented",
+            "reason": "prevention-settled",
+            "remainder": 999999969,
+            "requested": 1000000000,
+            "restored": 3,
+            "revision": 3,
+            "schema": "lethal-outcome-v1",
+            "session": "session-18"
+          }
+        },
+        "publication_phases": {},
+        "selection_usec": 645861,
+        "source_count_per_crowd_actor": 16,
+        "vital_mutations": {
+          "dense_mutation_1000_usec": 146707,
+          "initial": {
+            "fatigue": 9280,
+            "health": 31,
+            "magicka": 102
+          },
+          "mutation_1000_usec": 146083,
+          "pending_record": {
+            "actor": "vital-exhaustion-new",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 0,
+              "health": 31,
+              "magicka": 102
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 0,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 0,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 2,
+            "schema": "actor-state-v2",
+            "session": "session-9",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 1,
+              "pending_count": 1,
+              "receipt_count": 1,
+              "receipts": {
+                "magic-intake": {
+                  "operation-85": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "spend",
+                      "actor": "vital-exhaustion-new",
+                      "amount": 9280,
+                      "attribution": {
+                        "cause": "controlled-intake",
+                        "component": "component-1",
+                        "source": "controlled-source"
+                      },
+                      "caller": "magic-intake",
+                      "content": 3,
+                      "operation": "operation-85",
+                      "pool": "fatigue",
+                      "revision": 1,
+                      "schema": "vital-intake-v1",
+                      "session": "session-9",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "spend",
+                      "actor": "vital-exhaustion-new",
+                      "after": 0,
+                      "applied": 9280,
+                      "attribution": {
+                        "cause": "controlled-intake",
+                        "component": "component-1",
+                        "source": "controlled-source"
+                      },
+                      "before": 9280,
+                      "caller": "magic-intake",
+                      "continuation_allowed": false,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "operation-85",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 9280,
+                      "revision": 2,
+                      "schema": "applied-vital-v1",
+                      "session": "session-9",
+                      "transition_pending": true,
+                      "unit": "internal-64"
+                    }
+                  }
+                }
+              },
+              "schema": "vital-retention-v1",
+              "transitions": {
+                "1": {
+                  "after": 0,
+                  "before": 9280,
+                  "context": {
+                    "attribution": {
+                      "cause": "controlled-intake",
+                      "component": "component-1",
+                      "source": "controlled-source"
+                    },
+                    "caller": "magic-intake",
+                    "kind": "vital-intake",
+                    "operation": "operation-85"
+                  },
+                  "outcome": "owner-unavailable",
+                  "pending": true,
+                  "pool": "fatigue"
+                }
+              }
+            }
+          },
+          "retained_lookup_2000_usec": 132141,
+          "source": "controlled intake consumers; real CHAR/CORE/DATA/RULE"
+        }
+      }
+    },
+    {
+      "result_sha256": "6E1F82A56F070EBE373D7E306B2864598BDB9256C8178CF5C818E91B6B550087",
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85",
+      "checks": 200,
+      "source_mismatches": [],
+      "captures": [
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-actions-refined.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-carry-stacks.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-centered-scrollbar.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-hand-order.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-hover-armor.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-hover-arrows.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-item-info.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-keyboard-focus.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-paperdoll-cloaks.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-paperdoll-helmet.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-paperdoll.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-quantity-entry.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-review-message.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-review-resized.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-review.png",
+        "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\project\\tests\\.runs\\review\\inventory-stock-refined.png"
+      ],
+      "suite": "inventory-review",
+      "report_sha256": "98FA36099B56E95E2E715DE58BD06690F25EA26BDD79FBE6341DED0ED963EE3C",
+      "human_pass": false,
+      "mode": "rendered"
+    }
+  ],
+  "development": [
+    {
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b89a63bcf5cb468cb4da5b2460597e66",
+      "reload_ok": null,
+      "checks": 143,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "1CE9E118B4E593AF62F42D40FB0DD68FEDF7F463E6A00FD99CCF19C61367B92A",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 17229704,
+        "equipment_1000_queries_usec": 93327,
+        "equipment_cached_records": 15,
+        "inventory_250_grants_usec": 7406703
+      }
+    },
+    {
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-367d53e2cf72409093f8a546367b4876",
+      "reload_ok": null,
+      "checks": 179,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "E2B5D6FEF5F830324683A83051711EDA6097CEC410BD6F2A6692CD3B80A1862C",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 17322753,
+        "equipment_1000_queries_usec": 91280,
+        "equipment_cached_records": 15,
+        "inventory_250_grants_usec": 6944929
+      }
+    },
+    {
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-6b2db54878674bde84d82bd483cc210d",
+      "reload_ok": null,
+      "checks": 193,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "F3F900506D0CE6EA2D79E5F78E6CCD89EBD6A1D2B6424A04EAA3D45AC1390BA8",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 18505849,
+        "equipment_1000_queries_usec": 146063,
+        "equipment_cached_records": 15,
+        "inventory_250_grants_usec": 7139664
+      }
+    },
+    {
+      "status": "incomplete",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b02570c1ecc6446384598b6780943c20",
+      "reload_ok": null,
+      "checks": 112,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "677E3A307553E73822B121B8DCE170FBF96CAA763A74097B1ACF75C417669E29",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 17120404,
+        "equipment_1000_queries_usec": 97025,
+        "equipment_cached_records": 13,
+        "inventory_250_grants_usec": 6881634
+      }
+    },
+    {
+      "status": "failed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e65330218054a7a8a7826031d155f86",
+      "reload_ok": null,
+      "checks": 209,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "9D6B0698C5E76AB573E7061B8B6D03F37340513D887F4F950682D1A7ABE22295",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 16747831,
+        "equipment_1000_queries_usec": 93625,
+        "equipment_cached_records": 15,
+        "inventory_250_grants_usec": 6888653
+      }
+    },
+    {
+      "status": "failed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-d0f5241007c64595a9947b45b0d0ffa8",
+      "reload_ok": null,
+      "checks": 220,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "ADDBC3E60EAD4AADF0A20703C5F5D04B678E7DB85996B8644956D5B192361B5E",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 21280460,
+        "equipment_1000_queries_usec": 118249,
+        "equipment_cached_records": 15,
+        "inventory_250_grants_usec": 9384589
+      }
+    },
+    {
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-efcdf80baeec4ecf881d9ab58da63ab7",
+      "reload_ok": null,
+      "checks": 226,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "3B7588F84B58D5E3A9D6BA8396DF2AB2BE5060AD4CE836030A4FD31B9A88A6FE",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 21126654,
+        "equipment_1000_queries_usec": 115045,
+        "equipment_cached_records": 16,
+        "inventory_250_grants_usec": 9404700
+      }
+    },
+    {
+      "status": "passed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c43c00f4b88449acb930e89462429a6e",
+      "reload_ok": null,
+      "checks": 226,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "E897EF938B04E007ABBAA711A3B5C26BAF43BFA438ACDAE3BC27CB113221FA04",
+      "mode": "headless",
+      "observations": {
+        "complete_preparation_usec": 23618612,
+        "equipment_1000_queries_usec": 107542,
+        "equipment_cached_records": 16,
+        "inventory_250_grants_usec": 10263109
+      }
+    },
+    {
+      "status": "incomplete",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7697813dfded413ba5ec02b17b7cc4e9",
+      "reload_ok": null,
+      "checks": 243,
+      "reload_checks": 0,
+      "suite": "item-equipment",
+      "report_sha256": "AC4A6E593614BD788325B1422DCE12A6646B974D8F8351D3B9AD1F4F8B20CB18",
+      "mode": "rendered",
+      "observations": {
+        "complete_preparation_usec": 19423397,
+        "equipment_1000_queries_usec": 97025,
+        "equipment_cached_records": 16,
+        "inventory_250_grants_usec": 7477402
+      }
+    },
+    {
+      "status": "failed",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e264afdd59f4950bb8bd502dbf85b63",
+      "reload_ok": null,
+      "checks": 740,
+      "reload_checks": 0,
+      "suite": "actor-state",
+      "report_sha256": "9459585928B2BCA254140C0327AB509EB8F9FEA1E615C8EECFF69B5B4D37E897",
+      "mode": "headless",
+      "observations": {
+        "activity": {
+          "activity_record": {
+            "activity": {
+              "active": "",
+              "breath": {
+                "breathable": false,
+                "delay": 0,
+                "holding": false,
+                "remainder": 0
+              },
+              "checks": {},
+              "count": 7,
+              "episodes": {},
+              "events": {},
+              "fatigue_remainder": 0,
+              "game": 360000000,
+              "interval_owner": "controlled-interval",
+              "policy": {
+                "activity": {
+                  "athleticism": [
+                    {
+                      "denominator": 1.0,
+                      "numerator": 1.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 9.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 8.0
+                    }
+                  ],
+                  "game_minute_unit": "game-microsecond",
+                  "jump_cost": 11.0,
+                  "practice_amounts": {
+                    "climbing": 1.0,
+                    "jumping": 1.0,
+                    "rappel": 1.0,
+                    "running": 1.0,
+                    "swimming": 1.0
+                  },
+                  "practice_cap": 20000.0,
+                  "priority": [
+                    "climbing",
+                    "running",
+                    "swimming",
+                    "ordinary"
+                  ],
+                  "rates": {
+                    "climbing": 22.0,
+                    "ordinary": 11.0,
+                    "running": 88.0,
+                    "swimming": 11.0,
+                    "swimming-failure": 44.0
+                  },
+                  "running_cadence_usec": 250000.0,
+                  "schema": "actor-activity-policy-v1",
+                  "simulation_unit": "simulated-microsecond"
+                },
+                "recovery": {
+                  "breath": {
+                    "delay_usec": 0.0,
+                    "mode": "instant",
+                    "rate": 1.0,
+                    "unit": "simulated-microsecond"
+                  },
+                  "collapse_duration_usec": 3600000000.0,
+                  "health_divisor": 1000.0,
+                  "health_term": 60.0,
+                  "medical_amount": 1.0,
+                  "minimum": 1.0,
+                  "outcomes": {
+                    "safe": "safe-hour",
+                    "swimming": "lethal",
+                    "threat": "lethal"
+                  },
+                  "pool_divisor": 8.0,
+                  "rapid_term": 100.0,
+                  "schema": "actor-recovery-policy-v1"
+                }
+              },
+              "receipts": {
+                "controlled-interval": {
+                  "activity-4102": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 60000000,
+                        "end_sim": 5000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4102",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 0,
+                        "start_sim": 0
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4102",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": false
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4102",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 1,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4102",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9269,
+                      "applied": 11,
+                      "before": 9280,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4102",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "ordinary": 11
+                      },
+                      "requested": 11,
+                      "revision": 2,
+                      "schema": "applied-activity-v1",
+                      "selected": "ordinary",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4103": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 120000000,
+                        "end_sim": 10000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4103",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 60000000,
+                        "start_sim": 5000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4103",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": true,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4103",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 2,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4103",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9181,
+                      "applied": 88,
+                      "before": 9269,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4103",
+                      "phase": "committed",
+                      "practice": {
+                        "running": {
+                          "after": 20,
+                          "applied": 20,
+                          "before": 0,
+                          "ok": true,
+                          "remainder": 0,
+                          "requested": 20
+                        }
+                      },
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 88,
+                      "revision": 3,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4104": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 180000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4104",
+                        "numerator": 12,
+                        "ownership": "ordinary",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 120000000,
+                        "start_sim": 10000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4104",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": true,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4104",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 3,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4104",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 88,
+                      "before": 9181,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4104",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 88,
+                      "revision": 4,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 5000000
+                    }
+                  },
+                  "activity-4121": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 240000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4121",
+                        "numerator": 12,
+                        "ownership": "rest",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 180000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4121",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4121",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 4,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4121",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4121",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 5,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4122": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 300000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4122",
+                        "numerator": 12,
+                        "ownership": "training",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 240000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4122",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4122",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 5,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4122",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4122",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 6,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4123": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 360000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4123",
+                        "numerator": 12,
+                        "ownership": "travel",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 300000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4123",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4123",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 6,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4123",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 60000000,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4123",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 7,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  },
+                  "activity-4124": {
+                    "request": {
+                      "actor": "active",
+                      "caller": "controlled-interval",
+                      "clock": {
+                        "denominator": 1,
+                        "domain": "eligible-activity",
+                        "end_game": 360000000,
+                        "end_sim": 15000000,
+                        "game_unit": "game-microsecond",
+                        "interval": "activity-4124",
+                        "numerator": 12,
+                        "ownership": "paused",
+                        "simulation_unit": "simulated-microsecond",
+                        "start_game": 360000000,
+                        "start_sim": 15000000
+                      },
+                      "content": 3,
+                      "context": {
+                        "argonian": false,
+                        "breath": {
+                          "breathable": false,
+                          "holding": false
+                        },
+                        "event": "activity-4124",
+                        "motion": {
+                          "athleticism": false,
+                          "climbing": false,
+                          "improved_athleticism": false,
+                          "passive_motion": false,
+                          "riding": false,
+                          "running": true,
+                          "swimming": false,
+                          "voluntary_motion": true
+                        },
+                        "success": true
+                      },
+                      "kind": "segment",
+                      "operation": "activity-4124",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 7,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4124",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "actor": "active",
+                      "after": 9093,
+                      "applied": 0,
+                      "before": 9093,
+                      "caller": "controlled-interval",
+                      "game": 0,
+                      "kind": "segment",
+                      "ok": true,
+                      "operation": "activity-4124",
+                      "phase": "committed",
+                      "practice": {},
+                      "rates": {
+                        "running": 88
+                      },
+                      "requested": 0,
+                      "revision": 8,
+                      "schema": "applied-activity-v1",
+                      "selected": "running",
+                      "session": "session-15",
+                      "simulation": 0
+                    }
+                  }
+                }
+              },
+              "resolved_count": 0,
+              "running_remainder": 0,
+              "schema": "activity-retention-v1",
+              "settlements": {},
+              "simulation": 15000000,
+              "swimming_check": {},
+              "swimming_remainder": 0,
+              "swimming_tick": 0
+            },
+            "actor": "active",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 9093,
+              "health": 31,
+              "magicka": 102
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 0,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 20,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 8,
+            "schema": "actor-state-v3",
+            "session": "session-15",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 0,
+              "pending_count": 0,
+              "receipt_count": 0,
+              "receipts": {},
+              "schema": "vital-retention-v1",
+              "transitions": {}
+            }
+          },
+          "contributions_per_source": 256,
+          "dense_activity_1000_usec": 795812,
+          "dense_sources": 16,
+          "retained_activity_2000_usec": 699641,
+          "safe_record": {
+            "activity": {
+              "active": "",
+              "breath": {
+                "breathable": false,
+                "delay": 0,
+                "holding": false,
+                "remainder": 0
+              },
+              "checks": {},
+              "count": 1,
+              "episodes": {
+                "1": {
+                  "classification": "safe",
+                  "classification_context": {
+                    "motion": {
+                      "ok": true,
+                      "revision": 1,
+                      "swimming": false
+                    },
+                    "providers": {
+                      "motion": {
+                        "id": "controlled-motion",
+                        "revision": 1
+                      },
+                      "threat": {
+                        "id": "controlled-threat",
+                        "revision": 1
+                      }
+                    },
+                    "threat": {
+                      "ok": true,
+                      "purpose": "exhaustion",
+                      "revision": 1,
+                      "threat": false
+                    }
+                  },
+                  "elapsed": 3600000000,
+                  "lethal": {},
+                  "medical": {
+                    "after": 1,
+                    "applied": 1,
+                    "before": 0,
+                    "ok": true,
+                    "remainder": 0,
+                    "requested": 1
+                  },
+                  "phase": "resolved",
+                  "reason": "safe-hour-settled",
+                  "recovery": {
+                    "after": {
+                      "fatigue": 1160,
+                      "health": 27,
+                      "magicka": 93
+                    },
+                    "applied": {
+                      "fatigue": 1160,
+                      "health": 2,
+                      "magicka": 12
+                    },
+                    "before": {
+                      "fatigue": 0,
+                      "health": 25,
+                      "magicka": 81
+                    },
+                    "context": {
+                      "environment": "darkness",
+                      "fatigue_allowed": true,
+                      "health_allowed": true,
+                      "magicka_allowed": true,
+                      "no_magicka": false,
+                      "ok": true,
+                      "rapid": "none",
+                      "revision": 1
+                    },
+                    "endurance_live": 50,
+                    "maxima": {
+                      "breath": 25,
+                      "fatigue": 9280,
+                      "health": 31,
+                      "magicka": 102
+                    },
+                    "medical": {
+                      "after": 1,
+                      "applied": 1,
+                      "before": 0,
+                      "ok": true,
+                      "remainder": 0,
+                      "requested": 1
+                    },
+                    "medical_live": 10,
+                    "ok": true,
+                    "rates": {
+                      "fatigue": 1160,
+                      "health": 2,
+                      "magicka": 12
+                    }
+                  },
+                  "resolution": {
+                    "kind": "completed-safe-hour"
+                  },
+                  "stopped": true,
+                  "time": {
+                    "elapsed_usec": 3600000000,
+                    "events": [
+                      true,
+                      true,
+                      true
+                    ],
+                    "ok": true,
+                    "phase": "completed",
+                    "revision": 1
+                  },
+                  "transition": "1"
+                }
+              },
+              "events": {},
+              "fatigue_remainder": 0,
+              "game": 3600000000,
+              "interval_owner": "controlled-interval",
+              "policy": {
+                "activity": {
+                  "athleticism": [
+                    {
+                      "denominator": 1.0,
+                      "numerator": 1.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 9.0
+                    },
+                    {
+                      "denominator": 10.0,
+                      "numerator": 8.0
+                    }
+                  ],
+                  "game_minute_unit": "game-microsecond",
+                  "jump_cost": 11.0,
+                  "practice_amounts": {
+                    "climbing": 1.0,
+                    "jumping": 1.0,
+                    "rappel": 1.0,
+                    "running": 1.0,
+                    "swimming": 1.0
+                  },
+                  "practice_cap": 20000.0,
+                  "priority": [
+                    "climbing",
+                    "running",
+                    "swimming",
+                    "ordinary"
+                  ],
+                  "rates": {
+                    "climbing": 22.0,
+                    "ordinary": 11.0,
+                    "running": 88.0,
+                    "swimming": 11.0,
+                    "swimming-failure": 44.0
+                  },
+                  "running_cadence_usec": 250000.0,
+                  "schema": "actor-activity-policy-v1",
+                  "simulation_unit": "simulated-microsecond"
+                },
+                "recovery": {
+                  "breath": {
+                    "delay_usec": 0.0,
+                    "mode": "instant",
+                    "rate": 1.0,
+                    "unit": "simulated-microsecond"
+                  },
+                  "collapse_duration_usec": 3600000000.0,
+                  "health_divisor": 1000.0,
+                  "health_term": 60.0,
+                  "medical_amount": 1.0,
+                  "minimum": 1.0,
+                  "outcomes": {
+                    "safe": "safe-hour",
+                    "swimming": "lethal",
+                    "threat": "lethal"
+                  },
+                  "pool_divisor": 8.0,
+                  "rapid_term": 100.0,
+                  "schema": "actor-recovery-policy-v1"
+                }
+              },
+              "receipts": {
+                "controlled-interval": {
+                  "activity-4142": {
+                    "request": {
+                      "actor": "safe",
+                      "caller": "controlled-interval",
+                      "clock": {},
+                      "content": 3,
+                      "context": {
+                        "action": "advance",
+                        "transition": "1"
+                      },
+                      "kind": "exhaustion",
+                      "operation": "activity-4142",
+                      "providers": {
+                        "interval": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "lethal": {
+                          "id": "controlled-lethal-continuation",
+                          "revision": 1
+                        },
+                        "motion": {
+                          "id": "controlled-motion",
+                          "revision": 1
+                        },
+                        "recovery": {
+                          "id": "controlled-recovery",
+                          "revision": 1
+                        },
+                        "resolution": {
+                          "id": "controlled-resolution",
+                          "revision": 1
+                        },
+                        "threat": {
+                          "id": "controlled-threat",
+                          "revision": 1
+                        },
+                        "time": {
+                          "id": "controlled-interval",
+                          "revision": 1
+                        },
+                        "traits": {
+                          "id": "controlled-traits",
+                          "revision": 1
+                        }
+                      },
+                      "revision": 6,
+                      "schema": "actor-activity-v1",
+                      "session": "session-15",
+                      "source": {
+                        "cause": "actual-activity",
+                        "component": "activity-4142",
+                        "source": "controlled-move"
+                      }
+                    },
+                    "result": {
+                      "continuation_allowed": true,
+                      "elapsed": 3600000000,
+                      "episode": "1",
+                      "kind": "exhaustion",
+                      "ok": true,
+                      "phase": "resolved",
+                      "reason": "safe-hour-settled"
+                    }
+                  }
+                }
+              },
+              "resolved_count": 1,
+              "running_remainder": 0,
+              "schema": "activity-retention-v1",
+              "settlements": {
+                "activity-vitals": {
+                  "drain-4141": "1"
+                }
+              },
+              "simulation": 0,
+              "swimming_check": {},
+              "swimming_remainder": 0,
+              "swimming_tick": 0
+            },
+            "actor": "safe",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 1160,
+              "health": 27,
+              "magicka": 93
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 1,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 0,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 9,
+            "schema": "actor-state-v3",
+            "session": "session-15",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 1,
+              "pending_count": 1,
+              "receipt_count": 5,
+              "receipts": {
+                "activity-vitals": {
+                  "drain-4139": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4139",
+                      "pool": "fatigue",
+                      "revision": 1,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 9280,
+                      "applied": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4139",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 0,
+                      "revision": 2,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "internal-64"
+                    }
+                  },
+                  "drain-4139-health": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 6,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "health",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4139-health",
+                      "pool": "health",
+                      "revision": 2,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "points"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 25,
+                      "applied": 6,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "health",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 31,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 31,
+                      "ok": true,
+                      "operation": "drain-4139-health",
+                      "phase": "committed",
+                      "pool": "health",
+                      "remainder": 0,
+                      "requested": 6,
+                      "revision": 3,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "points"
+                    }
+                  },
+                  "drain-4140": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4140",
+                      "pool": "fatigue",
+                      "revision": 3,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 9280,
+                      "applied": 0,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4140",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 0,
+                      "revision": 4,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "internal-64"
+                    }
+                  },
+                  "drain-4140-magicka": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 21,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "magicka",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4140-magicka",
+                      "pool": "magicka",
+                      "revision": 4,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "points"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 81,
+                      "applied": 21,
+                      "attribution": {
+                        "cause": "controlled-injury",
+                        "component": "magicka",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 102,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": true,
+                      "kind": "applied",
+                      "maximum": 102,
+                      "ok": true,
+                      "operation": "drain-4140-magicka",
+                      "phase": "committed",
+                      "pool": "magicka",
+                      "remainder": 0,
+                      "requested": 21,
+                      "revision": 5,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": false,
+                      "unit": "points"
+                    }
+                  },
+                  "drain-4141": {
+                    "acknowledged": true,
+                    "request": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "amount": 1000000000,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "caller": "activity-vitals",
+                      "content": 3,
+                      "operation": "drain-4141",
+                      "pool": "fatigue",
+                      "revision": 5,
+                      "schema": "vital-intake-v1",
+                      "session": "session-15",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "drain",
+                      "actor": "safe",
+                      "after": 0,
+                      "applied": 9280,
+                      "attribution": {
+                        "cause": "exhaustion",
+                        "component": "fatigue",
+                        "source": "controlled-fatigue"
+                      },
+                      "before": 9280,
+                      "caller": "activity-vitals",
+                      "continuation_allowed": false,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "drain-4141",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 999990720,
+                      "requested": 1000000000,
+                      "revision": 6,
+                      "schema": "applied-vital-v1",
+                      "session": "session-15",
+                      "transition_pending": true,
+                      "unit": "internal-64"
+                    }
+                  }
+                }
+              },
+              "schema": "vital-retention-v1",
+              "transitions": {
+                "1": {
+                  "after": 0,
+                  "before": 9280,
+                  "context": {
+                    "attribution": {
+                      "cause": "exhaustion",
+                      "component": "fatigue",
+                      "source": "controlled-fatigue"
+                    },
+                    "caller": "activity-vitals",
+                    "kind": "vital-intake",
+                    "operation": "drain-4141"
+                  },
+                  "outcome": "owner-unavailable",
+                  "pending": true,
+                  "pool": "fatigue"
+                }
+              }
+            }
+          },
+          "source": "controlled MOVE/TIME/traits/threat/restrictions; real composed CHAR/CORE/DATA/RULE/RNG"
+        },
+        "actor_count": 138,
+        "actor_projection_2000_usec": 256524,
+        "catalog_records": 34242,
+        "construct_128_actors_16_sources_256_contributions_usec": 810770,
+        "crowd_projection_1000_usec": 410647,
+        "final_publication_phases": {
+          "intake_usec": 10655349,
+          "prepare_serial": 3,
+          "prepare_usec": 14849769,
+          "projection_usec": 634311,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 148,
+              "validate_usec": 15
+            },
+            "actor.inputs": {
+              "copy_usec": 15388,
+              "validate_usec": 1383
+            },
+            "char.biography": {
+              "copy_usec": 66362,
+              "validate_usec": 1137
+            },
+            "char.career": {
+              "copy_usec": 47760,
+              "validate_usec": 2351
+            },
+            "char.creation": {
+              "copy_usec": 8473,
+              "validate_usec": 6
+            },
+            "char.identity": {
+              "copy_usec": 1562,
+              "validate_usec": 1903
+            },
+            "char.starting": {
+              "copy_usec": 16793,
+              "validate_usec": 5861
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 36555,
+              "validate_usec": 27269
+            },
+            "geography.inputs": {
+              "copy_usec": 333750,
+              "validate_usec": 194333
+            },
+            "item-spell.inputs": {
+              "copy_usec": 175873,
+              "validate_usec": 3342
+            },
+            "item.capacity-tender": {
+              "copy_usec": 7944,
+              "validate_usec": 29
+            },
+            "item.collections": {
+              "copy_usec": 13650,
+              "validate_usec": 23
+            },
+            "item.construction": {
+              "copy_usec": 19584,
+              "validate_usec": 841677
+            },
+            "item.equipment": {
+              "copy_usec": 17166,
+              "validate_usec": 2287
+            },
+            "layout.inputs": {
+              "copy_usec": 549756,
+              "validate_usec": 118495
+            },
+            "media.assets": {
+              "copy_usec": 290115,
+              "validate_usec": 9
+            },
+            "mod.preferences": {
+              "copy_usec": 558,
+              "validate_usec": 6
+            },
+            "move.air": {
+              "copy_usec": 219,
+              "validate_usec": 4
+            },
+            "move.feedback": {
+              "copy_usec": 51,
+              "validate_usec": 4
+            },
+            "move.ground": {
+              "copy_usec": 110,
+              "validate_usec": 3
+            },
+            "move.mechanism": {
+              "copy_usec": 76,
+              "validate_usec": 3
+            },
+            "rule.holidays": {
+              "copy_usec": 309483,
+              "validate_usec": 19348
+            },
+            "text.catalogs": {
+              "copy_usec": 169269,
+              "validate_usec": 28
+            },
+            "text.fonts": {
+              "copy_usec": 212,
+              "validate_usec": 22
+            },
+            "time.calendar": {
+              "copy_usec": 45,
+              "validate_usec": 4
+            },
+            "world.variants": {
+              "copy_usec": 553363,
+              "validate_usec": 46326
+            }
+          }
+        },
+        "invalid_hook_recheck_usec": 884467,
+        "lethal": {
+          "2000_point_retries_usec": 134392,
+          "4096_lethal_events_usec": 1399726,
+          "dead": {
+            "actor": "death-empty",
+            "after": 0,
+            "applied": 31,
+            "attribution": {
+              "cause": "damage",
+              "component": "strike",
+              "source": "controlled-lethal"
+            },
+            "before": 31,
+            "caller": "lethal-combat",
+            "continuation_allowed": false,
+            "kind": "lethal",
+            "maximum": 31,
+            "ok": true,
+            "operation": "event-4107",
+            "phase": "dead",
+            "reason": "confirmed-death",
+            "remainder": 999999969,
+            "requested": 1000000000,
+            "restored": 0,
+            "revision": 3,
+            "schema": "lethal-outcome-v1",
+            "session": "session-18"
+          },
+          "elapsed_msec": 9247,
+          "real_movie": {
+            "frames": 29,
+            "source": "real classic ANIM0012.VID decoder/audio/video backend; controlled creation and menu failure",
+            "terminals": [
+              {
+                "kind": "Skipped",
+                "reason": "",
+                "scope": {
+                  "attempt": "death-23",
+                  "operation": "char-death-return-3",
+                  "session": ""
+                },
+                "source": {
+                  "converter": "classic-vid-v1",
+                  "sha256": "7724df81ba4bc2c0cae35b1f1be6149dc7126e8a19b05a8f05187c2efc786a57",
+                  "source": "C:/Games/Daggerfall/arena2/ANIM0012.VID"
+                }
+              }
+            ]
+          },
+          "source": "real CHAR/CORE/DATA/UI/view, controlled benefit owner and cinematic lifecycle",
+          "survived": {
+            "actor": "death-player",
+            "after": 3,
+            "applied": 31,
+            "attribution": {
+              "cause": "damage",
+              "component": "strike",
+              "source": "controlled-lethal"
+            },
+            "before": 31,
+            "caller": "lethal-combat",
+            "continuation_allowed": true,
+            "kind": "lethal",
+            "maximum": 31,
+            "ok": true,
+            "operation": "event-2",
+            "phase": "prevented",
+            "reason": "prevention-settled",
+            "remainder": 999999969,
+            "requested": 1000000000,
+            "restored": 3,
+            "revision": 3,
+            "schema": "lethal-outcome-v1",
+            "session": "session-18"
+          }
+        },
+        "publication_phases": {},
+        "selection_usec": 630443,
+        "source_count_per_crowd_actor": 16,
+        "vital_mutations": {
+          "dense_mutation_1000_usec": 143200,
+          "initial": {
+            "fatigue": 9280,
+            "health": 31,
+            "magicka": 102
+          },
+          "mutation_1000_usec": 143405,
+          "pending_record": {
+            "actor": "vital-exhaustion-new",
+            "attributes": {
+              "agility": 50,
+              "endurance": 50,
+              "intelligence": 51,
+              "luck": 50,
+              "personality": 50,
+              "speed": 50,
+              "strength": 95,
+              "willpower": 50
+            },
+            "base_health": 31,
+            "breath": {
+              "policy": "activity-owner-pending",
+              "reserve": null,
+              "state": "uninitialized"
+            },
+            "career": "class-00",
+            "choices": {
+              "answers": [],
+              "custom_career": {},
+              "outcomes": [],
+              "template": "fixture"
+            },
+            "content": 3,
+            "current": {
+              "fatigue": 0,
+              "health": 31,
+              "magicka": 102
+            },
+            "identity": {
+              "biography": "biog00t0",
+              "creation_receipt": "controlled-capture-v1",
+              "gender": "female",
+              "name": "Controlled capture",
+              "portrait": "fixture-portrait",
+              "race": "breton",
+              "reflexes": "average"
+            },
+            "obligations": [],
+            "progression": {
+              "activity_baseline": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "actual_level": 1,
+              "current_sum": 60,
+              "earned_target": 1,
+              "last_advancement": {
+                "instant": 0,
+                "provider": "controlled-clock-v1",
+                "unit": "game-millisecond"
+              },
+              "pending": [],
+              "policy": {
+                "mode": "vanilla-ranked-v1",
+                "schema": "captured-progression-policy-v1"
+              },
+              "practice": {
+                "added-skill": 0,
+                "alteration": 0,
+                "archery": 0,
+                "axe": 0,
+                "backstabbing": 0,
+                "blunt-weapon": 0,
+                "centaurian": 0,
+                "climbing": 0,
+                "critical-strike": 0,
+                "daedric": 0,
+                "destruction": 0,
+                "dodging": 0,
+                "dragonish": 0,
+                "etiquette": 0,
+                "giantish": 0,
+                "hand-to-hand": 0,
+                "harpy": 0,
+                "illusion": 0,
+                "impish": 0,
+                "jumping": 0,
+                "lockpicking": 0,
+                "long-blade": 0,
+                "medical": 0,
+                "mercantile": 0,
+                "mysticism": 0,
+                "nymph": 0,
+                "orcish": 0,
+                "pickpocket": 0,
+                "restoration": 0,
+                "running": 0,
+                "short-blade": 0,
+                "spriggan": 0,
+                "stealth": 0,
+                "streetwise": 0,
+                "swimming": 0,
+                "thaumaturgy": 0
+              },
+              "progression_skills": [
+                "mysticism",
+                "alteration",
+                "thaumaturgy",
+                "illusion",
+                "destruction",
+                "restoration",
+                "medical",
+                "short-blade",
+                "blunt-weapon",
+                "dragonish",
+                "daedric",
+                "dodging"
+              ],
+              "retained_outcomes": [],
+              "s0": 60,
+              "training": {
+                "state": "never"
+              }
+            },
+            "required_sources": {},
+            "revision": 2,
+            "schema": "actor-state-v2",
+            "session": "session-9",
+            "skills": {
+              "added-skill": 10,
+              "alteration": 10,
+              "archery": 10,
+              "axe": 10,
+              "backstabbing": 10,
+              "blunt-weapon": 10,
+              "centaurian": 10,
+              "climbing": 10,
+              "critical-strike": 10,
+              "daedric": 10,
+              "destruction": 10,
+              "dodging": 10,
+              "dragonish": 10,
+              "etiquette": 10,
+              "giantish": 10,
+              "hand-to-hand": 10,
+              "harpy": 10,
+              "illusion": 10,
+              "impish": 10,
+              "jumping": 10,
+              "lockpicking": 10,
+              "long-blade": 10,
+              "medical": 10,
+              "mercantile": 10,
+              "mysticism": 10,
+              "nymph": 10,
+              "orcish": 10,
+              "pickpocket": 10,
+              "restoration": 10,
+              "running": 10,
+              "short-blade": 10,
+              "spriggan": 10,
+              "stealth": 10,
+              "streetwise": 10,
+              "swimming": 10,
+              "thaumaturgy": 10
+            },
+            "vitals": {
+              "next_transition": 1,
+              "pending_count": 1,
+              "receipt_count": 1,
+              "receipts": {
+                "magic-intake": {
+                  "operation-85": {
+                    "acknowledged": false,
+                    "request": {
+                      "action": "spend",
+                      "actor": "vital-exhaustion-new",
+                      "amount": 9280,
+                      "attribution": {
+                        "cause": "controlled-intake",
+                        "component": "component-1",
+                        "source": "controlled-source"
+                      },
+                      "caller": "magic-intake",
+                      "content": 3,
+                      "operation": "operation-85",
+                      "pool": "fatigue",
+                      "revision": 1,
+                      "schema": "vital-intake-v1",
+                      "session": "session-9",
+                      "unit": "internal-64"
+                    },
+                    "result": {
+                      "action": "spend",
+                      "actor": "vital-exhaustion-new",
+                      "after": 0,
+                      "applied": 9280,
+                      "attribution": {
+                        "cause": "controlled-intake",
+                        "component": "component-1",
+                        "source": "controlled-source"
+                      },
+                      "before": 9280,
+                      "caller": "magic-intake",
+                      "continuation_allowed": false,
+                      "kind": "applied",
+                      "maximum": 9280,
+                      "ok": true,
+                      "operation": "operation-85",
+                      "phase": "committed",
+                      "pool": "fatigue",
+                      "remainder": 0,
+                      "requested": 9280,
+                      "revision": 2,
+                      "schema": "applied-vital-v1",
+                      "session": "session-9",
+                      "transition_pending": true,
+                      "unit": "internal-64"
+                    }
+                  }
+                }
+              },
+              "schema": "vital-retention-v1",
+              "transitions": {
+                "1": {
+                  "after": 0,
+                  "before": 9280,
+                  "context": {
+                    "attribution": {
+                      "cause": "controlled-intake",
+                      "component": "component-1",
+                      "source": "controlled-source"
+                    },
+                    "caller": "magic-intake",
+                    "kind": "vital-intake",
+                    "operation": "operation-85"
+                  },
+                  "outcome": "owner-unavailable",
+                  "pending": true,
+                  "pool": "fatigue"
+                }
+              }
+            }
+          },
+          "retained_lookup_2000_usec": 112324,
+          "source": "controlled intake consumers; real CHAR/CORE/DATA/RULE"
+        }
+      }
+    }
+  ],
+  "sources": {
+    "main_project/scripts/char/equipment_protection.gd": "AF7CE6B41788270C7152339608C6CEC87DB9A3690A1D0524BBA9961A903C3455",
+    "main_project/tests/controlled_equipment_powers.gd": "A877FB19DD3B697B6E780C43554F7627FDB5D2FFA6BBF11864F4E586B97D27E6",
+    "main_project/scripts/data/item_equipment.gd": "C80412694DCE2A3E4817DCEE5DE62582120D2E263C39A35387F511D1FD21B07D",
+    "design_docs/development/TASK_BACKLOG.md": "ED07CCD063F8EBCB46D39C3BFD7DAF64F202D4273807B740F7564EAA8EFE4E3F",
+    "main_project/tests/item_equipment_inventory.json": "543B1CD75F891738938D8D24D6880888FA11DE5850F8F7F3DB1DED287255139F",
+    "design_docs/development/ITEM_PROTECTION_POWERS_CONTRACT.md": "E861AAC03306532F2C1DCCA74CA738320C50C67C02A0CF62BAAC3BC185A2B7CA",
+    "design_docs/development/tasks/IMP-018.md": "10420CCB6D1AF165A15615BBEC77E6C594BFE657847F8B985BA8FB1BC74D13DE",
+    "main_project/scripts/data/equipment_protection.gd": "C1B0E23DD5C01ED5FB0B2D32BFAB12A9AD9E275DFEB4F5837340E7CD667F5D09",
+    "main_project/content/items/equipment.json": "D2F6410DC24BF0189EE15329F1E5BBC507C616E17002407B682DB87ED72F693A",
+    "main_project/tests/actor_state_cases.gd": "2AC2B8888E3D1437BF7ACC97D0D67CCA218C87C05FEEE3AA990E667E6EBFD749",
+    "main_project/content/items/protection.json": "12A3A7810CFD0053F9C1768E50D2230EBF3ACA0A87A5B314958D99AAB324EDD5",
+    "main_project/scripts/ui/inventory_classic.gd": "E818440C87593C7CA404B4F2F38D42D8D12056941938E64E7EBAEFA4EFC088D9",
+    "main_project/content/items/PROVENANCE.md": "FF2FC1EDC233F693B445D29560E454CD23E0AF7BFD1D0C7BDFFE4CCC5DFE2959",
+    "main_project/content/items/paperdoll.json": "D0375DA427575D59C5E3EA9C510A778A0C417BFC616A4C73919A07B5B3D97998",
+    "design_docs/development/RUN_ARTIFACT_CLEANUP.md": "8E2696FA2CAD1BE04E9EFCAD35993EA26EC11059192864F851C0F65D95D2551F",
+    "design_docs/development/evidence/IMP-018-INCREMENT-2-2026-11-28.md": "25AAC64886D3A832B7C51CE7B09ADE1580391C26565D8267342E6088654B2DE0",
+    "main_project/scripts/item/equipment.gd": "CBCBA3369B7519F41DCE7BCC4025C675DBC0D9C2E8B99ABCBE04D2BA759A63E6",
+    "main_project/scripts/data/item_paperdoll.gd": "5B140A597A2A534951267E82249684785C7527CBFF4A8E7A23EF896B583C7195",
+    "design_docs/development/ITEM_EQUIPMENT_CONTRACT.md": "3C7E2EF1C28BA25A8079E978AC394F8CBD2401DDD62F84B61FB39CAF49BA6136",
+    "design_docs/development/ITEM_PAPERDOLL_CONTRACT.md": "E1A051DD5468DE718FACB2C9441964EF04DD4F15096229DB32CF771E89A5F08D",
+    "main_project/scripts/startup/provider_boundary.gd": "35EC2A7ED1D0D19523FDC86BF8408FCC5A47EBEE925DD2F98794205E9903FAED",
+    "main_project/tests/item_equipment_cases.gd": "A285A4AABBC024256758C392B2433B50F5CA5A17CC93EE1ED74212A1CFBA85DE",
+    "main_project/scripts/char/actor_state.gd": "0C29E8AF76B4F2FBBC74AEE786C47D207F777F6E08F3F42AEF0F90A9097B1689",
+    "main_project/tools/run_artifacts.ps1": "20F84F724C82FF458CAB90C16E0FC1FD1A6E4E0B3B71090037329534E6F8E47E",
+    "design_docs/development/IMPLEMENTATION_READINESS.md": "8B27FCEC751739C8826B58695501C2C5F7AC0D75ABE66671E068D927BDC366FB"
+  },
+  "references": {
+    "Game/Items/ItemBuilder.cs": "3DA8F4278B2B278F2C285546300833B2278A7533F1ABBDDDF31A23E9E7BA4712",
+    "Game/Items/ItemEnums.cs": "312B1C1D9F34E5E3DC9C6666597FC57360C1EAF93AD29ECE1B9B878453DAEFD8",
+    "Game/Player/CharacterDocument.cs": "06DA6B60BD428A88866F24EA9282DD10C75F646B7406F06EF3BA0FA23DAFD8B6",
+    "Game/UserInterface/PaperDoll.cs": "9EF5FD6415C9428853F7E56D2A7C5940EE189EF7F8CE1F4F3D4C55962F376A03",
+    "Game/Items/DaggerfallUnityItem.cs": "94EE4FC8B00847AE626D3C64C42736407F7E860F2A8ED64BD689E3C50DFFF027",
+    "Game/Entities/DaggerfallEntity.cs": "26D9926440AF5EFE52000CEF740CD9ABB8291A28B59E075AA49DCEDA00CD000D"
+  },
+  "cleanup": [
+    {
+      "removed_bytes": 214353577,
+      "archive_sha256": "5773E0B5A92B31D59DF1CDCA353B1A4EFD634FDF7DD61AE733135CF41CC208C1",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b89a63bcf5cb468cb4da5b2460597e66\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b89a63bcf5cb468cb4da5b2460597e66\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1762,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b89a63bcf5cb468cb4da5b2460597e66",
+      "receipt_sha256": "FF2CE812B1DA63DA8DD835B1EA1780290785FA01F85124B3E2ECA534C02DD6BD",
+      "source_entries": 1723
+    },
+    {
+      "removed_bytes": 214369731,
+      "archive_sha256": "85C3E5F71B4E62FABBCA8B91C4EA1D89C7D4138B2A6047CCA09FB535278DE6CC",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-367d53e2cf72409093f8a546367b4876\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-367d53e2cf72409093f8a546367b4876\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-367d53e2cf72409093f8a546367b4876",
+      "receipt_sha256": "A3AC6E1653746128451AA43C9E247E233BF605CA01C28EC52927B84C1D09BC22",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214380720,
+      "archive_sha256": "FEA0CD8B4B04C57289A9D6F28117E8C64BC97690BADE09A0B0DB055A53CB01DE",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-6b2db54878674bde84d82bd483cc210d\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-6b2db54878674bde84d82bd483cc210d\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-6b2db54878674bde84d82bd483cc210d",
+      "receipt_sha256": "AA882B999B1333D4E321D747003EA0B4E85EFA915906AF158CDF07143B1A05E0",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214387703,
+      "archive_sha256": "D8909BBF1093631B4D6521EA4455D979C0575C5C5170CEB27E13F34C0F3A3CB5",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b02570c1ecc6446384598b6780943c20\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b02570c1ecc6446384598b6780943c20\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b02570c1ecc6446384598b6780943c20",
+      "receipt_sha256": "25D966898A8D3237AE968641F1D9C771CF11316ACF72DB14F61010F7D29B9568",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214390521,
+      "archive_sha256": "A835A98CBDC7B0F68C9939A5215C2DCD021E1DBD5424D23A98DFCC850903C70D",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e65330218054a7a8a7826031d155f86\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e65330218054a7a8a7826031d155f86\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e65330218054a7a8a7826031d155f86",
+      "receipt_sha256": "900F15C8050D5DCE0B0446B7480115ED4B9D5904287AA4CCC1B0F5CC3BC7B960",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214396431,
+      "archive_sha256": "4F9B75837E5B8772C8C422072EE4EAF29536C2FDCF8A96E31F1890CFFE2D9785",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-d0f5241007c64595a9947b45b0d0ffa8\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-d0f5241007c64595a9947b45b0d0ffa8\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-d0f5241007c64595a9947b45b0d0ffa8",
+      "receipt_sha256": "D15DE83365071A18B2FE32D20957BAE86A5F8508C875F91CBC9A445AC0E84614",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214400047,
+      "archive_sha256": "ED3D0AD9C330B2A49A3A3CA4609BD587A7FBD011B24751D577FEDE63A1362522",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-efcdf80baeec4ecf881d9ab58da63ab7\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-efcdf80baeec4ecf881d9ab58da63ab7\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-efcdf80baeec4ecf881d9ab58da63ab7",
+      "receipt_sha256": "E12A7D340262BB860A5696D4839E9F7C3064C0E427661176D130260756B6EFA7",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214401446,
+      "archive_sha256": "229EF3C2ECBEA493C52AB6CD71FAA68145DA07D624CBAC244F5A521E7E42D1B1",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c43c00f4b88449acb930e89462429a6e\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c43c00f4b88449acb930e89462429a6e\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-c43c00f4b88449acb930e89462429a6e",
+      "receipt_sha256": "7E07D3B49DF1FFB1094CEFB9BBEDC02B98CA8D904AE7839B43472B75E9A21F04",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 216233594,
+      "archive_sha256": "EB17C7AE8E855423B9B2F7B8E7D5B1277C2BE39537D8C0BC1847882AB91AA1B0",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7697813dfded413ba5ec02b17b7cc4e9\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7697813dfded413ba5ec02b17b7cc4e9\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1830,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-7697813dfded413ba5ec02b17b7cc4e9",
+      "receipt_sha256": "348CDF07EB23A24E23468CB08876CEDF4F6C6ADF1FBA8C45A1C4F167A6252F04",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214402290,
+      "archive_sha256": "CDFCAA20C823F592B342E1E86CA037731DF7502F193578FFBEC06A9E28EB2A9F",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-959b7df0c1f74c2380e534a51829341f\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-959b7df0c1f74c2380e534a51829341f\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-959b7df0c1f74c2380e534a51829341f",
+      "receipt_sha256": "A5E388F5E68DA82DD7C2373A37EEE0AF2F718524EF9307E7A2BB002FE3171E05",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 216234175,
+      "archive_sha256": "CC5FB3F501A8D610EF927985331072C36A6439BAF76678DE13C33B9D35629C62",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-638f8c2145a74395922ab5cde771dc0e\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-638f8c2145a74395922ab5cde771dc0e\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1830,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-638f8c2145a74395922ab5cde771dc0e",
+      "receipt_sha256": "F655F84774BAB9FB9240E8E456E766FE7AEDAE10A965E014BF3D917BBF0C038D",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214402291,
+      "archive_sha256": "DE995D1F7C5EB7A0F33E2E7356C4732022FC326D3D95CA67CCFF36F0169104BB",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e264afdd59f4950bb8bd502dbf85b63\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e264afdd59f4950bb8bd502dbf85b63\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3e264afdd59f4950bb8bd502dbf85b63",
+      "receipt_sha256": "F2CD15F6440DCFE5A47A48D0CE5EBB0203A3E7B032F6B8BBF256FB5AC9DE54FE",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 214402306,
+      "archive_sha256": "2EEB945E151F592FE4BE79FBAC7FCAF580378C0B51253CFAFC0E4E9CA54FCAF2",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b7b3bd18879e493e8733de9e4caa5255\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b7b3bd18879e493e8733de9e4caa5255\\VERIFICATION-COMPACTION.json",
+      "removed_files": 1764,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-b7b3bd18879e493e8733de9e4caa5255",
+      "receipt_sha256": "A52FC542F97CA45A82461F715CE98BF0FE7F03FE5D6E0CB9D3DF7DF6D2FED8E7",
+      "source_entries": 1725
+    },
+    {
+      "removed_bytes": 216234191,
+      "archive_sha256": "82007473E54A9B317D82535A59CDA2096CFEA9C0F411172BA20B10A53603E0DD",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\review-source.zip",
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85\\REVIEW-COMPACTION.json",
+      "removed_files": 1830,
+      "status": "compacted",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-19ddff2f1ac84ff6be311eef4a38cb85",
+      "receipt_sha256": "9B46EA89A4198E7F955503CCF0854E6144EC4684B8CBE91EA4F6AB63C8EC119C",
+      "source_entries": 1725
+    }
+  ],
+  "deferred": [
+    "Increment 3",
+    "Real COMBAT/MAGIC/readiness/dispel integration",
+    "Native equipment SAVE and cross-session binding restore",
+    "Fresh-start/room/ground/wagon/ECON",
+    "Combined regressions and Windows debug/release exports",
+    "User acceptance and M2"
+  ],
+  "recorded_utc": "2026-11-28T23:13:12.6270591Z",
+  "completed_est": "2026-11-28 18:14:58 EST",
+  "elapsed_seconds": 2816,
+  "validation": {
+    "git_diff_check": "passed",
+    "acceptance": "user review open",
+    "scoped_markdown_links": 6,
+    "owned_full_builds_remaining": 0,
+    "reviewed_captures": [
+      "inventory-paperdoll.png",
+      "inventory-paperdoll-helmet.png",
+      "inventory-review-resized.png"
+    ],
+    "committed": false
+  }
+}

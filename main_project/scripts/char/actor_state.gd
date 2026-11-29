@@ -24,6 +24,7 @@ var activity: RefCounted
 var lethal: RefCounted
 signal lethal_committed(outcome: Dictionary)
 var _motion_custody: Dictionary = {}
+var protection: RefCounted
 
 ## Short actor-write custody spanning physical commitment and activity intake.
 ## MOVE may retain it under a failed delivery; no actor revision may invalidate
@@ -78,6 +79,7 @@ signal activity_committed(outcome: Dictionary)
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
+	protection = preload("res://scripts/char/equipment_protection.gd").new(self)
 	activity = Activity.new(self)
 	lethal = preload("res://scripts/char/lethal_events.gd").new(self)
 
@@ -510,8 +512,10 @@ func retire_scope(scope: String) -> void:
 			_bindings.erase(actor)
 			_fresh_receipts.erase(actor)
 			_motion_custody.erase(actor)
+			protection.retire(actor)
 
 func dispose() -> void:
+	protection._actors.clear()
 	_motion_custody.clear()
 	for actor in _vital_holds.keys(): _release_vital_hold(actor)
 	_actors.clear()

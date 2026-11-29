@@ -16,6 +16,15 @@ class ViewFactory:
 		calls += 1
 		return null if fail_create else preload("res://scripts/ui/inventory_view.gd").new(shell)
 
+class ProtectionParticipant:
+	extends "res://scripts/char/equipment_protection.gd"
+	var fail_before := false
+	var lose_ack := false
+	func commit(session: String, actor: String, revision: int, contributions: Dictionary, policy: Dictionary) -> Dictionary:
+		if fail_before: return {"ok":false,"kind":"controlled_failure"}
+		var result := super.commit(session,actor,revision,contributions,policy)
+		return {"ok":false,"kind":"controlled_lost_ack"} if result.ok and lose_ack else result
+
 class Participant:
 	extends "res://tests/controlled_session_provider.gd"
 	var items: RefCounted
@@ -34,13 +43,55 @@ class Participant:
 	var remote_limit := 0
 	var capacity_bonus := 100000 # Controlled headroom, not a stock gameplay value.
 	var review_items: Array = []
-	func initialize_baseline(_ticket: Dictionary) -> Dictionary: return {"pending":true}
+	var powers := preload("res://tests/controlled_equipment_powers.gd").new()
+	var changed_material := ""
+	func cleanup(ticket: Dictionary, session: String) -> Dictionary:
+		var result := super.cleanup(ticket,session)
+		if result.get("ok",false): powers.retire()
+		return result
+	func equipment_source_prepare(_r: Dictionary) -> Dictionary:
+		return {"ok":true,"material":changed_material} if not changed_material.is_empty() else {"ok":false,"kind":"admission_rejected"}
+	func equipment_powers_prepare(r: Dictionary) -> Dictionary: return powers.prepare(r)
+	func equipment_powers_complete(r: Dictionary) -> Dictionary: return powers.complete(r)
+	func equipment_powers_capture(_r: Dictionary) -> Dictionary: return {"ok":true,"state":powers.capture()}
+	func equipment_powers_reconstruct_prepare(r: Dictionary) -> Dictionary:
+		var candidate := preload("res://tests/controlled_equipment_powers.gd").new()
+		candidate.scope = r.session
+		var checked: Dictionary = candidate.reconstruct(r.restoration)
+		if not checked.ok: return {"ok":false,"kind":"incompatible_provider_state"}
+		var expected: Array = r.powers.keys(); expected.sort()
+		var actual: Array = candidate.sources.get(r.actor,{}).keys(); actual.sort()
+		if expected != actual: return {"ok":false,"kind":"incompatible_provider_state"}
+		for item in r.powers:
+			var ids: Array = []
+			for power: Dictionary in r.powers[item]:
+				ids.append(power.id)
+				if candidate.sources[r.actor][item].get(power.id,{}).get("provider") != power.provider: return {"ok":false,"kind":"incompatible_provider_state"}
+			var present: Array = candidate.sources[r.actor][item].keys(); present.sort(); ids.sort()
+			if present != ids: return {"ok":false,"kind":"incompatible_provider_state"}
+		for actor in candidate.sources:
+			if actor != r.actor and candidate.sources[actor] != powers.sources.get(actor,{}): return {"ok":false,"kind":"incompatible_provider_state"}
+		return {"ok":true}
+	func equipment_powers_reconstruct(r: Dictionary) -> Dictionary:
+		if powers.receipts.has(r.operation): return {"ok":powers.receipts[r.operation] == JSON.stringify(r,"",true).sha256_text()}
+		var checked := equipment_powers_reconstruct_prepare(r)
+		if not checked.ok: return checked
+		var restored: Dictionary = powers.reconstruct(r.restoration)
+		if not restored.ok: return {"ok":false,"kind":"incompatible_provider_state"}
+		powers.receipts[r.operation] = JSON.stringify(r,"",true).sha256_text()
+		return {"ok":true}
+	func initialize_baseline(_ticket: Dictionary) -> Dictionary:
+		powers = preload("res://tests/controlled_equipment_powers.gd").new()
+		return {"pending":true}
 	func bindings() -> Array:
 		var contexts := []
 		for actor in ["player","companion"]:
 			contexts.append({"id":actor,"custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-141","dfu-item-131","dfu-item-102"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":actor,"layout":"stock" if actor == "player" else "custom","provider":"controlled.equipment-v1","removal_providers":["controlled.curse-v1"]}})
 		contexts.append({"id":"remote","custody":"equipment-review","pool":["dfu-item-113","dfu-item-131"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]}})
 		for entry in contexts:
+			if entry.has("equipment"):
+				entry.equipment["power_providers"] = ["controlled.powers-v1"]
+				entry.equipment["property_provider"] = "controlled.properties-v1"
 			if entry.id == "player": entry.capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 			if entry.id == "player": entry.pool.append_array(review_items)
 		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
@@ -84,7 +135,7 @@ func view_context(actor := "player") -> Dictionary:
 func equipment(actor := "player") -> Dictionary:
 	return item_owner.equipment.projection(controlled,view_context(actor))
 func grant(profile := "dfu-item-113", actor := "player", quantity := 1, condition := -1) -> Dictionary:
-	var r := request(actor).merged({"profile":profile,"body":"male-human","category":"neutral" if profile in ["dfu-item-141","dfu-item-131"] else ("plate" if profile == "dfu-item-109" else "weapon"),"quantity":quantity,"style":"default"})
+	var r := request(actor).merged({"profile":profile,"body":"male-human","category":"neutral" if profile in ["dfu-item-141","dfu-item-131"] else ("plate" if int(profile.trim_prefix("dfu-item-")) in range(102,113) else "weapon"),"quantity":quantity,"style":"default"})
 	if profile not in ["dfu-item-141","dfu-item-131"]: r.material = "steel"
 	if condition >= 0: r.condition = condition
 	var made: Dictionary = item_owner.construct(controlled,r)
@@ -103,6 +154,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	sandbox = fixture.sandbox
 	var controller: RefCounted = shell.controller
 	check("removal provider declared before publication",true,controller.providers.declare_item_removal_provider("controlled.curse-v1").ok)
+	check("power provider declared before publication",true,controller.providers.declare_item_power_provider("controlled.powers-v1").ok and controller.providers.declare_item_power_provider("controlled.unbound-v1").ok)
 	check("inventory factory staged through registration",true,controller.providers.stage_inventory_view("equipment.test","1.0.0",view_factory.create).ok)
 	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/equipment.json"))
 	var view_profile := {}
@@ -126,10 +178,22 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		if entry.id == "stock-dfu-item-102": custom_armor = entry.value.duplicate(true)
 	if not fixture.get("inventory_review",false): dagger.placements.reverse() # Dedicated mod qualification only.
 	dagger.materials["bronze"] = ["forbidden_material/iron"]
+	# This mod extends a physical dependency, so it must publish its protection
+	# value too; added materials never inherit a coincidentally named baseline.
+	var dagger_protection: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/protection.json")).entries.filter(func(e: Dictionary): return e.id == dagger.protection)[0].value.duplicate(true)
+	dagger_protection.values.weapon["bronze"] = 0
+	write(controller.mods.root.path_join("Overrides/equipment-protection.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":dagger.protection,"value":dagger_protection}]}))
+	if not fixture.get("inventory_review",false):
+		var composition: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/protection.json")).entries[0].value.duplicate(true)
+		composition.composition = "lowest"
+		write(controller.mods.root.path_join("Overrides/equipment-composition.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"protection-policy","value":composition}]}))
 	var companion_dagger := dagger.duplicate(true)
 	companion_dagger.layout = "custom"
 	custom_armor.layout = "custom"
+	custom_armor["powers"] = [{"id":"ward","provider":"controlled.powers-v1","readiness":"equipped","reactivation":"genuine-cycle"},{"id":"glow","provider":"controlled.powers-v1","readiness":"ready","reactivation":"genuine-cycle"}]
 	clothing.layout = "custom"
+	clothing.protection = "controlled-protection"
+	clothing["powers"] = [{"id":"comfort","provider":"controlled.powers-v1","readiness":"equipped","reactivation":"genuine-cycle"}]
 	clothing["removal"] = {"provider":"controlled.curse-v1","forced":"recovery-required","feedback":"resisted"}
 	clothing.placements = [{"slot":"rune-first","reserves":["rune-first","rune-second"],"conflicts":[]}]
 	var package := manifest("equipment.test")
@@ -138,6 +202,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var root: String = controller.mods.root.path_join("Mods/Equipment")
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	var additions := [{"id":"custom","value":custom},{"id":"custom-dfu-item-141","value":clothing},{"id":"custom-dfu-item-113","value":companion_dagger},{"id":"custom-dfu-item-102","value":custom_armor}]
+	additions.append({"id":"controlled-protection","value":{"schema":"item-equipment-v1","kind":"protection","provenance":{"source":"Explicit controlled mod overlap fixture, not stock gameplay"},"coverage":["chest"],"dependencies":["category","material"],"values":{"neutral":{"none":-5}}}})
+	var unbound: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-109")[0].value.duplicate(true)
+	unbound.layout = "custom"
+	unbound["powers"] = [{"id":"unbound-ward","provider":"controlled.unbound-v1","readiness":"equipped","reactivation":"genuine-cycle"}]
+	additions.append({"id":"custom-dfu-item-109","value":unbound})
 	var construction: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/construction.json"))
 	var bronze := {}
 	var dagger_construction := {}
@@ -158,6 +227,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	invalid_dagger.materials.bronze = ["forbidden_material/irno"]
 	var invalid_additions := additions.duplicate(true)
 	invalid_additions[2].value = invalid_dagger
+	invalid_additions[4].value.values.neutral = {"iron":-5} # Valid shape, missing actual none dependency.
 	# Loose overrides are captured once per application. Repair a package input,
 	# while the separate valid stock loose override proves its retained precedence.
 	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":invalid_additions}))
@@ -175,6 +245,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("invalid equipment package rejects atomically",false,controller.prepared_content.ok)
 		check("invalid candidate publishes nothing",-1,controller.providers.definitions.content_ticket())
 		check("unknown career mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("forbidden_material/irno")))
+		check("invalid protection mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("protection dependency mapping")))
 		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
 		write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 		controller.mods.rescan()
@@ -213,13 +284,19 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		storage[actor] = item_owner.collections.execute(controlled,request(actor).merged({"action":"create","name":"inventory"})).collection.id
 	if fixture.get("inventory_review",false): return await review(shell,fixture)
 	owner_cases()
+	protection_power_cases()
 	performance_cases()
 	await ui_cases(shell)
 	var stale := command(grant().record)
+	controlled.fail_delivery = true
+	check("session retirement starts with retained partial transition","recovery_required",item_owner.equipment.execute(controlled,stale).kind)
 	core.request({"id":"end-equipment-session","mode":"return","origin":scope})
 	core.confirm(core.ticket(),true)
 	check("retired equipment request rejects","stale_session",item_owner.equipment.execute(controlled,stale).kind)
 	check("retirement clears equipment references",true,item_owner.equipment._actors.is_empty())
+	check("retirement clears CHAR protection",true,core.actors.protection._actors.is_empty())
+	check("retirement clears controlled MAGIC sources",true,controlled.powers.sources.is_empty())
+	check("retirement clears unfinished contribution receipts",true,item_owner.equipment._pending.is_empty() and item_owner.equipment._receipts.is_empty())
 	var result := terminal(fixture)
 	result.downstream = "Real DATA/MOD/CORE/CHAR/ITEM and stock UI handlers; explicit controlled timing/removal participant. Combat/MAGIC/native equipment restore and physical device acceptance remain open."
 	return result
@@ -549,6 +626,8 @@ func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shiel
 	check("paper doll real helmet equips",true,execute(helm).ok)
 	stock.refresh()
 	await shell.get_tree().process_frame
+	check("paper doll displays committed physical head protection","9",stock._pane_nodes["protection-head"].text)
+	check("protection labels never intercept equipment clicks",Control.MOUSE_FILTER_IGNORE,stock._pane_nodes["protection-head"].mouse_filter)
 	doll = stock._pane_nodes.paperdoll; pose = doll.pose
 	var helm_view := inspect(helm).duplicate(true); helm_view.visual.archive = 246
 	var helmet_pixels: Dictionary = art.item_icon(helm_view)
@@ -579,6 +658,7 @@ func paperdoll_review(shell: Control, stock: RefCounted, mace: Dictionary, shiel
 	stock.refresh()
 	await shell.get_tree().process_frame
 	check("paper doll removal rebuild restores unobscured artwork",baseline_pixels,stock._pane_nodes.paperdoll.pose.image.get_data())
+	check("paper doll source removal restores actual head label","0",stock._pane_nodes["protection-head"].text)
 	# Render and click an actual visible mace pixel through the stock GUI path.
 	execute(inspect(mace),"equip","right-hand")
 	stock.set_mode("equip")
@@ -776,6 +856,167 @@ func nonmetal_owner_cases() -> void:
 	broken.materials.erase("none")
 	var resources := {"item.equipment:profiles":{"records":{"stock":{"value":definitions.query("item.equipment","profiles","stock").record.value},"stock-dfu-item-102":{"value":broken}}},"item.construction:profiles":{"records":{"policy":{"value":definitions.query("item.construction","profiles","policy").record.value},"dfu-item-102":{"value":definitions.query("item.construction","profiles","dfu-item-102").record.value}}},"char.career:policy":{"records":{"stock":{"value":definitions.query("char.career","policy","stock").record.value}}}}
 	check("nonmetal mapping omission rejects before publication",true,EquipmentData.new().validate_references(resources).any(func(issue): return str(issue.reason).contains("requires explicit none")))
+func protection_power_cases() -> void:
+	var armor: Dictionary = grant("dfu-item-102","companion").record
+	var shirt: Dictionary = grant("dfu-item-141","companion").record
+	var magic: RefCounted = controlled.powers
+	check("power armor equips through actual coordinator",true,execute(armor,"equip","",true,"companion").ok)
+	check("second power source equips through coordinator",true,execute(shirt,"equip","",true,"companion").ok)
+	var projection: Dictionary = core.actors.protection.projection(scope,"companion")
+	var armor_key: String = item_owner.collections._key(armor.id)
+	var shirt_key: String = item_owner.collections._key(shirt.id)
+	check("modded overlap uses published lowest policy",55,projection.values.chest)
+	var stock_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/protection.json")).entries[0].value
+	check("stock signed sum composes independent sources",50,preload("res://scripts/data/equipment_protection.gd").compose(projection.sources,stock_policy).chest)
+	check("multi slot contribution has one source",2,projection.sources.size())
+	var unbound_item: Dictionary = grant("dfu-item-109","companion").record
+	var before_unbound := snapshot()
+	check("unbound required power participant rejects","required_participant",execute(unbound_item,"equip","",true,"companion").kind)
+	check("missing power participant preserves complete ITEM",before_unbound,snapshot())
+	var once: int = magic.activations
+	check("ordinary power is independent of attack readiness",true,magic.sources.companion[armor_key].ward.eligible)
+	check("explicit ready power waits for its provider",false,magic.sources.companion[armor_key].glow.eligible)
+	var retained: Dictionary = magic.capture()
+	check("scoped dispel accepts actual power",true,magic.suppress("companion",armor_key,"ward").ok)
+	magic.sources.companion[armor_key].ward.charges = 2
+	magic.sources.companion[armor_key].ward.cooldown = 123
+	var preserved: Dictionary = magic.sources.companion[armor_key].ward.duplicate(true)
+	var refresh: Dictionary = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision})
+	check("source refresh uses checked reconciliation",true,item_owner.equipment.reconcile(controlled,refresh).ok)
+	check("refresh does not activate powers",once,magic.activations)
+	check("refresh preserves suppression resources expiry",preserved,magic.sources.companion[armor_key].ward)
+	check("dispel leaves unrelated power active",false,magic.sources.companion[armor_key].glow.suppressed)
+	check("dispel leaves ordinary armor intact",55,core.actors.protection.projection(scope,"companion").values.chest)
+	check("refresh retry retains outcome",true,item_owner.equipment.reconcile(controlled,refresh).ok)
+	check("refresh retry cannot activate",once,magic.activations)
+	retained = magic.capture()
+	check("controlled provider reconstructs retained state",true,magic.reconstruct(retained).ok)
+	check("controlled reconstruction retains full facts",retained,magic.capture())
+	var invalid: Dictionary = retained.duplicate(true)
+	invalid.sources.companion[armor_key].ward.charges = -1
+	check("malformed resource reconstruction rejects",false,magic.reconstruct(invalid).ok)
+	check("rejected reconstruction leaves full facts",retained,magic.capture())
+	var owner_retained: Dictionary = item_owner.equipment.retention(controlled,view_context("companion"))
+	check("ITEM captures source and owner retention",true,owner_retained.ok)
+	var reconstruct: Dictionary = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"retained":owner_retained.snapshot})
+	check("owner reconstruction uses actual coordinator",true,item_owner.equipment.reconcile(controlled,reconstruct).ok)
+	check("coordinated reconstruction preserves suppressed resources",preserved,magic.sources.companion[armor_key].ward)
+	check("coordinated reconstruction never reactivates",once,magic.activations)
+	check("coordinated reconstruction retry is retained",true,item_owner.equipment.reconcile(controlled,reconstruct).ok)
+	controlled.changed_material = "iron"
+	var property_request := request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":inspect(armor).revision,"provider":"controlled.properties-v1"}})
+	var property_before := snapshot()
+	check("material change requiring condition conversion rejects",false,item_owner.equipment.reconcile(controlled,property_request).ok)
+	check("rejected material change preserves all ITEM facts",property_before,snapshot())
+	controlled.changed_material = "elven"
+	property_request = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":inspect(armor).revision,"provider":"controlled.properties-v1"}})
+	check("authorized material change commits through ITEM",true,item_owner.equipment.reconcile(controlled,property_request).ok)
+	check("material refresh uses published dependency",45,core.actors.protection.projection(scope,"companion").values.chest)
+	check("material refresh preserves suppressed resources",preserved,magic.sources.companion[armor_key].ward)
+	check("material refresh does not activate",once,magic.activations)
+	check("material refresh retains item identity",armor.id,inspect(armor).id)
+	check("material refresh exact retry is retained",true,item_owner.equipment.reconcile(controlled,property_request).ok)
+	var stale_properties: Dictionary = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":1,"provider":"controlled.properties-v1"}})
+	check("stale material input rejects","stale_item",item_owner.equipment.reconcile(controlled,stale_properties).kind)
+	stale_properties.source_change.revision = inspect(armor).revision
+	stale_properties.source_change.provider = "missing.provider"
+	check("missing material authority rejects","required_property_provider",item_owner.equipment.reconcile(controlled,stale_properties).kind)
+	controlled.changed_material = "steel"
+	property_request = request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"source_change":{"id":armor.id,"revision":inspect(armor).revision,"provider":"controlled.properties-v1"}})
+	check("second material refresh has no equip cycle",true,item_owner.equipment.reconcile(controlled,property_request).ok)
+	controlled.changed_material = ""
+	var cold_snapshot: Dictionary = item_owner.equipment.retention(controlled,view_context("companion")).snapshot
+	var cold_hold: int = core.gates.acquire("controlled-reconstruction",scope,["simulation","input"])
+	controlled.powers = preload("res://tests/controlled_equipment_powers.gd").new()
+	controlled.powers.scope = scope
+	magic = controlled.powers
+	var cold_char := preload("res://scripts/char/equipment_protection.gd").new(core.actors)
+	cold_char._actors = core.actors.protection._actors.duplicate(true)
+	cold_char._actors.erase("companion")
+	core.actors.protection = cold_char
+	var cold_request := request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"retained":cold_snapshot})
+	check("cold contribution reconstruction uses real interfaces",true,item_owner.equipment.reconcile(controlled,cold_request).ok)
+	check("cold reconstruction retains suppression resources expiry",preserved,magic.sources.companion[armor_key].ward)
+	check("cold reconstruction retains activation receipt count",once,magic.activations)
+	check("cold CHAR reconstruction derives physical sources",55,core.actors.protection.projection(scope,"companion").values.chest)
+	core.gates.release(cold_hold,"controlled-reconstruction")
+	retained = magic.capture()
+	magic.reject = true
+	var before := snapshot()
+	check("power admission rejection preserves arrangement","admission_rejected",execute(inspect(shirt),"unequip","",true,"companion").kind)
+	check("power admission rejection preserves all ITEM facts",before,snapshot())
+	check("power admission rejection preserves MAGIC facts",retained,magic.capture())
+	magic.reject = false
+	magic.lose_ack = true
+	var remove := command(inspect(shirt),"unequip","",true,"companion")
+	check("lost power acknowledgment retains partial commitment","recovery_required",item_owner.equipment.execute(controlled,remove).kind)
+	check("pending protection projection gates consumers","recovery_required",core.actors.protection.projection(scope,"companion").kind)
+	var pending: Dictionary = item_owner.equipment.retention(controlled,view_context("companion")).snapshot
+	check("pending retention includes unfinished power phase",false,pending.pending.powers_delivered)
+	check("pending retention includes committed bindings",equipment("companion").items,pending.items)
+	check("source removal preserves other source",true,magic.sources.companion.has(armor_key))
+	check("source removal removes only departing power",false,magic.sources.companion.has(shirt_key))
+	var removals: int = magic.removals
+	magic.lose_ack = false
+	check("lost power acknowledgment recovers unfinished phases",true,item_owner.equipment.execute(controlled,remove).ok)
+	check("lost acknowledgment recovery does not remove twice",removals,magic.removals)
+	check("remaining physical source survives removal",55,core.actors.protection.projection(scope,"companion").values.chest)
+	var reject_pending := request("companion").merged(view_context("companion"),true).merged({"equipment_revision":equipment("companion").revision,"retained":pending})
+	check("native pending reconstruction stays gated","unsupported_equipment_restore",item_owner.equipment.reconcile(controlled,reject_pending).kind)
+	check("surviving suppressed power remains suppressed",preserved,magic.sources.companion[armor_key].ward)
+	check("independent released effect survives source cleanup",true,magic.released.has("independent-test-effect"))
+	check("genuine source unequip succeeds",true,execute(inspect(armor),"unequip","",true,"companion").ok)
+	check("genuine source reequip succeeds",true,execute(inspect(armor),"equip","",true,"companion").ok)
+	check("genuine cycle reactivates suppressed power",false,magic.sources.companion[armor_key].ward.suppressed)
+	check("genuine cycle cannot refill source charges",2,magic.sources.companion[armor_key].ward.charges)
+	var pure: Dictionary = core.actors.protection.projection(scope,"companion")
+	check("repeated protection queries never accumulate",pure,core.actors.protection.projection(scope,"companion"))
+	var policy: Dictionary = pure.policy.duplicate(true)
+	policy.composition = "lowest"
+	check("mod composition replacement uses declared arithmetic",55,preload("res://scripts/data/equipment_protection.gd").compose(pure.sources,policy).chest)
+	check("mod composition profile passes actual DATA validator","",EquipmentData.new().validate_record("protection-policy",policy))
+	policy.composition = "unapproved"
+	check("unknown composition profile rejects DATA",true,not EquipmentData.new().validate_record("protection-policy",policy).is_empty())
+	var missing_profile: Dictionary = item_owner.definitions.query("item.equipment","profiles","stock-dfu-item-102").record.value.duplicate(true)
+	missing_profile.erase("protection")
+	check("missing protection declaration rejects DATA",true,not EquipmentData.new().validate_record("stock-dfu-item-102",missing_profile).is_empty())
+	policy.composition = "lowest"
+	check("unqualified CHAR protection mutation rejects","unauthorized",core.actors.protection.commit(scope,"companion",0,{},policy).kind)
+	var actual_protection: RefCounted = core.actors.protection
+	var controlled_protection := ProtectionParticipant.new(core.actors)
+	controlled_protection._actors = actual_protection._actors.duplicate(true)
+	core.actors.protection = controlled_protection
+	controlled_protection.fail_before = true
+	var failure_request := command(inspect(armor),"unequip","",true,"companion")
+	check("CHAR failure retains actual binding commitment","recovery_required",item_owner.equipment.execute(controlled,failure_request).kind)
+	var activation_count: int = magic.activations
+	var removal_count: int = magic.removals
+	check("CHAR failure retains completed MAGIC phase",true,item_owner.equipment.retention(controlled,view_context("companion")).snapshot.pending.powers_delivered)
+	controlled_protection.fail_before = false
+	controlled_protection.lose_ack = true
+	check("CHAR lost acknowledgment remains recovery","recovery_required",item_owner.equipment.execute(controlled,failure_request).kind)
+	controlled_protection.lose_ack = false
+	check("CHAR retry completes unfinished acknowledgment",true,item_owner.equipment.execute(controlled,failure_request).ok)
+	check("CHAR recovery never repeats MAGIC work",[activation_count,removal_count],[magic.activations,magic.removals])
+	check("CHAR recovery rebuilds protection without accumulation",100,core.actors.protection.projection(scope,"companion").values.chest)
+	actual_protection._actors = controlled_protection._actors.duplicate(true)
+	core.actors.protection = actual_protection
+	magic.fail_before = true
+	var before_activation: int = magic.activations
+	var power_failure := command(inspect(shirt),"equip","",true,"companion")
+	check("power precommit failure retains binding commitment","recovery_required",item_owner.equipment.execute(controlled,power_failure).kind)
+	check("power precommit failure cannot activate",before_activation,magic.activations)
+	magic.fail_before = false
+	check("power precommit failure recovers outstanding work",true,item_owner.equipment.execute(controlled,power_failure).ok)
+	check("power recovery activates eligible source once",before_activation+1,magic.activations)
+	check("power recovery projection is coherent",95,core.actors.protection.projection(scope,"companion").values.chest)
+	var protection_owner: RefCounted = core.actors.protection
+	core.actors.protection = null
+	var before_missing := snapshot()
+	check("missing CHAR participant rejects before commitment","required_participant",execute(inspect(armor),"equip","",true,"companion").kind)
+	check("missing CHAR participant preserves complete ITEM",before_missing,snapshot())
+	core.actors.protection = protection_owner
+
 func performance_cases() -> void:
 	var made := true
 	var started := Time.get_ticks_usec()

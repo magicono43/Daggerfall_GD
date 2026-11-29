@@ -1,0 +1,3044 @@
+{
+  "domain": "item.equipment",
+  "operation": "add",
+  "path": "profiles",
+  "entries": [
+    {
+      "value": {
+        "display_divisor": 5,
+        "composition": "sum",
+        "schema": "item-equipment-v1",
+        "kind": "protection-policy",
+        "base": 100,
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-policy"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "chest"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-102"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "hands"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-103"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "legs"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-104"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "left-arm"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-105"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "right-arm"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-106"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "head"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-107"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -75,
+            "steel": -45,
+            "dwarven": -65,
+            "none": 0,
+            "silver": -45,
+            "iron": -35,
+            "adamantium": -75,
+            "orcish": -95,
+            "daedric": -105,
+            "ebony": -85,
+            "elven": -55
+          },
+          "chain": {
+            "mithril": -30,
+            "steel": -30,
+            "dwarven": -30,
+            "none": -30,
+            "silver": -30,
+            "iron": -30,
+            "adamantium": -30,
+            "orcish": -30,
+            "daedric": -30,
+            "ebony": -30,
+            "elven": -30
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-108"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -5,
+            "steel": -5,
+            "dwarven": -5,
+            "none": -5,
+            "silver": -5,
+            "iron": -5,
+            "adamantium": -5,
+            "orcish": -5,
+            "daedric": -5,
+            "ebony": -5,
+            "elven": -5
+          },
+          "chain": {
+            "mithril": -5,
+            "steel": -5,
+            "dwarven": -5,
+            "none": -5,
+            "silver": -5,
+            "iron": -5,
+            "adamantium": -5,
+            "orcish": -5,
+            "daedric": -5,
+            "ebony": -5,
+            "elven": -5
+          },
+          "leather": {
+            "mithril": -5,
+            "steel": -5,
+            "dwarven": -5,
+            "none": -5,
+            "silver": -5,
+            "iron": -5,
+            "adamantium": -5,
+            "orcish": -5,
+            "daedric": -5,
+            "ebony": -5,
+            "elven": -5
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "left-arm",
+          "hands"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-109"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -10,
+            "steel": -10,
+            "dwarven": -10,
+            "none": -10,
+            "silver": -10,
+            "iron": -10,
+            "adamantium": -10,
+            "orcish": -10,
+            "daedric": -10,
+            "ebony": -10,
+            "elven": -10
+          },
+          "chain": {
+            "mithril": -10,
+            "steel": -10,
+            "dwarven": -10,
+            "none": -10,
+            "silver": -10,
+            "iron": -10,
+            "adamantium": -10,
+            "orcish": -10,
+            "daedric": -10,
+            "ebony": -10,
+            "elven": -10
+          },
+          "leather": {
+            "mithril": -10,
+            "steel": -10,
+            "dwarven": -10,
+            "none": -10,
+            "silver": -10,
+            "iron": -10,
+            "adamantium": -10,
+            "orcish": -10,
+            "daedric": -10,
+            "ebony": -10,
+            "elven": -10
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "left-arm",
+          "hands",
+          "legs"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-110"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          },
+          "chain": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          },
+          "leather": {
+            "mithril": -15,
+            "steel": -15,
+            "dwarven": -15,
+            "none": -15,
+            "silver": -15,
+            "iron": -15,
+            "adamantium": -15,
+            "orcish": -15,
+            "daedric": -15,
+            "ebony": -15,
+            "elven": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "left-arm",
+          "hands",
+          "legs"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-111"
+    },
+    {
+      "value": {
+        "values": {
+          "plate": {
+            "mithril": -20,
+            "steel": -20,
+            "dwarven": -20,
+            "none": -20,
+            "silver": -20,
+            "iron": -20,
+            "adamantium": -20,
+            "orcish": -20,
+            "daedric": -20,
+            "ebony": -20,
+            "elven": -20
+          },
+          "chain": {
+            "mithril": -20,
+            "steel": -20,
+            "dwarven": -20,
+            "none": -20,
+            "silver": -20,
+            "iron": -20,
+            "adamantium": -20,
+            "orcish": -20,
+            "daedric": -20,
+            "ebony": -20,
+            "elven": -20
+          },
+          "leather": {
+            "mithril": -20,
+            "steel": -20,
+            "dwarven": -20,
+            "none": -20,
+            "silver": -20,
+            "iron": -20,
+            "adamantium": -20,
+            "orcish": -20,
+            "daedric": -20,
+            "ebony": -20,
+            "elven": -20
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "head",
+          "left-arm",
+          "hands",
+          "legs"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-112"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-113"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-114"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-115"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-116"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-117"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-118"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-119"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-120"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-121"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-122"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-123"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-124"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-125"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-126"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-127"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-128"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-129"
+    },
+    {
+      "value": {
+        "values": {
+          "weapon": {
+            "mithril": 0,
+            "steel": 0,
+            "dwarven": 0,
+            "silver": 0,
+            "iron": 0,
+            "adamantium": 0,
+            "orcish": 0,
+            "daedric": 0,
+            "ebony": 0,
+            "elven": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-130"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-141"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-142"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-143"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-144"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-145"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-146"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-147"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-148"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-149"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-150"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-151"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-152"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-153"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-154"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-155"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-156"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-157"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-158"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-159"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-160"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-161"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-162"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-163"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-164"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-165"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-166"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-167"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-168"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-169"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-170"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-171"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-172"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-173"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-174"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-175"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-176"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-177"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-178"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-179"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-180"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-181"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-182"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-183"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-184"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-185"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-186"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-187"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": -15
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [
+          "feet"
+        ],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues",
+          "footwear": "DFU clothing construction retains nativeMaterialValue=0, interpreted as Leather=0 by GetMaterialArmorValue; explicit native footwear contribution -15, without assigning a physical material to clothing."
+        }
+      },
+      "id": "protection-dfu-item-188"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-189"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-190"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-191"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-192"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-193"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-194"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-195"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-196"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-197"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-198"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-199"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-200"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-201"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-202"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-203"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-204"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-205"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-206"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-207"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-208"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-209"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-210"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-211"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-212"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-213"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-214"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-215"
+    },
+    {
+      "value": {
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "schema": "item-equipment-v1",
+        "coverage": [],
+        "kind": "protection",
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "provenance": {
+          "differences": "Source-keyed native integers without signed-byte wrap; category/material pairs unreachable through construction remain zero; no general MAGIC stacking policy",
+          "license": "MIT; reference source unchanged",
+          "authority": "PROJECT-DATA-D01; ITEM-012; RULE-013",
+          "source": "Pinned DFU 1.1.1 DaggerfallUnityItem armor and shield methods; DaggerfallEntity.UpdateEquippedArmorValues; CharacterDocument; PaperDoll.RefreshArmourValues"
+        }
+      },
+      "id": "protection-dfu-item-216"
+    }
+  ]
+}

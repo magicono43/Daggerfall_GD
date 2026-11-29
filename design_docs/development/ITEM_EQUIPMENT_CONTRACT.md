@@ -1,5 +1,12 @@
 # ITEM equipment admission and stock inventory v1
 
+**2026-11-28 Increment 2:** [Protection and power participant contract](ITEM_PROTECTION_POWERS_CONTRACT.md)
+extends the retained lifecycle with explicit physical profiles, CHAR projections,
+source-power admission/delivery, checked refresh/material reconciliation and
+owner contribution retention/reconstruction. Earlier Increment-1 limitations
+below retain their historical scope. Real MAGIC/combat/native equipment SAVE
+and Increment 3 remain gated; see the Increment-2 execution evidence.
+
 **2026-11-28 quantity presentation:** Carry text uses resolved ITEM load / maximum
 in white. Stack counts use bottom-right compact FONT0003. The shared parchment
 LineEdit prompt preserves exact/All/Fit and cancellation, validates raw numeric

@@ -97,7 +97,9 @@ controls even when no visible hit pixels remain. Clicks use the IMP-015 sound.
 
 The classic body surface fits the reserved 110×184 region, with no mannequin or
 textual slot list over a qualified actor. Optional-source failure retains the
-labeled fallback. No armor numbers are invented: protection labels await the
-actual Increment-2 projection. MAGIC transformations/overrides, fresh-character
+labeled fallback. Increment 2 adds optional validated `protection_labels` positions
+and reads actual qualified CHAR physical protection. Pending/unqualified results
+omit labels; labels ignore mouse input and cannot mutate owners. See the
+[protection contract](ITEM_PROTECTION_POWERS_CONTRACT.md). MAGIC transformations/overrides, fresh-character
 starting grants, equipment persistence, physical-device acceptance and full M2
 integration remain with their named owners/checkpoints.

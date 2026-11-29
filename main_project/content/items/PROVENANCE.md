@@ -149,3 +149,16 @@ styles and later DATA/mod override precedence are unchanged. No external classic
 or reference file was modified. This uses the existing DFU MIT provenance/license
 and the standing PROJECT-DATA-D01 authorization. See the
 [paper-doll evidence](../../../design_docs/development/evidence/IMP-018-PAPERDOLL-POLISH-2026-11-28.md).
+
+## Protection baseline — 2026-11-28
+
+`protection.json` explicitly transcribes the pinned DFU 1.1.1 physical armor,
+shield and eligible footwear baseline under PROJECT-DATA-D01. The source methods,
+coverage, signed values, material-independent shields, physical sum policy,
+footwear's native-material-zero interpretation and native integer differences
+are recorded in [the protection contract](../../../design_docs/development/ITEM_PROTECTION_POWERS_CONTRACT.md).
+Every equipment mapping explicitly references a protection profile. This does
+not introduce general magical stacking, damage reduction, condition scaling or
+original-executable parity. Profiles and policy retain normal DATA/MOD replacement
+and loose override precedence. DFU MIT attribution remains `DFU_LICENSE.txt`;
+external classic and pinned reference files are unchanged.

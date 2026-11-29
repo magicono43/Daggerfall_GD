@@ -8,6 +8,7 @@
     "cloaks":["cloak-second","cloak-first"], "upper_cover":["shirt","chest"], "lower_cover":["pants"],
     "focus_regions":{"head":[45,0,35,35],"chest":[38,35,45,43],"gloves":[30,80,26,30],"legs":[38,77,44,62],"left-pauldron":[77,33,30,30],"right-pauldron":[16,33,30,30],"feet":[30,146,60,35],"shirt":[38,35,45,43],"pants":[38,77,44,62],"shoes":[30,146,60,35],"cloak-first":[0,25,24,130],"cloak-second":[86,25,24,130],"right-hand":[0,65,30,65],"left-hand":[75,65,35,65]},
     "offset_corrections":[],
-    "hand_order":["right-hand","left-hand"]
+    "hand_order":["right-hand","left-hand"],
+    "protection_labels":{"head":[70,12],"right-arm":[20,38],"left-arm":[86,38],"chest":[12,58],"hands":[6,90],"legs":[18,120],"feet":[22,168]}
   }}]
 }

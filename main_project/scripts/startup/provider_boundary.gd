@@ -120,6 +120,10 @@ func declare_item_removal_provider(id: String) -> Dictionary:
 	if item_equipment == null or not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
 	return item_equipment.declare_removal_provider(id)
 
+func declare_item_power_provider(id: String) -> Dictionary:
+	if item_equipment == null or not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
+	return item_equipment.declare_power_provider(id)
+
 func stage_inventory_view(provider: String, version: String, factory: Callable) -> Dictionary:
 	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
 	return inventory_views.stage(provider,version,factory)

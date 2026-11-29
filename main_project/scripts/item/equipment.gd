@@ -10,6 +10,7 @@ var _receipts := {}
 var _profiles := {} # Locked per-key DATA cache, never a whole catalog projection.
 var _permit := {}
 var _pending := {} # actor -> retained receipt key requiring participant recovery
+var _protection_permit := {}
 
 func _init(authority: RefCounted) -> void:
 	_authority = weakref(authority)
@@ -19,16 +20,22 @@ func retire() -> void:
 	_profiles.clear()
 	_permit.clear()
 	_pending.clear()
+	_protection_permit.clear()
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 func binding_valid(owner: Object, v: Variant) -> bool:
-	if not v is Dictionary or v.size() != (5 if v.has("removal_providers") else 4) or v.get("contract") != TRANSITION: return false
+	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider")) or v.get("contract") != TRANSITION: return false
 	if v.has("removal_providers") and not Data.keys(v.removal_providers,true): return false
+	if v.has("power_providers") and not Data.keys(v.power_providers,true): return false
+	if v.has("property_provider") and not Data.Paths.valid_id(v.property_provider): return false
 	for field in ["actor","layout","provider"]:
 		if not Data.Paths.valid_id(v.get(field,"")): return false
-	for method in ["equipment_prepare","equipment_complete"]:
+	var methods := ["equipment_prepare","equipment_complete"]
+	if not v.get("power_providers",[]).is_empty(): methods.append_array(["equipment_powers_prepare","equipment_powers_complete"])
+	if v.has("property_provider"): methods.append("equipment_source_prepare")
+	for method in methods:
 		if not owner.has_method(method): return false
 		var valid := false
 		for signature: Dictionary in owner.get_method_list():
@@ -60,10 +67,16 @@ func projection(owner: Object, r: Dictionary) -> Dictionary:
 	if not layout.ok: return layout
 	var committed: Dictionary = _actors.get(r.actor,{"revision":0,"items":{}})
 	return {"ok":true,"actor":r.actor,"layout":r.layout,"revision":committed.revision,"items":committed.items.duplicate(true),"slots":layout.value.slots,"pending":_pending.has(r.actor)}
+
+## Narrow read-only status for CHAR; no custody or retained receipt disclosure.
+func contribution_status(scope: String, actor: String) -> Dictionary:
+	if _authority.get_ref()._scope != scope: return failure("stale_session")
+	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
+	return {"ok":true,"revision":state.revision,"item_count":state.items.size(),"pending":_pending.has(actor)}
 ## Internal capability is confined to the current locked equipment plan. Public
 ## collection requests cannot supply it or use a generic bypass flag.
 func authorizes(r: Dictionary, record: Dictionary) -> bool:
-	return not _permit.is_empty() and r.get("session") == _permit.session and r.get("request") == _permit.request and r.get("context") == _permit.context and r.get("action") in ["equip","unequip"] and _authority.get_ref().collections._key(record.id) in _permit.items
+	return not _permit.is_empty() and r.get("session") == _permit.session and r.get("request") == _permit.request and r.get("context") == _permit.context and r.get("action") in ["equip","unequip","source-refresh"] and _authority.get_ref().collections._key(record.id) in _permit.items
 func _traits(r: Dictionary) -> Dictionary:
 	return _authority.get_ref()._core.get_ref().actors.equipment_projection(r.session,r.actor)
 func _mapping(r: Dictionary, item: Dictionary) -> Dictionary:
@@ -98,6 +111,128 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	var result := _execute(owner,r,auth.value,key)
 	_permit.clear()
 	return a._end(result)
+
+## Checked reconstruction of derived source facts. This is not an equip event,
+## property mutation, or native SAVE restore. The actual source owners retain
+## suppression/resources and apply their own approved property changes first.
+func reconcile(owner: Object, r: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var auth := _context(owner,r)
+	if not auth.ok: return auth
+	if r.size() != 7+int(r.has("retained"))+int(r.has("source_change")) or (r.has("retained") and r.has("source_change")) or not Data.Paths.valid_id(r.get("request","")) or not N.integer(r.get("equipment_revision"),0,9007199254740991): return failure("invalid_request")
+	var key: String = a.operation_key(owner,r)
+	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key): return failure("request_conflict")
+	if _receipts.has(key):
+		if _receipts[key].input != r: return failure("request_conflict")
+		if not a._begin(r): return failure("busy")
+		return a._end(_deliver(owner,key))
+	if _pending.has(r.actor): return failure("recovery_required")
+	var before: Dictionary = _actors.get(r.actor,{"revision":0,"items":{}})
+	if before.revision != r.equipment_revision: return failure("stale_equipment")
+	var initial_traits := _traits(r)
+	if not initial_traits.ok: return initial_traits
+	var initial_participant_revision: Variant = owner.collection_revision()
+	if r.has("retained"):
+		var retained: Variant = r.retained
+		if not retained is Dictionary or not a._core.get_ref()._plain_data(retained,true) or retained.size() != 8 or retained.get("schema") != "equipment-contributions-v1" or retained.get("actor") != r.actor or retained.get("layout") != r.layout or retained.get("items") != before.items or retained.get("revision") != before.revision or retained.get("content") != a.definitions.content_ticket() or not retained.get("provider_state") is Dictionary or not retained.get("pending") is Dictionary: return failure("incompatible_equipment_retention")
+		# Restoring outstanding cross-owner work requires the missing native SAVE
+		# participants. Never turn an unresolved phase into successful empty load.
+		if not retained.pending.is_empty(): return failure("unsupported_equipment_restore")
+		if not owner.has_method("equipment_powers_reconstruct_prepare") or not owner.has_method("equipment_powers_reconstruct"): return failure("required_participant")
+	if not a._begin(r): return failure("busy")
+	var source_changes := _source_changes(owner,r,auth.value,before)
+	if not source_changes.ok: return a._end(source_changes)
+	var protection := _protection_plan(r,before,source_changes.records,{})
+	if not protection.ok: return a._end(protection)
+	var powers := _power_plan(r,before,source_changes.records,{},auth.value)
+	if not powers.ok: return a._end(powers)
+	var transition := {"contract":TRANSITION,"session":r.session,"operation":key,"actor":r.actor,"action":"reconcile","phase":"complete","before":before.items.duplicate(true),"after":before.items.duplicate(true),"outgoing":[],"incoming":{},"protection":protection,"powers":powers.sources}
+	transition["source_changes"] = source_changes.records.duplicate(true)
+	if r.has("retained"):
+		transition["restoration"] = r.retained.provider_state.duplicate(true)
+		var checked: Dictionary = a.collections._provider_result(owner.equipment_powers_reconstruct_prepare(transition.duplicate(true)))
+		if not checked.ok: return a._end(checked)
+	if not powers.sources.is_empty():
+		var admitted: Dictionary = a.collections._provider_result(owner.equipment_powers_prepare(transition.duplicate(true)))
+		if not admitted.ok: return a._end(failure("admission_rejected"))
+	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	if owner.collection_revision() != initial_participant_revision or _traits(r) != initial_traits or _actors.get(r.actor,{"revision":0,"items":{}}) != before: return a._end(failure("stale_admission"))
+	var owned_changes: Array = []
+	if not source_changes.records.is_empty():
+		var guard := func() -> Dictionary:
+			return {"ok":true} if owner.collection_revision() == initial_participant_revision and _traits(r) == initial_traits else failure("stale_admission")
+		_permit = {"session":r.session,"request":r.request,"context":r.context,"items":source_changes.records.keys()}
+		var changed: Dictionary = a.collections._commit(owner,r.merged({"action":"source-refresh"},true),source_changes.records,[],"source-refresh",Callable(),guard)
+		_permit.clear()
+		if not changed.ok: return a._end(changed)
+		owned_changes = changed.changes
+		before = before.duplicate(true)
+		before.revision += 1
+		_actors[r.actor] = before
+	var outcome := {"ok":true,"committed":true,"kind":"reconciled","equipment_revision":before.revision,"items":before.items.duplicate(true),"changes":owned_changes}
+	var gate_owner: String = "equipment-recovery-"+r.actor
+	_receipts[key] = {"input":r.duplicate(true),"outcome":outcome,"transition":transition,"delivered":false,"protection_delivered":false,"powers_delivered":powers.sources.is_empty() and not r.has("retained"),"gate_owner":gate_owner}
+	_pending[r.actor] = key
+	var gate: int = a._core.get_ref().gates.acquire(gate_owner,r.session,["simulation","input"])
+	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	_receipts[key]["gate"] = gate
+	return a._end(_deliver(owner,key))
+
+## An explicitly composed owner authorizes a material change. Inventory callers
+## cannot submit arbitrary material values. Other transformations remain gated.
+func _source_changes(owner: Object, r: Dictionary, auth: Dictionary, before: Dictionary) -> Dictionary:
+	if not r.has("source_change"): return {"ok":true,"records":{}}
+	var request: Variant = r.source_change
+	var a: RefCounted = _authority.get_ref()
+	if not request is Dictionary or request.size() != 3 or not a.collections._valid_id(request.get("id")) or not N.integer(request.get("revision"),1,9007199254740991): return failure("invalid_request")
+	if not auth.equipment.has("property_provider") or request.get("provider") != auth.equipment.property_provider: return failure("required_property_provider")
+	var key: String = a.collections._key(request.id)
+	if not before.items.has(key): return failure("not_equipped")
+	var read: Dictionary = a.inspect(r.session,request.id)
+	if not read.ok: return read
+	var record: Dictionary = read.record
+	if record.revision != request.revision: return failure("stale_item")
+	var access: Dictionary = a.collections.access(owner,r,record)
+	if not access.ok: return access
+	var participant_revision: Variant = owner.collection_revision()
+	var actor_facts := _traits(r)
+	if not actor_facts.ok: return actor_facts
+	var proposed: Dictionary = a.collections._provider_result(owner.equipment_source_prepare({"session":r.session,"actor":r.actor,"operation":r.request,"provider":request.provider,"record":record.duplicate(true)}))
+	if not proposed.ok: return proposed
+	if not a.context(owner,r).ok: return failure("stale_session")
+	if proposed.size() != 2 or not Data.Paths.valid_id(proposed.get("material","")): return failure("unsupported_property_change")
+	var input := {"session":r.session,"context":r.context,"request":r.request,"profile":record.profile,"body":record.body,"category":record.category,"style":record.style,"material":proposed.material,"quantity":record.quantity,"condition":record.condition}
+	var authorization: Dictionary = auth.duplicate(true)
+	authorization.worn = true
+	if record.profile not in authorization.pool: authorization.pool.append(record.profile)
+	var calculated: Dictionary = a._calculate(input,authorization)
+	if not calculated.ok: return calculated
+	var candidate: Dictionary = record.duplicate(true)
+	for field in ["material","dye","value","weight_nanokg","weight_kg","maximum_condition","visual"]: candidate[field] = calculated.record[field]
+	candidate.revision += 1
+	var mapping := _mapping(r,candidate)
+	if not mapping.ok: return mapping
+	var admitted := _admission(r,candidate,mapping.value,actor_facts)
+	if not admitted.ok: return admitted
+	return {"ok":true,"records":{key:candidate},"participant_revision":participant_revision,"actor_facts":actor_facts}
+
+## Owner snapshots retain completed phases, but do not enable native binding
+## restoration. A pending transition remains explicitly unsupported for restore.
+func retention(owner: Object, r: Dictionary) -> Dictionary:
+	var auth := _context(owner,r)
+	if not auth.ok: return auth
+	var a: RefCounted = _authority.get_ref()
+	if not a._begin(r): return failure("busy")
+	var state: Dictionary = _actors.get(r.actor,{"revision":0,"items":{}})
+	var provider_state := {}
+	if _has_powers(r,state) or (_pending.has(r.actor) and _has_powers(r,{"items":_receipts[_pending[r.actor]].transition.before})):
+		if not owner.has_method("equipment_powers_capture"): return a._end(failure("required_participant"))
+		var captured: Dictionary = a.collections._provider_result(owner.equipment_powers_capture(r.duplicate(true)))
+		if not captured.ok: return a._end(captured)
+		if not captured.get("state") is Dictionary: return a._end(failure("provider_failure"))
+		provider_state = captured.state
+	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	return a._end({"ok":true,"snapshot":{"schema":"equipment-contributions-v1","actor":r.actor,"layout":r.layout,"revision":state.revision,"items":state.items.duplicate(true),"content":a.definitions.content_ticket(),"provider_state":provider_state.duplicate(true),"pending":_receipts[_pending[r.actor]].duplicate(true) if _pending.has(r.actor) else {}}})
 func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var c: RefCounted = a.collections
@@ -207,6 +342,16 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		incoming.state.equipped = true
 		plan[c._key(incoming.id)] = incoming
 	var transition := {"contract":TRANSITION,"provider":auth.equipment.provider,"session":r.session,"operation":key,"actor":r.actor,"inventory":r.inventory.duplicate(true),"layout":r.layout,"action":r.action,"before":before.items.duplicate(true),"outgoing":outgoing,"incoming":incoming.duplicate(true),"placement":placement.duplicate(true),"hand_role":mapping.value.hand_role,"actor_revision":traits.revision,"phase":"prepare"}
+	var protection := _protection_plan(r,before,plan,incoming)
+	if not protection.ok: return protection
+	transition["protection"] = protection
+	var powers := _power_plan(r,before,plan,incoming,auth)
+	if not powers.ok: return powers
+	transition["powers"] = powers.sources
+	if not powers.sources.is_empty() or _has_powers(r,before):
+		if not owner.has_method("equipment_powers_prepare"): return failure("required_participant")
+		var admitted_powers: Dictionary = a.collections._provider_result(owner.equipment_powers_prepare(transition.duplicate(true)))
+		if not admitted_powers.ok: return failure("admission_rejected")
 	transition["removal"] = removal
 	var initial_hand := "unchanged"
 	if r.action == "equip" and mapping.value.hand_role == "shield": initial_hand = "right" if layout.value.slots[placement.slot].hand == "left" else "left"
@@ -240,11 +385,22 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	after.revision += 1
 	_actors[r.actor] = after
 	transition.incoming = incoming.duplicate(true)
+	# Allocation replaces only the pending singleton source key, never its value.
+	if not categories.is_empty():
+		var pending_source: String = c._key({"category":incoming.id.category,"number":"pending-0"})
+		if transition.protection.sources.has(pending_source):
+			var contribution: Dictionary = transition.protection.sources[pending_source]
+			transition.protection.sources.erase(pending_source)
+			contribution.id = incoming.id.duplicate(true)
+			transition.protection.sources[c._key(incoming.id)] = contribution
+		if transition.powers.has(pending_source):
+			transition.powers[c._key(incoming.id)] = transition.powers[pending_source]
+			transition.powers.erase(pending_source)
 	transition["after"] = after.items.duplicate(true)
 	transition.phase = "complete"
 	committed["equipment_revision"] = after.revision
 	committed["items"] = after.items.duplicate(true)
-	_receipts[key] = {"input":r.duplicate(true),"outcome":committed.duplicate(true),"transition":transition.duplicate(true),"delivered":false}
+	_receipts[key] = {"input":r.duplicate(true),"outcome":committed.duplicate(true),"transition":transition.duplicate(true),"delivered":false,"protection_delivered":false,"powers_delivered":powers.sources.is_empty() and not _has_powers(r,before)}
 	var gate_owner: String = "equipment-recovery-"+r.actor
 	_receipts[key]["gate_owner"] = gate_owner
 	_pending[r.actor] = key
@@ -260,16 +416,87 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 	var receipt: Dictionary = _receipts[key]
 	if receipt.delivered: return receipt.outcome.duplicate(true)
 	var a: RefCounted = _authority.get_ref()
-	var result: Dictionary = a.collections._provider_result(owner.equipment_complete(receipt.transition.duplicate(true)))
+	if not receipt.powers_delivered:
+		var powers: Dictionary = a.collections._provider_result(owner.equipment_powers_reconstruct(receipt.transition.duplicate(true)) if receipt.transition.has("restoration") else owner.equipment_powers_complete(receipt.transition.duplicate(true)))
+		if not a.context(owner,receipt.input).ok: return failure("stale_session")
+		if not powers.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["MAGIC-source-powers"],"outcome":receipt.outcome.duplicate(true)}
+		receipt.powers_delivered = true
+	if not receipt.protection_delivered:
+		if a._core.get_ref().actors.protection == null: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["CHAR-protection"],"outcome":receipt.outcome.duplicate(true)}
+		_protection_permit = {"session":receipt.input.session,"actor":receipt.input.actor,"revision":receipt.outcome.equipment_revision,"sources":receipt.transition.protection.sources,"policy":receipt.transition.protection.policy}
+		var protection: Dictionary = a._core.get_ref().actors.protection.commit(_protection_permit.session,_protection_permit.actor,_protection_permit.revision,_protection_permit.sources,_protection_permit.policy)
+		_protection_permit.clear()
+		if not a.context(owner,receipt.input).ok: return failure("stale_session")
+		if not protection.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["CHAR-protection"],"outcome":receipt.outcome.duplicate(true)}
+		receipt.protection_delivered = true
+	var result: Dictionary = {"ok":true} if receipt.transition.action == "reconcile" else a.collections._provider_result(owner.equipment_complete(receipt.transition.duplicate(true)))
 	if not a.context(owner,receipt.input).ok: return failure("stale_session")
 	if not result.ok: return {"ok":false,"committed":true,"kind":"recovery_required","outcome":receipt.outcome.duplicate(true),"obligations":["equipment-participant-acknowledgment"]}
 	receipt.delivered = true
-	a._core.get_ref().gates.release(receipt.gate,receipt.gate_owner)
 	_pending.erase(receipt.input.actor)
+	a._core.get_ref().gates.release(receipt.gate,receipt.gate_owner)
 	if not a.context(owner,receipt.input).ok: return failure("stale_session")
 	return receipt.outcome.duplicate(true)
 
-## No forced cleanup owner is delivered in Increment 1. Mods explicitly declare
+func protection_commit_current(scope: String, actor: String, revision: int, sources: Dictionary, policy: Dictionary) -> bool:
+	return not _protection_permit.is_empty() and _protection_permit == {"session":scope,"actor":actor,"revision":revision,"sources":sources,"policy":policy}
+
+func _has_powers(r: Dictionary, arrangement: Dictionary) -> bool:
+	var a: RefCounted = _authority.get_ref()
+	for entry: Dictionary in arrangement.items.values():
+		var read: Dictionary = a.inspect(r.session,entry.id)
+		if not read.ok: return true
+		var mapping := _mapping(r,read.record)
+		if not mapping.ok or not mapping.value.get("powers",[]).is_empty(): return true
+	return false
+
+func _power_plan(r: Dictionary, before: Dictionary, changes: Dictionary, incoming: Dictionary, auth: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var records := {}
+	for key in before.items:
+		var read: Dictionary = a.inspect(r.session,before.items[key].id)
+		if not read.ok: return read
+		records[key] = read.record
+	for key in changes: records[key] = changes[key]
+	if not incoming.is_empty(): records[a.collections._key(incoming.id)] = incoming
+	var sources := {}
+	for key in records:
+		var record: Dictionary = records[key]
+		if not record.state.equipped: continue
+		var mapping := _mapping(r,record)
+		if not mapping.ok: return mapping
+		for power: Dictionary in mapping.value.get("powers",[]):
+			if power.provider not in auth.equipment.get("power_providers",[]): return failure("required_participant")
+		if not mapping.value.get("powers",[]).is_empty(): sources[key] = mapping.value.powers.duplicate(true)
+	return {"ok":true,"sources":sources}
+
+func _protection_plan(r: Dictionary, before: Dictionary, changes: Dictionary, incoming: Dictionary) -> Dictionary:
+	if _authority.get_ref()._core.get_ref().actors.protection == null: return failure("required_participant")
+	var policy := definition("protection-policy")
+	if not policy.ok: return policy
+	var sources := {}
+	var records := {}
+	var a: RefCounted = _authority.get_ref()
+	for key in before.items:
+		var read: Dictionary = a.inspect(r.session,before.items[key].id)
+		if not read.ok: return read
+		records[key] = read.record
+	for key in changes: records[key] = changes[key]
+	if not incoming.is_empty(): records[a.collections._key(incoming.id)] = incoming
+	for key in records:
+		var record: Dictionary = records[key]
+		if not record.state.equipped: continue
+		var mapping := _mapping(r,record)
+		if not mapping.ok: return mapping
+		if not mapping.value.has("protection"): return failure("required_protection_mapping")
+		var profile := definition(mapping.value.protection)
+		if not profile.ok: return profile
+		var material: String = record.material if not record.material.is_empty() else "none"
+		if not profile.value.values.get(record.category,{}).has(material): return failure("required_protection_mapping")
+		sources[key] = {"id":record.id.duplicate(true),"profile":mapping.value.protection,"coverage":profile.value.coverage.duplicate(),"value":profile.value.values[record.category][material]}
+	return {"ok":true,"sources":sources,"policy":policy.value}
+
+## Forced cleanup remains with Increment 3 and the actual lifecycle owners. Mods declare
 ## recovery compatibility; this query cannot become an unrestricted veto bypass.
 func forced_removal_status(owner: Object, r: Dictionary, id: Dictionary, cause: String) -> Dictionary:
 	var auth := _context(owner,r)

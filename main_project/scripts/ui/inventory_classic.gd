@@ -191,6 +191,13 @@ func paperdoll() -> bool:
 		var control: Button = view.buttons["slot-"+slot]
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for child in control.get_children(): child.queue_free()
+	var protection: Dictionary = view.shell.core.actors.protection.projection(view.context.session,view.context.actor)
+	if protection.ok:
+		for part in pose.policy.get("protection_labels",{}):
+			var coordinates: Array = pose.policy.protection_labels[part]
+			var label := text(root,str(int((int(protection.policy.base)-int(protection.values[part]))/float(protection.policy.display_divisor))),Rect2(Vector2(49,13)+Vector2(coordinates[0],coordinates[1])*fit,Vector2(20,9)))
+			label.set_meta("body_part",part)
+			view._pane_nodes["protection-"+part] = label
 	return true
 
 func placeholder_body() -> void:

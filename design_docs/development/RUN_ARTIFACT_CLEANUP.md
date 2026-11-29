@@ -1,5 +1,18 @@
 # Verification run artifact cleanup
 
+## 2026-11-28 IMP-018 Increment 2
+
+Compacted **14 exact owned verification/review roots** after all runners returned.
+Removed **24,892 copied/cache files / 3,006,989,023 logical bytes**; independently
+verified **24,148 source archive entries**. Reports, typed fixtures, logs, source
+archives and reviewed captures remain, including superseded failed/incomplete
+development results. No full owned build remains. Applied the shared helper's
+activity, containment, no-reparse, archive and authoritative native/bank hash
+checks. Its closed-receipt allowlist now includes the exact Increment-2 equipment
+and CHAR suites. No global history sweep or allocated-storage claim. See
+[execution evidence](evidence/IMP-018-INCREMENT-2-2026-11-28.md) and its
+[machine audit](evidence/IMP-018-INCREMENT-2-2026-11-28.audit.json).
+
 ## 2026-11-28 IMP-018 capacity/quantity presentation
 
 Compacted five exact owned roots after all sessions returned. Removed **8,981
