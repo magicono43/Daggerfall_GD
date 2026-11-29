@@ -237,6 +237,15 @@ func retention(owner: Object, r: Dictionary) -> Dictionary:
 		provider_state = captured.state
 	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
 	return a._end({"ok":true,"snapshot":{"schema":"equipment-contributions-v1","actor":r.actor,"layout":r.layout,"revision":state.revision,"items":state.items.duplicate(true),"content":a.definitions.content_ticket(),"provider_state":provider_state.duplicate(true),"pending":_receipts[_pending[r.actor]].duplicate(true) if _pending.has(r.actor) else {}}})
+## Both automatic choice and displacement use the complete asymmetric graph.
+## An incumbent may exclude a slot without reserving that slot itself.
+func _placement_conflicts(incumbent: Dictionary, candidate: Dictionary) -> bool:
+	for slot in incumbent.reserves:
+		if slot in candidate.reserves or slot in candidate.conflicts: return true
+	for slot in candidate.reserves:
+		if slot in incumbent.conflicts: return true
+	return false
+
 func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var c: RefCounted = a.collections
@@ -273,16 +282,15 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 			var unchanged_state: Dictionary = c._state_check(owner,r,item,"equip")
 			if not unchanged_state.ok: return unchanged_state
 			return _noop(key,r,before)
-		var occupied := {}
-		for entry: Dictionary in before.items.values():
-			for slot in entry.reserves: occupied[slot] = true
 		for option: Dictionary in mapping.value.placements:
 			if not r.slot.is_empty():
 				if option.slot == r.slot: placement = option; break
 			else:
 				var free := true
-				for slot in option.reserves+option.conflicts:
-					if occupied.has(slot): free = false
+				for occupant in before.items:
+					if occupant != id_key and _placement_conflicts(before.items[occupant],option):
+						free = false
+						break
 				if free: placement = option; break
 		if placement.is_empty() and r.slot.is_empty(): placement = mapping.value.placements[0]
 		if placement.is_empty(): return failure("incompatible_slot","The requested equipment target is incompatible.")
@@ -293,11 +301,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	for occupant in before.items:
 		var old: Dictionary = before.items[occupant]
 		var conflicts: bool = occupant == id_key
-		if r.action == "equip":
-			for slot in old.reserves:
-				if slot in placement.reserves+placement.conflicts: conflicts = true
-			for slot in placement.reserves:
-				if slot in old.conflicts: conflicts = true
+		if r.action == "equip": conflicts = conflicts or _placement_conflicts(old,placement)
 		if not conflicts: continue
 		if occupant != id_key and not r.displace: return failure("displacement_denied","Replacement permission is required for every conflicting item.")
 		outgoing.append(old.duplicate(true))

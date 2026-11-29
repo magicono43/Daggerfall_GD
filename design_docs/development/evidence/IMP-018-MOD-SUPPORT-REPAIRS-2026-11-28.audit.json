@@ -1,0 +1,386 @@
+{
+  "schema": "imp018-mod-support-repairs-v1",
+  "started_est": "2026-11-28 21:39:04 EST",
+  "baseline": "e43d4eb60871ad5abe521231e65d74ec227bc7cc",
+  "initial_tree": "Earlier review report/audit and task/readiness/backlog edits uncommitted; preserved",
+  "authorization": "User requested implementing the two P2 fixes and reevaluating afterwards",
+  "status": "repaired-targeted-verified-user-review-open",
+  "sources": [
+    {
+      "sha256": "90BAFD5C35A72F30C40333C2AB47B8E5960B14FD59D0693C76983EA6810B1BA5",
+      "path": "main_project/scripts/data/item_equipment.gd"
+    },
+    {
+      "sha256": "56A16516629E8CD05C545493DD95AB287B3B3C5CF89001985CE6632DDB1CA6C2",
+      "path": "main_project/scripts/item/equipment.gd"
+    },
+    {
+      "sha256": "9DE380B23F34269339123DAF82BC5837BAF6202AF339F753B60EBA805616ED55",
+      "path": "main_project/scripts/data/definition_registry.gd"
+    },
+    {
+      "sha256": "AF7CE6B41788270C7152339608C6CEC87DB9A3690A1D0524BBA9961A903C3455",
+      "path": "main_project/scripts/char/equipment_protection.gd"
+    },
+    {
+      "sha256": "B3DDEA978F9812C427B6CF4CD20DF820B1B32370287ABA793A4921CFBBFE2766",
+      "path": "main_project/scripts/item/condition.gd"
+    },
+    {
+      "sha256": "61A0AC54221D42767E292C5187E96850D4CA1FF4E9EDD5E3AEDDB6098F3FB08C",
+      "path": "main_project/scripts/item/collections.gd"
+    },
+    {
+      "sha256": "26D6699CC880DCCA4A4A54EF77371E75006BA14A49C8313105D8B3D4837919B5",
+      "path": "main_project/scripts/item/persistence.gd"
+    },
+    {
+      "sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+      "path": "main_project/scripts/session/session_shell.gd"
+    },
+    {
+      "sha256": "FF02EAB19A283C0370AE6394712614FC52A203C54BA8A159662DA35000C67EB6",
+      "path": "main_project/scripts/ui/inventory_view.gd"
+    },
+    {
+      "sha256": "E818440C87593C7CA404B4F2F38D42D8D12056941938E64E7EBAEFA4EFC088D9",
+      "path": "main_project/scripts/ui/inventory_classic.gd"
+    },
+    {
+      "sha256": "BE581F08CCA9368D61A30923BF91B07FA0D6DEC255388DC4721168F81B8CD345",
+      "path": "main_project/tests/item_equipment_cases.gd"
+    },
+    {
+      "sha256": "0BED30F6FF1EB41C6A8947983EB764D6910C9BA7F4F6EB29EED07E51682D09D0",
+      "path": "main_project/tests/item_equipment_mod_cases.gd"
+    },
+    {
+      "sha256": "A50611050CFF7F5DAFAA1C6043E0AE1E9694D6F85A3E0F1FD6A560868488EA90",
+      "path": "main_project/tests/item_equipment_inventory.json"
+    },
+    {
+      "sha256": "9818F4B5168BD3DA529B108AC66ADF8FA59EF634A350DFF39E8BD6D9EE57C6D7",
+      "path": "main_project/tests/item_condition_cases.gd"
+    },
+    {
+      "sha256": "FCBC96BAA443EFB9147B889925925754882A6F87A54D0D30DCDE38C311996265",
+      "path": "main_project/tools/verify.ps1"
+    },
+    {
+      "sha256": "BA0288B3D729AE6ECDAF4E77D18189A9B24073CD3E5D9FCA323EAEEB973015EF",
+      "path": "main_project/tools/review_inventory.ps1"
+    },
+    {
+      "sha256": "CACA20E4C21A24F672A6CA9236842B0E2BDD34FFC7E55D46B8C4AE8379556C34",
+      "path": "main_project/tools/run_artifacts.ps1"
+    },
+    {
+      "sha256": "A45C020E2E2DF5F22D0889A7E7B9D94C8B8CA773FE61BA2B4D73943F07A28AAD",
+      "path": "main_project/content/items/equipment.json"
+    },
+    {
+      "sha256": "12A3A7810CFD0053F9C1768E50D2230EBF3ACA0A87A5B314958D99AAB324EDD5",
+      "path": "main_project/content/items/protection.json"
+    },
+    {
+      "sha256": "3C7B91D1A5BE4A48402FE6AEF9FB11BEF2CA56F3A811779E985C8AC44955A6C9",
+      "path": "main_project/content/items/condition.json"
+    }
+  ],
+  "runs": [
+    {
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "observations": {
+        "complete_preparation_usec": 17684636,
+        "condition_retirement_gate": "outer",
+        "condition_split": {
+          "configured": {
+            "applied": 0,
+            "changes": [
+              {
+                "after": 3,
+                "before": 3,
+                "custody": {
+                  "container": {
+                    "category": "container",
+                    "number": "2"
+                  },
+                  "context": "companion",
+                  "owner": "equipment-review"
+                },
+                "id": {
+                  "category": "item",
+                  "number": "33"
+                },
+                "status": "surviving"
+              }
+            ],
+            "committed": true,
+            "condition": 3,
+            "episode": "",
+            "equipment_revision": 15,
+            "item_revision": 4,
+            "kind": "condition",
+            "maximum_condition": 75,
+            "new_break": false,
+            "ok": true,
+            "retired": false
+          },
+          "separated_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          },
+          "source_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          }
+        },
+        "equipment_1000_queries_usec": 96037,
+        "equipment_cached_records": 29,
+        "inventory_250_grants_usec": 7898574
+      },
+      "count": 348,
+      "status": "incomplete",
+      "report_sha256": "9157054BE50DE81437C7DE3F5C291F487A704275AFCF6FB43F52EAB2C0504D0B",
+      "source_count": 1057,
+      "current_differences": [
+        "tests\\item_equipment_inventory.json",
+        "tests\\item_equipment_mod_cases.gd"
+      ],
+      "fixture": "item-equipment-v1",
+      "reason": "Incomplete equipment inventory",
+      "mode": "headless",
+      "root": "verification-headless-7c335b073d154ca08b98dec0c397d0b0"
+    },
+    {
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "observations": {
+        "complete_preparation_usec": 16782320,
+        "condition_retirement_gate": "outer",
+        "condition_split": {
+          "configured": {
+            "applied": 0,
+            "changes": [
+              {
+                "after": 3,
+                "before": 3,
+                "custody": {
+                  "container": {
+                    "category": "container",
+                    "number": "2"
+                  },
+                  "context": "companion",
+                  "owner": "equipment-review"
+                },
+                "id": {
+                  "category": "item",
+                  "number": "33"
+                },
+                "status": "surviving"
+              }
+            ],
+            "committed": true,
+            "condition": 3,
+            "episode": "",
+            "equipment_revision": 15,
+            "item_revision": 4,
+            "kind": "condition",
+            "maximum_condition": 75,
+            "new_break": false,
+            "ok": true,
+            "retired": false
+          },
+          "separated_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          },
+          "source_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          }
+        },
+        "equipment_1000_queries_usec": 92687,
+        "equipment_cached_records": 29,
+        "equipment_root_validation": {
+          "candidate_ok": true,
+          "cases": 5,
+          "valid_records": 3
+        },
+        "inventory_250_grants_usec": 7472405
+      },
+      "count": 366,
+      "status": "passed",
+      "report_sha256": "7791593DBB7F19D8989B27A310DD3F2BD58D31BC3A8E1C2D3C3A63D11C6D101A",
+      "source_count": 1057,
+      "current_differences": [],
+      "fixture": "item-equipment-v1",
+      "reason": "",
+      "mode": "headless",
+      "root": "verification-headless-99d8df018813436bbd79ae555ad26a54"
+    },
+    {
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "observations": {
+        "complete_preparation_usec": 16716783,
+        "condition_retirement_gate": "cleanup",
+        "condition_split": {
+          "configured": {
+            "applied": 0,
+            "changes": [
+              {
+                "after": 3,
+                "before": 3,
+                "custody": {
+                  "container": {
+                    "category": "container",
+                    "number": "2"
+                  },
+                  "context": "companion",
+                  "owner": "equipment-review"
+                },
+                "id": {
+                  "category": "item",
+                  "number": "33"
+                },
+                "status": "surviving"
+              }
+            ],
+            "committed": true,
+            "condition": 3,
+            "episode": "",
+            "equipment_revision": 15,
+            "item_revision": 4,
+            "kind": "condition",
+            "maximum_condition": 75,
+            "new_break": false,
+            "ok": true,
+            "retired": false
+          },
+          "separated_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          },
+          "source_provenance": {
+            "condition-profile": "controlled-homogeneous"
+          }
+        },
+        "equipment_1000_queries_usec": 96337,
+        "equipment_cached_records": 29,
+        "equipment_root_validation": {
+          "candidate_ok": true,
+          "cases": 5,
+          "valid_records": 3
+        },
+        "inventory_250_grants_usec": 7546681
+      },
+      "count": 386,
+      "status": "passed",
+      "report_sha256": "B29E49F3D27858AD8A3D17EC5ABD27369BE7C9EC3D7F5D45725F97BD07C387AD",
+      "source_count": 1057,
+      "current_differences": [],
+      "fixture": "item-equipment-v1",
+      "reason": "",
+      "mode": "rendered",
+      "root": "verification-rendered-a65337c1c3b4473ca4b9dc09848c5a66"
+    },
+    {
+      "root": "verification-rendered-6ce3e8ec433942138e1ec96a786177b6",
+      "human_pass": false,
+      "status": "passed",
+      "report_sha256": "D3AED6DCAF2740EAF9E53FF74F28183A28047FD1EA953F58A2DB6343A451D422",
+      "count": 210,
+      "role": "fresh stock smoke; automated input, not human acceptance"
+    }
+  ],
+  "cleanup": [
+    {
+      "source_entries": 1736,
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "removed_files": 1775,
+      "removed_bytes": 214504960,
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-7c335b073d154ca08b98dec0c397d0b0\\VERIFICATION-COMPACTION.json",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-7c335b073d154ca08b98dec0c397d0b0",
+      "archive_sha256": "154E704C8BC4A46F8FCC16CDBC171190FF91D6B50C9EF33FCB8918AE760645E8",
+      "smoke_source_matches": []
+    },
+    {
+      "source_entries": 1736,
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "removed_files": 1775,
+      "removed_bytes": 214505680,
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-99d8df018813436bbd79ae555ad26a54\\VERIFICATION-COMPACTION.json",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-99d8df018813436bbd79ae555ad26a54",
+      "archive_sha256": "BB614695A44673A1ACEA27B94AE5046ED60F34D9CED7D0B80D3D7329088F22D0",
+      "smoke_source_matches": []
+    },
+    {
+      "source_entries": 1736,
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "removed_files": 1841,
+      "removed_bytes": 216337565,
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-a65337c1c3b4473ca4b9dc09848c5a66\\VERIFICATION-COMPACTION.json",
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-a65337c1c3b4473ca4b9dc09848c5a66",
+      "archive_sha256": "323F1291091019C960F8D33C15F68244FF01A14CCA11CC7386A5D59B85A0B79D",
+      "smoke_source_matches": []
+    },
+    {
+      "source_entries": 1736,
+      "activity": "Owned synchronous child 18112 exited 0; launcher admits only its own root after all review children returned.",
+      "removed_files": 1841,
+      "removed_bytes": 216337565,
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-6ce3e8ec433942138e1ec96a786177b6\\REVIEW-COMPACTION.json",
+      "root": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-rendered-6ce3e8ec433942138e1ec96a786177b6",
+      "archive_sha256": "E30F9507C90569FE817E0FF8DBC8F7F14C378B7F515842A35E2A741C98AA9C10",
+      "smoke_source_matches": [
+        "scripts/data/item_equipment.gd",
+        "scripts/item/equipment.gd",
+        "scripts/data/definition_registry.gd",
+        "scripts/char/equipment_protection.gd",
+        "scripts/item/condition.gd",
+        "scripts/item/collections.gd",
+        "scripts/item/persistence.gd",
+        "scripts/session/session_shell.gd",
+        "scripts/ui/inventory_view.gd",
+        "scripts/ui/inventory_classic.gd",
+        "tests/item_equipment_cases.gd",
+        "tests/item_equipment_mod_cases.gd",
+        "tests/item_equipment_inventory.json",
+        "tests/item_condition_cases.gd",
+        "content/items/equipment.json",
+        "content/items/protection.json",
+        "content/items/condition.json"
+      ]
+    }
+  ],
+  "roster": {
+    "rendered": {
+      "removed": [],
+      "old": 355,
+      "added": 31,
+      "current": 386
+    },
+    "headless": {
+      "removed": [],
+      "old": 335,
+      "added": 31,
+      "current": 366
+    }
+  },
+  "deferred": [
+    "Repeat Windows debug/release equipment exports at next applicable checkpoint; old 335/355 exports remain version-scoped",
+    "Broader collection/capacity/CHAR/persistence/session suites not rerun; no new pass claimed",
+    "Physical device and user visual/audible acceptance",
+    "Real IMP-019/041, IMP-034/058/applicable MAGIC-027, QUEST/curse/repair/ECON, IMP-023 equipment SAVE, full entry, M2",
+    "Parent IMP-018 and repair user acceptance"
+  ],
+  "ended_est": "2026-11-28 21:51:17 EST",
+  "cleanup_helper_scope": "Disposable copy changes owner/authorization wording and tools path only; production cleanup helper unchanged",
+  "elapsed_seconds": 733,
+  "final_validation": {
+    "current_input_snapshots": [
+      1057,
+      1057
+    ],
+    "git_diff_check": "passed",
+    "selected_source_hashes": 20,
+    "removed_original_assertions": 0,
+    "committed": false,
+    "report_links": 2,
+    "full_owned_builds_remaining": 0
+  }
+}

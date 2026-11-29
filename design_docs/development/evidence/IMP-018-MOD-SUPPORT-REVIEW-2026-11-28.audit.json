@@ -1,0 +1,690 @@
+{
+  "schema": "imp018-mod-support-review-v1",
+  "started_est": "2026-11-28 21:17:41 EST",
+  "baseline": "e43d4eb60871ad5abe521231e65d74ec227bc7cc",
+  "initial_tree": "clean",
+  "status": "review-performed-two-P2-findings-user-decision-open",
+  "production_repairs": false,
+  "findings": [
+    "R1: incomplete whole-resource replacement publishes missing required service records",
+    "R2: automatic free placement misses reverse conflicts"
+  ],
+  "sources": [
+    {
+      "sha256": "8FFA306C174AABE0DC592B7C8B29481AE2A167897CB839B39B7F755B1C0E861F",
+      "path": "main_project/scripts/data/item_equipment.gd"
+    },
+    {
+      "sha256": "16314C1D3A013F7B64253D7547BC1E8160CA9F9B93C4569B42503FB7569718D9",
+      "path": "main_project/scripts/data/item_condition.gd"
+    },
+    {
+      "sha256": "5B140A597A2A534951267E82249684785C7527CBFF4A8E7A23EF896B583C7195",
+      "path": "main_project/scripts/data/item_paperdoll.gd"
+    },
+    {
+      "sha256": "C1B0E23DD5C01ED5FB0B2D32BFAB12A9AD9E275DFEB4F5837340E7CD667F5D09",
+      "path": "main_project/scripts/data/equipment_protection.gd"
+    },
+    {
+      "sha256": "9DE380B23F34269339123DAF82BC5837BAF6202AF339F753B60EBA805616ED55",
+      "path": "main_project/scripts/data/definition_registry.gd"
+    },
+    {
+      "sha256": "6632F3C50129645FC9E79FE4937F5BE6E0BFB7E2A1223737FEB209BA62BD7437",
+      "path": "main_project/scripts/mod/package_library.gd"
+    },
+    {
+      "sha256": "F805E886A6AD8EA417F175080785E9D8CDB765ABE9A4ACDB757792E7ECEC7FD5",
+      "path": "main_project/scripts/mod/dependency_planner.gd"
+    },
+    {
+      "sha256": "3EB4F41F5B50F6A3DBA18719B53739A2CC5EC2042999DB63AE1A213D3FDB4C23",
+      "path": "main_project/scripts/mod/mod_configuration.gd"
+    },
+    {
+      "sha256": "35EC2A7ED1D0D19523FDC86BF8408FCC5A47EBEE925DD2F98794205E9903FAED",
+      "path": "main_project/scripts/startup/provider_boundary.gd"
+    },
+    {
+      "sha256": "A3A1BE1E01D89910A18E33DF73D50551559E6489682EBBC0ECBFDF86880382A0",
+      "path": "main_project/scripts/startup/startup_controller.gd"
+    },
+    {
+      "sha256": "BBE8A144CECD8FA77294A31C811F9ADE75DA2382E6991068D307EAAFCD809B50",
+      "path": "main_project/scripts/item/equipment.gd"
+    },
+    {
+      "sha256": "B3DDEA978F9812C427B6CF4CD20DF820B1B32370287ABA793A4921CFBBFE2766",
+      "path": "main_project/scripts/item/condition.gd"
+    },
+    {
+      "sha256": "61A0AC54221D42767E292C5187E96850D4CA1FF4E9EDD5E3AEDDB6098F3FB08C",
+      "path": "main_project/scripts/item/collections.gd"
+    },
+    {
+      "sha256": "3608982C3F7C8E2E3DA7079F74138B0D50A4E637567A34D51FB89C1AF9E99185",
+      "path": "main_project/scripts/item/construction_owner.gd"
+    },
+    {
+      "sha256": "26D6699CC880DCCA4A4A54EF77371E75006BA14A49C8313105D8B3D4837919B5",
+      "path": "main_project/scripts/item/persistence.gd"
+    },
+    {
+      "sha256": "06388582059CF1D7786DAEE15C5624B75E6A3487C5F5AC786FE33B450257F8C3",
+      "path": "main_project/scripts/rule/item_wear.gd"
+    },
+    {
+      "sha256": "AF7CE6B41788270C7152339608C6CEC87DB9A3690A1D0524BBA9961A903C3455",
+      "path": "main_project/scripts/char/equipment_protection.gd"
+    },
+    {
+      "sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911",
+      "path": "main_project/scripts/session/session_shell.gd"
+    },
+    {
+      "sha256": "86EC7D68D32BF2064EE31F277315F0F27A520BDD9637D49D14652349E51D05A6",
+      "path": "main_project/scripts/ui/inventory_views.gd"
+    },
+    {
+      "sha256": "FF02EAB19A283C0370AE6394712614FC52A203C54BA8A159662DA35000C67EB6",
+      "path": "main_project/scripts/ui/inventory_view.gd"
+    },
+    {
+      "sha256": "E818440C87593C7CA404B4F2F38D42D8D12056941938E64E7EBAEFA4EFC088D9",
+      "path": "main_project/scripts/ui/inventory_classic.gd"
+    },
+    {
+      "sha256": "7740572206D8B13C7C647D30D81509DD1782151731C28BB1FF383C8B6D4DE033",
+      "path": "main_project/scripts/ui/inventory_info.gd"
+    },
+    {
+      "sha256": "F889734DA78493A3A8CFACC43110C367EBEB1BA66438437A573A9EF221531ED8",
+      "path": "main_project/scripts/ui/inventory_paperdoll.gd"
+    },
+    {
+      "sha256": "BADB24007A65E204A4B2C849D552FBA2DE9251F5F9707C698ED5577BC2E616F3",
+      "path": "main_project/scripts/av/paperdoll_compositor.gd"
+    },
+    {
+      "sha256": "187D48D28351CC635900ADC5B7C14290AB7D630013639EC36E67C7DAE1DFA1FB",
+      "path": "main_project/scripts/av/inventory_art.gd"
+    },
+    {
+      "sha256": "A45C020E2E2DF5F22D0889A7E7B9D94C8B8CA773FE61BA2B4D73943F07A28AAD",
+      "path": "main_project/content/items/equipment.json"
+    },
+    {
+      "sha256": "12A3A7810CFD0053F9C1768E50D2230EBF3ACA0A87A5B314958D99AAB324EDD5",
+      "path": "main_project/content/items/protection.json"
+    },
+    {
+      "sha256": "3C7B91D1A5BE4A48402FE6AEF9FB11BEF2CA56F3A811779E985C8AC44955A6C9",
+      "path": "main_project/content/items/condition.json"
+    },
+    {
+      "sha256": "D0375DA427575D59C5E3EA9C510A778A0C417BFC616A4C73919A07B5B3D97998",
+      "path": "main_project/content/items/paperdoll.json"
+    },
+    {
+      "sha256": "E2E9A7D0DAD8414B68339BC262C947920A8778D5A7DDF727A6FA041B733E8BFB",
+      "path": "main_project/content/items/equipment_sounds.json"
+    },
+    {
+      "sha256": "7B6859A849A89C9E465F9D027979951E74CE73B9133615A63EA391A8978ECC69",
+      "path": "main_project/content/items/inventory_info.json"
+    },
+    {
+      "sha256": "A285687140482ED62D0A3AA80942C6F8A8B11A61E3C286A7FAF5E5845B11AD37",
+      "path": "main_project/content/items/PROVENANCE.md"
+    },
+    {
+      "sha256": "B30C6BF707B8423DF14C9FAF3FD8B33F96082F5392D197C9AFD546F7DBB9ECC9",
+      "path": "main_project/tests/item_equipment_cases.gd"
+    },
+    {
+      "sha256": "9818F4B5168BD3DA529B108AC66ADF8FA59EF634A350DFF39E8BD6D9EE57C6D7",
+      "path": "main_project/tests/item_condition_cases.gd"
+    },
+    {
+      "sha256": "6C470A8E9097F64317F59167DAA17EF4BD5BCB00F663F71D076FA51C43376A34",
+      "path": "main_project/tests/item_equipment_inventory.json"
+    },
+    {
+      "sha256": "FCBC96BAA443EFB9147B889925925754882A6F87A54D0D30DCDE38C311996265",
+      "path": "main_project/tools/verify.ps1"
+    },
+    {
+      "sha256": "CACA20E4C21A24F672A6CA9236842B0E2BDD34FFC7E55D46B8C4AE8379556C34",
+      "path": "main_project/tools/run_artifacts.ps1"
+    }
+  ],
+  "reused_freshness": [
+    {
+      "root": "verification-headless-44d18dfefdcc40409a0473ee8cc0a2f6",
+      "report_sha256": "23FB9BD0B7E6B0C829F9F8103575354CC3DB065ED9A34DF3A6F568A8052F698C",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": [
+        "scripts\\item\\persistence.gd",
+        "tests\\item_condition_cases.gd",
+        "content\\items\\condition.json",
+        "scripts\\ui\\inventory_info.gd",
+        "tests\\item_equipment_inventory.json",
+        "scripts\\session\\session_gates.gd",
+        "scripts\\item\\condition.gd",
+        "tests\\item_equipment_cases.gd",
+        "scripts\\rule\\item_wear.gd",
+        "scripts\\data\\item_equipment.gd"
+      ]
+    },
+    {
+      "root": "verification-headless-e67681aef7d349b18ec3083980182633",
+      "report_sha256": "FAE9BFFB16C39A670D61CE4693A6B987C44F0922E97E0F8DC50B0EE3BAFF5E8C",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": [
+        "scripts\\rule\\item_wear.gd",
+        "scripts\\item\\condition.gd",
+        "tests\\item_equipment_inventory.json",
+        "tests\\item_equipment_cases.gd",
+        "tests\\item_condition_cases.gd",
+        "scripts\\item\\persistence.gd",
+        "scripts\\data\\item_equipment.gd",
+        "content\\items\\condition.json",
+        "scripts\\session\\session_gates.gd",
+        "scripts\\ui\\inventory_info.gd"
+      ]
+    },
+    {
+      "root": "verification-headless-ed27304936ae4b2b825df6d2c295a1a3",
+      "report_sha256": "253A9F074BF1695BECE8343EEEB69DAA6CA0526C49BBBE07A64E05E17AFFB09B",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": [
+        "scripts\\item\\condition.gd",
+        "scripts\\ui\\inventory_info.gd",
+        "tests\\item_equipment_inventory.json",
+        "scripts\\session\\session_gates.gd",
+        "tests\\item_condition_cases.gd",
+        "scripts\\rule\\item_wear.gd",
+        "content\\items\\condition.json",
+        "scripts\\data\\item_equipment.gd",
+        "scripts\\item\\persistence.gd",
+        "tests\\item_equipment_cases.gd"
+      ]
+    },
+    {
+      "root": "verification-headless-76ea44f0e06644b7884abf1554205b30",
+      "report_sha256": "F59D06FC1E5F171DA96EE9C217233C16E374B21E3FE78D489A01E25A63720E76",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": []
+    },
+    {
+      "root": "verification-rendered-f6742d7558134936a223cc4f9804619b",
+      "report_sha256": "87757E235AB71CCCF37E31FD39D7D89207DEBC566E990E5CE3CD279DA19FEBC6",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": []
+    },
+    {
+      "root": "verification-headless-6e128078b54d4030a46620ad9fefb185",
+      "report_sha256": "313DDC35440937590C52F7AB8580B7ECCB76C57DD2690871942C2A4DEBA20B14",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": []
+    },
+    {
+      "root": "verification-rendered-0f06910ca7d043fba0d70a69dc15b4fe",
+      "report_sha256": "D1A1A907D48FAE810B1B106E92EA4688B79B7A0CFF0360388F52D6439045459F",
+      "status": "passed",
+      "source_count": 1734,
+      "differences": [
+        "tests/activity_policy_cases.gd.uid",
+        "tests/activity_review.gd.uid",
+        "tests/actor_formula_callbacks.gd.uid",
+        "tests/actor_state_cases.gd.uid",
+        "tests/air_boundary_cases.gd.uid",
+        "tests/air_cases.gd.uid",
+        "tests/air_contact_cases.gd.uid",
+        "tests/air_exhaustion_cases.gd.uid",
+        "tests/air_retirement_cases.gd.uid",
+        "tests/biography_cases.gd.uid",
+        "tests/classic_action_axes_audit.gd.uid",
+        "tests/classic_unknown_action_audit.gd.uid",
+        "tests/compression_cases.gd.uid",
+        "tests/controlled_actor_entry.gd.uid",
+        "tests/controlled_actor_source.gd.uid",
+        "tests/controlled_creation_inputs.gd.uid",
+        "tests/controlled_equipment_powers.gd.uid",
+        "tests/controlled_mechanism.gd.uid",
+        "tests/controlled_preference_consumer.gd.uid",
+        "tests/controlled_vital_consumer.gd.uid",
+        "tests/creation_background_identity_preview.gd.uid",
+        "tests/creation_biography_review_inputs.gd.uid",
+        "tests/creation_biography_ui_cases.gd.uid",
+        "tests/creation_career_cases.gd.uid",
+        "tests/creation_career_review_inputs.gd.uid",
+        "tests/creation_cases.gd.uid",
+        "tests/creation_cinematic_cases.gd.uid",
+        "tests/creation_custom_exit_preview.gd.uid",
+        "tests/creation_custom_sheet_preview.gd.uid",
+        "tests/creation_final_pages_preview.gd.uid",
+        "tests/creation_help_preview.gd.uid",
+        "tests/creation_identity_cases.gd.uid",
+        "tests/creation_identity_reload.gd.uid",
+        "tests/creation_identity_ui_cases.gd.uid",
+        "tests/creation_picker_preview.gd.uid",
+        "tests/creation_popup_preview.gd.uid",
+        "tests/creation_questionnaire_codec_cases.gd.uid",
+        "tests/creation_questionnaire_preview.gd.uid",
+        "tests/creation_reputation_preview.gd.uid",
+        "tests/creation_review.gd.uid",
+        "tests/creation_setup.gd.uid",
+        "tests/creation_trait_rules.gd.uid",
+        "tests/creation_traits_preview.gd.uid",
+        "tests/dungeon_cases.gd.uid",
+        "tests/dungeon_context_cases.gd.uid",
+        "tests/dungeon_context_policy.gd.uid",
+        "tests/dungeon_context_reload_cases.gd.uid",
+        "tests/dungeon_fixture_geometry.gd.uid",
+        "tests/dungeon_marker_cases.gd.uid",
+        "tests/dungeon_marker_reload_cases.gd.uid",
+        "tests/dungeon_marker_source_audit.gd.uid",
+        "tests/dungeon_reload_cases.gd.uid",
+        "tests/dungeon_surface_render.gd.uid",
+        "tests/faction_quest_cases.gd.uid",
+        "tests/geography_cases.gd.uid",
+        "tests/item_capacity_tender_cases.gd.uid",
+        "tests/item_condition_cases.gd.uid",
+        "tests/item_equipment_cases.gd.uid",
+        "tests/item_spell_cases.gd.uid",
+        "tests/layout_cases.gd.uid",
+        "tests/layout_corpus.gd.uid",
+        "tests/layout_probe.gd.uid",
+        "tests/layout_reload_cases.gd.uid",
+        "tests/location_cases.gd.uid",
+        "tests/location_doorway_cases.gd.uid",
+        "tests/m1_composition_cases.gd.uid",
+        "tests/movement_feedback_cases.gd.uid",
+        "tests/observe_dungeon_context.gd.uid",
+        "tests/placement_cases.gd.uid",
+        "tests/placement_physics_cases.gd.uid",
+        "tests/platform_boundary_cases.gd.uid",
+        "tests/platform_cases.gd.uid",
+        "tests/pushing_cases.gd.uid",
+        "tests/starting_roll_cases.gd.uid",
+        "tests/translation_preference_cases.gd.uid",
+        "tests/translation_preference_reload_cases.gd.uid",
+        "tests/variant_cases.gd.uid",
+        "tests/variant_reload_cases.gd.uid",
+        "tests/view_cursor_cases.gd.uid",
+        "tests/view_cursor_reload_cases.gd.uid",
+        "tests/view_review.gd.uid",
+        "tests/vital_mutation_cases.gd.uid",
+        "scripts/ui/character_name_field.gd.uid",
+        "scripts/ui/character_name.gd.uid",
+        "scripts/ui/classic_list_picker.gd.uid",
+        "scripts/ui/creation_allocation_repeat.gd.uid",
+        "scripts/ui/creation_biography_reputation.gd.uid",
+        "scripts/ui/creation_class_method.gd.uid",
+        "scripts/ui/creation_custom_messages.gd.uid",
+        "scripts/ui/creation_custom_sheet.gd.uid",
+        "scripts/ui/creation_difficulty_dagger.gd.uid",
+        "scripts/ui/creation_help.gd.uid",
+        "scripts/ui/creation_hp_repeat.gd.uid",
+        "scripts/ui/creation_native_controls.gd.uid",
+        "scripts/ui/creation_native_summary.gd.uid",
+        "scripts/ui/creation_popup.gd.uid",
+        "scripts/ui/creation_questionnaire_canvas.gd.uid",
+        "scripts/ui/creation_questionnaire_mask.gdshader.uid",
+        "scripts/ui/creation_questionnaire_runtime.gd.uid",
+        "scripts/ui/creation_questionnaire.gd.uid",
+        "scripts/ui/creation_reputation.gd.uid",
+        "scripts/ui/creation_traits.gd.uid",
+        "scripts/ui/inventory_classic.gd.uid",
+        "scripts/ui/inventory_doll.gd.uid",
+        "scripts/ui/inventory_feedback.gd.uid",
+        "scripts/ui/inventory_info.gd.uid",
+        "scripts/ui/inventory_input.gd.uid",
+        "scripts/ui/inventory_paperdoll.gd.uid",
+        "scripts/ui/inventory_view.gd.uid",
+        "scripts/ui/inventory_views.gd.uid",
+        "scripts/ui/parchment_entry.gd.uid",
+        "scripts/ui/quantity_entry.gd.uid",
+        "scripts/time/activity_policies.gd.uid",
+        "scripts/session/creation_cinematics.gd.uid",
+        "scripts/rule/air_formulas.gd.uid",
+        "scripts/rule/item_wear.gd.uid",
+        "scripts/rule/regional_holidays.gd.uid",
+        "scripts/move/air_history.gd.uid",
+        "scripts/move/mechanism_collision.gd.uid",
+        "scripts/move/mechanism_motion.gd.uid",
+        "scripts/move/movement_feedback.gd.uid",
+        "scripts/move/placement_authority.gd.uid",
+        "scripts/loc/dungeon_assembly.gd.uid",
+        "scripts/loc/dungeon_environment.gd.uid",
+        "scripts/loc/dungeon_geometry.gd.uid",
+        "scripts/loc/dungeon_markers.gd.uid",
+        "scripts/loc/dungeon_materials.gd.uid",
+        "scripts/loc/dungeon_palette.gd.uid",
+        "scripts/loc/dungeon_support.gd.uid",
+        "scripts/loc/location_assembly.gd.uid",
+        "scripts/item/accounting.gd.uid",
+        "scripts/item/capacity.gd.uid",
+        "scripts/item/condition.gd.uid",
+        "scripts/item/equipment.gd.uid",
+        "scripts/item/money.gd.uid",
+        "scripts/input/view_cursor.gd.uid",
+        "scripts/data/air_policy.gd.uid",
+        "scripts/data/classic_font.gd.uid",
+        "scripts/data/creation_biography.gd.uid",
+        "scripts/data/creation_career.gd.uid",
+        "scripts/data/creation_flow.gd.uid",
+        "scripts/data/creation_identity.gd.uid",
+        "scripts/data/creation_questionnaire_images.gd.uid",
+        "scripts/data/creation_starting.gd.uid",
+        "scripts/data/dungeon_assembly_schema.gd.uid",
+        "scripts/data/dungeon_context_schema.gd.uid",
+        "scripts/data/dungeon_marker_schema.gd.uid",
+        "scripts/data/equipment_protection.gd.uid",
+        "scripts/data/equipment_sounds.gd.uid",
+        "scripts/data/faction_quest_formats.gd.uid",
+        "scripts/data/faction_quest_inputs.gd.uid",
+        "scripts/data/faction_quest_source_reader.gd.uid",
+        "scripts/data/holiday_definitions.gd.uid",
+        "scripts/data/item_capacity_tender.gd.uid",
+        "scripts/data/item_condition.gd.uid",
+        "scripts/data/item_equipment.gd.uid",
+        "scripts/data/item_paperdoll.gd.uid",
+        "scripts/data/item_spell_formats.gd.uid",
+        "scripts/data/item_spell_inputs.gd.uid",
+        "scripts/data/item_spell_source_reader.gd.uid",
+        "scripts/data/layout_formats.gd.uid",
+        "scripts/data/layout_geometry_frame.gd.uid",
+        "scripts/data/layout_inputs.gd.uid",
+        "scripts/data/layout_placements.gd.uid",
+        "scripts/data/location_assembly_schema.gd.uid",
+        "scripts/data/location_doorway_schema.gd.uid",
+        "scripts/data/mechanism_policy.gd.uid",
+        "scripts/data/movement_feedback_policy.gd.uid",
+        "scripts/data/placement_policy.gd.uid",
+        "scripts/data/variant_inputs.gd.uid",
+        "scripts/data/variant_resolution.gd.uid",
+        "scripts/char/biography_evaluator.gd.uid",
+        "scripts/char/biography_feasibility.gd.uid",
+        "scripts/char/creation_biography_inputs.gd.uid",
+        "scripts/char/creation_biography_view.gd.uid",
+        "scripts/char/creation_career_view.gd.uid",
+        "scripts/char/creation_draft.gd.uid",
+        "scripts/char/creation_identity_inputs.gd.uid",
+        "scripts/char/creation_identity_view.gd.uid",
+        "scripts/char/creation_inputs.gd.uid",
+        "scripts/char/creation_navigation.gd.uid",
+        "scripts/char/creation_starting_inputs.gd.uid",
+        "scripts/char/creation_starting_view.gd.uid",
+        "scripts/char/creation_view.gd.uid",
+        "scripts/char/custom_career.gd.uid",
+        "scripts/char/equipment_protection.gd.uid",
+        "scripts/char/preset_career.gd.uid",
+        "scripts/char/reflex_parameters.gd.uid",
+        "scripts/char/starting_rolls.gd.uid",
+        "scripts/char/vital_records.gd.uid",
+        "scripts/av/creation_art.gd.uid",
+        "scripts/av/inventory_art.gd.uid",
+        "scripts/av/movement_audio_preferences.gd.uid",
+        "scripts/av/movement_audio.gd.uid",
+        "scripts/av/paperdoll_compositor.gd.uid",
+        "content/ui/classic/VScrollThumbBody.png.import",
+        "content/ui/classic/VScrollThumbBottom.png.import",
+        "content/ui/classic/VScrollThumbTop.png.import"
+      ],
+      "nongenerated_differences": []
+    },
+    {
+      "root": "export-4a6dc07052c34ba491a25791333c2139",
+      "report_sha256": "97AA17B8521A36A543940F5C731F5FF01077DBE5409C98E3EC5C4F5F83E9E9F8",
+      "status": "passed",
+      "source_count": 498,
+      "differences": []
+    },
+    {
+      "root": "export-f1d7d6bb87e84bcebd4803362fde1bcc",
+      "report_sha256": "21448FF976886833986E479D02955FF4EE3F8500834FD2F1A5BDB7FF0B1B0500",
+      "status": "passed",
+      "source_count": 498,
+      "differences": []
+    },
+    {
+      "root": "verification-headless-d642196aa5214da6b58dbb8c3854943d",
+      "report_sha256": "50CD19C002AC59B6FA3CF4187D9F09345F504D8E74BC3E0AB61A4B9BEBFD3727",
+      "status": "passed",
+      "source_count": 1056,
+      "differences": []
+    }
+  ],
+  "probes": [
+    {
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5e038a81e0c8447993def3735c149ec5",
+      "report_sha256": "5984263D040C3A18279DBB5FB320DFEE9A2A9B1DA046674A1FAE9CDD3B63BBD2",
+      "runner_status": "failed",
+      "reason": "Assertion failure",
+      "process_exit": 1,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fixture": "item-equipment-v1",
+      "count": 335,
+      "diagnostic": {
+        "fixture_sha256": "2DA610C48B62AC1FD120A2AF92D911AA0244C1FDE30FC92CC54E904BCF7EAF22",
+        "probe": "reverse",
+        "note": "Disposable diagnostic fixture; report build.sources records original repository inputs, actual executed fixture is identified here."
+      },
+      "observations": {
+        "automatic_displace": "equip",
+        "explicit_right": "unchanged",
+        "automatic_no_displace": "equip",
+        "note": "Corrected final probe uses cuirass profile 102; initial superseded probe used shield 109.",
+        "initial": "equip",
+        "final_items": {
+          "item:1": {
+            "conflicts": [
+              "left-hand"
+            ],
+            "hand_role": "shield",
+            "id": {
+              "category": "item",
+              "number": "1"
+            },
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand"
+          },
+          "item:2": {
+            "conflicts": [],
+            "hand_role": "weapon",
+            "id": {
+              "category": "item",
+              "number": "2"
+            },
+            "reserves": [
+              "right-hand"
+            ],
+            "slot": "right-hand"
+          }
+        },
+        "incumbent_equipped_after": true
+      }
+    },
+    {
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-4372fa66281f4390bd930fab407e4d05",
+      "report_sha256": "A9AC4088691CF897E163739CCD1919BAAE87B1C94041A31C173A0C68529E8623",
+      "runner_status": "incomplete",
+      "reason": "Timed out, crashed or missing terminal report",
+      "process_exit": 0,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fixture": "item-equipment-v1",
+      "count": 0,
+      "diagnostic": {
+        "fixture_sha256": "40A1BDC9C13E43A747A2BE3724BF39F819CEE9C7A7E7F489A5890C61AA712B91",
+        "probe": "replacement",
+        "note": "Disposable diagnostic fixture; report build.sources records original repository inputs, actual executed fixture is identified here."
+      },
+      "observations": {}
+    },
+    {
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-77ffb4ce83354afe91a128cea59d0ee3",
+      "report_sha256": "68F7E13DB6BBF496AAF6E55BE87466C4B4E677704FDAE5B091C2C5C6C866ACE2",
+      "runner_status": "passed",
+      "reason": "",
+      "process_exit": 0,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fixture": "item-equipment-v1",
+      "count": 335,
+      "diagnostic": {
+        "note": "Disposable diagnostic fixture; report build.sources records original repository inputs, actual executed fixture is identified here.",
+        "fixture_sha256": "AC39C073B67D0076E2BA088959E3B459A8F0B235E34C19EB3F3C576EC2653F1A",
+        "probe": "reverse"
+      },
+      "observations": {
+        "automatic_displace": "equip",
+        "explicit_right": "equip",
+        "automatic_no_displace": "displacement_denied",
+        "note": "Corrected final probe uses cuirass profile 102; initial superseded probe used shield 109.",
+        "initial": "equip",
+        "final_items": {
+          "item:2": {
+            "conflicts": [],
+            "hand_role": "weapon",
+            "id": {
+              "category": "item",
+              "number": "2"
+            },
+            "reserves": [
+              "left-hand"
+            ],
+            "slot": "left-hand"
+          }
+        },
+        "incumbent_equipped_after": false
+      }
+    },
+    {
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3daf9e6bf62649b589d5bf280ae456bf",
+      "report_sha256": "5F100B2FB539456E456610812EAC182D683D0BB10D599CD24051A90D759FDD65",
+      "runner_status": "incomplete",
+      "reason": "Incomplete equipment inventory",
+      "process_exit": 0,
+      "engine": "4.7.2.stable.official.ed1daf0bf",
+      "fixture": "item-equipment-v1",
+      "count": 6,
+      "diagnostic": {
+        "fixture_sha256": "9FFC5F720376DF5BE9CE300D3E1D769E5D2B594CFD80132713168FA2861BB2EC",
+        "note": "Disposable diagnostic fixture; report build.sources records original repository inputs, actual executed fixture is identified here.",
+        "probe": "replacement"
+      },
+      "observations": {
+        "published": true,
+        "view": {
+          "kind": "missing",
+          "ok": false,
+          "omittable": false,
+          "reason": "Definition record is absent: stock-view",
+          "source": "item.equipment:profiles",
+          "token": ""
+        },
+        "stock_ok": true,
+        "protection_policy": {
+          "kind": "missing",
+          "ok": false,
+          "omittable": false,
+          "reason": "Definition record is absent: protection-policy",
+          "source": "item.equipment:profiles",
+          "token": ""
+        },
+        "ticket": 2,
+        "stock_identity": {
+          "domain": "item.equipment",
+          "local": "profiles#stock",
+          "package": "@shipped/item-equipment-v1",
+          "record": "stock"
+        },
+        "stock_winner": {
+          "file": "zz-review-replace.json",
+          "provider": "@loose",
+          "root": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/verification-headless-3daf9e6bf62649b589d5bf280ae456bf/project/tests/.runs/scenario-1/user/Overrides",
+          "token": "4711bc08d5cc17e9d2c2d0635e3c558fa9559ac34a5fe105cf7c0a78aec33477",
+          "version": "builtin"
+        }
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5e038a81e0c8447993def3735c149ec5\\VERIFICATION-COMPACTION.json",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5e038a81e0c8447993def3735c149ec5\\review-source.zip",
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "archive_sha256": "36F16D9265274D28E1FC4F4C79D39D47241363FD13F5BC83DF87D675C01B468E",
+      "verified_source_entries": 1734,
+      "removed_bytes": 214494046,
+      "removed_files": 1773,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-5e038a81e0c8447993def3735c149ec5",
+      "status": "compacted"
+    },
+    {
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-4372fa66281f4390bd930fab407e4d05\\VERIFICATION-COMPACTION.json",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-4372fa66281f4390bd930fab407e4d05\\review-source.zip",
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "archive_sha256": "8AB8AAC7D91B60622624FA2FEFB2F9D264876F22B9AF5B62265F0D2BC542E82A",
+      "verified_source_entries": 1734,
+      "removed_bytes": 214493859,
+      "removed_files": 1773,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-4372fa66281f4390bd930fab407e4d05",
+      "status": "compacted"
+    },
+    {
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-77ffb4ce83354afe91a128cea59d0ee3\\VERIFICATION-COMPACTION.json",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-77ffb4ce83354afe91a128cea59d0ee3\\review-source.zip",
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "archive_sha256": "C4C75141993B80F5E0344DB9D522644884936CFF231A80C63F2AFF3ADAA7B027",
+      "verified_source_entries": 1734,
+      "removed_bytes": 214492449,
+      "removed_files": 1773,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-77ffb4ce83354afe91a128cea59d0ee3",
+      "status": "compacted"
+    },
+    {
+      "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3daf9e6bf62649b589d5bf280ae456bf\\VERIFICATION-COMPACTION.json",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3daf9e6bf62649b589d5bf280ae456bf\\review-source.zip",
+      "activity": "No Godot/Startup/FFmpeg process; closed review marker and terminal report checked.",
+      "archive_sha256": "80FCBC8D9F0CFBE798D9A37B347CDF84BB6DC5075F0F725B024CE38547192640",
+      "verified_source_entries": 1734,
+      "removed_bytes": 214491820,
+      "removed_files": 1773,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-3daf9e6bf62649b589d5bf280ae456bf",
+      "status": "compacted"
+    }
+  ],
+  "helper_adaptation": "Disposable copy of existing compaction helper changes only owner/authorization allowlist wording and tools path; production helper unchanged.",
+  "remaining_gates": [
+    "parent IMP-018 user acceptance",
+    "IMP-019/041",
+    "IMP-034/058/applicable MAGIC-027",
+    "real QUEST/curse/repair/ECON",
+    "IMP-023 equipment/condition SAVE",
+    "full entry",
+    "M2"
+  ],
+  "ended_est": "2026-11-28 21:30:28 EST",
+  "probe_driver_sha256": "E011DBBA0C4CB4AE84287F664ACC059B5513E902F4C9EEAC94F1A881C6804047",
+  "cleanup_script_sha256": "2A7B6B21F083E74138DD0BE6DB9C213730093A2EFE6FB6BED36A98858A74C8BE",
+  "cleanup_helper_sha256": "6F5633D7C8B753297F53DB8869F58EDC8079A3DE3BEE5734179471AE6310D8E4",
+  "elapsed_seconds": 767,
+  "final_validation": {
+    "report_links": 3,
+    "git_diff_check": "passed",
+    "tracked_changes": "five documentation/evidence files only; no production repairs",
+    "full_owned_builds_remaining": 0,
+    "unchanged_production_test_tool_hashes": 37
+  }
+}

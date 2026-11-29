@@ -133,6 +133,14 @@ func validate_references(resources: Dictionary) -> Array:
 	var career_traits: Dictionary = resources.get("char.career:policy",{}).get("records",{}).get("stock",{}).get("value",{}).get("traits",{})
 	var races: Dictionary = resources.get("char.career:policy",{}).get("records",{}).get("stock",{}).get("value",{}).get("races",{})
 	var issues: Array = []
+	# These stable service entry points have unconditional consumers. Check the
+	# final composition, even when replace removed every dependent item profile.
+	# Layouts, item counts and optional art/audio remain independently replaceable.
+	var required_services := {"stock-view":"view","protection-policy":"protection-policy"}
+	for required in required_services:
+		var expected: String = required_services[required]
+		if records.get(required,{}).get("value",{}).get("kind") != expected:
+			issues.append({"source":DOMAIN+":profiles#"+required,"reason":"Required equipment service record missing or wrong kind: "+required+" ("+expected+")."})
 	var claims := {}
 	for id in records:
 		var v: Dictionary = records[id].value

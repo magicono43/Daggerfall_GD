@@ -185,6 +185,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("power provider declared before publication",true,controller.providers.declare_item_power_provider("controlled.powers-v1").ok and controller.providers.declare_item_power_provider("controlled.unbound-v1").ok)
 	check("inventory factory staged through registration",true,controller.providers.stage_inventory_view("equipment.test","1.0.0",view_factory.create).ok)
 	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/equipment.json"))
+	if not fixture.get("inventory_review",false): preload("res://tests/item_equipment_mod_cases.gd").new().publication(self,controller)
+	# Exercise a complete package replacement, followed by the existing captured
+	# loose patches, through the actual main-menu publication path.
+	var bundled_equipment: Array = original.entries.duplicate(true)
+	for file in ["protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","condition.json"]:
+		bundled_equipment.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://content/items/"+file)).entries)
 	var view_profile := {}
 	for entry: Dictionary in original.entries:
 		if entry.id == "stock-view": view_profile = entry.value.duplicate(true)
@@ -228,6 +234,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	package.content = ["equipment.json","construction.json"] if fixture.get("inventory_review",false) else ["equipment.json","stack.json","construction.json"]
 	package.capabilities = ["data.item-equipment-v1","data.item-collections-v1","data.item-construction-v1"]
 	var root: String = controller.mods.root.path_join("Mods/Equipment")
+	if not fixture.get("inventory_review",false):
+		package.content.append("reverse-conflicts.json")
+		var reverse_armor: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-102")[0].value.duplicate(true)
+		reverse_armor.placements[0].conflicts = ["left-hand"]
+		write(root.path_join("reverse-conflicts.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-102","value":reverse_armor}]}))
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	var additions := [{"id":"custom","value":custom},{"id":"custom-dfu-item-141","value":clothing},{"id":"custom-dfu-item-113","value":companion_dagger},{"id":"custom-dfu-item-102","value":custom_armor}]
 	additions.append({"id":"controlled-protection","value":{"schema":"item-equipment-v1","kind":"protection","provenance":{"source":"Explicit controlled mod overlap fixture, not stock gameplay"},"coverage":["chest"],"dependencies":["category","material"],"values":{"neutral":{"none":-5}}}})
@@ -287,7 +298,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not fixture.get("inventory_review",false):
 		check("extra hand schema rejects",false,EquipmentData.new().validate_record("custom",invalid).is_empty())
 		check("nonrestriction ability cannot masquerade as career prohibition",false,EquipmentData.traits(["expertise/short_blade"]))
-	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
+	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"replace","entries":bundled_equipment+additions}))
 	write(root.path_join("stack.json"),JSON.stringify({"domain":"item.collections","path":"policies","operation":"patch","entries":[] if fixture.get("inventory_review",false) else [{"id":"weapon","value":{"eligible":true}}]}))
 	var invalid_dagger := companion_dagger.duplicate(true)
 	invalid_dagger.condition = "missing-condition-profile"
@@ -297,12 +308,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	invalid_additions[4].value.values.neutral = {"iron":-5} # Valid shape, missing actual none dependency.
 	# Loose overrides are captured once per application. Repair a package input,
 	# while the separate valid stock loose override proves its retained precedence.
-	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":invalid_additions}))
+	write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"replace","entries":bundled_equipment+invalid_additions}))
 	write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 	controller.mods.rescan()
 	controller.mods.edit("equipment.test","toggle")
 	if fixture.get("inventory_review",false):
-		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
+		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"replace","entries":bundled_equipment+additions}))
 		write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 		controller.mods.rescan()
 		controller.mods.save_profile()
@@ -314,7 +325,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("unknown career mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("forbidden_material/irno")))
 		check("invalid condition reference rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("condition profile missing")))
 		check("invalid protection mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("protection dependency mapping")))
-		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"add","entries":additions}))
+		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"replace","entries":bundled_equipment+additions}))
 		write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 		controller.mods.rescan()
 	var started := Time.get_ticks_usec()
@@ -351,6 +362,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	for actor in ["player","companion","remote"]:
 		storage[actor] = item_owner.collections.execute(controlled,request(actor).merged({"action":"create","name":"inventory"})).collection.id
 	if fixture.get("inventory_review",false): return await review(shell,fixture)
+	preload("res://tests/item_equipment_mod_cases.gd").new().placement(self)
 	owner_cases()
 	protection_power_cases()
 	preload("res://tests/item_condition_cases.gd").new().run(self)

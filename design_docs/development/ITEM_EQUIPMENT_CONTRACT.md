@@ -69,6 +69,15 @@ resolved enabled packages, then captured loose overrides retain the existing
 precedence and provenance. A failed effective composition publishes nothing.
 Use **patch**, rather than replacing a resource with one record, for a small edit.
 
+**Mod review repair, 2026-11-28:** Effective composition requires `stock-view`
+(kind `view`) and `protection-policy` (kind `protection-policy`), even when a
+whole-resource replacement removes all item/protection profiles. Missing or
+wrong-kind service records reject before content publication, with their stable
+resource/record IDs in diagnostics. This does not require a stock layout, fixed
+slot/item count, optional paper-doll definitions or equip sounds. Remaining item
+profiles still require their declared layout, condition, protection and restriction
+references. Complete replacements and small inheriting patches remain supported.
+
 The shipped resource has one `stock` layout, 105 item mappings for the supported
 construction subset, and `stock-view`. The layout has 26 named slots, including
 paired amulets, bracelets, rings, bracers, marks, crystals and cloaks. The owner
@@ -139,6 +148,11 @@ current collection membership.
 Explicit incompatible slots reject. Automatic placement uses declared order,
 preferring a completely open compatible placement; if none is open, the first
 declared arrangement requires displacement permission. UI sorting is irrelevant.
+Free-option selection and outgoing-plan construction use the same direct/reverse
+conflict predicate: an incumbent can exclude a candidate's reserved slot without
+reserving that slot itself. Such an option is not free merely because the slot
+is unoccupied. The current item's own outgoing binding is excluded from competing
+occupancy; existing valid automatic requests remain explicit no-ops.
 The plan resolves direct conflicts, reverse conflicts and complete outgoing
 multi-slot items. Forbid-displacement protects every other affected item.
 
