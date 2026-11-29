@@ -39,10 +39,27 @@ func validate_course_publication(controller: RefCounted) -> void:
 	var bad: Dictionary = JSON.parse_string(original); bad.entries[0].value.interval_min = 4000
 	write(path,JSON.stringify(bad)); controller.mods.rescan(); controller.check_content()
 	check("attack invalid mod policy blocks atomic publication",[false,-1],[controller.prepared_content.get("ok",false),controller.providers.definitions.content_ticket()])
+	bad = JSON.parse_string(original); bad.entries[0].value.interval_divisor = {}
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	write(path,JSON.stringify(bad)); controller.mods.rescan(); controller.check_content()
+	OS.remove_logger(monitor)
+	check("attack malformed divisor blocks publication without script error",[false,-1,0],[controller.prepared_content.get("ok",false),controller.providers.definitions.content_ticket(),monitor.errors.size()])
 	write(path,original); controller.mods.rescan(); controller.check_content()
 	check("attack repaired mod policy prepares",true,controller.prepared_content.get("ok",false))
+	var mappings_path: String = controller.mods.root.path_join("Mods/NPC/attack-mappings.json")
+	var mappings_original := FileAccess.get_file_as_string(mappings_path)
+	var mappings: Dictionary = JSON.parse_string(mappings_original)
+	var attributes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries.filter(func(e: Dictionary): return e.id == "course-monster")[0].value.attributes.duplicate(true)
+	attributes.speed = 0
+	mappings.entries[0].value.attributes = attributes
+	write(mappings_path,JSON.stringify(mappings)); controller.mods.rescan(); controller.check_content()
+	check("attack zero permanent Speed blocks publication",[false,-1],[controller.prepared_content.get("ok",false),controller.providers.definitions.content_ticket()])
+	write(mappings_path,mappings_original); controller.mods.rescan(); controller.check_content()
+	check("attack positive permanent Speed repairs publication",true,controller.prepared_content.get("ok",false))
 func configure_services() -> void:
 	super.configure_services()
+	provider.services[-1].enemy_contexts.authored.append("minimum-speed")
 	resolver = Resolution.new()
 	provider.services.append({"role":"controlled-attack-resolution","owner":"COMBAT","provider":resolver,"lifetime":"session","ready":true,"required":true,"enemy_attack_resolution":true})
 func publish_course(mods: RefCounted) -> void:
@@ -54,6 +71,14 @@ func publish_course(mods: RefCounted) -> void:
 	write(mods.root.path_join("Mods/NPC/attack-mappings.json"),JSON.stringify({"domain":EnemyData.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"course-monster","value":{"movement":"door-capable","attack":"stock"}}]}))
 	write(mods.root.path_join("Mods/NPC/attacks.json"),JSON.stringify({"domain":AttackData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"windup_ns":250000000}}]}))
 	write(mods.root.path_join("Overrides/attacks.json"),JSON.stringify({"domain":AttackData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"windup_ns":375000000}}]}))
+	var slots_path: String = mods.root.path_join("Mods/NPC/slots.json")
+	var slots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slots_path))
+	var minimum: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries.filter(func(e: Dictionary): return e.id == "course-monster")[0].value.duplicate(true)
+	minimum.attributes.speed = 1
+	var slot: Dictionary = slots.entries[0].value.duplicate(true)
+	slot.archetypes = ["course-minimum-speed"]; slot.poses = [npc_pose(45)]
+	slots.entries.append_array([{"id":"course-minimum-speed","value":minimum},{"id":"minimum-speed","value":slot}])
+	write(slots_path,JSON.stringify(slots))
 func update_attack(ns := 62500000, move := false) -> Dictionary:
 	core.gates.release(frame_hold,"sensing-fixture")
 	var packet: Dictionary = core.calendar_interval(shell_owner,ns)
@@ -88,6 +113,24 @@ func geometry_checks(shell: Control) -> void:
 	var published: Dictionary = registry.query(AttackData.DOMAIN,"profiles","stock").record
 	check("attack loose precedence",[375000000.0,"@loose"],[float(published.value.windup_ns),published.fields.windup_ns.provider])
 	check("attack package provenance",true,published.contributors.any(func(c: Dictionary): return c.provider == "npc.course"))
+	var malformed_rejected := true
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	for operand in ["interval_min","interval_max","level_factor","level_anchor","gate_offset","interval_divisor","gate_divisor","speed_floor"]:
+		for malformed in [{},[],null,true,"980",-1,1.5]:
+			var value: Dictionary = published.value.duplicate(true); value[operand] = malformed
+			if AttackData.new().validate_record("bad",value).is_empty(): malformed_rejected = false
+	OS.remove_logger(monitor)
+	check("attack malformed arithmetic operands reject without errors",true,malformed_rejected and monitor.errors.is_empty())
+	check("attack zero live Speed retains positive timing",true,Policy.timing(published.value,1,0).windup_ns > 0 and Policy.timing(published.value,1,0).recovery_ns > 0)
+	var minimum: Dictionary = core.enemies.request(provider,{"session":scope,"operation":"minimum-speed","context":"authored","slot":"minimum-speed","archetype":"course-minimum-speed","layout_ticket":layout_ticket})
+	check("attack minimum permanent Speed constructs real actor",true,minimum.ok)
+	if minimum.ok:
+		var capabilities: Dictionary = core.actors.attack_capabilities(scope,minimum.actor)
+		check("attack minimum permanent Speed reaches CHAR",true,capabilities.ok and capabilities.permanent_speed == 1)
+		var updated := update_attack()
+		check("attack minimum Speed without intent updates COMBAT",true,updated.ok and updated.get("actors",{}).get(minimum.actor,{}).get("kind") == "no_intent")
+		core.enemies.cancel(provider,scope,"minimum-speed")
 	var bad: Dictionary = published.value.duplicate(true); bad.windup_ns = 0
 	check("attack zero animation rejects",false,AttackData.new().validate_record("bad",bad).is_empty())
 	bad = published.value.duplicate(true); bad.interval_min = bad.interval_max+1

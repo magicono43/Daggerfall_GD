@@ -166,7 +166,21 @@
     "stealth distance quantization",
     "stealth hundred raw",
     "stealth signed floor",
-    "stealth zero scale rejects"
+    "stealth zero scale rejects",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "attack malformed divisor blocks publication without script error",
+    "attack zero permanent Speed blocks publication",
+    "attack positive permanent Speed repairs publication",
+    "attack malformed arithmetic operands reject without errors",
+    "attack zero live Speed retains positive timing",
+    "attack minimum permanent Speed constructs real actor",
+    "attack minimum permanent Speed reaches CHAR",
+    "attack minimum Speed without intent updates COMBAT",
+    "sensing legacy omission blocks publication without stock"
   ],
   "headless": [
     "attack actor removal immediately cancels unfinished",
@@ -329,7 +343,21 @@
     "stealth distance quantization",
     "stealth hundred raw",
     "stealth signed floor",
-    "stealth zero scale rejects"
+    "stealth zero scale rejects",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "attack malformed divisor blocks publication without script error",
+    "attack zero permanent Speed blocks publication",
+    "attack positive permanent Speed repairs publication",
+    "attack malformed arithmetic operands reject without errors",
+    "attack zero live Speed retains positive timing",
+    "attack minimum permanent Speed constructs real actor",
+    "attack minimum permanent Speed reaches CHAR",
+    "attack minimum Speed without intent updates COMBAT",
+    "sensing legacy omission blocks publication without stock"
   ],
   "schema": "enemy-attacks-inventory-v1"
 }

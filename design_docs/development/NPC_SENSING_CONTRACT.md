@@ -48,6 +48,12 @@ references fail, and missing profiles (including the legacy stock mapping) fail
 reference validation. Owners cache only
 resolved profiles by content ticket; point queries do not clone whole catalogs.
 
+A complete resource replacement can remove `stock` when all archetypes explicitly
+reference other valid profiles. The owner prepares each observer's resolved
+binding, without an extra global stock query. Empty-roster updates and alert
+queries do not require a policy record; retained alert contributions carry their
+own captured decay. The legacy omitted-field mapping still requires `stock`.
+
 Supported fields are listed by the strict validator and shipped
 `content/npc/sensing.json`: ranges/cone, uncertainty, noise/alternate policy,
 reassessment/illusion/Stealth cadence, Chameleon/Shadow percentiles, scale, slow threshold/even-minute rule,

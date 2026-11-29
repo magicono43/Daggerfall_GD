@@ -145,7 +145,13 @@
     "movement forced advance overrides retained strafe until spacing",
     "movement rendered review cursor is visible",
     "movement explicit review focus cannot interrupt controlled intervals",
-    "movement ordinary focus hold and return remain intact"
+    "movement ordinary focus hold and return remain intact",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "sensing legacy omission blocks publication without stock"
   ],
   "headless": [
     "sensing full composition prepares",
@@ -287,7 +293,13 @@
     "movement archetype can choose classic under global enhanced",
     "movement mod can disable retreat and strafe independently",
     "movement media cannot authorize travel outside loaded LOC bounds",
-    "movement forced advance overrides retained strafe until spacing"
+    "movement forced advance overrides retained strafe until spacing",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "sensing legacy omission blocks publication without stock"
   ],
   "reload-headless": [
     "movement fresh process reads explicit off",

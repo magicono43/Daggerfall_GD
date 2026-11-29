@@ -14,9 +14,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	for key in ["interval_min","interval_max","level_factor","level_anchor","gate_offset"]:
 		if not E.N.integer(v[key],0,1000000): return "Unsupported integer policy."
 	if v.interval_min > v.interval_max: return "Ordered inclusive interval required."
-	if float(v.interval_max+1000000+v.level_factor*maxi(0,int(v.level_anchor)-1))/maxf(1,float(v.interval_divisor)) > 1000000: return "Interval exceeds supported million eligible seconds."
 	for key in ["interval_divisor","gate_divisor","speed_floor"]:
 		if not E.N.integer(v[key],1,1000000): return "Positive bounded divisor/floor required."
+	# Check every operand before conversion: a script error would otherwise return
+	# the String default (empty), which the registry interprets as validation success.
+	if float(v.interval_max+1000000+v.level_factor*maxi(0,int(v.level_anchor)-1))/float(v.interval_divisor) > 1000000: return "Interval exceeds supported million eligible seconds."
 	for key in ["opportunity_ns","windup_ns","recovery_ns"]:
 		if not E.N.integer(v[key],1000000,10000000000): return "Positive bounded eligible nanoseconds required."
 	for key in ["timing_min","timing_max","metres_per_reference"]:

@@ -71,6 +71,9 @@ The catalog has typed `archetype`, `body`, `loadout`, and `slot` records:
 - Archetypes declare monster/class/watch/custom policy, bounded authored/player
   levels, health policy, all eight authored stats, base armor, body/loadout refs,
   independent team/reaction, spell metadata and construction parameters.
+  Authored permanent Speed is 1..1,000,000 to satisfy captured COMBAT timing;
+  other authored attributes remain 0..1,000,000. Live Speed can become zero.
+  Invalid permanent Speed fails DATA publication before actor construction.
 - Parameters declare skill offset/rate/cap, casting-school skill, magicka
   offset/rate, watch bonus bounds and spell-tier divisor. Shipped values use
   `min(100,5*L+30)`, school skill 80, `10*L+100` magicka for assigned spells,

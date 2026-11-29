@@ -91,7 +91,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if (v.policy == "monster" and health.mode != "monster") or (v.policy in ["class","watch"] and health.mode != "class"): return "Health policy conflicts with declared stock construction."
 			if not v.attributes is Dictionary or v.attributes.size() != Actor.ATTRIBUTES.size(): return "All authored attributes required."
 			for attribute in Actor.ATTRIBUTES:
-				if not N.integer(v.attributes.get(attribute),0,1000000): return "Invalid authored attribute."
+				# Captured melee timing requires positive permanent Speed. Live Speed
+				# may still become zero and uses the attack profile's validated floor.
+				if not N.integer(v.attributes.get(attribute),1 if attribute == "speed" else 0,1000000): return "Positive bounded permanent Speed required." if attribute == "speed" else "Invalid authored attribute."
 			if not keys(v.spells,["mode","entries","tiers"]) or v.spells.mode not in ["explicit","class-tiers"] or not ids(v.spells.entries) or not v.spells.tiers is Array or v.spells.tiers.size() > 7: return "Explicit bounded spell policy required; empty entries are valid."
 			if v.spells.mode == "explicit" and not v.spells.tiers.is_empty(): return "Explicit spell lists do not consume tiers."
 			if v.spells.mode == "class-tiers" and (v.spells.tiers.is_empty() or not v.spells.entries.is_empty()): return "Declared complete supported class tiers required."

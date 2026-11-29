@@ -62,25 +62,23 @@ func _call(method: String, packet: Dictionary) -> Dictionary:
 	OS.remove_logger(monitor)
 	if not monitor.errors.is_empty() or not value is Dictionary or typeof(value.get("ok")) != TYPE_BOOL or not value.ok or not _current() or generation != _geometry_generation: return failure("provider_unavailable")
 	return value
-func _prepare(observer := "") -> Dictionary:
+func _prepare(observer: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if core.actors.definitions == null: return failure("definitions_unavailable")
 	var content: int = core.actors.definitions.content_ticket()
 	if _content != content: _policies.clear(); _profiles.clear()
-	var id := "stock"
-	if not observer.is_empty():
-		var actor := _actor(observer)
-		if not actor.ok or actor.player: return failure("observer_unavailable")
-		id = actor.sensing
+	var actor := _actor(observer)
+	if not actor.ok or actor.player: return failure("observer_unavailable")
+	var id: String = actor.sensing
 	if _policies.has(id):
 		_policy = _policies[id]
-		if not observer.is_empty(): _profiles[observer] = _policy
+		_profiles[observer] = _policy
 		return {"ok":true}
 	var read: Dictionary = core.actors.definitions.query(Policy.DOMAIN,"policies",id)
 	if not read.ok: return read
 	_policy = read.record.value.duplicate(true)
 	_policies[id] = _policy
-	if not observer.is_empty(): _profiles[observer] = _policy
+	_profiles[observer] = _policy
 	_content = content
 	return {"ok":true}
 
@@ -315,8 +313,13 @@ func advance(packet: Dictionary) -> Dictionary:
 		return _last_result.duplicate(true)
 	if not _core.get_ref().calendar_interval_current(packet): return failure("ineligible_or_stale")
 	if packet.interval <= _last_interval or packet.elapsed_ns <= 0: return failure("obsolete_interval")
-	var prepared := _prepare()
-	if not prepared.ok: return prepared
+	var core: RefCounted = _core.get_ref()
+	var roster: Array = core.enemies.sensory_roster(_scope)
+	# Validate each real binding before clocks/memory change. A complete replacement
+	# need not retain stock when no archetype uses the legacy stock mapping.
+	for observer in roster:
+		var prepared := _prepare(observer)
+		if not prepared.ok: return prepared
 	var clock: Dictionary = _core.get_ref().calendar.query()
 	if not clock.ok: return failure("clock_unavailable")
 	@warning_ignore("integer_division")
@@ -332,8 +335,6 @@ func advance(packet: Dictionary) -> Dictionary:
 			track.remaining = maxi(0,int(track.remaining)-int(packet.elapsed_ns))
 			if track.remaining == 0: track.destination = {}
 	var invalidated := _invalidate_targets()
-	var core: RefCounted = _core.get_ref()
-	var roster: Array = core.enemies.sensory_roster(_scope)
 	var candidates := roster.duplicate()
 	if not core.player_actor.is_empty(): candidates.append(core.player_actor)
 	candidates.sort()
@@ -419,7 +420,9 @@ func history(scope: String, observer: String, target: String) -> Dictionary:
 func alert(scope: String, dungeon: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
 	var clock: Dictionary = _core.get_ref().calendar.query()
-	if not clock.ok or _policy.is_empty(): return failure("clock_or_policy_unavailable")
+	# Each retained contribution captures its own policy's decay; an empty roster
+	# (including before first observation) needs no arbitrary baseline profile.
+	if not clock.ok: return failure("clock_or_policy_unavailable")
 	@warning_ignore("integer_division")
 	var minute: int = int(clock.timestamp)/60000
 	var contributors: Array = []

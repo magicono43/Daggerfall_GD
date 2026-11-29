@@ -154,7 +154,13 @@
     "sensing failed save is reported",
     "sensing failed save retains live application",
     "sensing save retry succeeds",
-    "sensing persisted preference reload"
+    "sensing persisted preference reload",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "sensing legacy omission blocks publication without stock"
   ],
   "rendered": [
     "sensing full composition prepares",
@@ -311,7 +317,13 @@
     "sensing save retry succeeds",
     "sensing persisted preference reload",
     "sensing rendered diagnostic available",
-    "sensing rendered diagnostic saved"
+    "sensing rendered diagnostic saved",
+    "sensing complete replacement has no stock",
+    "sensing omitted legacy mapping still requires stock",
+    "sensing empty roster alert needs no profile",
+    "sensing replacement profile reaches observation",
+    "sensing empty roster interval settles without stock",
+    "sensing legacy omission blocks publication without stock"
   ],
   "reload": [
     "sensing fresh process reads saved infighting",

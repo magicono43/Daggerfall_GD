@@ -75,7 +75,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(package_path))
 	package.capabilities.append("data."+Sense.VERSION)
 	package.content.append("sensing.json")
-	package.content.append_array(["extra-senses.json","sense-mappings.json"])
+	package.content.append_array(["extra-senses.json","zz-sense-mappings.json"])
 	write(package_path,JSON.stringify(package))
 	var baseline_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
 	var presence: Dictionary = baseline_policy.duplicate(true)
@@ -86,10 +86,17 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	noise.noise_acquisition = true
 	noise.shadow_percent = 0
 	noise.provenance = {"source":"controlled explicit acoustic noise acquisition; ordinary concealment still applies"}
-	write(controller.mods.root.path_join("Mods/NPC/extra-senses.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"add","entries":[{"id":"course-presence","value":presence},{"id":"course-noise","value":noise}]}))
-	write(controller.mods.root.path_join("Mods/NPC/sense-mappings.json"),JSON.stringify({"domain":EnemyData.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"course-custom","value":{"sensing":"course-presence"}},{"id":"course-watch","value":{"sensing":"course-noise"}}]}))
-	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"stock","value":{"visible_bonus":11,"sight_range":20}}]}))
-	write(controller.mods.root.path_join("Overrides/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"stock","value":{"visible_bonus":10}}]}))
+	# Reordered complete replacement intentionally removes stock. Map every shipped
+	# and course-added archetype by ID, including additions from derived courses.
+	write(controller.mods.root.path_join("Mods/NPC/extra-senses.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"replace","entries":[{"id":"course-noise","value":noise},{"id":"course-sight","value":baseline_policy},{"id":"course-presence","value":presence}]}))
+	var archetypes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries
+	archetypes += JSON.parse_string(FileAccess.get_file_as_string(controller.mods.root.path_join("Mods/NPC/slots.json"))).entries
+	var mappings: Array = []
+	for entry in archetypes:
+		if entry.value.kind == "archetype": mappings.append({"id":entry.id,"value":{"sensing":"course-presence" if entry.id == "course-custom" else ("course-noise" if entry.id == "course-watch" else "course-sight")}})
+	write(controller.mods.root.path_join("Mods/NPC/zz-sense-mappings.json"),JSON.stringify({"domain":EnemyData.DOMAIN,"path":"catalog","operation":"patch","entries":mappings}))
+	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"course-sight","value":{"visible_bonus":11,"sight_range":20}}]}))
+	write(controller.mods.root.path_join("Overrides/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"course-sight","value":{"visible_bonus":10}}]}))
 	controller.mods.rescan()
 	controller.mods.edit("npc.course","toggle")
 	var started := Time.get_ticks_usec()
@@ -100,17 +107,27 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		evidence.issues = controller.prepared_content.get("issues",[])
 		return result(fixture)
 	validate_course_publication(controller)
-	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"stock","value":{"full_cone_degrees":361}}]}))
+	var slots_path: String = controller.mods.root.path_join("Mods/NPC/slots.json")
+	var slots_original := FileAccess.get_file_as_string(slots_path)
+	var legacy_slots: Dictionary = JSON.parse_string(slots_original)
+	var omitted: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries.filter(func(e: Dictionary): return e.id == "course-monster")[0].value.duplicate(true)
+	omitted.erase("sensing")
+	legacy_slots.entries.append({"id":"course-legacy-sensing","value":omitted})
+	write(slots_path,JSON.stringify(legacy_slots)); controller.mods.rescan(); controller.check_content()
+	check("sensing legacy omission blocks publication without stock",true,not controller.prepared_content.get("ok",false) and controller.providers.definitions.content_ticket() == -1 and controller.prepared_content.get("issues",[]).any(func(i: Dictionary): return i.get("target") == "stock" and i.reason == "Required sensing policy absent."))
+	write(slots_path,slots_original)
+	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"course-sight","value":{"full_cone_degrees":361}}]}))
 	controller.mods.rescan()
 	controller.check_content()
 	check("sensing invalid override blocks publication",[false,-1],[controller.prepared_content.get("ok",false),controller.providers.definitions.content_ticket()])
-	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"stock","value":{"visible_bonus":11,"sight_range":20}}]}))
+	write(controller.mods.root.path_join("Mods/NPC/sensing.json"),JSON.stringify({"domain":Sense.DOMAIN,"path":"policies","operation":"patch","entries":[{"id":"course-sight","value":{"visible_bonus":11,"sight_range":20}}]}))
 	controller.mods.rescan()
 	controller.check_content()
 	check("sensing repaired policy prepares",true,controller.prepared_content.get("ok",false))
 	check("sensing publication commits",true,controller.continue_to_menu("run").ok)
 	var registry: RefCounted = controller.providers.definitions
-	var policy: Dictionary = registry.query(Sense.DOMAIN,"policies","stock").record
+	check("sensing complete replacement has no stock",false,registry.query(Sense.DOMAIN,"policies","stock").ok)
+	var policy: Dictionary = registry.query(Sense.DOMAIN,"policies","course-sight").record
 	check("sensing loose override wins",[10.0,"@loose"],[float(policy.value.visible_bonus),policy.fields.visible_bonus.provider])
 	check("sensing package provenance retained",true,policy.contributors.any(func(c: Dictionary): return c.provider == "npc.course"))
 	var invalid: Dictionary = policy.value.duplicate(true)
@@ -123,6 +140,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archetypes.json")).entries.filter(func(e: Dictionary): return e.id == "course-monster")[0].value.duplicate(true)
 	legacy.erase("sensing")
 	check("sensing legacy archetype remains valid",true,EnemyData.new().validate_record("legacy",legacy).is_empty() and EnemyData.sensing_id(legacy) == "stock")
+	var legacy_graph: Dictionary = {EnemyData.DOMAIN+":catalog":{"records":{"legacy":{"value":legacy,"identity":{},"winner":{}}}}}
+	check("sensing omitted legacy mapping still requires stock",true,EnemyData.new().validate_references(legacy_graph).any(func(i: Dictionary): return i.target == "stock" and i.reason == "Required sensing policy absent."))
 	legacy.sensing = "absent-profile"
 	var missing: Dictionary = {EnemyData.DOMAIN+":catalog":{"records":{"legacy":{"value":legacy,"identity":{},"winner":{}}}}}
 	check("sensing missing typed profile reference rejects",true,EnemyData.new().validate_references(missing).any(func(i: Dictionary): return i.target == "absent-profile"))
@@ -190,6 +209,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	marker.free()
 	if not core.snapshot().ready or player_body == null: return result(fixture)
 	frame_hold = core.gates.acquire("sensing-fixture","",["simulation"])
+	check("sensing empty roster alert needs no profile",true,sensing.alert(scope,"course-dungeon").ok and not sensing.alert(scope,"course-dungeon").active)
 	check("sensing random purpose not granted to capabilities",false,core.randomness.source(scope,provider,"npc-perception").ok)
 	var first: Dictionary = core.enemies.request(provider,{"session":scope,"operation":"sense-one","context":"authored","slot":"valid","archetype":"course-monster","layout_ticket":layout_ticket})
 	var second: Dictionary = core.enemies.request(provider,{"session":scope,"operation":"sense-two","context":"authored","slot":"class","archetype":"course-class","layout_ticket":layout_ticket})
@@ -208,6 +228,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("sensing infighting default off",false,sensing.infighting)
 	check("sensing targets actual player","player",view().target)
 	check("sensing exact accepted sight","sight",view().track.observation.sense)
+	check("sensing replacement profile reaches observation",true,sensing._profiles[observer] == policy.value and view().track.observation.sense == "sight")
 	check("sensing sight supplies exact position","exact",view().destination.precision)
 	check("sensing intent never grants hit",false,view().attack_authorized)
 	check("sensing contributor scoped",[true,false],[sensing.alert(scope,"course-dungeon").active,sensing.alert(scope,"other-dungeon").active])
@@ -236,6 +257,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core.gates.release(frame_hold,"sensing-fixture")
 	check("sensing old geometry interval rejects",false,sensing.advance(old_packet).ok)
 	frame_hold = core.gates.acquire("sensing-fixture","",["simulation"])
+	check("sensing empty roster interval settles without stock",true,core.enemies.sensory_roster(scope).is_empty() and step().ok)
 	core.gates.release(frame_hold,"sensing-fixture")
 	core.request({"id":"retire-sensing","mode":"return","origin":scope})
 	core.confirm(core.ticket(),true)
