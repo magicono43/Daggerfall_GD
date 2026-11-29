@@ -1,0 +1,273 @@
+{
+  "schema": "imp018-equipment-export-checkpoint-v1",
+  "started_est": "2026-11-28 22:02:05 EST",
+  "baseline": "e82f776b4f8824ed803e2d539ba8d104ddcb1353",
+  "initial_tree": "clean",
+  "status": "passed-user-acceptance-open",
+  "runs": [
+    {
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "source_count": 499,
+      "status": "passed",
+      "command": {
+        "command": "./main_project/tools/verify_startup_export.ps1",
+        "arguments": {
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "CreationDraft": false,
+          "GroundMovement": false,
+          "DungeonContext": false,
+          "LayoutInputs": false,
+          "DefinitionPublication": false,
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "RandomnessSession": false,
+          "DependencyPlanning": false,
+          "M1Composition": false,
+          "Randomness": false,
+          "Configuration": "debug",
+          "ModDiscovery": false,
+          "Formula": false,
+          "VariantInputs": false,
+          "FormulaFault": false,
+          "DungeonAssembly": false,
+          "CalendarClock": false,
+          "ItemEquipment": true,
+          "Templates": "C:\\Users\\Kirk\\AppData\\Roaming/Godot/export_templates/4.7.2.stable",
+          "FormulaExtraError": false,
+          "DungeonMarkers": false,
+          "ActorState": false
+        }
+      },
+      "root": "export-f5979a436c5843f0b8574413806ceb8e",
+      "native_media_sha256": "DA957EDC878FFF0116A3AA461CE1BE62A7AEB36EF8151DB1FD13303A950101D2",
+      "native_sha256": "1EAB76BB6EFAA64345A7A748960D94F25A7422C1827ECA61C1C3C609906A17F7",
+      "configuration": "debug",
+      "classic_source": "C:/Games/Daggerfall/arena2",
+      "pck_sha256": "D887B9AB85D33511FDCAE4C36FC38D6D592B9CB41E8F6A8AFC9E1A7AA88FE9CB",
+      "executable_sha256": "51498B72B3A237F882EBD7D1787F06A4BC1EAF0572DAAB93837ADCFD3CFDC107",
+      "current_differences": [],
+      "report_sha256": "ADE17B243D9631000D031B6A70BE6E20AF72CDE75AACB23E10B11250D1123870",
+      "checks": [
+        {
+          "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/export-f5979a436c5843f0b8574413806ceb8e/build/tests/.runs/headless/result.json",
+          "assertions": 366,
+          "result_sha256": "1A4144C08A5ADA35C1DC6F05736BD6B88158B672DF760EC4CB9ABFECCACE84B0",
+          "display": "headless",
+          "mode": "headless",
+          "process_exit": 0
+        },
+        {
+          "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/export-f5979a436c5843f0b8574413806ceb8e/build/tests/.runs/rendered/result.json",
+          "assertions": 386,
+          "result_sha256": "96F2626C8B0A87F3CD92F665886AB5AF1D655C4DB84425CE801B7252029E3A64",
+          "display": "Windows",
+          "mode": "rendered",
+          "process_exit": 0
+        }
+      ]
+    },
+    {
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "source_count": 499,
+      "status": "passed",
+      "command": {
+        "arguments": {
+          "ModDiscovery": false,
+          "Godot": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe",
+          "ClassicSource": "C:/Games/Daggerfall/arena2",
+          "DungeonAssembly": false,
+          "Configuration": "release",
+          "ItemEquipment": true,
+          "RandomnessSession": false,
+          "Templates": "C:\\Users\\Kirk\\AppData\\Roaming/Godot/export_templates/4.7.2.stable",
+          "FormulaExtraError": false,
+          "CalendarClock": false,
+          "LayoutInputs": false,
+          "M1Composition": false,
+          "DefinitionPublication": false,
+          "CreationDraft": false,
+          "DependencyPlanning": false,
+          "FormulaFault": false,
+          "Randomness": false,
+          "GroundMovement": false,
+          "VariantInputs": false,
+          "DungeonContext": false,
+          "DungeonMarkers": false,
+          "Formula": false,
+          "ActorState": false
+        },
+        "command": "./main_project/tools/verify_startup_export.ps1"
+      },
+      "root": "export-c961d3b3b4314d34b1776a769bee9e61",
+      "native_media_sha256": "DA957EDC878FFF0116A3AA461CE1BE62A7AEB36EF8151DB1FD13303A950101D2",
+      "native_sha256": "1EAB76BB6EFAA64345A7A748960D94F25A7422C1827ECA61C1C3C609906A17F7",
+      "configuration": "release",
+      "classic_source": "C:/Games/Daggerfall/arena2",
+      "pck_sha256": "25706BE95130CD415035781EF461E865DB9BCC7EF86E22AA1F54485EF0D435DE",
+      "executable_sha256": "D34D36F3BE1A6C49C56525AE86469B92E4F417DDF0B43CF00DD80C385C4B0562",
+      "current_differences": [],
+      "report_sha256": "E48F371176605634C8FAA15443EBA55036F40DF86D8A2CD40A25EE6D11B22B28",
+      "checks": [
+        {
+          "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/export-c961d3b3b4314d34b1776a769bee9e61/build/tests/.runs/headless/result.json",
+          "assertions": 366,
+          "result_sha256": "68C8DCC7B2C5E4CC0CFE082EF3601979BD6F34F92E38AAA6E869E471DEE6D1B2",
+          "display": "headless",
+          "mode": "headless",
+          "process_exit": 0
+        },
+        {
+          "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/export-c961d3b3b4314d34b1776a769bee9e61/build/tests/.runs/rendered/result.json",
+          "assertions": 386,
+          "result_sha256": "7DD33128EFF4DF37186CB35D2A07402D00008A0E29878EC4664EBB2673358D39",
+          "display": "Windows",
+          "mode": "rendered",
+          "process_exit": 0
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "root": "export-f5979a436c5843f0b8574413806ceb8e",
+      "removed_bytes": 534175248,
+      "source_entries": 1736,
+      "removed_files": 2346,
+      "archive_sha256": "6120E8F155E824B5355C98CD2B56D55EB8A01BAC16BD052D6ED7B5E8E1F0C4C3",
+      "activity": "All owned sessions returned; non-elevated no-engine/decoder checks.",
+      "receipt": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/export-f5979a436c5843f0b8574413806ceb8e/EXPORT-COMPACTION.json"
+    },
+    {
+      "root": "export-c961d3b3b4314d34b1776a769bee9e61",
+      "removed_bytes": 540267024,
+      "source_entries": 1736,
+      "removed_files": 2346,
+      "archive_sha256": "284C8B9C2DE9653E7A5DB9F633F464C2E3172191C06E32B38A347AA1EF055AA2",
+      "activity": "All owned sessions returned; non-elevated no-engine/decoder checks.",
+      "receipt": "C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/export-c961d3b3b4314d34b1776a769bee9e61/EXPORT-COMPACTION.json"
+    }
+  ],
+  "remaining_gates": [
+    "Parent IMP-018 user acceptance",
+    "Real COMBAT IMP-019/041",
+    "Actual MAGIC IMP-034/058/applicable MAGIC-027",
+    "QUEST/protected/curse/repair/ECON",
+    "Native equipment/condition SAVE IMP-023",
+    "Full entry and M2"
+  ],
+  "ended_est": "2026-11-28 22:09:46 EST",
+  "repair_freshness": [
+    {
+      "path": "main_project/scripts/data/item_equipment.gd",
+      "sha256": "90BAFD5C35A72F30C40333C2AB47B8E5960B14FD59D0693C76983EA6810B1BA5"
+    },
+    {
+      "path": "main_project/scripts/item/equipment.gd",
+      "sha256": "56A16516629E8CD05C545493DD95AB287B3B3C5CF89001985CE6632DDB1CA6C2"
+    },
+    {
+      "path": "main_project/scripts/data/definition_registry.gd",
+      "sha256": "9DE380B23F34269339123DAF82BC5837BAF6202AF339F753B60EBA805616ED55"
+    },
+    {
+      "path": "main_project/scripts/char/equipment_protection.gd",
+      "sha256": "AF7CE6B41788270C7152339608C6CEC87DB9A3690A1D0524BBA9961A903C3455"
+    },
+    {
+      "path": "main_project/scripts/item/condition.gd",
+      "sha256": "B3DDEA978F9812C427B6CF4CD20DF820B1B32370287ABA793A4921CFBBFE2766"
+    },
+    {
+      "path": "main_project/scripts/item/collections.gd",
+      "sha256": "61A0AC54221D42767E292C5187E96850D4CA1FF4E9EDD5E3AEDDB6098F3FB08C"
+    },
+    {
+      "path": "main_project/scripts/item/persistence.gd",
+      "sha256": "26D6699CC880DCCA4A4A54EF77371E75006BA14A49C8313105D8B3D4837919B5"
+    },
+    {
+      "path": "main_project/scripts/session/session_shell.gd",
+      "sha256": "19EBE161F6FF2920E94C6A6656E1DDAB2FF0D3901EC846A8C474BE84B5220911"
+    },
+    {
+      "path": "main_project/scripts/ui/inventory_view.gd",
+      "sha256": "FF02EAB19A283C0370AE6394712614FC52A203C54BA8A159662DA35000C67EB6"
+    },
+    {
+      "path": "main_project/scripts/ui/inventory_classic.gd",
+      "sha256": "E818440C87593C7CA404B4F2F38D42D8D12056941938E64E7EBAEFA4EFC088D9"
+    },
+    {
+      "path": "main_project/tests/item_equipment_cases.gd",
+      "sha256": "BE581F08CCA9368D61A30923BF91B07FA0D6DEC255388DC4721168F81B8CD345"
+    },
+    {
+      "path": "main_project/tests/item_equipment_mod_cases.gd",
+      "sha256": "0BED30F6FF1EB41C6A8947983EB764D6910C9BA7F4F6EB29EED07E51682D09D0"
+    },
+    {
+      "path": "main_project/tests/item_equipment_inventory.json",
+      "sha256": "A50611050CFF7F5DAFAA1C6043E0AE1E9694D6F85A3E0F1FD6A560868488EA90"
+    },
+    {
+      "path": "main_project/tests/item_condition_cases.gd",
+      "sha256": "9818F4B5168BD3DA529B108AC66ADF8FA59EF634A350DFF39E8BD6D9EE57C6D7"
+    },
+    {
+      "path": "main_project/tools/verify.ps1",
+      "sha256": "FCBC96BAA443EFB9147B889925925754882A6F87A54D0D30DCDE38C311996265"
+    },
+    {
+      "path": "main_project/tools/review_inventory.ps1",
+      "sha256": "BA0288B3D729AE6ECDAF4E77D18189A9B24073CD3E5D9FCA323EAEEB973015EF"
+    },
+    {
+      "path": "main_project/tools/run_artifacts.ps1",
+      "sha256": "CACA20E4C21A24F672A6CA9236842B0E2BDD34FFC7E55D46B8C4AE8379556C34"
+    },
+    {
+      "path": "main_project/content/items/equipment.json",
+      "sha256": "A45C020E2E2DF5F22D0889A7E7B9D94C8B8CA773FE61BA2B4D73943F07A28AAD"
+    },
+    {
+      "path": "main_project/content/items/protection.json",
+      "sha256": "12A3A7810CFD0053F9C1768E50D2230EBF3ACA0A87A5B314958D99AAB324EDD5"
+    },
+    {
+      "path": "main_project/content/items/condition.json",
+      "sha256": "3C7B91D1A5BE4A48402FE6AEF9FB11BEF2CA56F3A811779E985C8AC44955A6C9"
+    }
+  ],
+  "elapsed_seconds": 461,
+  "final_validation": {
+    "production_changes": false,
+    "git_diff_check": "passed",
+    "full_owned_builds": 0,
+    "source_differences": [
+      0,
+      0
+    ],
+    "report_links": 3,
+    "committed": false,
+    "repair_input_differences": 0
+  }
+}

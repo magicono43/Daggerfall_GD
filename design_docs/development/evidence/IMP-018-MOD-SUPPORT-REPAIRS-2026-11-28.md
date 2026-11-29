@@ -67,7 +67,7 @@ and read-only external classic data at `C:/Games/Daggerfall/arena2`.
 | Focused stock inventory smoke | **210 passed**, `verification-rendered-6ce3e8ec433942138e1ec96a786177b6/project/tests/.runs/review/result.json`, `human_pass: false` | Actual stock control handlers and accepted presentation/condition review; reviewed capture preserves compact grids, doll, hand ordering, carry/quantity text and action modes |
 | Initial headless development run | `verification-headless-7c335b073d154ca08b98dec0c397d0b0`: incomplete; new isolated MOD fixture omitted its settings directory | Setup error corrected with an actual settings directory and explicit composition guard. Original failure/logs retained; never counted as a passing suite |
 | Broader collection/capacity/CHAR/persistence/session regressions | Earlier delivered scopes remain historical; no new pass claimed | No custody, snapshot, condition, power, session-gate or generic registry implementation changed. Rerun on a relevant later change/failure or named integration checkpoint |
-| Windows debug/release equipment exports | Earlier 335/355 results remain their version-specific scope | Not rerun for this internal GDScript repair; export qualification of the changed version remains deferred to the next applicable checkpoint |
+| Windows debug/release equipment exports | Follow-up below: both actual configurations passed **366 headless / 386 rendered each** on the repaired version | Closes the earlier deferred export check; no real-provider or parent acceptance is inferred |
 | Real COMBAT/MAGIC/QUEST/repair/ECON/equipment SAVE/full entry/M2 | Unavailable in this fixture | Existing named integration gates remain open |
 
 Commands from the repository root, run serially:
@@ -127,3 +127,58 @@ modified. Final documentation links, all 20 selected source hashes, both final
 Completed **2026-11-28 21:51:17 EST (UTC−05:00)**, elapsed **12 minutes 13 seconds**.
 Status: both findings repaired and targeted-verified; user review and parent
 acceptance remain open.
+
+## Windows equipment export checkpoint — 2026-11-28 follow-up
+
+The user explicitly requested the fresh debug/release equipment exports before
+deciding on parent IMP-018 approval. This follow-up began
+**2026-11-28 22:02:05 EST (UTC−05:00)** at clean HEAD
+`e82f776b4f8824ed803e2d539ba8d104ddcb1353`. The user's intervening commit includes
+the repairs above; all 20 audited repair inputs still match. This follow-up changes
+verification/status evidence only, with no production or fixture changes.
+
+The two configurations run serially through the actual Windows executable/PCK,
+with independent headless/rendered equipment selections and disposable storage:
+
+```powershell
+& ./main_project/tools/verify_startup_export.ps1 -Configuration debug -ItemEquipment -ClassicSource C:/Games/Daggerfall/arena2
+& ./main_project/tools/verify_startup_export.ps1 -Configuration release -ItemEquipment -ClassicSource C:/Games/Daggerfall/arena2
+```
+
+| Configuration | Headless | Rendered | Root under `main_project/tests/.runs/` |
+| --- | --- | --- | --- |
+| Debug | **366 passed**, exit 0 | **386 passed**, exit 0 | `export-f5979a436c5843f0b8574413806ceb8e` |
+| Release | **366 passed**, exit 0 | **386 passed**, exit 0 | `export-c961d3b3b4314d34b1776a769bee9e61` |
+
+The launcher enforces the exact maintained assertion inventory, expected owner
+outcomes, script-diagnostic policy and real rendered display. It verifies external
+classic inputs remain unchanged. The existing Godot export warning about embedded
+text-server data and known Windows certificate-store diagnostic are not counted
+as equipment failures; unexpected script errors still fail. These are repeated
+configuration scopes, not a summed unique assertion total or physical-device test.
+
+Both runners returned successfully. Each export records 499 source hashes and
+the executable/PCK/native identities. The [export checkpoint audit](IMP-018-EQUIPMENT-EXPORT-CHECKPOINT-2026-11-28.audit.json)
+retains the exact commands, child report hashes, freshness and cleanup receipts.
+This closes the export deferral recorded at the initial repair handoff. The prior
+repair audit remains historical; it has not been rewritten to claim these later
+checks happened earlier. Parent acceptance and the named real-provider/SAVE/
+full-entry/M2 gates remain open.
+
+All **499 recorded source hashes per export** match the current files, and all
+**20 repair audit inputs** remain unchanged. Both rendered reports identify the
+Windows display; all four child processes exited 0. No broader project suite was
+rerun or relabeled as a fresh pass.
+
+After both owned runners returned, the existing equipment-export cleanup helper
+compacted exactly these two roots. It checked inactivity, absolute containment,
+reparse guards, original native/bank hashes, exact installed-template junction
+targets and **3,472 archived source entries** before removing **4,692 reproducible
+copied/export/cache files / 1,074,442,272 logical bytes**. Reports, fixtures, logs,
+necessary captures and source archives remain; executable/PCK identities are in
+the reports. Archive hashes were independently checked again. **Zero full owned
+export builds remain**; installed tools/templates, other roots and external data
+were preserved. This is not an allocated-storage reclamation claim.
+
+Documentation/status updates remain uncommitted. Follow-up completed
+**2026-11-28 22:09:46 EST (UTC−05:00)**, elapsed **7 minutes 41 seconds**.
