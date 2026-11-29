@@ -1,0 +1,48 @@
+{
+  "path": "policies",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "schema": "npc-sensing-v1",
+        "sight_range": 102.4,
+        "full_cone_degrees": 180,
+        "hearing_range": 25,
+        "hearing_radius": 3,
+        "hearing_grid": 2,
+        "noise_acquisition": false,
+        "alternate": "none",
+        "reassessment_ns": 62500000,
+        "illusion_ns": 62500000,
+        "stealth_range": 25.6,
+        "classic_scale": 0.025,
+        "slow_threshold": 0.5,
+        "slow_even_minutes": true,
+        "practice_amount": 1,
+        "pursuit_ns": 12500000000,
+        "prediction_ns": 1000000000,
+        "prediction_distance": 4,
+        "prediction_speed": 12,
+        "alert_minutes": 480,
+        "score_radius": 30,
+        "visible_bonus": 10,
+        "untargeted_bonus": 5,
+        "retaliation": "local-clue",
+        "provenance": {
+          "source": "project-authored NPC-008/009/010/011 baseline informed by pinned DFU 1.1.1",
+          "scale": "metres; classic step 0.025 from layout geometry frame; reference Unity units mapped 1:1",
+          "bounds": "2m quantized hearing cell with 3m encompassing radius; prediction 1s/4m/12m per second"
+        },
+        "stealth_minutes": 1,
+        "infighting_policy": "different-team",
+        "ally_exception": true,
+        "current_on_tie": true,
+        "prediction_pursuer_speed": 4,
+        "chameleon_percent": 8,
+        "shadow_percent": 4
+      }
+    }
+  ],
+  "domain": "npc.sensing"
+}

@@ -10,6 +10,7 @@ var placement: Node # Composed MOVE authority; never a replacement lifecycle.
 var actors: RefCounted # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var enemies: RefCounted
+var sensing: RefCounted
 var _enemy_requesters := {}
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -88,6 +89,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(items.retire_scope)
 	enemies = preload("res://scripts/npc/enemy_construction.gd").new(self)
 	retiring.connect(enemies.retire_scope)
+	sensing = preload("res://scripts/npc/sensing.gd").new(self)
+	retiring.connect(sensing.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -411,7 +414,19 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready": false, "phase": "replacement"}, result.get("reason", checked.get("reason", "Required readiness failed.")))
 		_cleanup_scope(_state.session, "failure")
 		return true
-	var formula_bindings := _validate_formula_bindings(result.services)
+	var sensory_binding: Dictionary = sensing.bind(_state.session,result.services)
+	if not sensory_binding.ok:
+		_commit({"ready":false,"phase":"replacement"},sensory_binding.kind)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	var bound_services: Array = result.services.duplicate()
+	if sensory_binding.available: bound_services.append(sensing.service_binding())
+	var composed_bindings := validate_bindings(bound_services)
+	if not composed_bindings.ok:
+		_commit({"ready":false,"phase":"replacement"},composed_bindings.reason)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	var formula_bindings := _validate_formula_bindings(bound_services)
 	var item_bindings: Dictionary = items.bind_services(_state.session,result.services)
 	if not item_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},item_bindings.reason)
@@ -439,6 +454,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		return true
 	var random_services: Array = result.services.duplicate()
 	random_services.append(enemies.service_binding())
+	if sensory_binding.available: random_services.append(sensing.service_binding())
 	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)
 	var activity_bindings := _validate_activity_bindings(result.services)
 	if not activity_bindings.ok:

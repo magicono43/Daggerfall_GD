@@ -16,6 +16,8 @@ var locale_status: Label
 var locale_notice: Label
 var preference_view: Control
 var authoring_view: Control
+var npc_status: Label
+var npc_setting_message := ""
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_usec()
@@ -55,7 +57,7 @@ func _ready() -> void:
 	if inputs.is_empty():
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
-	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
+	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload"]:
 		var resource_sources: Array = []
 		if fixture.get("mode") in ["dungeon-assembly","dungeon-assembly_reload"]:
@@ -322,6 +324,7 @@ func render() -> void:
 					render())
 				essential_button("retry_save", func():
 					var saved := controller.settings.save_accepted()
+					if saved.ok: npc_setting_message = ""
 					controller.result = {"detail": "Saved." if saved.ok else "Accepted, not saved."}
 					render())
 		"main_menu":
@@ -338,6 +341,35 @@ func render() -> void:
 	if controller.menu_entered and controller.providers.get("preferences") != null:
 		button("Mod Preferences", open_preferences)
 		button("Translation Import / Export", open_authoring)
+	if controller.menu_entered:
+		show_npc_settings()
+
+func show_npc_settings() -> void:
+	for id in ["npc/infighting","npc/enhanced_combat_ai"]:
+		var toggle := CheckBox.new()
+		toggle.name = id.get_slice("/",1)
+		toggle.text = "Enemy infighting" if id == "npc/infighting" else "Enhanced Combat AI"
+		toggle.button_pressed = bool(controller.settings.effective[id])
+		toggle.toggled.connect(func(value: bool):
+			apply_npc_setting(id,value)
+			toggle.set_pressed_no_signal(bool(controller.settings.effective[id])))
+		panel.add_child(toggle)
+	npc_status = Label.new()
+	npc_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	npc_status.text = npc_setting_message
+	npc_status.visible = not npc_setting_message.is_empty()
+	panel.add_child(npc_status)
+
+func apply_npc_setting(id: String, value: bool) -> Dictionary:
+	var saved: Dictionary = controller.settings.apply({id:value},session_shell.core.sensing.apply_settings)
+	if not saved.get("rejected",[]).is_empty() or saved.get("kind") == "rejected": npc_setting_message = "Preference was not changed."
+	elif not saved.ok: npc_setting_message = "Preference applied, but could not be saved. Use Retry Save."
+	else: npc_setting_message = "Preference applied and saved."
+	controller.result = {"detail":npc_setting_message}
+	if is_instance_valid(npc_status):
+		npc_status.text = npc_setting_message
+		npc_status.show()
+	return saved
 
 func open_preferences() -> void:
 	if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
@@ -498,7 +530,7 @@ func _process(_delta: float) -> void:
 func fixture_actor_material(_ticket: Dictionary, _mode: String) -> Dictionary:
 	# Pass through the existing CORE constructor seam; no second lifecycle/RNG.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
-	if fixture.get("mode") in ["enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
+	if fixture.get("mode") in ["npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
 		var material := PackedByteArray()
 		material.resize(32)
 		return seeds.validate_material(material)
@@ -562,6 +594,10 @@ func run_fixture() -> void:
 		script_path = "res://tests/dependency_reload_cases.gd"
 	elif fixture.get("mode") == "randomness":
 		script_path = "res://tests/randomness_cases.gd"
+	elif fixture.get("mode") == "npc-sensing":
+		script_path = "res://tests/sensing_cases.gd"
+	elif fixture.get("mode") == "npc-sensing_reload":
+		script_path = "res://tests/sensing_reload.gd"
 	elif fixture.get("mode") == "enemy-construction":
 		script_path = "res://tests/enemy_construction_cases.gd"
 	elif fixture.get("mode") == "formula":
@@ -661,7 +697,7 @@ func run_fixture() -> void:
 		var music_cleanup: Dictionary = await session_shell.music_playback.shutdown()
 		checks.native_cleanup = {"ok":video_cleanup.ok and music_cleanup.ok,"video":video_cleanup,"music":music_cleanup}
 		checks.ok = checks.ok and checks.native_cleanup.ok
-	var target := str(fixture.sandbox).path_join("reload-result.json" if fixture.get("mode") in ["item-persistence_reload","creation-draft_reload","ground-movement_reload","actor-state_reload","dungeon-assembly_reload", "view-cursor_reload", "binding-config_reload", "m1-composition_reload", "variant-inputs_reload", "layout-inputs_reload", "mods_reload", "planning_reload", "publication_reload", "randomness-session_reload", "locale-fonts_reload", "translation-preferences_reload", "replacements_reload","native_reload"] else "result.json")
+	var target := str(fixture.sandbox).path_join("reload-result.json" if fixture.get("mode") in ["npc-sensing_reload","item-persistence_reload","creation-draft_reload","ground-movement_reload","actor-state_reload","dungeon-assembly_reload", "view-cursor_reload", "binding-config_reload", "m1-composition_reload", "variant-inputs_reload", "layout-inputs_reload", "mods_reload", "planning_reload", "publication_reload", "randomness-session_reload", "locale-fonts_reload", "translation-preferences_reload", "replacements_reload","native_reload"] else "result.json")
 	var file := FileAccess.open(target, FileAccess.WRITE)
 	file.store_string(JSON.stringify(checks, "\t"))
 	file.close()

@@ -1,5 +1,12 @@
 # RULE numeric interfaces — IMP-006 increment 1
 
+IMP-020 Increment 2 adds `stealth_formula.gd` and the scoped raw-percent hook
+`npc.remaining-hidden` (`stealth-formula-v1`). Explicit metre/classic scale,
+distance truncation and signed integer floor preserve RULE-011. NPC owns
+eligibility, retained percentile complement and cadence; CHAR owns practice.
+The independently derived `npc-perception` purpose leaves existing streams
+unchanged. See the [sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+
 IMP-017 increment 1 adds [item_formulas.gd](item_formulas.gd) through the existing
 registry and scoped session binding. The
 [construction contract](../../../design_docs/development/ITEM_CONSTRUCTION_CONTRACT.md)

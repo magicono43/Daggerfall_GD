@@ -280,10 +280,12 @@ func _recover_close(s: Dictionary) -> Dictionary:
 func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if _terminal(s): return s.result.duplicate(true)
 	var core: RefCounted = _core.get_ref()
+	var was_available: bool = s.available
 	s.available = false
 	s.activated = false
 	_actors.erase(s.actor)
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
+	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before
 	# its required acknowledgment. Keep private CHAR preparation until that retained
 	# work settles; neither cancellation nor late delivery can publish an enemy.
@@ -351,3 +353,17 @@ func geometry_changed(ticket: Dictionary) -> void:
 	if core == null: return
 	for s in _operations.values():
 		if s.request.session == core.snapshot().session and s.request.layout_ticket != ticket: _close(s,"retired","layout geometry replaced; no death outcome")
+
+## Narrow indexed current actor projection; never copies construction/item histories.
+func sensory_actor(scope: String, actor: String) -> Dictionary:
+	if not _actors.has(actor): return failure("stale")
+	var s: Dictionary = _operations[_actors[actor]]
+	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
+	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":s.request.layout_ticket.duplicate(true)}
+
+func sensory_roster(scope: String) -> Array:
+	var result: Array = []
+	for actor in _actors:
+		if sensory_actor(scope,actor).ok: result.append(actor)
+	result.sort()
+	return result

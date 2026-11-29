@@ -1,5 +1,15 @@
 # Formula dispatch — IMP-006 increment 3
 
+## IMP-020 Stealth hook
+
+`npc.remaining-hidden` uses `stealth-formula-v1`: a pure Dictionary-to-integer
+raw remaining-hidden percentage. The registry validates explicit finite distance,
+classic scale and signed live skill; CORE binds only the sensing consumer and its
+current eligible operation. RULE-001 clamps/resolves one percentile and NPC uses
+the complement. Failed replacement follows the existing explicit recovery path,
+without a second draw or fallback. See the
+[sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+
 ## IMP-017 construction hooks
 
 Increment 2 adds `item.eligible` to `item-formula-v1`: a selected pure

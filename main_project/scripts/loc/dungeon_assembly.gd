@@ -24,6 +24,28 @@ var _prepared := {}
 var _prepared_viewport: SubViewport
 var _prepared_root: Node3D
 var measurements := {}
+var _acoustic_doors := {} # Scope/ticket-qualified explicit LOC classification.
+
+## Bounded authored geometry seam, not an IMP-042 open/close mutation provider.
+func register_acoustic_door(ticket: Dictionary, body: StaticBody3D) -> bool:
+	if placement_space(ticket) == null or not is_instance_valid(body) or not is_instance_valid(_live) or not _live.is_ancestor_of(body): return false
+	_acoustic_doors[body.get_rid()] = {"ticket":ticket.duplicate(true),"body":weakref(body)}
+	return true
+
+func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool) -> Dictionary:
+	var space := placement_space(ticket)
+	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
+	var skip: Array[RID] = excluded.duplicate()
+	# Each door is excluded only for this ray; an ordinary wall behind it still blocks.
+	if acoustic:
+		for rid in _acoustic_doors.keys():
+			var entry: Dictionary = _acoustic_doors[rid]
+			if not is_instance_valid(entry.body.get_ref()):
+				_acoustic_doors.erase(rid)
+			elif entry.ticket == ticket: skip.append(rid)
+	var query := PhysicsRayQueryParameters3D.create(start,end,0xffffffff,skip)
+	var hit := space.intersect_ray(query)
+	return {"ok":true,"clear":hit.is_empty(),"source":"LOC-ready-physics-ray","acoustic":acoustic}
 
 ## Source-specific assembly hooks share the same lifetime and publication owner.
 func _request_extra(_request: Dictionary) -> int:

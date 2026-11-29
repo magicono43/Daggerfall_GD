@@ -1,5 +1,11 @@
 # Increment-3 locomotion extension
 
+IMP-020 Increment 2 adds narrow `sensory_pose` projections to this authority and
+the separate NPC placement authority. They return current eye/centre/forward/RID
+only for the exact session/layout ticket and physics space. Historical placement
+centres are not sampled as live movement. See the
+[NPC sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+
 Increment 4 adds ordered mechanism/air collision operations to this same physical
 authority, not a second controller. Full-shape crush/posture evidence and safe
 cosmetic routes are described in [PLATFORMS_FEEDBACK.md](PLATFORMS_FEEDBACK.md).

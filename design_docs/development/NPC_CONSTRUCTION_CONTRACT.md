@@ -1,5 +1,12 @@
 # NPC construction and authored placement — IMP-020 Increment 1
 
+Increment 2 adds the [sensing/intent contract](NPC_SENSING_CONTRACT.md), narrow
+current actor/pose projections and checked unavailability notifications. Explicit
+construction cancellation removes that actor's alert contribution; geometry
+retirement preserves scoped alert history. Legacy archetypes-v1 additions map
+through DATA to the replaceable stock sensing profile when the new reference is
+absent. Earlier no-sensing statements below describe Increment 1's delivery.
+
 This bounded course supplies construction and authored-slot placement. It does
 not supply ambient selection, classic dungeon population, pursuit, live attacks,
 casting, native NPC SAVE, full entry or M2 acceptance.

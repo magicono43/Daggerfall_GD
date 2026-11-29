@@ -8,7 +8,7 @@ const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"npc.sensing","layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -33,6 +33,11 @@ static func ids(values: Variant) -> bool:
 static func spells_at(v: Dictionary, level: int) -> Array:
 	if v.spells.mode == "explicit": return v.spells.entries.duplicate()
 	return v.spells.tiers[mini(v.spells.tiers.size()-1,level/int(v.setup.spell_tier_divisor))].duplicate()
+
+static func sensing_id(v: Dictionary) -> String:
+	# Existing archetypes-v1 additions predate sensing. Their declared compatibility
+	# mapping uses the replaceable stock DATA profile; it supplies no owner tuning.
+	return str(v.get("sensing","stock"))
 
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION: return "Versioned enemy definition required."
@@ -61,7 +66,10 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if entry.mode == "generated" and v.entries.size() != 1: return "The supported generated loadout uses one explicitly scoped ITEM template pool."
 				seen[entry.id] = true
 		"archetype":
-			if not keys(v,["schema","kind","policy","level","health","attributes","base_armor","body","loadout","spells","setup","team","reaction","provenance"]): return "Complete archetype required; spell/loadout omission is not empty."
+			var fields := ["schema","kind","policy","level","health","attributes","base_armor","body","loadout","spells","setup","team","reaction","provenance"]
+			if v.has("sensing"): fields.append("sensing")
+			if v.has("sensing") and not v.sensing is String: return "Typed sensing profile identity required."
+			if not keys(v,fields) or not IDs.valid_id(sensing_id(v)): return "Complete archetype and valid sensing reference required; spell/loadout omission is not empty."
 			if not keys(v.setup,["skill_per_level","skill_offset","skill_cap","casting_skill","magicka_per_level","magicka_offset","watch_bonus_min","watch_bonus_max","spell_tier_divisor"]): return "Resolved construction parameters required."
 			for field in v.setup:
 				if not N.integer(v.setup[field],1 if field == "spell_tier_divisor" else 0,1000): return "Unsupported construction parameter domain."
@@ -111,6 +119,7 @@ func validate_references(resources: Dictionary) -> Array:
 				found = found or record.id == v.record
 			if layout.get("kind") != "layout" or not found: issues.append({"source":id,"target":v.layout+"/"+v.placement+"/"+v.record,"reason":"Required stable layout/placed-slot binding absent."})
 		if v.kind == "archetype":
+			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
 			for field in ["body","loadout"]:
 				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
 			var spell_refs: Array = v.spells.entries.duplicate()

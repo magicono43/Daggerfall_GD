@@ -1,5 +1,17 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-020 Increment 2
+
+Compacted 33 exact owned sensing/development/regression roots after all children
+returned. Removed 59,652 copied/cache files / 7,094,198,302 logical bytes and
+preserved source archives with 58,093 verified entries. Original reports, typed
+inputs, logs and reviewed capture paths remain. Zero full owned builds remain;
+zero owned targets were deferred. No allocated-space claim or unrelated history
+sweep. Applied the shared helper's containment, no-reparse, non-elevated activity,
+archive recovery, authoritative native/bank hash and evidence-preservation guards.
+See [execution evidence](evidence/IMP-020-INCREMENT-2-2026-11-29.md) and its
+[machine audit](evidence/IMP-020-INCREMENT-2-2026-11-29.audit.json).
+
 ## 2026-11-29 IMP-020 Increment 1
 
 Compacted 34 exact owned verification roots after all runners returned. Removed

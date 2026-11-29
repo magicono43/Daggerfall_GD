@@ -31,6 +31,8 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_air_hook("move.jump-impulse",preload("res://scripts/rule/air_formulas.gd").new().impulse)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_air_hook("move.landing-damage",preload("res://scripts/rule/air_formulas.gd").new().damage)
 	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/item_formulas.gd").new().declare(formulas)
+	if _baseline_setup.ok: _baseline_setup = formulas.declare_stealth_hook(preload("res://scripts/rule/stealth_formula.gd").new().calculate)
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/sensing_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/actor_baseline.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_archetypes.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/ground_policy.gd").new(),"",[])

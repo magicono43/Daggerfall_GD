@@ -95,7 +95,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	actor.basis = Basis.looking_at(forward,Vector3.UP)
 	collider.shape = _shape(body)
 	var result := fresh.merged({"kind":"committed","actor":r.actor,"placement_committed":true,"forward":forward},true)
-	_bodies[r.actor] = {"node":actor,"session":r.session,"position":fresh.position,"body":body.duplicate(true)}
+	_bodies[r.actor] = {"node":actor,"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
 	_busy = false
 	return result
@@ -123,3 +123,10 @@ func retire_scope(scope: String) -> void:
 	for actor in _bodies.keys(): remove(scope,actor)
 	for key in _receipts.keys():
 		if _receipts[key].input.request.session == scope: _receipts.erase(key)
+
+## Narrow live physical snapshot. Historical placement centres are not live poses.
+func sensory_pose(scope: String, actor: String, ticket: Dictionary) -> Dictionary:
+	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket or not is_instance_valid(assembly) or assembly.placement_space(ticket) == null: return failure("stale")
+	var node: CharacterBody3D = _bodies[actor].node
+	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != assembly.placement_space(ticket): return failure("stale")
+	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(_bodies[actor].body.height)*0.35,"forward":-node.global_basis.z,"rid":node.get_rid()}

@@ -1,5 +1,10 @@
 # Calendar and clock — IMP-014
 
+IMP-020 Increment 2 adds read-only `ordinary_interval_settled(packet)` proof for
+the exact accounted CORE ordinary interval. Sensing consumes it only after TIME
+commits; interval minting alone authorizes no perception. The existing calendar
+writer, scheduler, clock rate and activity contracts remain the authority.
+
 Increment 3 adds [activity policy qualification](ACTIVITY_POLICIES.md) and
 [pure regional holiday queries](../rule/HOLIDAYS.md). These extend the accepted
 clock/scheduler contract. Real-owner/physical-interval/notice/SAVE gates remain open.

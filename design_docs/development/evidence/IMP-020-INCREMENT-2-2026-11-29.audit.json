@@ -1,0 +1,605 @@
+{
+  "schema": "imp020-increment2-evidence-v1",
+  "status": "implemented-targeted-verified-user-review-open",
+  "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+  "start_est": "2026-11-29 01:52:12 EST (UTC-05:00)",
+  "user_accepted": false,
+  "parent_complete": false,
+  "m2_ready": false,
+  "matrix": [
+    {
+      "mode": "headless",
+      "suite": "npc-sensing",
+      "fixture": "npc-sensing-v1",
+      "status": "passed",
+      "primary": 153,
+      "reload": 3,
+      "root": "verification-headless-b9ff72628cb0451abbeb0f99e378f8c5",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-b9ff72628cb0451abbeb0f99e378f8c5/report.json",
+      "report_sha256": "1F325013404DDDCA79E62DE5BA6D38851E757FBCA800386C1F780C3D3F7A2D49",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "scripts\\session\\session_shell.gd",
+        "scripts\\startup\\startup_shell.gd"
+      ],
+      "freshness_scope": "All sensing mechanics, policies and fixture inputs match. Only Retry Save presentation clears the old NPC status after successful saving; current rendered run covers the final source."
+    },
+    {
+      "mode": "rendered",
+      "suite": "npc-sensing",
+      "fixture": "npc-sensing-v1",
+      "status": "passed",
+      "primary": 155,
+      "reload": 3,
+      "root": "verification-rendered-f08effd2b76e43279c2f1dea5018fa43",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-rendered-f08effd2b76e43279c2f1dea5018fa43/report.json",
+      "report_sha256": "9746538E3F2D5B77D4C96DB080A09DCDB9493B6A3724825F6F45B74E1B162C30",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [],
+      "freshness_scope": "Current captured source/input version."
+    },
+    {
+      "mode": "headless",
+      "suite": "enemy-construction",
+      "fixture": "enemy-construction-v1",
+      "status": "passed",
+      "primary": 106,
+      "reload": 0,
+      "root": "verification-headless-34b0d27135e14affb1c492728f65f66d",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-34b0d27135e14affb1c492728f65f66d/report.json",
+      "report_sha256": "F738F9EA393333BD1109723A0717914CF87E9CD5A43300D98402B9301EF980E7",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\sensing_cases.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\actor_state_cases.gd",
+        "scripts\\npc\\sensing.gd",
+        "scripts\\session\\session_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "randomness",
+      "fixture": "randomness-v1",
+      "status": "passed",
+      "primary": 108,
+      "reload": 0,
+      "root": "verification-headless-dc6c58449a2340e58ff059bc7e645f89",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-dc6c58449a2340e58ff059bc7e645f89/report.json",
+      "report_sha256": "734F70B6DE833303F3D35F8DA66494CB30879E3408E0017370652A9BEA32FC11",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\actor_state_cases.gd",
+        "scripts\\session\\session_shell.gd",
+        "scripts\\data\\sensing_policy.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\sensing.json",
+        "scripts\\npc\\sensing.gd",
+        "tests\\sensing_inventory.json",
+        "tests\\sensing_cases.gd",
+        "tests\\formula_cases.gd"
+      ],
+      "freshness_scope": "RNG numeric/session inputs listed in this audit are unchanged; later NPC policy, fixture and UI edits do not establish another whole-project pass."
+    },
+    {
+      "mode": "headless",
+      "suite": "randomness-session",
+      "fixture": "randomness-session-v1",
+      "status": "passed",
+      "primary": 115,
+      "reload": 15,
+      "root": "verification-headless-9164119d8a664285bd653582a8fe0c08",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-9164119d8a664285bd653582a8fe0c08/report.json",
+      "report_sha256": "22F6281860403F22975D1A963EB9B3AA29BA054CEBE03EC54DEA3B626B747D84",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\actor_state_cases.gd",
+        "scripts\\session\\session_shell.gd",
+        "scripts\\data\\sensing_policy.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "content\\npc\\sensing.json",
+        "scripts\\npc\\sensing.gd",
+        "tests\\sensing_inventory.json",
+        "tests\\sensing_cases.gd",
+        "tests\\formula_cases.gd"
+      ],
+      "freshness_scope": "RNG numeric/session inputs listed in this audit are unchanged; later NPC policy, fixture and UI edits do not establish another whole-project pass."
+    },
+    {
+      "mode": "headless",
+      "suite": "formula",
+      "fixture": "formula-v1",
+      "status": "passed",
+      "primary": 82,
+      "reload": 0,
+      "root": "verification-headless-cbb35fb672204beca4089ee8e2bef386",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-cbb35fb672204beca4089ee8e2bef386/report.json",
+      "report_sha256": "4E105EF8776E8AFDF2937FF9A0CE8D2AC8A2CD00137CA7F093B8D9ADF527CC55",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\sensing_cases.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\actor_state_cases.gd",
+        "scripts\\npc\\sensing.gd",
+        "scripts\\session\\session_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "session",
+      "fixture": "m1-v1",
+      "status": "passed",
+      "primary": 263,
+      "reload": 0,
+      "root": "verification-headless-0ff20da8c206480ab308441e1ac898e3",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-0ff20da8c206480ab308441e1ac898e3/report.json",
+      "report_sha256": "CBA0FD08178E6E95D36765C3000CAA83E4FF2FA2A47B1B1BC19BCF3495166D6A",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\sensing_cases.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\actor_state_cases.gd",
+        "scripts\\npc\\sensing.gd",
+        "scripts\\session\\session_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "m1-composition",
+      "fixture": "m1-composition-v1",
+      "status": "passed",
+      "primary": 33,
+      "reload": 12,
+      "root": "verification-headless-ee8b8c23871d493a85d4243d7dc92caa",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-ee8b8c23871d493a85d4243d7dc92caa/report.json",
+      "report_sha256": "47057B428F04B3D9B83200AC1E30C8658546BD93ACFDD11D864DEF24A1131DEC",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "tests\\sensing_cases.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\actor_state_cases.gd",
+        "scripts\\npc\\sensing.gd",
+        "scripts\\session\\session_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "actor-state",
+      "fixture": "actor-state-v1",
+      "status": "passed",
+      "primary": 740,
+      "reload": 527,
+      "root": "verification-headless-22ec801560cc474485dae566aeb7d22b",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-22ec801560cc474485dae566aeb7d22b/report.json",
+      "report_sha256": "2B41C9F5B70F386C1CA303C4F64D4677EB8133ED3A818E8F28DFBDCE610B43D9",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "scripts\\session\\session_shell.gd",
+        "scripts\\startup\\startup_shell.gd",
+        "tests\\sensing_cases.gd",
+        "scripts\\npc\\sensing.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "calendar-clock",
+      "fixture": "calendar-clock-v1",
+      "status": "passed",
+      "primary": 509,
+      "reload": 0,
+      "root": "verification-headless-3288b301701c4951a93d1bf001f710be",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-3288b301701c4951a93d1bf001f710be/report.json",
+      "report_sha256": "41B122892D3ACEE49B94DC5D8A49DB4111F457E87ABD2DC6271358D396933DF9",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "scripts\\session\\session_shell.gd",
+        "scripts\\startup\\startup_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    },
+    {
+      "mode": "headless",
+      "suite": "startup",
+      "fixture": "m1-v1",
+      "status": "passed",
+      "primary": 84,
+      "reload": 0,
+      "root": "verification-headless-fd92897e7c4745ab9c6be5d2a1518ddb",
+      "report": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project/tests/.runs/verification-headless-fd92897e7c4745ab9c6be5d2a1518ddb/report.json",
+      "report_sha256": "AA820F0F3657E7F8DD43C2776F5B8821BCE73BAB1782837FBD5908BE0A5F57B1",
+      "source_revision": "e32f9476d381c5833a155bc4585cb4b780ca6cbc",
+      "differing_inputs": [
+        "scripts\\session\\session_shell.gd",
+        "scripts\\startup\\startup_shell.gd"
+      ],
+      "freshness_scope": "Version-scoped pass. See differing inputs; NPC tuning/fixture or UI presentation edits are not fresh whole-project passes."
+    }
+  ],
+  "performance": {
+    "headless": {
+      "preparation_usec": 20516470,
+      "point_queries": {
+        "count": 1000,
+        "usec": 60325
+      },
+      "publication": {
+        "intake_usec": 10419585,
+        "prepare_serial": 4,
+        "prepare_usec": 15060909,
+        "projection_usec": 605952,
+        "validators": {
+          "actor.baseline": {
+            "copy_usec": 163,
+            "validate_usec": 16
+          },
+          "actor.inputs": {
+            "copy_usec": 15173,
+            "validate_usec": 1270
+          },
+          "char.biography": {
+            "copy_usec": 66476,
+            "validate_usec": 1073
+          },
+          "char.career": {
+            "copy_usec": 49661,
+            "validate_usec": 2302
+          },
+          "char.creation": {
+            "copy_usec": 9017,
+            "validate_usec": 6
+          },
+          "char.identity": {
+            "copy_usec": 1524,
+            "validate_usec": 1907
+          },
+          "char.starting": {
+            "copy_usec": 17114,
+            "validate_usec": 5833
+          },
+          "faction-quest.inputs": {
+            "copy_usec": 38421,
+            "validate_usec": 27556
+          },
+          "geography.inputs": {
+            "copy_usec": 329019,
+            "validate_usec": 193153
+          },
+          "item-spell.inputs": {
+            "copy_usec": 179945,
+            "validate_usec": 3375
+          },
+          "item.capacity-tender": {
+            "copy_usec": 8487,
+            "validate_usec": 28
+          },
+          "item.collections": {
+            "copy_usec": 13778,
+            "validate_usec": 23
+          },
+          "item.construction": {
+            "copy_usec": 19517,
+            "validate_usec": 902168
+          },
+          "item.equipment": {
+            "copy_usec": 18082,
+            "validate_usec": 2493
+          },
+          "layout.inputs": {
+            "copy_usec": 549449,
+            "validate_usec": 117637
+          },
+          "media.assets": {
+            "copy_usec": 291758,
+            "validate_usec": 8
+          },
+          "mod.preferences": {
+            "copy_usec": 563,
+            "validate_usec": 6
+          },
+          "move.air": {
+            "copy_usec": 224,
+            "validate_usec": 4
+          },
+          "move.feedback": {
+            "copy_usec": 54,
+            "validate_usec": 3
+          },
+          "move.ground": {
+            "copy_usec": 117,
+            "validate_usec": 3
+          },
+          "move.mechanism": {
+            "copy_usec": 74,
+            "validate_usec": 3
+          },
+          "npc.archetypes": {
+            "copy_usec": 254626,
+            "validate_usec": 220
+          },
+          "npc.sensing": {
+            "copy_usec": 136039,
+            "validate_usec": 6
+          },
+          "rule.holidays": {
+            "copy_usec": 312430,
+            "validate_usec": 19448
+          },
+          "text.catalogs": {
+            "copy_usec": 170528,
+            "validate_usec": 26
+          },
+          "text.fonts": {
+            "copy_usec": 208,
+            "validate_usec": 21
+          },
+          "time.calendar": {
+            "copy_usec": 47,
+            "validate_usec": 4
+          },
+          "world.variants": {
+            "copy_usec": 542137,
+            "validate_usec": 45649
+          }
+        }
+      }
+    },
+    "rendered": {
+      "preparation_usec": 20388346,
+      "point_queries": {
+        "count": 1000,
+        "usec": 62759
+      },
+      "publication": {
+        "intake_usec": 10440062,
+        "prepare_serial": 4,
+        "prepare_usec": 15094946,
+        "projection_usec": 620350,
+        "validators": {
+          "actor.baseline": {
+            "copy_usec": 166,
+            "validate_usec": 16
+          },
+          "actor.inputs": {
+            "copy_usec": 15486,
+            "validate_usec": 1303
+          },
+          "char.biography": {
+            "copy_usec": 67753,
+            "validate_usec": 1059
+          },
+          "char.career": {
+            "copy_usec": 49819,
+            "validate_usec": 2390
+          },
+          "char.creation": {
+            "copy_usec": 9067,
+            "validate_usec": 6
+          },
+          "char.identity": {
+            "copy_usec": 1549,
+            "validate_usec": 1924
+          },
+          "char.starting": {
+            "copy_usec": 17127,
+            "validate_usec": 5980
+          },
+          "faction-quest.inputs": {
+            "copy_usec": 39128,
+            "validate_usec": 27903
+          },
+          "geography.inputs": {
+            "copy_usec": 333082,
+            "validate_usec": 195776
+          },
+          "item-spell.inputs": {
+            "copy_usec": 179992,
+            "validate_usec": 3414
+          },
+          "item.capacity-tender": {
+            "copy_usec": 8364,
+            "validate_usec": 29
+          },
+          "item.collections": {
+            "copy_usec": 14282,
+            "validate_usec": 23
+          },
+          "item.construction": {
+            "copy_usec": 20051,
+            "validate_usec": 843341
+          },
+          "item.equipment": {
+            "copy_usec": 19339,
+            "validate_usec": 2606
+          },
+          "layout.inputs": {
+            "copy_usec": 579665,
+            "validate_usec": 120973
+          },
+          "media.assets": {
+            "copy_usec": 293649,
+            "validate_usec": 8
+          },
+          "mod.preferences": {
+            "copy_usec": 574,
+            "validate_usec": 6
+          },
+          "move.air": {
+            "copy_usec": 233,
+            "validate_usec": 5
+          },
+          "move.feedback": {
+            "copy_usec": 54,
+            "validate_usec": 3
+          },
+          "move.ground": {
+            "copy_usec": 119,
+            "validate_usec": 4
+          },
+          "move.mechanism": {
+            "copy_usec": 77,
+            "validate_usec": 4
+          },
+          "npc.archetypes": {
+            "copy_usec": 260531,
+            "validate_usec": 227
+          },
+          "npc.sensing": {
+            "copy_usec": 137262,
+            "validate_usec": 6
+          },
+          "rule.holidays": {
+            "copy_usec": 317450,
+            "validate_usec": 19532
+          },
+          "text.catalogs": {
+            "copy_usec": 170789,
+            "validate_usec": 25
+          },
+          "text.fonts": {
+            "copy_usec": 210,
+            "validate_usec": 22
+          },
+          "time.calendar": {
+            "copy_usec": 48,
+            "validate_usec": 4
+          },
+          "world.variants": {
+            "copy_usec": 551763,
+            "validate_usec": 46877
+          }
+        }
+      }
+    }
+  },
+  "changed_files": [
+    " M design_docs/development/IMPLEMENTATION_READINESS.md",
+    " M design_docs/development/NPC_CONSTRUCTION_CONTRACT.md",
+    " M design_docs/development/RANDOMNESS_CONTRACT.md",
+    " M design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+    " M design_docs/development/TASK_BACKLOG.md",
+    " M design_docs/development/tasks/IMP-020.md",
+    " M main_project/content/npc/README.md",
+    " M main_project/content/npc/archetypes.json",
+    " M main_project/scripts/char/README.md",
+    " M main_project/scripts/char/actor_state.gd",
+    " M main_project/scripts/data/enemy_archetypes.gd",
+    " M main_project/scripts/loc/DUNGEON_ASSEMBLY.md",
+    " M main_project/scripts/loc/dungeon_assembly.gd",
+    " M main_project/scripts/move/PLACEMENT.md",
+    " M main_project/scripts/move/actor_placement.gd",
+    " M main_project/scripts/move/placement_authority.gd",
+    " M main_project/scripts/npc/enemy_construction.gd",
+    " M main_project/scripts/rule/FORMULA_DISPATCH.md",
+    " M main_project/scripts/rule/README.md",
+    " M main_project/scripts/rule/formula_registry.gd",
+    " M main_project/scripts/rule/seed_derivation.gd",
+    " M main_project/scripts/session/session_lifecycle.gd",
+    " M main_project/scripts/session/session_shell.gd",
+    " M main_project/scripts/startup/README.md",
+    " M main_project/scripts/startup/provider_boundary.gd",
+    " M main_project/scripts/startup/startup_controller.gd",
+    " M main_project/scripts/startup/startup_shell.gd",
+    " M main_project/scripts/time/README.md",
+    " M main_project/scripts/time/calendar_clock.gd",
+    " M main_project/tests/actor_state_cases.gd",
+    " M main_project/tests/formula_cases.gd",
+    " M main_project/tests/m1_composition_cases.gd",
+    " M main_project/tests/random_session_cases.gd",
+    " M main_project/tools/run_artifacts.ps1",
+    " M main_project/tools/verify.ps1",
+    "?? design_docs/development/NPC_SENSING_CONTRACT.md",
+    "?? design_docs/development/evidence/IMP-020-INCREMENT-2-2026-11-29.audit.json",
+    "?? design_docs/development/evidence/IMP-020-INCREMENT-2-2026-11-29.md",
+    "?? design_docs/development/evidence/IMP-020-INCREMENT-2-REVIEW-2026-11-29.md",
+    "?? main_project/content/npc/sensing.json",
+    "?? main_project/scripts/data/sensing_policy.gd",
+    "?? main_project/scripts/npc/sensing.gd",
+    "?? main_project/scripts/rule/stealth_formula.gd",
+    "?? main_project/tests/sensing_cases.gd",
+    "?? main_project/tests/sensing_inventory.json",
+    "?? main_project/tests/sensing_reload.gd"
+  ],
+  "changed_file_hashes": {
+    "design_docs/development/IMPLEMENTATION_READINESS.md": "F09FF2568FD8B06BE9C36CABA6B1901853A14D0823A09A66F4C2A6BC20F928D1",
+    "design_docs/development/NPC_CONSTRUCTION_CONTRACT.md": "C6CDA3411015B407713B9BAEDF8AA456A201E3F444713584AC901F1A8CC99C3D",
+    "design_docs/development/RANDOMNESS_CONTRACT.md": "1665307A42DF39A644CAAF4A0FDB405C781710830E895A0CA30812D381971587",
+    "design_docs/development/RUN_ARTIFACT_CLEANUP.md": "7A1E54D40B8DC6C37694EFFCAF4F9584AE529DB110AB6A384EF2A1B34F206275",
+    "design_docs/development/TASK_BACKLOG.md": "15CCD1179FA46917634C6564C76A8331F506C95D638DFA5A706FD796CE0375A7",
+    "design_docs/development/tasks/IMP-020.md": "706C6ABA78BEAA84D8F41B7536A7FE326C8F1531E33A5264858B0739B52998C6",
+    "main_project/content/npc/README.md": "F806604E529096852B92ECBD44DEC6A0D2B1CCBB8D1480D94AAE6DB19C872883",
+    "main_project/content/npc/archetypes.json": "B18F64A0ECFFCDF9D5D09D0C2105B9D14EC6C36AC4B7ECAE6B1611BC10A881B6",
+    "main_project/scripts/char/README.md": "C33CEF653086546C436AD672A505EB3C9FD4B409B7B579271A4450983A8FEC79",
+    "main_project/scripts/char/actor_state.gd": "6C3D1343CE508CF84E74C32DB7CF8A81C01394148EC443A9CA43258149917EBD",
+    "main_project/scripts/data/enemy_archetypes.gd": "01C25A8A2E55BF13508F5DCEE9C6EE99D98E60D644359370D34E278F4E2136AC",
+    "main_project/scripts/loc/DUNGEON_ASSEMBLY.md": "A5EE2CD724536D7A24D562987A7A654CFA321AE5E365A6EBFE3038A62FD60962",
+    "main_project/scripts/loc/dungeon_assembly.gd": "6F3B9906BD1FAE3C9EC3D7F418805A73DB100F4CB63001C3CC3EB350F7CFEE99",
+    "main_project/scripts/move/PLACEMENT.md": "1783D7FCCFD861466BEF06E2AEE90ED137CC0D2A684ED6FCAEC67E991BF91321",
+    "main_project/scripts/move/actor_placement.gd": "FAAE2AF18FB1807FCFCAEEC8595DCD3E6F95B2967D22CD3284392730AB3B2D13",
+    "main_project/scripts/move/placement_authority.gd": "243E718B7D2E95558F1AF95597AC9F9FCEED783620C88DBD1A053953C170A2E1",
+    "main_project/scripts/npc/enemy_construction.gd": "6B5A13B08AE942F1A9DD92835A1F40ECA718327629D428023147BA01A43C873A",
+    "main_project/scripts/rule/FORMULA_DISPATCH.md": "7569BAB1674EBA43DADB061158ACCD0EC7C28EA2B0AD73FCFB38F2334FC9487C",
+    "main_project/scripts/rule/README.md": "B6FE33582ED78E81DA124D22C7D1B9C930852B969223FCE87E9ACBE293D42D50",
+    "main_project/scripts/rule/formula_registry.gd": "BD708E17BFC0F61FAD32C4A4E9A5ECBABFD0F75C9859A4497E2BC49D18E97BF4",
+    "main_project/scripts/rule/seed_derivation.gd": "E76D0EC9566B592DE86CCC2A66B3F366DCCA5ACD4B67210DD0E0124D31018E47",
+    "main_project/scripts/session/session_lifecycle.gd": "0DB1AE925038EE4A05D5178D79886914B12B6DD2A38215F11046CE21DFB95B9F",
+    "main_project/scripts/session/session_shell.gd": "2DF6E54779F1D104C261214D38A54546EBE4959229E8BC97AE3DA33E75C3EB4C",
+    "main_project/scripts/startup/README.md": "282B068B60EBF17EE39F5720E27DCCB3AA4326DDECAD76C18793BE5EAFC66A92",
+    "main_project/scripts/startup/provider_boundary.gd": "7A92B3D2BD7D1A9F0E1EF15DC0F53011251D54098020B486A757342E60217868",
+    "main_project/scripts/startup/startup_controller.gd": "ED6586907CB49DC3813D4F039BEE6D2C16DC09F4A047B227A231111446512C38",
+    "main_project/scripts/startup/startup_shell.gd": "2E3B468494FAB2B7E31814A45C505D97696257095CAD4DF44912ED092FE05E05",
+    "main_project/scripts/time/README.md": "25FCBFF03FF89293F6305AA11ED4A82FD85DD56E6247E2BFC74B103493E902CD",
+    "main_project/scripts/time/calendar_clock.gd": "33FC6625BD89E06E41EA3660F5555CE39CAE5004066FE7AC864208CB551D826D",
+    "main_project/tests/actor_state_cases.gd": "228A55FE8E4A3514E4FDC0E880525AEF58272BEBC80C5531525849DC27018B54",
+    "main_project/tests/formula_cases.gd": "7000832422F4F1754F302F1F319514A97848780337ACCB91CAE6071FB705B3B0",
+    "main_project/tests/m1_composition_cases.gd": "0018EC169DD8D0B8EA04E9708846844BF5C67C8C6B47FF3E84AD76E97302A8C0",
+    "main_project/tests/random_session_cases.gd": "2A93A73BC64E184480B21AFCEA74253DC94FCAA8D9D19FBB2A7F91FB07A5B3DE",
+    "main_project/tools/run_artifacts.ps1": "1E0216DB26EF17927E4AC9525E214DFBE235623B3AA7701A535B2CBD3E265B84",
+    "main_project/tools/verify.ps1": "690E0C8882E5C43F581B48FEF158F5E3C736DDE5DFDE767249636DC59DED3A03",
+    "design_docs/development/NPC_SENSING_CONTRACT.md": "B1EE67D938406634380CE2F7676C146FD3037B8C500023D364E211CC76A3117C",
+    "design_docs/development/evidence/IMP-020-INCREMENT-2-2026-11-29.md": "61AE8F5018E6A805A8B81068AADEC84CA22A39149DC25490205C2188453203D7",
+    "design_docs/development/evidence/IMP-020-INCREMENT-2-REVIEW-2026-11-29.md": "65DC836702C74A935D880CEF14BD1F06C11084CB212CBF4DDF568C604C25CEDC",
+    "main_project/content/npc/sensing.json": "1373A0FFB3636F50D35B6CCBD4FD2BD1708AC774EF4D9C8EF1D220BD824FBD04",
+    "main_project/scripts/data/sensing_policy.gd": "31FEFFE53436F4BD7F476C295C6D74381F5736F364B934B87518957CBB0540C1",
+    "main_project/scripts/npc/sensing.gd": "700A5D508F661C1F7752335A9C5A1FDCB24881E65BDC5A3912C2BE101C83388B",
+    "main_project/scripts/rule/stealth_formula.gd": "0EE459B76E4DA5FCFCFD0A83D7D21234B40BAB4EBEDF7016A157E4909114956B",
+    "main_project/tests/sensing_cases.gd": "E296454329EE407C4CF9D8129C655CCA2DBA7497F531822AE40A172CFABDEF7C",
+    "main_project/tests/sensing_inventory.json": "4FC86B33B4026611C77D7C583CD0E37CECC63950A3A51D1DE4B015A02C9129B2",
+    "main_project/tests/sensing_reload.gd": "204F28DDA753ACEB52FFD2FCC0B179938A77AD19AFAB60A575700B42D0988A6C"
+  },
+  "rendered_capture": "main_project/tests/.runs/verification-rendered-f08effd2b76e43279c2f1dea5018fa43/project/tests/.runs/scenario-1/sensing-course.png",
+  "controlled": [
+    "capabilities/concealment",
+    "dungeon scope mapping",
+    "relationships/protection/quest restrictions",
+    "attributed settled hostile outcomes",
+    "entry marker",
+    "physical teleports/facing"
+  ],
+  "physical_device_verified": false,
+  "deferred": [
+    "combined parent regressions and Windows exports",
+    "movement/doors/attack commitment",
+    "real COMBAT/MAGIC/death/rest/streaming",
+    "native NPC/equipment SAVE and durable identities",
+    "full population/full entry",
+    "Increment 2 user acceptance, parent acceptance and M2"
+  ],
+  "completed_est": "2026-11-29 03:24:19 EST (UTC-05:00)",
+  "completed_utc": "2026-11-29 08:24:19 UTC",
+  "elapsed_seconds": 5527,
+  "cleanup": {
+    "schema": "imp020-increment2-cleanup-v1",
+    "owned_roots": 33,
+    "removed_files": 59652,
+    "removed_logical_bytes": 7094198302,
+    "verified_archive_entries": 58093,
+    "full_owned_builds_remaining": 0,
+    "deferred_owned_roots": 0,
+    "unowned_roots": "Unchanged; no unrelated historical artifact scan or deletion."
+  }
+}

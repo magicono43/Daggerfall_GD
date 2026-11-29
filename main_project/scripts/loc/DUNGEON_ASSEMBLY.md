@@ -1,5 +1,11 @@
 # Dungeon assembly — IMP-061 increment 1
 
+IMP-020 Increment 2 adds ticket-qualified `sensory_path` queries and an explicit
+ordinary acoustic-door classification seam under the current live geometry.
+These use real physics, preserve wall obstruction behind doors, and grant no
+IMP-042 door mutation or NPC movement authority. See the
+[NPC sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+
 `dungeon-assembly-v1` is the LOC geometry/structural owner. It is composed by the
 ordinary session shell with the application's existing DATA layout, media and
 definition providers and CORE lifecycle. It does not replace the stock unavailable

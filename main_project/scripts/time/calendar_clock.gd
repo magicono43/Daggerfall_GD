@@ -200,6 +200,14 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 func pending() -> bool:
 	return scheduler.active()
 
+## Read-only proof for consumers of CORE's accounted ordinary simulation interval.
+## Minting an interval is not proof that its game-time commitment completed.
+func ordinary_interval_settled(request: Dictionary) -> bool:
+	if request.size() != 5 or request.get("session") != _scope or not Calendar.integer(request.get("interval"),1,Calendar.MAX) or scheduler.active() or _busy: return false
+	if not _ordinary_receipts.has(request.interval): return false
+	var retained: PackedInt64Array = _ordinary_receipts[request.interval]
+	return request.get("elapsed_ns") == retained[0] and request.get("eligibility") == retained[1] and request.get("provider") == retained[2]
+
 func continue_pending(owner: Object, ticket: Dictionary) -> Dictionary:
 	if _busy: return _failure("Clock callback reentrancy.","busy")
 	return scheduler.process(owner,ticket)

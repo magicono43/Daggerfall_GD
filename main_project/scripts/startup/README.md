@@ -1,5 +1,11 @@
 # Application settings extensions
 
+IMP-020 Increment 2 declares live `npc/infighting` and `npc/enhanced_combat_ai`
+booleans, both default off, through the ordinary settings owner. Stock controls
+invoke `apply_npc_setting`; sensing applies accepted values independently of
+saving. Initial persisted application happens once. Rejection, failed save,
+retry and fresh-process behavior are qualified by the named sensing fixture.
+
 IMP-011 increment 3 extends controls response with compatible smoothing-time
 defaults and validated live view/cursor edits. The stock staged handlers publish
 input and view coherently; failed disk saves retain effective response with UNSAVED

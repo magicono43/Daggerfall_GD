@@ -1,5 +1,12 @@
 # CHAR actor owner — IMP-016 increments 1–4
 
+IMP-020 Increment 2 adds the narrow live `perception_capabilities` projection and
+`perception_practice` intake. Only the composed NPC sensing owner can attest a
+retained actual player Stealth roll. CHAR opens its normal operation, applies
+the accepted practice arithmetic/cap, and retains an exact per-minute receipt
+for acknowledgement recovery. No skill gain or native SAVE is implied; see the
+[sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+
 IMP-017 increment 3 consumes `capacity_projection(session, actor)`, a narrow
 coherent snapshot of the selected `char.capacity` result in kg, actor/content/
 revision and formula provenance. It copies no retained actor history. The

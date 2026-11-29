@@ -1,0 +1,189 @@
+# NPC sensing and target intent — IMP-020 Increment 2
+
+Status and executed versions belong to the [increment evidence](evidence/IMP-020-INCREMENT-2-2026-11-29.md).
+This extends [construction](NPC_CONSTRUCTION_CONTRACT.md); movement, attacks,
+real MAGIC, death/rest/streaming owners and native NPC SAVE remain separate gates.
+
+## Composition and authorization
+
+CORE composes `scripts/npc/sensing.gd`. A session may declare one ready NPC
+service with `npc_perception:true` and the actual provider object. It implements
+pure `perception_context`, `perception_relation` and `perception_outcome` methods.
+The course provider is explicitly controlled: it does not impersonate MAGIC,
+QUEST, FACT, LAW or COMBAT. Real integrations must resolve their owner facts into
+this checked NPC coordination seam. An absent provider yields unavailable sensing;
+it is not an unconcealed or permissive relationship default. Existing unrelated
+controlled sessions may omit this optional, undelivered gameplay integration.
+
+Packets include session and observer/target IDs (or settled outcome ID). Context
+requires `{ok,active,speed_fraction,invisibility,chameleon,shadow,counter,
+alternate,noise,dungeon,provenance}`. Booleans are strict; speed is finite 0..16
+of current owner-resolved normal speed. Concealment flags represent effective
+Normal/True source composition; `counter` means the currently applicable resolved
+counter against the effective families, not a generic ability to see invisible
+actors. MAGIC must perform real source/variant composition when delivered.
+
+Relationships require `{ok,allowed,hostile,ally,suppressed_observer,
+suppressed_target,protection,quest_allowed,provenance}`. The ally flag authorizes
+the player-ally exception for this pair. Neither team nor reaction is overwritten.
+Hard access, quest and actor-scoped protection restrictions precede retaliation
+and proactive rules. Infighting alone creates no hostility. Suppression on either
+participant blocks proactive infighting; settled local retaliation is independent.
+Providers can issue checked monotonic `relationships_changed` notifications;
+eligibility also revalidates on each eligible update. A setting change invalidates
+ineligible targets immediately and forces the next eligible reassessment.
+
+Callbacks are monitored and scope/geometry rechecked. UI projections, scores,
+history and alert queries never advance clocks, refresh contact, draw or report
+practice. Returned dictionaries are detached. A target is intent, never a hit.
+
+## DATA/MOD and RULE
+
+`npc.sensing:policies` uses `npc-sensing-v1`, ordinary add/replace/patch, locked
+atomic publication and field provenance. Shipped archetypes have an explicit typed
+`sensing` reference. Legacy `npc-archetypes-v1` additions lacking this new field
+map through DATA's documented compatibility rule to the replaceable `stock`
+profile; the narrow actor projection labels this mapping. Empty/invalid explicit
+references fail, and missing profiles (including the legacy stock mapping) fail
+reference validation. Owners cache only
+resolved profiles by content ticket; point queries do not clone whole catalogs.
+
+Supported fields are listed by the strict validator and shipped
+`content/npc/sensing.json`: ranges/cone, uncertainty, noise/alternate policy,
+reassessment/illusion/Stealth cadence, Chameleon/Shadow percentiles, scale, slow threshold/even-minute rule,
+practice amount, pursuit/prediction limits, alert decay, scoring weights,
+infighting policy (`different-team`, `all-teams`, `disabled`), ally exception,
+current-target tie preference and local-clue/disabled retaliation. Quest/protection
+requirements cannot be bypassed by a tuning field. Alternate policy explicitly
+declares none/presence/area/exact, uses the resolved capability attestation and
+ordinary concealment, and permits geometry-independent information at that
+precision. These are bounded supported policies, not a generic expression engine.
+The stock alternate policy is none and noise acquisition is false.
+
+The pure RULE hook `npc.remaining-hidden` has contract `stealth-formula-v1`, a
+`(Dictionary)->int` raw-percent replacement under the existing formula registry.
+Input is `{distance,classic_scale,skill}`: distance 0..16384 metres, scale
+0.000001..1 metre per classic step, integer live skill -1,000,000..1,000,000.
+`D=trunc(d/g)` and `2*floor(D*S/1024)` use checked bounded integer product and
+signed floor. RULE-001 clamps the raw result and resolves one percentile; NPC
+uses its complement for detection. No second detection draw, climbing owner,
+universal skill clamp or silent failed-hook fallback is added.
+
+The new purpose is `npc-perception`, bound only to sensing in CORE's composition.
+The derivation algorithm and five existing purpose keys remain unchanged. With
+32 zero initialization bytes, independent Python hashlib/PCG calculation gives
+initstate `038e3b7282817983`, initseq `3ca4048bbc0ea6bc`, then
+`6c882f59 e99271e4 6310963d a8c6d68c 40cbc7e4 85e8b5b8`.
+NPC retains assigned results; random leases are not result stores.
+
+## Geometry, observations and time
+
+MOVE supplies narrow current capsule position, eye (centre + 35% body height),
+forward and RID projections qualified by session and exact layout ticket. CHAR
+supplies current living state and live Stealth without copying actor histories.
+LOC casts eye-to-eye rays in its actual ready physics space. Sight excludes the
+two participating bodies; other solid collisions occlude. Stock full cone is
+180 degrees with strict angle <90 degrees and distance <effective range.
+Sight range is 4096*0.025 = 102.4 metres; hearing is 25 metres and fallback range
+is 1024*0.025 = 25.6 metres. This explicit native mapping is a documented baseline,
+not an original-executable comparison.
+
+LOC's bounded authored `register_acoustic_door(ticket, StaticBody3D)` seam accepts
+only bodies beneath current live geometry. It is classification, not door
+open/close mutation or IMP-042 readiness. Hearing excludes only these explicitly
+classified ordinary doors for that ticket; a wall behind a door still blocks.
+Stock hearing maintains prior contact, cannot acquire from loud actions, and
+returns a 2-metre quantized centre with a 3-metre encompassing search radius.
+Exact visual history remains separate. Presence carries no position/destination.
+The course uses a 20-metre MOD sight override and additional explicit noise and
+presence profiles to qualify policy replacement without changing the stock file.
+
+CORE's stock calendar handler accounts eligible nanoseconds after intended rate,
+TIME commits game time, then sensing consumes that exact interval before MOVE.
+`ordinary_interval_settled` is TIME's narrow read-only proof: minting an interval
+does not establish commitment. Sensing checks CORE eligibility and current scope.
+No wall time, UI query or rendered-frame cadence drives checks. A zero/obsolete,
+uncommitted, paused or changed interval cannot draw. Technical bounds are 60
+eligible seconds per submitted interval and 9e15 accumulated nanoseconds; callers
+must segment larger durations rather than silently consume unsupported work.
+
+Illusion results retain one assigned percentile per pair per nominal 62.5 ms
+eligible interval. Missed intervals produce no catch-up storm. Current counter
+and Invisibility barriers apply before reuse; Chameleon precedes Shadow. A family
+change reinterprets the same assigned percentile against the current published
+family percentage (stock 8%/4%, valid 0..100), never rerolls.
+Sight/eligible hearing take precedence when the gate passes. Fallback requires a
+clear positional clue within range and active capability scope; cover blocks it.
+Prior encounter can bypass a fallback roll at >=half speed, but supplies no
+position itself. Stealth results retain a game-minute identity (stock cadence 1).
+Below-half-speed player rolls occur only on even native game minutes; skipped
+minutes can reuse a retained outcome only with fresh clue eligibility.
+
+Only genuine player Stealth rolls enqueue CHAR reports. Across observers there
+is one report per game minute. The first qualifying observer in stable update
+order supplies that minute's configured amount. CHAR uses its accepted practice arithmetic and
+published cap through `perception_practice`, retaining the exact request/outcome
+in the actor record. It opens/closes a normal CHAR operation. Failed/lost
+acknowledgements retain the report, indexed as pending work, and recover without rerolling or awarding
+again. Illusion-only checks, reused rolls and movement bypasses award none.
+
+## Memory, prediction, retaliation and alert
+
+Observations retain observer/target/session/layout ticket, sense, precision,
+eligible sample time and game minute. Exact visual samples remain distinct from
+hearing areas and derived predictions. Fresh positional contact refreshes 12.5
+eligible active seconds; old impact clues retain their age and cannot reset a
+stale clue to a fresh full budget. Expiry clears active destination, not lifetime
+prior encounter. Loss of target eligibility clears active pursuit.
+
+Enhanced Combat AI defaults off. Consecutive accepted visual samples provide
+velocity; target switches, invalid gaps or excessive sample speed invalidate
+prediction. The default sample/post-loss horizon is 1 second, velocity limit
+12 m/s, projection displacement 4 metres and assumed pursuer speed 4 m/s.
+A valid earliest positive intercept within those bounds can supply a lead;
+otherwise brief bounded post-loss extrapolation or retained observations apply.
+A newer accepted hearing/impact clue takes precedence over older visual prediction.
+Prediction never samples the hidden target's live pose. It supplies no route,
+navigation permission, projectile, attack or through-wall hit authority.
+
+`hostile_outcome(actual_provider,id)` accepts only an attributed settled outcome
+for current registered actors: `{ok,session,id,settled,victim,attacker,clue,
+provenance}`. Clue is empty or a strictly shaped `settled-impact` observation
+with presence/area/exact precision, original time and permitted position fields.
+Retaliation preserves that precision, changes only the victim's local response,
+and is idempotent. It changes no team and cannot fabricate COMBAT/MAGIC outcomes.
+Quest/protection must already be resolved by their actual owners; the seam does
+not invent MAGIC-026 break predicates.
+
+Only accepted sight by a living eligible hostile observer currently targeting
+the player refreshes a dungeon contribution. Each contributor retains its own
+game minute and profile decay. Query is active at exactly 480 elapsed game minutes
+and expires strictly after it. Contributions are indexed by dungeon and actor;
+one removal cannot clear another contributor or dungeon. Construction's checked
+unavailability notification clears a cancelled actor's contribution immediately;
+its geometry-retirement reason preserves residency history. Other contributor
+removal is a controlled owner seam, not a kill/rest/death provider.
+
+Geometry replacement retires stale tracks, destinations and interval callbacks.
+Dungeon contributions deliberately remain under their original IDs until scoped
+owner removal/expiry; the bounded course qualifies this retention seam, not WORLD
+streaming or durable branch identities. Complete session retirement clears all
+retention. The course's `course-dungeon` label is a controlled scope mapping over
+ready dry RMB geometry, not a real WORLD dungeon residency/RDB population provider.
+Native restore remains unavailable (IMP-023); no memory dictionary or
+practice acknowledgement is claimed as native SAVE.
+
+## Preferences and qualification
+
+Startup settings declares `npc/infighting` and `npc/enhanced_combat_ai` as live
+booleans, default false. Stock title/setup and session Settings controls submit
+through `StartupSettingsOwner.apply` to sensing. Rejection retains prior effective
+values; failed persistence retains an accepted live application and permits Save
+retry. Initial persisted values apply once, rather than every render.
+
+Maintained selections are `npc-sensing/npc-sensing-v1` and the existing
+`enemy-construction/enemy-construction-v1`, with exact assertion rosters. The
+sensing selection independently launches a fresh process to verify persistence
+and initial live application. Commands/results and the combined-checkpoint
+deferrals are recorded in the increment evidence. The rendered course supplies
+settled diagnostics and neutral real actor capsules, not pursuit or attack art.

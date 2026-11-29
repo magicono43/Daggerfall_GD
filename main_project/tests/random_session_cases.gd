@@ -91,7 +91,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		"progression":["ff0b25f6","8e983a84","62fc69c9","0e66c3a5","dbd3a6dd","92396db2"],
 		"loot":["75503fb1","6e1b6c39","32e421f2","c05d3b04","e8e299bf","596e4412"],
 		"quest":["ed178ad9","b2f009c0","2c2b9c5f","610284ca","018b5f81","9709605b"]}, untouched)
-	check("interleaved raw counts", [27,6,6,6,0], Seeds.PURPOSES.map(func(p: String): return active(core).sources[p].raw_count))
+	check("interleaved raw counts", [27,6,6,6,0,0], Seeds.PURPOSES.map(func(p: String): return active(core).sources[p].raw_count))
 	var before := active(core)
 	var copy: Dictionary = core.randomness.snapshot()
 	copy.sources.combat.raw_count = 10000

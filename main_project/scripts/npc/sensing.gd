@@ -1,0 +1,516 @@
+extends RefCounted
+## NPC observation/intent authority. No navigation, hit, death, rest or SAVE authority.
+const Policy = preload("res://scripts/data/sensing_policy.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+const Stealth = preload("res://scripts/rule/stealth_formula.gd")
+const Mapping = preload("res://scripts/rule/random_mapping.gd")
+var _core: WeakRef
+var _provider: WeakRef
+var _scope := ""
+var _policy := {}
+var _content := -1
+var _policies := {}
+var _profiles := {}
+var _tracks := {}
+var _targets := {}
+var _retaliation := {}
+var _outcomes := {}
+var _alerts := {}
+var _practice := {}
+var _pending_practice := {} # Recovery visits outstanding acknowledgements only.
+var _operation := {}
+var _elapsed := 0
+var _last_interval := -1
+var _last_packet := {}
+var _last_result := {}
+var _revision := 0
+var _relationship_revision := 0
+var _next_reassessment := {}
+var _busy := false
+var _geometry_generation := 0
+var infighting := false
+var enhanced := false
+var faults := {} # Failure-only acknowledgement qualification.
+
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
+func service_binding() -> Dictionary:
+	return {"role":"npc-sensing","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-perception"],"formula_hooks":[Stealth.HOOK]}
+func bind(scope: String, services: Array) -> Dictionary:
+	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
+	if providers.size() > 1: return failure("ambiguous_perception_provider")
+	_scope = scope
+	if providers.is_empty(): return {"ok":true,"available":false} # No fabricated MAGIC/relationship defaults.
+	var service: Dictionary = providers[0]
+	if service.owner != "NPC" or service.lifetime != "session" or not service.get("ready",false) or not is_instance_valid(service.provider): return failure("invalid_perception_provider")
+	for method in ["perception_context","perception_relation","perception_outcome"]:
+		if not service.provider.has_method(method): return failure("missing_perception_method")
+	_provider = weakref(service.provider)
+	return {"ok":true,"available":true}
+
+func formula_operation_current(operation: Dictionary) -> bool:
+	return not _operation.is_empty() and operation == _operation and _current() and _core.get_ref().gates.simulation() and _operation.get("geometry") == _geometry_generation and _core.get_ref().calendar_interval_current(_last_packet)
+func _current() -> bool:
+	var core: RefCounted = _core.get_ref()
+	return core != null and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and core.gates.safe and not core.busy() and _provider != null and is_instance_valid(_provider.get_ref())
+func _call(method: String, packet: Dictionary) -> Dictionary:
+	if not _current(): return failure("provider_unavailable")
+	var generation := _geometry_generation
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	var value: Variant = _provider.get_ref().call(method,packet.duplicate(true))
+	OS.remove_logger(monitor)
+	if not monitor.errors.is_empty() or not value is Dictionary or typeof(value.get("ok")) != TYPE_BOOL or not value.ok or not _current() or generation != _geometry_generation: return failure("provider_unavailable")
+	return value
+func _prepare(observer := "") -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core.actors.definitions == null: return failure("definitions_unavailable")
+	var content: int = core.actors.definitions.content_ticket()
+	if _content != content: _policies.clear(); _profiles.clear()
+	var id := "stock"
+	if not observer.is_empty():
+		var actor := _actor(observer)
+		if not actor.ok or actor.player: return failure("observer_unavailable")
+		id = actor.sensing
+	if _policies.has(id):
+		_policy = _policies[id]
+		if not observer.is_empty(): _profiles[observer] = _policy
+		return {"ok":true}
+	var read: Dictionary = core.actors.definitions.query(Policy.DOMAIN,"policies",id)
+	if not read.ok: return read
+	_policy = read.record.value.duplicate(true)
+	_policies[id] = _policy
+	if not observer.is_empty(): _profiles[observer] = _policy
+	_content = content
+	return {"ok":true}
+
+func apply_settings(values: Dictionary) -> bool:
+	for id in values:
+		if id not in ["npc/infighting","npc/enhanced_combat_ai"] or typeof(values[id]) != TYPE_BOOL: return false
+	if faults.get("settings_reject",false) or _busy: return false
+	infighting = values.get("npc/infighting",infighting)
+	enhanced = values.get("npc/enhanced_combat_ai",enhanced)
+	_revision += 1
+	_next_reassessment.clear()
+	# Eligibility is checked afresh on the next eligible interval. Invalidate immediately
+	# when possible, without a sensory draw or memory refresh.
+	if _current(): _invalidate_targets()
+	return true
+
+func _actor(actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
+	if not vital.get("ok",false) or not vital.living: return failure("actor_unavailable")
+	if actor == core.player_actor: return {"ok":true,"actor":actor,"player":true,"team":"player","reaction":"friendly"}
+	var npc: Dictionary = core.enemies.sensory_actor(_scope,actor)
+	if not npc.ok or not npc.activated: return failure("actor_unavailable")
+	npc.player = false
+	return npc
+func _pose(actor: String, ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if actor == core.player_actor: return core.placement.sensory_pose(_scope,ticket) if is_instance_valid(core.placement) else failure("pose_unavailable")
+	return core.enemies.placement.sensory_pose(_scope,actor,ticket)
+func _relation(observer: String, target: String) -> Dictionary:
+	var r := _call("perception_relation",{"session":_scope,"observer":observer,"target":target})
+	if not r.ok: return r
+	if not E.keys(r,["ok","allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed","provenance"]): return failure("invalid_relationship")
+	for key in ["allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed"]:
+		if typeof(r[key]) != TYPE_BOOL: return failure("invalid_relationship")
+	if not r.provenance is String or r.provenance.is_empty(): return failure("missing_relationship_provenance")
+	return r
+func _eligible(observer: String, target: String) -> bool:
+	var result := _eligibility(observer,target)
+	return result.ok and result.eligible
+func _eligibility(observer: String, target: String) -> Dictionary:
+	if observer == target: return {"ok":true,"eligible":false}
+	var a := _actor(observer)
+	var b := _actor(target)
+	if not a.ok or not b.ok or a.player: return {"ok":true,"eligible":false}
+	if not b.player and a.layout_ticket != b.layout_ticket: return {"ok":true,"eligible":false}
+	var r := _relation(observer,target)
+	if not r.ok: return r
+	if not r.allowed or not r.quest_allowed or r.protection: return {"ok":true,"eligible":false}
+	if _retaliation.get(observer,{}).has(target): return {"ok":true,"eligible":true,"hostile":true}
+	if not r.hostile: return {"ok":true,"eligible":false}
+	var profile: Dictionary = _profiles.get(observer,_policy)
+	if profile.is_empty(): return failure("policy_unavailable")
+	if b.player or (r.ally and profile.ally_exception): return {"ok":true,"eligible":true,"hostile":true}
+	return {"ok":true,"eligible":infighting and profile.infighting_policy != "disabled" and (a.team != b.team or profile.infighting_policy == "all-teams") and not r.suppressed_observer and not r.suppressed_target,"hostile":true}
+func _invalidate_targets() -> Dictionary:
+	for observer in _targets.keys():
+		var eligibility := _eligibility(observer,_targets[observer])
+		if not eligibility.ok: return eligibility
+		if not eligibility.eligible:
+			_targets.erase(observer)
+			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0
+	return {"ok":true}
+
+func relationships_changed(owner: Object, scope: String, revision: int) -> Dictionary:
+	if _busy or not _current() or owner != _provider.get_ref() or scope != _scope or revision < _relationship_revision or revision < 1: return failure("unauthorized_or_stale")
+	if revision == _relationship_revision: return {"ok":true,"revision":revision}
+	_relationship_revision = revision
+	_next_reassessment.clear()
+	var invalidated := _invalidate_targets()
+	if not invalidated.ok: return invalidated
+	return {"ok":true,"revision":revision}
+
+func _track(observer: String, target: String) -> Dictionary:
+	if not _tracks.has(observer): _tracks[observer] = {}
+	if not _tracks[observer].has(target):
+		_tracks[observer][target] = {"prior":false,"observation":{},"visual":{},"previous_visual":{},"visual_sequence":false,"destination":{},"remaining":0,"illusion":{},"stealth":{},"reason":"unobserved"}
+	return _tracks[observer][target]
+func _geometry(observer: String, target: String) -> Dictionary:
+	var profile: Dictionary = _profiles.get(observer,_policy)
+	if profile.is_empty(): return failure("policy_unavailable")
+	var a := _actor(observer)
+	if not a.ok: return a
+	var o := _pose(observer,a.layout_ticket)
+	var t := _pose(target,a.layout_ticket)
+	if not o.ok or not t.ok: return failure("pose_unavailable")
+	var delta: Vector3 = t.eye-o.eye
+	var distance: float = o.position.distance_to(t.position)
+	var angle := rad_to_deg(o.forward.angle_to(delta)) if delta.length() > 0.000001 else 0.0
+	var skip: Array[RID] = [o.rid,t.rid]
+	var loc: Node = _core.get_ref().enemies.placement.assembly
+	var visual: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false)
+	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true)
+	if not visual.ok or not acoustic.ok: return failure("geometry_unavailable")
+	return {"ok":true,"distance":distance,"visible":distance < float(profile.sight_range) and angle < float(profile.full_cone_degrees)*0.5 and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket}
+
+func candidate_score(scope: String, observer: String, target: String) -> Dictionary:
+	if scope != _scope or not _eligible(observer,target): return failure("ineligible_candidate")
+	var geometry := _geometry(observer,target)
+	if not geometry.ok: return geometry
+	var profile: Dictionary = _profiles.get(observer,_policy)
+	return {"ok":true,"score":maxf(0,float(profile.score_radius)-geometry.distance)+float(profile.visible_bonus)*int(geometry.visible)+float(profile.untargeted_bonus)*int(target != _core.get_ref().player_actor and not _targets.has(target)),"raw_visible":geometry.visible,"distance":geometry.distance}
+
+func _context(observer: String, target: String) -> Dictionary:
+	var c := _call("perception_context",{"session":_scope,"observer":observer,"target":target})
+	if not c.ok: return c
+	if not E.keys(c,["ok","active","speed_fraction","invisibility","chameleon","shadow","counter","alternate","noise","dungeon","provenance"]): return failure("invalid_capabilities")
+	for key in ["active","invisibility","chameleon","shadow","counter","noise"]:
+		if typeof(c[key]) != TYPE_BOOL: return failure("invalid_capabilities")
+	if not E.number(c.speed_fraction,0,16) or c.alternate not in ["none","presence","area","exact"] or not c.dungeon is String or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_capabilities")
+	return c
+func _roll(chance: int) -> Dictionary:
+	if not formula_operation_current(_operation): return failure("ineligible_interval")
+	var lease: Dictionary = _core.get_ref().randomness.source(_scope,self,"npc-perception")
+	return Mapping.percentile(chance,lease.source) if lease.ok else failure("perception_source_unavailable")
+func _illusion(track: Dictionary, context: Dictionary) -> Dictionary:
+	# Categorical barriers are current even when a probabilistic result is retained.
+	if context.counter: return {"ok":true,"passes":true,"kind":"counter"}
+	if context.invisibility: return {"ok":true,"passes":false,"kind":"invisibility"}
+	var family: String = "chameleon" if context.chameleon else ("shadow" if context.shadow else "none")
+	if family == "none": return {"ok":true,"passes":true,"kind":"unconcealed"}
+	var chance: int = int(_policy.chameleon_percent if family == "chameleon" else _policy.shadow_percent)
+	@warning_ignore("integer_division")
+	var window: int = _elapsed/int(_policy.illusion_ns)
+	if track.illusion.get("window",-1) != window:
+		var result := _roll(chance)
+		if not result.ok: return result
+		track.illusion = {"window":window,"family":family,"roll":result,"passes":result.success}
+	# Family changes reuse the assigned percentile, interpreted against the current
+	# family's probability. They never inherit a weaker family's passing barrier.
+	return {"ok":true,"passes":int(track.illusion.roll.roll) <= chance,"kind":family}
+
+func practice_current(request: Dictionary) -> bool:
+	return _current() and _practice.get(str(request.get("minute",-1)),{}).get("request") == request
+func _recover_practice() -> Dictionary:
+	for key in _pending_practice.keys():
+		var state: Dictionary = _practice[key]
+		var result: Dictionary = _core.get_ref().actors.perception_practice(self,state.request)
+		if not result.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":result}
+		if faults.get("practice_ack",false): return failure("practice_ack_pending")
+		state.ack = result
+		_pending_practice.erase(key)
+	return {"ok":true}
+func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> Dictionary:
+	if not _fallback_usable(track,target,geometry,context,minute): return {"ok":true,"detected":false,"kind":"no_stealth_clue"}
+	var core: RefCounted = _core.get_ref()
+	if target == core.player_actor and context.speed_fraction >= float(_policy.slow_threshold) and track.prior: return {"ok":true,"detected":true,"kind":"prior_fast_clue"}
+	if target == core.player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return {"ok":true,"detected":track.stealth.get("roll",{}).get("failure",false),"kind":"slow_odd_minute"}
+	@warning_ignore("integer_division")
+	var window: int = minute/int(_policy.stealth_minutes)
+	if track.stealth.get("window",-1) == window: return {"ok":true,"detected":track.stealth.roll.failure,"kind":"reused_stealth"}
+	var capability: Dictionary = core.actors.perception_capabilities(_scope,target)
+	if not capability.ok: return capability
+	var chance: Dictionary = core.formulas.invoke(Stealth.HOOK,{"distance":geometry.distance,"classic_scale":_policy.classic_scale,"skill":int(capability.stealth)},core,self,_scope,_operation)
+	if not chance.ok: return chance
+	var roll := _roll(chance.value)
+	if not roll.ok: return roll
+	track.stealth = {"meaning":"remaining hidden for this check","minute":minute,"window":window,"roll":roll.duplicate(true),"inputs":{"distance":geometry.distance,"skill":capability.stealth}}
+	if target == core.player_actor and not _practice.has(str(minute)):
+		_practice[str(minute)] = {"request":{"session":_scope,"actor":target,"minute":minute,"amount":int(_policy.practice_amount),"source":"npc-stealth-roll-v1"}}
+		_pending_practice[str(minute)] = true
+	return {"ok":true,"detected":roll.failure,"kind":"stealth_roll"}
+
+func _fallback_usable(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> bool:
+	if not context.active or geometry.distance >= float(_policy.stealth_range) or not geometry.clue_clear: return false
+	if target == _core.get_ref().player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return track.stealth.has("roll")
+	return true
+
+func _observation(sense: String, precision: String, position: Vector3, minute: int) -> Dictionary:
+	var result := {"sense":sense,"precision":precision,"session":_scope,"simulation_ns":_elapsed,"game_minute":minute}
+	if precision == "exact": result.position = position
+	elif precision == "area":
+		var grid: float = _policy.hearing_grid
+		result.centre = Vector3(roundf(position.x/grid)*grid,roundf(position.y/grid)*grid,roundf(position.z/grid)*grid)
+		result.radius = _policy.hearing_radius
+	return result
+func _accept(track: Dictionary, observation: Dictionary) -> void:
+	track.prior = true
+	track.observation = observation.duplicate(true)
+	if observation.sense == "sight":
+		if track.visual_sequence and not track.visual.is_empty() and track.visual.simulation_ns < observation.simulation_ns and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual.duplicate(true)
+		else: track.previous_visual = {}
+		track.visual = observation.duplicate(true)
+		track.visual_sequence = true
+	if observation.precision != "presence":
+		track.destination = observation.duplicate(true)
+		track.remaining = maxi(0,int(_policy.pursuit_ns)-(_elapsed-int(observation.simulation_ns)))
+		if track.remaining == 0: track.destination = {}
+	track.reason = "accepted-"+observation.sense
+
+func _observe(observer: String, target: String, geometry: Dictionary, minute: int) -> Dictionary:
+	var track := _track(observer,target)
+	var context := _context(observer,target)
+	if not context.ok: track.reason = context.kind; return context
+	if not formula_operation_current(_operation): return failure("ineligible_interval")
+	var hearing: bool = geometry.acoustic and not geometry.visible and (track.prior or (_policy.noise_acquisition and context.noise))
+	var alternate: bool = _policy.alternate != "none" and context.alternate == _policy.alternate
+	if not geometry.visible and not hearing and not alternate and not _fallback_usable(track,target,geometry,context,minute): track.reason = "no-geometric-opportunity"; return {"ok":true}
+	var illusion := _illusion(track,context)
+	if not illusion.ok: return illusion
+	var accepted := {}
+	if illusion.passes:
+		if geometry.visible: accepted = _observation("sight","exact",geometry.position,minute)
+		elif hearing: accepted = _observation("hearing","area",geometry.position,minute)
+		elif alternate: accepted = _observation("alternate",_policy.alternate,geometry.position,minute)
+	# A failed stochastic family gate can use Stealth. Invisibility remains a barrier.
+	if accepted.is_empty() and (context.counter or not context.invisibility):
+		var stealth := _stealth(track,target,geometry,context,minute)
+		if not stealth.ok: return stealth
+		track.reason = stealth.kind
+		if stealth.detected: accepted = _observation("stealth-clue","area",geometry.position,minute)
+	if not accepted.is_empty():
+		accepted.observer = observer
+		accepted.target = target
+		accepted.layout_ticket = geometry.ticket.duplicate(true)
+		_accept(track,accepted)
+		if accepted.sense == "sight" and target == _core.get_ref().player_actor and geometry.get("hostile",false) and not context.dungeon.is_empty():
+			if not _alerts.has(context.dungeon): _alerts[context.dungeon] = {}
+			_alerts[context.dungeon][observer] = {"minute":minute,"decay":int(_policy.alert_minutes)}
+	else: track.reason = "concealed-or-no-clue"
+	return {"ok":true}
+
+## CORE supplies a unique accounted eligible interval after TIME commits. Retrying
+## this packet recovers practice only; it never resamples poses or redraws.
+func advance(packet: Dictionary) -> Dictionary:
+	if _busy or not _current() or not _core.get_ref().gates.simulation(): return failure("ineligible_or_stale")
+	if not _core.get_ref().calendar.ordinary_interval_settled(packet): return failure("clock_interval_unsettled")
+	if packet == _last_packet:
+		if _last_result.get("kind") == "practice_ack_pending":
+			var recovered := _recover_practice()
+			if recovered.ok: _last_result = recovered
+		return _last_result.duplicate(true)
+	if not _core.get_ref().calendar_interval_current(packet): return failure("ineligible_or_stale")
+	if packet.interval <= _last_interval or packet.elapsed_ns <= 0: return failure("obsolete_interval")
+	var prepared := _prepare()
+	if not prepared.ok: return prepared
+	var clock: Dictionary = _core.get_ref().calendar.query()
+	if not clock.ok: return failure("clock_unavailable")
+	@warning_ignore("integer_division")
+	var minute: int = int(clock.timestamp)/60000
+	if packet.elapsed_ns > 60000000000 or _elapsed > 9000000000000000-packet.elapsed_ns: return failure("interval_capacity")
+	_busy = true
+	_last_packet = packet.duplicate(true)
+	_last_interval = packet.interval
+	_elapsed += packet.elapsed_ns
+	_operation = {"session":_scope,"interval":packet.interval,"revision":_revision,"geometry":_geometry_generation}
+	for tracks in _tracks.values():
+		for track in tracks.values():
+			track.remaining = maxi(0,int(track.remaining)-int(packet.elapsed_ns))
+			if track.remaining == 0: track.destination = {}
+	var invalidated := _invalidate_targets()
+	var core: RefCounted = _core.get_ref()
+	var roster: Array = core.enemies.sensory_roster(_scope)
+	var candidates := roster.duplicate()
+	if not core.player_actor.is_empty(): candidates.append(core.player_actor)
+	candidates.sort()
+	var result := {"ok":true,"kind":"settled","interval":packet.interval}
+	if not invalidated.ok: result = invalidated
+	for observer in roster:
+		if not result.ok: break
+		var profile := _prepare(observer)
+		if not profile.ok: result = profile; break
+		var reassess: bool = _elapsed >= int(_next_reassessment.get(observer,0))
+		var best := ""
+		var score := -INF
+		var geometry := {}
+		for target in candidates:
+			if not reassess and _targets.has(observer) and target != _targets[observer]: continue
+			var eligibility := _eligibility(observer,target)
+			if not eligibility.ok: result = eligibility; break
+			if not eligibility.eligible: continue
+			var g := _geometry(observer,target)
+			if not g.ok: result = g; break
+			g.hostile = eligibility.hostile
+			var value: float = maxf(0,float(_policy.score_radius)-g.distance)+float(_policy.visible_bonus)*int(g.visible)+float(_policy.untargeted_bonus)*int(target != core.player_actor and not _targets.has(target))
+			if value > score or (value == score and _policy.current_on_tie and target == _targets.get(observer,"")):
+				best = target; score = value; geometry = g
+		if not result.ok: break
+		if best.is_empty(): _targets.erase(observer); continue
+		if best != _targets.get(observer,""):
+			var switched := _track(observer,best)
+			switched.visual_sequence = false
+			switched.previous_visual = {}
+		_targets[observer] = best
+		var observed := _observe(observer,best,geometry,minute)
+		if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
+		if not observed.ok: result = observed; break
+	if result.ok: result = _recover_practice()
+	_last_result = result.duplicate(true)
+	_operation.clear()
+	_busy = false
+	return result
+
+func projection(scope: String, observer: String) -> Dictionary:
+	if _provider == null or not is_instance_valid(_provider.get_ref()): return failure("perception_provider_unavailable")
+	if scope != _scope or not _actor(observer).ok: return failure("stale")
+	var target: String = _targets.get(observer,"")
+	var track: Dictionary = _tracks.get(observer,{}).get(target,{})
+	var destination: Dictionary = track.get("destination",{}).duplicate(true)
+	var profile: Dictionary = _profiles.get(observer,_policy)
+	if enhanced and destination.get("sense") == "sight" and not track.get("previous_visual",{}).is_empty() and not track.visual.is_empty():
+		var age: int = _elapsed-int(track.visual.simulation_ns)
+		var delta_ns: int = int(track.visual.simulation_ns)-int(track.previous_visual.simulation_ns)
+		if age >= 0 and age <= int(profile.prediction_ns) and delta_ns > 0:
+			var velocity: Vector3 = (track.visual.position-track.previous_visual.position)/(float(delta_ns)/1e9)
+			if velocity.length() <= float(profile.prediction_speed):
+				var horizon := float(age)/1e9
+				var kind := "extrapolation"
+				var pose := _pose(observer,track.visual.layout_ticket)
+				if pose.ok:
+					var relative: Vector3 = track.visual.position+velocity*horizon-pose.position
+					var intercept := intercept_seconds(relative,velocity,float(profile.prediction_pursuer_speed))
+					if intercept >= 0.0 and horizon+intercept <= float(profile.prediction_ns)/1e9 and (velocity*(horizon+intercept)).length() <= float(profile.prediction_distance):
+						horizon += intercept
+						kind = "intercept"
+				if horizon > 0.0:
+					var offset: Vector3 = (velocity*horizon).limit_length(float(profile.prediction_distance))
+					destination = {"sense":"prediction","precision":"derived","position":track.visual.position+offset,"sample_ns":track.visual.simulation_ns,"age_ns":age,"session":_scope,"method":kind}
+	return {"ok":true,"session":scope,"observer":observer,"target":target,"track":track.duplicate(true),"destination":destination,"attack_authorized":false,"native_restore_available":false}
+
+static func intercept_seconds(relative: Vector3, velocity: Vector3, speed: float) -> float:
+	var a := velocity.length_squared()-speed*speed
+	var b := 2.0*relative.dot(velocity)
+	var c := relative.length_squared()
+	if c < 0.000001: return 0.0
+	if absf(a) < 0.000001: return -c/b if b < -0.000001 else -1.0
+	var discriminant := b*b-4.0*a*c
+	if discriminant < 0.0: return -1.0
+	var roots := [(-b-sqrt(discriminant))/(2.0*a),(-b+sqrt(discriminant))/(2.0*a)]
+	var result := INF
+	for root in roots:
+		if root > 0.0: result = minf(result,root)
+	return result if is_finite(result) else -1.0
+func history(scope: String, observer: String, target: String) -> Dictionary:
+	return {"ok":true,"track":_tracks.get(observer,{}).get(target,{}).duplicate(true)} if scope == _scope else failure("stale")
+func alert(scope: String, dungeon: String) -> Dictionary:
+	if scope != _scope: return failure("stale")
+	var clock: Dictionary = _core.get_ref().calendar.query()
+	if not clock.ok or _policy.is_empty(): return failure("clock_or_policy_unavailable")
+	@warning_ignore("integer_division")
+	var minute: int = int(clock.timestamp)/60000
+	var contributors: Array = []
+	for actor in _alerts.get(dungeon,{}):
+		var contribution: Dictionary = _alerts[dungeon][actor]
+		if minute-int(contribution.minute) <= int(contribution.decay): contributors.append(actor)
+	contributors.sort()
+	return {"ok":true,"dungeon":dungeon,"active":not contributors.is_empty(),"contributors":contributors,"rest_authorized":false}
+
+## Only a bound attributed settled outcome can establish local retaliation.
+func hostile_outcome(owner: Object, id: String) -> Dictionary:
+	if _busy or not _current() or owner != _provider.get_ref() or not E.IDs.valid_id(id): return failure("unauthorized_or_stale")
+	if _outcomes.has(id): return _outcomes[id].duplicate(true)
+	if _outcomes.size() >= 4096: return failure("outcome_retention_capacity")
+	_busy = true
+	var result := _hostile_outcome(id)
+	_busy = false
+	return result
+
+func _hostile_outcome(id: String) -> Dictionary:
+	var outcome := _call("perception_outcome",{"session":_scope,"id":id})
+	if not E.keys(outcome,["ok","session","id","settled","victim","attacker","clue","provenance"]) or outcome.get("session") != _scope or outcome.get("id") != id or outcome.get("settled") != true or not outcome.get("victim") is String or not outcome.get("attacker") is String or not _actor(outcome.victim).ok or not _actor(outcome.attacker).ok or outcome.victim == outcome.attacker or not outcome.clue is Dictionary: return failure("invalid_settled_outcome")
+	if _actor(outcome.victim).player or not outcome.provenance is String or outcome.provenance.is_empty(): return failure("invalid_settled_outcome")
+	var prepared := _prepare(outcome.victim)
+	if not prepared.ok or _policy.retaliation == "disabled": return failure("retaliation_disabled")
+	var r := _relation(outcome.victim,outcome.attacker)
+	if not r.ok or not r.allowed or not r.quest_allowed or r.protection: return failure("relationship_blocks_retaliation")
+	var clue: Dictionary = outcome.clue
+	if not clue.is_empty():
+		var fields := ["session","precision","simulation_ns","game_minute","sense"]
+		if clue.get("precision") == "exact": fields.append("position")
+		elif clue.get("precision") == "area": fields.append_array(["centre","radius"])
+		if not E.keys(clue,fields): return failure("invalid_clue")
+		if clue.get("session") != _scope or clue.get("precision") not in ["presence","area","exact"] or not clue.get("simulation_ns") is int or clue.simulation_ns < 0 or clue.simulation_ns > _elapsed or not clue.get("game_minute") is int or clue.get("sense") != "settled-impact": return failure("invalid_clue")
+		if clue.game_minute < 0 or clue.game_minute > int(_core.get_ref().calendar.query().timestamp/60000): return failure("invalid_clue")
+		if clue.precision == "exact" and (not clue.get("position") is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(clue.position)): return failure("invalid_clue")
+		if clue.precision == "area" and (not clue.get("centre") is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(clue.centre) or not E.number(clue.get("radius"),0.01,64)): return failure("invalid_clue")
+	if not _retaliation.has(outcome.victim): _retaliation[outcome.victim] = {}
+	_retaliation[outcome.victim][outcome.attacker] = id
+	_targets[outcome.victim] = outcome.attacker
+	if not clue.is_empty():
+		clue = clue.duplicate(true)
+		clue.observer = outcome.victim
+		clue.target = outcome.attacker
+		clue.layout_ticket = _actor(outcome.victim).layout_ticket
+		_accept(_track(outcome.victim,outcome.attacker),clue)
+	_outcomes[id] = {"ok":true,"kind":"local_retaliation","session":_scope,"outcome":id,"provenance":outcome.provenance,"victim":outcome.victim,"attacker":outcome.attacker,"clue":clue.duplicate(true)}
+	return _outcomes[id].duplicate(true)
+
+func remove_contributor(owner: Object, scope: String, dungeon: String, actor: String) -> Dictionary:
+	if not _current() or scope != _scope or owner != _provider.get_ref(): return failure("unauthorized_or_stale")
+	# Explicit controlled removal seam. No death/loot/quest outcome is manufactured.
+	if _alerts.has(dungeon): _alerts[dungeon].erase(actor)
+	return {"ok":true,"death_reported":false}
+
+func geometry_changed(_ticket: Dictionary) -> void:
+	_geometry_generation += 1
+	_last_packet.clear()
+	_last_result.clear()
+	# Construction's preceding geometry notification retires unavailable actor IDs.
+	# Historical dungeon contributions deliberately survive residency, not session end.
+	for observer in _tracks.keys():
+		if not _actor(observer).ok:
+			_tracks.erase(observer)
+			_targets.erase(observer)
+			_profiles.erase(observer)
+			_next_reassessment.erase(observer)
+		else:
+			for track in _tracks[observer].values(): track.destination = {}; track.remaining = 0
+
+func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
+	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
+	_geometry_generation += 1
+	_last_packet.clear()
+	_last_result.clear()
+	_tracks.erase(actor)
+	_targets.erase(actor)
+	_profiles.erase(actor)
+	_next_reassessment.erase(actor)
+	for observer in _targets.keys():
+		if _targets[observer] == actor: _targets.erase(observer)
+	for tracks in _tracks.values():
+		if tracks.has(actor): tracks[actor].destination = {}; tracks[actor].remaining = 0
+	# Explicit construction cancellation confirms removal. Geometry residency
+	# retirement deliberately retains original dungeon contributions until expiry.
+	if reason != "retired":
+		for contributors in _alerts.values(): contributors.erase(actor)
+	return true
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1
+	_relationship_revision = 0
+	_next_reassessment.clear()
+	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_operation,_last_packet,_last_result]: dictionary.clear()

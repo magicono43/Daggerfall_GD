@@ -1,5 +1,17 @@
 # Randomness contract
 
+## IMP-020 perception extension — 2026-11-29
+
+`npc-perception` is derived by unchanged `rpg-rng-v1` and bound to the composed
+NPC sensing owner only. Existing combat/progression/loot/quest/npc-generation
+keys and derivations are unchanged. NPC retains illusion/Stealth check identities
+and results; CHAR retains accepted practice receipts. No query-driven draws or
+global actor stream is introduced. With 32 zero bytes the independent Python
+hashlib/PCG calculation gives initstate `038e3b7282817983`, initseq
+`3ca4048bbc0ea6bc`, then `6c882f59 e99271e4 6310963d a8c6d68c 40cbc7e4 85e8b5b8`.
+See the [sensing contract](NPC_SENSING_CONTRACT.md) for eligibility and clocks and
+the [execution ledger](evidence/IMP-020-INCREMENT-2-2026-11-29.md) for exact versions.
+
 ## IMP-020 NPC generation extension — 2026-11-28
 
 The additional purpose key is `npc-generation`, derived by the unchanged

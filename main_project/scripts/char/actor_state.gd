@@ -27,6 +27,42 @@ var _motion_custody: Dictionary = {}
 var protection: RefCounted
 var _enemy_candidates := {}
 
+func perception_capabilities(scope: String, actor: String) -> Dictionary:
+	var vital := vital_projection(scope,actor)
+	if not vital.ok: return vital
+	if definitions == null or definitions.content_ticket() != vital.content: return fail("Current perception definitions required.","stale")
+	var entry: Dictionary = _actors[actor]
+	if not entry.derived.skills.has("stealth"): return fail("Live Stealth unavailable.","unavailable")
+	return {"ok":true,"living":not vital.zero_health,"stealth":entry.derived.skills.stealth.live,"revision":vital.revision,"content":vital.content}
+
+## NPC reports a retained genuine roll, never a UI estimate or illusion-only check.
+## Uses the accepted CHAR practice arithmetic/cap; native SAVE remains unavailable.
+func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.sensing or not owner.practice_current(request) or request.get("session") != core.snapshot().session or request.get("actor") != core.player_actor or not _actors.has(core.player_actor): return fail("Current NPC roll required.","stale")
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	return _end(_perception_practice(request))
+
+func _perception_practice(request: Dictionary) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	var record: Dictionary = _actors[core.player_actor].record
+	if record.current.health <= 0: return fail("Living actor required.","unavailable")
+	if not record.has("perception_practice"): record.perception_practice = {}
+	var ledger: Dictionary = record.perception_practice
+	var key: String = str(request.minute)
+	if ledger.has(key): return ledger[key].result.duplicate(true) if ledger[key].request == request else fail("Changed practice identity.","identity_conflict")
+	if ledger.size() >= 4096: return fail("Practice retention capacity.","unavailable")
+	var prepared: Dictionary = activity.prepare()
+	if not prepared.ok: return prepared
+	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.stealth,request.amount,int(activity._policy.activity.practice_cap))
+	if not award.ok: return award
+	record.progression.practice.stealth = award.after
+	record.revision += 1
+	var result := {"ok":true,"session":request.session,"actor":request.actor,"minute":request.minute,"award":award}
+	ledger[key] = {"request":request.duplicate(true),"result":result.duplicate(true)}
+	return result
+
 ## Typed NPC preparation, separate from captured player creation and progression.
 ## Preparation is private CHAR state. NPC supplies retained RULE results, never
 ## a forged player creation receipt. Required ITEM work may use the prepared

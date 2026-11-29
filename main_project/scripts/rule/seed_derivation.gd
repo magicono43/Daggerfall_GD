@@ -1,7 +1,7 @@
 extends RefCounted
 const U = preload("res://scripts/rule/unsigned64.gd")
 const VERSION := "rpg-rng-v1"
-const PURPOSES := ["combat", "progression", "loot", "quest", "npc-generation"]
+const PURPOSES := ["combat", "progression", "loot", "quest", "npc-generation", "npc-perception"]
 
 static func material_from_os() -> Dictionary:
 	return validate_material(OS.get_entropy(32))

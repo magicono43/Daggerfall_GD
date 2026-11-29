@@ -44,6 +44,7 @@ var _ground_message := ""
 var vitals_view: Control
 var creation_view: RefCounted
 var inventory_view: RefCounted
+var _npc_preferences_loaded := false
 
 ## Mode/entry providers bind an actual admitted actor inventory. This creates
 ## no possessions and grants no broader access to remote collections.
@@ -99,6 +100,12 @@ func advance_calendar(delta: float) -> bool:
 		core.required_service_lost(core.snapshot().session,"calendar-clock")
 		schedule_render()
 		return false
+	if core.sensing._provider != null and core.gates.simulation():
+		var perception: Dictionary = core.sensing.advance(core._calendar_current.duplicate(true))
+		if not perception.ok:
+			message = "NPC sensing requires recovery: "+str(perception.get("kind","unavailable"))
+			core.required_service_lost(original_scope,"npc-sensing")
+			return false
 	return true
 
 func retry_calendar_settlement() -> Dictionary:
@@ -285,6 +292,9 @@ func schedule_render() -> void:
 		host.call_deferred("render")
 
 func synchronize_startup() -> void:
+	if not _npc_preferences_loaded and host.controller.settings != null and host.controller.settings.accepted != null:
+		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",false)})
+		_npc_preferences_loaded = true
 	vitals_view.media = host.controller.providers.get("media")
 	if host.controller.providers.get("layouts") != null and dungeon_assembly == null:
 		dungeon_assembly = preload("res://scripts/loc/location_assembly.gd").new()
@@ -308,6 +318,7 @@ func synchronize_startup() -> void:
 		enemy_placement.bind(core,dungeon_assembly)
 		core.enemies.placement = enemy_placement
 		dungeon_assembly.geometry_committed.connect(core.enemies.geometry_changed)
+		dungeon_assembly.geometry_committed.connect(core.sensing.geometry_changed)
 		core.retiring.connect(enemy_placement.retire_scope)
 		ground = preload("res://scripts/move/ground_coordinator.gd").new(core,action_input,view,placement)
 		replace_movement_audio()
@@ -708,6 +719,7 @@ func unavailable(text: String, reason: String) -> void:
 	host.panel.add_child(button)
 
 func render_settings(top: Dictionary) -> void:
+	host.show_npc_settings()
 	host.label("Settings · startup", 24)
 	host.button("Controls",open_controls)
 	var check := CheckBox.new()
@@ -723,7 +735,9 @@ func render_settings(top: Dictionary) -> void:
 		windows.update_data(top.id, {"required_choice": false})
 		schedule_render())
 	host.button("Retry Save", func():
-		message = "Saved." if host.controller.settings.save_accepted().ok else "Accepted but not saved."
+		var saved: Dictionary = host.controller.settings.save_accepted()
+		if saved.ok: host.npc_setting_message = ""
+		message = "Saved." if saved.ok else "Accepted but not saved."
 		schedule_render())
 	var banks: RefCounted = host.controller.providers.get("media_preferences")
 	if banks != null:
