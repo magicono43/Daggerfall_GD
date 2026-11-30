@@ -1,0 +1,165 @@
+# Classic enemy presentation — IMP-020 follow-up
+
+This adds the bounded mobile sprite path to accepted IMP-020. It does not accept
+IMP-024, deliver first-person weapons (IMP-019 Increment 4), or supply damage,
+corpses, loot, MAGIC, native SAVE, full entry or M2. Gameplay authority remains
+with the existing owners and accepted contracts.
+
+## Composition and read-only interfaces
+
+The stock `session_shell` composes `av/enemy_visuals.gd` beside MOVE actor
+placement. NPC's indexed `visual_actor(session,actor)` projects only current
+identity, visual binding, content ticket and layout ticket. Legacy archetypes-v1
+without `visual`, and explicit `visual:"none"`, intentionally omit presentation;
+they do not depend on a shipped fallback profile. Explicit missing profile refs
+fail DATA publication. Physical admission never depends on image availability.
+
+AV activates only available NPC actors. MOVE `sensory_pose` supplies current
+physical centre, facing and current capsule height; the visual sole is centre
+minus half that height. Historical placement receipts are not current poses.
+COMBAT `presentation` projects only active flag, attack ID, phase, captured
+wind-up/recovery, elapsed nanoseconds, marker and cancellation. No histories,
+provider callbacks, random draws or settlement requests enter these projections.
+
+After TIME, sensing, COMBAT/player COMBAT and NPC movement settle normally, the
+shell offers that same current packet to AV. AV rejects held/unsettled/repeated
+packets, advances idle/move/cue phase only by eligible nanoseconds, and samples
+actual displacement to distinguish idle from movement. Attack poses read COMBAT
+elapsed time directly, including after skipped rendering. No wall-time catch-up
+or animation callback can admit, restart, cancel, retime or damage an actor.
+
+Rendering re-evaluates camera-relative direction from the actual physical facing.
+There are eight 45-degree sectors: front 0, actor-left 2, rear 4, actor-right 6.
+Half-sector ties choose the next positive sector; values within one millionth
+of a sector of an exact half-sector snap to that boundary to absorb float32
+axis conversion error. Camera vertical offset does not choose direction. Loop
+phase is normalized against the front sequence duration and retained across
+direction changes, safely resampling unequal sequence counts. Idle/move changes
+start their declared loop; attacks use their own captured timeline.
+
+Each actor has independent phase, cue and Sprite3D nodes. DATA image results and
+AV textures share by content ticket and exact classic address or media export;
+duplicate image definitions may have different size/pivot while sharing pixels.
+AV realizes each selected profile completely before showing it. It does not
+copy the complete definition graph per frame. Session retirement frees nodes,
+profiles and textures; actor/layout retirement removes only current instances.
+Classic source bytes belong to DATA's application cache, cleared on source
+activation/disposal, with a 64-archive technical intake limit.
+
+Resource realization is synchronous in v1. Activation rechecks session/actor,
+content/layout binding and visual generation after realization and again after
+engine tree attachment, before publishing the instance. Future async
+providers must preserve these checks. Late scoped cue tokens reject after actor,
+layout or session retirement; retirement itself never means death.
+
+## Definitions, replacements and recovery
+
+`av.enemy-visuals:catalog`, schema `enemy-visuals-v1`, is a DATA adapter registered
+through the ordinary startup provider boundary. Supported operations are add,
+whole-resource replace and record-field patch. Nested state/source objects are
+replaced as complete fields, following existing patch conventions. Package order,
+captured loose precedence, definition/field provenance, atomic publication and
+run-long locking are the normal DATA/MOD mechanisms.
+
+| Kind | Supported fields beyond schema/kind/provenance |
+| --- | --- |
+| image | `source`, positive metre `world_size:[x,y]`, normalized `pivot:[x,y]` |
+| profile | positive `scale`, `sampling:nearest/linear`, `states`, `death:omit/cue` |
+
+Sources are checked classic `{kind:"classic",archive,record,frame}` addresses or
+exact `{kind:"media",provider,key}` image exports through `media_replacements`.
+Exports use its existing checked PNG codec and captured package/loose resources.
+New archive references use the locked classic source, never arbitrary paths.
+Source bytes remain external and read-only. Image size is independent of raster
+resolution: higher-resolution exports retain their explicit metre size/pivot.
+
+Profiles require idle, move, attack and hurt, and death only when `death:"cue"`.
+Each state has exactly eight directions, each with an explicit ordered `images`
+array, boolean `mirror`, and `strike` index. Idle/move/hurt/death declare positive
+`fps`; nonattack strike is zero. Attack has **no fps field**: its strike index is
+positive and within the sequence. Wind-up distributes all prestrike entries over
+captured wind-up; the marker selects the strike entry; recovery distributes the
+remaining entries over captured recovery. Repeated image IDs intentionally hold
+a pose longer within a phase. Changing sequence/strike cannot move the marker.
+The final recovery entry remains selected until the owner ends the attack.
+
+Validation rejects unknown forms/fields, wrong kinds, missing image/profile/export
+references, missing directions, invalid strike indices, empty/oversized sequences
+and nonfinite arithmetic. Size is 0.001–64 m per axis, profile scale 0.01–16,
+pivots 0–1, loop/cue fps 0.1–120, sequences 1–256 frames, archives 0–999,
+records 0–4095 and frames 0–255. These are supported technical domains, not
+performance budgets or full-population readiness claims. Required actual classic
+record/frame decoding is checked when preparing the actor's complete profile.
+
+Missing or malformed selected art produces attributable AV recovery, showing no
+substitute capsule/species/placeholder as success. The actor, stats and collision
+remain admitted. The stock session reports the affected actor and offers retry;
+installed content changes require configuration repair/restart. No optional image
+fallback exists. Deliberate legacy omission and explicit death omission are the
+only baseline omissions. Unsupported animated 3D/shader/executable, spell,
+ranged and transformation providers are rejected/unavailable rather than inferred.
+
+Sprites use upright camera billboards, unlit palette color, alpha scissor at 0.5,
+world depth and Classic nearest sampling. Each frame's normalized pivot is placed
+at the live sole; horizontal pivot mirrors with the image. Art contributes no
+CollisionObject3D, target, obstruction, hit volume or actor identity. The explicit
+debug capsule overlay is a transparent mesh derived from the actual MOVE shape.
+It adds no collider. Shared scenery batching/Enhanced presets remain IMP-024.
+
+## Hurt/death cue seam and missing providers
+
+Composition binds one cue provider with an explicit controlled flag. Packets have
+exact `{token,id,state,provenance}` fields; token includes session, actor, content,
+layout and visual generation. Only hurt/death are supported. Duplicate IDs are
+idempotent, wrong providers/stale tokens reject, and the bounded 256-ID per-instance
+retention fails explicitly at capacity. Cosmetic Hurt never stuns or cancels an
+attack. A declared death sequence holds its last pose; baseline `death:"omit"`
+hides art only. Neither creates a corpse, item or kill outcome.
+
+IMP-019 Increments 1/2 are accepted; ordered damage/death remains later work at
+this assignment's source identity. Therefore the course's cue provider and hit
+acknowledgements are explicitly controlled. No CHAR damage/death subscription is
+fabricated. Future actual owner integration must cite committed facts through
+this scoped seam and retain CHAR/COMBAT ownership.
+
+## Classic source mapping and provenance
+
+Read-only evidence: pinned DFU `Assets/Scripts/Internal/DaggerfallMobileUnit.cs`
+(`UpdateOrientation`, `GetStateAnims`, `CacheRecordSizesAndFrames`, foot alignment),
+`Internal/Base/MobileUnit.cs`, `Internal/DaggerfallEnemy.cs`,
+`Utility/EnemyBasics.cs`, `API/BlocksFile.cs` and `MeshReader.cs`.
+DFU is MIT-licensed under the repository's existing attribution; new runtime code
+is project-authored. Classic imagery remains Bethesda game content supplied by
+the user's installation; no classic pixels/corpus are bundled into source.
+
+| Representative art | Archive | Decoded records / frames | Explicit stock archetypes |
+| --- | --- | --- | --- |
+| Rat | TEXTURE.255 | 20 / 80 | course-monster |
+| Male knight | TEXTURE.488 | 20 / 60 | course-class, course-custom |
+| City watch | TEXTURE.399 | 20 / 55 | course-watch |
+
+These are representative **appearance choices** for synthetic course stats, not
+canonical creature stat definitions. No label, order, policy or capsule chooses
+a species. `content/npc/visuals.json` records each frame identity, source SHA-256,
+mapping provenance, size and pivot. The authoring helper reads headers only;
+runtime interpretation uses the existing checked classic decoder.
+
+Move records are 0–4, attack 5–9, hurt 10–14, idle 15–19. The eight orientation
+offsets are `0,1,2,3,4,3,2,1`, mirroring directions 5–7. Rat idle instead mirrors
+1–3, matching DFU's special table. Attack uses DFU's first declared sequence,
+removing nonimage `-1` damage markers: rat `0,1,2 | 3,4,5`, knight
+`0,0,1 | 2,2,1,0`, watch `0,1 | 2,3,4`; `|` is the declared visible strike.
+Alternate random/multistrike callbacks are intentionally not imported. Existing
+COMBAT admits and settles its single operation on its own captured marker.
+
+Native record extent is `(pixels + trunc(pixels*scale/256))*0.025` metres per
+axis, matching DFU's BlocksFile scale divisor and MeshReader global scale and
+the project's existing metre frame. Native record frames share their canvas;
+per-image pivots support authored replacements. ART_PAL.COL supplies RGB-u8,
+palette index 0 is transparent, top-left pixel order is retained. Loop baseline
+move is 6 fps, idle/hurt 4 fps. Scenery animal/light 5/12 defaults do not apply.
+Classic mobile has no death animation in this traced path: DFU's separate corpse
+replacement is outside scope, hence explicit baseline death omission.
+
+PROJECT-DATA-D01 authorizes this replaceable DFU-informed baseline. No original
+executable comparison or exact-vanilla animation/timing parity is claimed.

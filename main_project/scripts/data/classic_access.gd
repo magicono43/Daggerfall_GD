@@ -174,6 +174,7 @@ func activate(checked: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "Source change requires application restart.", "kind": "restart_required"}
 	_active = _prepared
 	_active_source = _prepared_source
+	_mobile_sources.clear(); _mobile_palette.clear()
 	_prepared = {}
 	_prepared_source = ""
 	_prepared_ticket = 0
@@ -304,6 +305,29 @@ func inventory_icon_source(archive: int, record: int) -> Dictionary:
 	var colors := preload("res://scripts/data/classic_image.gd").new().palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
 	if not colors.ok: return colors
 	return {"ok":true,"pixels":source.value.projection(),"colors":colors}
+
+var _mobile_sources := {}
+var _mobile_palette := {}
+## Read-only optional consumer path. Required visual failures are returned to AV,
+## never used to reject NPC construction or change collision. Source is the locked
+## active classic root, not a caller-provided filesystem path.
+func mobile_image(archive: int, record: int, frame: int) -> Dictionary:
+	if not ready() or archive < 0 or archive > 999 or record < 0 or record > 4095 or frame < 0 or frame > 255: return {"ok":false,"kind":"visual_source_unavailable"}
+	var file := "TEXTURE.%03d" % archive
+	var key := _active_source+"/"+file
+	if not _mobile_sources.has(key):
+		if _mobile_sources.size() >= 64: return {"ok":false,"kind":"visual_source_capacity","source":file}
+		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join(file))
+		if bytes.is_empty(): return {"ok":false,"kind":"missing_visual","source":file}
+		_mobile_sources[key] = bytes
+	if _mobile_palette.is_empty():
+		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
+	var decoder := preload("res://scripts/data/classic_image.gd").new()
+	var pixels := decoder.decode(_mobile_sources[key],file,record,frame)
+	if not pixels.ok: return pixels.merged({"source":file,"record":record,"frame":frame},true)
+	var rgba := decoder.rgba(pixels,_mobile_palette,0)
+	if not rgba.ok: return rgba
+	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"scale_x":pixels.scale_x,"scale_y":pixels.scale_y,"frames":pixels.frame_count},"provenance":{"source":key,"record":record,"frame":frame,"alpha_index":0,"palette":"ART_PAL.COL","converter":decoder.VERSION}}
 
 func creation_parchment() -> Dictionary:
 	if not ready(): return {"ok":false,"reason":"Published classic source required."}
@@ -449,6 +473,7 @@ func creation_appearance(file: String) -> Dictionary:
 	return {"ok":true,"source":file,"sha256":ActorFormats.sha256(bytes),"first_frame":{"width":decoded.width,"height":decoded.height},"scope":"Mapping and first frame; full face selection remains CHAR-007."}
 
 func dispose() -> void:
+	_mobile_sources.clear(); _mobile_palette.clear()
 	_portrait_files.clear(); _portrait_palette.clear(); _portrait_source = ""
 	discard_prepared()
 	for reader: RefCounted in _active.values():

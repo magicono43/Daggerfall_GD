@@ -375,3 +375,11 @@ func movement_actor(scope: String, actor: String) -> Dictionary:
 	if not current.ok: return current
 	var s: Dictionary = _operations[_actors[actor]]
 	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
+
+## Presentation identity only; missing legacy art means explicit omission, never
+## a stock species guess or a change to physical admission.
+func visual_actor(scope: String, actor: String) -> Dictionary:
+	if not _actors.has(actor): return failure("stale")
+	var s: Dictionary = _operations[_actors[actor]]
+	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
+	return {"ok":true,"session":scope,"actor":actor,"profile":s.archetype.get("visual","none"),"content":s.content,"layout_ticket":s.request.layout_ticket.duplicate(true)}

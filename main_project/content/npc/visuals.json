@@ -1,0 +1,6081 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "rat-0-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 1
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 2
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 3
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 4
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 5
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-6",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 6
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-0-7",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 0,
+          "frame": 7
+        },
+        "world_size": [
+          0.8250000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 1
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 2
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 3
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 4
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 5
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-6",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 6
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-1-7",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 1,
+          "frame": 7
+        },
+        "world_size": [
+          1.35,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 1
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 2
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 3
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 4
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 5
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-6",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 6
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-2-7",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 2,
+          "frame": 7
+        },
+        "world_size": [
+          1.75,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 1
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 2
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 3
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 4
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 5
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-6",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 6
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-3-7",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 3,
+          "frame": 7
+        },
+        "world_size": [
+          1.7000000000000002,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 1
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 2
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 3
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 4
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 5
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-6",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 6
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-4-7",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 4,
+          "frame": 7
+        },
+        "world_size": [
+          1.0250000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 1
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 2
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 3
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 4
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-5-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 5,
+          "frame": 5
+        },
+        "world_size": [
+          0.8250000000000001,
+          1.175
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 0
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 1
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 2
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 3
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 4
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-6-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 6,
+          "frame": 5
+        },
+        "world_size": [
+          1.75,
+          1.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 0
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 1
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 2
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 3
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 4
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-7-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 7,
+          "frame": 5
+        },
+        "world_size": [
+          2.1,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 1
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 2
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 3
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 4
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-8-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 8,
+          "frame": 5
+        },
+        "world_size": [
+          1.8,
+          0.9750000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 0
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 1
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 2
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 3
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 4
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-9-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 9,
+          "frame": 5
+        },
+        "world_size": [
+          0.9500000000000001,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-10-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 10,
+          "frame": 0
+        },
+        "world_size": [
+          0.925,
+          0.9
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-11-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 11,
+          "frame": 0
+        },
+        "world_size": [
+          1.35,
+          0.875
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-12-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 12,
+          "frame": 0
+        },
+        "world_size": [
+          1.725,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-13-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 13,
+          "frame": 0
+        },
+        "world_size": [
+          1.675,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-14-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 14,
+          "frame": 0
+        },
+        "world_size": [
+          0.7000000000000001,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-15-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 15,
+          "frame": 0
+        },
+        "world_size": [
+          0.8,
+          0.9
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-16-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 16,
+          "frame": 0
+        },
+        "world_size": [
+          1.5250000000000001,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-17-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 17,
+          "frame": 0
+        },
+        "world_size": [
+          1.85,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-18-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 18,
+          "frame": 0
+        },
+        "world_size": [
+          1.5250000000000001,
+          0.625
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat-19-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 255,
+          "record": 19,
+          "frame": 0
+        },
+        "world_size": [
+          0.8500000000000001,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "rat",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "profile",
+        "scale": 1.0,
+        "sampling": "nearest",
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "rat-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              }
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {
+                "images": [
+                  "rat-0-0",
+                  "rat-0-1",
+                  "rat-0-2",
+                  "rat-0-3",
+                  "rat-0-4",
+                  "rat-0-5",
+                  "rat-0-6",
+                  "rat-0-7"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-1-0",
+                  "rat-1-1",
+                  "rat-1-2",
+                  "rat-1-3",
+                  "rat-1-4",
+                  "rat-1-5",
+                  "rat-1-6",
+                  "rat-1-7"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-2-0",
+                  "rat-2-1",
+                  "rat-2-2",
+                  "rat-2-3",
+                  "rat-2-4",
+                  "rat-2-5",
+                  "rat-2-6",
+                  "rat-2-7"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-3-0",
+                  "rat-3-1",
+                  "rat-3-2",
+                  "rat-3-3",
+                  "rat-3-4",
+                  "rat-3-5",
+                  "rat-3-6",
+                  "rat-3-7"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-4-0",
+                  "rat-4-1",
+                  "rat-4-2",
+                  "rat-4-3",
+                  "rat-4-4",
+                  "rat-4-5",
+                  "rat-4-6",
+                  "rat-4-7"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-3-0",
+                  "rat-3-1",
+                  "rat-3-2",
+                  "rat-3-3",
+                  "rat-3-4",
+                  "rat-3-5",
+                  "rat-3-6",
+                  "rat-3-7"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-2-0",
+                  "rat-2-1",
+                  "rat-2-2",
+                  "rat-2-3",
+                  "rat-2-4",
+                  "rat-2-5",
+                  "rat-2-6",
+                  "rat-2-7"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-1-0",
+                  "rat-1-1",
+                  "rat-1-2",
+                  "rat-1-3",
+                  "rat-1-4",
+                  "rat-1-5",
+                  "rat-1-6",
+                  "rat-1-7"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "rat-5-0",
+                  "rat-5-1",
+                  "rat-5-2",
+                  "rat-5-3",
+                  "rat-5-4",
+                  "rat-5-5"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-6-0",
+                  "rat-6-1",
+                  "rat-6-2",
+                  "rat-6-3",
+                  "rat-6-4",
+                  "rat-6-5"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-7-0",
+                  "rat-7-1",
+                  "rat-7-2",
+                  "rat-7-3",
+                  "rat-7-4",
+                  "rat-7-5"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-8-0",
+                  "rat-8-1",
+                  "rat-8-2",
+                  "rat-8-3",
+                  "rat-8-4",
+                  "rat-8-5"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-9-0",
+                  "rat-9-1",
+                  "rat-9-2",
+                  "rat-9-3",
+                  "rat-9-4",
+                  "rat-9-5"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-8-0",
+                  "rat-8-1",
+                  "rat-8-2",
+                  "rat-8-3",
+                  "rat-8-4",
+                  "rat-8-5"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-7-0",
+                  "rat-7-1",
+                  "rat-7-2",
+                  "rat-7-3",
+                  "rat-7-4",
+                  "rat-7-5"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "rat-6-0",
+                  "rat-6-1",
+                  "rat-6-2",
+                  "rat-6-3",
+                  "rat-6-4",
+                  "rat-6-5"
+                ],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "rat-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "rat-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          }
+        },
+        "death": "omit",
+        "provenance": {
+          "source": "TEXTURE.255",
+          "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-0-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.3,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-0-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 0,
+          "frame": 1
+        },
+        "world_size": [
+          1.3,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-0-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 0,
+          "frame": 2
+        },
+        "world_size": [
+          1.3,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-0-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 0,
+          "frame": 3
+        },
+        "world_size": [
+          1.3,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-1-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-1-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 1,
+          "frame": 1
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-1-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 1,
+          "frame": 2
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-1-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 1,
+          "frame": 3
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-2-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-2-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 2,
+          "frame": 1
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-2-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 2,
+          "frame": 2
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-2-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 2,
+          "frame": 3
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-3-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.25,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-3-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 3,
+          "frame": 1
+        },
+        "world_size": [
+          1.25,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-3-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 3,
+          "frame": 2
+        },
+        "world_size": [
+          1.25,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-3-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 3,
+          "frame": 3
+        },
+        "world_size": [
+          1.25,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-4-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          1.1500000000000001,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-4-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 4,
+          "frame": 1
+        },
+        "world_size": [
+          1.1500000000000001,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-4-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 4,
+          "frame": 2
+        },
+        "world_size": [
+          1.1500000000000001,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-4-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 4,
+          "frame": 3
+        },
+        "world_size": [
+          1.1500000000000001,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 1
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 2
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 3
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 4
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-5-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 5,
+          "frame": 5
+        },
+        "world_size": [
+          2.3000000000000003,
+          2.6500000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 0
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 1
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 2
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 3
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 4
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-6-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 6,
+          "frame": 5
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 0
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 1
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 2
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 3
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 4
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-7-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 7,
+          "frame": 5
+        },
+        "world_size": [
+          2.15,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 1
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 2
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 3
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 4
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-8-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 8,
+          "frame": 5
+        },
+        "world_size": [
+          1.8,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 0
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 1
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 2
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 3
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 4
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-9-5",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 9,
+          "frame": 5
+        },
+        "world_size": [
+          2.2,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-10-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 10,
+          "frame": 0
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.35
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-11-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 11,
+          "frame": 0
+        },
+        "world_size": [
+          1.475,
+          2.375
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-12-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 12,
+          "frame": 0
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.4000000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-13-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 13,
+          "frame": 0
+        },
+        "world_size": [
+          1.5750000000000002,
+          2.45
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-14-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 14,
+          "frame": 0
+        },
+        "world_size": [
+          1.5750000000000002,
+          2.45
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-15-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 15,
+          "frame": 0
+        },
+        "world_size": [
+          1.0250000000000001,
+          2.0500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-16-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 16,
+          "frame": 0
+        },
+        "world_size": [
+          1.5250000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-17-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 17,
+          "frame": 0
+        },
+        "world_size": [
+          1.725,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-18-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 18,
+          "frame": 0
+        },
+        "world_size": [
+          1.1500000000000001,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight-19-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 488,
+          "record": 19,
+          "frame": 0
+        },
+        "world_size": [
+          1.0,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "knight",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "profile",
+        "scale": 1.0,
+        "sampling": "nearest",
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "knight-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {
+                "images": [
+                  "knight-0-0",
+                  "knight-0-1",
+                  "knight-0-2",
+                  "knight-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-1-0",
+                  "knight-1-1",
+                  "knight-1-2",
+                  "knight-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-2-0",
+                  "knight-2-1",
+                  "knight-2-2",
+                  "knight-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-3-0",
+                  "knight-3-1",
+                  "knight-3-2",
+                  "knight-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-4-0",
+                  "knight-4-1",
+                  "knight-4-2",
+                  "knight-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-3-0",
+                  "knight-3-1",
+                  "knight-3-2",
+                  "knight-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-2-0",
+                  "knight-2-1",
+                  "knight-2-2",
+                  "knight-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-1-0",
+                  "knight-1-1",
+                  "knight-1-2",
+                  "knight-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "knight-5-0",
+                  "knight-5-0",
+                  "knight-5-1",
+                  "knight-5-2",
+                  "knight-5-2",
+                  "knight-5-1",
+                  "knight-5-0"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-6-0",
+                  "knight-6-0",
+                  "knight-6-1",
+                  "knight-6-2",
+                  "knight-6-2",
+                  "knight-6-1",
+                  "knight-6-0"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-7-0",
+                  "knight-7-0",
+                  "knight-7-1",
+                  "knight-7-2",
+                  "knight-7-2",
+                  "knight-7-1",
+                  "knight-7-0"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-8-0",
+                  "knight-8-0",
+                  "knight-8-1",
+                  "knight-8-2",
+                  "knight-8-2",
+                  "knight-8-1",
+                  "knight-8-0"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-9-0",
+                  "knight-9-0",
+                  "knight-9-1",
+                  "knight-9-2",
+                  "knight-9-2",
+                  "knight-9-1",
+                  "knight-9-0"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-8-0",
+                  "knight-8-0",
+                  "knight-8-1",
+                  "knight-8-2",
+                  "knight-8-2",
+                  "knight-8-1",
+                  "knight-8-0"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-7-0",
+                  "knight-7-0",
+                  "knight-7-1",
+                  "knight-7-2",
+                  "knight-7-2",
+                  "knight-7-1",
+                  "knight-7-0"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "knight-6-0",
+                  "knight-6-0",
+                  "knight-6-1",
+                  "knight-6-2",
+                  "knight-6-2",
+                  "knight-6-1",
+                  "knight-6-0"
+                ],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "knight-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "knight-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          }
+        },
+        "death": "omit",
+        "provenance": {
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-0-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.35,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-0-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 0,
+          "frame": 1
+        },
+        "world_size": [
+          1.35,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-0-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 0,
+          "frame": 2
+        },
+        "world_size": [
+          1.35,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-0-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 0,
+          "frame": 3
+        },
+        "world_size": [
+          1.35,
+          2.1
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-1-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.7750000000000001,
+          2.125
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-1-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 1,
+          "frame": 1
+        },
+        "world_size": [
+          1.7750000000000001,
+          2.125
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-1-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 1,
+          "frame": 2
+        },
+        "world_size": [
+          1.7750000000000001,
+          2.125
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-1-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 1,
+          "frame": 3
+        },
+        "world_size": [
+          1.7750000000000001,
+          2.125
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-2-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.725,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-2-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 2,
+          "frame": 1
+        },
+        "world_size": [
+          1.725,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-2-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 2,
+          "frame": 2
+        },
+        "world_size": [
+          1.725,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-2-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 2,
+          "frame": 3
+        },
+        "world_size": [
+          1.725,
+          2.075
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-3-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.3,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-3-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 3,
+          "frame": 1
+        },
+        "world_size": [
+          1.3,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-3-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 3,
+          "frame": 2
+        },
+        "world_size": [
+          1.3,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-3-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 3,
+          "frame": 3
+        },
+        "world_size": [
+          1.3,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-4-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          1.2000000000000002,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-4-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 4,
+          "frame": 1
+        },
+        "world_size": [
+          1.2000000000000002,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-4-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 4,
+          "frame": 2
+        },
+        "world_size": [
+          1.2000000000000002,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-4-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 4,
+          "frame": 3
+        },
+        "world_size": [
+          1.2000000000000002,
+          2.0
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-5-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          2.45,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-5-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 5,
+          "frame": 1
+        },
+        "world_size": [
+          2.45,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-5-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 5,
+          "frame": 2
+        },
+        "world_size": [
+          2.45,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-5-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 5,
+          "frame": 3
+        },
+        "world_size": [
+          2.45,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-5-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 5,
+          "frame": 4
+        },
+        "world_size": [
+          2.45,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-6-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 6,
+          "frame": 0
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-6-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 6,
+          "frame": 1
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-6-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 6,
+          "frame": 2
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-6-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 6,
+          "frame": 3
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-6-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 6,
+          "frame": 4
+        },
+        "world_size": [
+          2.5500000000000003,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-7-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 7,
+          "frame": 0
+        },
+        "world_size": [
+          2.225,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-7-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 7,
+          "frame": 1
+        },
+        "world_size": [
+          2.225,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-7-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 7,
+          "frame": 2
+        },
+        "world_size": [
+          2.225,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-7-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 7,
+          "frame": 3
+        },
+        "world_size": [
+          2.225,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-7-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 7,
+          "frame": 4
+        },
+        "world_size": [
+          2.225,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-8-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 8,
+          "frame": 0
+        },
+        "world_size": [
+          1.5,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-8-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 8,
+          "frame": 1
+        },
+        "world_size": [
+          1.5,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-8-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 8,
+          "frame": 2
+        },
+        "world_size": [
+          1.5,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-8-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 8,
+          "frame": 3
+        },
+        "world_size": [
+          1.5,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-8-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 8,
+          "frame": 4
+        },
+        "world_size": [
+          1.5,
+          2.6
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-9-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 9,
+          "frame": 0
+        },
+        "world_size": [
+          2.325,
+          2.5500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-9-1",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 9,
+          "frame": 1
+        },
+        "world_size": [
+          2.325,
+          2.5500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-9-2",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 9,
+          "frame": 2
+        },
+        "world_size": [
+          2.325,
+          2.5500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-9-3",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 9,
+          "frame": 3
+        },
+        "world_size": [
+          2.325,
+          2.5500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-9-4",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 9,
+          "frame": 4
+        },
+        "world_size": [
+          2.325,
+          2.5500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-10-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 10,
+          "frame": 0
+        },
+        "world_size": [
+          1.7000000000000002,
+          2.375
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-11-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 11,
+          "frame": 0
+        },
+        "world_size": [
+          1.55,
+          2.375
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-12-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 12,
+          "frame": 0
+        },
+        "world_size": [
+          1.7750000000000001,
+          2.4000000000000004
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-13-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 13,
+          "frame": 0
+        },
+        "world_size": [
+          1.675,
+          2.45
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-14-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 14,
+          "frame": 0
+        },
+        "world_size": [
+          1.6500000000000001,
+          2.45
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-15-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 15,
+          "frame": 0
+        },
+        "world_size": [
+          1.075,
+          2.0500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-16-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 16,
+          "frame": 0
+        },
+        "world_size": [
+          1.5750000000000002,
+          2.0500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-17-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 17,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          2.0500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-18-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 18,
+          "frame": 0
+        },
+        "world_size": [
+          1.2000000000000002,
+          2.0500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch-19-0",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 399,
+          "record": 19,
+          "frame": 0
+        },
+        "world_size": [
+          1.075,
+          2.025
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    },
+    {
+      "id": "watch",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "profile",
+        "scale": 1.0,
+        "sampling": "nearest",
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "watch-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {
+                "images": [
+                  "watch-0-0",
+                  "watch-0-1",
+                  "watch-0-2",
+                  "watch-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-1-0",
+                  "watch-1-1",
+                  "watch-1-2",
+                  "watch-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-2-0",
+                  "watch-2-1",
+                  "watch-2-2",
+                  "watch-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-3-0",
+                  "watch-3-1",
+                  "watch-3-2",
+                  "watch-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-4-0",
+                  "watch-4-1",
+                  "watch-4-2",
+                  "watch-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-3-0",
+                  "watch-3-1",
+                  "watch-3-2",
+                  "watch-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-2-0",
+                  "watch-2-1",
+                  "watch-2-2",
+                  "watch-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-1-0",
+                  "watch-1-1",
+                  "watch-1-2",
+                  "watch-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "watch-5-0",
+                  "watch-5-1",
+                  "watch-5-2",
+                  "watch-5-3",
+                  "watch-5-4"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-6-0",
+                  "watch-6-1",
+                  "watch-6-2",
+                  "watch-6-3",
+                  "watch-6-4"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-7-0",
+                  "watch-7-1",
+                  "watch-7-2",
+                  "watch-7-3",
+                  "watch-7-4"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-8-0",
+                  "watch-8-1",
+                  "watch-8-2",
+                  "watch-8-3",
+                  "watch-8-4"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-9-0",
+                  "watch-9-1",
+                  "watch-9-2",
+                  "watch-9-3",
+                  "watch-9-4"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-8-0",
+                  "watch-8-1",
+                  "watch-8-2",
+                  "watch-8-3",
+                  "watch-8-4"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-7-0",
+                  "watch-7-1",
+                  "watch-7-2",
+                  "watch-7-3",
+                  "watch-7-4"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "watch-6-0",
+                  "watch-6-1",
+                  "watch-6-2",
+                  "watch-6-3",
+                  "watch-6-4"
+                ],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {
+                "images": [
+                  "watch-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "watch-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ]
+          }
+        },
+        "death": "omit",
+        "provenance": {
+          "source": "TEXTURE.399",
+          "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
+          "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
+        }
+      }
+    }
+  ]
+}

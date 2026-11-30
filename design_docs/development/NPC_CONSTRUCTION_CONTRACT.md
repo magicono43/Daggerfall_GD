@@ -1,5 +1,12 @@
 # NPC construction and authored placement — IMP-020 Increment 1
 
+The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)
+adds an optional validated `visual` profile reference and the narrow read-only
+`visual_actor` projection. Shipped course actors have explicit representative
+bindings; omission/`none` preserves legacy art omission. Art loading never gates
+construction or changes body/stats/attack identity. Accepted construction
+semantics and the historical delivery scopes below remain intact.
+
 Increment 2 adds the [sensing/intent contract](NPC_SENSING_CONTRACT.md), narrow
 current actor/pose projections and checked unavailability notifications. Explicit
 construction cancellation removes that actor's alert contribution; geometry

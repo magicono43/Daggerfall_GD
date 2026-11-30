@@ -1,3 +1,20 @@
+## 2026-11-29 IMP-020 enemy presentation follow-up
+
+Compacted **15 exact owned roots**, including the direct preview's automatic
+compaction, after every owned engine/runner returned. Removed **28,498 copied/cache
+files / 3,250,931,956 logical bytes** and verified **27,340 archived source entries**.
+Preserved source snapshots, reports (including incomplete attempts), typed inputs,
+logs and reviewed captures at their original child paths. Zero completed owned
+full builds remain. Containment, no-reparse, non-elevated activity, archive and
+authoritative dependency hash checks protected source/external data and other
+roots. The final directory-entry metadata inventory measures **18,348,277,718
+logical bytes** across `.runs` and identifies the eight largest protected older
+consumers. Global allocated storage remains **unmeasured**: the more expensive
+read-handle allocation pass was stopped after owned cleanup completed. Logical
+bytes are not claimed as allocated or freed disk space. No historical content
+audit or unrelated deletion was performed. See
+[delivery and exact-root audit](evidence/IMP-020-ENEMY-PRESENTATION-2026-11-29.md).
+
 ## 2026-11-29 IMP-019 Increment 2
 
 Compacted **17 exact owned contact development/verification roots** after all

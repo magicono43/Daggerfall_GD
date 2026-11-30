@@ -28,3 +28,19 @@ existing notices. No new library or runtime dependency is introduced.
 Schema, supported bounds, owner interfaces, spell metadata limits, provenance
 and deferred native SAVE/live-gameplay gates are in
 [the NPC contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md).
+
+## Enemy appearance follow-up
+
+`archetypes.json` contains synthetic course gameplay definitions. Its explicit
+`visual` references are representative art choices, not canonical species stats
+or equipment inferred from labels/body dimensions.
+
+`visuals.json` contains project-authored image/profile declarations derived from
+read-only classic TEXTURE headers and DFU's MIT-licensed state/orientation/first
+attack-sequence metadata. Attribution: [DFU_LICENSE.txt](DFU_LICENSE.txt).
+Classic pixels remain external Bethesda game content and are not distributed
+here. Each declaration records source archive SHA-256 and mapping provenance.
+
+See the [enemy presentation contract](../../../design_docs/development/ENEMY_PRESENTATION_CONTRACT.md)
+for frame mapping, scale, palette, deliberate timing/death differences,
+replacement schemas, ownership, compatibility and unsupported forms.

@@ -1,0 +1,53 @@
+extends RefCounted
+## Immutable session-scoped realized images; DATA/MOD remains source authority.
+const Data = preload("res://scripts/data/enemy_visuals.gd")
+var definitions: RefCounted
+var classic: RefCounted
+var media: RefCounted
+var _images := {}
+var _profiles := {}
+var _textures := {}
+var _ticket := -1
+var decodes := 0
+func clear() -> void:
+	_images.clear(); _profiles.clear(); _textures.clear(); _ticket = -1; decodes = 0
+func profile(id: String) -> Dictionary:
+	var ticket: int = definitions.content_ticket()
+	if ticket < 0: return {"ok":false,"kind":"unpublished_visual"}
+	if ticket != _ticket: clear(); _ticket = ticket
+	if _profiles.has(id): return _profiles[id]
+	var read: Dictionary = definitions.query(Data.DOMAIN,"catalog",id)
+	if not read.ok: return read
+	var value: Dictionary = read.record.value
+	if value.get("kind") != "profile": return {"ok":false,"kind":"wrong_visual_kind"}
+	var images := {}
+	for state in value.states.values():
+		for direction in state.directions:
+			for image_id in direction.images:
+				if images.has(image_id): continue
+				var result := image(image_id)
+				if not result.ok: return result.merged({"profile":id,"image":image_id,"profile_provider":read.record.winner},true)
+				images[image_id] = result
+	_profiles[id] = {"ok":true,"value":value,"images":images,"provider":read.record.winner,"content":ticket}
+	return _profiles[id]
+func image(id: String) -> Dictionary:
+	if _images.has(id): return _images[id]
+	var read: Dictionary = definitions.query(Data.DOMAIN,"catalog",id)
+	if not read.ok: return read
+	var v: Dictionary = read.record.value
+	if v.get("kind") != "image": return {"ok":false,"kind":"wrong_visual_kind"}
+	var key := JSON.stringify([_ticket,v.source.kind,v.source.archive,v.source.record,v.source.frame]) if v.source.kind == "classic" else JSON.stringify([_ticket,v.source.kind,v.source.provider,v.source.key])
+	if _textures.has(key):
+		_images[id] = _textures[key].merged({"size":Vector2(v.world_size[0],v.world_size[1]),"pivot":Vector2(v.pivot[0],v.pivot[1]),"provider":read.record.winner},true)
+		return _images[id]
+	var selected: Dictionary
+	if v.source.kind == "classic": selected = classic.mobile_image(int(v.source.archive),int(v.source.record),int(v.source.frame))
+	elif media != null: selected = media.export_resource(v.source.provider,v.source.key,"image")
+	else: selected = {"ok":false,"kind":"media_unavailable"}
+	if not selected.ok: return selected.merged({"definition":id,"provider":read.record.winner},true)
+	var pixels: Image = selected.get("resource",{}).get("image")
+	if pixels == null or pixels.is_empty() or pixels.get_width() > 8192 or pixels.get_height() > 8192: return {"ok":false,"kind":"invalid_visual_image","definition":id,"provider":read.record.winner}
+	decodes += 1
+	_images[id] = {"ok":true,"texture":ImageTexture.create_from_image(pixels),"size":Vector2(v.world_size[0],v.world_size[1]),"pivot":Vector2(v.pivot[0],v.pivot[1]),"provenance":selected.provenance,"provider":read.record.winner}
+	_textures[key] = _images[id]
+	return _images[id]

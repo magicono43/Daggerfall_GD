@@ -61,6 +61,12 @@ func profile(actor: String) -> Dictionary:
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("attack_absent")
 	return {"ok":true,"state":_states[actor].duplicate(true)}
+## No histories, RNG, callbacks or provider reads. Pause preserves this timeline.
+func presentation(scope: String, actor: String) -> Dictionary:
+	if scope != _scope: return failure("stale")
+	var a: Dictionary = _states.get(actor,{}).get("attack",{})
+	if a.is_empty(): return {"ok":true,"active":false}
+	return {"ok":true,"active":not a.cancelled and a.phase not in ["finished","cancelled"],"id":a.id,"phase":a.phase,"elapsed_ns":a.elapsed_ns,"windup_ns":a.windup_ns,"recovery_ns":a.recovery_ns,"marker":a.marker,"cancelled":a.cancelled}
 func result(scope: String, attack: String) -> Dictionary:
 	return {"ok":true,"receipt":_outcomes[attack].duplicate(true)} if scope == _scope and _outcomes.has(attack) else failure("obsolete_attack")
 func _retain(a: Dictionary) -> void:

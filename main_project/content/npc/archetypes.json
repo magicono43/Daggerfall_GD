@@ -85,7 +85,8 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "stock"
+        "movement": "stock",
+        "visual": "rat"
       },
       "id": "course-monster"
     },
@@ -139,7 +140,8 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "door-capable"
+        "movement": "door-capable",
+        "visual": "knight"
       },
       "id": "course-class"
     },
@@ -193,7 +195,8 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "door-capable"
+        "movement": "door-capable",
+        "visual": "watch"
       },
       "id": "course-watch"
     },
@@ -247,7 +250,8 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "stock"
+        "movement": "stock",
+        "visual": "knight"
       },
       "id": "course-custom"
     }

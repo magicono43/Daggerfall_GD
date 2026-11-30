@@ -1,0 +1,157 @@
+extends Node3D
+## Presentation only: no collider, RNG, owner writes or animation callbacks.
+signal recovery(actor: String, result: Dictionary)
+var core: RefCounted
+var resources := preload("res://scripts/av/enemy_visual_resources.gd").new()
+var instances := {}
+var failures := {}
+var enabled := true
+var collision_overlay := false
+var _scope := ""
+var _generation := 0
+var _packet := -1
+var _cue_provider: WeakRef
+var _controlled_cues := false
+func bind(owner: RefCounted, providers: RefCounted) -> void:
+	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
+	core.retiring.connect(retire_scope)
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	_generation += 1
+	for instance in instances.values(): instance.root.free()
+	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
+func retry() -> void: failures.clear()
+func bind_cues(provider: Object, controlled := false) -> bool:
+	# Only composition may select one explicit provider. Cue packets carry the
+	# exact visual token; they cannot mutate CHAR or COMBAT in this consumer.
+	if not is_instance_valid(provider) or (_cue_provider != null and _cue_provider.get_ref() != provider): return false
+	_cue_provider = weakref(provider); _controlled_cues = controlled; return true
+func token(actor: String) -> Dictionary:
+	if not instances.has(actor): return {}
+	return {"session":_scope,"actor":actor,"content":resources._ticket,"layout_ticket":instances[actor].binding.layout_ticket.duplicate(true),"generation":_generation}
+func cue(provider: Object, packet: Dictionary) -> Dictionary:
+	if _cue_provider == null or _cue_provider.get_ref() != provider or not preload("res://scripts/data/enemy_archetypes.gd").keys(packet,["token","id","state","provenance"]) or not packet.token is Dictionary or not packet.id is String or packet.id.is_empty() or packet.state not in ["hurt","death"] or not packet.provenance is String or packet.provenance.is_empty(): return {"ok":false,"kind":"invalid_cue"}
+	var actor: String = packet.token.get("actor","")
+	if packet.token != token(actor) or not core.enemies.visual_actor(_scope,actor).ok: return {"ok":false,"kind":"stale_cue"}
+	var instance: Dictionary = instances[actor]
+	if instance.cue_ids.has(packet.id): return {"ok":true,"duplicate":true}
+	if instance.cue_ids.size() >= 256: return {"ok":false,"kind":"cue_capacity"}
+	instance.cue_ids[packet.id] = true
+	instance.cue = packet.state; instance.cue_ns = 0
+	return {"ok":true,"controlled":_controlled_cues,"omitted":packet.state == "death" and instance.profile.value.death == "omit"}
+static func orientation(forward: Vector3, toward_camera: Vector3) -> int:
+	var a := Vector3(forward.x,0,forward.z)
+	var b := Vector3(toward_camera.x,0,toward_camera.z)
+	if a.length_squared() < 0.000001 or b.length_squared() < 0.000001: return 0
+	# 0 front, 2 camera on actor's left, 4 rear, 6 actor's right.
+	# Half-sector ties go toward the next positive sector, explicitly stable.
+	# Unity's +Z-forward reference maps to Godot -Z-forward; reverse the cross
+	# sign so an observer on the actor's left selects unmirrored record 2.
+	var angle := atan2(a.cross(b).y,a.dot(b))
+	var sector := angle/(PI/4.0)
+	var half_sector := snappedf(sector,0.5)
+	if absf(sector-half_sector) < 0.000001: sector = half_sector
+	return posmod(int(floor(sector+0.5)),8)
+static func frame_index(direction: Dictionary, state: String, phase: float, attack: Dictionary) -> int:
+	var count: int = direction.images.size()
+	if state == "attack":
+		var strike: int = direction.strike
+		if attack.elapsed_ns < attack.windup_ns:
+			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
+		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/float(attack.recovery_ns),0,1)*(count-strike)))
+	return mini(count-1,int(clampf(phase,0,0.999999)*count))
+func synchronize() -> void:
+	if core == null or not core.snapshot().ready: return
+	var scope: String = core.snapshot().session
+	if _scope != scope:
+		retire_scope(_scope); _scope = scope; _generation += 1
+	var roster: Array = core.enemies.sensory_roster(scope)
+	for actor in instances.keys():
+		var fresh: Dictionary = core.enemies.visual_actor(scope,actor)
+		if not fresh.ok or fresh != instances[actor].binding:
+			instances[actor].root.free(); instances.erase(actor); failures.erase(actor); _generation += 1
+	for actor in failures.keys():
+		if actor not in roster: failures.erase(actor)
+	for actor in roster:
+		if instances.has(actor) or failures.has(actor): continue
+		var binding: Dictionary = core.enemies.visual_actor(scope,actor)
+		if not binding.ok or binding.profile == "none": continue
+		var generation := _generation
+		var profile := resources.profile(binding.profile)
+		# Synchronous today. Preserve this check if loading becomes asynchronous.
+		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content: continue
+		if not profile.ok:
+			failures[actor] = profile; recovery.emit(actor,profile); continue
+		var root := Node3D.new(); root.name = "EnemyVisual"
+		var sprite := Sprite3D.new(); sprite.name = "ClassicSprite"
+		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.alpha_scissor_threshold = 0.5
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if profile.value.sampling == "nearest" else BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		sprite.shaded = false; sprite.double_sided = true
+		root.add_child(sprite)
+		var overlay := MeshInstance3D.new(); overlay.name = "DebugCollisionOverlay"; overlay.mesh = CapsuleMesh.new()
+		var material := StandardMaterial3D.new(); material.albedo_color = Color(0.2,0.7,1,0.2); material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		overlay.material_override = material; overlay.hide(); root.add_child(overlay)
+		add_child(root)
+		# Tree-entry notifications are an engine callback boundary too. Retirement
+		# during attachment must not publish an instance that cleanup never saw.
+		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content:
+			root.free(); continue
+		instances[actor] = {"root":root,"sprite":sprite,"overlay":overlay,"binding":binding,"profile":profile,"phase":0.0,"state":"idle","last_sole":Vector3.INF,"cue":"","cue_ns":0,"cue_ids":{},"direction":0,"image":""}
+func advance(packet: Dictionary) -> void:
+	# Invoked after settled owner work. Exact repeats and holds add no visual time.
+	if core == null or not core.calendar.ordinary_interval_settled(packet) or not core.calendar_interval_current(packet) or packet.interval == _packet: return
+	_packet = packet.interval
+	synchronize()
+	for actor in instances:
+		var instance: Dictionary = instances[actor]
+		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,instance.binding.layout_ticket)
+		if not pose.ok: continue
+		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
+		var moving: bool = instance.last_sole.is_finite() and sole.distance_squared_to(instance.last_sole) > 0.00000001
+		instance.last_sole = sole
+		var state := "move" if moving else "idle"
+		if instance.state != state: instance.phase = 0.0
+		instance.state = state
+		var directions: Array = instance.profile.value.states[state].directions
+		var duration: float = float(directions[0].images.size())/float(instance.profile.value.states[state].fps)
+		instance.phase = fposmod(instance.phase+float(packet.elapsed_ns)/1e9/duration,1.0)
+		if not instance.cue.is_empty():
+			instance.cue_ns += int(packet.elapsed_ns)
+			if instance.cue == "hurt" and float(instance.cue_ns)/1e9 >= float(instance.profile.value.states.hurt.directions[0].images.size())/float(instance.profile.value.states.hurt.fps): instance.cue = ""
+func _process(_delta: float) -> void:
+	synchronize(); render()
+func render() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null: return
+	for actor in instances:
+		var instance: Dictionary = instances[actor]
+		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,instance.binding.layout_ticket)
+		instance.root.visible = enabled and pose.ok
+		if not pose.ok: continue
+		instance.root.global_position = pose.position-Vector3.UP*float(pose.shape.height)*0.5
+		instance.overlay.visible = collision_overlay
+		instance.overlay.mesh.radius = pose.shape.radius; instance.overlay.mesh.height = pose.shape.height
+		instance.overlay.position.y = float(pose.shape.height)*0.5
+		var attack: Dictionary = core.combat.presentation(_scope,actor)
+		var state: String = "attack" if attack.get("active",false) else instance.state
+		if not instance.cue.is_empty(): state = instance.cue
+		if state == "death" and instance.profile.value.death == "omit": instance.root.hide(); continue
+		var value: Dictionary = instance.profile.value.states[state]
+		var direction := orientation(pose.forward,camera.global_position-pose.position)
+		var sequence: Dictionary = value.directions[direction]
+		var phase: float = instance.phase
+		if state in ["hurt","death"]: phase = minf(0.999999,float(instance.cue_ns)/1e9*float(value.fps)/value.directions[0].images.size())
+		var index := frame_index(sequence,state,phase,attack)
+		var id: String = sequence.images[index]
+		var image: Dictionary = instance.profile.images[id]
+		var sprite: Sprite3D = instance.sprite
+		sprite.texture = image.texture; sprite.flip_h = sequence.mirror
+		var pixels: Vector2 = image.texture.get_size()
+		sprite.pixel_size = image.size.y/pixels.y*float(instance.profile.value.scale)
+		sprite.scale = Vector3(image.size.x/pixels.x/(image.size.y/pixels.y),1,1)
+		var pivot: Vector2 = image.pivot
+		if sequence.mirror: pivot.x = 1.0-pivot.x
+		sprite.offset = Vector2((0.5-pivot.x)*pixels.x,(pivot.y-0.5)*pixels.y)
+		instance.direction = direction; instance.image = id

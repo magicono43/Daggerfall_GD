@@ -1,5 +1,10 @@
 # Enemy attack commitment — IMP-020 Increment 4
 
+The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)
+adds `presentation(session,actor)`, a detached current-timeline projection without
+histories, provider reads or random draws. AV maps its declared visible strike to
+the existing captured marker and cannot drive settlement or change cadence.
+
 **IMP-019 Increment 2:** [Player contacts](PLAYER_CONTACT_CONTRACT.md) use a
 separate camera-forward volume and enemy-nonblocking geometry path. They share
 MOVE's authoritative actor capsule binding but do not change this enemy owner's

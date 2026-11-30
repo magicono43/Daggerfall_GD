@@ -48,6 +48,7 @@ var _npc_preferences_loaded := false
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
+var enemy_visuals: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
 
@@ -139,6 +140,7 @@ func advance_calendar(delta: float) -> bool:
 			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
+	if is_instance_valid(enemy_visuals): enemy_visuals.advance(core._calendar_current.duplicate(true))
 	return true
 
 func retry_player_attacks() -> Dictionary:
@@ -400,6 +402,13 @@ func synchronize_startup() -> void:
 		placement.add_child(enemy_placement)
 		enemy_placement.bind(core,dungeon_assembly)
 		core.enemies.placement = enemy_placement
+		enemy_visuals = preload("res://scripts/av/enemy_visuals.gd").new()
+		enemy_visuals.name = "EnemyVisuals"
+		enemy_placement.add_child(enemy_visuals)
+		enemy_visuals.bind(core,host.controller.providers)
+		enemy_visuals.recovery.connect(func(actor: String, result: Dictionary):
+			message = "Enemy visual unavailable for %s: %s. Repair selected content and retry presentation." % [actor,result.get("kind",result.get("reason","unavailable"))]
+			schedule_render())
 		dungeon_assembly.geometry_committed.connect(core.enemies.geometry_changed)
 		dungeon_assembly.geometry_committed.connect(core.sensing.geometry_changed)
 		core.retiring.connect(enemy_placement.retire_scope)
@@ -719,6 +728,9 @@ func render() -> void:
 			host.label("HUD" if core.gates.hud_visible() else "")
 		var top := windows.top()
 		if top.is_empty():
+			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
+				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
+				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
 			if not _attack_recovery_packet.is_empty():
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
