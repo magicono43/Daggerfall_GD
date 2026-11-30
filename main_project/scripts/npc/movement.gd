@@ -34,6 +34,10 @@ func attack_intent(actor: String) -> Dictionary:
 	var chosen := _call("movement_attack_source",{"session":_scope,"actor":actor,"target":intent.target,"sources":sources.sources.duplicate(true)})
 	if not chosen.ok: return chosen
 	if not chosen.get("source") is Dictionary or chosen.source not in sources.sources: return failure("invalid_attack_source_choice")
+	if core.combat.real_settlement():
+		var captured: Dictionary = core.physical.capture_source(_scope,actor,chosen.source)
+		if not captured.ok: return captured
+		chosen.source = captured.source
 	var bash: Dictionary = _bash_intents.get(actor,{})
 	var policy := profile(actor)
 	if not policy.ok: return policy

@@ -1,5 +1,7 @@
 # ITEM condition and recoverable break lifecycle — IMP-018 Increment 3
 
+**IMP-019 Increment 3:** Increment 3 qualifies narrow real physical wear through the original custody requester and this condition/Breaks pipeline. It grants no generic COMBAT item mutation authority; real later effect and SAVE gates remain open. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 Extends [equipment](ITEM_EQUIPMENT_CONTRACT.md) and
 [protection/powers](ITEM_PROTECTION_POWERS_CONTRACT.md). ITEM-013 governs condition;
 RULE-016 calculates physical wear; COMBAT/MAGIC authorize their actual phases.

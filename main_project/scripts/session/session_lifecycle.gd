@@ -14,6 +14,7 @@ var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
+var physical: RefCounted
 var _enemy_requesters := {}
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -80,6 +81,17 @@ var _calendar_interval := 0
 var _calendar_eligibility := 0
 var _calendar_current: Dictionary = {}
 var _calendar_provider_serial := 0
+var _combat_continuation_serial := 0
+var _combat_continuation_current := {}
+
+## Only the exhausting committed swing may progress under its own CHAR hold.
+## TIME, NPC cadence and MOVE receive no interval and no new input is admitted.
+func combat_continuation_interval(owner: Object, attack: String, ns: int) -> Dictionary:
+	if _calendar_owner == null or _calendar_owner.get_ref() != owner or not physical.continuation_time_allowed(attack) or ns < 1 or ns > 1000000000: return {}
+	if not _combat_continuation_current.is_empty() and not player_combat.continuation_settled(_combat_continuation_current): return _combat_continuation_current.duplicate(true)
+	_combat_continuation_serial += 1
+	_combat_continuation_current = {"contract":"combat-continuation-v1","session":_state.session,"attack":attack,"serial":_combat_continuation_serial,"elapsed_ns":ns}
+	return _combat_continuation_current.duplicate(true)
 
 func _init(material_provider: Callable = Callable()) -> void:
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
@@ -100,6 +112,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(combat.retire_scope)
 	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
 	retiring.connect(player_combat.retire_scope)
+	physical = preload("res://scripts/combat/physical_settlement.gd").new(self)
+	retiring.connect(physical.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -429,6 +443,12 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var bound_services: Array = result.services.duplicate()
+	var physical_binding: Dictionary = physical.bind(_state.session,result.services)
+	if not physical_binding.ok:
+		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	if physical_binding.available: bound_services.append(physical.service_binding())
 	var player_binding: Dictionary = player_combat.bind(_state.session,result.services)
 	if not player_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},player_binding.kind)
@@ -469,7 +489,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},formula_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var vital_bindings := _validate_vital_bindings(result.services)
+	var vital_bindings := _validate_vital_bindings(bound_services)
 	if not vital_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},vital_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
@@ -480,6 +500,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var random_services: Array = result.services.duplicate()
+	if physical_binding.available: random_services.append(physical.service_binding())
 	if player_binding.available: random_services.append(player_combat.service_binding())
 	if attack_binding.available: random_services.append(combat.service_binding())
 	if movement_binding.available: random_services.append(movement.service_binding())
@@ -658,6 +679,8 @@ func confirm_actor_death(scope: String, authority: RefCounted, actor: String, ev
 	if authority != actors or scope != _state.session or _state.status != "alive": return false
 	if not actors.death_fact_current(scope,actor,event): return false
 	if _publishing or _finishing: return false
+	if actors.enemy_construction_present(scope,actor): return enemies.confirm_defeat(actors,scope,actor,event)
+	if not player_actor.is_empty() and actor != player_actor: return false
 	_commit({"status":"dead","ready":false},"authoritative CHAR death","confirmed_death")
 	return true
 

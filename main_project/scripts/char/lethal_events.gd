@@ -7,19 +7,23 @@ const LIMIT := 1000000000
 var _owner: WeakRef
 var _content := -1
 var _policy: Dictionary = {}
+var _policies := {}
 
 func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
 
-func prepare() -> bool:
+func prepare(actor := "") -> bool:
 	var a: RefCounted = _owner.get_ref()
 	if a == null or a.definitions == null: return false
-	if _content == a.definitions.content_ticket(): return true
-	var found: Dictionary = a.definitions.query("actor.baseline","death","player")
+	if _content != a.definitions.content_ticket(): _policies.clear()
+	var id := "npc" if a.enemy_construction_present(a._core.get_ref().snapshot().session,actor) else "player"
+	if _policies.has(id): _policy = _policies[id]; return true
+	var found: Dictionary = a.definitions.query("actor.baseline","death",id)
 	if not found.ok: return false
 	_policy = capture_definition(found.record)
 	_policy["content_sha256"] = JSON.stringify(_policy.value).sha256_text()
 	_content = a.definitions.content_ticket()
+	_policies[id] = _policy
 	return true
 
 func capture_definition(value: Variant) -> Variant:
@@ -90,11 +94,11 @@ func resolve(r: Dictionary) -> Dictionary:
 	else:
 		if not current(r) or record.revision != r.revision or record.current.health <= 0: return fail("New lethal event requires a current living actor.","stale")
 		if record.revision >= LIMIT-2 or state.get("count",0) >= 4096: return fail("Lethal identity/revision retention exhausted.","overflow")
-		if not prepare(): return fail("Required death policy unavailable.")
+		if not prepare(r.actor): return fail("Required death policy unavailable.")
 		if state.is_empty():
 			state = empty()
 			record["lethal"] = state
-			record.schema = "actor-state-v4"
+			record.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4"
 		var maximum: int = a._actors[r.actor].derived.limits.health
 		e = {"request":r.duplicate(true),"policy":_policy.duplicate(true),"phase":"sources","catalog":{},"sources":[],"cursor":0,"decisions":{},"settlements":{},"result":{"schema":"lethal-outcome-v1","session":r.session,"actor":r.actor,"caller":r.caller,"operation":r.operation,"attribution":r.attribution.duplicate(true),"requested":r.amount,"applied":record.current.health,"remainder":r.amount-record.current.health,"before":record.current.health,"after":record.current.health,"maximum":maximum,"restored":0,"reason":"prevention-sources-required"},"acknowledged":false}
 		if not state.events.has(r.caller): state.events[r.caller] = {}
@@ -174,7 +178,7 @@ func resolve(r: Dictionary) -> Dictionary:
 
 func valid(record: Dictionary) -> bool:
 	if not P.valid_id(record.get("actor")) or not P.valid_id(record.get("session")) or not F.integer(record.get("revision"),1,LIMIT) or not F.integer(record.get("content"),0,LIMIT) or not record.get("current") is Dictionary: return false
-	if not prepare() or record.content != _content: return false
+	if not prepare(record.actor) or record.content != _content: return false
 	var s: Variant = record.get("lethal")
 	if not s is Dictionary or s.size() != 5 or s.get("schema") != "lethal-retention-v1" or not s.get("events") is Dictionary or not F.integer(s.get("count"),0,4096) or not s.get("active") is Dictionary or not s.get("dead") is Dictionary: return false
 	var count := 0

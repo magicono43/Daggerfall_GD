@@ -1,0 +1,197 @@
+{
+  "schema": "imp019-increment3-delivery-v1",
+  "status": "implemented-targeted-verified",
+  "user_acceptance": "pending",
+  "source_revision": "b5aa7f7f587fa7df5b931a96cb7b563c4e4d9db0",
+  "original_start_est": "2026-11-29 23:00:30 EST",
+  "original_stop_est": "2026-11-29 23:16:00 EST",
+  "resumed_est": "2026-11-29 23:51:53 EST",
+  "end_est": "2026-11-30 01:25:34 EST",
+  "reports": [
+    {
+      "reload_assertions": 0,
+      "assertions": 185,
+      "mode": "headless",
+      "source_archive": {
+        "sha256": "BC8CF7B6FEEAB3525CEFADBA528F8F4564EA4C479E92BB1EF61312D45FF3E06C",
+        "entries": 1842,
+        "path": "main_project\\tests\\.runs\\verification-headless-7f09f70f33804d2f9ad961d89f7b70fb\\review-source.zip"
+      },
+      "classic_input_hash_differences": [],
+      "suite": "physical-settlement",
+      "path": "main_project\\tests\\.runs\\verification-headless-7f09f70f33804d2f9ad961d89f7b70fb\\report.json",
+      "source_revision": "b5aa7f7f587fa7df5b931a96cb7b563c4e4d9db0",
+      "sha256": "BC8D1A05087EE40B2968EE6B625CF7CDC19666AB69A8CCC4DB18D6E0F09F431E",
+      "publication_usec": 18485889,
+      "status": "passed"
+    },
+    {
+      "reload_assertions": 0,
+      "assertions": 193,
+      "mode": "rendered",
+      "source_archive": {
+        "sha256": "F038E9BC4BB38ADF3E3F96C5C31242C8F473E644F411665175E86BF09DA2BC19",
+        "entries": 1842,
+        "path": "main_project\\tests\\.runs\\verification-rendered-29fd3bafdc8e4854881155f37a31cf30\\review-source.zip"
+      },
+      "classic_input_hash_differences": [],
+      "suite": "physical-settlement",
+      "path": "main_project\\tests\\.runs\\verification-rendered-29fd3bafdc8e4854881155f37a31cf30\\report.json",
+      "source_revision": "b5aa7f7f587fa7df5b931a96cb7b563c4e4d9db0",
+      "sha256": "2C58A8784A5559B454C9CE7F18BEF300C10273105D48FE087ABC84F6EACA370A",
+      "publication_usec": 18488013,
+      "status": "passed"
+    },
+    {
+      "reload_assertions": 6,
+      "assertions": 314,
+      "mode": "headless",
+      "source_archive": {
+        "sha256": "9534957B85A198120894610F8C55B733978161EC7C5EAACB0719D0A42457DCEA",
+        "entries": 1842,
+        "path": "main_project\\tests\\.runs\\verification-headless-f9cd9055fa924454b6a5ab633251d8dc\\review-source.zip"
+      },
+      "classic_input_hash_differences": [],
+      "suite": "player-attacks",
+      "path": "main_project\\tests\\.runs\\verification-headless-f9cd9055fa924454b6a5ab633251d8dc\\report.json",
+      "source_revision": "b5aa7f7f587fa7df5b931a96cb7b563c4e4d9db0",
+      "sha256": "307C1182840E241D46872C23B69EFCAB24907F76DF420445653F64474D02540A",
+      "publication_usec": 17981865,
+      "status": "passed"
+    }
+  ],
+  "numeric": {
+    "report": "main_project\\tests\\.runs\\physical-numeric-42fbae6038754d50a49cd82113bfffe5\\report.json",
+    "ok": true,
+    "assertions": 118,
+    "source_sha256": {
+      "scripts/rule/physical_hit.gd": "4b3328d1f237b9807f33df7bfcf310b208c4d086cb6378e31a21307545f10db8",
+      "scripts/combat/physical_numeric.gd": "bb36322acbdae6fed9d9b9ea39c2272813af95fcc00828c995359bca893d8207",
+      "scripts/data/physical_combat.gd": "03b01101b9d547f9f257ccd47ebb6bfb08a2a6497ef43793f255b344af65ee8d",
+      "content/combat/physical.json": "76698d189e1b59b5ffa8456c0a0f489dc49788abaaeac50e7a1ed7914e6e9cfe",
+      "content/items/construction.json": "793a0542c1894c511dade269e6a348d433ee61595fd512024235a8875762bc01",
+      "tests/physical_numeric_cases.gd": "dcaaa50d62a61d1fd2420188cd757e64833fe2f00364e1e81a03f95d1c277c47",
+      "tests/physical_numeric_inventory.json": "d69358d201ef6303cebc377bf0c6e006fc29ba55bf0869da8320b9925b5e0042",
+      "tools/verify_physical_numeric.ps1": "d27404acea210dfadd3fdeedbd0fc0a440d8a355baefb459902f8ad8d798a63d"
+    },
+    "sha256": "BA67AFBA1264B86839A52EB51514E5531F2E7A2ABEE7B16801498718916006FD"
+  },
+  "runtime_freshness": [
+    {
+      "differences": [],
+      "checked": 862,
+      "root": "verification-headless-7f09f70f33804d2f9ad961d89f7b70fb"
+    },
+    {
+      "differences": [],
+      "checked": 862,
+      "root": "verification-rendered-29fd3bafdc8e4854881155f37a31cf30"
+    }
+  ],
+  "direct_preview": {
+    "ok": true,
+    "assertions": 38,
+    "root": "main_project/tests/.runs/physical-review-d96073066ce6401cbd8d101132bb584c",
+    "scope": "Simulated stock input; controlled review focus; no hardware qualification"
+  },
+  "captures": [
+    {
+      "sha256": "A2B7657FAE24ED824C16DEDD9801935C0E385B089FB5353F0DB3D1459F6E952D",
+      "reviewed": true,
+      "path": "main_project\\tests\\.runs\\verification-rendered-29fd3bafdc8e4854881155f37a31cf30\\project\\tests\\.runs\\scenario-1\\physical-encounter-ready.png"
+    },
+    {
+      "sha256": "086353089D83571635CAE5B83128B634974706B6C9AD4E716DB312A21E99DBD3",
+      "reviewed": true,
+      "path": "main_project\\tests\\.runs\\verification-rendered-29fd3bafdc8e4854881155f37a31cf30\\project\\tests\\.runs\\scenario-1\\physical-player-hit.png"
+    },
+    {
+      "sha256": "D13737DB326B0202C22658E05FFA466F91363F22DC276FC45F55C0F365CCEB9C",
+      "reviewed": true,
+      "path": "main_project\\tests\\.runs\\verification-rendered-29fd3bafdc8e4854881155f37a31cf30\\project\\tests\\.runs\\scenario-1\\physical-enemy-hit.png"
+    }
+  ],
+  "cleanup": {
+    "retention": {
+      "logical_bytes": 18562102690.0,
+      "largest": [
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+          "files": 26,
+          "logical_bytes": 262707397
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-4356bbc649e047858548df86c0329ba7",
+          "files": 1833,
+          "logical_bytes": 231450965
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-headless-675ad9d62ccf461598550b9f68122efa",
+          "files": 23,
+          "logical_bytes": 220537173
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-a92d488de4994cd89633dbd912259244",
+          "files": 1935,
+          "logical_bytes": 217659882
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-bcceb5b1b1004383a1e4727e90c50d08",
+          "files": 1691,
+          "logical_bytes": 217592814
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-254aa05c78df4ae4bae675c3c670e44c",
+          "files": 1902,
+          "logical_bytes": 217375984
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-5eae2bff7b4542d4ab82fa3702ebf952",
+          "files": 1691,
+          "logical_bytes": 216972588
+        },
+        {
+          "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\verification-rendered-ca9905cfc8a9400e95242b1d7a3adc54",
+          "files": 1711,
+          "logical_bytes": 215194099
+        }
+      ],
+      "files": 151683.0,
+      "threshold_review": "Above 8 GiB; eight largest identified, outside qualified task ownership",
+      "scope": "Metadata only; exact owned cleanup complete; unrelated older outputs protected",
+      "utc": "2026-11-30T06:23:12.1144935Z",
+      "allocated_status": "Not measured; no allocated/free-space claim",
+      "schema": "run-retention-final-v1",
+      "allocated_bytes": null
+    },
+    "standard_roots": 8,
+    "standard_removed_logical_bytes": 1731451756.0,
+    "standard_removed_files": 15252.0,
+    "direct_payload_roots": 15,
+    "full_owned_builds_retained": 0,
+    "direct_removed_logical_bytes": 2159670,
+    "verified_source_entries": 14733.0,
+    "deferrals": [],
+    "journal_root": "main_project/tests/.runs/imp019-increment3-audit",
+    "direct_removed_files": 247
+  },
+  "controlled": [
+    "MAGIC restrictions and typed effect/prevention providers",
+    "Bounded LOC/WORLD course inputs",
+    "Exhaustion context/stop adapters through existing CHAR coordinator"
+  ],
+  "deferred": [
+    "Human review/user acceptance",
+    "Increment 4 presentation",
+    "Full real MAGIC/strike/reactive/door/corpse/quest integrations",
+    "Native combat SAVE",
+    "Full WORLD entry/real-provider joint matrix/M2",
+    "Comprehensive checks and Windows exports awaiting explicit user authorization"
+  ],
+  "git": {
+    "committed": false,
+    "branch_changed": false,
+    "remote_changed": false
+  },
+  "subagents_or_new_chats": false
+}

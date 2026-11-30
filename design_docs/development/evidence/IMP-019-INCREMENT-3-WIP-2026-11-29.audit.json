@@ -1,0 +1,21 @@
+{
+  "schema": "physical-numeric-run-v1",
+  "scope": "numeric foundation only",
+  "assertions": 113,
+  "ok": true,
+  "engine": "C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64.exe",
+  "source_sha256": {
+    "scripts/rule/physical_hit.gd": "4b3328d1f237b9807f33df7bfcf310b208c4d086cb6378e31a21307545f10db8",
+    "scripts/combat/physical_numeric.gd": "d461857d54711dc788ee95686311259f04b6bc6c0676b7c708bee09d967a2f9f",
+    "scripts/data/physical_combat.gd": "7b86ecd21d274aad7a7ad0feda7111b07b3508e430a64a582ca81b20759a4ad2",
+    "content/combat/physical.json": "cfb3d88b8f8009424d731994cf8e480fb88be5f2d88d310fee519f64b4f14893",
+    "content/items/construction.json": "793a0542c1894c511dade269e6a348d433ee61595fd512024235a8875762bc01",
+    "tests/physical_numeric_cases.gd": "bd3916b8b96a7a31e0abfc766c0c1782b652b43acf282fd0b1fb57717df3943e",
+    "tests/physical_numeric_inventory.json": "fb8da1e1b3c0f7ee58033890c818e2faefefd52d20c52ffa93ef1fb1c695f713",
+    "tools/verify_physical_numeric.ps1": "d27404acea210dfadd3fdeedbd0fc0a440d8a355baefb459902f8ad8d798a63d"
+  },
+  "result": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\physical-numeric-0c7affb4bf634444955ae270db309412\\result.json",
+  "head": "b5aa7f7f587fa7df5b931a96cb7b563c4e4d9db0",
+  "increment_delivered": false,
+  "production_connected": false
+}

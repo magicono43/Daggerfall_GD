@@ -1,0 +1,876 @@
+{
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "schema": "physical-combat-v1",
+        "kind": "policy",
+        "numeric": {
+          "hit_min": 3,
+          "hit_max": 97,
+          "stat_divisor": 10,
+          "dodge_divisor": 4,
+          "critical_divisor": 10,
+          "adrenaline_divisor": 8,
+          "adrenaline_bonus": 5,
+          "adrenaline_improved": 8,
+          "monster_bonus": 40,
+          "baseline": -50,
+          "critical_mode": "accuracy",
+          "critical_multiplier": 2.0,
+          "minimum": 0,
+          "backstab_threshold": 1,
+          "backstab_multiplier": 3,
+          "hand_min_divisor": 10,
+          "hand_max_divisor": 5,
+          "hand_offset": 1
+        },
+        "parts": {
+          "head": 10,
+          "right-arm": 15,
+          "left-arm": 15,
+          "chest": 20,
+          "hands": 20,
+          "legs": 15,
+          "feet": 5
+        },
+        "part_policy": "shared",
+        "unarmed_bypass": true,
+        "ranks": {
+          "iron": 0,
+          "steel": 1,
+          "silver": 2,
+          "elven": 3,
+          "dwarven": 4,
+          "mithril": 5,
+          "adamantium": 6,
+          "ebony": 7,
+          "orcish": 8,
+          "daedric": 9
+        },
+        "enemy_armor_scale": 5,
+        "enemy_armor_offset": 0,
+        "phases": [
+          "numeric",
+          "payload",
+          "wear",
+          "strike",
+          "physical",
+          "reaction"
+        ],
+        "provenance": {
+          "difference": "Explicit ranks, no signed-byte wrapping; enemy base plus equipment contributions uses project sum policy",
+          "license": "Project-authored; DFU MIT reference; content/items/DFU_LICENSE.txt",
+          "source": "RULE-012 through RULE-016 approved baselines; DFU EnemyEntity native armor times five"
+        },
+        "offense": {
+          "swings": {
+            "up": {
+              "hit": 10,
+              "damage": -4
+            },
+            "down": {
+              "hit": -10,
+              "damage": 4
+            },
+            "left": {
+              "hit": 0,
+              "damage": 0
+            },
+            "right": {
+              "hit": 0,
+              "damage": 0
+            },
+            "down-left": {
+              "hit": -5,
+              "damage": 2
+            },
+            "down-right": {
+              "hit": 5,
+              "damage": -2
+            }
+          },
+          "expertise_divisor": 3,
+          "expertise_offset": 1,
+          "expertise_hit": 1,
+          "group_damage": 1,
+          "race_divisors": {
+            "redguard": 3,
+            "dark-elf": 4
+          },
+          "backstab_dot_min": 0.0
+        }
+      }
+    },
+    {
+      "id": "course-humanoid",
+      "value": {
+        "provenance": {
+          "source": "Project-authored synthetic encounter profile; no canonical species claim",
+          "license": "Project-authored"
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "course-monster",
+      "value": {
+        "provenance": {
+          "source": "Project-authored synthetic encounter profile; no canonical species claim",
+          "license": "Project-authored"
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              1,
+              4
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "animals",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dfu-item-113",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "short-blade",
+        "range": [
+          1,
+          6
+        ],
+        "template": "dfu-item-113",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-114",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "short-blade",
+        "range": [
+          1,
+          8
+        ],
+        "template": "dfu-item-114",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-115",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "blunt",
+        "skill": "blunt-weapon",
+        "range": [
+          1,
+          8
+        ],
+        "template": "dfu-item-115",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-116",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "short-blade",
+        "range": [
+          1,
+          8
+        ],
+        "template": "dfu-item-116",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-117",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "short-blade",
+        "range": [
+          1,
+          10
+        ],
+        "template": "dfu-item-117",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-118",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          1,
+          12
+        ],
+        "template": "dfu-item-118",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-119",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          3,
+          12
+        ],
+        "template": "dfu-item-119",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-120",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          2,
+          16
+        ],
+        "template": "dfu-item-120",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-121",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          3,
+          16
+        ],
+        "template": "dfu-item-121",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-122",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          2,
+          18
+        ],
+        "template": "dfu-item-122",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-123",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "long-blade",
+        "range": [
+          3,
+          21
+        ],
+        "template": "dfu-item-123",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-124",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "blunt",
+        "skill": "blunt-weapon",
+        "range": [
+          1,
+          12
+        ],
+        "template": "dfu-item-124",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-125",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "blunt",
+        "skill": "blunt-weapon",
+        "range": [
+          2,
+          14
+        ],
+        "template": "dfu-item-125",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-126",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "blunt",
+        "skill": "blunt-weapon",
+        "range": [
+          3,
+          18
+        ],
+        "template": "dfu-item-126",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-127",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "axe",
+        "range": [
+          2,
+          12
+        ],
+        "template": "dfu-item-127",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-128",
+      "value": {
+        "provenance": {
+          "difference": "Melee mappings only; project stable template/material identities",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "source": "DFU 1.1.1 FormulaHelper CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem GetWeaponMaterialModifier"
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "edged",
+        "skill": "axe",
+        "range": [
+          2,
+          16
+        ],
+        "template": "dfu-item-128",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    }
+  ],
+  "domain": "combat.physical"
+}

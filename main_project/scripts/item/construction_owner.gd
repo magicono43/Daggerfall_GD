@@ -118,7 +118,7 @@ func context(owner: Object, request: Dictionary) -> Dictionary:
 	if core == null or not is_instance_valid(owner) or request.get("session") != _scope or _scope.is_empty() or not core.formula_owner_valid(_scope,self,"item.value"): return fail("Current ready ITEM session required.","stale_session")
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
 	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")): return fail("Explicit owner context required.","unauthorized")
-	if owner == core.enemies and not core.enemies.item_request_current(_scope,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
+	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 
 func formula_operation_current(value: Dictionary) -> bool:

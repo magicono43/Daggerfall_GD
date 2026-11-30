@@ -21,6 +21,7 @@ var inventory_views := preload("res://scripts/ui/inventory_views.gd").new()
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
+var physical_data := preload("res://scripts/data/physical_combat.gd").new()
 var _baseline_setup: Dictionary = {}
 
 func _init() -> void:
@@ -35,6 +36,9 @@ func _init() -> void:
 	var player_timing := preload("res://scripts/rule/player_timing.gd").new()
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_player_timing_hook("combat.melee-frame",player_timing.melee)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_player_timing_hook("combat.bow-cooldown",player_timing.bow)
+	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/physical_adjustments.gd").new().declare(formulas)
+	physical_data.include_weapons = false
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(physical_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/player_attacks.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/sensing_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/npc_movement.gd").new(),"",[])
@@ -115,6 +119,7 @@ func enable_item_construction() -> Dictionary:
 	item_equipment.views = inventory_views
 	registered = register_content_adapter(item_equipment,"",[])
 	if not registered.ok: return registered
+	physical_data.include_weapons = true
 	inventory_art = preload("res://scripts/av/inventory_art.gd").new()
 	return inventory_art.declare(self) if media != null else {"ok":true}
 

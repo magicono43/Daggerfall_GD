@@ -26,6 +26,56 @@ signal lethal_committed(outcome: Dictionary)
 var _motion_custody: Dictionary = {}
 var protection: RefCounted
 var _enemy_candidates := {}
+var combat_activity: RefCounted
+
+func physical_projection(scope: String, actor: String) -> Dictionary:
+	var vital := vital_projection(scope,actor)
+	if not vital.ok: return vital
+	var entry: Dictionary = _actors[actor]
+	var record: Dictionary = entry.record
+	var attributes := {}; var skills := {}; var traits: Array = []
+	for id in entry.derived.attributes: attributes[id] = entry.derived.attributes[id].live
+	for id in entry.derived.skills: skills[id] = entry.derived.skills[id].live
+	if not record.choices.custom_career.is_empty(): traits = record.choices.custom_career.get("traits",[]).duplicate()
+	elif not _enemy_candidates.has(actor):
+		var career := _career(record.career)
+		if not career.ok: return career
+		var flags: Dictionary = career.record.value.data.flags
+		if int(flags.ability_spell_points)&4: traits.append("adrenaline_rush")
+		for pair in [["short_blade",1],["long_blade",2],["hand_to_hand",4],["axe",8],["blunt",16],["missile",32]]:
+			if (int(flags.weapon_armor_shields)>>16)&int(pair[1]): traits.append("expertise/"+pair[0])
+		for pair in [["undead",1],["daedra",2],["humanoid",4],["animals",8]]:
+			if int(flags.attack_modifier)&int(pair[1]): traits.append("bonus_to_hit/"+pair[0])
+			if int(flags.attack_modifier)&(int(pair[1])<<4): traits.append("phobia/"+pair[0])
+	var expertise: Array = []
+	for pair in [["short_blade","short-blade"],["long_blade","long-blade"],["hand_to_hand","hand-to-hand"],["axe","axe"],["blunt","blunt-weapon"],["missile","archery"]]:
+		if "expertise/"+pair[0] in traits: expertise.append(pair[1])
+	var groups := {}
+	for group in ["humanoid","animals","undead","daedra"]: groups[group] = int("bonus_to_hit/"+group in traits)-int("phobia/"+group in traits)
+	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":expertise,"group_modifiers":groups,"adrenaline":"adrenaline_rush" in traits,"race":record.identity.race,"level":record.progression.actual_level}
+
+func combat_continuation_hold(owner: Object, scope: String, actor: String, attack: String, request: Dictionary) -> int:
+	if owner != _core.get_ref().physical or not _vital_holds.has(actor): return 0
+	if combat_activity.continuation(scope,actor,attack): return _vital_holds[actor]
+	if not request.is_empty() and _actors.has(actor) and _actors[actor].record.session == scope:
+		var event: Dictionary = _actors[actor].record.get("lethal",{}).get("events",{}).get(request.get("caller"),{}).get(request.get("operation"),{})
+		if event.get("request") == request and event.get("phase") not in ["dead","prevented"]: return _vital_holds[actor]
+	return 0
+
+func combat_cost(owner: Object, request: Dictionary) -> Dictionary:
+	var old: Dictionary = combat_activity.retained(owner,request,false)
+	if not old.is_empty(): return old
+	var begun := _begin(request.get("session",""),{},request.get("actor",""))
+	if not begun.ok: return begun
+	return _end(combat_activity.cost(owner,request))
+func combat_practice(owner: Object, request: Dictionary) -> Dictionary:
+	var old: Dictionary = combat_activity.retained(owner,request,true)
+	if not old.is_empty(): return old
+	var begun := _begin(request.get("session",""),{},request.get("actor",""))
+	if not begun.ok: return begun
+	return _end(combat_activity.practice(owner,request))
+func combat_finish(owner: Object, scope: String, actor: String, attack: String) -> Dictionary:
+	return combat_activity.finish(owner,scope,actor,attack)
 
 ## COMBAT reads current actor pacing; no mutable record or resolution authority.
 func attack_capabilities(scope: String, actor: String) -> Dictionary:
@@ -46,6 +96,16 @@ func enemy_cadence_context(scope: String) -> Dictionary:
 	var parameters: Dictionary = policy.record.value.reflexes.get(reflex,{})
 	if not parameters.has("timer_adjustment"): return fail("Current CHAR reflex definition required.")
 	return {"ok":true,"level":level.level,"reflex":reflex,"adjustment":int(parameters.timer_adjustment)}
+
+func combat_reflex(scope: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if scope != core.snapshot().session or not _actors.has(core.player_actor): return fail("Current player reflex identity required.")
+	var reflex: String = _actors[core.player_actor].record.identity.reflexes
+	var read: Dictionary = definitions.query("char.identity","policy","stock")
+	if not read.ok: return read
+	var percent: Variant = read.record.value.reflexes.get(reflex,{}).get("component_percent")
+	if not Policy.F.integer(percent,0,100): return fail("Published component reflex chance required.")
+	return {"ok":true,"chance":int(percent)}
 
 func perception_capabilities(scope: String, actor: String) -> Dictionary:
 	var vital := vital_projection(scope,actor)
@@ -219,6 +279,7 @@ func _init(core: SessionLifecycle) -> void:
 	protection = preload("res://scripts/char/equipment_protection.gd").new(self)
 	activity = Activity.new(self)
 	lethal = preload("res://scripts/char/lethal_events.gd").new(self)
+	combat_activity = preload("res://scripts/char/combat_activity.gd").new(self)
 
 func fail(reason: String, kind := "invalid_actor") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
@@ -531,6 +592,7 @@ func _restore_headers(record: Dictionary) -> bool:
 	return true
 
 func reconstruct(scope: String, ticket: Dictionary, input: Dictionary, sources: Array) -> Dictionary:
+	if input.has("combat") or input.get("schema") == "actor-state-v5": return fail("Combat cost/practice retention awaits the native SAVE owner contract.","unsupported_combat_restore")
 	var begun := _begin(scope,ticket,input.get("actor",""))
 	if not begun.ok: return begun
 	if not _plain(input) or not _restore_headers(input): return _end(fail("Complete typed authoritative record headers required."))
@@ -644,6 +706,12 @@ func death_fact_current(scope: String, actor: String, event: Dictionary) -> bool
 	var state: Dictionary = record.get("lethal",{})
 	return record.session == scope and record.current.health == 0 and not event.is_empty() and state.get("dead") == event and state.get("events",{}).get(event.get("caller"),{}).get(event.get("operation"),{}).get("phase") == "dead"
 
+func terminal_projection(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok: return view
+	var event: Dictionary = _actors[actor].record.get("lethal",{}).get("dead",{})
+	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
+
 func retire_scope(scope: String) -> void:
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
@@ -680,6 +748,11 @@ func _release_vital_hold(actor: String) -> void:
 func _sync_vital_hold(actor: String) -> void:
 	if not _actors.has(actor): return
 	var record: Dictionary = _actors[actor].record
+	# NPC terminal facts are actor-scoped. Pending prevention still gates safely;
+	# a settled defeated NPC cannot hold the living player's whole session.
+	if _enemy_candidates.has(actor) and not record.get("lethal",{}).get("dead",{}).is_empty():
+		_release_vital_hold(actor)
+		return
 	var pending: bool = record.current.health == 0 or record.current.fatigue == 0
 	pending = pending or Activity.unresolved(record) > 0
 	pending = pending or not record.get("lethal",{}).get("active",{}).is_empty() or not record.get("lethal",{}).get("dead",{}).is_empty()
@@ -699,7 +772,7 @@ func _record_transitions(record: Dictionary, before: Dictionary, context: Dictio
 	for pool in ["health","fatigue","magicka"]:
 		if before[pool] <= 0 or record.current[pool] != 0: continue
 		if not record.has("vitals"):
-			record.schema = "actor-state-v4" if record.has("lethal") else "actor-state-v2"
+			record.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else "actor-state-v2"
 			record["vitals"] = Vital.empty()
 		if record.vitals.next_transition >= MAXIMUM or record.vitals.transitions.size() >= 4096: return fail("Transition identity/retention exhausted.","overflow")
 		record.vitals.next_transition += 1
@@ -741,6 +814,11 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	if _actors.has(request.actor) and _actors[request.actor].record.get("lethal",{}).get("events",{}).get(request.caller,{}).has(request.operation):
 		if not _core.get_ref().lethal_consumer(request.session,owner,request.caller): return fail("Retired lethal consumer.","stale")
 		return lethal.resolve(request)
+	# Exact committed nonlethal receipts also survive a later player death.
+	# This authorizes lookup only, never a new operation in a terminal session.
+	if _actors.has(request.actor) and _core.get_ref().lethal_consumer(request.session,owner,request.caller):
+		var old: Dictionary = _actors[request.actor].record.get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(request.operation,{})
+		if not old.is_empty(): return old.result.duplicate(true) if old.request == request else fail("Changed retained vital intent.","identity_conflict")
 	if not _vital_context(owner,request): return fail("Unbound or stale vital consumer/session/content/actor.","stale")
 	var entry: Dictionary = _actors[request.actor]
 	var record: Dictionary = entry.record
@@ -779,7 +857,7 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	var candidate: Dictionary = record.duplicate(false)
 	candidate.current = record.current.duplicate()
 	candidate.current[request.pool] = after
-	candidate.schema = "actor-state-v4" if record.has("lethal") else ("actor-state-v3" if record.has("activity") else "actor-state-v2")
+	candidate.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else ("actor-state-v3" if record.has("activity") else "actor-state-v2")
 	# Copy only the small transition set when a new transition is possible.
 	# The receipt index is owner-maintained and never cloned for a point write.
 	var state: Dictionary = record.get("vitals",Vital.empty())
@@ -820,7 +898,7 @@ func acknowledge_vital(owner: Object, raw: Variant) -> Dictionary:
 			e.acknowledged = true
 			lethal_record.revision += 1
 		return {"ok":true,"phase":"acknowledged","operation":request.operation,"result":lethal.outcome(e)}
-	if not _vital_context(owner,request): return fail("Obsolete consumer lifetime.","stale")
+	if not _vital_context(owner,request) and not (_actors.has(request.actor) and _core.get_ref().lethal_consumer(request.session,owner,request.caller)): return fail("Obsolete consumer lifetime.","stale")
 	var record: Dictionary = _actors[request.actor].record
 	if not record.get("lethal",{}).get("active",{}).is_empty() and record.revision >= MAXIMUM-1: return fail("Revision reserved for pending lethal settlement.","overflow")
 	var receipt: Dictionary = record.get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(request.operation,{})

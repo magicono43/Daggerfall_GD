@@ -85,6 +85,17 @@ func advance_calendar(delta: float) -> bool:
 	if core.calendar.definitions == null: return true
 	if not _attack_recovery_packet.is_empty(): return false
 	if not _player_recovery_packet.is_empty(): return false
+	if not core.gates.simulation() and core.physical.available():
+		var attack: String = core.physical.continuation_attack()
+		if not attack.is_empty() and core.physical.continuation_time_allowed(attack):
+			var ns: int = clampi(int(delta*core.gates.intended_rate*1000000000.0),1,1000000000)
+			var packet: Dictionary = core.combat_continuation_interval(self,attack,ns)
+			var result: Dictionary = core.player_combat.advance_continuation(packet)
+			if not result.ok:
+				_player_recovery_packet = packet
+				_player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
+				message = "Committed strike continuation requires recovery: "+str(result.get("kind","unavailable")); schedule_render()
+			return false
 	if not core.calendar.pending() and not core.gates.simulation(): return true
 	if core.calendar.pending() and core.busy(): return false # Load preflight retains backlog; no new input or fatal recovery.
 	if core.calendar.committing(): return false
@@ -146,7 +157,7 @@ func advance_calendar(delta: float) -> bool:
 func retry_player_attacks() -> Dictionary:
 	if _player_recovery_packet.is_empty() or _player_recovery_packet.session != core.snapshot().session: return {"ok":false,"kind":"obsolete_player_recovery"}
 	core.gates.release(_player_recovery_hold,"player-attack-recovery"); _player_recovery_hold = 0
-	var result: Dictionary = core.player_combat.advance(_player_recovery_packet)
+	var result: Dictionary = core.player_combat.advance_continuation(_player_recovery_packet) if _player_recovery_packet.get("contract") == "combat-continuation-v1" else core.player_combat.advance(_player_recovery_packet)
 	if _player_recovery_packet.get("session") != core.snapshot().session: return result
 	if result.ok: _player_recovery_packet.clear(); message = ""
 	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])

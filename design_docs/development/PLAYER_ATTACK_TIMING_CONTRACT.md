@@ -1,5 +1,7 @@
 # Player admission and timing — IMP-019 Increment 1
 
+**IMP-019 Increment 3:** Increment 3 adds the validated real settlement capability, retained CHAR fatigue/practice and exact own-depletion continuation; historical controlled timing bindings remain supported. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 **Increment 2 extension, 2026-11-29:** The [player contact contract](PLAYER_CONTACT_CONTRACT.md)
 adds commitment-time MOVE aim, collider qualification, ordered contact handoffs,
 retained skips/recovery and explicit sampled sweep scheduling. Combined DATA

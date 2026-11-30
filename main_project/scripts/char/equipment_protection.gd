@@ -14,13 +14,16 @@ func commit(scope: String, actor: String, revision: int, sources: Dictionary, po
 	# This internal continuation is called by the actual session ITEM coordinator.
 	var equipment: RefCounted = owner._core.get_ref().items.equipment
 	if not equipment.protection_commit_current(scope,actor,revision,sources,policy): return owner.fail("Current ITEM protection commitment required.","unauthorized")
+	var mapped := _policy(scope,actor,policy)
+	if not mapped.ok: return mapped
+	policy = mapped.value
 	var totals := Data.compose(sources,policy)
 	_actors[actor] = {"session":scope,"actor":actor,"revision":revision,"sources":sources.duplicate(true),"values":totals,"policy":policy.duplicate(true)}
 	return {"ok":true}
 
 func projection(scope: String, actor: String) -> Dictionary:
 	var owner: RefCounted = _authority.get_ref()
-	if owner.enemy_construction_present(scope,actor): return owner.fail("Enemy base armor is explicit NPC construction data; player protection policy is not an enemy defense mapping.","enemy_combat_mapping_pending")
+	if owner.enemy_construction_present(scope,actor) and not owner._core.get_ref().physical.available(): return owner.fail("Enemy defense mapping requires the qualified physical composition.","enemy_combat_mapping_pending")
 	var view: Dictionary = owner.vital_projection(scope,actor)
 	if not view.ok: return view
 	var status: Dictionary = owner._core.get_ref().items.equipment.contribution_status(scope,actor)
@@ -30,10 +33,26 @@ func projection(scope: String, actor: String) -> Dictionary:
 		if status.item_count > 0: return owner.fail("No qualified equipment protection.","required_protection")
 		var policy: Dictionary = owner._core.get_ref().items.equipment.definition("protection-policy")
 		if not policy.ok: return policy
-		return {"ok":true,"session":scope,"actor":actor,"revision":0,"sources":{},"policy":policy.value,"values":Data.compose({},policy.value)}
+		var mapped := _policy(scope,actor,policy.value)
+		if not mapped.ok: return mapped
+		return {"ok":true,"session":scope,"actor":actor,"revision":0,"sources":{},"policy":mapped.value,"values":Data.compose({},mapped.value)}
 	if _actors[actor].session != scope: return owner.fail("Retired equipment protection.","stale_session")
 	if _actors[actor].revision != status.revision: return owner.fail("Protection must match committed bindings.","required_protection")
 	return {"ok":true}.merged(_actors[actor].duplicate(true))
+
+func _policy(scope: String, actor: String, policy: Dictionary) -> Dictionary:
+	var owner: RefCounted = _authority.get_ref()
+	if not owner.enemy_construction_present(scope,actor): return {"ok":true,"value":policy}
+	# Initial assignments remain qualified without COMBAT. Their old player-base
+	# cache is never exposed as an enemy defense; an opted-in physical composition
+	# supplies the explicit native units before these facts become combat inputs.
+	if not owner._core.get_ref().physical.available(): return {"ok":true,"value":policy}
+	var parameters: Dictionary = owner._core.get_ref().physical.armor_policy()
+	var base: int = int(owner._actors.get(actor,owner._enemy_candidates[actor].entry).record.base_armor)*int(parameters.enemy_armor_scale)+int(parameters.enemy_armor_offset)
+	if base < -1000000 or base > 1000000: return owner.fail("NPC mapped armor exceeds supported physical input.","unsupported_enemy_armor")
+	var mapped := policy.duplicate(true)
+	mapped.base = base
+	return {"ok":true,"value":mapped}
 
 func retire(actor: String) -> void:
 	_actors.erase(actor)

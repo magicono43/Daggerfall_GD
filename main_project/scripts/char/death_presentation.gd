@@ -31,6 +31,7 @@ func _input(event: InputEvent) -> void:
 	if phase == "initial" or fenced: get_viewport().set_input_as_handled()
 
 func observe(result: Dictionary) -> void:
+	if not shell.core.player_actor.is_empty() and result.get("actor") != shell.core.player_actor: return
 	if result.get("phase") != "dead" or phase != "idle" or result.get("session") != shell.core.snapshot().session or shell.core.snapshot().status != "dead": return
 	var found: Dictionary = shell.core.actors.definitions.query("actor.baseline","death","player")
 	if not found.ok: return # Required policy is not a cosmetic resource failure.

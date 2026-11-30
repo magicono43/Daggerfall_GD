@@ -1,3 +1,22 @@
+## 2026-11-30 IMP-019 Increment 3
+
+Compacted eight exact owned inactive standard roots, removing 15,252 copied/cache
+files / 1,731,451,756 logical bytes and verifying 14,733 archived source entries.
+Fifteen direct-run payload roots removed a further 247 files / 2,159,670 logical
+bytes after verified typed-input preservation. Kept reports/logs, failed attempts,
+source identities and reviewed captures at original paths. Zero owned full builds
+or cleanup/compression deferrals remain. Used ordinary process inactivity evidence,
+containment, no-reparse, archive/hash and authoritative native/bank guards under
+standing cleanup authorization.
+
+Final metadata-only retention was 18,562,102,690 logical bytes (~17.29 GiB), excluding
+reparse targets; allocated storage was not measured. The eight largest older
+consumers are identified and protected outside this task's qualified ownership;
+no historical content audit or unrelated deletion was performed. See
+[execution and audit](evidence/IMP-019-INCREMENT-3-2026-11-30.md) and
+`main_project/tests/.runs/imp019-increment3-audit/retention-final.json`.
+No comprehensive checkpoint or export was run.
+
 ## 2026-11-29 IMP-020 enemy presentation follow-up
 
 Compacted **15 exact owned roots**, including the direct preview's automatic

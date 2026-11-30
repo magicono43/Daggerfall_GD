@@ -33,6 +33,9 @@ var _controlled_bow := false
 var _bow_restores := {}
 var _contacts := preload("res://scripts/combat/player_contacts.gd").new()
 var _contact_enabled := false
+var _real_settlement := false
+var _continuation_packet := {}
+var _continuation_done := false
 signal input_reset
 signal changed
 
@@ -43,7 +46,7 @@ func service_binding() -> Dictionary:
 func bind(scope: String, services: Array) -> Dictionary:
 	var selected := services.filter(func(s: Dictionary): return s.get("player_combat",false))
 	if selected.size() > 1: return failure("ambiguous_player_combat")
-	_scope = scope; _provider = null; _actor = ""
+	_scope = scope; _provider = null; _actor = ""; _real_settlement = false
 	if selected.is_empty(): return {"ok":true,"available":false}
 	var s: Dictionary = selected[0]
 	if s.get("owner") != "COMBAT" or s.get("lifetime") != "session" or not s.get("ready",false) or not is_instance_valid(s.get("provider")) or not E.IDs.valid_id(s.get("actor")) or not E.IDs.valid_id(s.get("profile","stock")): return failure("invalid_player_combat")
@@ -60,6 +63,9 @@ func bind(scope: String, services: Array) -> Dictionary:
 	_provider = weakref(s.provider); _actor = s.actor; _profile_id = s.get("profile","stock")
 	_controlled_bow = s.get("controlled_player_bow_lifecycle",false) == true
 	_contact_enabled = s.get("contact_contract","") == "player-contact-v1"
+	if s.has("settlement_contract"):
+		if s.settlement_contract != "physical-settlement-v1" or not _contact_enabled or not _core.get_ref().physical.binding_matches(s.provider): return failure("unqualified_player_settlement")
+		_real_settlement = true
 	if s.has("contact_contract") and not _contact_enabled: return failure("unsupported_player_contact_contract")
 	if _contact_enabled:
 		if not s.get("contact_world") is RefCounted or not s.provider.has_method("player_attack_contact"): return failure("missing_player_contact_binding")
@@ -72,6 +78,14 @@ func current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return available() and core.snapshot().session == _scope and core.snapshot().ready and core.player_actor == _actor and not core.busy()
 func _call(method: String, request: Dictionary) -> Dictionary:
+	if _real_settlement and method in ["player_attack_marker","player_attack_contact"]:
+		if _calling: return failure("player_provider_reentry")
+		var captured_scope := _scope
+		_calling = true
+		var physical: Dictionary = _core.get_ref().physical.commit_player(self,request) if method == "player_attack_marker" else _core.get_ref().physical.player_contact(self,request)
+		_calling = false
+		if _scope != captured_scope or _core.get_ref().snapshot().session != captured_scope: return failure("stale_physical_delivery")
+		return physical
 	if not current(): return failure("player_combat_unavailable")
 	if _calling: return failure("player_provider_reentry")
 	var original_scope := _scope
@@ -121,7 +135,8 @@ func readiness() -> Dictionary:
 	if not facts.ok: return facts
 	var src := source()
 	if not src.ok: return src
-	if r.paralyzed or r.climbing or not facts.voluntary_allowed:
+	var own_depletion: bool = _real_settlement and not _active.is_empty() and _core.get_ref().physical.continuation(_active.id)
+	if r.paralyzed or r.climbing or (not facts.voluntary_allowed and not own_depletion):
 		cancel("actor_restricted"); input_reset.emit()
 	if _unfinished() and not same_source(_active.source,src.source): cancel("source_changed"); input_reset.emit()
 	var visible: bool = _drawn and not r.paralyzed and not r.climbing and not r.casting and not r.ready_spell and not r.disabled and _delay[_hand] == 0
@@ -193,7 +208,7 @@ func admit(direction := "") -> Dictionary:
 	if _contact_enabled:
 		selected_contact = preload("res://scripts/data/player_contact_profile.gd").select(p.value.contact,ready.source.profile,direction)
 		captured_profile.contact = {"schema":"player-contact-v1","default":selected_contact.id,"profiles":{selected_contact.id:selected_contact.value},"mappings":{}}
-	_active = {"id":"player-melee-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"hand":_hand,"direction":direction,"speed":facts.speed,"actor_revision":facts.revision,"profile":captured_profile.duplicate(true),"profile_id":_profile_id,"profile_origin":_profile_origin.duplicate(true),"providers":{"frame":frame.provider,"bow":bow.provider},"frame_ns":frame_ns,"marker_ns":frame_ns*int(p.value.marker),"duration_ns":frame_ns*int(p.value.frames),"bow_cooldown_ns":int(ceil(float(bow.value)*1000000000.0)),"elapsed_ns":0,"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"draw":draw.duplicate(true),"obligations":{"fatigue":p.value.fatigue,"practice":p.value.practice,"settled":false}}
+	_active = {"id":"player-melee-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"hand":_hand,"direction":direction,"speed":facts.speed,"actor_revision":facts.revision,"profile":captured_profile.duplicate(true),"profile_id":_profile_id,"profile_origin":_profile_origin.duplicate(true),"providers":{"frame":frame.provider,"bow":bow.provider},"frame_ns":frame_ns,"marker_ns":frame_ns*int(p.value.marker),"duration_ns":frame_ns*int(p.value.frames),"bow_cooldown_ns":int(ceil(float(bow.value)*1000000000.0)),"elapsed_ns":0,"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"draw":draw.duplicate(true),"obligations":{"fatigue":int(p.value.fatigue),"practice":int(p.value.practice),"settled":false}}
 	if _contact_enabled:
 		_active.contact_profile = selected_contact.duplicate(true)
 		_active.contacts = {}; _active.aim = {}; _active.contact_pending = {}; _active.preflight_next = 0
@@ -221,8 +236,11 @@ func _deliver() -> Dictionary:
 	if _active.pending.is_empty(): return {"ok":true}
 	var ack := _call("player_attack_marker",_active.pending)
 	if not ack.ok: return ack
-	var kind := "contact-commitment-v1" if _contact_enabled else "timing-only"
-	if not E.keys(ack,["ok","operation","kind","controlled","provenance"]) or ack.operation != _active.id or ack.kind != kind or ack.controlled != true or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_marker_receipt")
+	var kind := "physical-commitment-v1" if _real_settlement else ("contact-commitment-v1" if _contact_enabled else "timing-only")
+	var fields := ["ok","operation","kind","controlled","provenance"]
+	if _real_settlement: fields.append_array(["contract","cost"])
+	if not E.keys(ack,fields) or ack.operation != _active.id or ack.kind != kind or ack.controlled != (not _real_settlement) or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_marker_receipt")
+	if _real_settlement and (ack.contract != "physical-settlement-v1" or not ack.cost is Dictionary or ack.cost.get("schema") != "combat-cost-outcome-v1"): return failure("invalid_physical_cost_receipt")
 	_active.outcome = ack.duplicate(true); _active.pending.clear()
 	_active.phase = "cancelled" if _active.cancelled else "recovery"
 	_retain()
@@ -252,9 +270,13 @@ func _contact_ack() -> Dictionary:
 	var request: Dictionary = _active.contact_pending.duplicate(true)
 	var ack := _call("player_attack_contact",request)
 	if not ack.ok: return ack
-	if not E.keys(ack,["ok","operation","target","kind","controlled","provenance"]) or ack.operation != request.operation or ack.target != request.target or ack.kind != "contact-only-v1" or ack.controlled != true or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_contact_receipt")
+	var fields := ["ok","operation","target","kind","controlled","provenance"]
+	if _real_settlement: fields.append_array(["contract","settlement"])
+	if not E.keys(ack,fields) or ack.operation != request.operation or ack.target != request.target or ack.kind != ("physical-contact-v1" if _real_settlement else "contact-only-v1") or ack.controlled != (not _real_settlement) or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_contact_receipt")
+	if _real_settlement and (ack.contract != "physical-settlement-v1" or ack.settlement.get("schema") != "physical-settlement-v1" or ack.settlement.get("operation") != request.operation): return failure("invalid_physical_contact_receipt")
 	_active.contacts.completed.append({"target":request.target,"status":"acknowledged","request":request,"outcome":ack.duplicate(true)})
 	_active.contacts.next += 1; _active.contact_pending.clear(); _retain()
+	if _real_settlement and ack.settlement.stop_attack: cancel("physical_source_or_attacker_interrupted")
 	if _active.cancelled: _active.phase = "cancelled"; _retain()
 	return {"ok":true}
 
@@ -263,6 +285,12 @@ func _progress_contacts() -> Dictionary:
 	var ack := _contact_ack()
 	if not ack.ok: return ack
 	if _active.cancelled: return {"ok":true}
+	if _real_settlement and _active.outcome.is_empty():
+		if _active.pending.is_empty():
+			_active.pending = {"session":_scope,"operation":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"direction":_active.direction,"contract":"player-contact-v1","obligations":_active.obligations.duplicate(true)}
+			_retain()
+		var committed := _deliver()
+		if not committed.ok: return committed
 	var captured := _capture_contacts()
 	if not captured.ok: return captured
 	if _active.outcome.is_empty():
@@ -294,11 +322,40 @@ func _progress_contacts() -> Dictionary:
 			if not value.found:
 				work.completed.append({"target":id,"status":"skipped","reason":value.get("reason","central-changed")}); work.next += 1; _retain(); continue
 			_active.contact_pending = {"session":_scope,"operation":_active.id+"-target-"+str(work.next),"attack":_active.id,"actor":_actor,"target":id,"index":work.next,"purpose":work.purpose,"source":_active.source.duplicate(true),"direction":_active.direction,"aim":_active.aim.duplicate(true),"contact":value.contact.duplicate(true),"contract":"player-contact-v1"}
+			if _real_settlement: _active.contact_pending["elapsed_ms"] = Timing.elapsed_milliseconds(_active.elapsed_ns).value
 			_retain()
 			var delivered := _contact_ack()
 			if not delivered.ok: return delivered
 		work.sample_next += 1; _retain()
 	return {"ok":true}
+
+func settlement_request_current(owner: Object, request: Dictionary) -> bool:
+	return owner == _core.get_ref().physical and _real_settlement and _scope == request.get("session") and not _active.is_empty() and (request == _active.pending or request == _active.get("contact_pending",{}))
+func continuation_settled(packet: Dictionary) -> bool: return packet.get("session") != _scope or (packet == _continuation_packet and _continuation_done)
+func advance_continuation(packet: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not _real_settlement or _busy or packet != core._combat_continuation_current or packet.get("session") != _scope or packet.get("attack") != _active.get("id"): return failure("stale_attack_continuation")
+	if packet == _continuation_packet and _continuation_done: return {"ok":true,"kind":"retained"}
+	if not core.physical.continuation_time_allowed(_active.id): return failure("attack_continuation_suspended")
+	_busy = true
+	if packet != _continuation_packet:
+		_active.elapsed_ns += int(packet.elapsed_ns)
+		_continuation_packet = packet.duplicate(true); _continuation_done = false
+	var result := readiness()
+	if result.ok: result = _progress_contacts()
+	if result.ok: result = _finish_settlement()
+	if result.ok:
+		_continuation_done = true
+		if _active.cancelled: _active.phase = "cancelled"
+	_busy = false; _retain(); changed.emit()
+	return result
+func _finish_settlement() -> Dictionary:
+	if not _real_settlement or _active.is_empty() or not _active.marker or _active.outcome.is_empty() or not _active.pending.is_empty() or not _active.get("contact_pending",{}).is_empty(): return {"ok":true}
+	var done: bool = _active.cancelled or (not _active.contacts.is_empty() and int(_active.contacts.sample_next) >= _active.contact_profile.value.samples.size())
+	if not done: return {"ok":true}
+	var finished: Dictionary = _core.get_ref().physical.finish_player(self,_active.id)
+	if finished.ok: _active.obligations.settled = true; _active["settlement_finish"] = finished
+	return finished
 
 func _preflight_contacts() -> Dictionary:
 	if not _contact_enabled or _active.marker or _active.cancelled: return {"ok":true}
@@ -318,12 +375,23 @@ func _preflight_contacts() -> Dictionary:
 		if stop.stopped: _active.precommit_stop = stop; cancel("precommit_wall_stop"); break
 	return {"ok":true}
 func advance(packet: Dictionary) -> Dictionary:
+	if _real_settlement: _core.get_ref().physical.observe(packet)
 	if _busy: return failure("player_combat_busy")
 	_busy = true
 	var value := _advance(packet)
 	_busy = false
 	return value
 func _advance(packet: Dictionary) -> Dictionary:
+	if _real_settlement and packet == _packet and not _packet_done and _core.get_ref().physical.current(true) and _core.get_ref().snapshot().status == "dead":
+		# Drain only exact issued obligations after unrelated authoritative death.
+		var delivered := _deliver()
+		if not delivered.ok: return delivered
+		delivered = _contact_ack()
+		if not delivered.ok: return delivered
+		cancel("player-dead")
+		delivered = _finish_settlement()
+		if delivered.ok: _packet_done = true; _retain()
+		return delivered
 	if not current(): return failure("player_combat_unavailable")
 	var core: RefCounted = _core.get_ref()
 	if not core.calendar.ordinary_interval_settled(packet) or packet != core._calendar_current or (packet != _packet and not core.calendar_interval_current(packet) and not core.combat.settled_interval(packet)): return failure("unsettled_player_interval")
@@ -334,6 +402,8 @@ func _advance(packet: Dictionary) -> Dictionary:
 		_packet = packet.duplicate(true); _progressed = false; _packet_done = false
 	var ready := readiness()
 	if not ready.ok: return ready
+	var finished := _finish_settlement()
+	if not finished.ok: return finished
 	if not _progressed:
 		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
 		if not _bow.projection().is_empty():
@@ -355,6 +425,8 @@ func _advance(packet: Dictionary) -> Dictionary:
 			if not delivered.ok: return delivered
 		var contacts := _progress_contacts()
 		if not contacts.ok: return contacts
+		finished = _finish_settlement()
+		if not finished.ok: return finished
 		if not _active.cancelled and _active.elapsed_ns >= _active.duration_ns: _active.phase = "finished"
 	_retain(); _packet_done = true; changed.emit()
 	return {"ok":true,"kind":_active.get("phase","idle")}
@@ -427,3 +499,4 @@ func retire_scope(scope: String) -> void:
 	_scope = ""; _actor = ""; _provider = null; _profile.clear(); _profile_origin.clear(); _operation.clear(); _active.clear(); _receipts.clear(); _transitions.clear(); _packet.clear()
 	_drawn = false; _hand = "right"; _delay = {"left":0,"right":0}; _serial = 0; _busy = false; _packet_done = false
 	_bow = BowRecovery.new(); _bow_restores.clear(); _controlled_bow = false
+	_real_settlement = false; _continuation_packet.clear(); _continuation_done = false

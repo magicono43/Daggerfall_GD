@@ -19,6 +19,7 @@ var retired_obligations := {}
 var _outcomes := {} # Bounded compact receipts, independently addressable by ID.
 const MAX_ATTACKS := 65536
 var faults := {} # Isolated failure-only fixture seam; never a player preference.
+var _real_settlement := false
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -27,19 +28,30 @@ func service_binding() -> Dictionary:
 func bind(scope: String, services: Array) -> Dictionary:
 	var selected := services.filter(func(s: Dictionary): return s.get("enemy_attack_resolution",false))
 	if selected.size() > 1: return failure("ambiguous_attack_provider")
-	_scope = scope; _provider = null
+	_scope = scope; _provider = null; _real_settlement = false
 	if selected.is_empty(): return {"ok":true,"available":false}
 	var s: Dictionary = selected[0]
 	if s.get("owner") != "COMBAT" or s.get("lifetime") != "session" or not s.get("ready",false) or not is_instance_valid(s.get("provider")): return failure("invalid_attack_provider")
 	for method in ["attack_restrictions","attack_resolve","attack_door"]:
 		if not s.provider.has_method(method): return failure("missing_attack_method")
 	_provider = weakref(s.provider)
+	if s.has("settlement_contract"):
+		if s.settlement_contract != "physical-settlement-v1" or not _core.get_ref().physical.binding_matches(s.provider): return failure("unqualified_enemy_settlement")
+		_real_settlement = true
 	return {"ok":true,"available":true}
+func real_settlement() -> bool: return _real_settlement
+func settlement_request_current(owner: Object, request: Dictionary) -> bool:
+	var a: Dictionary = _states.get(request.get("intent",{}).get("actor"),{}).get("attack",{})
+	return owner == _core.get_ref().physical and _real_settlement and _scope == request.get("session") and not a.is_empty() and a.pending == request
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
 func current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return core != null and core.snapshot().session == _scope and core.snapshot().ready and not core.busy() and core.gates.simulation() and available()
 func _call(method: String, request: Dictionary) -> Dictionary:
+	if _real_settlement and method == "attack_resolve":
+		var captured_scope := _scope
+		var physical: Dictionary = _core.get_ref().physical.enemy_contact(self,request)
+		return physical if _scope == captured_scope and _core.get_ref().snapshot().session == captured_scope else failure("stale_physical_delivery")
 	if not current(): return failure("attack_provider_unavailable")
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
 	OS.add_logger(monitor)
@@ -83,6 +95,7 @@ func _restrictions(actor: String) -> Dictionary:
 		if typeof(value[field]) != TYPE_BOOL: return failure("invalid_attack_restrictions")
 	return value
 func _source_valid(actor: String, source: Dictionary) -> Dictionary:
+	if _real_settlement: return _core.get_ref().physical.source_valid(actor,source)
 	var read: Dictionary = _core.get_ref().items.equipment.attack_sources(_scope,actor)
 	if not read.ok: return read
 	return {"ok":true,"valid":source in read.sources}
@@ -135,7 +148,10 @@ func _deliver(a: Dictionary) -> Dictionary:
 	if a.pending.is_empty(): return {"ok":true}
 	var value := _call("attack_resolve",a.pending)
 	if not value.ok: return value
-	if not E.keys(value,["ok","operation","kind","controlled","completed","provenance"]) or value.operation != a.id or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
+	var fields := ["ok","operation","kind","controlled","completed","provenance"]
+	if _real_settlement: fields.append_array(["contract","settlement"])
+	if not E.keys(value,fields) or value.operation != a.id or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request","interrupted"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
+	if _real_settlement and (value.controlled or value.contract != "physical-settlement-v1" or value.settlement.get("schema") != "physical-settlement-v1" or value.settlement.get("operation") != a.id): return failure("invalid_real_enemy_receipt")
 	a.outcome = value.duplicate(true); a.pending.clear()
 	a.phase = "cancelled" if a.cancelled else "recovery"
 	_retain(a)
@@ -154,10 +170,22 @@ func _marker(actor: String, s: Dictionary) -> Dictionary:
 		_retain(a)
 		return {"ok":true}
 	a.pending = {"session":_scope,"operation":a.id,"intent":a.intent.duplicate(true),"contact":contact.duplicate(true),"layout_ticket":a.ticket.duplicate(true)}
+	if _real_settlement: a.pending["elapsed_ms"] = int(a.elapsed_ns/1000000)
 	a.phase = "settling"
 	return _deliver(a)
 
 func advance(packet: Dictionary) -> Dictionary:
+	if _real_settlement: _core.get_ref().physical.observe(packet)
+	if _real_settlement and not _busy and packet == _packet and _result.get("pending",false) and _core.get_ref().physical.current(true):
+		# Redeliver only obligations issued in this retained interval. No cadence,
+		# new intent or elapsed time is admitted under a physical/prevention hold.
+		for state: Dictionary in _states.values():
+			if not state.attack.is_empty() and not state.attack.pending.is_empty():
+				var recovered := _deliver(state.attack)
+				if not recovered.ok: return recovered
+		if _core.get_ref().snapshot().status == "dead":
+			_result = {"ok":true,"kind":"terminal-obligations-settled"}
+			return _result.duplicate(true)
 	if _busy or not current(): return failure("attack_ineligible_or_stale")
 	var core: RefCounted = _core.get_ref()
 	# Exact retained replay may cross a pause/focus eligibility generation. It

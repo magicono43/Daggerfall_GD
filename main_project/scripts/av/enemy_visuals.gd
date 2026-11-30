@@ -14,6 +14,7 @@ var _cue_provider: WeakRef
 var _controlled_cues := false
 func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
+	core.physical.attach_visuals(self)
 	core.retiring.connect(retire_scope)
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return

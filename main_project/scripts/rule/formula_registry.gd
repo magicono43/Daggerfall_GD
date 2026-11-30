@@ -88,6 +88,16 @@ func declare_player_timing_hook(id: String, builtin: Callable) -> Dictionary:
 	_revision += 1
 	return {"ok":true}
 
+func declare_physical_hook(id: String, builtin: Callable) -> Dictionary:
+	var physical = preload("res://scripts/rule/physical_adjustments.gd")
+	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty(): return failure("registration_closed","Declare before preparation.")
+	if id not in physical.HOOKS or _hooks.has(id) or not signature(builtin,physical.CONTRACT): return failure("invalid_declaration","Expected physical (Dictionary) -> int hook.")
+	_hooks[id] = builtin
+	_contracts[id] = physical.CONTRACT
+	_builtin_owners[id] = builtin.get_object()
+	_revision += 1
+	return {"ok":true}
+
 func declare_item_hook(id: String, builtin: Callable) -> Dictionary:
 	var item = preload("res://scripts/rule/item_formulas.gd")
 	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty(): return failure("registration_closed","Declare before preparation.")
@@ -279,6 +289,7 @@ func invoke(hook: String, value: Variant, core: SessionLifecycle, owner: Object,
 	var item_contract: bool = _contracts[hook] == "item-formula-v1"
 	if item_contract: valid = preload("res://scripts/rule/item_formulas.gd").valid_input(hook,value)
 	if _contracts[hook] == "stealth-formula-v1": valid = preload("res://scripts/rule/stealth_formula.gd").valid_input(value)
+	if _contracts[hook] == "physical-adjustment-v1": valid = preload("res://scripts/rule/physical_adjustments.gd").valid_input(value)
 	if not valid:
 		return failure("invalid_input","Input violates the published " + _contracts[hook] + " domain.","",hook)
 	var selected: Dictionary = _active.winners[hook]
@@ -300,6 +311,7 @@ func invoke(hook: String, value: Variant, core: SessionLifecycle, owner: Object,
 	elif _disposed or not _context(core,owner,hook,scope,captured):
 		problem = "stale_context"
 	if problem.is_empty() and item_contract and not preload("res://scripts/rule/item_formulas.gd").valid_output(hook,value,output): problem = "invalid_result"
+	if problem.is_empty() and _contracts[hook] == "physical-adjustment-v1" and not preload("res://scripts/rule/physical_adjustments.gd").valid_output(hook,output): problem = "invalid_result"
 	if not problem.is_empty():
 		_last_failure = failure(problem,"Selected formula failed; stop operation and recover without fallback.",selected.provider,hook)
 		_last_failure.merge({"session":scope,"operation":captured.duplicate(true),"callback_errors":monitor.errors.duplicate(true),

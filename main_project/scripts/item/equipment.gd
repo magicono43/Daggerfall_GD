@@ -44,6 +44,40 @@ func attack_sources(scope: String, actor: String) -> Dictionary:
 		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
 	return {"ok":true,"sources":sources,"revision":state.revision}
 
+## Actual source and defensive item facts for one combat component. This copies
+## neither possessions nor history; ITEM remains the custody/condition authority.
+func combat_sources(scope: String, actor: String, source: Dictionary, part := "") -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if scope != a._scope or not a._core.get_ref().physical.available() or not a._core.get_ref().actors.vital_projection(scope,actor).ok: return failure("stale_combat_equipment")
+	if _pending.has(actor) or a.condition.pending(actor): return failure("equipment_recovery_required")
+	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
+	var weapon := {}; var shield := {}; var armor := {}
+	var keys: Array = state.items.keys(); keys.sort()
+	for key in keys:
+		var slot: Dictionary = state.items[key]
+		var read: Dictionary = a.inspect(scope,slot.id)
+		if not read.ok: return read
+		var record: Dictionary = read.record
+		var facts := {"id":record.id.duplicate(true),"revision":record.revision,"actor":actor,"condition":record.condition,"profile":record.profile,"material":record.material,"enchanted":record.state.enchanted,"equipment_revision":state.revision}
+		if source.get("kind") == "weapon" and source.get("id") == record.id:
+			if slot.hand_role not in ["weapon","two-handed","bow"] or record.condition <= 0: return failure("combat_source_unusable")
+			weapon = facts
+		if part.is_empty(): continue
+		var mapping := _mapping({"layout":state.layout},record)
+		if not mapping.ok: return mapping
+		var protection := definition(mapping.value.protection)
+		if not protection.ok: return protection
+		if part not in protection.value.coverage or mapping.value.durability != "durable" or record.condition <= 0: continue
+		facts["coverage"] = protection.value.coverage.duplicate()
+		if slot.hand_role == "shield":
+			if not shield.is_empty(): return failure("ambiguous_combat_shield")
+			shield = facts
+		elif record.kind != "weapon":
+			if not armor.is_empty(): return failure("ambiguous_combat_armor")
+			armor = facts
+	if source.get("kind") == "weapon" and weapon.is_empty(): return failure("captured_weapon_absent")
+	return {"ok":true,"weapon":weapon,"shield":shield,"armor":armor,"revision":state.revision}
+
 ## Narrow player projection; hand occupancy and actual possession metadata are
 ## resolved inside ITEM. A shield remains equipped and contributes protection.
 func player_hand_source(scope: String, actor: String, hand: String) -> Dictionary:

@@ -243,7 +243,7 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if record.current.fatigue > 0 and candidate.current.fatigue == 0: candidate.vitals.transitions = candidate.vitals.transitions.duplicate(true)
 	var transition: Dictionary = a._record_transitions(candidate,record.current,{"kind":"activity","caller":r.caller,"operation":r.operation,"attribution":r.source.duplicate(true)})
 	if not transition.ok: return transition
-	candidate.schema = "actor-state-v4" if record.has("lethal") else "actor-state-v3"
+	candidate.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else "actor-state-v3"
 	candidate.revision += 1
 	next.game = r.clock.end_game
 	next.simulation = r.clock.end_sim
@@ -293,7 +293,7 @@ func exhaustion(owners: Dictionary, r: Dictionary) -> Dictionary:
 		state = empty(record)
 		state.interval_owner = r.caller
 		record["activity"] = state
-		record.schema = "actor-state-v4" if record.has("lethal") else "actor-state-v3"
+		record.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else "actor-state-v3"
 	if state.interval_owner != r.caller: return fail("Exhaustion must retain the authoritative interval owner.","stale")
 	var episode: Dictionary = state.episodes.get(c.transition,{})
 	if episode.is_empty():

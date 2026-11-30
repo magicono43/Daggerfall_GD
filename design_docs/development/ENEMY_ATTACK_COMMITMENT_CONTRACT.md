@@ -1,5 +1,7 @@
 # Enemy attack commitment — IMP-020 Increment 4
 
+**IMP-019 Increment 3:** Increment 3 connects captured actor-melee commitments to the shared physical owner with versioned real receipts and retained terminal-obligation recovery. Door resolution and later MAGIC integrations remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)
 adds `presentation(session,actor)`, a detached current-timeline projection without
 histories, provider reads or random draws. AV maps its declared visible strike to

@@ -1,5 +1,7 @@
 # Classic enemy presentation — IMP-020 follow-up
 
+**IMP-019 Increment 3:** Increment 3 binds actual scoped COMBAT hurt/CHAR terminal outcomes with controlled:false. Cosmetic failure cannot replay gameplay; classic death omission remains no corpse. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 This adds the bounded mobile sprite path to accepted IMP-020. It does not accept
 IMP-024, deliver first-person weapons (IMP-019 Increment 4), or supply damage,
 corpses, loot, MAGIC, native SAVE, full entry or M2. Gameplay authority remains

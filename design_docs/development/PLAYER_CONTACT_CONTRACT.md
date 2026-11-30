@@ -1,5 +1,7 @@
 # Player reach and contact — IMP-019 Increment 2
 
+**IMP-019 Increment 3:** Increment 3 consumes the admitted ordered actor contacts through actual CHAR/ITEM settlement. Contact order, purpose, captured aim and geometry ownership remain with this contract; environment/door effects remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 COMBAT-005-A01 supplies gameplay authority. This extends the accepted
 [admission/timing boundary](PLAYER_ATTACK_TIMING_CONTRACT.md), without delivering
 Increment-3 settlement, Increment-4 weapon presentation, COMBAT-006 effects,

@@ -1,5 +1,7 @@
 # NPC construction and authored placement — IMP-020 Increment 1
 
+**IMP-019 Increment 3:** Increment 3 adds explicit physical-model projections and actual CHAR-confirmed NPC defeat facts. Defeat suppresses sensing/attacks without ending the player session; corpse, loot, quest-death and native SAVE remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
+
 The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)
 adds an optional validated `visual` profile reference and the narrow read-only
 `visual_actor` projection. Shipped course actors have explicit representative

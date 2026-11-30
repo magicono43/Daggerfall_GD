@@ -13,6 +13,17 @@ var _serial := 0
 var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
 var _equipment_receipts := {}
+var _defeated := {}
+signal actor_defeated(fact: Dictionary)
+
+func confirm_defeat(authority: Object, scope: String, actor: String, event: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if authority != core.actors or scope != core.snapshot().session or not _actors.has(actor) or not core.actors.death_fact_current(scope,actor,event): return false
+	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
+	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
+	_defeated[actor] = fact
+	actor_defeated.emit(fact.duplicate(true))
+	return true
 signal actor_available(fact: Dictionary)
 signal encounter_activated(fact: Dictionary)
 
@@ -38,6 +49,7 @@ func collection_revision() -> int: return 1
 func collection_state(_request: Dictionary) -> Dictionary: return failure("required_state_provider")
 func collection_intake(_request: Dictionary) -> Dictionary: return failure("unsupported_intake")
 func collection_admit(r: Dictionary) -> Dictionary:
+	if _core.get_ref().items.condition.combat_admission_current(r): return {"ok":true}
 	return {"ok":construction_current(r.session,r.collection.owner)}
 func equipment_prepare(r: Dictionary) -> Dictionary:
 	if not construction_current(r.session,r.actor) or _actors.has(r.actor) or not r.outgoing.is_empty() or not r.get("removal",[]).is_empty() or not r.get("powers",{}).is_empty(): return failure("required_participant")
@@ -45,7 +57,8 @@ func equipment_prepare(r: Dictionary) -> Dictionary:
 	# Live re-equipping, attacks, curse removal and powers require their owners.
 	return {"ok":true,"contract":"equipment-transition-v1","timing":{"left":{"outgoing_ms":0,"incoming_ms":0},"right":{"outgoing_ms":0,"incoming_ms":0}},"provenance":"unpublished-initial-assignment-v1"}
 func equipment_complete(r: Dictionary) -> Dictionary:
-	if not item_actor_current(r.session,r.actor) or _actors.has(r.actor): return failure("stale_session")
+	var combat_cleanup: bool = _core.get_ref().items.condition.combat_transition_current(r)
+	if not item_actor_current(r.session,r.actor) or (_actors.has(r.actor) and not combat_cleanup): return failure("stale_session")
 	if _equipment_receipts.has(r.operation) and _equipment_receipts[r.operation] != r: return failure("identity_conflict")
 	if not _equipment_receipts.has(r.operation): _equipment_receipts[r.operation] = r.duplicate(true)
 	if faults.get("equipment_ack",false): return failure("provider_failure","Controlled lost initial-equipment acknowledgment.")
@@ -341,6 +354,8 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
 
 func retire_scope(scope: String) -> void:
+	for actor in _defeated.keys():
+		if _defeated[actor].session == scope: _defeated.erase(actor)
 	for operation in _operations.keys():
 		var s: Dictionary = _operations[operation]
 		if s.request.session != scope: continue
@@ -358,6 +373,7 @@ func geometry_changed(ticket: Dictionary) -> void:
 
 ## Narrow indexed current actor projection; never copies construction/item histories.
 func sensory_actor(scope: String, actor: String) -> Dictionary:
+	if _defeated.has(actor): return failure("defeated")
 	if not _actors.has(actor): return failure("stale")
 	var s: Dictionary = _operations[_actors[actor]]
 	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
@@ -374,7 +390,7 @@ func movement_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor)
 	if not current.ok: return current
 	var s: Dictionary = _operations[_actors[actor]]
-	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
+	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"physical":s.archetype.get("physical",""),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
 
 ## Presentation identity only; missing legacy art means explicit omission, never
 ## a stock species guess or a change to physical admission.

@@ -13,11 +13,51 @@ var _profiles := {} # Retained selection index; actual per-unit record is author
 var _retired := {} # historical identity attribution, never a possession
 var _outcomes := {} # authorizer/source outcome cannot be spent under a new request
 var _permit := {}
+var _combat_requests := {} # Original translated requests; never recapture on retry.
+var _combat_active := ""
 
 func _init(authority: RefCounted) -> void:
 	_authority = weakref(authority)
 func retire() -> void:
 	for records in [_receipts,_episodes,_pending,_profiles,_retired,_permit,_outcomes]: records.clear()
+	_combat_requests.clear(); _combat_active = ""
+
+## ITEM derives custody/layout/revisions; COMBAT can authorize only its retained
+## per-item RULE wear outcome. Existing condition execution/cleanup applies it.
+func combat_execute(owner: Object, intent: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if owner != core.physical or not core.physical.wear_current(intent) or not _combat_active.is_empty(): return failure("unauthorized_combat_wear")
+	var id: String = intent.operation
+	if not _combat_requests.has(id):
+		if _combat_requests.size() >= 65536: return failure("combat_wear_capacity")
+		var state: Dictionary = a.equipment._actors.get(intent.actor,{})
+		if state.is_empty(): return failure("combat_equipment_absent")
+		var requester: Object
+		var context := {}
+		for binding: Dictionary in a._contexts.values():
+			if binding.contexts.has(state.context) and binding.contexts[state.context].get("equipment",{}).get("actor") == intent.actor:
+				requester = binding.owner.get_ref(); context = binding.contexts[state.context]
+				break
+		if requester == null: return failure("combat_custody_unavailable")
+		var request := {"session":intent.session,"context":state.context,"request":id,"actor":intent.actor,"inventory":state.inventory.duplicate(true),"layout":state.layout,"action":"wear","id":intent.id.duplicate(true),"item_revision":intent.revision,"equipment_revision":state.revision,"provider":"combat.physical-v1","outcome":intent.outcome,"amount":intent.amount,"profile":""}
+		_combat_requests[id] = {"intent":intent.duplicate(true),"request":request,"requester":weakref(requester),"custody":context.custody}
+	var retained: Dictionary = _combat_requests[id]
+	if retained.intent != intent or not is_instance_valid(retained.requester.get_ref()): return failure("combat_wear_identity_conflict")
+	_combat_active = id
+	var result := execute(retained.requester.get_ref(),retained.request)
+	_combat_active = ""
+	return result
+func combat_request_current(owner: Object, r: Dictionary) -> bool:
+	var retained: Dictionary = _combat_requests.get(_combat_active,{})
+	if retained.is_empty() or retained.requester.get_ref() != owner or r.get("action") not in ["wear","condition","break","retire-broken"]: return false
+	return r.merged({"action":"wear"},true) == retained.request and _authority.get_ref()._core.get_ref().physical.wear_current(retained.intent)
+func combat_admission_current(r: Dictionary) -> bool:
+	var retained: Dictionary = _combat_requests.get(_combat_active,{})
+	return not retained.is_empty() and r.get("session") == retained.intent.session and r.get("operation") == _combat_active and r.get("action") in ["condition","break","retire-broken"] and r.get("collection",{}).get("owner") == retained.custody
+func combat_transition_current(t: Dictionary) -> bool:
+	var retained: Dictionary = _combat_requests.get(_combat_active,{})
+	return not retained.is_empty() and t.get("session") == retained.intent.session and t.get("actor") == retained.intent.actor and t.get("condition_operation") == _authority.get_ref().operation_key(retained.requester.get_ref(),retained.request) and t.get("action") == "break"
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 func pending(actor: String) -> bool:
@@ -84,7 +124,7 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	if not auth.ok: return auth
 	r = r.duplicate(true)
 	if r.size() != 14 or not Paths.valid_id(r.get("request","")) or r.get("action") not in ACTIONS or not Paths.valid_id(r.get("provider","")) or not Paths.valid_id(r.get("outcome","")) or not a.collections._valid_id(r.get("id")) or not N.integer(r.get("item_revision"),1,9007199254740991) or not N.integer(r.get("equipment_revision"),0,9007199254740991) or not N.integer(r.get("amount"),0,2147483647) or not r.get("profile") is String or (not r.profile.is_empty() and not Paths.valid_id(r.profile)): return failure("invalid_request")
-	if auth.value.equipment.get("condition_providers",{}).get(r.action) != r.provider: return failure("required_condition_provider")
+	if auth.value.equipment.get("condition_providers",{}).get(r.action) != r.provider and not combat_request_current(owner,r): return failure("required_condition_provider")
 	var key: String = a.operation_key(owner,r)
 	if _receipts.has(key):
 		if _receipts[key].input != r: return failure("request_conflict")
@@ -167,7 +207,8 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	var revision: Variant = owner.collection_revision()
 	var traits: Dictionary = e._traits(r)
 	if not traits.ok: return traits
-	var admitted: Dictionary = c._provider_result(owner.condition_prepare(event.duplicate(true)))
+	var authorizer: Object = a._core.get_ref().physical if combat_request_current(owner,r) else owner
+	var admitted: Dictionary = c._provider_result(authorizer.condition_prepare(event.duplicate(true)))
 	if not admitted.ok: return admitted
 	if admitted.size() != 4 or admitted.get("participants") != requirements or admitted.get("contract") != "item-condition-v1" or admitted.get("phase") not in ["physical-wear","committed-power","committed-charge","repair","charge","maximum","profile"]: return failure("invalid_condition_authorization")
 	phase = admitted.phase
@@ -265,7 +306,8 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 			event["delivery"] = phase
 			# One declared Breaks invocation. Reentrant requests encounter ITEM's
 			# operation lock, so a payload cannot recursively spend/break this source.
-			result = a.collections._provider_result(owner.condition_phase(event))
+			var authorizer: Object = a._core.get_ref().physical if combat_request_current(owner,r) else owner
+			result = a.collections._provider_result(authorizer.condition_phase(event))
 		if not a.context(owner,r).ok: return failure("stale_session")
 		if not result.ok: return {"ok":false,"kind":"recovery_required","committed":true,"obligations":[phase],"outcome":receipt.outcome.duplicate(true)}
 		receipt[field] = true

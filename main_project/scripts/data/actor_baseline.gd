@@ -22,7 +22,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":next}
 func validate_record(id: String, v: Dictionary) -> String:
 	if v.get("schema") == "vitals-view-v1": return preload("res://scripts/data/vitals_policy.gd").validate(v) if id == "player" else "Only player vitals view supported."
-	if v.get("schema") == "actor-death-policy-v1": return preload("res://scripts/data/death_policy.gd").validate(v) if id == "player" else "Only player death policy supported."
+	if v.get("schema") == "actor-death-policy-v1": return preload("res://scripts/data/death_policy.gd").validate(v) if id in ["player","npc"] else "Explicit player or NPC death policy required."
 	if v.get("schema") == "actor-recovery-policy-v1": return preload("res://scripts/data/recovery_policy.gd").validate(v) if id == "player" else "Only player recovery policy supported."
 	if v.get("schema") == "actor-activity-policy-v1":
 		return preload("res://scripts/data/activity_policy.gd").validate(v) if id == "player" else "Only player activity policy is supported."
@@ -51,4 +51,5 @@ func validate_references(resources: Dictionary) -> Array:
 		if resource == "vitals": expected = "vitals-view-v1"
 		if record.get("value",{}).get("schema") != expected:
 			return [{"source":DOMAIN,"reason":"Required typed player "+resource+" policy absent."}]
+	if resources.get(DOMAIN+":death",{}).get("records",{}).get("npc",{}).get("value",{}).get("schema") != "actor-death-policy-v1": return [{"source":DOMAIN,"reason":"Required actor-scoped NPC death policy absent."}]
 	return []

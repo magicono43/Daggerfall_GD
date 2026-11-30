@@ -9,6 +9,13 @@ var _combat_bodies := {} # Object identity -> stable actor; maintained with cust
 var _receipts := {}
 var _busy := false
 
+func _exit_tree() -> void:
+	# Motors reuse a Node-based MOVE kernel without joining the scene tree. Live
+	# actor shutdown must dispose them as well as the owned CharacterBody children.
+	for entry: Dictionary in _bodies.values():
+		if is_instance_valid(entry.motor): entry.motor.free()
+	_bodies.clear(); _combat_bodies.clear(); _receipts.clear()
+
 func bind(core: RefCounted, locations: Node) -> void:
 	_core = weakref(core)
 	assembly = locations

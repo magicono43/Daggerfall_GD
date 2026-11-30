@@ -110,6 +110,11 @@ func render_readout() -> void:
 		var work: Dictionary = a.contacts
 		readout.text += "\n\nPurpose: "+str(work.get("purpose","pending"))+"\nInitial order: "+str(work.get("initial",[]).map(func(c: Dictionary): return c.actor))+"\nHandoffs: "+str(work.get("completed",[]).map(func(c: Dictionary): return str(c.target)+": "+str(c.status)))+"\nCentral: "+str(work.get("central",{}).get("target","none"))
 
+func create_participant() -> RefCounted: return PlayerParticipant.new()
+func configure_combat_content(_controller: RefCounted, _root: String, _package: Dictionary) -> void: pass
+func expected_profile() -> Dictionary: return {"frames":7,"fatigue":12}
+func configure_capture(_capture: Dictionary) -> void: pass
+
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	sandbox = fixture.sandbox
 	shell_owner = shell.session_shell
@@ -138,6 +143,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	loose_contact.profiles["loose-proof"] = loose_contact.profiles.stock.duplicate(true)
 	loose_contact.profiles["loose-proof"].reach = 2.5
 	write(controller.mods.root.path_join("Overrides/player.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"frames":7,"contact":loose_contact}}]}))
+	configure_combat_content(controller,root,package)
 	controller.mods.rescan(); controller.mods.edit("player.course","toggle")
 	var invalid := contribution.duplicate(true); invalid.entries[0].value.contact.profiles.stock.cap = -1
 	write(root.path_join("player.json"),JSON.stringify(invalid)); controller.mods.rescan()
@@ -149,9 +155,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var published: Dictionary = controller.continue_to_menu("run")
 	observations.complete_composition_usec = Time.get_ticks_usec()-started
 	check("player complete composition publication",true,published.ok)
-	if not published.ok: observations.publication = published; return terminal(fixture)
+	if not published.ok:
+		observations.publication = {"ok":published.get("ok",false),"kind":published.get("kind",""),"issues":published.get("issues",[])}
+		return terminal(fixture)
 	core = shell_owner.core; item_owner = core.items; combat = core.player_combat
-	controlled = PlayerParticipant.new(); controlled.items = item_owner; controlled.actors = core.actors
+	controlled = create_participant(); controlled.items = item_owner; controlled.actors = core.actors
 	core.provider = controlled; core.startup_route_changed("main_menu")
 	check("player normal CORE admission pending","pending",core.request({"id":"player-course","mode":"new","origin":""}).kind)
 	scope = core.snapshot().session
@@ -160,6 +168,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# Use a published portrait so the stock inventory can compose the real doll.
 	capture_data.identity.portrait = "classic-00"
 	capture_data.skills.erase("added-skill"); capture_data.choices.custom_career = {"traits":[]}
+	configure_capture(capture_data)
 	check("player real CHAR initialized",true,core.actors.fresh(scope,core.ticket(),capture_data,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},[{"id":"controlled-speed","provider":sources}]).ok)
 	contact_checks = preload("res://tests/player_contact_cases.gd").new()
 	await contact_checks.prepare(self,shell)
@@ -168,12 +177,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not core.snapshot().ready: observations.state = core.snapshot(); return terminal(fixture)
 	storage.player = item_owner.collections.execute(controlled,request().merged({"action":"create","name":"inventory"})).collection.id
 	clock_hold = core.gates.acquire("player-course","",["simulation"])
-	check("player selected mod profile retained",7,combat.profile().value.frames)
+	check("player selected mod profile retained",expected_profile().frames,combat.profile().value.frames)
 	var selected_record: Dictionary = controller.providers.definitions.query(PlayerData.DOMAIN,"profiles","stock").record
 	check("player loose provenance wins","@loose",selected_record.fields.frames.provider)
 	check("contact loose provenance wins","@loose",selected_record.fields.contact.provider)
 	check("contact loose profile addition retained",2.5,combat.profile().value.contact.profiles["loose-proof"].reach)
-	check("player package patch retained",12,combat.profile().value.fatigue)
+	check("player package patch retained",expected_profile().fatigue,combat.profile().value.fatigue)
 	check("player added profile published",true,controller.providers.definitions.query(PlayerData.DOMAIN,"profiles","course-extra").ok)
 	shell_owner.render() # Normal stock render attaches current control consumers.
 	if fixture.get("interactive_review",false): return await review_player(shell,fixture)

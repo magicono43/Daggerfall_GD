@@ -86,7 +86,8 @@
           "casting_skill": 80
         },
         "movement": "stock",
-        "visual": "rat"
+        "visual": "rat",
+        "physical": "course-monster"
       },
       "id": "course-monster"
     },
@@ -141,7 +142,8 @@
           "casting_skill": 80
         },
         "movement": "door-capable",
-        "visual": "knight"
+        "visual": "knight",
+        "physical": "course-humanoid"
       },
       "id": "course-class"
     },
@@ -196,7 +198,8 @@
           "casting_skill": 80
         },
         "movement": "door-capable",
-        "visual": "watch"
+        "visual": "watch",
+        "physical": "course-humanoid"
       },
       "id": "course-watch"
     },
@@ -251,7 +254,8 @@
           "casting_skill": 80
         },
         "movement": "stock",
-        "visual": "knight"
+        "visual": "knight",
+        "physical": "course-humanoid"
       },
       "id": "course-custom"
     }
