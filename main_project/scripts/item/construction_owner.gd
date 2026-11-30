@@ -18,10 +18,12 @@ var capacity: RefCounted
 var money: RefCounted
 var persistence: RefCounted
 var condition: RefCounted
+var loot: RefCounted
 var equipment: RefCounted
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
+	loot = preload("res://scripts/item/loot_assignment.gd").new(self)
 	collections = preload("res://scripts/item/collections.gd").new(self)
 	capacity = preload("res://scripts/item/capacity.gd").new(self)
 	money = preload("res://scripts/item/money.gd").new(self)
@@ -53,9 +55,10 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 		if pending.has(owner.get_instance_id()): return fail("Duplicate requester binding.")
 		var contexts := {}
 		for raw: Variant in service.item_contexts:
-			if not raw is Dictionary or raw.size() not in [5,6,7,8,9] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or not Data.keys(raw.get("pool")) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
+			if not raw is Dictionary or raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or not Data.keys(raw.get("pool")) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
-				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment"]: return fail("Unknown requester field.")
+				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment","loot"]: return fail("Unknown requester field.")
+			if raw.has("loot") and (not raw.has("collections") or raw.has("capacity") or not loot.binding_valid(owner,raw.loot)): return fail("Explicit world loot source profiles and completion participant required.")
 			if raw.has("equipment") and (not raw.has("collections") or not equipment.binding_valid(owner,raw.equipment)): return fail("Complete equipment transition participant required.")
 			if raw.has("equipment"):
 				if equipment_claims.has(raw.equipment.actor): return fail("One equipment inventory context per actor required.")
@@ -87,7 +90,7 @@ func fail(reason: String, kind := "invalid_construction") -> Dictionary:
 ## Narrow dynamic construction custody for an admitted NPC operation. Existing
 ## requester, collection and equipment bindings are preserved. This does not
 ## authorize arbitrary equipment participants or pretend to be an inventory.
-func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, pool: Array, layout := "") -> Dictionary:
+func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, pool: Array, layout := "", loot_profiles: Array = []) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or pool.is_empty(): return fail("Current composed NPC/ITEM custody required.","unauthorized")
 	if not core.enemies.construction_current(scope,actor): return fail("Admitted NPC actor required.","unauthorized")
@@ -107,6 +110,9 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, poo
 	else:
 		contexts[actor] = {"id":actor,"custody":actor,"pool":pool.duplicate(),"worn":not layout.is_empty(),"copy":false,"collections":collection_binding}
 		if not layout.is_empty(): contexts[actor].equipment = equipment_binding
+	if not loot_profiles.is_empty():
+		if not loot.binding_valid(owner,loot_profiles): return fail("Invalid enemy loot policy.")
+		contexts[actor].loot = loot_profiles.duplicate()
 	return {"ok":true}
 
 func definition(id: String) -> Dictionary:
@@ -333,6 +339,7 @@ func retire_scope(scope: String) -> void:
 	_contexts.clear()
 	_operation.clear()
 	_generation.clear()
+	loot.retire()
 	collections.retire()
 	capacity.retire()
 	money.retire()
@@ -366,59 +373,69 @@ func generate(owner: Object, request: Dictionary) -> Dictionary:
 	if not _generation.has(key): _generation[key] = {"input":request.duplicate(true),"decisions":{},"draws":{},"terminal":{}}
 	var state: Dictionary = _generation[key]
 	if not state.terminal.is_empty(): return _end(state.terminal.duplicate(true))
+	var prepared := prepare_generated(request,auth.value,state,false)
+	if not prepared.ok: return _end(prepared)
+	_operation.clear()
+	var result := construct(owner,prepared.explicit)
+	if result.ok: state.terminal = result.duplicate(true)
+	return result
+
+## Detached calculation shared by one-item construction and atomic loot batches.
+## Caller owns the ITEM operation lock; this never allocates or publishes.
+func prepare_generated(request: Dictionary, authorization: Dictionary, state: Dictionary, calculate_result := true) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	var lease: Dictionary = core.randomness.source(_scope,self,"loot")
-	if not lease.ok: return _end(lease)
+	if not lease.ok: return lease
 	var selected: Dictionary = state.decisions
 	if not selected.has("profile"):
-		var draw := _draw(state,"template",auth.value.pool.size(),lease.source)
-		if not draw.ok: return _end(draw)
-		selected.profile = auth.value.pool[draw.value]
+		var draw := _draw(state,"template",authorization.pool.size(),lease.source)
+		if not draw.ok: return draw
+		selected.profile = authorization.pool[draw.value]
 	var loaded := _profile(selected.profile)
-	if not loaded.ok: return _end(loaded)
+	if not loaded.ok: return loaded
 	var p: Dictionary = loaded.profile
-	if request.body not in p.bodies: return _end(fail("Selected template does not support requested body; no resampling."))
+	if request.body not in p.bodies: return fail("Selected template does not support requested body; no resampling.")
 	var policy_read := definition("policy")
-	if not policy_read.ok: return _end(policy_read)
+	if not policy_read.ok: return policy_read
 	var policy: Dictionary = policy_read.record.value
 	if not selected.has("category"):
 		if p.type == "armor":
 			var draw := _draw(state,"category",100,lease.source)
-			if not draw.ok: return _end(draw)
+			if not draw.ok: return draw
 			var index := _formula("item.category",{"raw":draw.value,"level":int(request.level),"policy":policy.selector})
-			if not index.ok: return _end(index)
-			if index.value < 0 or index.value >= policy.selector.categories.size(): return _end(fail("Selected category mapping invalid."))
+			if not index.ok: return index
+			if index.value < 0 or index.value >= policy.selector.categories.size(): return fail("Selected category mapping invalid.")
 			selected.category = policy.selector.categories[index.value]
 		else: selected.category = "weapon" if p.type == "weapon" else "neutral"
-	if not p.styles.has(selected.category): return _end(fail("Unsupported generated category; no resampling."))
+	if not p.styles.has(selected.category): return fail("Unsupported generated category; no resampling.")
 	var material_mode: bool = selected.category == "weapon" or policy.categories.get(selected.category,{}).get("mode") == "material"
 	if material_mode and not selected.has("material"):
 		var draw := _draw(state,"material",256,lease.source)
-		if not draw.ok: return _end(draw)
+		if not draw.ok: return draw
 		var index := _formula("item.material",{"raw":draw.value,"level":int(request.level),"policy":policy.selector})
-		if not index.ok: return _end(index)
-		if index.value < 0 or index.value >= policy.selector.materials.size(): return _end(fail("Selected material mapping invalid."))
+		if not index.ok: return index
+		if index.value < 0 or index.value >= policy.selector.materials.size(): return fail("Selected material mapping invalid.")
 		selected.material = policy.selector.materials[index.value]
 	if not selected.has("style"):
 		var styles: Array = p.styles[selected.category].keys()
 		styles.sort()
 		var draw := _draw(state,"style",styles.size(),lease.source)
-		if not draw.ok: return _end(draw)
+		if not draw.ok: return draw
 		selected.style = styles[draw.value]
 	if p.type == "clothing" and not selected.has("dye"):
 		var draw := _draw(state,"dye",policy.clothing_dyes.size(),lease.source)
-		if not draw.ok: return _end(draw)
+		if not draw.ok: return draw
 		selected.dye = policy.clothing_dyes[draw.value]
 	if not selected.has("quantity"):
 		if p.type == "ammo":
 			var draw := _draw(state,"quantity",int(policy.generation.ammo_max)-int(policy.generation.ammo_min)+1,lease.source)
-			if not draw.ok: return _end(draw)
+			if not draw.ok: return draw
 			selected.quantity = draw.value+int(policy.generation.ammo_min)
 		else: selected.quantity = 1
 	var explicit := selected.duplicate(true).merged({"session":request.session,"context":request.context,"request":request.request,"body":request.body})
-	_operation.clear()
-	var result := construct(owner,explicit)
-	if result.ok: state.terminal = result.duplicate(true)
+	if not calculate_result: return {"ok":true,"explicit":explicit}
+	var result := _calculate(explicit,authorization)
+	if result.ok: result.explicit = explicit
 	return result
 
 func _draw(state: Dictionary, field: String, bound: int, source: RefCounted) -> Dictionary:

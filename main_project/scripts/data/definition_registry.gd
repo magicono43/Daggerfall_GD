@@ -449,7 +449,7 @@ func item_persistence_compatibility() -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
 	var signatures := {}
 	for key: String in _active.resources:
-		if key.get_slice(":",0) not in ["item.construction","item.collections","item.capacity-tender","item-spell.inputs","actor.baseline"]: continue
+		if key.get_slice(":",0) not in ["item.construction","item.collections","item.capacity-tender","item.loot","item-spell.inputs","actor.baseline"]: continue
 		var resource: Dictionary = _active.resources[key]
 		var records := {}
 		for id: String in resource.records:

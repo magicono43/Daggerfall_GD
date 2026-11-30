@@ -1,0 +1,475 @@
+{
+  "schema": "imp021-increment1-evidence-v1",
+  "head": "7d712db1b2358fc22050a657db3a6a94aa9ad660",
+  "start_est": "2026-11-30 12:33:31 UTC-05:00",
+  "status": "targeted-verified; user acceptance pending",
+  "reports": [
+    {
+      "root": "main_project/tests/.runs/loot-assignment-3a3344809f5943bdba6832207b64a39a",
+      "ok": true,
+      "count": 90,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "observations": {
+        "full_composition_publication_usec": 42715129,
+        "point_queries_1000_usec": 33984,
+        "publication_timings": {
+          "intake_usec": 12389007,
+          "prepare_serial": 2,
+          "prepare_usec": 17510197,
+          "projection_usec": 746339,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 212,
+              "validate_usec": 19
+            },
+            "actor.inputs": {
+              "copy_usec": 19636,
+              "validate_usec": 1387
+            },
+            "av.combat-feedback": {
+              "copy_usec": 9809,
+              "validate_usec": 52
+            },
+            "av.enemy-visuals": {
+              "copy_usec": 74239,
+              "validate_usec": 14743
+            },
+            "av.first-person": {
+              "copy_usec": 38627,
+              "validate_usec": 1482
+            },
+            "char.biography": {
+              "copy_usec": 59296,
+              "validate_usec": 1052
+            },
+            "char.career": {
+              "copy_usec": 53868,
+              "validate_usec": 2328
+            },
+            "char.creation": {
+              "copy_usec": 9043,
+              "validate_usec": 8
+            },
+            "char.identity": {
+              "copy_usec": 1646,
+              "validate_usec": 2019
+            },
+            "char.starting": {
+              "copy_usec": 17573,
+              "validate_usec": 5842
+            },
+            "combat.enemy-attacks": {
+              "copy_usec": 8814,
+              "validate_usec": 5
+            },
+            "combat.physical": {
+              "copy_usec": 5432,
+              "validate_usec": 353
+            },
+            "combat.player-attacks": {
+              "copy_usec": 2582,
+              "validate_usec": 20
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 30245,
+              "validate_usec": 28290
+            },
+            "geography.inputs": {
+              "copy_usec": 343057,
+              "validate_usec": 205065
+            },
+            "item-spell.inputs": {
+              "copy_usec": 187453,
+              "validate_usec": 3557
+            },
+            "item.capacity-tender": {
+              "copy_usec": 8638,
+              "validate_usec": 34
+            },
+            "item.collections": {
+              "copy_usec": 14601,
+              "validate_usec": 29
+            },
+            "item.construction": {
+              "copy_usec": 21680,
+              "validate_usec": 939188
+            },
+            "item.equipment": {
+              "copy_usec": 18000,
+              "validate_usec": 2569
+            },
+            "item.loot": {
+              "copy_usec": 9549,
+              "validate_usec": 226
+            },
+            "layout.inputs": {
+              "copy_usec": 570433,
+              "validate_usec": 126176
+            },
+            "media.assets": {
+              "copy_usec": 306900,
+              "validate_usec": 13
+            },
+            "mod.preferences": {
+              "copy_usec": 588,
+              "validate_usec": 6
+            },
+            "move.air": {
+              "copy_usec": 231,
+              "validate_usec": 5
+            },
+            "move.feedback": {
+              "copy_usec": 58,
+              "validate_usec": 4
+            },
+            "move.ground": {
+              "copy_usec": 123,
+              "validate_usec": 4
+            },
+            "move.mechanism": {
+              "copy_usec": 83,
+              "validate_usec": 4
+            },
+            "npc.archetypes": {
+              "copy_usec": 339362,
+              "validate_usec": 281
+            },
+            "npc.movement": {
+              "copy_usec": 179459,
+              "validate_usec": 9
+            },
+            "npc.sensing": {
+              "copy_usec": 106,
+              "validate_usec": 3
+            },
+            "rule.holidays": {
+              "copy_usec": 330118,
+              "validate_usec": 22796
+            },
+            "text.catalogs": {
+              "copy_usec": 174518,
+              "validate_usec": 28
+            },
+            "text.fonts": {
+              "copy_usec": 212,
+              "validate_usec": 22
+            },
+            "time.calendar": {
+              "copy_usec": 49,
+              "validate_usec": 5
+            },
+            "world.variants": {
+              "copy_usec": 569099,
+              "validate_usec": 53725
+            }
+          }
+        }
+      },
+      "source_identity": {
+        "inputs": {
+          "main_project/content/items/loot.json": "FEE4CB03B94EE17A1CA5A687F8D2D147EA7A8F59FE20A06CBF1216FE13A57FF7",
+          "main_project/scripts/data/definition_registry.gd": "5CBA950F9CAF84EDCA9DBFEC0DD5917A0675F04F57A255296626B52DE65C2369",
+          "main_project/scripts/data/enemy_archetypes.gd": "A1B292458712E4E34D26CE943FF5C1B0D3723FB76D228F3CF46A33B97C054549",
+          "main_project/scripts/data/loot.gd": "138DB3926003D541E53FDB23FAA22F543C2E39D0250E261F884B1AC92E235A3E",
+          "main_project/scripts/item/collections.gd": "1A599AD0E9036266C9C85939A138C8EB5115AEB5A1D40AAD405EDA5FAE019EDD",
+          "main_project/scripts/item/construction_owner.gd": "3BB5BE6220EF923514C8E9A1DC57E404899BF2D6A42F835CCD4BCCA59A2B82EA",
+          "main_project/scripts/item/equipment.gd": "189EE1CEAB1AD58A689BD7E7CFA052BD182AE699DF9C656D9926B79CC92E708D",
+          "main_project/scripts/item/loot_assignment.gd": "FBCD0D3E6A5D9DF4F51498C7E589675F380D033CA95109D2CFC06FC798DB23EF",
+          "main_project/scripts/item/money.gd": "215A3F2F817775C216A2994531219DE6D113226FD53F63D66B1B088A5FF05ABC",
+          "main_project/scripts/item/persistence.gd": "93ED3E896441FE0C808EAB1ACEF755E2043BC44B5A208A7A0043EB364DF43D05",
+          "main_project/scripts/npc/enemy_construction.gd": "CDC0344D8E5C8CC71F61C20179EB0F218C6F0BFFFBE6DA298CFBC3C71F1B8D05",
+          "main_project/scripts/rule/loot_formulas.gd": "70E0208EB306F156ED281D3726DE8BF1F262D9FE97C7A86E9DEFF7D635F8111D",
+          "main_project/scripts/startup/provider_boundary.gd": "38380271355FD3437A5DE38AF09DED0BDCB16684D57DF9BA6818D947759C07C9",
+          "main_project/scripts/startup/startup_shell.gd": "CA007D83E371BF16DC11056B7A6278BBFD6BE8C6131AD7780A07997417F0C8AB",
+          "main_project/scripts/ui/loot_assignment_review.gd": "B751D58120B2371077870F535A637193F054A36D961F69E787C6E8D2E83B7ECB",
+          "main_project/tests/loot_assignment_cases.gd": "C2789A2F1FC884E639AE98B885E32E2BA9CB71952D1CCF8E6FA2E918B0668A2A",
+          "main_project/tests/loot_npc_course.gd": "07F3E61B91535B4B04345F5493500BD52B0AA501A46131A6928C47E5331838F7",
+          "main_project/tools/review_loot_assignment.ps1": "835DF7E5A46690B31D050E349A76425653EB95B06B4E36D1F51E14D8EAC8179C",
+          "tools/extract_loot_baseline.py": "6EEF8FFA13F4BCBBD4D16E9EA9A988F006E883E57FDBA5830C6CE61963E264A1"
+        },
+        "head": "7d712db1b2358fc22050a657db3a6a94aa9ad660"
+      },
+      "report_sha256": "e2c070fc7251e42f6b25c7c9eb5ce5827d0f406c95e5b1d9d5e68b1f53b179ba"
+    },
+    {
+      "root": "main_project/tests/.runs/loot-assignment-bc941f886086444f9ed8d09b94f712b0",
+      "ok": true,
+      "count": 101,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "observations": {
+        "full_composition_publication_usec": 42351958,
+        "point_queries_1000_usec": 27428,
+        "publication_timings": {
+          "intake_usec": 11766956,
+          "prepare_serial": 2,
+          "prepare_usec": 17050751,
+          "projection_usec": 741342,
+          "validators": {
+            "actor.baseline": {
+              "copy_usec": 208,
+              "validate_usec": 20
+            },
+            "actor.inputs": {
+              "copy_usec": 16493,
+              "validate_usec": 1431
+            },
+            "av.combat-feedback": {
+              "copy_usec": 8688,
+              "validate_usec": 49
+            },
+            "av.enemy-visuals": {
+              "copy_usec": 73881,
+              "validate_usec": 15267
+            },
+            "av.first-person": {
+              "copy_usec": 37934,
+              "validate_usec": 1607
+            },
+            "char.biography": {
+              "copy_usec": 60417,
+              "validate_usec": 1074
+            },
+            "char.career": {
+              "copy_usec": 50085,
+              "validate_usec": 2434
+            },
+            "char.creation": {
+              "copy_usec": 10495,
+              "validate_usec": 14
+            },
+            "char.identity": {
+              "copy_usec": 1799,
+              "validate_usec": 1944
+            },
+            "char.starting": {
+              "copy_usec": 17616,
+              "validate_usec": 5936
+            },
+            "combat.enemy-attacks": {
+              "copy_usec": 9694,
+              "validate_usec": 9
+            },
+            "combat.physical": {
+              "copy_usec": 4954,
+              "validate_usec": 330
+            },
+            "combat.player-attacks": {
+              "copy_usec": 2040,
+              "validate_usec": 18
+            },
+            "faction-quest.inputs": {
+              "copy_usec": 29695,
+              "validate_usec": 28616
+            },
+            "geography.inputs": {
+              "copy_usec": 385817,
+              "validate_usec": 210933
+            },
+            "item-spell.inputs": {
+              "copy_usec": 195570,
+              "validate_usec": 4299
+            },
+            "item.capacity-tender": {
+              "copy_usec": 8945,
+              "validate_usec": 33
+            },
+            "item.collections": {
+              "copy_usec": 14812,
+              "validate_usec": 30
+            },
+            "item.construction": {
+              "copy_usec": 21093,
+              "validate_usec": 913190
+            },
+            "item.equipment": {
+              "copy_usec": 18592,
+              "validate_usec": 2550
+            },
+            "item.loot": {
+              "copy_usec": 9334,
+              "validate_usec": 217
+            },
+            "layout.inputs": {
+              "copy_usec": 659017,
+              "validate_usec": 125490
+            },
+            "media.assets": {
+              "copy_usec": 327962,
+              "validate_usec": 13
+            },
+            "mod.preferences": {
+              "copy_usec": 587,
+              "validate_usec": 7
+            },
+            "move.air": {
+              "copy_usec": 229,
+              "validate_usec": 5
+            },
+            "move.feedback": {
+              "copy_usec": 58,
+              "validate_usec": 4
+            },
+            "move.ground": {
+              "copy_usec": 128,
+              "validate_usec": 5
+            },
+            "move.mechanism": {
+              "copy_usec": 82,
+              "validate_usec": 4
+            },
+            "npc.archetypes": {
+              "copy_usec": 342040,
+              "validate_usec": 280
+            },
+            "npc.movement": {
+              "copy_usec": 175748,
+              "validate_usec": 10
+            },
+            "npc.sensing": {
+              "copy_usec": 104,
+              "validate_usec": 4
+            },
+            "rule.holidays": {
+              "copy_usec": 324916,
+              "validate_usec": 20582
+            },
+            "text.catalogs": {
+              "copy_usec": 173307,
+              "validate_usec": 32
+            },
+            "text.fonts": {
+              "copy_usec": 216,
+              "validate_usec": 22
+            },
+            "time.calendar": {
+              "copy_usec": 50,
+              "validate_usec": 5
+            },
+            "world.variants": {
+              "copy_usec": 608352,
+              "validate_usec": 50522
+            }
+          }
+        }
+      },
+      "source_identity": {
+        "head": "7d712db1b2358fc22050a657db3a6a94aa9ad660",
+        "inputs": {
+          "main_project/content/items/loot.json": "FEE4CB03B94EE17A1CA5A687F8D2D147EA7A8F59FE20A06CBF1216FE13A57FF7",
+          "main_project/scripts/data/definition_registry.gd": "5CBA950F9CAF84EDCA9DBFEC0DD5917A0675F04F57A255296626B52DE65C2369",
+          "main_project/scripts/data/enemy_archetypes.gd": "A1B292458712E4E34D26CE943FF5C1B0D3723FB76D228F3CF46A33B97C054549",
+          "main_project/scripts/data/loot.gd": "138DB3926003D541E53FDB23FAA22F543C2E39D0250E261F884B1AC92E235A3E",
+          "main_project/scripts/item/collections.gd": "1A599AD0E9036266C9C85939A138C8EB5115AEB5A1D40AAD405EDA5FAE019EDD",
+          "main_project/scripts/item/construction_owner.gd": "3BB5BE6220EF923514C8E9A1DC57E404899BF2D6A42F835CCD4BCCA59A2B82EA",
+          "main_project/scripts/item/equipment.gd": "189EE1CEAB1AD58A689BD7E7CFA052BD182AE699DF9C656D9926B79CC92E708D",
+          "main_project/scripts/item/loot_assignment.gd": "FBCD0D3E6A5D9DF4F51498C7E589675F380D033CA95109D2CFC06FC798DB23EF",
+          "main_project/scripts/item/money.gd": "215A3F2F817775C216A2994531219DE6D113226FD53F63D66B1B088A5FF05ABC",
+          "main_project/scripts/item/persistence.gd": "93ED3E896441FE0C808EAB1ACEF755E2043BC44B5A208A7A0043EB364DF43D05",
+          "main_project/scripts/npc/enemy_construction.gd": "CDC0344D8E5C8CC71F61C20179EB0F218C6F0BFFFBE6DA298CFBC3C71F1B8D05",
+          "main_project/scripts/rule/loot_formulas.gd": "70E0208EB306F156ED281D3726DE8BF1F262D9FE97C7A86E9DEFF7D635F8111D",
+          "main_project/scripts/startup/provider_boundary.gd": "38380271355FD3437A5DE38AF09DED0BDCB16684D57DF9BA6818D947759C07C9",
+          "main_project/scripts/startup/startup_shell.gd": "CA007D83E371BF16DC11056B7A6278BBFD6BE8C6131AD7780A07997417F0C8AB",
+          "main_project/scripts/ui/loot_assignment_review.gd": "B751D58120B2371077870F535A637193F054A36D961F69E787C6E8D2E83B7ECB",
+          "main_project/tests/loot_assignment_cases.gd": "C2789A2F1FC884E639AE98B885E32E2BA9CB71952D1CCF8E6FA2E918B0668A2A",
+          "main_project/tests/loot_assignment_inventory.json": "5B997B3E05ABD30A308C048E316F64EC3A99D18C1362EEE1786ADB1E4C1E9EF1",
+          "main_project/tests/loot_npc_course.gd": "07F3E61B91535B4B04345F5493500BD52B0AA501A46131A6928C47E5331838F7",
+          "main_project/tools/review_loot_assignment.ps1": "106425B7C5A0B9171C30E185329A90A25052362E2DDAEA645415F7A3107CE455",
+          "main_project/tools/run_artifacts.ps1": "C335C84D1CCB5C6A146E3AFA07257D92D2ED9BD696FAB2FABA6DDC0C9365522D",
+          "tools/extract_loot_baseline.py": "6EEF8FFA13F4BCBBD4D16E9EA9A988F006E883E57FDBA5830C6CE61963E264A1"
+        }
+      },
+      "report_sha256": "82ecb5f08ebc6fa3ad7f5066a5c7ac1d47a9ba673c0d539f9e9aa85c2dc69164"
+    }
+  ],
+  "runtime_inputs_match_current": 17,
+  "baseline_source_sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+  "cleanup": {
+    "roots": 9,
+    "removed_payload_files": 112,
+    "removed_payload_logical_bytes": 866068,
+    "raw_failed_report_archived": {
+      "sha256": "D9C568A68AF7FD56FC9CE34FD30635D1E8BEC56BD3A09FEA3FED869CE1699EE2",
+      "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\loot-assignment-cb2d36d47711445893f0262c4c1f95b9\\failed-result.zip",
+      "logical_bytes": 138097301
+    },
+    "receipt": "main_project/tests/.runs/imp021-loot-audit/cleanup.json"
+  },
+  "deferred": [
+    "comprehensive checks and exports awaiting explicit user authorization",
+    "corpse preparation and retrieval: increments 2 and 3",
+    "real special content and QUEST/LAW integrations",
+    "native equipment/NPC/multi-owner restore: IMP-023",
+    "parent IMP-021/M2/user acceptance"
+  ],
+  "end_est": "2026-11-30 13:00:37 UTC-05:00",
+  "elapsed_seconds": 1626,
+  "retention": {
+    "total_logical_bytes": 18653042029,
+    "allocated_storage": "not measured",
+    "largest_protected_older_roots": [
+      {
+        "root": "verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+        "logical_bytes": 262707397,
+        "files": 26
+      },
+      {
+        "root": "verification-rendered-4356bbc649e047858548df86c0329ba7",
+        "logical_bytes": 231450965,
+        "files": 1833
+      },
+      {
+        "root": "verification-headless-675ad9d62ccf461598550b9f68122efa",
+        "logical_bytes": 220537173,
+        "files": 23
+      },
+      {
+        "root": "verification-rendered-a92d488de4994cd89633dbd912259244",
+        "logical_bytes": 217659882,
+        "files": 1935
+      },
+      {
+        "root": "verification-rendered-bcceb5b1b1004383a1e4727e90c50d08",
+        "logical_bytes": 217592814,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-254aa05c78df4ae4bae675c3c670e44c",
+        "logical_bytes": 217375984,
+        "files": 1902
+      },
+      {
+        "root": "verification-rendered-5eae2bff7b4542d4ab82fa3702ebf952",
+        "logical_bytes": 216972588,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-ca9905cfc8a9400e95242b1d7a3adc54",
+        "logical_bytes": 215194099,
+        "files": 1711
+      }
+    ],
+    "scope": "metadata only; no unrelated history content or deletion"
+  }
+}

@@ -1,3 +1,5 @@
+**IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.
+
 # ITEM construction and identity v1
 
 **2026-11-28 IMP-018 Increment 3:** Increment 3 condition/profile changes use their separately authorized owner interface, not generic appearance edits or identity retirement. Explicit profile selections live in per-unit state, so generic special-state copy grants remain gated. Checked equipment material refresh clamps to a supported lower positive maximum without refill. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).

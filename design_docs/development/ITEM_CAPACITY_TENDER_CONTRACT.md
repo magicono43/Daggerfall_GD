@@ -1,3 +1,5 @@
+**IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.
+
 # ITEM capacity and tender v1
 
 **2026-11-28 IMP-018 Increment 3:** Increment 3 condition changes/retirement continue through collection/capacity commitment and share retained operation identities with tender. A pending source lifecycle cannot be consumed or transferred around its recovery guard. No repair prices, jobs or new ECON settlement are supplied. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).

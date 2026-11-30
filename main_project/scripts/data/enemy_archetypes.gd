@@ -8,7 +8,7 @@ const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -57,7 +57,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not number(v.radius,0.05,1.0) or not number(v.height,float(v.radius)*2,3.0) or v.locomotion not in ["ground","flying","swimming"] or v.water not in ["dry","required"]: return "Unsupported capsule/locomotion/water profile."
 			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in Actor.SKILLS) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
 		"loadout":
-			if not keys(v,["schema","kind","quality","equipment_layout","entries","provenance"]) or not (v.equipment_layout == "none" or IDs.valid_id(v.equipment_layout)) or v.quality not in ["player-level","enemy-level","fixed"] or not v.entries is Array or v.entries.size() > 32: return "Explicit bounded loadout required (empty entries valid)."
+			var loadout_fields := ["schema","kind","quality","equipment_layout","entries","provenance"]
+			if v.has("loot"):
+				loadout_fields.append("loot")
+				if not v.loot is Dictionary or not keys(v.loot,["profile","body","level"]) or not IDs.valid_id(v.loot.profile) or not v.loot.body is String or not N.integer(v.loot.level,1,1000): return "Explicit loot profile/body/fixed-level context required."
+			if not keys(v,loadout_fields) or not (v.equipment_layout == "none" or IDs.valid_id(v.equipment_layout)) or v.quality not in ["player-level","enemy-level","fixed"] or not v.entries is Array or v.entries.size() > 32: return "Explicit bounded loadout required (empty entries valid)."
 			var seen := {}
 			for entry in v.entries:
 				if not keys(entry,["id","mode","profile","parameters","equipped","required"]) or not IDs.valid_id(entry.id) or seen.has(entry.id) or entry.mode not in ["fixed","generated"] or not IDs.valid_id(entry.profile) or not entry.parameters is Dictionary or typeof(entry.equipped) != TYPE_BOOL or typeof(entry.required) != TYPE_BOOL: return "Typed unique ITEM loadout entry required."
@@ -141,6 +145,7 @@ func validate_references(resources: Dictionary) -> Array:
 			for spell in spell_refs:
 				if resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell_source": issues.append({"source":id,"target":spell,"reason":"Required structural spell metadata absent; casting remains unavailable."})
 		if v.kind == "loadout":
+			if v.has("loot") and resources.get("item.loot:catalog",{}).get("records",{}).get(v.loot.profile,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"reason":"Required loot profile absent."})
 			if v.equipment_layout != "none" and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout,{}).get("value",{}).get("kind") != "layout": issues.append({"source":id,"target":v.equipment_layout,"reason":"Required equipment layout absent."})
 			for entry in v.entries:
 				if entry.required and resources.get("item.construction:profiles",{}).get("records",{}).get(entry.profile,{}).get("value",{}).get("kind") != "template": issues.append({"source":id,"target":entry.profile,"reason":"Required ITEM template absent."})

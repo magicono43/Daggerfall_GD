@@ -162,7 +162,7 @@ function Test-RunCachePath([string]$Relative) {
 function Complete-DirectReviewArtifacts {
     param([Parameter(Mandatory)][string]$Root,[Parameter(Mandatory)][Diagnostics.Process]$OwnedChild)
     $rootPath=Assert-RunArtifactPath $Root
-    if ([IO.Path]::GetDirectoryName($rootPath) -cne [IO.Path]::GetFullPath($script:RunArtifactBase) -or [IO.Path]::GetFileName($rootPath) -notmatch '^(physical-review|enemy-catalog-review)-[a-f0-9]{32}$') { throw 'Exact owned direct-review root required.' }
+    if ([IO.Path]::GetDirectoryName($rootPath) -cne [IO.Path]::GetFullPath($script:RunArtifactBase) -or [IO.Path]::GetFileName($rootPath) -notmatch '^(physical-review|enemy-catalog-review|loot-assignment)-[a-f0-9]{32}$') { throw 'Exact owned direct-review root required.' }
     if (!$OwnedChild.HasExited -or $OwnedChild.ExitCode -ne 0) { throw 'Direct review child must have returned successfully.' }
     $receipt=Join-Path $rootPath 'direct-compaction.json'
     if(Test-Path -LiteralPath $receipt){throw 'Direct review was already compacted.'}

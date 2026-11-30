@@ -1,3 +1,5 @@
+**IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.
+
 # ITEM collections v1
 
 **2026-11-28 IMP-018 Increment 3:** Increment 3 adds ITEM-owned per-unit `state.provenance["condition-profile"]` selections. Existing exact state compatibility and splits preserve them; explicit and implicit selections do not merge silently. Pending condition lifecycles block incumbent mutation through the shared state boundary. Provisional semantic intake remains ID-free until normal allocation. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).

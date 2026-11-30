@@ -25,7 +25,7 @@ func retire() -> void:
 	_receipts.clear()
 	_busy = false
 func request_claimed(key: String) -> bool:
-	return _receipts.has(key) or _authority.get_ref().money.request_claimed(key) or _authority.get_ref().equipment.request_claimed(key) or _authority.get_ref().condition.request_claimed(key)
+	return _authority.get_ref().loot.claimed(key) or _receipts.has(key) or _authority.get_ref().money.request_claimed(key) or _authority.get_ref().equipment.request_claimed(key) or _authority.get_ref().condition.request_claimed(key)
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 func _provider_result(value: Variant) -> Dictionary:
@@ -224,7 +224,7 @@ func execute(owner: Object, request: Dictionary) -> Dictionary:
 	if not auth.value.has("collections"): return failure("unauthorized")
 	if not Policy.Paths.valid_id(request.get("request","")): return failure("invalid_request")
 	var key: String = authority.operation_key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.money.request_claimed(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return failure("request_conflict")
+	if authority.loot.claimed(key) or authority._receipts.has(key) or authority._generation.has(key) or authority.money.request_claimed(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		return _receipts[key].outcome.duplicate(true) if _receipts[key].input == request else failure("request_conflict")
 	if _busy or not authority._begin(request): return failure("busy")

@@ -1,3 +1,5 @@
+**IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Optional authored loadout loot runs before actor availability through actual ITEM custody. The course is not a universal enemy policy; NPC money/location-level source and native restore remain unavailable.
+
 # NPC construction and authored placement — IMP-020 Increment 1
 
 **IMP-019 Increment 3:** Increment 3 adds explicit physical-model projections and actual CHAR-confirmed NPC defeat facts. Defeat suppresses sensing/attacks without ending the player session; corpse, loot, quest-death and native SAVE remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).

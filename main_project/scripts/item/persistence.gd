@@ -129,6 +129,7 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	if not sources.ok: return sources
 	if not still_current: return failure("stale_session","Scope retired during capture context callbacks.")
 	var payload := {"schema":VERSION,"compatibility":_compatibility(),"units":{"weight":"nanokg","identity":"uint64-decimal"},"counters":authority._allocator.projection(),"contexts":_contexts(),"source_context":sources.value,"possessions":authority._possessions.values().duplicate(true),"containers":authority.collections._containers.values().duplicate(true),"construction":_scope_values(authority._receipts,""),"generation":_scope_values(authority._generation,""),"collections":_scope_values(authority.collections._receipts,""),"money":_money_records(),"quotes":authority.money._committed_quotes.duplicate(true),"collection_serial":authority.collections._serial,"references":references.duplicate(true)}
+	if not authority.loot._states.is_empty(): payload.loot = _scope_values(authority.loot._states,"")
 	payload = _encoded(payload)
 	var checked := _validate(payload)
 	if not checked.ok:
@@ -253,7 +254,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:
-	if not _plain(p,0,[],[0]) or not p is Dictionary or p.size() != 15 or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v1 required; no legacy migration is registered.")
+	if not _plain(p,0,[],[0]) or not p is Dictionary or p.size() not in [15,16] or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v1 required; no legacy migration is registered.")
+	if p.size() == 16 and not p.has("loot"): return failure("unsupported_schema","Only the declared loot extension is supported.")
 	var authority: RefCounted = _authority.get_ref()
 	if p.get("compatibility") != _compatibility(): return failure("incompatible_content","Required ITEM definitions/providers differ; an explicit migration is required.")
 	if p.get("units") != {"weight":"nanokg","identity":"uint64-decimal"}: return failure("invalid_units","Unsupported physical/identity units.")
@@ -270,10 +272,11 @@ func _validate(p: Variant) -> Dictionary:
 		var context: Variant = p.contexts[key]
 		if not context is Dictionary or not State.Paths.valid_id(context.get("id","")) or not State.Paths.valid_id(context.get("custody","")) or key != context.custody+":"+context.id: return failure("invalid_custody","Malformed durable requester claim.")
 		if context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester restore is not yet supported.")
-		if context.size() not in [5,6,7,8] or not context.get("pool") is Array or typeof(context.get("worn")) != TYPE_BOOL or typeof(context.get("copy")) != TYPE_BOOL: return failure("invalid_custody","Complete typed requester declaration required.")
+		if context.size() not in [5,6,7,8,9] or not context.get("pool") is Array or typeof(context.get("worn")) != TYPE_BOOL or typeof(context.get("copy")) != TYPE_BOOL: return failure("invalid_custody","Complete typed requester declaration required.")
 		for field in context:
-			if field not in ["id","custody","pool","worn","copy","collections","capacity","money"]: return failure("invalid_custody","Unknown requester declaration field.")
+			if field not in ["id","custody","pool","worn","copy","collections","capacity","money","loot"]: return failure("invalid_custody","Unknown requester declaration field.")
 		if context.has("collections") and (not context.collections is Dictionary or context.collections.size() != 2 or not State.Paths.valid_id(context.collections.get("provider","")) or not context.collections.get("types") is Array): return failure("invalid_custody","Complete collection provider declaration required.")
+		if context.has("loot") and (not preload("res://scripts/data/loot.gd").ids(context.loot) or context.has("capacity") or not context.has("collections")): return failure("invalid_custody","Explicit world loot grants required.")
 		if context.has("money"):
 			if not context.has("collections") or not context.money is Dictionary or context.money.size() != 4 or not State.Paths.valid_id(context.money.get("provider","")) or not State.Paths.valid_id(context.money.get("profile","")) or not context.money.get("coins") is Array or not context.money.get("letters") is Array: return failure("invalid_money","Complete money provider declaration required.")
 		if context.has("capacity"):
@@ -356,6 +359,8 @@ func _validate(p: Variant) -> Dictionary:
 			if not receipt.outcome.obligations.is_empty() and (adapter == null or not adapter.supports(q.provider,"recovery-v1")): return failure("unsupported_pending","ECON provider must declare durable idempotent recovery-v1 acknowledgment support.")
 			var checked := _settlement(receipt,p)
 			if not checked.ok: return checked
+	var loot_checked: Dictionary = authority.loot.validate_saved(p.get("loot",{}),p)
+	if not loot_checked.ok: return loot_checked
 	var refs := {}
 	var linked_claims := {}
 	for ref in p.references:
@@ -479,6 +484,8 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	authority._allocator = IDs.new(p.counters)
 	authority._receipts = _scope_values(p.construction,ticket.scope)
 	authority._generation = _scope_values(p.generation,ticket.scope)
+	authority.loot._states = _scope_values(p.get("loot",{}),ticket.scope)
+	authority.loot.rebuild_index()
 	authority.collections._containers = containers
 	authority.collections._members = members
 	authority.collections._ordered = ordered

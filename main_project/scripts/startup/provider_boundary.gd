@@ -108,6 +108,8 @@ func enable_item_spell_inputs() -> Dictionary:
 	return register_content_adapter(candidate,"",[])
 
 func enable_item_construction() -> Dictionary:
+	var loot_registered := register_content_adapter(preload("res://scripts/data/loot.gd").new(),"",[])
+	if not loot_registered.ok: return loot_registered
 	var candidate := preload("res://scripts/data/item_construction.gd").new()
 	candidate.classic = classic
 	var registered := register_content_adapter(candidate,"",[])

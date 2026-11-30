@@ -1,3 +1,5 @@
+**IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. The optional loot extension retains pending/empty/published facts and validates retained selections without live draws. Existing equipment/NPC/native SAVE gates remain unchanged.
+
 # ITEM persistence participant v1
 
 **2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.

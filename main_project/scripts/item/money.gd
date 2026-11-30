@@ -54,7 +54,7 @@ func intake(owner: Object, request: Dictionary) -> Dictionary:
 	for field in request:
 		if field not in ["session","context","request","profile","quantity","face"]: return A.fail("invalid_request")
 	var key := _key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
+	if authority.loot.claimed(key) or authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if _receipts.has(key): return _receipts[key].outcome.duplicate(true) if _receipts[key].input == request else A.fail("request_conflict")
 	if not authority._begin(request): return A.fail("busy")
 	var result := _intake(owner,request,auth.value)
@@ -62,6 +62,18 @@ func intake(owner: Object, request: Dictionary) -> Dictionary:
 	return authority._end(result)
 func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
+	var prepared := prepare_intake(owner,request,auth)
+	if not prepared.ok: return prepared
+	var record: Dictionary = prepared.record
+	var allocated: Dictionary = authority._allocator.allocate(record.identity_category)
+	if not allocated.ok: return allocated
+	record.id = allocated.id
+	authority._possessions[authority._id_key(record.id)] = record
+	return {"ok":true,"committed":true,"kind":"money_intake","record":record.duplicate(true)}
+
+func prepare_intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	if not auth.has("money"): return A.fail("unauthorized_intake")
 	var form: String = "coin" if request.get("profile") in auth.money.coins else "letter"
 	if request.get("profile") not in auth.money["coins" if form == "coin" else "letters"] or not A.integer(request.get("quantity"),1,2147483647): return A.fail("unauthorized_intake")
 	if form == "letter" and (request.quantity != 1 or not A.integer(request.get("face"),1)): return A.fail("invalid_letter")
@@ -75,14 +87,24 @@ func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary
 	if authorized != {"ok":true,"authorized":true}: return A.fail("provider_failure")
 	if not authority.context(owner,request).ok: return A.fail("stale_session")
 	if owner.money_revision() != revision: return A.fail("stale_admission")
-	var allocated: Dictionary = authority._allocator.allocate("stack" if form == "coin" else "item")
-	if not allocated.ok: return allocated
 	var monetary := {"form":form,"profile":request.profile,"unit":p.value.unit,"provenance":p.value.provenance.duplicate(true)}
 	if form == "coin": monetary.value = p.value.value
 	else: monetary.merge({"issuer":p.value.issuer,"remaining":request.face,"provider":p.value.provider,"version":Data.VERSION})
-	var record := {"id":allocated.id,"definition":p.identity.duplicate(true),"profile":request.profile,"kind":"money","category":"semantic","stack_type":"money","material":"","style":"","dye":"","condition":0,"maximum_condition":0,"value":0,"weight_nanokg":p.value.nanokg,"weight_kg":float(p.value.nanokg)/1000000000.0,"quantity":request.quantity,"revision":1,"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"money":monetary,"custody":{"owner":auth.custody,"context":request.context},"identity_category":allocated.id.category,"pending_consumers":["save"]}
-	authority._possessions[authority._id_key(record.id)] = record
-	return {"ok":true,"committed":true,"kind":"money_intake","record":record.duplicate(true)}
+	var record := {"definition":p.identity.duplicate(true),"profile":request.profile,"kind":"money","category":"semantic","stack_type":"money","material":"","style":"","dye":"","condition":0,"maximum_condition":0,"value":0,"weight_nanokg":p.value.nanokg,"weight_kg":float(p.value.nanokg)/1000000000.0,"quantity":request.quantity,"revision":1,"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"money":monetary,"custody":{"owner":auth.custody,"context":request.context},"identity_category":"stack" if form == "coin" else "item","pending_consumers":["save"]}
+	return {"ok":true,"record":record}
+
+## Gold formula units map through the source's existing monetary policy. No
+## rounding, silently dropped remainder or invented fractional coin is allowed.
+func prepare_loot_coin(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var amount := gold_formula_amount(owner,request,request.quantity)
+	if not amount.ok: return amount
+	var denomination: Dictionary = authority.capacity.policy(request.profile,"denomination")
+	if not denomination.ok: return denomination
+	if denomination.value.unit != amount.unit or int(amount.value)%int(denomination.value.value) != 0: return A.fail("unrepresentable_loot_gold")
+	var count: int = int(amount.value)/int(denomination.value.value)
+	if not A.integer(count,1,2147483647): return A.fail("loot_overflow")
+	return prepare_intake(owner,request.merged({"quantity":count},true),auth)
 
 ## A summary projects counts from the only possession store. Bank balances have
 ## no entry here and cannot become a source merely by appearing in a quote.
@@ -296,7 +318,7 @@ func commit(owner: Object, request: Dictionary, accepted: Dictionary) -> Diction
 	if not auth.ok: return auth
 	if not auth.value.has("money") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
 	var key := _key(owner,request)
-	if authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
+	if authority.loot.claimed(key) or authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if not authority._begin(request): return A.fail("busy")
 	if _receipts.has(key):
 		var previous: Dictionary = _receipts[key]

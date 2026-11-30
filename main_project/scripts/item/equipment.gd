@@ -234,7 +234,7 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	if r.has("source") and (r.get("action") != "equip" or not r.source is Dictionary or r.source.size() != 2 or not r.source.get("context") is String or not a.collections._valid_id(r.source.get("inventory"),"container") or r.source.inventory == r.inventory): return failure("invalid_request")
 	if not Data.Paths.valid_id(r.get("request","")) or r.get("action") not in ["equip","unequip"] or not a.collections._valid_id(r.get("id")) or not N.integer(r.get("item_revision"),1,9007199254740991) or not N.integer(r.get("equipment_revision"),0,9007199254740991) or typeof(r.get("displace")) != TYPE_BOOL or not r.get("slot") is String: return failure("invalid_request")
 	var key: String = a.operation_key(owner,r)
-	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
+	if a.loot.claimed(key) or a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		if _receipts[key].input != r: return failure("request_conflict")
 		if not a._begin(r): return failure("busy")
@@ -254,7 +254,7 @@ func reconcile(owner: Object, r: Dictionary) -> Dictionary:
 	if not auth.ok: return auth
 	if r.size() != 7+int(r.has("retained"))+int(r.has("source_change")) or (r.has("retained") and r.has("source_change")) or not Data.Paths.valid_id(r.get("request","")) or not N.integer(r.get("equipment_revision"),0,9007199254740991): return failure("invalid_request")
 	var key: String = a.operation_key(owner,r)
-	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
+	if a.loot.claimed(key) or a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if _receipts.has(key):
 		if _receipts[key].input != r: return failure("request_conflict")
 		if not a._begin(r): return failure("busy")

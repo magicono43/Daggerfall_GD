@@ -45,6 +45,9 @@ func collection_now() -> int:
 	var core: RefCounted = _core.get_ref()
 	var clock: Dictionary = core.calendar.query()
 	return int(clock.timestamp) if clock.get("ok",false) else -1
+func loot_complete(r: Dictionary) -> Dictionary:
+	return {"ok":construction_current(r.session,r.context)}
+
 func collection_revision() -> int: return 1
 func collection_state(_request: Dictionary) -> Dictionary: return failure("required_state_provider")
 func collection_intake(_request: Dictionary) -> Dictionary: return failure("unsupported_intake")
@@ -177,7 +180,7 @@ func _advance(s: Dictionary) -> Dictionary:
 	if s.has("closing"): return _recover_close(s)
 	s.phase = "placement-pending"
 	# Real ITEM collection/custody and equipment transitions retain their own work.
-	if not s.loadout.entries.is_empty():
+	if not s.loadout.entries.is_empty() or s.loadout.has("loot"):
 		var pool: Array = []
 		for entry in s.loadout.entries:
 			var template: Dictionary = core.items.definition(entry.profile)
@@ -185,14 +188,31 @@ func _advance(s: Dictionary) -> Dictionary:
 				s.gear[entry.id] = {"skipped":"optional_template_unavailable"}
 				continue
 			if entry.profile not in pool: pool.append(entry.profile)
+		var loot_profiles: Array = []
+		if s.loadout.has("loot"):
+			var required: Dictionary = core.items.loot.required_templates(s.loadout.loot.profile)
+			if not required.ok: return required
+			for template in required.pool:
+				if template not in pool: pool.append(template)
+			loot_profiles.append(s.loadout.loot.profile)
 		var layout: String = "" if s.loadout.equipment_layout == "none" else s.loadout.equipment_layout
 		if not pool.is_empty():
-			var bound: Dictionary = core.items.bind_enemy_constructor(self,r.session,s.actor,pool,layout)
+			var bound: Dictionary = core.items.bind_enemy_constructor(self,r.session,s.actor,pool,layout,loot_profiles)
 			if not bound.ok: return bound
 		if not pool.is_empty() and not s.has("inventory"):
 			var created: Dictionary = core.items.collections.execute(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"inventory"),"action":"create","name":"inventory"})
 			if not created.ok: return created
 			s.inventory = created.collection.id.duplicate(true)
+	if s.loadout.has("loot") and not s.has("loot_result"):
+		var policy: Dictionary = core.items.loot.definition(s.loadout.loot.profile,"profile")
+		if not policy.ok: return policy
+		var level_mode: String = policy.record.value.level_mode
+		if level_mode == "location": return failure("required_loot_context","NPC construction cannot invent a location level.")
+		var quality: int = s.player_level if level_mode == "player" else (s.assignment.level if level_mode == "enemy" else s.loadout.loot.level)
+		var assigned: Dictionary = core.items.loot.assign(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"loot"),"source":s.actor,"generation":"spawn","profile":s.loadout.loot.profile,"level_mode":level_mode,"level":quality,"body":s.loadout.loot.body,"destination":s.inventory})
+		if not assigned.ok: return assigned
+		s.loot_result = assigned.duplicate(true)
+
 	for entry in s.loadout.entries:
 		if not s.gear.has(entry.id):
 			var item_request: Dictionary = entry.parameters.duplicate(true)
@@ -340,7 +360,7 @@ func cancel(owner: Object, scope: String, operation: String) -> Dictionary:
 func projection(scope: String, operation: String) -> Dictionary:
 	var s: Dictionary = _operations.get(operation,{})
 	if s.is_empty() or s.request.session != scope: return failure("stale")
-	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"progression_context":s.progression_context.duplicate(true),"gear_quality_level":s.player_level if s.loadout.quality == "player-level" else (s.assignment.get("level",0) if s.loadout.quality == "enemy-level" else null),"gear":s.gear.duplicate(true),"candidate":s.candidate,"physical":s.physical,"registered":s.registered,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":false}
+	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"progression_context":s.progression_context.duplicate(true),"gear_quality_level":s.player_level if s.loadout.quality == "player-level" else (s.assignment.get("level",0) if s.loadout.quality == "enemy-level" else null),"gear":s.gear.duplicate(true),"loot":s.get("loot_result",{}).duplicate(true),"candidate":s.candidate,"physical":s.physical,"registered":s.registered,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":false}
 
 func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, team := "", reaction := "") -> Dictionary:
 	var core: RefCounted = _core.get_ref()
