@@ -1,0 +1,130 @@
+# World targeting and retrieval — IMP-021 Increment 3
+
+Implementation scope is recorded here; see the [execution ledger](evidence/IMP-021-INCREMENT-3-2026-11-30.md)
+for versioned targeted verification. Increment 3 is
+[user-accepted](evidence/IMP-021-INCREMENT-3-ACCEPTANCE-2026-11-30.md) in that
+delivered scope; parent IMP-021, M2, comprehensive checkpoints and exports remain
+separate open gates.
+
+## Boundaries
+
+CORE composes MOVE's `interactions` coordinator. The normal shell sends existing
+logical input edges to it. Activate needs a matching eligible started/released
+hold; context invalidation cancels it. Target and mode are resolved at release.
+Direct modes and next/previous mode actions use the existing version-1 compatible
+configuration upgrade and conflict handling. Fresh sessions start Grab; ordinary
+menus preserve the selected mode. Native reconstruction of mode is an IMP-023
+obligation, alongside retained world identities and committed handoff receipts.
+
+MOVE owns query-only corpse Areas on layer 21 (mask 0, no monitoring), separately
+from AV and movement/projectile bodies. Nearest collision wins, including an
+unregistered solid obstruction. Dead capsules remain nonblocking. Geometry ticket,
+placement generation, session, original owner identity and hit context accompany
+the target. A composed LOC participant may register an already-created container;
+registration neither creates loot nor grants access.
+
+Solid-body and target-Area rays are separate; unrelated detector Areas cannot
+become walls. The closer hit wins, with solids winning ties. Area incarnations
+and weak collider bindings invalidate a replacement at the same position. MOVE's
+same-frame NPC occupancy checks also ignore confirmed-dead nonblocking capsules;
+retaining a death association must not reserve invisible blocking space.
+
+`move.interactions:profiles`, `world-interaction-v1`, uses the normal DATA adapter,
+package add/replace/patch, captured loose precedence, attribution and run locking.
+Corpse policies explicitly reference interaction profiles; old complete policies
+without that additive reference remain untargetable for retrieval. Baseline reach
+is ordinary 3.2, corpse 3.75, NPC 6.4 metres. Explicit Info distances are 3.2/3.75/
+12.8 metres; all finite distances must lie in 0.05..32 metres. The ray's technical
+32-metre bound does not authorize action. Descriptions are permitted generic text,
+never inventory, hidden names, quest facts or incidental discovery.
+`npc-visible` explicitly permits generic Info only; Grab/Talk/Steal have no
+dialogue, pickpocket or loot fallback. Mode labels are replaceable policy text.
+Stock cycle keys are `]` and `[`; controller cycle slots start unbound and remain
+rebindable. A missing newly added binding uses existing compatible upgrade/conflict
+handling, preserving unrelated custom assignments.
+
+## Access and ITEM
+
+A session service explicitly declares the interaction contract, spell facts and
+whether it is controlled. Absence supplies no permission. An ordinary non-spell
+context may declare `spell:none`; a participant declares none/non-touch/touch
+with explicit routing outcomes. Unavailable casting and property/quest providers
+remain gates. Private and shop/quest participants are labelled controlled; this
+does not implement LAW, QUEST, purchases, theft, stock or rewards.
+
+Spell state is a pure query, separate from execution. Non-touch owns input even
+in empty space; touch gets eligible first refusal after reach/target checks.
+Only an explicitly effect-free refusal permits ordinary routing. Trusted,
+labelled controlled routes run attempt observations, quest overrides, the single
+selected mod replacement, then built-in. Order within each role is declared
+integer order then stable ID. A replacement conflict records its winner; a
+Not-applicable winner permits built-in, never another replacement. Successful
+result observations run after commitment/opening. Their failures are diagnostic;
+required gameplay work uses retained checked phases, not optional observers.
+
+Access facts explicitly echo original target, actor and session, revision,
+allowed status, inspection-consequence policy, property and quest
+scope plus required LAW/QUEST follow-up. Owned warning bypass requires matching
+actor identity. Private prompts retain original target, action, mode and facts;
+No/Cancel do not open or move. Confirmation revalidates before opening.
+Controlled private contexts explicitly declare no inspection consequence. A
+required LAW inspection-consequence provider remains unavailable and gates opening;
+it is never silently treated as harmless. Controlled shop access routes to the
+labelled trade seam, never free inventory. Changed shop authorization blocks it.
+
+The stock inventory uses its existing player requester and canonical ITEM store.
+A checked lease exposes only the exact ready remote collection. Every take or
+deposit routes through the coordinator and ITEM's existing full-plan stack,
+state, capacity and identity validation. ITEM context authorization checks the
+world lease again after callbacks and before allocation/commit. The NPC's
+construction and death-time permits remain unchanged. There is no player grant
+pool for corpse custody. Remote equipment must first be retrieved; direct remote
+Equip is unavailable in a world-loot pane rather than bypassing acquisition work.
+
+The final ITEM fence checks original complete item revision/state, geometry,
+corpse readiness and the participant's pure access revision after every capacity
+callback. It performs no access/admission callback after capacity comparison.
+`interaction_revision()` must advance for every changed access fact, like the
+existing pure `collection_revision()` contract. A failed lease stays invalid until
+a fresh activation. Inventory closure releases its lease and remote pane without
+moving anything; committed receipts and outstanding follow-up remain.
+
+Exact requests reject unchanged or move the entire requested quantity. Explicit
+Fit uses canonical maximum-fitting admission. Arrow-only corpse shortcut uses
+existing ordinary arrow items; mixed loot opens stock inventory. This is not
+projectile recovery. Transfer receipts retain actual quantity, original state,
+custody, lineage changes and outstanding required follow-up. Retry reconciles
+follow-up only, even when original target access has since ended. A partial-stack
+move is an acquisition regardless of unchanged collection entry count.
+The stock shell exposes Retry item handoff for outstanding work. A duplicate
+request returns its retained result or resumes outstanding LAW/QUEST phases only.
+
+## Presentation and later gates
+
+Reuse stock inventory art, quantities, carry text, keyboard/controller navigation,
+focus, scroll and parchment entry/prompts. Ordinary live targets have no proactive
+labels/highlights. Diagnostic review labels remain diagnostic. Selected mode obeys
+HUD visibility. Existing menu/equip media retains its volume/preferences/mod paths.
+Preparation/retry/Info do not introduce another lethal cue or loot draw.
+Inventory and its quantity window acquire scoped HUD holds; private prompts opt
+in to the same hold. Closing restores the user's existing HUD preference. Stock
+shell notices cannot push the fixed inventory frame outside the viewport. Menu
+clicks and existing equip cues retain their licensed AV/media paths. Pickup and
+mode changes intentionally add no new sound: no appropriate retained pickup/mode
+cue contract exists, and silence avoids replaying death/equip audio as pickup.
+The scrollbar adapter can decode the same bundled MIT PNG slices before editor
+import; exported imported resources retain their existing path.
+
+Stock DFU-derived arrow no-encumbrance is explicit validated content and remains
+unchanged. The focused course declares a DATA/MOD weight override (0.25 kg per
+arrow, no exemption) to qualify genuinely partial fitting through real CHAR
+capacity. This is labelled modded input, not a new stock carrying exception or
+projectile recovery claim.
+
+Committed corpse/NPC/equipment state keeps the existing explicit safe-save
+rejection. Raw holds/rays/prompts are transient; no pending UI is native restore.
+Real IMP-029/043 acquisition/death/property integrations, original/late quest
+intake, MAGIC/protected removal, projectile recovery, unsupported placement,
+population and IMP-023 room reconstruction remain with their named owners.
+Comprehensive verification and Windows exports remain deferred, awaiting explicit
+user instruction and authorization.

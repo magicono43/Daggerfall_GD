@@ -1,5 +1,11 @@
 # IMP-012 increment-2 consumer
 
+IMP-021 Increment 3 adds the normal deliberate-release world-interaction consumer:
+center/gameplay-cursor targeting, four modes and rebindable `next_mode` /
+`previous_mode` actions (`]` / `[` stock keys). Cancellation never becomes
+activation. Modes survive ordinary menus; native restore remains gated. See the
+[retrieval contract](../../../design_docs/development/WORLD_RETRIEVAL_CONTRACT.md).
+
 Increment 4 adds live Off-capable gait bob, mounted bob, landing camera and
 movement-audio percentages to the stock Controls handler, persistence and consumer
 reapplication path. See [the owner contract](../move/PLATFORMS_FEEDBACK.md).

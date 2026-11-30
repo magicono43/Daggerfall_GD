@@ -36,6 +36,9 @@ func _init(core: SessionLifecycle) -> void:
 func operation_key(owner: Object, request: Dictionary) -> String:
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
 	var declared: Dictionary = binding.get("contexts",{}).get(request.get("context"),{})
+	if declared.is_empty():
+		var access: Dictionary = _core.get_ref().interactions.authorization(owner,request)
+		if access.ok: declared = access.value
 	return str(declared.get("custody",""))+":"+str(request.get("context",""))+":"+str(request.get("request",""))
 
 func service_binding() -> Dictionary:
@@ -136,7 +139,10 @@ func context(owner: Object, request: Dictionary) -> Dictionary:
 	if core != null and not core._plain_data(request,true): return fail("Plain detached request values required.")
 	if core == null or not is_instance_valid(owner) or request.get("session") != _scope or _scope.is_empty() or not core.formula_owner_valid(_scope,self,"item.value"): return fail("Current ready ITEM session required.","stale_session")
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
-	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")): return fail("Explicit owner context required.","unauthorized")
+	if not core.interactions.guard(owner,request): return fail("Original world target is no longer accessible.","stale_world_access")
+	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")):
+		var access: Dictionary = core.interactions.authorization(owner,request)
+		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 

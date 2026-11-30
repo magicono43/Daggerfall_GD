@@ -4,13 +4,17 @@ const DOMAIN := "combat.corpses"
 const VERSION := "corpse-preparation-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"av.enemy-visuals"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"av.enemy-visuals","move.interactions"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Corpse policies use profiles."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"corpses.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpses.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
-	if not E.keys(v,["schema","kind","art","female","variants","fallback","radius","height","drop","slope","work","cleanup","provenance"]) or v.schema != VERSION or v.kind != "preparation" or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete corpse preparation policy required."
+	var fields := ["schema","kind","art","female","variants","fallback","radius","height","drop","slope","work","cleanup","provenance"]
+	if v.has("interaction"):
+		fields.append("interaction")
+		if not E.IDs.valid_id(v.interaction): return "Typed interaction profile required."
+	if not E.keys(v,fields) or v.schema != VERSION or v.kind != "preparation" or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete corpse preparation policy required."
 	if not v.art is String or not v.female is String or not v.variants is Dictionary or v.variants.size() > 32 or v.fallback != "generic-remains-v1" or v.cleanup != "retain": return "Declared art/fallback and retained cleanup required."
 	for id in [v.art,v.female]+v.variants.values():
 		if id != "" and not E.IDs.valid_id(id): return "Typed optional image references required."
@@ -25,6 +29,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.has("interaction") and not resources.get("move.interactions:profiles",{}).get("records",{}).has(v.interaction): issues.append({"source":id,"target":v.interaction,"reason":"Typed interaction profile absent.","referring":records[id].identity,"provider":records[id].winner})
 		for image in [v.art,v.female]+v.variants.values():
 			if image != "" and resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(image,{}).get("value",{}).get("kind") != "image": issues.append({"source":id,"target":image,"reason":"Typed corpse image absent.","referring":records[id].identity,"provider":records[id].winner})
 	return issues

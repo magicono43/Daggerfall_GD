@@ -110,6 +110,9 @@ func close() -> void:
 	quantity_draft.clear()
 	shell.windows.close(layer)
 	layer = ""
+	if context.has("world_access"):
+		shell.core.interactions.close_world(requester.get_ref(),context.world_access)
+		context.erase("world_access"); context.erase("remote")
 func _request_id() -> String:
 	_serial += 1
 	return "inventory-ui-"+layer+"-"+str(_serial)
@@ -150,6 +153,9 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 			feedback_message(notice)
 			result = {"ok":true,"kind":"inspected"}
 	elif mode == "equip":
+		if context.has("world_access") and target.remote:
+			notice = "Take this item before equipping it."; feedback_message(notice); refresh()
+			return {"ok":false,"kind":"retrieve_before_equip","reason":notice}
 		var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
 		if not sound_read.ok: result = sound_read
 		else:
@@ -171,9 +177,16 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+		if context.has("world_access"): notice = _world_notice(result,target)
 	if _classic and not result.ok: feedback_message(notice)
 	refresh()
 	return result
+func _world_notice(outcome: Dictionary, target: Dictionary) -> String:
+	if outcome.get("committed",false) and not outcome.ok: return "Items moved. Required follow-up is pending."
+	if outcome.ok: return "Moved "+str(outcome.get("actual_quantity",target.quantity))+"."
+	if outcome.get("kind") == "admission_rejected": return "You cannot carry that quantity."
+	if outcome.get("kind") in ["stale_world_access","stale_session","unauthorized","stale_item"]: return "The original container is no longer accessible. Interact again."
+	return "That item cannot be moved."
 
 func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
@@ -181,6 +194,7 @@ func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
 	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
 	var r := {"session":target.session,"context":target.context,"request":target.request,"action":"transfer_fitting" if fitting else "transfer","id":target.id,"quantity":target.quantity if quantity < 0 else quantity,"destination":target.destination,"mode":"automatic"}
+	if context.has("world_access"): return shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision)
 	return shell.core.items.collections.execute(requester.get_ref(),r)
 
 func equip_to_slot(slot: String) -> Dictionary:
@@ -243,6 +257,7 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 		result = _transfer(target,amount,fitting)
 		notice = "Committed: "+str(result.kind) if result.ok else "Cannot move: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
+		if context.has("world_access"): notice = _world_notice(result,target)
 		if _classic and result.ok and result.has("fitting"): feedback_message(notice)
 	if not result.ok and not result.get("committed",false) and active():
 		# Preserve the original identities and draft on rejection. Reopening has

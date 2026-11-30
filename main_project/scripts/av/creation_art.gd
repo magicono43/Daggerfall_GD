@@ -217,9 +217,16 @@ func _scrollbar_thumb_baseline() -> Dictionary:
 	var atlas := Image.create(5,3,false,Image.FORMAT_RGBA8)
 	for index in 3:
 		var file: String = "res://content/ui/classic/VScrollThumb"+["Top","Body","Bottom"][index]+".png"
-		var texture: Texture2D = load(file)
-		if texture == null: return {"ok":false,"reason":"Optional scrollbar thumb unavailable."}
-		var bitmap := texture.get_image()
+		var bitmap: Image
+		if ResourceLoader.exists(file):
+			var texture: Texture2D = load(file)
+			if texture == null: return {"ok":false,"reason":"Optional scrollbar thumb unavailable."}
+			bitmap = texture.get_image()
+		else:
+			# Direct review may have original bundled PNGs before editor import.
+			# Decode the same licensed pixels without logging a failed resource load.
+			bitmap = Image.new()
+			if not FileAccess.file_exists(file) or bitmap.load_png_from_buffer(FileAccess.get_file_as_bytes(file)) != OK: return {"ok":false,"reason":"Optional scrollbar thumb unavailable."}
 		if bitmap.get_size() != Vector2i(5,1): return {"ok":false,"reason":"Pinned scrollbar slice must be 5 by 1."}
 		bitmap.convert(Image.FORMAT_RGBA8)
 		atlas.blit_rect(bitmap,Rect2i(0,0,5,1),Vector2i(0,index))

@@ -122,6 +122,9 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	for actor in _bodies:
 		if actor == r.actor: continue
 		var incumbent: Dictionary = _bodies[actor]
+		# Confirmed-dead capsules have retired blocking layers. Their retained
+		# death/placement associations must not act as invisible occupants.
+		if incumbent.node.collision_layer == 0: continue
 		var delta: Vector3 = centre-incumbent.position
 		if absf(delta.y) < (float(body.height)+float(incumbent.body.height))*0.5 and Vector2(delta.x,delta.z).length() < float(body.radius)+float(incumbent.body.radius)+0.01: return failure("occupied")
 	return {"ok":true,"kind":"valid","position":centre,"sole":sole,"shape":{"radius":body.radius,"height":body.height},"placement_committed":false}
@@ -250,6 +253,7 @@ func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tun
 		for other in _bodies:
 			if other == actor or _bodies[other].session != scope: continue
 			var occupied: Dictionary = _bodies[other]
+			if occupied.node.collision_layer == 0: continue
 			var other_height: float = occupied.motor._shape.shape.height
 			var delta: Vector3 = position-occupied.node.global_position
 			if absf(delta.y) < (float(state.motor._shape.shape.height)+other_height)*0.5 and Vector2(delta.x,delta.z).length() < float(state.body.radius)+float(occupied.body.radius)+float(tuning.motion_margin): return failure("occupied")

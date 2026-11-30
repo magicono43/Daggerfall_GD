@@ -1,0 +1,468 @@
+{
+  "schema": "imp021-increment3-evidence-v1",
+  "status": "implemented and targeted-verified; user acceptance pending",
+  "start_est": "2026-11-30 13:49:38 UTC-05:00",
+  "end_est": "2026-11-30 14:41:47 UTC-05:00",
+  "head": "71ff46a0f50145682eca2e9b9e3ca4ada5b62f81",
+  "source_identity": {
+    "inputs": {
+      "main_project/content/combat/corpses.json": "81E53A25DA1D5DC1B12A3FDA905758F8B28FD3B1E50D3415C0168D14A1A6285F",
+      "main_project/content/move/interactions.json": "E35269F8362CAB312E459F483903A2521D191D17575E6E39077CDE714A88B704",
+      "main_project/scripts/av/corpse_visuals.gd": "ADAAF74F5E7DE48D2B815F3E1558C7C73CC2B17C851B97ABA694F905EFD8EDE0",
+      "main_project/scripts/av/creation_art.gd": "8431C227691B4DED1BE02F3D40C20E9367F5A96D40B13EE4328F219E11C32C79",
+      "main_project/scripts/combat/corpse_preparation.gd": "C35F6C0BEFFB62CC93C0B0B2A90443282558A66D0477B440B1DB6EE66581D016",
+      "main_project/scripts/data/corpses.gd": "C34BC828FA060A68237229D51362F01F402EAC54E6E6FB4A14D722CDC01064D2",
+      "main_project/scripts/data/interactions.gd": "C509CA987A66C30725BD9CF0EA5E02F22B35592FB2E0F3C6F51EA600AB374172",
+      "main_project/scripts/input/action_bindings.gd": "7E0F4B2B2C73D8B317DBE9C440DA34C17188D85F3B85BD32BC3C027439D3ABA0",
+      "main_project/scripts/input/binding_configuration.gd": "C0AA447EF29C4E6F18C44F88F49D28C404CA6A571106804AA1D75A0765CA4115",
+      "main_project/scripts/item/collections.gd": "1A5E8BEF1565C37940B525301627D235F3B7D1A5B37D312B8BAD177E11378B06",
+      "main_project/scripts/item/construction_owner.gd": "C3065CABA483AB442C5C519EA844F002486894442D9BA26FA69EC72462D88190",
+      "main_project/scripts/item/persistence.gd": "B8C0C2210CB9485AD1667366F085C3960279EEE5C6D00DCC8358D9151BDBC72D",
+      "main_project/scripts/move/actor_placement.gd": "BBCFAF31438CB6E3E44BB56E487E70CEDE05176F0DA6936766CD8055D743354E",
+      "main_project/scripts/move/interaction_targets.gd": "76597C909915A111652D865BD28D6034A1B3CEE754BAE2611EA085F7B5AD9966",
+      "main_project/scripts/move/world_interaction.gd": "4D6B9247167B52573AF75DB0D2F207A5E21B9BB1D6FB51B387ED0D05B064BC15",
+      "main_project/scripts/session/session_lifecycle.gd": "55AAAF9CBF36A21EA28AB0C59196670A04281EE2DD1AFADFD03128314A7A6CE3",
+      "main_project/scripts/session/session_shell.gd": "46C0FCB207BD502EC869BB7E12967DA3B061472F9CF1CD9B42217BB341A3A133",
+      "main_project/scripts/session/window_stack.gd": "92F1DE702BA21280657BD559C4F3911CE727877DA646B951EB20A95063C73046",
+      "main_project/scripts/startup/provider_boundary.gd": "D6AEC5FDC8C96569889DC259444BEC955C65E3F1B634BF9DCE49A586A67F2630",
+      "main_project/scripts/startup/startup_shell.gd": "277E8A5605EFA9D3E764D5AE06E71855F170C98866635AF49D94E278076939D5",
+      "main_project/scripts/ui/inventory_view.gd": "905917B20551C6087CC8EF636E546E73E9C0BB2E9706B0831406512EAC9180BE",
+      "main_project/tests/corpse_preparation_cases.gd": "A2CA2F26F143605E0031CC6BC9F84A788E1CF49FB864DE113CDCC4A6DEC3F51F",
+      "main_project/tests/world_retrieval_cases.gd": "23E313D41B8C20E001DFF335604FF8D480D20C2699EC13FF51DC5598A4FE299F",
+      "main_project/tests/world_retrieval_inventory.json": "0F186AF8285D906CCCE88CC4633A99BA27E05F8BFE49B241BBE8E3E48B5DAE3D",
+      "main_project/tools/review_world_retrieval.ps1": "B0A4B6CFAE4C81F2FC2A38AFCEF8DFBAC52FC182F51E1DFE8D40743DD7190790",
+      "main_project/tools/run_artifacts.ps1": "6046FC999B28A41E36C8AE0F5E092A42DDE752B0C548C8344C75DA2C2CADB0FD"
+    },
+    "head": "71ff46a0f50145682eca2e9b9e3ca4ada5b62f81"
+  },
+  "all_three_input_identities_match": true,
+  "input_count": 26,
+  "reports": [
+    {
+      "selection": "headless",
+      "root": "main_project/tests/.runs/world-retrieval-f86b912d860c4cd5b81e88f6ad45d0fd",
+      "count": 134,
+      "ok": true,
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "observations": {
+        "complete_composition_usec": 19616188,
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        },
+        "target_queries_1000_usec": 74219
+      },
+      "report_sha256": "9be9552bc3bb9acf274b9955e2993ed464aea60da7ad59098cd8d2a78981b042",
+      "source_identity_sha256": "55cbe40408f78d994dda4aafb3b05ef17b14484e43fe87f02013e02d30fc536f",
+      "stderr_sha256": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+      "inventory_matched": true
+    },
+    {
+      "selection": "rendered",
+      "root": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158",
+      "count": 149,
+      "ok": true,
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "observations": {
+        "complete_composition_usec": 19018355,
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        },
+        "target_queries_1000_usec": 73193
+      },
+      "report_sha256": "3a9952ef72498b7e6222173629368d1943552ab0d7cf31a88ee69c53d4fd10a3",
+      "source_identity_sha256": "55cbe40408f78d994dda4aafb3b05ef17b14484e43fe87f02013e02d30fc536f",
+      "stderr_sha256": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+      "inventory_matched": true
+    },
+    {
+      "selection": "review_rendered",
+      "root": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a",
+      "count": 152,
+      "ok": true,
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "observations": {
+        "complete_composition_usec": 18440731,
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        },
+        "target_queries_1000_usec": 74506
+      },
+      "report_sha256": "140de3e1013714f689e58dbce5d7d4d3e2468054d90acf733ea7be985dc4bb88",
+      "source_identity_sha256": "55cbe40408f78d994dda4aafb3b05ef17b14484e43fe87f02013e02d30fc536f",
+      "stderr_sha256": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+      "inventory_matched": true
+    }
+  ],
+  "captures": [
+    {
+      "path": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158/retrieval-container-scroll.png",
+      "sha256": "fc51319838ed8fe3529eac08d832834d54fc2269554c2f424be072991e02e9be",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158/retrieval-private-prompt.png",
+      "sha256": "901b6f47340cceb58de2fef04579020e5f9e960e82fc642fc893835c0761cc8b",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158/retrieval-quantity.png",
+      "sha256": "07db209169fe2c7ea2926f9f37c519bde0f1546faf2f59dd3d5bbec358c4697e",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158/retrieval-stock-resized.png",
+      "sha256": "680a4457eceef1c27130bfb5298e48f20d6f45d7b49daed1573a0116b2b9f413",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158/retrieval-stock.png",
+      "sha256": "755e333e55720f1cb2c31650978eed709428949f947172968f6e893aa80b1bfd",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-container-scroll.png",
+      "sha256": "fc51319838ed8fe3529eac08d832834d54fc2269554c2f424be072991e02e9be",
+      "reviewed": false
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-human-route.png",
+      "sha256": "5b9eacf6724a7e11dee2fbd28a5032df42ca1f69c525407dae40d74e3bb9fb63",
+      "reviewed": true
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-private-prompt.png",
+      "sha256": "901b6f47340cceb58de2fef04579020e5f9e960e82fc642fc893835c0761cc8b",
+      "reviewed": false
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-quantity.png",
+      "sha256": "07db209169fe2c7ea2926f9f37c519bde0f1546faf2f59dd3d5bbec358c4697e",
+      "reviewed": false
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-stock-resized.png",
+      "sha256": "680a4457eceef1c27130bfb5298e48f20d6f45d7b49daed1573a0116b2b9f413",
+      "reviewed": false
+    },
+    {
+      "path": "main_project/tests/.runs/world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a/retrieval-stock.png",
+      "sha256": "755e333e55720f1cb2c31650978eed709428949f947172968f6e893aa80b1bfd",
+      "reviewed": false
+    }
+  ],
+  "cleanup": {
+    "schema": "imp021-retrieval-cleanup-v1",
+    "utc": "2026-11-30T19:39:07.8384638Z",
+    "roots": [
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-023fbb53feff4b38befc7fb525d9e422\\direct-compaction.json",
+        "bytes": 122288,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-023fbb53feff4b38befc7fb525d9e422",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-02f8860984504158942ee28a879eb307\\failure-compaction.json",
+        "bytes": 6621,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-02f8860984504158942ee28a879eb307",
+        "files": 4,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-051c47a96ef04076ac90d51bf65e8553\\failure-compaction.json",
+        "bytes": 110789,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-051c47a96ef04076ac90d51bf65e8553",
+        "files": 26,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-05a80ef77762475f947dded5c8726c97\\direct-compaction.json",
+        "bytes": 775678,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-05a80ef77762475f947dded5c8726c97",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-1e4b23b19cb942f4a301cfa2c7368656\\failure-compaction.json",
+        "bytes": 6641,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-1e4b23b19cb942f4a301cfa2c7368656",
+        "files": 4,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-21ebac83d508450690e4f7ba68b90259\\direct-compaction.json",
+        "bytes": 121917,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-21ebac83d508450690e4f7ba68b90259",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-2aa6e64ab5e646e29a7009429e0f0c6d\\failure-compaction.json",
+        "bytes": 111776,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-2aa6e64ab5e646e29a7009429e0f0c6d",
+        "files": 26,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-2ec54edef09b4bfcbe927fac16ba54c3\\direct-compaction.json",
+        "bytes": 777475,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-2ec54edef09b4bfcbe927fac16ba54c3",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-4f75073fd0f24084a8167a7ae7374562\\direct-compaction.json",
+        "bytes": 777167,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-4f75073fd0f24084a8167a7ae7374562",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-64ac20d9aabc48599cacb5fb0896ba61\\failure-compaction.json",
+        "bytes": 116273,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-64ac20d9aabc48599cacb5fb0896ba61",
+        "files": 28,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-69a72acc29714046bd6899506b4681c5\\direct-compaction.json",
+        "bytes": 122288,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-69a72acc29714046bd6899506b4681c5",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-6bffef02396140ffb926bef23ef98583\\direct-compaction.json",
+        "bytes": 121356,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-6bffef02396140ffb926bef23ef98583",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-6dd5f2fa488d4282b08cfa57c215e6af\\failure-compaction.json",
+        "bytes": 119932,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-6dd5f2fa488d4282b08cfa57c215e6af",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-87996f1354844555aeab8fe3b8d86cd4\\failure-compaction.json",
+        "bytes": 118657,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-87996f1354844555aeab8fe3b8d86cd4",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-8d6c82cfce854c7b9d0d40405909b00c\\failure-compaction.json",
+        "bytes": 119661,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-8d6c82cfce854c7b9d0d40405909b00c",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158\\direct-compaction.json",
+        "bytes": 777167,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-8e2ec3e09db44c0e9587ab79c49e3158",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-980dd892b7f34775acd87378a8ebdcd8\\direct-compaction.json",
+        "bytes": 120725,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-980dd892b7f34775acd87378a8ebdcd8",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-9d81404c1a57486e93ab02ed30d1f1cd\\failure-compaction.json",
+        "bytes": 113226,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-9d81404c1a57486e93ab02ed30d1f1cd",
+        "files": 26,
+        "status": "already-compacted"
+      },
+      {
+        "bytes": 0,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-b2789380c4c94fe4a700900f0932bd6f",
+        "files": 0,
+        "status": "no-disposable-payload"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-bd5c454c09fa4447985325398ad1f16f\\direct-compaction.json",
+        "bytes": 775084,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-bd5c454c09fa4447985325398ad1f16f",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-d44591befd914a07b0eb3309570bf4bd\\failure-compaction.json",
+        "bytes": 118837,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-d44591befd914a07b0eb3309570bf4bd",
+        "files": 29,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-ea23e4eccb2643a5bcda4b5738fb6270\\direct-compaction.json",
+        "bytes": 777475,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-ea23e4eccb2643a5bcda4b5738fb6270",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a\\direct-compaction.json",
+        "bytes": 777475,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-f0d88bfdaafa4914883b7cd985b3b19a",
+        "files": 34,
+        "status": "already-compacted"
+      },
+      {
+        "receipt": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-f86b912d860c4cd5b81e88f6ad45d0fd\\direct-compaction.json",
+        "bytes": 122288,
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\world-retrieval-f86b912d860c4cd5b81e88f6ad45d0fd",
+        "files": 29,
+        "status": "already-compacted"
+      }
+    ],
+    "root_count": 24,
+    "files": 642.0,
+    "logical_bytes": 7110796.0,
+    "copied_builds_retained": 0,
+    "deferred": [],
+    "allocated_storage": "unmeasured"
+  },
+  "retention": {
+    "schema": "retrieval-retention-metadata-v1",
+    "logical_bytes": 18659958995,
+    "files": 152893,
+    "largest_eight_protected": [
+      {
+        "root": "verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+        "logical_bytes": 262707397,
+        "files": 26
+      },
+      {
+        "root": "verification-rendered-4356bbc649e047858548df86c0329ba7",
+        "logical_bytes": 231450965,
+        "files": 1833
+      },
+      {
+        "root": "verification-headless-675ad9d62ccf461598550b9f68122efa",
+        "logical_bytes": 220537173,
+        "files": 23
+      },
+      {
+        "root": "verification-rendered-a92d488de4994cd89633dbd912259244",
+        "logical_bytes": 217659882,
+        "files": 1935
+      },
+      {
+        "root": "verification-rendered-bcceb5b1b1004383a1e4727e90c50d08",
+        "logical_bytes": 217592814,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-254aa05c78df4ae4bae675c3c670e44c",
+        "logical_bytes": 217375984,
+        "files": 1902
+      },
+      {
+        "root": "verification-rendered-5eae2bff7b4542d4ab82fa3702ebf952",
+        "logical_bytes": 216972588,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-ca9905cfc8a9400e95242b1d7a3adc54",
+        "logical_bytes": 215194099,
+        "files": 1711
+      }
+    ],
+    "reparse_paths_skipped": [],
+    "allocated_storage": "unmeasured",
+    "scope": "directory entry metadata only; unrelated roots protected; no content audit/deletion"
+  },
+  "acceptance": {
+    "increment_1": "user-accepted",
+    "increment_2": "user-accepted",
+    "increment_3": "pending",
+    "parent_IMP_021": "open",
+    "M2": "open"
+  },
+  "deferred": [
+    "Comprehensive IMP-021/project checkpoints and broad matrices await explicit user instruction and authorization",
+    "Windows debug/release exports await explicit scope authorization",
+    "Real IMP-029/043 and MAGIC/ECON execution providers",
+    "IMP-023 native corpse/NPC/equipment/interaction/room reconstruction",
+    "Physical-device and user appearance acceptance"
+  ],
+  "changed_files": [
+    "design_docs/development/CORPSE_PREPARATION_CONTRACT.md",
+    "design_docs/development/IMPLEMENTATION_READINESS.md",
+    "design_docs/development/INPUT_DEFAULTS.md",
+    "design_docs/development/ITEM_COLLECTIONS_CONTRACT.md",
+    "design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+    "design_docs/development/TASK_BACKLOG.md",
+    "design_docs/development/tasks/IMP-021.md",
+    "main_project/content/combat/corpses.json",
+    "main_project/scripts/av/corpse_visuals.gd",
+    "main_project/scripts/av/creation_art.gd",
+    "main_project/scripts/combat/corpse_preparation.gd",
+    "main_project/scripts/data/corpses.gd",
+    "main_project/scripts/input/README.md",
+    "main_project/scripts/input/action_bindings.gd",
+    "main_project/scripts/input/binding_configuration.gd",
+    "main_project/scripts/item/collections.gd",
+    "main_project/scripts/item/construction_owner.gd",
+    "main_project/scripts/item/persistence.gd",
+    "main_project/scripts/move/actor_placement.gd",
+    "main_project/scripts/session/session_lifecycle.gd",
+    "main_project/scripts/session/session_shell.gd",
+    "main_project/scripts/session/window_stack.gd",
+    "main_project/scripts/startup/provider_boundary.gd",
+    "main_project/scripts/startup/startup_shell.gd",
+    "main_project/scripts/ui/inventory_view.gd",
+    "main_project/tests/corpse_preparation_cases.gd",
+    "main_project/tools/run_artifacts.ps1",
+    "design_docs/development/WORLD_RETRIEVAL_CONTRACT.md",
+    "design_docs/development/evidence/IMP-021-INCREMENT-3-2026-11-30.audit.json",
+    "design_docs/development/evidence/IMP-021-INCREMENT-3-2026-11-30.md",
+    "main_project/content/move/interactions.json",
+    "main_project/scripts/data/interactions.gd",
+    "main_project/scripts/move/interaction_targets.gd",
+    "main_project/scripts/move/world_interaction.gd",
+    "main_project/tests/world_retrieval_cases.gd",
+    "main_project/tests/world_retrieval_inventory.json",
+    "main_project/tools/review_world_retrieval.ps1"
+  ]
+}

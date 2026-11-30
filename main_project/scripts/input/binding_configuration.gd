@@ -17,7 +17,7 @@ var _ui_bindings: RefCounted
 const ACTIONS := ["forward", "backward", "strafe_left", "strafe_right", "turn_left", "turn_right", "look_up", "look_down", "center_view", "float_up", "float_down", "jump", "cursor_toggle", "ready_weapon", "switch_hand", "spellbook", "recast", "abort_spell", "magic_item", "rest", "transport", "steal_mode", "grab_mode", "info_mode", "talk_mode", "character", "inventory", "status", "journal", "notebook", "automap", "travel", "screenshot", "quicksave", "quickload", "console", "hud_toggle", "crouch", "run", "sneak", "activate", "attack", "autorun", "slide", "ui_confirm", "ui_back"]
 
 static func inventory() -> Array:
-	return ACTIONS.duplicate()
+	return ACTIONS.duplicate()+["next_mode","previous_mode"]
 
 static func context(action: String) -> String:
 	return "ui" if action.begins_with("ui_") else "gameplay"

@@ -21,7 +21,8 @@
         "provenance": {
           "source": "Project-authored ordinary non-quest remains policy; generic geometry intentionally supplies no species art",
           "license": "project-authored"
-        }
+        },
+        "interaction": "ordinary"
       }
     },
     {
@@ -42,7 +43,8 @@
         "provenance": {
           "source": "Representative course rat corpse; explicit DFU-informed image mapping; no contents/stat selection",
           "license": "project-authored policy; external classic image"
-        }
+        },
+        "interaction": "ordinary"
       }
     },
     {
@@ -63,7 +65,8 @@
         "provenance": {
           "source": "Representative course human corpse; explicit DFU-informed image mapping; no contents/stat selection",
           "license": "project-authored policy; external classic image"
-        }
+        },
+        "interaction": "ordinary"
       }
     }
   ]

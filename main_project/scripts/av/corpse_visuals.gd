@@ -5,6 +5,7 @@ var resources := preload("res://scripts/av/enemy_visual_resources.gd").new()
 var instances := {}
 var preferences: RefCounted
 var notices := {}
+var diagnostic_labels := false
 signal finalized_text(text: String)
 func bind(core: RefCounted, providers: RefCounted) -> void:
 	_core = weakref(core)
@@ -29,6 +30,7 @@ func synchronize() -> void:
 		var instance: Dictionary = instances[s.actor]
 		instance.label.text = "Empty remains" if s.ready and s.empty else "Remains" if s.ready else "Remains · unavailable" if s.state == "failed-with-recovery" else "Remains · preparing"
 		instance.label.modulate = Color("e8d6ac") if s.ready else Color("e5be83")
+		instance.label.visible = diagnostic_labels
 		if s.ready and not notices.has(s.corpse):
 			# Optional finalized text consumes a retained observation identity even
 			# when disabled/offscreen; scene reconstruction cannot replay it.

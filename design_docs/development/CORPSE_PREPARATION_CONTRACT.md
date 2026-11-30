@@ -1,5 +1,13 @@
 # Corpse preparation — IMP-021 Increment 2
 
+**Increment-3 extension, 2026-11-30:** The [retrieval contract](WORLD_RETRIEVAL_CONTRACT.md)
+now supplies MOVE's separate nonblocking target Areas and checked access leases.
+Ready `access()` returns narrow container metadata; it grants no ITEM mutation
+authority. Pending remains still reject finalized access. `target_status()` and
+ITEM's checked entry-count projection avoid copying histories for point checks.
+Empty markers and the existing safe-save gate remain. Older future-Increment-3
+wording below records the accepted Increment-2 delivery boundary.
+
 **Implemented, targeted-verified and [user-accepted](evidence/IMP-021-INCREMENT-2-ACCEPTANCE-2026-11-30.md), 2026-11-30.** The accepted scope and later gates below remain binding.
 
 This contribution separates confirmed death, retained preparation/recovery and

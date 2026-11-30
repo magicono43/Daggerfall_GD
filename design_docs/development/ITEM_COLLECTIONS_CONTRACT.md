@@ -1,3 +1,11 @@
+**IMP-021 Increment 3, 2026-11-30:** [Checked world retrieval](WORLD_RETRIEVAL_CONTRACT.md)
+retains the actual player requester, exact original target lease and acquisition
+receipts on this store. Context authorization and a final pure fence reject stale
+world access/item revisions after callbacks. Existing quantity/stack/state/capacity
+rules remain unchanged; entry counts have a narrow validated read-only projection.
+Required acquisition acknowledgment failure retains committed quantities/lineage
+and retries follow-up only. Native corpse/interaction restore remains rejected.
+
 **IMP-021 Increment 2:** [Corpse preparation](CORPSE_PREPARATION_CONTRACT.md) adds a confirmed-death-scoped destination custody context and uses ordinary checked full-entry `no_stack` transfers. No stacking, state, condition, expiry, access or provider assertion is bypassed. Pending corpses remain inaccessible as finalized loot; retrieval is Increment 3.
 
 **IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.

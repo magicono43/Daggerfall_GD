@@ -161,6 +161,10 @@ func _records(container: Dictionary, plan: Dictionary = {}) -> Array:
 		if ap: return int(str(a.id.number).trim_prefix("pending-")) < int(str(b.id.number).trim_prefix("pending-"))
 		return IDs.less(a.id,b.id))
 	return result
+func entry_count(owner: Object, request: Dictionary, container: Dictionary) -> Dictionary:
+	var admitted := _container(owner,request,container)
+	if not admitted.ok: return admitted
+	return {"ok":true,"count":_ordered[_key(container)].size(),"revision":admitted.record.revision}
 func projection(owner: Object, request: Dictionary, container: Dictionary) -> Dictionary:
 	var auth: Dictionary = _authority.get_ref().context(owner,request)
 	if not auth.ok: return auth
@@ -510,6 +514,7 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		var guarded := _provider_result(final_guard.call())
 		if not guarded.ok: return guarded
 		if not authority.context(owner,request).ok: return failure("stale_session")
+	if not authority._core.get_ref().interactions.final_guard(owner,request): return failure("stale_world_access")
 	var allocated: Dictionary = authority._allocator.allocate_many(categories)
 	if not allocated.ok: return allocated
 	var finalized := {}

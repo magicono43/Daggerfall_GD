@@ -29,7 +29,7 @@ static func defaults() -> Array:
 		KEY_1:"steal_mode", KEY_2:"grab_mode", KEY_3:"info_mode", KEY_4:"talk_mode",
 		KEY_N:"character", KEY_B:"inventory", KEY_H:"status", KEY_K:"journal", KEY_J:"notebook",
 		KEY_V:"automap", KEY_M:"travel", KEY_F8:"screenshot", KEY_F9:"quicksave", KEY_F11:"quickload",
-		KEY_QUOTELEFT:"console", KEY_F7:"hud_toggle"}
+		KEY_QUOTELEFT:"console", KEY_F7:"hud_toggle", KEY_BRACKETRIGHT:"next_mode", KEY_BRACKETLEFT:"previous_mode"}
 	for code: int in keys: entries.append({"kind":"key", "code":code, "action":keys[code]})
 	for pair: Array in [[KEY_CTRL,"crouch"],[KEY_SHIFT,"run"],[KEY_ALT,"sneak"]]:
 		entries.append({"kind":"key", "code":pair[0], "location":KEY_LOCATION_LEFT, "action":pair[1]})

@@ -1,3 +1,17 @@
+## 2026-11-30 IMP-021 Increment 3
+
+Compacted 24 exact owned target/retrieval direct-run roots after all owned sessions
+returned, removing **642 disposable files / 7,110,796 logical bytes**. Verified
+archives preserve typed inputs and failure logs; final reports, identities and
+reviewed captures remain. Zero copied builds/exports were created or retained.
+The empty failed parse root had no payload to compact. Non-elevated inactivity,
+containment and no-reparse/source-archive checks protected all external inputs.
+Metadata-only retention was **18,659,958,995 logical bytes / 152,893 files**;
+the eight largest older roots are recorded and protected. Allocated storage is
+unmeasured; no historical content audit or unrelated deletion. See
+[delivery and audit](evidence/IMP-021-INCREMENT-3-2026-11-30.md) and
+`main_project/tests/.runs/imp021-retrieval-audit/`.
+
 ## 2026-11-30 IMP-021 Increment 2
 
 Compacted ten exact owned returned direct-run roots (four passing, six failed

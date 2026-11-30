@@ -240,6 +240,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	return result
 func render_review(shell: Control, fixture: Dictionary, actors: Array) -> void:
 	# Actual production representation in the actual checked physics course.
+	shell_owner.corpse_visuals.diagnostic_labels = true
 	shell_owner.corpse_visuals.synchronize()
 	shell_owner.enemy_visuals.synchronize()
 	check("corpse rendered five retained markers",5,shell_owner.corpse_visuals.instances.size())

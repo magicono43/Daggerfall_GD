@@ -35,6 +35,7 @@ Keyboard/mouse choices confirmed by the user on 2026-11-18. Unlisted actions use
 | Use magic item | G |
 | Rest / transport | R / T |
 | Steal / grab / info / talk mode | 1 / 2 / 3 / 4, top number row |
+| Next / previous interaction mode | ] / [, added compatibly in IMP-021 Increment 3; controller slots start unbound |
 | Character sheet | N |
 | Inventory | B |
 | Status | H |

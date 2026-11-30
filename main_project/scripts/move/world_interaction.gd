@@ -1,0 +1,418 @@
+extends RefCounted
+## MOVE intent/lease coordinator. ITEM alone owns possessions and commitment.
+const Data = preload("res://scripts/data/interactions.gd")
+const ORDER := ["steal","grab","info","talk"]
+const TARGET_LAYER := 1 << 20
+var _core: WeakRef
+var _shell: WeakRef
+var _provider: WeakRef
+var _player: WeakRef
+var _context := {}
+var _scope := ""
+var _declaration := {}
+var _hold := -1
+var _sequence := -1
+var _serial := 0
+var _lease := {}
+var _permit := {}
+var _permit_record := {}
+var _moves := {}
+var _busy := false
+var _targets := {} # collider instance -> owner-issued target identity
+var _containers := {} # registered LOC target -> exact collection/geometry
+var _bindings := {} # target identity -> weak collider / incarnation / position
+var _incarnation := 0
+var _following := false
+var _routes: Array = []
+var diagnostics: Array = []
+var mode := "grab"
+var last_result := {}
+var pending := {}
+signal changed
+func _init(core: RefCounted) -> void:
+	_core = weakref(core); core.state_changed.connect(on_core_state)
+func on_core_state(_old: Dictionary, current: Dictionary, _reason: String) -> void:
+	if not _core.get_ref().busy() and current.get("ready",false) and current.get("session") == _scope: return
+	cancel_hold()
+	if not _lease.is_empty(): _lease.invalidated = true
+	if not pending.is_empty(): pending.invalidated = true
+func result(kind: String, reason := "") -> Dictionary: return {"ok":kind == "handled","kind":kind,"reason":reason}
+func attach(shell: RefCounted) -> void:
+	_shell = weakref(shell)
+	shell.action_input.invalidated.connect(cancel_hold)
+	shell.action_input.controller_changed.connect(cancel_hold)
+func cancel_hold(_reason := "") -> void: _hold = -1
+func bind_services(scope: String, services: Array) -> Dictionary:
+	_provider = null; _declaration.clear(); _scope = scope; mode = "grab"; _routes.clear(); diagnostics.clear()
+	for service: Dictionary in services:
+		if not service.has("world_interaction"): continue
+		var d: Variant = service.world_interaction
+		if _provider != null or not d is Dictionary or not _core.get_ref()._plain_data(d,true) or d.get("contract") != Data.VERSION or d.get("spell") not in ["none","participant"] or typeof(d.get("controlled")) != TYPE_BOOL or not service.provider.has_method("interaction_access") or not service.provider.has_method("interaction_revision") or not d.get("routes",[]) is Array or d.get("routes",[]).size() > 64: return {"ok":false,"kind":"invalid_interaction_provider"}
+		if d.spell == "participant" and (not service.provider.has_method("interaction_spell") or not service.provider.has_method("interaction_spell_state")): return {"ok":false,"kind":"required_spell_provider"}
+		_provider = weakref(service.provider); _declaration = d.duplicate(true)
+		var seen := {}
+		for route: Variant in d.get("routes",[]):
+			if not route is Dictionary or not Data.E.keys(route,["id","role","order"]) or not Data.E.IDs.valid_id(route.id) or seen.has(route.id) or route.role not in ["quest_override","mod_replace","observe_attempt","observe_result"] or typeof(route.order) != TYPE_INT or abs(route.order) > 1000000 or not d.controlled or not service.provider.has_method("interaction_route"): return {"ok":false,"kind":"invalid_interaction_routes"}
+			seen[route.id] = true; _routes.append(route.duplicate(true))
+	_routes.sort_custom(func(a: Dictionary,b: Dictionary): return a.order < b.order if a.order != b.order else a.id < b.id)
+	return {"ok":true}
+func bind_player(owner: Object, value: Dictionary) -> void:
+	# The shell has already validated the actual player equipment/inventory.
+	_player = weakref(owner); _context = value.duplicate(true); _context.erase("remote"); _context.erase("world_access")
+func policy(id := "ordinary") -> Dictionary:
+	return _core.get_ref().items.definitions.query(Data.DOMAIN,"profiles",id)
+func select_mode(value: String) -> bool:
+	if value not in ORDER or mode == value: return false
+	mode = value; changed.emit(); return true
+func mode_label() -> String:
+	var p := policy()
+	return str(p.record.value.mode_labels[mode]) if p.ok else mode.capitalize()
+func edge(e: Dictionary) -> bool:
+	if e.action not in ["activate","steal_mode","grab_mode","info_mode","talk_mode","next_mode","previous_mode"]: return false
+	var shell: RefCounted = _shell.get_ref()
+	if not shell.action_input.context_current(e) or int(e.sequence) <= _sequence: return true
+	_sequence = e.sequence
+	if e.action != "activate":
+		if e.kind == "started":
+			if e.action in ["next_mode","previous_mode"]: select_mode(ORDER[posmod(ORDER.find(mode)+(1 if e.action == "next_mode" else -1),4)])
+			else: select_mode(e.action.trim_suffix("_mode"))
+		return true
+	if e.kind == "started": _hold = e.hold; return true
+	if e.kind != "released" or e.hold != _hold: return true
+	_hold = -1
+	last_result = activate()
+	if last_result.kind != "not_applicable": shell.message = last_result.get("reason",""); shell.schedule_render()
+	return true
+func _physics() -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if _shell == null or _shell.get_ref() == null or core.busy() or not core.snapshot().ready or _scope != core.snapshot().session or core.snapshot().status != "alive": return {"ok":false}
+	var shell: RefCounted = _shell.get_ref()
+	if not is_instance_valid(shell.placement): return {"ok":false}
+	var pose: Dictionary = shell.placement.ground_context(_scope)
+	if not pose.ok: return pose
+	var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(pose.ticket)
+	var physical: Dictionary = shell.placement.sensory_pose(_scope,pose.ticket)
+	if space == null or not physical.ok: return {"ok":false}
+	return {"ok":true,"space":space,"exclude":[physical.rid],"ticket":pose.ticket.duplicate(true),"serial":pose.serial}
+func register_corpse(collider: Area3D, s: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if not core.corpses.current(s.session,s.actor) or s.session != _scope: return false
+	_targets[collider.get_instance_id()] = {"session":s.session,"actor":s.actor,"id":s.corpse,"category":"corpse","ticket":s.source.layout_ticket.duplicate(true),"position":s.placement.position.duplicate(),"policy":s.policy.get("interaction","")}
+	_bind_target(collider,s.corpse)
+	return true
+func _bind_target(collider: CollisionObject3D, id: String) -> void:
+	_incarnation += 1
+	_bindings[id] = {"collider":weakref(collider),"incarnation":_incarnation,"position":collider.global_position}
+	_targets[collider.get_instance_id()].incarnation = _incarnation
+func unregister(collider: Object) -> void:
+	var t: Dictionary = _targets.get(collider.get_instance_id(),{})
+	if not t.is_empty(): _bindings.erase(t.id); _containers.erase(t.id)
+	_targets.erase(collider.get_instance_id())
+## LOC composition only: registering a container never creates contents/access.
+func register_container(owner: Object, collider: CollisionObject3D, target: Dictionary) -> Dictionary:
+	if _provider == null or owner != _provider.get_ref() or target.get("session") != _scope or not Data.E.IDs.valid_id(target.get("id","")) or target.get("category") != "ordinary" or not target.get("container") is Dictionary or not target.get("ticket") is Dictionary or not target.get("position") is Array or not target.get("context") is String or not policy(target.get("policy","")).ok: return result("blocked","Container binding unavailable.")
+	if _containers.has(target.id) or _targets.has(collider.get_instance_id()): return result("blocked","Target identity already bound.")
+	_containers[target.id] = target.duplicate(true); _targets[collider.get_instance_id()] = target.duplicate(true)
+	_bind_target(collider,target.id)
+	return {"ok":true}
+func target() -> Dictionary:
+	var physics := _physics()
+	if not physics.ok: return result("blocked")
+	var shell: RefCounted = _shell.get_ref()
+	var ray: Dictionary = shell.view.ray_context(_scope)
+	if not ray.ok: return result("blocked")
+	var query := PhysicsRayQueryParameters3D.create(ray.origin,ray.origin+ray.direction*32.0,0xFFFFFFFF,physics.exclude)
+	var hit: Dictionary = physics.space.intersect_ray(query)
+	var areas := PhysicsRayQueryParameters3D.create(query.from,query.to,TARGET_LAYER,physics.exclude)
+	areas.collide_with_bodies = false; areas.collide_with_areas = true
+	var area_hit: Dictionary = physics.space.intersect_ray(areas)
+	if not area_hit.is_empty() and (hit.is_empty() or ray.origin.distance_squared_to(area_hit.position) < ray.origin.distance_squared_to(hit.position)): hit = area_hit
+	if hit.is_empty(): return result("not_applicable")
+	var s: Dictionary = _targets.get(hit.collider.get_instance_id(),{})
+	if s.is_empty():
+		var core: RefCounted = _core.get_ref()
+		var actor: Dictionary = core.enemies.placement.combat_actor(_scope,hit.collider)
+		if not actor.ok: return result("blocked") # A nearest wall is never skipped.
+		var npc: Dictionary = core.enemies.sensory_actor(_scope,actor.actor)
+		if not npc.ok or not npc.activated: return result("blocked")
+		s = {"session":_scope,"id":actor.actor,"actor":actor.actor,"category":"npc","ticket":npc.layout_ticket,"position":[hit.collider.global_position.x,hit.collider.global_position.y,hit.collider.global_position.z],"policy":"npc-visible","collider":hit.collider.get_instance_id()}
+	var resolved := s.duplicate(true)
+	resolved.geometry_serial = physics.serial
+	resolved.distance = ray.origin.distance_to(hit.position)
+	resolved.hit = [hit.position.x,hit.position.y,hit.position.z]
+	if physics.ticket != s.ticket or not shell.view.ray_context_current(ray): return result("blocked")
+	return {"ok":true,"target":resolved}
+func _current(t: Dictionary, inspection := false) -> bool:
+	var physics := _physics()
+	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
+	if t.category != "npc":
+		var binding: Dictionary = _bindings.get(t.id,{})
+		if binding.is_empty() or binding.incarnation != t.get("incarnation"): return false
+		var collider: Object = binding.collider.get_ref()
+		if not is_instance_valid(collider) or not collider.is_inside_tree() or collider.global_position != binding.position: return false
+	var core: RefCounted = _core.get_ref()
+	if t.category == "corpse":
+		var s: Dictionary = core.corpses.target_status(_scope,t.actor)
+		if not s.ok or s.corpse != t.id or s.position != t.position: return false
+	elif t.category == "ordinary":
+		if not _containers.has(t.id): return false
+	else:
+		var body: Object = instance_from_id(t.collider)
+		if not is_instance_valid(body) or core.enemies.placement.combat_actor(_scope,body).get("actor") != t.actor: return false
+		var npc: Dictionary = core.enemies.sensory_actor(_scope,t.actor)
+		if not npc.ok or not npc.activated: return false
+	var point := Vector3(t.hit[0],t.hit[1],t.hit[2])
+	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
+	if not aim.ok: return false
+	var p := policy(t.policy)
+	if not p.ok or aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[t.category])+0.00001: return false
+	var q := PhysicsRayQueryParameters3D.create(aim.origin,point,0xFFFFFFFF & ~TARGET_LAYER,physics.exclude)
+	# Target Areas are ignored for sight checks; physical solids remain blocking.
+	var obstruction: Dictionary = physics.space.intersect_ray(q)
+	return obstruction.is_empty() or aim.origin.distance_to(obstruction.position)+0.002 >= aim.origin.distance_to(point)
+func _access(t: Dictionary, confirmation := false) -> Dictionary:
+	if not _current(t) or _provider == null or _provider.get_ref() == null or _player == null or _player.get_ref() == null: return {"ok":false,"kind":"stale_world_access"}
+	var core: RefCounted = _core.get_ref()
+	var p := policy(t.policy)
+	if not p.ok: return p
+	if t.category == "corpse":
+		var ready: Dictionary = core.corpses.access(_scope,t.actor)
+		if not ready.ok: return ready
+	var facts: Variant = _provider.get_ref().interaction_access({"session":_scope,"actor":_context.actor,"target":t.duplicate(true),"confirmation":confirmation})
+	if not core._plain_data(facts,true) or not facts is Dictionary or facts.get("ok") != true or not Data.E.N.integer(facts.get("revision"),0,9007199254740991) or facts.get("quest") not in ["none","required"] or facts.get("property") not in ["ordinary","private","owned","shop"] or typeof(facts.get("allowed")) != TYPE_BOOL or not facts.get("required") is Array or facts.required.size() > 2: return {"ok":false,"kind":"required_access_facts"}
+	if not _current(t) or not facts.allowed: return {"ok":false,"kind":"access_rejected"}
+	if _provider.get_ref().interaction_revision() != facts.revision: return {"ok":false,"kind":"stale_access_facts"}
+	if facts.get("target") != t.id or facts.get("actor") != _context.actor or facts.get("session") != _scope or facts.get("inspection") not in ["none","required"]: return {"ok":false,"kind":"required_scoped_property_facts"}
+	if facts.inspection == "required": return {"ok":false,"kind":"required_LAW_inspection_provider"}
+	if facts.property == "owned" and facts.get("owner") != _context.actor: return {"ok":false,"kind":"ownership_mismatch"}
+	if facts.property in ["private","shop"] or facts.quest == "required":
+		if p.record.value.access != "participant" or not _declaration.get("controlled",false) or not _provider.get_ref().has_method("interaction_complete"): return {"ok":false,"kind":"required_property_quest_provider"}
+	if not facts.required.is_empty() and not _provider.get_ref().has_method("interaction_complete"): return {"ok":false,"kind":"required_followup_provider"}
+	var phases := {}
+	for phase in facts.required:
+		if phase not in ["LAW","QUEST"] or phases.has(phase): return {"ok":false,"kind":"invalid_followup"}
+		phases[phase] = true
+	if (facts.property in ["private","shop"] or facts.quest == "required") and facts.required.is_empty(): return {"ok":false,"kind":"missing_required_obligations"}
+	if facts.property in ["private","shop"] and "LAW" not in facts.required: return {"ok":false,"kind":"required_LAW_obligation"}
+	if facts.quest == "required" and "QUEST" not in facts.required: return {"ok":false,"kind":"required_QUEST_obligation"}
+	return {"ok":true,"facts":facts.duplicate(true)}
+func activate() -> Dictionary:
+	var found := target()
+	var selected := mode
+	var spell_state := "none"
+	if _provider != null and _declaration.spell == "participant":
+		var state: Variant = _provider.get_ref().interaction_spell_state({"session":_scope,"mode":selected})
+		if not state is Dictionary or not _core.get_ref()._plain_data(state,true) or state.get("ok") != true or state.get("state") not in ["none","non-touch","touch"]: return result("blocked","Spell context is unavailable.")
+		spell_state = state.state
+		if spell_state == "non-touch":
+			var cast: Variant = _provider.get_ref().interaction_spell({"session":_scope,"target":found.get("target",{}).duplicate(true),"mode":selected,"eligible":false})
+			if not cast is Dictionary or not _core.get_ref()._plain_data(cast,true) or cast.get("kind") not in ["handled","blocked","deferred"]: return result("blocked")
+			return cast.duplicate(true).merged({"ok":cast.kind == "handled"},true)
+	if not found.ok: return found
+	var t: Dictionary = found.target
+	var p := policy(t.policy)
+	if not p.ok: return result("blocked","This is temporarily unavailable.")
+	var v: Dictionary = p.record.value
+	if t.distance > float((v.info_reach if selected == "info" else v.reach)[t.category]): return result("blocked",v.feedback.far)
+	if not _current(t,selected == "info"): return result("blocked",v.feedback.stale)
+	if _provider == null: return result("blocked",v.feedback.unavailable)
+	if spell_state == "touch":
+		var spell: Variant = _provider.get_ref().interaction_spell({"session":_scope,"target":t.duplicate(true),"mode":selected,"eligible":true})
+		if not spell is Dictionary or not _core.get_ref()._plain_data(spell,true) or spell.get("state") not in ["none","non-touch","touch"] or spell.get("kind") not in ["not_applicable","handled","blocked","deferred"]: return result("blocked",v.feedback.unavailable)
+		if spell.kind != "not_applicable": return spell.duplicate(true).merged({"ok":spell.kind == "handled"},true)
+		if spell.get("effect_free") != true: return result("blocked",v.feedback.unavailable)
+		if selected != "info" and not _current(t): return result("blocked",v.feedback.stale)
+	# Info cannot enter ordinary quest clicks, replacements or inventory routes.
+	if selected == "info": return result("handled",v.description[t.category])
+	if v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable)
+	_serial += 1
+	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
+	var routed := dispatch_routes(packet)
+	if routed.kind != "not_applicable": return routed
+	var accessed := _access(t)
+	if not accessed.ok: return result("blocked",v.feedback.unavailable)
+	if accessed.facts.property == "shop":
+		# A shop is never converted to free loot. ECON's real trade path is later.
+		if not _declaration.controlled or not _provider.get_ref().has_method("interaction_shop"): return result("blocked",v.feedback.unavailable)
+		var trade: Variant = _provider.get_ref().interaction_shop(packet.duplicate(true))
+		if not trade is Dictionary or not _core.get_ref()._plain_data(trade,true) or trade.get("kind") not in ["handled","blocked","deferred"]: return result("blocked",v.feedback.unavailable)
+		return trade.duplicate(true).merged({"ok":trade.kind == "handled"},true)
+	_serial += 1
+	var intent := {"id":"interaction-"+str(_serial),"target":t.duplicate(true),"mode":selected,"facts":accessed.facts.duplicate(true),"packet":packet}
+	if accessed.facts.property == "private":
+		pending = intent
+		var shell: RefCounted = _shell.get_ref()
+		pending.prompt = shell.show_prompt({"text":v.private_prompt,"responses":["yes","no","cancel"],"safe_response":"no","hide_hud":true},func(answer: Dictionary): return confirm(intent.id,answer))
+		return result("deferred")
+	var opened := _open(intent)
+	if opened.kind == "handled": observe_result(packet,opened)
+	return opened
+## Trusted, labelled controlled seam only. Quest overrides precede the single
+## selected mod replacement, then built-in. Observer roles never supply fallback.
+func dispatch_routes(packet: Dictionary) -> Dictionary:
+	for role in ["observe_attempt","quest_override","mod_replace"]:
+		var candidates: Array = _routes.filter(func(r: Dictionary): return r.role == role)
+		if role == "mod_replace" and candidates.size() > 1:
+			diagnostics.append({"kind":"replacement_conflict","winner":candidates[0].id,"providers":candidates.map(func(r: Dictionary): return r.id)})
+			candidates = candidates.slice(0,1)
+		for route: Dictionary in candidates:
+			var response: Variant = _provider.get_ref().interaction_route(packet.merged({"route":route.id,"role":role},true))
+			if not response is Dictionary or not _core.get_ref()._plain_data(response,true): return result("blocked")
+			if role == "observe_attempt":
+				if response != {"kind":"not_applicable","effect_free":true}: return result("blocked")
+				continue
+			if response.get("kind") not in ["not_applicable","handled","blocked","deferred"]: return result("blocked")
+			if response.kind == "not_applicable":
+				if response.get("effect_free") != true: return result("blocked")
+				continue
+			if response.kind == "handled": observe_result(packet,response)
+			return response.duplicate(true).merged({"ok":response.kind == "handled"},true)
+	return result("not_applicable")
+func observe_result(packet: Dictionary, outcome: Dictionary) -> void:
+	for route: Dictionary in _routes:
+		if route.role != "observe_result": continue
+		# Optional observation has no completion/primary permission. Failures are
+		# diagnostic only. Required gameplay work uses retained acquisition phases.
+		var response: Variant = _provider.get_ref().interaction_route(packet.merged({"route":route.id,"role":route.role,"outcome":outcome.duplicate(true)},true))
+		if response != {"kind":"not_applicable","effect_free":true}: diagnostics.append({"kind":"optional_observer_failed","provider":route.id})
+func confirm(id: String, answer: Dictionary) -> Dictionary:
+	if pending.get("id") != id: return result("blocked")
+	var intent := pending.duplicate(true); pending.clear()
+	if answer.get("response") != "yes": return result("handled")
+	var checked := _access(intent.target,true)
+	if intent.get("invalidated",false) or not checked.ok or checked.facts != intent.facts:
+		_shell.get_ref().message = policy(intent.target.policy).record.value.feedback.stale
+		return {"ok":true,"kind":"cancelled_stale"}
+	# WindowStack closes the confirmed prompt before the next window is admitted.
+	call_deferred("_confirmed_open",intent)
+	return {"ok":true,"kind":"confirmed"}
+func _confirmed_open(intent: Dictionary) -> void:
+	last_result = _open(intent)
+	if last_result.kind == "handled": observe_result(intent.packet,last_result)
+	_shell.get_ref().message = last_result.get("reason",""); _shell.get_ref().schedule_render()
+func _open(intent: Dictionary) -> Dictionary:
+	var published := policy(intent.target.policy)
+	if not published.ok: return result("blocked","This is temporarily unavailable.")
+	var v: Dictionary = published.record.value
+	var checked := _access(intent.target,true)
+	if not checked.ok or checked.facts != intent.facts: return result("blocked",v.feedback.stale)
+	var core: RefCounted = _core.get_ref()
+	var t: Dictionary = intent.target
+	var remote: Dictionary
+	if t.category == "corpse":
+		var s: Dictionary = core.corpses.access(_scope,t.actor)
+		remote = {"context":s.corpse,"inventory":s.container}
+	else: remote = {"context":t.context,"inventory":t.container}
+	_lease = intent.duplicate(true); _lease.remote = remote.duplicate(true)
+	var contents: Dictionary = core.items.collections.projection(_player.get_ref(),{"session":_scope,"context":remote.context},remote.inventory)
+	if not contents.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
+	if contents.entries.is_empty(): _lease.clear(); return result("handled",v.feedback.empty)
+	if t.category == "corpse" and v.arrow_shortcut and contents.entries.all(func(r: Dictionary): return r.stack_type == "arrow" and not r.state.quest and not r.state.enchanted and r.state.bindings.is_empty()):
+		var taken := shortcut(contents.entries)
+		_lease.clear(); return taken
+	var shell: RefCounted = _shell.get_ref()
+	if shell.inventory_view == null: return result("blocked",v.feedback.unavailable)
+	var bound: Dictionary = shell.inventory_view.bind(_player.get_ref(),_context.merged({"remote":remote,"world_access":intent.id},true))
+	if not bound.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
+	var opened: Dictionary = shell.open_inventory()
+	if not opened.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
+	if shell.inventory_view.has_method("set_mode"): shell.inventory_view.set_mode("transfer")
+	return result("handled")
+func close_world(owner: Object, id: String) -> void:
+	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref(): _lease.clear()
+func lease_current(owner: Object) -> bool:
+	if _lease.is_empty() or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false
+	var check := _access(_lease.target,true)
+	if not check.ok or check.facts != _lease.facts:
+		_lease.invalidated = true
+		return false
+	return true
+func authorization(owner: Object, r: Dictionary) -> Dictionary:
+	if _lease.is_empty() or r.get("context") != _lease.remote.context or not lease_current(owner): return {"ok":false}
+	if r.has("action") and not _permitted(r): return {"ok":false}
+	return {"ok":true,"value":{"id":_lease.remote.context,"custody":_lease.remote.context,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]}}}
+func requires_guard(owner: Object, r: Dictionary) -> bool:
+	return not _lease.is_empty() and _player != null and owner == _player.get_ref() and (r.get("context") == _lease.remote.context or r.get("destination") == _lease.remote.inventory or r.get("source",{}).get("context") == _lease.remote.context)
+func guard(owner: Object, r: Dictionary) -> bool:
+	return not requires_guard(owner,r) or (lease_current(owner) and (not r.has("action") or _permitted(r)))
+func _permitted(r: Dictionary) -> bool:
+	if _permit.is_empty(): return false
+	var normalized := r.merged({"context":_permit.context},true)
+	if normalized == _permit: return true
+	if _permit.action == "transfer_fitting" and normalized.get("action") == "transfer" and Data.E.N.integer(normalized.get("quantity"),1,_permit.quantity):
+		return normalized.merged({"action":_permit.action,"quantity":_permit.quantity},true) == _permit
+	return false
+func final_guard(owner: Object, r: Dictionary) -> bool:
+	if not requires_guard(owner,r): return true
+	# Last fence is pure: never call admission/access callbacks after ITEM has
+	# compared capacity. Participants must publish every access change in their
+	# pure revision, as collection_revision already requires for admission.
+	if _permit_record.is_empty() or _lease.get("invalidated",false) or not _permitted(r) or not _current(_lease.target) or _provider == null or _provider.get_ref() == null or _provider.get_ref().interaction_revision() != _lease.facts.revision: return false
+	if _lease.target.category == "corpse" and not _core.get_ref().corpses.access(_scope,_lease.target.actor).ok: return false
+	var current: Dictionary = _core.get_ref().items.inspect(_scope,_permit_record.id)
+	return current.ok and current.record == _permit_record
+func transfer(owner: Object, r: Dictionary, expected_revision := -1) -> Dictionary:
+	if r.get("session") != _scope or _scope.is_empty() or _following or _player == null or owner != _player.get_ref(): return {"ok":false,"kind":"stale_or_busy"}
+	var key: String = r.get("request","")
+	if _moves.has(key):
+		if _moves[key].request != r: return {"ok":false,"kind":"request_conflict"}
+		return _followup(key)
+	if _busy or not lease_current(owner): return {"ok":false,"kind":"stale_world_access"}
+	if r.get("action") not in ["transfer","transfer_fitting"] or not requires_guard(owner,r): return {"ok":false,"kind":"unauthorized_world_request"}
+	_busy = true; _permit = r.duplicate(true)
+	var before: Dictionary = _core.get_ref().items.inspect(_scope,r.id)
+	if not before.ok or (expected_revision >= 0 and before.record.revision != expected_revision):
+		_busy = false; _permit.clear(); return {"ok":false,"kind":"stale_item"}
+	_permit_record = before.record.duplicate(true)
+	var moved: Dictionary = _core.get_ref().items.collections.execute(owner,r)
+	_permit.clear(); _permit_record.clear()
+	if moved.get("committed",false):
+		var quantity: int = moved.get("fitting",{}).get("quantity",r.quantity)
+		moved.actual_quantity = quantity
+		_moves[key] = {"request":r.duplicate(true),"result":moved.duplicate(true),"intent":_lease.duplicate(true),"fact":{"session":_scope,"actor":_context.actor,"operation":key,"target":_lease.target.id,"source":before.record.custody.duplicate(true),"destination":r.destination.duplicate(true),"item":r.id.duplicate(true),"quantity":quantity,"state":before.record.state.duplicate(true),"changes":moved.changes.duplicate(true)},"acks":{}}
+	_busy = false
+	if not moved.get("committed",false): return moved
+	_core.get_ref().corpses.refresh_empty(_scope,_lease.target.get("actor",""))
+	return _followup(key)
+func _followup(key: String) -> Dictionary:
+	if _following: return {"ok":false,"kind":"followup_busy"}
+	_following = true
+	var s: Dictionary = _moves[key]
+	for phase: String in s.intent.facts.required:
+		if s.acks.has(phase): continue
+		if _provider == null or _provider.get_ref() == null:
+			_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending","reason":"Items moved. Required follow-up is pending."},true)
+		var packet: Dictionary = s.fact.merged({"phase":phase},true)
+		var ack: Variant = _provider.get_ref().interaction_complete(packet.duplicate(true))
+		if not ack is Dictionary or not _core.get_ref()._plain_data(ack,true) or ack.get("ok") != true or ack.get("request") != packet or not ack.get("receipt") is Dictionary or ack.receipt.is_empty():
+			_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending","reason":"Items moved. Required follow-up is pending."},true)
+		s.acks[phase] = ack.duplicate(true)
+	_following = false
+	return s.result.duplicate(true)
+func pending_followups() -> Array:
+	var outstanding: Array = []
+	for key in _moves:
+		if _moves[key].acks.size() < _moves[key].intent.facts.required.size(): outstanding.append(key)
+	return outstanding
+func retry_followups() -> Dictionary:
+	if _following or _busy: return {"ok":false,"kind":"busy"}
+	for key: String in pending_followups():
+		var retried := _followup(key)
+		if not retried.ok: return retried
+	return {"ok":true,"kind":"settled"}
+func save_status(scope: String) -> Dictionary:
+	return {"ok":scope == _scope and mode == "grab" and _lease.is_empty() and pending.is_empty() and _moves.is_empty() and _containers.is_empty()}
+func shortcut(entries: Array) -> Dictionary:
+	var v: Dictionary = policy(_lease.target.policy).record.value
+	var count := 0; var remaining := 0
+	for r: Dictionary in entries:
+		_serial += 1
+		var request := {"session":_scope,"context":_lease.remote.context,"request":"arrows-"+str(_serial),"action":"transfer_fitting","id":r.id,"quantity":r.quantity,"destination":_context.inventory,"mode":"automatic"}
+		var moved := transfer(_player.get_ref(),request)
+		if moved.get("committed",false): count += int(moved.get("fitting",{}).get("quantity",0))
+		remaining += int(r.quantity)-int(moved.get("fitting",{}).get("quantity",0))
+		if not moved.ok and moved.get("committed",false): return result("deferred",v.feedback.unavailable)
+	return result("handled",(v.feedback.full if count == 0 else v.feedback.partial if remaining > 0 else v.feedback.taken).replace("{quantity}",str(count)).replace("{remainder}",str(remaining)))
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _lease.clear(); pending.clear(); _moves.clear(); _targets.clear(); _containers.clear(); _bindings.clear(); _permit.clear(); _context.clear(); _routes.clear(); _provider = null; _player = null; cancel_hold(); mode = "grab"

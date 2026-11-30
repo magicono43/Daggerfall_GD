@@ -163,7 +163,23 @@ func intake_route(owner: Object, scope: String, actor: String, grant: String, ki
 	return route
 func access(scope: String, actor: String) -> Dictionary:
 	if not current(scope,actor): return failure("stale_death")
-	return failure("retrieval-increment-3" if _deaths[actor].ready else "remains-not-ready")
+	if not _deaths[actor].ready: return failure("remains-not-ready")
+	var s: Dictionary = _deaths[actor]
+	return {"ok":true,"corpse":s.corpse,"container":s.container.duplicate(true),"revision":s.revision}
+func target_status(scope: String, actor: String) -> Dictionary:
+	if not current(scope,actor): return failure("stale_death")
+	var s: Dictionary = _deaths[actor]
+	# Point revalidation never copies item receipts or death-work histories.
+	return {"ok":true,"corpse":s.corpse,"position":s.placement.get("position",[]).duplicate(),"ready":s.ready,"revision":s.revision}
+func refresh_empty(scope: String, actor: String) -> void:
+	if not current(scope,actor) or not _deaths[actor].ready: return
+	var s: Dictionary = _deaths[actor]
+	var core: RefCounted = _core.get_ref()
+	var count: Dictionary = core.items.collections.entry_count(core.enemies,{"session":scope,"context":s.corpse},s.container)
+	if not count.ok: return
+	var empty: bool = count.count == 0
+	if empty == s.empty: return
+	s.empty = empty; s.revision += 1; changed.emit(projection(scope,actor))
 func attach_visuals(owner: Object) -> bool:
 	if _visuals != null and _visuals.get_ref() != null and _visuals.get_ref() != owner: return false
 	_visuals = weakref(owner)

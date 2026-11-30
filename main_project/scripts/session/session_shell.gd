@@ -49,6 +49,7 @@ var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
 var corpse_visuals: Node3D
+var interaction_targets: Node3D
 var enemy_visuals: Node3D
 var first_person_visuals: Control
 var combat_feedback: Node3D
@@ -73,6 +74,7 @@ func bind_inventory(requester: Object, context: Dictionary) -> Dictionary:
 		return bound
 	if inventory_view != null: inventory_view.dispose()
 	inventory_view = candidate
+	core.interactions.bind_player(requester,context)
 	return {"ok":true}
 
 func open_inventory() -> Dictionary:
@@ -342,6 +344,10 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
 		schedule_render())
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
+	core.interactions.attach(self)
+	core.interactions.changed.connect(schedule_render)
+	interaction_targets = preload("res://scripts/move/interaction_targets.gd").new()
+	host.add_child(interaction_targets); interaction_targets.bind(core)
 	player_combat_input = preload("res://scripts/input/player_combat_input.gd").new(core.player_combat,action_input,view)
 	core.retiring.connect(func(scope: String):
 		if _player_recovery_packet.get("session") == scope:
@@ -530,6 +536,7 @@ func dispose() -> void:
 		host.controller.controls.detach(ground)
 		ground.dispose()
 	if is_instance_valid(movement_audio): movement_audio.free()
+	if is_instance_valid(interaction_targets): interaction_targets.free()
 	if movement_audio_preferences != null:
 		host.controller.controls.detach(movement_audio_preferences)
 		movement_audio_preferences.dispose()
@@ -628,6 +635,7 @@ func deliver_input() -> Array[Dictionary]:
 			vitals_view.open_details()
 			return {"kind":"applied"}
 		if player_combat_input.edge(edge): return {"kind":"player_combat_request","result":player_combat_input.last_result.duplicate(true)}
+		if core.interactions.edge(edge): return {"kind":"world_interaction","result":core.interactions.last_result.duplicate(true)}
 		if ground != null and ground.edge(edge): return {"kind":"ground_request"}
 		edge.make_read_only()
 		gameplay_edge.emit(edge)
@@ -701,7 +709,7 @@ func render() -> void:
 		host.controller.controls.attach(player_combat_input)
 		if binding_editor == null:
 			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
-	if not message.is_empty():
+	if not message.is_empty() and not showing_inventory:
 		host.label(message)
 	if action_input.disconnect_pending():
 		host.label("Selected controller disconnected. Reconnection requires explicit Continue.")
@@ -763,6 +771,12 @@ func render() -> void:
 			host.label("HUD" if core.gates.hud_visible() else "")
 		var top := windows.top()
 		if top.is_empty():
+			if core.gates.hud_visible(): host.label("Mode: "+core.interactions.mode_label())
+			if not core.interactions.pending_followups().is_empty():
+				host.label("Item transfer follow-up is pending.")
+				host.button("Retry item handoff",func():
+					var checked: Dictionary = core.interactions.retry_followups()
+					message = "Item handoff settled." if checked.ok else checked.get("reason","Item handoff remains pending."); schedule_render())
 			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
 				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
 				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
