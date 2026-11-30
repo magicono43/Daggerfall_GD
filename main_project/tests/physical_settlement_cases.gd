@@ -694,6 +694,13 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 		label.text = _preview_text()
 		for index in 3: await shell.get_tree().process_frame
 		await capture(shell,"physical-enemy-hit")
+		if fixture.get("review_defeat",false):
+			for attempt in 64:
+				if core.snapshot().status == "dead": break
+				enemy_swing(actor)
+			check("physical preview lethal owner reaches player death","dead",core.snapshot().status)
+			# Exercise the same terminal owner and session exit used by human defeat.
+			for index in 3: await shell.get_tree().process_frame
 	else:
 		core.gates.release(clock_hold,"player-course"); clock_hold = 0
 		while is_instance_valid(shell) and shell.is_inside_tree() and core.snapshot().session == scope and not finished.done:

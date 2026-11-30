@@ -1,0 +1,11540 @@
+{
+	"appearances": [
+		{
+			"classic_id": 0,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Rat",
+			"profiles": {
+				"female": "rat",
+				"male": "rat"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 1,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Flying",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Imp",
+			"profiles": {
+				"female": "classic-1-male",
+				"male": "classic-1-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					1
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					1
+				]
+			}
+		},
+		{
+			"classic_id": 2,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Spriggan",
+			"profiles": {
+				"female": "classic-2-male",
+				"male": "classic-2-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 3,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Flying",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Giant Bat",
+			"profiles": {
+				"female": "classic-3-male",
+				"male": "classic-3-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 4,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Grizzly Bear",
+			"profiles": {
+				"female": "classic-4-male",
+				"male": "classic-4-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 5,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Sabertooth Tiger",
+			"profiles": {
+				"female": "classic-5-male",
+				"male": "classic-5-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 6,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Spider",
+			"profiles": {
+				"female": "classic-6-male",
+				"male": "classic-6-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 7,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Orc",
+			"profiles": {
+				"female": "classic-7-male",
+				"male": "classic-7-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					-1,
+					5,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 8,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Centaur",
+			"profiles": {
+				"female": "classic-8-male",
+				"male": "classic-8-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					1,
+					1,
+					2,
+					-1,
+					3,
+					3,
+					4
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					1,
+					1,
+					2,
+					-1,
+					3,
+					3,
+					2,
+					1,
+					1,
+					-1,
+					2,
+					3,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 9,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Werewolf",
+			"profiles": {
+				"female": "classic-9-male",
+				"male": "classic-9-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					-1,
+					2
+				]
+			}
+		},
+		{
+			"classic_id": 10,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Nymph",
+			"profiles": {
+				"female": "classic-10-male",
+				"male": "classic-10-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 11,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Aquatic",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Slaughterfish",
+			"profiles": {
+				"female": "classic-11-male",
+				"male": "classic-11-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					-1,
+					1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					3,
+					-1,
+					5,
+					4,
+					3,
+					3,
+					-1,
+					5,
+					4,
+					3,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					3,
+					-1,
+					5,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 12,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Orc Sergeant",
+			"profiles": {
+				"female": "classic-12-male",
+				"male": "classic-12-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					-1,
+					1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					5,
+					4,
+					3,
+					-1,
+					2,
+					1,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 13,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Flying",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Harpy",
+			"profiles": {
+				"female": "classic-13-male",
+				"male": "classic-13-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 14,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Wereboar",
+			"profiles": {
+				"female": "classic-14-male",
+				"male": "classic-14-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					-1,
+					1,
+					2,
+					2
+				]
+			}
+		},
+		{
+			"classic_id": 15,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Skeletal Warrior",
+			"profiles": {
+				"female": "classic-15-male",
+				"male": "classic-15-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					-1,
+					4,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 16,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Giant",
+			"profiles": {
+				"female": "classic-16-male",
+				"male": "classic-16-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 17,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Zombie",
+			"profiles": {
+				"female": "classic-17-male",
+				"male": "classic-17-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					2,
+					-1,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 18,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Spectral",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Ghost",
+			"profiles": {
+				"female": "classic-18-male",
+				"male": "classic-18-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3
+				],
+				"SpellAnimFrames": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 19,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Mummy",
+			"profiles": {
+				"female": "classic-19-male",
+				"male": "classic-19-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 20,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Giant Scorpion",
+			"profiles": {
+				"female": "classic-20-male",
+				"male": "classic-20-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 21,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Orc Shaman",
+			"profiles": {
+				"female": "classic-21-male",
+				"male": "classic-21-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					-1,
+					4,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0,
+					-1,
+					4,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames4": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					-1,
+					3,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames5": [
+					0,
+					-1,
+					4,
+					5,
+					-1,
+					4,
+					5,
+					0
+				],
+				"SpellAnimFrames": [
+					0,
+					0,
+					1,
+					2,
+					3,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 22,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Gargoyle",
+			"profiles": {
+				"female": "classic-22-male",
+				"male": "classic-22-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					2,
+					1,
+					2,
+					3,
+					-1,
+					4,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 23,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Spectral",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Wraith",
+			"profiles": {
+				"female": "classic-23-male",
+				"male": "classic-23-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3
+				],
+				"SpellAnimFrames": [
+					0,
+					0,
+					0,
+					0,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 24,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Orc Warlord",
+			"profiles": {
+				"female": "classic-24-male",
+				"male": "classic-24-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					41,
+					5,
+					0,
+					4,
+					-1,
+					5,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 25,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Frost Daedra",
+			"profiles": {
+				"female": "classic-25-male",
+				"male": "classic-25-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					-1,
+					4,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					-1,
+					4,
+					5,
+					0
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 26,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Fire Daedra",
+			"profiles": {
+				"female": "classic-26-male",
+				"male": "classic-26-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					-1,
+					4
+				],
+				"PrimaryAttackAnimFrames2": [
+					3,
+					-1,
+					4
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 27,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Daedroth",
+			"profiles": {
+				"female": "classic-27-male",
+				"male": "classic-27-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0,
+					4,
+					-1,
+					5,
+					0
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 28,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Vampire",
+			"profiles": {
+				"female": "classic-28-male",
+				"male": "classic-28-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					-1,
+					4,
+					5
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					5,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 29,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "true",
+				"HasSeducerTransform2": "true",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Daedra Seducer",
+			"profiles": {
+				"female": "classic-29-male",
+				"male": "classic-29-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2
+				]
+			}
+		},
+		{
+			"classic_id": 30,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Vampire Ancient",
+			"profiles": {
+				"female": "classic-30-male",
+				"male": "classic-30-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					-1,
+					4,
+					5
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					5,
+					5
+				]
+			}
+		},
+		{
+			"classic_id": 31,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Daedra Lord",
+			"profiles": {
+				"female": "classic-31-male",
+				"male": "classic-31-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					-1,
+					4
+				],
+				"PrimaryAttackAnimFrames2": [
+					3,
+					-1,
+					4,
+					0,
+					-1,
+					4,
+					3,
+					-1,
+					4,
+					0,
+					-1,
+					4,
+					3
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					1,
+					-1,
+					2,
+					1,
+					0,
+					1,
+					-1,
+					2,
+					1,
+					0
+				],
+				"SpellAnimFrames": [
+					1,
+					1,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 32,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Lich",
+			"profiles": {
+				"female": "classic-32-male",
+				"male": "classic-32-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					4
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 33,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Ancient Lich",
+			"profiles": {
+				"female": "classic-33-male",
+				"male": "classic-33-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					4
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 34,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Flying",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Dragonling",
+			"profiles": {
+				"female": "classic-34-male",
+				"male": "classic-34-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 35,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Fire Atronach",
+			"profiles": {
+				"female": "classic-35-male",
+				"male": "classic-35-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					-1,
+					1,
+					2,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 36,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Iron Atronach",
+			"profiles": {
+				"female": "classic-36-male",
+				"male": "classic-36-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 37,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Flesh Atronach",
+			"profiles": {
+				"female": "classic-37-male",
+				"male": "classic-37-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 38,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Ice Atronach",
+			"profiles": {
+				"female": "classic-38-male",
+				"male": "classic-38-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					-1,
+					3,
+					4
+				]
+			}
+		},
+		{
+			"classic_id": 39,
+			"flags": {
+				"Behaviour": "false",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Horse (unused, but can appear in merchant-sold soul traps)",
+			"profiles": {
+				"female": "none",
+				"male": "none"
+			},
+			"sequences": {}
+		},
+		{
+			"classic_id": 40,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Flying",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Dragonling",
+			"profiles": {
+				"female": "classic-40-male",
+				"male": "classic-40-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 41,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Aquatic",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Dreugh",
+			"profiles": {
+				"female": "classic-41-male",
+				"male": "classic-41-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					-1,
+					4,
+					5,
+					-1,
+					6,
+					7
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					2,
+					3,
+					-1,
+					4
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					5,
+					-1,
+					6,
+					7
+				]
+			}
+		},
+		{
+			"classic_id": 42,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Aquatic",
+				"HasIdle": "false",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Lamia",
+			"profiles": {
+				"female": "classic-42-male",
+				"male": "classic-42-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					-1,
+					1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					3,
+					-1,
+					5,
+					4,
+					3,
+					3,
+					-1,
+					5,
+					4,
+					3,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					3,
+					-1,
+					5,
+					0
+				]
+			}
+		},
+		{
+			"classic_id": 128,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Mage",
+			"profiles": {
+				"female": "classic-128-female",
+				"male": "classic-128-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0,
+					-1,
+					5,
+					4,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					-1,
+					5,
+					4,
+					0
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 129,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Spellsword",
+			"profiles": {
+				"female": "classic-129-female",
+				"male": "classic-129-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					5,
+					4,
+					3,
+					-1,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					1,
+					-1,
+					2,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 130,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "true",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Battlemage",
+			"profiles": {
+				"female": "classic-130-female",
+				"male": "classic-130-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 131,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Sorcerer",
+			"profiles": {
+				"female": "classic-131-female",
+				"male": "classic-131-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					2,
+					-1,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					5,
+					-1,
+					3,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 132,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Healer",
+			"profiles": {
+				"female": "classic-132-female",
+				"male": "classic-132-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0,
+					-1,
+					5,
+					4,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					3,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					0,
+					-1,
+					5,
+					4,
+					0
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 133,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "true",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "true"
+			},
+			"label": "Nightblade",
+			"profiles": {
+				"female": "classic-133-female",
+				"male": "classic-133-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				],
+				"SpellAnimFrames": [
+					0,
+					1,
+					2,
+					3,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 134,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Bard",
+			"profiles": {
+				"female": "classic-134-female",
+				"male": "classic-134-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 135,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Burglar",
+			"profiles": {
+				"female": "classic-135-female",
+				"male": "classic-135-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 136,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Rogue",
+			"profiles": {
+				"female": "classic-136-female",
+				"male": "classic-136-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 137,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Acrobat",
+			"profiles": {
+				"female": "classic-137-female",
+				"male": "classic-137-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 138,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Thief",
+			"profiles": {
+				"female": "classic-138-female",
+				"male": "classic-138-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 139,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Assassin",
+			"profiles": {
+				"female": "classic-139-female",
+				"male": "classic-139-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					4,
+					4,
+					-1,
+					5,
+					0,
+					0
+				],
+				"PrimaryAttackAnimFrames3": [
+					4,
+					-1,
+					5,
+					0,
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 140,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Monk",
+			"profiles": {
+				"female": "classic-140-female",
+				"male": "knight"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					0,
+					1,
+					-1,
+					2,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames3": [
+					5,
+					5,
+					3,
+					-1,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 141,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Archer",
+			"profiles": {
+				"female": "classic-141-female",
+				"male": "classic-141-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 142,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Ranger",
+			"profiles": {
+				"female": "classic-142-female",
+				"male": "classic-142-male"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					-1,
+					5
+				],
+				"PrimaryAttackAnimFrames2": [
+					3,
+					4,
+					-1,
+					5,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 143,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Barbarian",
+			"profiles": {
+				"female": "classic-143-female",
+				"male": "knight"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					0,
+					1,
+					-1,
+					2,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames3": [
+					5,
+					5,
+					3,
+					-1,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 144,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Warrior",
+			"profiles": {
+				"female": "classic-144-female",
+				"male": "knight"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					0,
+					1,
+					-1,
+					2,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames3": [
+					5,
+					5,
+					3,
+					-1,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 145,
+			"flags": {
+				"Behaviour": "MobileBehaviour.General",
+				"HasIdle": "true",
+				"HasRangedAttack1": "true",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "Knight",
+			"profiles": {
+				"female": "classic-145-female",
+				"male": "knight"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					0,
+					1,
+					-1,
+					2,
+					2,
+					1,
+					0
+				],
+				"PrimaryAttackAnimFrames2": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4,
+					5
+				],
+				"PrimaryAttackAnimFrames3": [
+					5,
+					5,
+					3,
+					-1,
+					2,
+					1,
+					0
+				],
+				"RangedAttackAnimFrames": [
+					3,
+					2,
+					0,
+					0,
+					0,
+					-1,
+					1,
+					1,
+					2,
+					3
+				]
+			}
+		},
+		{
+			"classic_id": 146,
+			"flags": {
+				"Behaviour": "MobileBehaviour.Guard",
+				"HasIdle": "true",
+				"HasRangedAttack1": "false",
+				"HasRangedAttack2": "false",
+				"HasSeducerTransform1": "false",
+				"HasSeducerTransform2": "false",
+				"HasSpellAnimation": "false"
+			},
+			"label": "City Watch - The Haltmeister",
+			"profiles": {
+				"female": "watch",
+				"male": "watch"
+			},
+			"sequences": {
+				"PrimaryAttackAnimFrames": [
+					0,
+					1,
+					-1,
+					2,
+					3,
+					4
+				]
+			}
+		}
+	],
+	"archives": {
+		"255": {
+			"file": "TEXTURE.255",
+			"records": [
+				{
+					"frames": 8,
+					"size": [
+						0.825,
+						0.85
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.35,
+						0.775
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.75,
+						0.675
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.7,
+						0.65
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.025,
+						0.675
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						0.825,
+						1.175
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.75,
+						1.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.1,
+						1.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						0.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						0.95,
+						1.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						0.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						0.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.7,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.8,
+						0.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						0.775
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.85,
+						0.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						0.625
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						0.675
+					]
+				}
+			],
+			"sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e"
+		},
+		"256": {
+			"file": "TEXTURE.256",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.15,
+						1.625
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						1.7
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						1.6
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.15,
+						1.625
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						1.7
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						1.6
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.775,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.775,
+						0.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.55,
+						0.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.675,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.9,
+						0.9
+					]
+				}
+			],
+			"sha256": "62b333323a00be3565948ca2f7f2151488b2d37ec8d3908f05404d1dae62b44c"
+		},
+		"257": {
+			"file": "TEXTURE.257",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.275,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.225
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.225
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.225
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.475,
+						2.725
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.85,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.65,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.5,
+						2.65
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.45,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.8,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.05,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.225,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.3
+					]
+				}
+			],
+			"sha256": "8457a0dfd6548779ace607efff650cb69e90b40c7adf2349a5de58e510df9258"
+		},
+		"258": {
+			"file": "TEXTURE.258",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.725,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.0,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.725,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.0,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.05,
+						1.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						1.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.675,
+						1.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.425,
+						1.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.025,
+						1.375
+					]
+				}
+			],
+			"sha256": "c6a2b93cc5f3315653dc6eff77ce017a8a5e1bd00aa8ade1c63f1301cfa38533"
+		},
+		"259": {
+			"file": "TEXTURE.259",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						1.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.55,
+						1.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.125,
+						1.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.4,
+						1.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						1.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.35,
+						2.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						2.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.7,
+						2.675
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						2.625
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.175,
+						2.625
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.475,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.475,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.375,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						1.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.375,
+						1.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.8,
+						1.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						1.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						1.275
+					]
+				}
+			],
+			"sha256": "ea43837fa24ca2cd978a24324ff4f09f7a2e8eaf0e45f4c38bd89ccf2797a74f"
+		},
+		"260": {
+			"file": "TEXTURE.260",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						1.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.825,
+						1.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						4.05,
+						1.7
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.95,
+						1.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.975,
+						1.5
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.0,
+						1.95
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.825,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						5.075,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.6,
+						2.35
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.0,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						1.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.375,
+						1.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.725,
+						1.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.0,
+						1.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						0.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.8,
+						1.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.975,
+						1.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						4.125,
+						1.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.8,
+						1.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						1.5
+					]
+				}
+			],
+			"sha256": "6704421df0f856b1582ce10d6c54a9a405621a066bffe917c6476c70f597fc44"
+		},
+		"261": {
+			"file": "TEXTURE.261",
+			"records": [
+				{
+					"frames": 8,
+					"size": [
+						2.775,
+						1.25
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.625,
+						1.425
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.125,
+						1.575
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.55,
+						1.425
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.875,
+						1.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.625,
+						1.375
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.55,
+						1.425
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.375,
+						1.45
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.375,
+						1.425
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.85,
+						1.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.425,
+						1.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.325,
+						1.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.1,
+						1.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						1.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.7,
+						1.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.625,
+						1.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.55,
+						1.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.325,
+						1.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.35,
+						1.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.85,
+						1.2
+					]
+				}
+			],
+			"sha256": "972926b02f8d8a87a36bbbeb718f7fdec98e8723257c6670cb863396eb8556d1"
+		},
+		"262": {
+			"file": "TEXTURE.262",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						1.975
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.575,
+						1.9
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.875
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.25,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.2,
+						2.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.825,
+						2.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.2,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.85,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.125,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.825,
+						2.775
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						2.825
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.025,
+						2.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.225,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						1.8
+					]
+				}
+			],
+			"sha256": "bde194db19924836019540b55d237c6c4e040772812bc889a4654a66364126b8"
+		},
+		"263": {
+			"file": "TEXTURE.263",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.3
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.375,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.675,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.35,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.175
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.275,
+						2.325
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.9,
+						2.3
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						4.4,
+						2.225
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.15,
+						2.15
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.85,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						3.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.35,
+						2.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.8,
+						2.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						2.775
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.35,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.65,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.25,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						2.175
+					]
+				}
+			],
+			"sha256": "f977ba88b8e131c2de0e95ae0ffa8cc24f8058f449a232034edf30e069f2ab11"
+		},
+		"264": {
+			"file": "TEXTURE.264",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.575,
+						1.9
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						1.925
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						1.775
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.525,
+						1.8
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.625,
+						2.3
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.45,
+						2.05
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.5,
+						1.975
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.5,
+						2.075
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.475,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						2.3
+					]
+				}
+			],
+			"sha256": "47ac1f566198ff3f97a9095946e874b2937036e10cec7d2a4a0fe4fd429b3d18"
+		},
+		"265": {
+			"file": "TEXTURE.265",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.725,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.85,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.9,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.7,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.125,
+						1.875
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.05,
+						1.875
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.65,
+						1.9
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.75,
+						1.875
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.0,
+						1.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.825,
+						1.775
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						1.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.9,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						1.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.775,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.825,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						1.8
+					]
+				}
+			],
+			"sha256": "e73ad5aa225b6b517254279b6ef6065681187195ae303156dffeacf87fd5155f"
+		},
+		"266": {
+			"file": "TEXTURE.266",
+			"records": [
+				{
+					"frames": 6,
+					"size": [
+						1.65,
+						1.3
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.0,
+						1.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.45,
+						0.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.8,
+						0.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.125,
+						1.0
+					]
+				},
+				{
+					"frames": 10,
+					"size": [
+						1.65,
+						1.2
+					]
+				},
+				{
+					"frames": 10,
+					"size": [
+						3.05,
+						1.15
+					]
+				},
+				{
+					"frames": 10,
+					"size": [
+						3.45,
+						0.9
+					]
+				},
+				{
+					"frames": 10,
+					"size": [
+						2.8,
+						0.9
+					]
+				},
+				{
+					"frames": 10,
+					"size": [
+						2.125,
+						0.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.55,
+						1.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.3,
+						1.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.65,
+						1.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.3,
+						1.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.725,
+						1.0
+					]
+				}
+			],
+			"sha256": "bf1366f1985b3debc25cef31914d36075a24611a75e4b85f83eb546456e9804c"
+		},
+		"267": {
+			"file": "TEXTURE.267",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.95,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						1.925
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.875
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.575,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.875,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.35,
+						2.45
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.875,
+						2.375
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.425,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.025,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.0,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.9,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						1.825
+					]
+				}
+			],
+			"sha256": "8b2ff3640bf7acc20e24352075a47f30c525da58772cb8d1a06baeff02f5cdaa"
+		},
+		"268": {
+			"file": "TEXTURE.268",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.875,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.275,
+						2.225
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.825,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.5,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.875,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.125,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.125,
+						2.625
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.0,
+						2.3
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.25,
+						2.525
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.825,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.8,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.775,
+						1.55
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						1.975
+					]
+				}
+			],
+			"sha256": "eb104ccebc683936034f7dbeef21e75a11973b3ab0d67140f0e48d72f85a68f7"
+		},
+		"269": {
+			"file": "TEXTURE.269",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.575,
+						1.8
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.9
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						1.775
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						1.825
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.625,
+						2.1
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.3,
+						2.1
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.425,
+						1.925
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.5,
+						2.0
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						1.475,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.05,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						2.325
+					]
+				}
+			],
+			"sha256": "31100801985195a44f19cf532eda760268f05bb92517f70940a7093a8a27e74a"
+		},
+		"270": {
+			"file": "TEXTURE.270",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.45,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						1.975
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.45,
+						1.95
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.575,
+						2.675
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.025,
+						2.625
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.375,
+						2.575
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.65,
+						2.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.225,
+						1.925
+					]
+				}
+			],
+			"sha256": "0ff25c02bcafea04b905547b2428303a98e325bd3350a62f4aa901d3f6237c76"
+		},
+		"271": {
+			"file": "TEXTURE.271",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.85,
+						2.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.175,
+						2.625
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.775,
+						2.6
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.375,
+						2.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.5,
+						2.525
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						5.9,
+						3.175
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.75,
+						3.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.3,
+						3.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.525,
+						2.8
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						5.0,
+						2.65
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.275,
+						3.7
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.25,
+						3.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.25,
+						3.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.975,
+						3.75
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.025,
+						3.775
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.05,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.025,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.875,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.075,
+						2.45
+					]
+				}
+			],
+			"sha256": "ed6f46e4b93a39ba12de50703aea539975e12f19e537bd1dc51236dc9b4fdb3f"
+		},
+		"272": {
+			"file": "TEXTURE.272",
+			"records": [
+				{
+					"frames": 8,
+					"size": [
+						1.35,
+						2.1
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.325,
+						2.075
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.2,
+						2.025
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.125,
+						1.975
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.275,
+						1.95
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.575,
+						2.325
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.975,
+						2.275
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.8,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.1,
+						2.15
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.475,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.675,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						1.975
+					]
+				}
+			],
+			"sha256": "be499871b73b1aabcc41a64aee0b0dbcca2bcc40b91f20dda449ef5611d5ce8a"
+		},
+		"273": {
+			"file": "TEXTURE.273",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.625,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.175,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.975,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.6,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.425,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.0,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.1,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.975,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.425,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.775,
+						1.975
+					]
+				}
+			],
+			"sha256": "5a62832b1aafa426dfa78baaceb877dd0971f52928e92409d2209ac05c46514e"
+		},
+		"274": {
+			"file": "TEXTURE.274",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.875,
+						2.25
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.8,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.625,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.375,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.75,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.425,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.825,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.9,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.65,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.475,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.825,
+						2.025
+					]
+				}
+			],
+			"sha256": "024d7751addcf4a81f7f91aabc0d46db7590f4abfe73427b3bbf78c42dc2da50"
+		},
+		"275": {
+			"file": "TEXTURE.275",
+			"records": [
+				{
+					"frames": 5,
+					"size": [
+						3.325,
+						2.1
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						4.45,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						5.25,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						4.325,
+						2.175
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.525,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.85,
+						2.45
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						4.35,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						4.475,
+						2.55
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.825,
+						2.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						3.1,
+						2.625
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.85,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						4.35,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						4.475,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.75,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.1,
+						2.15
+					]
+				}
+			],
+			"sha256": "2bab5967a95a99d11161d1021767377ab28d870f0b142e1b61d49fa96472cb1f"
+		},
+		"276": {
+			"file": "TEXTURE.276",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						1.9
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						1.925
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.0,
+						2.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.9,
+						2.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.675,
+						2.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.475,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.875,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.7,
+						1.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.725,
+						2.6
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.3,
+						2.675
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						2.675
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						2.7
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						2.625
+					]
+				}
+			],
+			"sha256": "912783da167643bf8b31be4d621d45bef6c66272d4f87a195340fc6e4bf93228"
+		},
+		"277": {
+			"file": "TEXTURE.277",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.3,
+						2.275
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.95,
+						2.275
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.575,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.4,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						2.175
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.75,
+						2.7
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.825,
+						2.7
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.55,
+						2.65
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.625,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						4.3,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.65,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.5,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.325,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.45,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.6,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.525,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.85,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.35,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.4,
+						1.95
+					]
+				}
+			],
+			"sha256": "0826551bb14df5349381ef242ef63765a4f61b0c190fdbdd3114f0b01d9f01fe"
+		},
+		"278": {
+			"file": "TEXTURE.278",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.45,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.025,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.625,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						1.925
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.225,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.225,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.7,
+						1.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.75,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.55,
+						1.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						1.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.05,
+						1.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.875,
+						1.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						1.75
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						1.625
+					]
+				}
+			],
+			"sha256": "47ac259544af6e243cb1c88d4ce66d6e9aafd6a7d9859430f55c51ab6d4e41c9"
+		},
+		"279": {
+			"file": "TEXTURE.279",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.95,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.8,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.6,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.2,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.925,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.75,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.725,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.725,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.125,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.4,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.075,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.025,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						1.95
+					]
+				}
+			],
+			"sha256": "26b2bb8c987b34780ae9867a7c2f8f69de96e1aea73733e7353564b123b57376"
+		},
+		"280": {
+			"file": "TEXTURE.280",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.275,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.55,
+						2.225
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.375,
+						2.25
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.475,
+						2.225
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.95,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.375,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.575,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.075,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.0,
+						2.075
+					]
+				}
+			],
+			"sha256": "4926d2ccdce2412155354a89dcd7d13391ef90ef1cfc074b5b71c36348931856"
+		},
+		"281": {
+			"file": "TEXTURE.281",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.975,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.975,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.275,
+						2.075
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.8,
+						2.925
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.675,
+						2.925
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.6,
+						2.925
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.325,
+						2.925
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.75,
+						2.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.9
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.9
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.45,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.825,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.0,
+						2.075
+					]
+				}
+			],
+			"sha256": "7a07e136f26ef71be3964718337bfc77f87e255a8e64481005277cdbeae05099"
+		},
+		"282": {
+			"file": "TEXTURE.282",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.95,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						1.925
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.6,
+						1.85
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						3.3,
+						2.325
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.8,
+						2.4
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.825,
+						2.35
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.4,
+						2.25
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.9,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.125,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						1.825
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.9,
+						1.875
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						1.8
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						1.775
+					]
+				}
+			],
+			"sha256": "9d856264c65b8a5299a270e2b750f3eb637019e63d125037e8b8b4292303d68a"
+		},
+		"283": {
+			"file": "TEXTURE.283",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.975,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.9,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.0,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.975,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.325,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.275,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.275,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.275,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.725,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						2.0
+					]
+				}
+			],
+			"sha256": "b1ff26e76caaf8b983268e23ae7da34f1057fa4ad5840c80e96fcc85bcc1a9b1"
+		},
+		"284": {
+			"file": "TEXTURE.284",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.725,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.9,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.075,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.675,
+						2.075
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						4.1,
+						2.35
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						3.05,
+						2.3
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						3.475,
+						2.275
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						3.475,
+						2.225
+					]
+				},
+				{
+					"frames": 3,
+					"size": [
+						4.1,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.625,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.65,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.65,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.625,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.8,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.575,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						6.85,
+						2.825
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						6.85,
+						3.975
+					]
+				},
+				{
+					"frames": 9,
+					"size": [
+						6.65,
+						3.675
+					]
+				},
+				{
+					"frames": 9,
+					"size": [
+						2.675,
+						2.8
+					]
+				}
+			],
+			"sha256": "6aab43b7f175688df06553c5f84da7a05a57c5486b959d65b7fa4bc607ac5042"
+		},
+		"285": {
+			"file": "TEXTURE.285",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.125,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						1.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.475,
+						2.075
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.425,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.325,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.275,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.45,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.425,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.675,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				}
+			],
+			"sha256": "8e5012f4a4e0eb132db25443db8e68d0e3f180a4c2e39f1551808aadba0332d9"
+		},
+		"286": {
+			"file": "TEXTURE.286",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						2.325
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						2.3
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						2.3
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.2
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.975,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.7,
+						2.775
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.55,
+						2.85
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.075,
+						2.8
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.675,
+						2.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.8,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.1,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.05,
+						2.175
+					]
+				}
+			],
+			"sha256": "a02c7b476c5d88c9fda7a8292061abaf43be57003f7f708230a29f5fe9377ba8"
+		},
+		"287": {
+			"file": "TEXTURE.287",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.625,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.525,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						2.45
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.2,
+						2.65
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.375,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.325,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.425,
+						2.675
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.125,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.4,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.1,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.15
+					]
+				}
+			],
+			"sha256": "9b1b0b1ca0bbc8e5b13c9046498cf3040a926c0efd3e69a80da5d4e48de713eb"
+		},
+		"288": {
+			"file": "TEXTURE.288",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.375
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.55,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.45
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.225,
+						2.675
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.25,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.425,
+						2.725
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.475,
+						2.7
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						3.2,
+						2.7
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.4,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.125,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.15,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.9,
+						2.175
+					]
+				}
+			],
+			"sha256": "06fe5658b2910e75e44179f3ad50dc9e00ae231d26e9c985f274943f2af27c4c"
+		},
+		"289": {
+			"file": "TEXTURE.289",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.05,
+						1.825
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.45,
+						1.75
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.775,
+						1.85
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.625,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.8,
+						1.825
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						1.75
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.775,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						1.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						1.65
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						1.575
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						1.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						1.5
+					]
+				}
+			],
+			"sha256": "e6b2ad953de4bd4b36fc4242cc86ff636fa3541f67a3c40e9df2fdc78cccfb1f"
+		},
+		"290": {
+			"file": "TEXTURE.290",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						1.975
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						1.95
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.975,
+						2.175
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.025,
+						2.075
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.65,
+						2.075
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.4,
+						2.075
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.875,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						1.95
+					]
+				}
+			],
+			"sha256": "b0ecdf90a79c58fdc3eea18c4f3a850cf3e6e06516365bf1b6e185970edc847b"
+		},
+		"291": {
+			"file": "TEXTURE.291",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						1.975
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						1.95
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.75,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.975,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.6,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.55,
+						1.975
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.625,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.775,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.225,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						1.95
+					]
+				}
+			],
+			"sha256": "b405fa5893e04dc6f8e064ff0d5b4505f82a5bcc612df6c082c25d1aacdff62e"
+		},
+		"292": {
+			"file": "TEXTURE.292",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						1.975
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						1.95
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.5,
+						2.325
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.075,
+						2.275
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.875,
+						2.2
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.325,
+						2.175
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.4,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						1.975
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						1.95
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						1.95
+					]
+				}
+			],
+			"sha256": "4d0aca7a1938fcd758b1e77e25bdd257469a5eaff31bbdf5842c2424efdf2fea"
+		},
+		"293": {
+			"file": "TEXTURE.293",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.275
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.35,
+						2.525
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.35,
+						2.3
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.15,
+						2.225
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.625,
+						2.175
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.775,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.775,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.225,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.8,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.175
+					]
+				}
+			],
+			"sha256": "98cbe905cff4f2f900da446d36ade8349b6654070e0d811a7981230feaaa9f41"
+		},
+		"295": {
+			"file": "TEXTURE.295",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.2,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.05,
+						1.825
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.45,
+						1.75
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.775,
+						1.85
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						1.875
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.625,
+						1.95
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.8,
+						1.825
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						1.75
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.775,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						1.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						1.65
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						1.575
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						1.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						1.5
+					]
+				}
+			],
+			"sha256": "e6b2ad953de4bd4b36fc4242cc86ff636fa3541f67a3c40e9df2fdc78cccfb1f"
+		},
+		"296": {
+			"file": "TEXTURE.296",
+			"records": [
+				{
+					"frames": 8,
+					"size": [
+						2.3,
+						2.9
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.875,
+						2.925
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.375,
+						2.875
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.625,
+						2.75
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.2,
+						2.7
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.3,
+						2.925
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.1,
+						2.925
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.75,
+						2.875
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.825,
+						2.775
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						2.2,
+						2.7
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.625
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.55
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.475
+					]
+				}
+			],
+			"sha256": "75c2f3b048cf7e05dd0d37acf61e7f0aa561e27508c63728395391649899a721"
+		},
+		"297": {
+			"file": "TEXTURE.297",
+			"records": [
+				{
+					"frames": 8,
+					"size": [
+						1.25,
+						1.55
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						3.225,
+						1.55
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						4.25,
+						1.65
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						4.1,
+						1.725
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.2,
+						1.75
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.95,
+						1.65
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						3.35,
+						1.725
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						4.225,
+						1.75
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						4.275,
+						1.975
+					]
+				},
+				{
+					"frames": 8,
+					"size": [
+						1.9,
+						1.85
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.05,
+						1.725
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						3.075,
+						1.925
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.925,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.225
+					]
+				}
+			],
+			"sha256": "ba4c8a1ed21bb5e73d17c335a459631a811bdf9037019e6663469bbece39b5f1"
+		},
+		"399": {
+			"file": "TEXTURE.399",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.725,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.0
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.45,
+						2.6
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.55,
+						2.6
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.225,
+						2.6
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						1.5,
+						2.6
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.325,
+						2.55
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.775,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.8,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						2.025
+					]
+				}
+			],
+			"sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94"
+		},
+		"475": {
+			"file": "TEXTURE.475",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.2,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.3,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.275,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.775,
+						2.65
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.1,
+						2.625
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.575
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.65
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.575,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.6,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.525
+					]
+				}
+			],
+			"sha256": "e330ad134d8be6c651083049d91c68e6ed2a7bf1ee26f6ca2e7d228dd8743a1f"
+		},
+		"476": {
+			"file": "TEXTURE.476",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.45
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.225
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.675,
+						2.425
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.625,
+						2.4
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.35
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.375
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.575,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.95,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.825,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.25,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.525,
+						3.175
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.175,
+						3.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						3.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.15,
+						3.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.275,
+						3.1
+					]
+				}
+			],
+			"sha256": "2fd1e27994cb6073826694dfdc9922d6b27bca1dd6fc0a535dec45ecd108f203"
+		},
+		"477": {
+			"file": "TEXTURE.477",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.275,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.35,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.0,
+						2.15
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.975,
+						2.5
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.1,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						2.475
+					]
+				},
+				{
+					"frames": 7,
+					"size": [
+						1.55,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.875,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.925,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.075
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.325
+					]
+				}
+			],
+			"sha256": "829301530ac70af7e8bd3e89304acdadc356aecc10189c8d48fc11587a65d679"
+		},
+		"478": {
+			"file": "TEXTURE.478",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.4,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.325,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.475,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.125,
+						2.55
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						2.525
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.175,
+						2.525
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.05,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.375
+					]
+				}
+			],
+			"sha256": "f8b0b4103e18d110ec72f4b762266bc32ce43a438df3626f6f2940d3335a3119"
+		},
+		"479": {
+			"file": "TEXTURE.479",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.95,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.95,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.875,
+						2.1
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.5,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.85,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.325
+					]
+				}
+			],
+			"sha256": "9715195a16e0f3d6ea05912ebe0c66e1c4b092553c1b46f61616a6384db35ff1"
+		},
+		"480": {
+			"file": "TEXTURE.480",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.125
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.975,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.55,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.9,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.375
+					]
+				}
+			],
+			"sha256": "f22572fd376a33f418ed1865846a9e7666adaa9c35cda6e926e764cc25838173"
+		},
+		"481": {
+			"file": "TEXTURE.481",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.225,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.225,
+						2.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.1,
+						2.3
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.325
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.2,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.375,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.575
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.65
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.675
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.975,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.75,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.325
+					]
+				}
+			],
+			"sha256": "393e275e23a2c165a3ff5171dd48d2a24c809e9812e1fea2ec33e4d811dcf215"
+		},
+		"482": {
+			"file": "TEXTURE.482",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.4,
+						2.175
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.4,
+						2.2
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.275,
+						2.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.2,
+						2.275
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.325,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.675,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.525
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.55
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.6
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.6
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.05,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.375
+					]
+				}
+			],
+			"sha256": "01651358a870c7f97c58bcb88354c2db7c58efeacfd21487439822f00416ba08"
+		},
+		"483": {
+			"file": "TEXTURE.483",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.95,
+						2.125
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.825,
+						2.15
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.95,
+						2.1
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.5,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.85,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.175,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						1.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.55
+					]
+				}
+			],
+			"sha256": "74f9b7566aaeb27b5fce51ef3cccb54ad8e5a1ace9d09c0731448691dd7cab9a"
+		},
+		"484": {
+			"file": "TEXTURE.484",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						1.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.975,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.0,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.55,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.9,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.85,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.375
+					]
+				}
+			],
+			"sha256": "32c3c0e4f78792041c78d6555753cba819a593336bbc91771c6b90dccbd166c7"
+		},
+		"485": {
+			"file": "TEXTURE.485",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.1,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.325
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.275
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.95,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.25
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.475,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.5,
+						2.475
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						2.45
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.0,
+						2.425
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.45,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.975,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.875,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.325,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.85,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.075,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.1,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.675,
+						2.25
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.25
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.475,
+						2.625
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.2,
+						2.525
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.325,
+						2.575
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.125,
+						2.55
+					]
+				},
+				{
+					"frames": 5,
+					"size": [
+						2.25,
+						2.575
+					]
+				}
+			],
+			"sha256": "17beb23e02a932b243c59f6a9aa0a3303eb213f62470dee04192b5db077fe0a0"
+		},
+		"486": {
+			"file": "TEXTURE.486",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.5,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.275
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.25
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.25
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.625,
+						2.4
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.6,
+						2.375
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.025,
+						2.325
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.35
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.525,
+						2.325
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.2,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.075,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.425
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						2.025,
+						2.475
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.3
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.25,
+						2.275
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.2,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.75,
+						2.225
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.225
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.725,
+						2.65
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.325,
+						2.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.45,
+						2.6
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.15,
+						2.575
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.475,
+						2.575
+					]
+				}
+			],
+			"sha256": "0d94b2fcde6f3d9003a27559d755cdced21a50cb8df5353c723de4d331839f58"
+		},
+		"487": {
+			"file": "TEXTURE.487",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.025,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.375,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.475,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.1,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.3,
+						2.575
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.0,
+						2.575
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.675,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.0,
+						2.575
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.5
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.525
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.625,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.925,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.6,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.525,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.35
+					]
+				}
+			],
+			"sha256": "5bfde622a9b0f1de7e9d56ac61931368490e17018a859e084ce56f994480792d"
+		},
+		"488": {
+			"file": "TEXTURE.488",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.3,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.65,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.3,
+						2.65
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.55,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.15,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						2.6
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.2,
+						2.6
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.35
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.475,
+						2.375
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.4
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.575,
+						2.45
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.025,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.725,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.15,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.375
+					]
+				}
+			],
+			"sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36"
+		},
+		"489": {
+			"file": "TEXTURE.489",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.05
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.175,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.925,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						0.875,
+						2.025
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.8,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.775,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.875,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.4,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.7,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.1
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.65,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.35,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.4,
+						2.2
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.125,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.3,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.825,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.025,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.0,
+						2.375
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.35,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.075,
+						2.45
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						2.5
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.675,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.75,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.55,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.325
+					]
+				}
+			],
+			"sha256": "22e4828130b21dce241fde22373ed57469de62a7c0f37c310d721ddf0bcb11fd"
+		},
+		"490": {
+			"file": "TEXTURE.490",
+			"records": [
+				{
+					"frames": 4,
+					"size": [
+						1.25,
+						2.1
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.425,
+						2.075
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.325,
+						2.025
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.15,
+						1.975
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.975,
+						2.075
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						2.075,
+						2.05
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.55,
+						2.0
+					]
+				},
+				{
+					"frames": 6,
+					"size": [
+						1.9,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.6,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.5,
+						2.125
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.7,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.525,
+						2.175
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.55,
+						2.15
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.0,
+						2.05
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.275,
+						2.025
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						1.45,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.875,
+						2.0
+					]
+				},
+				{
+					"frames": 1,
+					"size": [
+						0.95,
+						2.0
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.275,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.175,
+						2.4
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.425,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.175,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						2.0,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.2,
+						2.525
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.775,
+						2.475
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.875,
+						2.425
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.7,
+						2.35
+					]
+				},
+				{
+					"frames": 4,
+					"size": [
+						1.225,
+						2.4
+					]
+				}
+			],
+			"sha256": "680caed0e59d03b05567fa20ff5df8015f2a0c3f5ea009cfb5e8c71fb3737696"
+		}
+	},
+	"corrections": [
+		{
+			"archive": 285,
+			"frame": 5,
+			"profile": "classic-30-male",
+			"reason": "Hold last available diagonal frame; source sequence and exact intake retained",
+			"record": 6,
+			"replacement": 4,
+			"source_sha256": "8e5012f4a4e0eb132db25443db8e68d0e3f180a4c2e39f1551808aadba0332d9"
+		},
+		{
+			"archive": 285,
+			"frame": 5,
+			"profile": "classic-30-male",
+			"reason": "Hold last available diagonal frame; source sequence and exact intake retained",
+			"record": 6,
+			"replacement": 4,
+			"source_sha256": "8e5012f4a4e0eb132db25443db8e68d0e3f180a4c2e39f1551808aadba0332d9"
+		}
+	],
+	"new_images": 3704,
+	"new_profiles": 73,
+	"new_records": 3839,
+	"pending": "Auxiliary ranged/spell/transform records and alternate multi-marker sequences retained as source inventory; future gameplay owners must explicitly select and qualify them. All archive frames are addressable images.",
+	"schema": "classic-enemy-visual-inventory-v1",
+	"source_sha256": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c"
+}

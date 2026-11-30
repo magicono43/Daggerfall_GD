@@ -34,6 +34,10 @@ environment facts retain their documented controlled-provider limits.
    application separately from persistence; use Retry Save when appropriate.
 5. Close with **Finish encounter** at the bottom of the scrollable review panel.
    The terminal waits for this owned window to close. No commit/export is made.
+   The live-project launcher creates no copied build. After successful exit,
+   including player defeat, it now archives/verifies disposable inputs, removes
+   temporary storage and prints **Direct review storage compacted**. Keep the
+   terminal open for that final step; reports and captures remain.
 
 Automated input, screenshots and audio-stream submission are separate from your
 physical keyboard/controller/audio-device checks and appearance approval. The

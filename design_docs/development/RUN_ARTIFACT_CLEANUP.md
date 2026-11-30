@@ -1437,3 +1437,15 @@ retention review protects unrelated older roots; no net allocated/free-space cla
 is made. See [delivery and compact audit](evidence/IMP-019-INCREMENT-4-2026-11-30.md)
 and `main_project/tests/.runs/imp019-increment4-audit/` for exact manifests,
 activity/archive checks, gross quantities and the resumable journal recovery.
+
+Enemy visual catalog / direct review follow-up, 2026-11-30: two owned closed
+verification runtimes compacted (439,554,728 copied/cache logical bytes); ten
+direct roots checked, with automatic plus final manual storage compaction removing
+108 files / 1,963,926 logical bytes. This includes the user's reported completed
+combat review, with unique inputs archived and verified. No full copied build or
+direct disposable payload remains in the exact scope. Reports, failure logs,
+source identities and inspected captures are retained. Final metadata-only `.runs`
+sample: 18,646,264,505 logical bytes / 152,375 files; largest unrelated roots remain
+protected. No net allocated/free-space claim. See
+[delivery/audit](evidence/ENEMY-VISUAL-CATALOG-2026-11-30.md) and
+`main_project/tests/.runs/enemy-catalog-audit-2026-11-30/`.

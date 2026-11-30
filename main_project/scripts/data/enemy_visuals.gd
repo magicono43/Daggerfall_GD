@@ -7,7 +7,7 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")}]
+	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("hurt_blood"):
@@ -15,6 +15,10 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		v = v.duplicate(); v.erase("hurt_blood")
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned visual and provenance required."
 	match v.get("kind"):
+		"appearance":
+			if not E.keys(v,["schema","kind","classic_id","label","profiles","provenance"]) or not E.N.integer(v.classic_id,0,255) or not v.label is String or v.label.is_empty() or v.label.length() > 120 or not E.keys(v.profiles,["male","female"]): return "Explicit classic appearance selector required."
+			for profile in v.profiles.values():
+				if not E.IDs.valid_id(profile): return "Stable appearance profile ID required."
 		"image":
 			if not E.keys(v,["schema","kind","source","world_size","pivot","provenance"]) or not v.source is Dictionary: return "Explicit image source, metre size and normalized pivot required."
 			if not v.world_size is Array or v.world_size.size() != 2 or not v.pivot is Array or v.pivot.size() != 2: return "Two-dimensional size and pivot required."
@@ -55,6 +59,9 @@ func validate_references(resources: Dictionary) -> Array:
 				for direction in state.directions:
 					for image in direction.images:
 						if records.get(image,{}).get("value",{}).get("kind") != "image": issues.append({"source":id,"target":image,"reason":"Required visual image absent."})
+		elif value.kind == "appearance":
+			for profile in value.profiles.values():
+				if profile != "none" and records.get(profile,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"target":profile,"reason":"Required appearance profile absent."})
 		elif value.source.kind == "media":
 			var source: Dictionary = value.source
 			if resources.get("media.assets:exports/"+source.provider,{}).get("records",{}).get(source.key,{}).get("value",{}).get("type") != "image": issues.append({"source":id,"target":source.provider+"/"+source.key,"reason":"Required image export absent or wrong type."})
@@ -62,3 +69,13 @@ func validate_references(resources: Dictionary) -> Array:
 		issue.referring = records[issue.source].identity.duplicate(true)
 		issue.provider = records[issue.source].winner.duplicate(true)
 	return issues
+
+static func appearance(definitions: RefCounted, classic_id: int, gender: String) -> Dictionary:
+	# Read-only point selector. NPC/content owner must explicitly bind the result;
+	# pictures do not select actor stats, locomotion, identity or gameplay routes.
+	if classic_id < 0 or classic_id > 255 or gender not in ["male","female"]: return {"ok":false,"kind":"invalid_appearance_selector"}
+	var read: Dictionary = definitions.query(DOMAIN,"catalog","classic-"+str(classic_id))
+	if not read.get("ok",false): return read
+	if read.record.value.get("kind") != "appearance": return {"ok":false,"kind":"wrong_appearance_kind"}
+	var profile: String = read.record.value.profiles[gender]
+	return {"ok":true,"profile":profile,"omitted":profile == "none","identity":read.record.identity.duplicate(true),"provider":read.record.winner.duplicate(true),"content":definitions.content_ticket()}

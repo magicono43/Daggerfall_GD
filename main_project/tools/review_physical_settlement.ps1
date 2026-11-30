@@ -6,10 +6,13 @@ param(
     [switch]$SmokeTest,
     [switch]$VerboseEngine,
     [switch]$Feedback,
+    [switch]$DefeatSmokeTest,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/run_artifacts.ps1"
+if($DefeatSmokeTest){$SmokeTest=$true}
 function Get-CombatReviewIdentity {
     $repository=[IO.Path]::GetFullPath("$PSScriptRoot/../..")
     $paths=@(& git -C $repository diff --name-only -- main_project)+@(& git -C $repository ls-files --others --exclude-standard -- main_project)
@@ -27,6 +30,7 @@ $identity=Get-CombatReviewIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'combat-feedback'} else {'physical-settlement'});fixture=$(if ($Feedback) {'combat-feedback-v1'} else {'physical-settlement-v1'});inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
 $fixturePath = Join-Path $run 'fixture.json'
+$fixture.review_defeat=[bool]$DefeatSmokeTest
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
 if ($Godot.EndsWith('_console.exe')) {
@@ -73,3 +77,4 @@ if (Test-Path -LiteralPath $resultPath) {
     }
     Write-Output "PASS $($result.count) focused assertions. No comprehensive check or export was run."
 } elseif ($Check -or $SmokeTest) { throw "Physical encounter produced no terminal result: $run" }
+Complete-DirectReviewArtifacts -Root $run -OwnedChild $process

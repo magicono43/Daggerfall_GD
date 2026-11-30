@@ -57,7 +57,7 @@ func _ready() -> void:
 	if inputs.is_empty():
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
-	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
+	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload"]:
 		var resource_sources: Array = []
 		if fixture.get("mode") in ["dungeon-assembly","dungeon-assembly_reload"]:
@@ -454,10 +454,10 @@ func _notification(what: int) -> void:
 	# This disposable course accounts explicit eligible intervals and supplies
 	# its own Pause control. Desktop focus must not invalidate setup mid-await.
 	# Ordinary gameplay and all non-review fixtures retain normal focus gates.
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") in ["combat-feedback","physical-settlement","enemy-visuals","enemy-attacks","npc-movement"] and fixture.get("interactive_review",false):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") in ["enemy-catalog","combat-feedback","physical-settlement","enemy-visuals","enemy-attacks","npc-movement"] and fixture.get("interactive_review",false):
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if fixture.get("mode") == "enemy-visuals" and fixture.get("interactive_review",false) and fixture.get("preview_close") is Callable:
+		if fixture.get("mode") in ["enemy-catalog","enemy-visuals"] and fixture.get("interactive_review",false) and fixture.get("preview_close") is Callable:
 			fixture.preview_close.call()
 			return
 		close_editor()
@@ -538,7 +538,7 @@ func _process(_delta: float) -> void:
 func fixture_actor_material(_ticket: Dictionary, _mode: String) -> Dictionary:
 	# Pass through the existing CORE constructor seam; no second lifecycle/RNG.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
-	if fixture.get("mode") in ["combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
+	if fixture.get("mode") in ["enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
 		var material := PackedByteArray()
 		material.resize(32)
 		return seeds.validate_material(material)
@@ -610,6 +610,8 @@ func run_fixture() -> void:
 		script_path = "res://tests/physical_settlement_cases.gd"
 	elif fixture.get("mode") == "combat-feedback":
 		script_path = "res://tests/combat_feedback_cases.gd"
+	elif fixture.get("mode") == "enemy-catalog":
+		script_path = "res://tests/enemy_visual_catalog_cases.gd"
 	elif fixture.get("mode") == "enemy-visuals":
 		script_path = "res://tests/enemy_visual_cases.gd"
 	elif fixture.get("mode") == "enemy-attacks":
@@ -704,7 +706,14 @@ func run_fixture() -> void:
 		script_path = "res://tests/m1_composition_cases.gd"
 	if fixture.get("fixture") == "location-assembly-v1":
 		script_path = "res://tests/location_cases.gd"
-	var suite = load(script_path).new()
+	var suite_script: Script = load(script_path)
+	if suite_script == null or not suite_script.can_instantiate():
+		var incomplete := {"ok":false,"kind":"fixture_script_unavailable","count":0,"checks":[],"fixture":fixture.get("fixture","")}
+		var failure_file := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)
+		failure_file.store_string(JSON.stringify(incomplete,"\t")); failure_file.close()
+		get_tree().quit(1)
+		return
+	var suite = suite_script.new()
 	var returned: Variant = await suite.run(self, fixture)
 	# A failed fixture script must still terminate the owned process. Its original
 	# diagnostics remain visible and a zero-count failure can never satisfy an

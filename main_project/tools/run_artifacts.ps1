@@ -159,6 +159,42 @@ function Test-RunCachePath([string]$Relative) {
     return $normalized -match '(^|/)(\.godot|\.zig-cache|shader_cache)(/|$)' -or $normalized -match '(^|/)(engine-local|human-engine-local)/Godot/editor_doc_cache-[^/]+\.res$'
 }
 
+function Complete-DirectReviewArtifacts {
+    param([Parameter(Mandatory)][string]$Root,[Parameter(Mandatory)][Diagnostics.Process]$OwnedChild)
+    $rootPath=Assert-RunArtifactPath $Root
+    if ([IO.Path]::GetDirectoryName($rootPath) -cne [IO.Path]::GetFullPath($script:RunArtifactBase) -or [IO.Path]::GetFileName($rootPath) -notmatch '^(physical-review|enemy-catalog-review)-[a-f0-9]{32}$') { throw 'Exact owned direct-review root required.' }
+    if (!$OwnedChild.HasExited -or $OwnedChild.ExitCode -ne 0) { throw 'Direct review child must have returned successfully.' }
+    $receipt=Join-Path $rootPath 'direct-compaction.json'
+    if(Test-Path -LiteralPath $receipt){throw 'Direct review was already compacted.'}
+    $payloads=@('roaming','local','user')|ForEach-Object {Join-Path $rootPath $_}|Where-Object {Test-Path -LiteralPath $_}
+    $files=@(); foreach($payload in $payloads){$files+=@(Get-RunArtifactFiles $payload)}
+    $record=[ordered]@{schema='direct-review-compaction-v1';root=$rootPath;utc=[DateTime]::UtcNow.ToString('o');status='preserving';activity="Owned synchronous child $($OwnedChild.Id) exited 0";copied_build=$false;source=@();removed_files=$files.Count;removed_bytes=0L;archive='disposable-inputs.zip'}
+    $archive=Join-Path $rootPath $record.archive
+    if(Test-Path -LiteralPath $archive){throw 'Existing unverified archive deferred.'}
+    $zip=[IO.Compression.ZipFile]::Open($archive,[IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach($file in $files){
+            $relative=[IO.Path]::GetRelativePath($rootPath,$file.FullName).Replace([char]92,[char]47)
+            $record.removed_bytes+=$file.Length
+            if(Test-RunCachePath $relative){continue}
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$file.FullName,$relative,[IO.Compression.CompressionLevel]::Optimal)|Out-Null
+            $record.source+=@{path=$relative;sha256=(Get-FileHash -LiteralPath $file.FullName).Hash;bytes=$file.Length}
+        }
+    } finally {$zip.Dispose()}
+    Test-RunSourceArchive $archive $record.source
+    $record.archive_sha256=(Get-FileHash -LiteralPath $archive).Hash
+    $record.status='archive-verified'
+    $record|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $receipt
+    foreach($payload in $payloads){
+        $checked=Assert-RunArtifactPath $payload
+        if(!$checked.StartsWith($rootPath+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Direct storage escaped root.'}
+        Remove-Item -LiteralPath $checked -Recurse -Force
+    }
+    $record.status='compacted'
+    $record|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $receipt
+    Write-Output "Direct review storage compacted: $($record.removed_files) files / $($record.removed_bytes) logical bytes removed. No copied build was created. Evidence: $rootPath"
+}
+
 function Invoke-ReviewCompaction {
     param([Parameter(Mandatory)][string]$Root,[Diagnostics.Process]$OwnedChild,[switch]$ClosedVerification)
     $rootPath = Assert-RunArtifactPath $Root

@@ -1,5 +1,19 @@
 # Classic enemy presentation — IMP-020 follow-up
 
+**Full classic visual catalog follow-up, 2026-11-30:** The user authorized
+finishing the remaining mappings. The normal DATA catalog now includes 62 classic
+appearance selectors, 76 profiles and 3,899 addressable frames across 59 archives.
+Existing rat/knight/watch identities and synthetic gameplay archetypes are
+preserved. `kind:"appearance"` declares `classic_id`, `label`, male/female profile
+IDs and provenance under `enemy-visuals-v1`; normal atomic references and mod/loose
+precedence apply. `Data.appearance(definitions,id,gender)` returns a detached narrow
+profile selection; unknown selectors fail, unused Horse explicitly omits.
+NPC content owners bind selected profiles through their existing `visual` field.
+This does not infer canonical stats or enable future special attack/form routes.
+See [catalog delivery, source trace and direct gallery](evidence/ENEMY-VISUAL-CATALOG-2026-11-30.md)
+and `content/npc/classic_visual_inventory.json` for exact mappings, corrections,
+source sequences and remaining route-selection obligations.
+
 **IMP-019 Increment 4 accessibility extension, 2026-11-30:** Stock profiles declare
 `hurt_blood:true`. Blood Off substitutes the ordinary living/attack pose for those
 baked-in-blood hurt frames, including an active cue. Clean authored profiles can

@@ -1,0 +1,400 @@
+{
+  "schema": "enemy-visual-catalog-delivery-v1",
+  "utc": "2026-11-30T15:17:17.3448178Z",
+  "head": "99c50598ba6307b362f9cc841aff6777d701f02b",
+  "reports": [
+    {
+      "count": 289,
+      "observations": {
+        "decoded_frames": 3899,
+        "point_queries": {
+          "catalog_records": 4037,
+          "count": 1000,
+          "usec": 31552
+        },
+        "preparation_usec": 42148269,
+        "source_archives": 59
+      },
+      "ok": true,
+      "evidence": {
+        "bytes": 38431,
+        "path": "main_project/tests/.runs/enemy-catalog-review-6055e8c67c9940dfb9babfc5d820cf17/result.json",
+        "sha256": "DBEE8E640C525708E4290C449AA67EC3C9EC908A3576985C3802D95C925DE5AA"
+      }
+    },
+    {
+      "count": 295,
+      "observations": {
+        "decoded_frames": 3899,
+        "point_queries": {
+          "catalog_records": 4037,
+          "count": 1000,
+          "usec": 33823
+        },
+        "preparation_usec": 42932311,
+        "source_archives": 59
+      },
+      "ok": true,
+      "evidence": {
+        "bytes": 39013,
+        "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/result.json",
+        "sha256": "1F8898FF16448839E51A6A6A85AF575C5C3C3E96BCFCEC07077EC29965993D1E"
+      }
+    },
+    {
+      "scenarios": [
+        {
+          "id": "enemy-visuals",
+          "expected": 67,
+          "ok": true,
+          "count": 67
+        }
+      ],
+      "status": "passed",
+      "evidence": {
+        "bytes": 213808,
+        "path": "main_project/tests/.runs/verification-headless-44675dcc4e4c404eb6b3badfa8c616e7/report.json",
+        "sha256": "5BACF9A4C480404FF8C0623E06AB02447544067D6181A50CC51FED4C20EAAE7C"
+      }
+    },
+    {
+      "scenarios": [
+        {
+          "id": "enemy-visuals",
+          "expected": 76,
+          "ok": true,
+          "count": 76
+        }
+      ],
+      "status": "passed",
+      "evidence": {
+        "bytes": 215905,
+        "path": "main_project/tests/.runs/verification-rendered-e552ebac508c4ddeaf2ed273c02ab06a/report.json",
+        "sha256": "A388E20B347216128A6309E464A5C90B17EFD08C29B7D50DC0832ADB6D9177EE"
+      }
+    },
+    {
+      "role": "Development or current focused preview; see delivery ledger",
+      "count": 283,
+      "ok": false,
+      "evidence": {
+        "bytes": 37800,
+        "path": "main_project/tests/.runs/enemy-catalog-review-60da5c6b5ce24e58830ec05fa357b0a5/result.json",
+        "sha256": "332700B2F740462AB207DA9F4889E1A43234A0D0973255D1D0320BB30CC5D0F9"
+      }
+    },
+    {
+      "role": "Development or current focused preview; see delivery ledger",
+      "count": 284,
+      "ok": true,
+      "evidence": {
+        "bytes": 38101,
+        "path": "main_project/tests/.runs/enemy-catalog-review-e1e8304563ef42608f401efff82964e8/result.json",
+        "sha256": "CEEF29D4BCD7AA5F65E8EB00313F6B880D7E90C55FFA89429780CB8C8592BACB"
+      }
+    },
+    {
+      "role": "Development or current focused preview; see delivery ledger",
+      "count": 287,
+      "ok": true,
+      "evidence": {
+        "bytes": 38242,
+        "path": "main_project/tests/.runs/enemy-catalog-review-51db00c8b00243d2a931bf1bb9575f45/result.json",
+        "sha256": "9956A4929AA86DEB1D4A70B10C98588A14DF0792295F1AF1E3CD7ECFC1CC5FAB"
+      }
+    },
+    {
+      "role": "User run or direct close/defeat smoke, not full catalog qualification",
+      "count": 39,
+      "ok": true,
+      "evidence": {
+        "bytes": 4868,
+        "path": "main_project/tests/.runs/physical-review-ceb33fa2ddfb4567931c40867a5976db/result.json",
+        "sha256": "652E71017B09D3724B88FD58FA784340EB5960CC54F01DAADA408D87EB86E0CD"
+      }
+    },
+    {
+      "role": "User run or direct close/defeat smoke, not full catalog qualification",
+      "count": 33,
+      "ok": true,
+      "evidence": {
+        "bytes": 4217,
+        "path": "main_project/tests/.runs/physical-review-0c2fe2cf7f2e42b8bf7796f0eed11569/result.json",
+        "sha256": "D20AC24E4B92FE11E51FCD14993780A27DEE9826A1027AA45A3AB54905B1184E"
+      }
+    },
+    {
+      "role": "Development or current focused preview; see delivery ledger",
+      "count": 11,
+      "ok": true,
+      "evidence": {
+        "bytes": 1561,
+        "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/result.json",
+        "sha256": "F523A3E9370C711050A6773D93B69F20D7CD543FCD573A2D54D064AC26F46AFD"
+      }
+    },
+    {
+      "role": "User run or direct close/defeat smoke, not full catalog qualification",
+      "count": 38,
+      "ok": true,
+      "evidence": {
+        "bytes": 4747,
+        "path": "main_project/tests/.runs/physical-review-406d33606bfc4c8c9478b4680b8840c3/result.json",
+        "sha256": "9DB929C56E782DB023E9DCF916BF616CC0102ECBBC89BA40AC8443F4A8B99921"
+      }
+    }
+  ],
+  "identities": [
+    {
+      "reuse_limit": "Only gallery label formatting and smoke-only button checks changed later; catalog qualification body/runtime unchanged, current preview separately exercised.",
+      "stable": true,
+      "before": {
+        "bytes": 1490,
+        "path": "main_project/tests/.runs/enemy-catalog-review-6055e8c67c9940dfb9babfc5d820cf17/source-identity.json",
+        "sha256": "AFBC8F4A9D23E343EFB7C915D3B247D0714C377D7CBA6BB784E92CE2EE29228C"
+      },
+      "current_differences": [
+        "tests/enemy_visual_catalog_cases.gd"
+      ],
+      "after": {
+        "bytes": 1490,
+        "path": "main_project/tests/.runs/enemy-catalog-review-6055e8c67c9940dfb9babfc5d820cf17/source-identity-after.json",
+        "sha256": "AFBC8F4A9D23E343EFB7C915D3B247D0714C377D7CBA6BB784E92CE2EE29228C"
+      }
+    },
+    {
+      "reuse_limit": "Only gallery label formatting and smoke-only button checks changed later; catalog qualification body/runtime unchanged, current preview separately exercised.",
+      "stable": true,
+      "before": {
+        "bytes": 1490,
+        "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/source-identity.json",
+        "sha256": "AFBC8F4A9D23E343EFB7C915D3B247D0714C377D7CBA6BB784E92CE2EE29228C"
+      },
+      "current_differences": [
+        "tests/enemy_visual_catalog_cases.gd"
+      ],
+      "after": {
+        "bytes": 1490,
+        "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/source-identity-after.json",
+        "sha256": "AFBC8F4A9D23E343EFB7C915D3B247D0714C377D7CBA6BB784E92CE2EE29228C"
+      }
+    }
+  ],
+  "captures": [
+    {
+      "bytes": 114523,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/catalog-page-0.png",
+      "sha256": "7D5AF77258F17B7B272F304D119143CBAD0D7292AE249ABE6A313B6DE9C571A6"
+    },
+    {
+      "bytes": 111910,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/catalog-page-1.png",
+      "sha256": "5F9F3433AE720350CA9D65512C3D144649B40A9C4BE42F2018796B05A4E8F589"
+    },
+    {
+      "bytes": 136593,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/catalog-page-3.png",
+      "sha256": "C1512B32707433A3E7B13DDA6952D337FD09E971CBC78044FD96B4A7B60B87C3"
+    },
+    {
+      "bytes": 128777,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/catalog-page-5.png",
+      "sha256": "4FFD414F9A9FCA348154B9136AAF4CEA4A4DD547D9AF89E0889527B0EA934B68"
+    },
+    {
+      "bytes": 92356,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/catalog-page-7.png",
+      "sha256": "FCEDF079079F881EBF51E72AEC07603E2614146D8E77EE3EFC43275F3DCCF9E2"
+    },
+    {
+      "bytes": 113967,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/catalog-page-0.png",
+      "sha256": "9F1DAEB5A0B1D1111FECBEB70575EB12FF95FF812717C0CF285C3569F7762B27"
+    },
+    {
+      "bytes": 108831,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/catalog-page-1.png",
+      "sha256": "D4946A981ECBE5D4CC93D0623708F952AF64B89DF10E48BF57AD8E8C9997194F"
+    },
+    {
+      "bytes": 114587,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/catalog-page-2.png",
+      "sha256": "0780FB4012095CF336846BCD37AE9FA5A7719D03008E2089F24A0DA3BD172A67"
+    },
+    {
+      "bytes": 107974,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/catalog-page-6.png",
+      "sha256": "C016153C13A8AD3191E0BF59332634E0A54F374275792884369EFFA6AAD5E5F9"
+    },
+    {
+      "bytes": 90653,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/catalog-page-7.png",
+      "sha256": "239B1FCA144D2CEFE6B08929BECCCD7A46D22A4AA9D9CEC771862E74EB167641"
+    }
+  ],
+  "cleanup": [
+    {
+      "bytes": 1855,
+      "path": "main_project/tests/.runs/enemy-catalog-review-6055e8c67c9940dfb9babfc5d820cf17/direct-compaction.json",
+      "sha256": "74901836B4EAE13918B8B58A73C8E1593AF79D81E05430A2F79D310EC9911E6D"
+    },
+    {
+      "bytes": 1856,
+      "path": "main_project/tests/.runs/enemy-catalog-review-f0bc7a6967d846a8ba4a30fa0fe60861/direct-compaction.json",
+      "sha256": "E5640C0E299A4272C339BFA8CB847306B529C2510B294E6B0339FCA47727DA30"
+    },
+    {
+      "bytes": 1856,
+      "path": "main_project/tests/.runs/enemy-catalog-review-51db00c8b00243d2a931bf1bb9575f45/direct-compaction.json",
+      "sha256": "425ED8ECD5F482D3F4DC01857C9265C316C0CB1878322F83D074D4CBB32796DD"
+    },
+    {
+      "bytes": 3233,
+      "path": "main_project/tests/.runs/physical-review-ceb33fa2ddfb4567931c40867a5976db/direct-compaction.json",
+      "sha256": "0D6D13BB275B9273DE6BDA3CD0A8D1FAA022487BCE32230D86BB9982A2052C9F"
+    },
+    {
+      "bytes": 1354,
+      "path": "main_project/tests/.runs/enemy-catalog-review-7c92729a1c6b4446881847c70905951d/direct-compaction.json",
+      "sha256": "9D1CAEB696909D2AC8728265E1DC10247914FD31D41C9CB4D38053BD96F1412F"
+    },
+    {
+      "bytes": 3234,
+      "path": "main_project/tests/.runs/physical-review-406d33606bfc4c8c9478b4680b8840c3/direct-compaction.json",
+      "sha256": "8929D781C2CA62B8EE435D9BF387EEAE2EDDCC63D907754369C7C7D810F08CA2"
+    },
+    {
+      "bytes": 999,
+      "path": "main_project/tests/.runs/enemy-catalog-audit-2026-11-30/owned-roots.json",
+      "sha256": "1EFDE4E0062A2171A10784616D36E83F9D1C412079721F0298261783B87DCA8E"
+    },
+    {
+      "bytes": 6486,
+      "path": "main_project/tests/.runs/enemy-catalog-audit-2026-11-30/direct-cleanup.json",
+      "sha256": "3FE7E00C4EB07DC148E991C56F27465D4257E3994DF81F6F66D71F23DEA2A422"
+    },
+    {
+      "bytes": 2114,
+      "path": "main_project/tests/.runs/enemy-catalog-audit-2026-11-30/retention-final.json",
+      "sha256": "7C405AF12FD165F4331093EAAD95A0E531286367C5296CBCA7C1B3FEB4AE68EF"
+    },
+    {
+      "bytes": 942,
+      "path": "main_project/tests/.runs/enemy-catalog-audit-2026-11-30/standard-cleanup/maintenance-6a5d4e2cd45f44d898af4ca3ea88eeaf.json",
+      "sha256": "8D9F0AEEA3BD5C92DD81B0AD2E374C27017C83890FFB0EE2D532814E4DD6A616"
+    }
+  ],
+  "changed_files": [
+    {
+      "bytes": 4129,
+      "path": "design_docs/development/CLASSIC_ENEMY_VISUAL_INVENTORY.md",
+      "sha256": "A567CFA8AF6FA4EF39A251B1441D1EED5457305AE3A138B2734C8A2E2518057D"
+    },
+    {
+      "bytes": 12241,
+      "path": "design_docs/development/ENEMY_PRESENTATION_CONTRACT.md",
+      "sha256": "D9D4D5CAF322EC067C97945147AAD05B9AB6ADF95EB0354522A561436CA407BC"
+    },
+    {
+      "bytes": 13947,
+      "path": "design_docs/development/evidence/ENEMY-VISUAL-CATALOG-2026-11-30.md",
+      "sha256": "13DD3FBB5C425AAB8D439CDAF170A0C011423D9A3173612DCEF2BE76C2186A03"
+    },
+    {
+      "bytes": 3511,
+      "path": "design_docs/development/evidence/IMP-019-INCREMENT-4-REVIEW-2026-11-30.md",
+      "sha256": "BBAFE72E6454428BF985EF382CAF185D2BE713211D24D09CDD0D3E7D88568977"
+    },
+    {
+      "bytes": 98798,
+      "path": "design_docs/development/IMPLEMENTATION_READINESS.md",
+      "sha256": "774700E3F309021FBD2BFBE937E5CB9C3F715C019303AAC3F1E85F0C422203B5"
+    },
+    {
+      "bytes": 98736,
+      "path": "design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+      "sha256": "865556E5C89F754E62A40FA5FD2BF2C2987219D3FE0CFE433477397DFC023E69"
+    },
+    {
+      "bytes": 102864,
+      "path": "design_docs/development/TASK_BACKLOG.md",
+      "sha256": "F71D3F354AF652013B1794C38B250478C9D719DF9D7AFDAE86D3497092F43D96"
+    },
+    {
+      "bytes": 20986,
+      "path": "design_docs/development/tasks/IMP-020.md",
+      "sha256": "56EEA74F6A3FE02401A4A59491892C1C159628BF9C6FBAF7922F849BC33A1BC7"
+    },
+    {
+      "bytes": 6717,
+      "path": "design_docs/development/tasks/IMP-024.md",
+      "sha256": "A69BFD92E980DB8CABDD7BA8FBB83058C974DD63C98C83D7CEF69B7C1DE4194D"
+    },
+    {
+      "bytes": 143959,
+      "path": "main_project/content/npc/classic_visual_inventory.json",
+      "sha256": "2177E7D6BCD2ACB2B6CB129E1A04E8CB301445FAB4559783B7BD476BC3D0A139"
+    },
+    {
+      "bytes": 2556545,
+      "path": "main_project/content/npc/classic_visuals.json",
+      "sha256": "13A26D4A4A1B45E44F1B246777C3A37949868B2FA4055D4F2F7751A536F84FE6"
+    },
+    {
+      "bytes": 6956,
+      "path": "main_project/scripts/data/enemy_visuals.gd",
+      "sha256": "C3AFE50E4D2E736652F5D83FB9B59E42CFD8B8007DB8AF0F3459E4A4C496F87E"
+    },
+    {
+      "bytes": 41044,
+      "path": "main_project/scripts/startup/startup_shell.gd",
+      "sha256": "DFE718E69A31D587B685008D9AEFABA15D687E702D25337AAF6938E0EDD54BF5"
+    },
+    {
+      "bytes": 13971,
+      "path": "main_project/tests/enemy_visual_catalog_cases.gd",
+      "sha256": "4516F8055D7AB5C03A67C8FEE8D4E92998584FA33D186A846AA87EADD7E4502C"
+    },
+    {
+      "bytes": 20604,
+      "path": "main_project/tests/enemy_visual_catalog_inventory.json",
+      "sha256": "D58A4DA731553D464A7313FC1250F4B64F45B07D5F8C2EDE66E5F5B3B0F76A07"
+    },
+    {
+      "bytes": 51135,
+      "path": "main_project/tests/physical_settlement_cases.gd",
+      "sha256": "698B1833DBBA0DAAE610BD5D4D0D3D030A4F360141B3C161F9DACEFF5615DD4B"
+    },
+    {
+      "bytes": 10483,
+      "path": "main_project/tools/build_enemy_visual_catalog.gd",
+      "sha256": "CA5AEBD10D7FE486E233110655249E06F48226A6B1B59273744426DA13FF82E6"
+    },
+    {
+      "bytes": 619,
+      "path": "main_project/tools/review_combat_feedback.ps1",
+      "sha256": "C74CA064686FA63156C015BE76BD32F2D8A3BB0F1A9CB4A98A8E044AF223FB08"
+    },
+    {
+      "bytes": 4342,
+      "path": "main_project/tools/review_enemy_catalog.ps1",
+      "sha256": "85AE297ED0D09B15361050728D640B41017A75313B2B68C3BEF41248F3E63DAB"
+    },
+    {
+      "bytes": 5722,
+      "path": "main_project/tools/review_physical_settlement.ps1",
+      "sha256": "42E14B52C39BF2C8503A165EB12ADAB4E869C650EEAC0166D655918E9942DBD2"
+    },
+    {
+      "bytes": 28947,
+      "path": "main_project/tools/run_artifacts.ps1",
+      "sha256": "9A35AD33FD44DD2A5D7D16CD4DC4CFA56997A9832AC55F2CC57856BE3A8F91B4"
+    }
+  ],
+  "scope": "Full changed classic enemy visual catalog and affected renderer/review launchers only. No broad checkpoint or exports.",
+  "palette_postcheck": {
+    "scope": "Post-run palette sample; archive hashes are pinned and asserted individually in final catalog reports",
+    "source": "C:/Games/Daggerfall/arena2/ART_PAL.COL",
+    "sha256": "8744E48E64017A94EE72EC27045A07384B82F45B7DEC2041123C0697730A499A"
+  }
+}

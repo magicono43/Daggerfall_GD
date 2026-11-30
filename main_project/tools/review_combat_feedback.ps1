@@ -4,8 +4,9 @@ param(
     [switch]$Check,
     [switch]$Headless,
     [switch]$SmokeTest,
+    [switch]$DefeatSmokeTest,
     [int]$TimeoutSeconds = 300
 )
 # Direct first-person/feedback encounter; no preceding verification suite.
-& "$PSScriptRoot/review_physical_settlement.ps1" -ClassicSource $ClassicSource -Godot $Godot -Check:$Check -Headless:$Headless -SmokeTest:$SmokeTest -Feedback:$Check -TimeoutSeconds $TimeoutSeconds
+& "$PSScriptRoot/review_physical_settlement.ps1" -ClassicSource $ClassicSource -Godot $Godot -Check:$Check -Headless:$Headless -SmokeTest:$SmokeTest -DefeatSmokeTest:$DefeatSmokeTest -Feedback:$Check -TimeoutSeconds $TimeoutSeconds
 exit $LASTEXITCODE
