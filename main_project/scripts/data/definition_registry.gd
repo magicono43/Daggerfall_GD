@@ -12,6 +12,7 @@ var _commit_ticket := -1
 var _omission_revision := -1
 var timings: Dictionary = {} # Diagnostic microseconds; no latency acceptance budget.
 var faults: Dictionary = {} # Isolated verification seams, not player settings.
+var _validation_monitor: Logger
 
 func registration_open() -> bool:
 	return not _started and _active.is_empty()
@@ -156,6 +157,18 @@ func preparation_gate() -> Dictionary:
 	return {"ok":true}
 
 func prepare(mods: RefCounted) -> Dictionary:
+	if _validation_monitor != null: return failure("busy","definitions","Validation is already in progress.")
+	_validation_monitor = preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(_validation_monitor)
+	var result := _prepare(mods)
+	var raised: bool = not _validation_monitor.errors.is_empty()
+	OS.remove_logger(_validation_monitor); _validation_monitor = null
+	if not result.has("ok") or (raised and result.get("ok",false)):
+		_candidate.clear()
+		return failure("validator_failure","definitions","Validation raised an error; content was not published.")
+	return result
+
+func _prepare(mods: RefCounted) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	var gate := preparation_gate()
 	if not gate.ok: return gate
@@ -260,7 +273,11 @@ func prepare(mods: RefCounted) -> Dictionary:
 		else:
 			validation_input = resources.duplicate(true)
 		var copied := Time.get_ticks_usec()
-		var references: Array = registered.adapter.validate_references(validation_input)
+		var error_count: int = _validation_monitor.errors.size()
+		var references: Variant = registered.adapter.validate_references(validation_input)
+		if _validation_monitor.errors.size() != error_count or not references is Array:
+			issues.append(failure("validator_failure",domain,"Reference validation raised an error or returned an invalid result."))
+			continue
 		timings.validators[domain] = {"copy_usec":copied-validation_started,"validate_usec":Time.get_ticks_usec()-copied}
 		for reference: Dictionary in references:
 			var issue := failure("references", str(reference.get("source", domain)), str(reference.reason), str(reference.get("token", "")), bool(reference.get("omittable", false)))
@@ -285,7 +302,14 @@ func apply_contribution(base: Dictionary, bytes: PackedByteArray, source: Dictio
 	# Public authoring/fixture callers receive an independent candidate. During
 	# prepare the owner already owns all resources, and copies only the resource
 	# being changed; untouched resources are never mutated or exposed directly.
-	return _apply_owned_contribution(base.duplicate(true),bytes,source)
+	if _validation_monitor != null: return failure("busy","definitions","Validation is already in progress.")
+	_validation_monitor = preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(_validation_monitor)
+	var result := _apply_owned_contribution(base.duplicate(true),bytes,source)
+	var raised: bool = not _validation_monitor.errors.is_empty()
+	OS.remove_logger(_validation_monitor); _validation_monitor = null
+	if not result.has("ok") or (raised and result.get("ok",false)): return failure("validator_failure",str(source.get("provider","definitions")),"Validation raised an error; contribution was not applied.")
+	return result
 
 func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source: Dictionary) -> Dictionary:
 	if str(source.get("file", "")).get_extension().to_lower() == "csv":
@@ -342,7 +366,10 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 			if not patched.get("ok", false):
 				return failure("invalid", key, str(patched.get("reason", "Adapter rejected patch.")))
 			value = patched.value.duplicate(true)
-		var reason: String = registered.adapter.validate_record(entry.id, value)
+		var error_count: int = _validation_monitor.errors.size()
+		var reason: Variant = registered.adapter.validate_record(entry.id, value)
+		if _validation_monitor.errors.size() != error_count or not reason is String:
+			return failure("validator_failure",key,"Record validation raised an error or returned an invalid result.").merged({"record":entry.id,"provider":source.duplicate(true)})
 		if not reason.is_empty():
 			return failure("invalid", key, reason).merged({"record":entry.id,"referring":key+"#"+entry.id,"provider":source.duplicate(true),"line":value.get("data",{}).get("line",0) if value.get("data") is Dictionary else 0})
 		var identity: Dictionary = prior.identity.duplicate(true) if exists else {"domain": domain, "package": source.provider, "local": str(path.path) + "#" + entry.id, "record": entry.id}

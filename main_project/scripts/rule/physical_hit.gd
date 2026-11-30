@@ -14,8 +14,9 @@ static func trunc_ratio(n: int, d: int) -> int:
 	return result
 static func range_valid(v: Variant, positive := false) -> bool:
 	return v is Array and v.size() == 2 and integer(v[0],1 if positive else 0) and integer(v[1],v[0])
-static func prefer_natural(weapon: Variant, first: Variant, active: Variant) -> Dictionary:
-	if not range_valid(weapon) or typeof(active) != TYPE_BOOL or (active and not range_valid(first,true)): return failure("invalid_route_context")
+static func prefer_natural(weapon: Variant, first: Variant, active: Variant, policy := "stronger-average") -> Dictionary:
+	if policy not in ["stronger-average","weapon","natural"] or not range_valid(weapon) or typeof(active) != TYPE_BOOL or (active and not range_valid(first,true)): return failure("invalid_route_context")
+	if policy != "stronger-average": return {"ok":true,"natural":active and policy == "natural"}
 	return {"ok":true,"natural":active and trunc_ratio(first[0]+first[1],2) > trunc_ratio(weapon[0]+weapon[1],2)} if active else {"ok":true,"natural":false}
 static func material(route: String, rank: Variant, required: Variant, bypass: Variant) -> Dictionary:
 	if route not in ["weapon","humanoid","monster"] or not integer(required,0) or typeof(bypass) != TYPE_BOOL: return failure("invalid_material_context")

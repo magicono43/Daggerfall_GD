@@ -112,6 +112,7 @@ func render_readout() -> void:
 
 func create_participant() -> RefCounted: return PlayerParticipant.new()
 func configure_combat_content(_controller: RefCounted, _root: String, _package: Dictionary) -> void: pass
+func extra_publication_checks(_controller: RefCounted, _root: String) -> void: pass
 func expected_profile() -> Dictionary: return {"frames":7,"fatigue":12}
 func configure_capture(_capture: Dictionary) -> void: pass
 
@@ -150,6 +151,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	controller.select_folder(fixture.classic_source)
 	check("player invalid publication atomic",[false,-1],[controller.prepared_content.ok,controller.providers.definitions.content_ticket()])
 	write(root.path_join("player.json"),JSON.stringify(contribution)); controller.mods.rescan()
+	extra_publication_checks(controller,root)
 	# Captured loose frame override wins over the repaired package replace/patch.
 	var started := Time.get_ticks_usec()
 	var published: Dictionary = controller.continue_to_menu("run")

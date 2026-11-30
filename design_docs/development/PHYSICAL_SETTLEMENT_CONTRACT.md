@@ -43,10 +43,17 @@ reducer. See [numeric stages](PHYSICAL_NUMERIC_FOUNDATION.md). COMBAT alone obta
 owned `combat` randomness and retains each assigned draw. Querying diagnostics,
 changing visuals, and cue failure consume no gameplay draws.
 
-Enemy source preference runs before NPC/MOVE captures its intent: compare the
-integer averages of the selected weapon and first active natural slot, choose
-natural only when strictly greater. Ties keep the weapon. Material rejection
-never selects a replacement. Player attacks retain their selected hand.
+Enemy source preference runs before NPC/MOVE captures its intent. The DATA policy
+field `source_preference` selects `stronger-average` (stock and legacy omission),
+`weapon`, or `natural`. Stock compares integer averages of the selected weapon
+and first active natural slot, choosing natural only when strictly greater;
+ties keep the weapon. `weapon` retains the selected weapon even when weaker;
+`natural` selects active natural components even when weaker, retaining the
+weapon if no first natural component is active. All input validation, component
+ordering and source capture still apply. Material rejection never selects a
+replacement. Player attacks retain their selected hand. The field uses normal
+DATA patch/replace/loose precedence, provenance and content locking; it is not
+a live session toggle or arbitrary callback.
 
 Every component captures coherent current CHAR attributes/skills/pools and ITEM
 protection before numeric work. A later component rereads them after the earlier

@@ -6,6 +6,7 @@ param(
     [switch]$SmokeTest,
     [switch]$VerboseEngine,
     [switch]$Feedback,
+    [switch]$ModSupport,
     [switch]$DefeatSmokeTest,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
@@ -13,6 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/run_artifacts.ps1"
 if($DefeatSmokeTest){$SmokeTest=$true}
+if($ModSupport){$Check=$true;$Feedback=$true}
 function Get-CombatReviewIdentity {
     $repository=[IO.Path]::GetFullPath("$PSScriptRoot/../..")
     $paths=@(& git -C $repository diff --name-only -- main_project)+@(& git -C $repository ls-files --others --exclude-standard -- main_project)
@@ -30,6 +32,7 @@ $identity=Get-CombatReviewIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'combat-feedback'} else {'physical-settlement'});fixture=$(if ($Feedback) {'combat-feedback-v1'} else {'physical-settlement-v1'});inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
 $fixturePath = Join-Path $run 'fixture.json'
+if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
 $fixture.review_defeat=[bool]$DefeatSmokeTest
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
@@ -70,10 +73,13 @@ if (Test-Path -LiteralPath $resultPath) {
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
     if (!$result.ok) { throw "Physical encounter checks failed: $run" }
     if($Feedback -and $Check -and (Test-Path -LiteralPath "$PSScriptRoot/../tests/combat_feedback_inventory.json")) {
-        $inventory=Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/combat_feedback_inventory.json" | ConvertFrom-Json
+        $inventoryName=if($ModSupport){'combat_mod_support_inventory.json'}else{'combat_feedback_inventory.json'}
+        $inventory=Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/$inventoryName" | ConvertFrom-Json
         $selection=if($Headless){'headless'}else{'rendered'}
         $expected=@($inventory.$selection); $actual=@($result.checks.scenario)
-        if($result.fixture -cne 'combat-feedback-v1' -or $inventory.schema -cne 'combat-feedback-inventory-v1' -or $actual.Count -ne $expected.Count -or @($actual | Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count -ne 0){throw "Incomplete combat feedback inventory: $run"}
+        $expectedFixture=if($ModSupport){'combat-mod-support-v1'}else{'combat-feedback-v1'}
+        $expectedSchema=if($ModSupport){'combat-mod-support-inventory-v1'}else{'combat-feedback-inventory-v1'}
+        if($result.fixture -cne $expectedFixture -or $inventory.schema -cne $expectedSchema -or $actual.Count -ne $expected.Count -or @($actual | Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count -ne 0){throw "Incomplete combat feedback inventory: $run"}
     }
     Write-Output "PASS $($result.count) focused assertions. No comprehensive check or export was run."
 } elseif ($Check -or $SmokeTest) { throw "Physical encounter produced no terminal result: $run" }

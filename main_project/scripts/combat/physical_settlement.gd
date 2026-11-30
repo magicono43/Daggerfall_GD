@@ -167,7 +167,7 @@ func capture_source(scope: String, actor: String, selected: Dictionary) -> Dicti
 	var weapon := definition(items.weapon.profile,"weapon")
 	if not weapon.ok: return weapon
 	var first: Dictionary = m.value.components[0] if not m.value.components.is_empty() else {"active":false,"range":[]}
-	var preference := Rule.prefer_natural(weapon.value.range,first.range,first.active)
+	var preference := Rule.prefer_natural(weapon.value.range,first.range,first.active,_policy.get("source_preference","stronger-average"))
 	if not preference.ok: return preference
 	if preference.natural:
 		var sources: Dictionary = _core.get_ref().items.equipment.attack_sources(scope,actor)

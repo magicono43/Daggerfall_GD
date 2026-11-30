@@ -1,0 +1,272 @@
+{
+  "schema": "imp019-mod-support-review-v1",
+  "utc": "2026-11-30T16:55:04.6377227Z",
+  "head": "c5d9fb797171ebebaced7afb3c3e6eba30431817",
+  "status": "review-complete-four-open-findings",
+  "production_repairs": false,
+  "findings": [
+    {
+      "priority": 1,
+      "line": 33,
+      "file": "main_project/scripts/data/first_person_visuals.gd",
+      "description": "Scalar fallback target escapes typed validation and reaches active publication",
+      "id": "F1"
+    },
+    {
+      "priority": 2,
+      "line": 96,
+      "file": "main_project/scripts/data/first_person_visuals.gd",
+      "description": "Additional gameplay directions have no matching visual schema; consumer raises invalid-key error",
+      "id": "F2"
+    },
+    {
+      "priority": 2,
+      "line": 151,
+      "file": "main_project/scripts/av/first_person_visuals.gd",
+      "description": "Shared asset key ignores selected profile FOV",
+      "id": "F3"
+    },
+    {
+      "priority": 2,
+      "line": 170,
+      "file": "main_project/scripts/combat/physical_settlement.gd",
+      "description": "Approved moddable source preference has no policy/hook boundary",
+      "id": "F4"
+    }
+  ],
+  "inputs": {
+    "bytes": 4452,
+    "sha256": "BDF6240EAEAAABDA1B75EF4F10A607D933DA8202E5CD55868AD3D85B8A2F96B5",
+    "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/source-identity.json"
+  },
+  "production_hashes_match": true,
+  "production_git_changes": [],
+  "fresh": [
+    {
+      "bytes": 80,
+      "sha256": "E3174CD1355509556C0BC9757C0C485E494414EE8604613886B115126ECF375B",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-sway.json"
+    },
+    {
+      "bytes": 476,
+      "sha256": "A68AEDEB417A74FB9F2B669DE7D95315BC3C8C1E399D1E81996D36FAA29DBD7F",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/invalid-sway.json"
+    },
+    {
+      "bytes": 3739,
+      "sha256": "12FD5A93E0EF7D8D70AE5997BAC533C042CDFC140611198BC140E138BD959B74",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/malformed-fallback-input.json"
+    },
+    {
+      "bytes": 7567,
+      "sha256": "E47DF64E77B903B662376C661DD28AEEB08C027E1AE6852CCDA06C714F75A781",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/malformed-fallback-result.json"
+    },
+    {
+      "bytes": 130,
+      "sha256": "DECA5634CC88CEA27A7D8D68BD143C0935E6784A9C0354242AF95098990B1650",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/additional-direction.json"
+    },
+    {
+      "bytes": 862,
+      "sha256": "03768A30203F2CDAA152E5B3FBEFD854E28AC6265FE11902C702710650E171B5",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/source-preference.json"
+    },
+    {
+      "bytes": 1565,
+      "sha256": "4BBCB71C80A1C9CF2CF8B374F7E8FE64C29A0E47E7C6EC98806369FAB272D9E5",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/malformed-published/review-result.json"
+    },
+    {
+      "bytes": 3212,
+      "sha256": "C5F5572F422778055D8E598D46920C8F16C799073D2288EBBF386D03447137B7",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-published/review-result.json"
+    },
+    {
+      "bytes": 2638,
+      "sha256": "1F9E90B814EB521FFBFA4E0F7CB44B88D85E146F2462A1E1A9AAEAD976871147",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-rendered/review-result.json"
+    },
+    {
+      "bytes": 334,
+      "sha256": "D42D484472288A9843B8F93D3BCB0A2110DF420D2F1593D36F934C10BB3A9C28",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/schema-fixed-harness.stdout.log"
+    },
+    {
+      "bytes": 645,
+      "sha256": "F77BA0E760D51F7CF5A1BCA586DF7B01087CAF64ACCE25A2528AB8F75416BAAD",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/schema-fixed-harness.stderr.log"
+    },
+    {
+      "bytes": 839,
+      "sha256": "5FBEF4DE69817E77A3F742820D1DBCD9907C4EF261E4760C47B67439D3A91A47",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/source-preference.stdout.log"
+    },
+    {
+      "bytes": 127,
+      "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/source-preference.stderr.log"
+    },
+    {
+      "bytes": 2963,
+      "sha256": "7A9351B8AD8495AFFB813CF972AE7EF1AC732FA952ECA3A77F711EBD84B00563",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/malformed-published/stderr.log"
+    },
+    {
+      "bytes": 561,
+      "sha256": "ED7D3E72727DB69FCC094960DF33B385BFF6DACF94C3E90C932C065ACFA5CC95",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-published/stderr.log"
+    },
+    {
+      "bytes": 656,
+      "sha256": "A4AA2643BFD88F44AE1B4835D5B663211963670A09BA3D3193C74A5A45FDC88B",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-rendered/stderr.log"
+    }
+  ],
+  "captures": [
+    {
+      "bytes": 82045,
+      "sha256": "58C7E5BCFBAD037E9D9380144ED550BC7F142C4B33A5261287364DE6C1CAFD88",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-rendered/left-after-retry-90.png"
+    },
+    {
+      "bytes": 88223,
+      "sha256": "114083E516BD6C357DBAE7B4767C89CFF08DD32FA33F4C410B3F766183ACBE51",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-rendered/left-expected-90.png"
+    },
+    {
+      "bytes": 88223,
+      "sha256": "114083E516BD6C357DBAE7B4767C89CFF08DD32FA33F4C410B3F766183ACBE51",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/valid-rendered/right-60.png"
+    }
+  ],
+  "reuse": [
+    {
+      "bytes": 1961,
+      "sha256": "5FC47F1D083D10B62FA9ADF0B23F1D8A69909143EDF63C4AD9DFCFB32F62F8B5",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/player-evidence-freshness.json"
+    },
+    {
+      "bytes": 1172,
+      "sha256": "D4AAD486A9598D92CA6B1D1C0BF62550CD6D66989D1D4B5D082253DE29B75C64",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/numeric-evidence-freshness.json"
+    },
+    {
+      "bytes": 30354,
+      "sha256": "11B8FD09D169234C195062C47F025277EDD513046FC09DFCFCD7165F52C10D9C",
+      "path": "main_project/tests/.runs/physical-review-336c2f2e5134410c8c6750fe99a6e18c/result.json"
+    },
+    {
+      "bytes": 33726,
+      "sha256": "E5F236AE9F20D7F5D0C2A719C86353B249DA3A6DB2886A1602FDCB7B30CCA134",
+      "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/result.json"
+    },
+    {
+      "bytes": 425140,
+      "sha256": "F5F4CF47D1B93A7ADE4EDC346838E6F3BC5BAB2117D14CF7A9B28112D51A8879",
+      "path": "main_project/tests/.runs/verification-headless-6c18b6a4e4cc49a08689bdf5d1c4a612/report.json"
+    },
+    {
+      "bytes": 15823,
+      "sha256": "EC6CF63026A197F8282EB5A6503DB2300089E0C07ADFCBE4355A4687F9A5618B",
+      "path": "design_docs/development/evidence/ENEMY-VISUAL-CATALOG-2026-11-30.audit.json"
+    }
+  ],
+  "cleanup": [
+    {
+      "bytes": 5289,
+      "sha256": "AE58D01871FC60453D42683015A447A88D4EE7CE0B4475A4CB03E7D628D3F9C0",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/direct-cleanup.json"
+    },
+    {
+      "bytes": 417,
+      "sha256": "20B8E0B675B99A75B32A99F597FDB5F5543ECA8837C7E0B113B70BF7818D1DC7",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/cleanup-scope-check.json"
+    },
+    {
+      "bytes": 512,
+      "sha256": "7F96238FF93F6E83E482074838FE66F807D24E161413C70532923FFA64B6E74D",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/owned-roots.json"
+    },
+    {
+      "bytes": 2114,
+      "sha256": "4B670D2FE0C00889050020AE2CFEF75564E11275E897665DF9869C43A28A58CA",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/retention-final.json"
+    }
+  ],
+  "probes": [
+    {
+      "bytes": 3077,
+      "sha256": "7674B2E19D7251235B65885197934AD6CFAF7D10DA490F7FFD7AC02FA40408A3",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/cleanup_direct.ps1"
+    },
+    {
+      "bytes": 4055,
+      "sha256": "4F44D7E22DA36FEB668B46673237030F65BD61382F5EA7F643AF2A5859F6959F",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/final_audit.ps1"
+    },
+    {
+      "bytes": 214,
+      "sha256": "8CAAF10FC9702ECEAEC36A3EB307215E0DC9629F1C751E4ABA26F0969D1CB0B7",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/load_scene.gd"
+    },
+    {
+      "bytes": 1605,
+      "sha256": "18D3E4529CBE88C31B7DCD96A44A980475F9C662C2A24DCF2FFE8C668BEDDF60",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/policy_probe.gd"
+    },
+    {
+      "bytes": 1213,
+      "sha256": "EBD4BAF58B1DF9247A66A97CAB63C090170EAFB6DEC07AA8135A7AE6AFD454BE",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/retention-final.ps1"
+    },
+    {
+      "bytes": 7482,
+      "sha256": "F4342CE8E3EF8569382405C14DC6875310C51F5CD031098ADA2C4B9E5CDC3E24",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/review_scene.gd"
+    },
+    {
+      "bytes": 316,
+      "sha256": "3492C12C3D475B16CDE98EF1D6D49AB9D697E02423F75FDD2AAAD0275B6788A9",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/review_scene.tscn"
+    },
+    {
+      "bytes": 1291,
+      "sha256": "4AA8EA1E05C2FE365C7E2236A503559586E94B208C23B53AE224D97FB8F7776F",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/run_probe.ps1"
+    },
+    {
+      "bytes": 1897,
+      "sha256": "B7F47EB86742C5D6E0B469CDA2C38BC833C9D98342BFE74EC14F2D15E96D0988",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/run_scene.ps1"
+    },
+    {
+      "bytes": 3183,
+      "sha256": "7C428DC65E05A07CB83820C71571E7716C532672CB6EF13E46452DFCE6902E8D",
+      "path": "main_project/tests/.runs/imp019-mod-review-2026-11-30/schema_probe.gd"
+    }
+  ],
+  "documentation": [
+    {
+      "bytes": 15342,
+      "sha256": "6EC898B6BFC590E8BE4742A2BF4AF567335020774BE53BDA6E105798AF53951D",
+      "path": "design_docs/development/evidence/IMP-019-MOD-SUPPORT-REVIEW-2026-11-30.md"
+    },
+    {
+      "bytes": 17985,
+      "sha256": "8CDD2DB1F3C6D6DAD7F6EC7535262DB30919736F099451CBF61226B568793158",
+      "path": "design_docs/development/tasks/IMP-019.md"
+    },
+    {
+      "bytes": 103677,
+      "sha256": "68AFB4B26E224435D6714AA79DCB7BEB91C7F246C78DABD7DA503C9987A9B9D1",
+      "path": "design_docs/development/TASK_BACKLOG.md"
+    },
+    {
+      "bytes": 99611,
+      "sha256": "2B4F025DB3FC0957454B7AE04515E4B60652465F4DA1866C84B5235059BBA09D",
+      "path": "design_docs/development/IMPLEMENTATION_READINESS.md"
+    }
+  ],
+  "scope": "Focused all-increment IMP-019 and supporting enemy visual/catalog review; no comprehensive matrix, exports, repair, commit or acceptance"
+}

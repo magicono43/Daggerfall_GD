@@ -1,0 +1,171 @@
+{
+  "head": "c5d9fb797171ebebaced7afb3c3e6eba30431817",
+  "uncommitted": true,
+  "verified_utc": "2026-11-30T17:15:54.1736019Z",
+  "evidence": [
+    {
+      "sha256": "3A2938D8B3B2C3AEC5FCEC0590735708ACF64E23705A6F70E58A48180BB353BD",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/result.json",
+      "bytes": 35794
+    },
+    {
+      "sha256": "71E6538623B6AF7529D85CA6013AC0E28C4B000257C30E791832DBA452729BD2",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/source-identity.json",
+      "bytes": 1938
+    },
+    {
+      "sha256": "71E6538623B6AF7529D85CA6013AC0E28C4B000257C30E791832DBA452729BD2",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/source-identity-after.json",
+      "bytes": 1938
+    },
+    {
+      "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/stderr.log",
+      "bytes": 127
+    },
+    {
+      "sha256": "F1C435CFACE10E8B31E9836A87EB911B76AAD4B5A322793CE74EFA4265D1327E",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/stdout.log",
+      "bytes": 10858
+    },
+    {
+      "sha256": "2BD3DFDCCDCC4A0CECEEDAFAB9FD5F8DE9C06B183733EFB76FCA4ABB0EBD363F",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/direct-compaction.json",
+      "bytes": 4430
+    },
+    {
+      "sha256": "6449EDBE352026879970C23EB1F33D394F68FDE5641BF337C820C0E2597E5E96",
+      "path": "main_project/tests/.runs/physical-review-a32bb5e5112c42bba618c5551d3a99be/disposable-inputs.zip",
+      "bytes": 20178
+    },
+    {
+      "sha256": "9F94CD7DA872C37F9E9B3763F46D84C4CAA2EE5F89EA89409C713F4E5A80B0E8",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/result.json",
+      "bytes": 39466
+    },
+    {
+      "sha256": "71E6538623B6AF7529D85CA6013AC0E28C4B000257C30E791832DBA452729BD2",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/source-identity.json",
+      "bytes": 1938
+    },
+    {
+      "sha256": "71E6538623B6AF7529D85CA6013AC0E28C4B000257C30E791832DBA452729BD2",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/source-identity-after.json",
+      "bytes": 1938
+    },
+    {
+      "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/stderr.log",
+      "bytes": 127
+    },
+    {
+      "sha256": "7F1F8BD4727BB57112931D54ED7A646641646B22FE63908A7AFD413628B2A109",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/stdout.log",
+      "bytes": 11771
+    },
+    {
+      "sha256": "2040773B5D26FD7C92DD520FDE09896501EF66300CD3EDAF90CD21F1BE9A67A4",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/direct-compaction.json",
+      "bytes": 4430
+    },
+    {
+      "sha256": "03D4CA24D61BA4E0FA1682E90FCD1ABDF3FE58329D62992720BDFA1D3D59ACAE",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/disposable-inputs.zip",
+      "bytes": 20354
+    },
+    {
+      "sha256": "A6E2BE8A0DA7DBE05B2708F0E83CA6BC6620E53BAC10C1E1411B68DC607B6559",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/mod-additional-classic.png",
+      "bytes": 72602
+    },
+    {
+      "sha256": "F17AAFD659EFA686DC8CA2F4FE6ED737342FBAC22792AB557045B4A10A8F4DCE",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/mod-left-90.png",
+      "bytes": 67773
+    },
+    {
+      "sha256": "9370F64F069DF1B883FE9DF20514F278C518445E0226BC2A5A0AB6C9A5C61D52",
+      "path": "main_project/tests/.runs/physical-review-252e905a24b04396af0fa5356ad416d3/mod-right-60.png",
+      "bytes": 75392
+    },
+    {
+      "sha256": "F006C96B0589DDBB8D679AC1E69A3EB3768A2361CAB62FC025A0A13D7C602B35",
+      "path": "main_project/tests/.runs/combat-mod-units-1f65e9c11dfd4180866f031ba73012cc/report.json",
+      "bytes": 4737
+    },
+    {
+      "sha256": "5588DE9EDD67F733265256C8DBA8C281BDB439564F93060A7F8C8E82E8A5519A",
+      "path": "main_project/tests/.runs/combat-mod-units-1f65e9c11dfd4180866f031ba73012cc/stdout.log",
+      "bytes": 3228
+    },
+    {
+      "sha256": "E44FA790DA652AEB5392608C6F61A4D475A9DF774E9637001BC6AFC0FC67316B",
+      "path": "main_project/tests/.runs/combat-mod-units-1f65e9c11dfd4180866f031ba73012cc/stderr.log",
+      "bytes": 1110
+    },
+    {
+      "sha256": "10DBC5B9860B3FDD777841E55CD1C6E73010ABD02B0152C3F4DE364E18085702",
+      "path": "main_project/tests/.runs/imp019-mod-repair-2026-11-30/review-artifact-overwrite.json",
+      "bytes": 588
+    },
+    {
+      "sha256": "B67A428E455E47C738FAFA03A34D91E885FC808A3B3DBB490101F30F2154E8E8",
+      "path": "main_project/tests/.runs/imp019-mod-repair-2026-11-30/retention-final.json",
+      "bytes": 2114
+    }
+  ],
+  "schema": "imp019-mod-support-repair-v1",
+  "status": "four-findings-repaired-targeted-verified-human-acceptance-open",
+  "final_main_project_hashes": {
+    "main_project/content/combat/physical.json": "B6CAEEC429D293727270E0E2F465AB088F5B61C658BE44AB84E7ECA44B7C16A2",
+    "main_project/scripts/av/first_person_visuals.gd": "AD77F37542217FE0F25FBD4900E19097C1A477C3321D62812E282D404C407F65",
+    "main_project/scripts/combat/physical_settlement.gd": "0305B7B2C586F128657B92986A948EE5F49AA31B1A1ABD22F7BA852AF0122725",
+    "main_project/scripts/data/definition_registry.gd": "11222F4DD52E4BDE725980FD69B4CE802293F13F4CEE2FCE136F8EC6A174E995",
+    "main_project/scripts/data/first_person_visuals.gd": "13832BC63B8C230B6052B1D83991356B46C515E3E6B2E3DD06B788BBD7BCFC97",
+    "main_project/scripts/data/physical_combat.gd": "DD15D462AAF417029448514F82B3638959E8E2863070632AA8CD6AE456CDD4CB",
+    "main_project/scripts/rule/physical_hit.gd": "0447B1960AEB58D79E87AEF392144DF47AD6A83B438E4913B6807BAF659A0BEB",
+    "main_project/scripts/startup/startup_shell.gd": "C891B7F670AB6FC5A9FC39E783ECD4C29A4EBC814F9034C4145392EB0581CDC1",
+    "main_project/tests/combat_mod_support_cases.gd": "C518C0869108C6ACCBCC1EF9553D9214CB0A836DCFC61B181F11E5611C7658AF",
+    "main_project/tests/combat_mod_support_inventory.json": "375652E26F22082192D46419E7E4795B7281D86C5C996DDCB69D2CC1625BAD6C",
+    "main_project/tests/combat_mod_support_unit_cases.gd": "90ECEFE24B5875162D5B8C20C583BDC34FB5AFCE312FEE1E90911083E9001063",
+    "main_project/tests/player_attack_cases.gd": "FD52B0ADF791A9C8C604C2D4C5245F58D29A41787C6C3BC580EFEEE73E36AD46",
+    "main_project/tools/review_combat_feedback.ps1": "737FE9B08A4E5BE4571F4840388365BA8CF9B37F6142C2D5B4ED34B7AD39C17C",
+    "main_project/tools/review_physical_settlement.ps1": "B29E9D4D324FAD95DBFF5CDEF9926A2AF9864C1F6B81535A0CA970CD0F2C786D",
+    "main_project/tools/verify_combat_mod_support_units.ps1": "BE022E3A7F68BE50F107DEE976C2C1D4314388CBF9694C2D716F9E00F6528766"
+  },
+  "verified_est": "2026-11-30 12:15:54 EST",
+  "started_utc": "2026-11-30T16:56:14Z",
+  "final_hashes_match": true,
+  "checks": {
+    "exports": "not-authorized-not-run",
+    "comprehensive": "not-authorized-not-run",
+    "rendered": 185,
+    "unit": 40,
+    "headless": 171,
+    "diff_check": "passed"
+  },
+  "cleanup": [
+    {
+      "root": "physical-review-a32bb5e5112c42bba618c5551d3a99be",
+      "files": 23,
+      "bytes": 120684
+    },
+    {
+      "root": "physical-review-252e905a24b04396af0fa5356ad416d3",
+      "files": 27,
+      "bytes": 666715
+    }
+  ],
+  "findings": {
+    "F4": "repaired",
+    "F2": "repaired",
+    "F1": "repaired",
+    "F3": "repaired"
+  },
+  "historical_artifact_erratum": [
+    "main_project/tests/.runs/imp019-mod-review-2026-11-30/malformed-fallback-result.json",
+    "main_project/tests/.runs/imp019-mod-review-2026-11-30/additional-direction.json"
+  ],
+  "owned_full_builds_retained": 0,
+  "elapsed_minutes": 19.67
+}

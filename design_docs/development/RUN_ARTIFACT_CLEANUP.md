@@ -1,3 +1,14 @@
+## 2026-11-30 IMP-019 mod-support repair
+
+Three returned successful direct children compacted 73 disposable files / 907,887
+logical bytes using verified input archives; no copied builds were created.
+The final two runs account for 50 files / 787,399 bytes. Reports, source hashes,
+controlled failure logs and reviewed captures remain. Exact inactive unit/probe
+roots had no additional payload files to remove. A metadata-only retention review
+identifies the eight largest older roots, outside this repair's qualified cleanup
+ownership; they remain protected. No allocated-space claim or global cleanup.
+See [repair evidence](evidence/IMP-019-MOD-SUPPORT-REPAIR-2026-11-30.md) and its audit.
+
 ## 2026-11-30 IMP-019 Increment 3
 
 Compacted eight exact owned inactive standard roots, removing 15,252 copied/cache

@@ -33,6 +33,20 @@ identity remains unchanged. Optional failure is cached/diagnosed and omitted;
 explicit retry clears only presentation caches. Required failure acquires a
 scoped CORE recovery hold. Retirement releases it.
 
+The 2026-11-30 mod-review repair permits `idle` plus up to 64 stable authored
+action direction IDs in classic `directions`, sprite `sequences`, and model
+`clips`. Partial action maps are allowed, but `idle` is mandatory. Classic stock
+directions retain their seven-element legacy anchor arrays; additional direction
+IDs require `alignment` and `offset` objects keyed exactly like `directions`.
+Missing optional directions use a matching declared terminal fallback or produce
+an attributable omitted frame without poisoning usable idle/action bindings.
+Missing required directions enter the same scoped recovery path. None of these
+paths substitutes a gameplay direction or advances the owner marker. Model FOV
+is applied from the selected profile on every sample, independently of shared
+immutable mesh identity. Every nested profile is type-checked before fallback
+traversal, and DATA rejects adapter validation errors or invalid return types
+instead of treating them as successful publication.
+
 ## Classic media and provenance
 
 `classic-image-v1` now dispatches WEAPO*.CIF to the separately attributed

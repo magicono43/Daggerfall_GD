@@ -30,7 +30,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned physical definition/provenance required."
 	match v.get("kind"):
 		"policy":
-			if not E.keys(v,["schema","kind","numeric","parts","part_policy","unarmed_bypass","ranks","enemy_armor_scale","enemy_armor_offset","phases","offense","provenance"]): return "Complete physical policy required."
+			var fields := ["schema","kind","numeric","parts","part_policy","unarmed_bypass","ranks","enemy_armor_scale","enemy_armor_offset","phases","offense","provenance"]
+			if v.has("source_preference"):
+				if v.source_preference not in ["stronger-average","weapon","natural"]: return "Unsupported enemy source preference."
+				fields.append("source_preference")
+			if not E.keys(v,fields): return "Complete physical policy required."
 			if not v.numeric is Dictionary or not v.parts is Dictionary or not v.ranks is Dictionary or v.ranks.is_empty() or v.ranks.size() > 256: return "Explicit bounded physical maps required."
 			# Reject nonfinite/fractional/oversized values before any int conversion.
 			for key in v.numeric:

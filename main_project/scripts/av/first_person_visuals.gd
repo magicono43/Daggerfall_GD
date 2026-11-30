@@ -73,10 +73,18 @@ func _process(seconds: float) -> void:
 	if not _profile.get("sources",{}).has(source): diagnostic = {"ok":false,"kind":"unmapped_first_person_source","source":source}; queue_redraw(); return
 	var mapping: Variant = _profile.sources[source]
 	var p: Dictionary = _profile.profiles[mapping[state.hand] if mapping is Dictionary else mapping]
+	var active: bool = not state.attack.is_empty() and not state.attack.cancelled and state.attack.phase != "finished"
+	var direction: String = state.attack.direction if active else "idle"
 	if _failed_profiles.has(JSON.stringify(p)):
 		diagnostic = _failed_profiles[JSON.stringify(p)].duplicate(true)
 		if p.has("fallback") and not p.required: p = _profile.profiles[p.fallback]
 		else: _unavailable(p); queue_redraw(); return
+	if not binds_direction(p,direction):
+		if not p.required and p.has("fallback") and binds_direction(_profile.profiles[p.fallback],direction): p = _profile.profiles[p.fallback]
+		else:
+			diagnostic = {"ok":false,"kind":"unmapped_first_person_direction","direction":direction,"source":source,"hand":state.hand,"required":p.required}
+			if p.required: _unavailable(p)
+			queue_redraw(); return
 	if faults.get("art_unavailable",false):
 		diagnostic = {"ok":false,"kind":"controlled-art-unavailable","controlled":true}
 		_unavailable(p); queue_redraw(); return
@@ -91,8 +99,6 @@ func _process(seconds: float) -> void:
 		if diagnostic.get("ok",false): _release_required()
 		else: _unavailable(p)
 		queue_redraw(); return
-	var active: bool = not state.attack.is_empty() and not state.attack.cancelled and state.attack.phase != "finished"
-	var direction: String = state.attack.direction if active else "idle"
 	var record := int(p.directions[direction])
 	# Idle is a single image, including the bow's first animation frame. Bow
 	# gameplay remains unavailable; no release callback originates in this view.
@@ -106,7 +112,7 @@ func _process(seconds: float) -> void:
 		_textures[key] = {"texture":ImageTexture.create_from_image(loaded.resource.image),"provenance":loaded.provenance}
 	_texture = _textures[key].texture; _last_key = key
 	_mirror = state.hand == "left" and direction in p.mirror_left
-	var slot := ["idle","down","down-left","left","right","down-right","up"].find(direction)
+	var slot: Variant = Data.CLASSIC_DIRECTIONS.find(direction) if p.alignment is Array else direction
 	var alignment: String = p.alignment[slot]
 	if _mirror and alignment != "center": alignment = "left" if alignment == "right" else "right"
 	var extent := _texture.get_size()*Vector2(size.x/320.0,size.y/200.0)
@@ -115,6 +121,10 @@ func _process(seconds: float) -> void:
 	diagnostic = {"ok":true,"key":key,"hand":state.hand,"source":source,"provenance":_textures[key].provenance}
 	_release_required()
 	queue_redraw()
+
+static func binds_direction(p: Dictionary, direction: String) -> bool:
+	var bindings: Dictionary = p.clips if p.get("kind") == "model" else p.sequences if p.get("kind") == "sprite" else p.directions
+	return bindings.has(direction)
 
 static func progress(attack: Dictionary, strike: float) -> float:
 	if attack.is_empty() or attack.get("cancelled",false) or attack.get("phase") == "finished": return 0
@@ -149,6 +159,7 @@ func _media(p: Dictionary, state: Dictionary) -> void:
 			_models[key] = loaded
 		if not is_instance_valid(_model): _model = preload("res://scripts/av/first_person_model.gd").new(); add_child(_model)
 		if key != _model_key: _model.build(_models[key].resource,float(p.fov)); _model_key = key
+		_model.camera.fov = float(p.fov) # Profile state is independent of shared mesh identity.
 		_model.size = Vector2i(maxi(1,int(size.x)),maxi(1,int(size.y)))
 		_model.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_model.sample(p.clips[direction],progress(state.attack,float(p.strike)),placement,_sway)

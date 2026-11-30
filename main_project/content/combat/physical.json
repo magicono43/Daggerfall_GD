@@ -7,6 +7,7 @@
       "value": {
         "schema": "physical-combat-v1",
         "kind": "policy",
+        "source_preference": "stronger-average",
         "numeric": {
           "hit_min": 3,
           "hit_max": 97,
