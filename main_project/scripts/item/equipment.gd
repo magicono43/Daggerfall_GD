@@ -43,6 +43,65 @@ func attack_sources(scope: String, actor: String) -> Dictionary:
 		if read.record.condition <= 0: continue
 		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
 	return {"ok":true,"sources":sources,"revision":state.revision}
+
+## Narrow player projection; hand occupancy and actual possession metadata are
+## resolved inside ITEM. A shield remains equipped and contributes protection.
+func player_hand_source(scope: String, actor: String, hand: String) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if hand not in ["left","right"] or not a._core.get_ref().player_combat.participates(scope,actor): return failure("unauthorized_player_source")
+	if a._scope != scope or not a._core.get_ref().actors.vital_projection(scope,actor).ok: return failure("stale_session")
+	if _pending.has(actor) or a.condition.pending(actor): return failure("required_recovery")
+	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
+	var natural := {"kind":"natural","actor":actor,"equipment_revision":state.revision,"hand":hand,"role":"natural","profile":"natural"}
+	if state.items.is_empty(): return {"ok":true,"source":natural}
+	var layout := definition(state.layout)
+	if not layout.ok: return layout
+	# Resolve only this hand. Do not sort/project every weapon or inspect unrelated
+	# possessions for each high-frequency input/readiness point query.
+	for slot: Dictionary in state.items.values():
+		if layout.value.slots[slot.slot].hand != hand: continue
+		if slot.hand_role not in ["weapon","two-handed","bow"]: return {"ok":true,"source":natural}
+		var item: Dictionary = a.inspect(scope,slot.id)
+		if not item.ok: return item
+		if item.record.condition <= 0: return failure("broken_player_source")
+		return {"ok":true,"source":{"kind":"weapon","id":slot.id.duplicate(true),"item_revision":item.record.revision,"equipment_revision":state.revision,"hand":hand,"role":slot.hand_role,"profile":item.record.profile,"condition":item.record.condition,"material":item.record.material}}
+	return {"ok":true,"source":natural}
+
+func player_transition_sources(t: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if not a._core.get_ref().player_combat.participates(t.get("session",""),t.get("actor","")): return failure("unauthorized_player_transition")
+	var layout := definition(t.layout)
+	if not layout.ok: return layout
+	var result := {"ok":true,"left":{"outgoing":[],"incoming":[]},"right":{"outgoing":[],"incoming":[]}}
+	for slot: Dictionary in t.outgoing:
+		var hand: String = layout.value.slots[slot.slot].hand
+		if hand == "none": continue
+		var item: Dictionary = a.inspect(t.session,slot.id)
+		if not item.ok: return item
+		result[hand].outgoing.append("shield" if slot.hand_role == "shield" else item.record.profile)
+	if not t.incoming.is_empty():
+		var hand: String = layout.value.slots[t.placement.slot].hand
+		if hand != "none": result[hand].incoming.append("shield" if t.hand_role == "shield" else t.incoming.profile)
+	return result
+
+func player_transition_source_changed(t: Dictionary, captured: Dictionary) -> Dictionary:
+	if not _authority.get_ref()._core.get_ref().player_combat.participates(t.get("session",""),t.get("actor","")): return failure("unauthorized_player_transition")
+	var hand: String = captured.hand
+	if t.get("initial_hand_selection","unchanged") in ["left","right"] and t.initial_hand_selection != hand: return {"ok":true,"changed":true}
+	if t.before.is_empty() and t.after.is_empty(): return {"ok":true,"changed":false}
+	var state: Dictionary = _actors.get(t.actor,{})
+	var layout := definition(t.get("layout",state.get("layout","")))
+	if not layout.ok: return layout
+	var tokens: Array = []
+	for arrangement: Dictionary in [t.before,t.after]:
+		var token := {"kind":"natural"}
+		for slot: Dictionary in arrangement.values():
+			if layout.value.slots[slot.slot].hand == hand and slot.hand_role in ["weapon","two-handed","bow"]:
+				token = {"kind":"weapon","id":slot.id,"role":slot.hand_role}
+		tokens.append(token)
+	var changed: bool = tokens[0] != tokens[1]
+	if captured.kind == "weapon" and t.get("source_changes",{}).has(_authority.get_ref().collections._key(captured.id)): changed = true
+	return {"ok":true,"changed":changed}
 func binding_valid(owner: Object, v: Variant) -> bool:
 	if not v is Dictionary or v.size() != 4+int(v.has("removal_providers"))+int(v.has("power_providers"))+int(v.has("property_provider"))+int(v.has("condition_providers"))+int(v.has("condition_participants")) or v.get("contract") != TRANSITION: return false
 	if v.has("condition_participants") and not Data.keys(v.condition_participants,true): return false
@@ -107,6 +166,13 @@ func _mapping(r: Dictionary, item: Dictionary) -> Dictionary:
 	var v: Dictionary = mapped.value
 	var material: String = item.material if not item.material.is_empty() else "none"
 	if v.kind != "item" or not v.categories.has(item.category) or not v.materials.has(material): return failure("unsupported_equipment_mapping")
+	# Optional application policy affects bows only. Resolve the declared left
+	# hand slot from the validated layout; labels/art never select occupancy.
+	if v.hand_role == "bow" and v.get("bow_hand_policy","authored") == "application" and r.actor == _authority.get_ref()._core.get_ref().player_actor and _authority.get_ref()._core.get_ref().player_combat.left_hand_bows:
+		var layout := definition(r.layout)
+		if not layout.ok: return layout
+		for slot in layout.value.slots:
+			if layout.value.slots[slot].hand == "left": v.placements = [{"slot":slot,"reserves":[slot],"conflicts":[]}]
 	return mapped
 func _admission(r: Dictionary, record: Dictionary, mapping: Dictionary, traits: Dictionary) -> Dictionary:
 	if mapping.durability == "durable" and (record.maximum_condition <= 0 or record.condition <= 0): return failure("broken","This item cannot be equipped in its current condition.")
@@ -384,6 +450,11 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	var initial_hand := "unchanged"
 	if r.action == "equip" and mapping.value.hand_role == "shield": initial_hand = "right" if layout.value.slots[placement.slot].hand == "left" else "left"
 	transition["initial_hand_selection"] = initial_hand
+	var player: RefCounted = a._core.get_ref().player_combat
+	if player.participates(r.session,r.actor):
+		var player_plan: Dictionary = player.equipment_prepare(transition.duplicate(true))
+		if not player_plan.ok: return player_plan
+		transition["player_preparation"] = player_plan
 	var revision: Variant = owner.collection_revision()
 	var prepared: Dictionary = c._provider_result(owner.equipment_prepare(transition.duplicate(true)))
 	if not prepared.ok:
@@ -457,6 +528,10 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 		if not a.context(owner,receipt.input).ok: return failure("stale_session")
 		if not protection.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["CHAR-protection"],"outcome":receipt.outcome.duplicate(true)}
 		receipt.protection_delivered = true
+	var player: RefCounted = a._core.get_ref().player_combat
+	if player.participates(receipt.input.session,receipt.input.actor):
+		var player_ack: Dictionary = player.equipment_complete(receipt.transition.duplicate(true))
+		if not player_ack.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["COMBAT-player-equipment"],"outcome":receipt.outcome.duplicate(true)}
 	var result: Dictionary = {"ok":true} if receipt.transition.action == "reconcile" else a.collections._provider_result(owner.equipment_complete(receipt.transition.duplicate(true)))
 	if not a.context(owner,receipt.input).ok: return failure("stale_session")
 	if not result.ok: return {"ok":false,"committed":true,"kind":"recovery_required","outcome":receipt.outcome.duplicate(true),"obligations":["equipment-participant-acknowledgment"]}

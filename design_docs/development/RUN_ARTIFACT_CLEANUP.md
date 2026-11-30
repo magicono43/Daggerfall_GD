@@ -1,5 +1,18 @@
 # Verification run artifact cleanup
 
+## 2026-11-29 IMP-019 Increment 1
+
+Compacted 14 exact owned inactive verification/development roots after every owned
+child returned and non-elevated activity checks found no engine/decoder. Removed
+25,966 copied/cache files / 3,016,245,096 logical bytes and verified 25,220 source
+archive entries. Retained reports, inputs, failure evidence, reviewed captures and
+original child paths; zero owned full projects and zero deferrals remain. Applied
+the shared containment, no-reparse, archive/native hash and evidence guards.
+Protected unrelated history, unique inputs, external data and installed tools.
+The reused development snapshot is explicitly development-only; final independent
+runs preserve their own source identity. See [execution evidence](evidence/IMP-019-INCREMENT-1-2026-11-29.md)
+and its compact machine audit. No comprehensive check or export was run.
+
 ## 2026-11-29 IMP-020 combined checkpoint
 
 Compacted 88 exact owned completed verification/export roots, with 98 retained

@@ -69,6 +69,7 @@ if (!$visible) { throw "Review did not expose a native window: $($fixture.sandbo
 $receipt = @{owner='IMP-020 Increment 3 movement review';root=$root;pid=$child.Id;window_handle=$child.MainWindowHandle.ToInt64();visible=$visible;fixture=$fixturePath;expiry=[DateTime]::UtcNow.AddHours(24).ToString('o');reason='Active visible movement review; close it before compaction. Rebuild with review_npc_movement.ps1.'}
 $receipt | ConvertTo-Json | Set-Content -LiteralPath "$root/ACTIVE-HUMAN-REVIEW.json"
 Write-Output "Visible review opened (PID $($child.Id)). Course preparation takes about two minutes. Root: $root"
+Write-Host 'Keep this terminal open until the review closes and automatic compaction finishes.'
 if ($SmokeTest) {
     if (!$child.WaitForExit(300000)) { throw "Review smoke still active; preserve its build: $root" }
     $child.WaitForExit()
@@ -76,6 +77,12 @@ if ($SmokeTest) {
     if ($child.ExitCode -ne 0 -or !(Test-Path -LiteralPath $resultPath)) { throw "Visible review smoke failed: $($fixture.sandbox)" }
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
     if (!$result.ok -or $result.observations.visible_motion.travel_metres -le 0.2) { throw 'Review did not return successful actual body motion.' }
-    Move-Item -LiteralPath "$root/ACTIVE-HUMAN-REVIEW.json" -Destination "$root/HUMAN-REVIEW-CLOSED-movement-smoke.json"
     Write-Output "Visible review smoke passed: $resultPath. Human acceptance remains open."
+} else {
+    $child.WaitForExit()
 }
+$child.WaitForExit()
+if ($child.ExitCode -ne 0) { throw "Review failed; preserve its build for diagnosis: $root" }
+Move-Item -LiteralPath "$root/ACTIVE-HUMAN-REVIEW.json" -Destination "$root/HUMAN-REVIEW-CLOSED.json"
+Complete-ReviewArtifacts -Root $root -OwnedChild $child
+Write-Output "Review closed. Evidence: $($fixture.sandbox)"

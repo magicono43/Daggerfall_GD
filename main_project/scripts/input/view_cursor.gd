@@ -116,7 +116,7 @@ func clear_pending() -> void:
 
 func _invalidated(_reason: String) -> void:
 	clear_pending()
-	_gestures.clear()
+	_gestures.clear(); _stick_reservations.clear()
 	_sync()
 
 func _retire(_old_scope: String) -> void:
@@ -126,7 +126,7 @@ func _retire(_old_scope: String) -> void:
 	_scope = ""
 	facing = Vector2.ZERO
 	clear_pending()
-	_gestures.clear()
+	_gestures.clear(); _stick_reservations.clear()
 	_present()
 
 func _sync() -> void:
@@ -185,7 +185,7 @@ func place_facing(scope: String, value: Dictionary, native_load := false) -> boo
 	facing = Vector2(wrapf(value.yaw,-180.0,180.0),value.pitch)
 	input.invalidate("explicit facing changed")
 	clear_pending()
-	_gestures.clear()
+	_gestures.clear(); _stick_reservations.clear()
 	if native_load: cursor_mode = false
 	_present()
 	_sync()
@@ -206,6 +206,20 @@ func release_mouse(token: Dictionary) -> bool:
 	clear_pending()
 	return true
 
+var _stick_reservations := {}
+func reserve_stick(requester: String, scope: String, eligible_gesture: bool) -> Dictionary:
+	_sync()
+	if requester.is_empty() or scope != _scope or not _eligible or not eligible_gesture: return {}
+	_serial += 1
+	var token := {"id":_serial,"requester":requester,"scope":scope}
+	_stick_reservations[_serial] = token.duplicate(true)
+	clear_pending()
+	return token
+func release_stick(token: Dictionary) -> bool:
+	if not _stick_reservations.has(token.get("id")) or _stick_reservations[token.id] != token: return false
+	_stick_reservations.erase(token.id); clear_pending()
+	return true
+
 func _clamp_cursor(value: Vector2) -> Vector2:
 	var rect := viewport.get_visible_rect()
 	return value.clamp(rect.position,rect.end)
@@ -223,7 +237,7 @@ func advance(delta: float) -> void:
 	if cursor_mode:
 		# UI reference space is 1280 wide; viewport stretch maps it to the screen.
 		var scale := viewport.get_visible_rect().size.x / 1280.0
-		var move: Vector2 = input.stick(true) * _response.cursor_speed * delta * scale
+		var move: Vector2 = (input.stick(true) if _stick_reservations.is_empty() else Vector2.ZERO) * _response.cursor_speed * delta * scale
 		cursor = _clamp_cursor(cursor + move)
 		if not move.is_zero_approx() and DisplayServer.get_name() != "headless": viewport.warp_mouse(cursor)
 		return
@@ -236,7 +250,7 @@ func advance(delta: float) -> void:
 		if _response.mouse_invert: impulse.y = -impulse.y
 	elif source == "keyboard": rate = keyboard.value * _response.keyboard_look
 	else:
-		rate = input.stick(true) * Vector2(_response.controller_x,_response.controller_y)
+		rate = (input.stick(true) if _stick_reservations.is_empty() else Vector2.ZERO) * Vector2(_response.controller_x,_response.controller_y)
 		if _response.controller_invert: rate.y = -rate.y
 	_motion = Vector2.ZERO
 	_mouse_received = false

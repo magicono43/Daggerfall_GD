@@ -2097,6 +2097,7 @@
           "forbidden_weaponry/missile"
         ],
         "hand_role": "bow",
+        "bow_hand_policy": "application",
         "kind": "item",
         "placements": [
           {
@@ -2163,6 +2164,7 @@
           "forbidden_weaponry/missile"
         ],
         "hand_role": "bow",
+        "bow_hand_policy": "application",
         "kind": "item",
         "placements": [
           {

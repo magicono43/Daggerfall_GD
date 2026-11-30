@@ -1,5 +1,21 @@
 # Enemy attack commitment — IMP-020 Increment 4
 
+IMP-019 Increment 1 adds a separate `core.player_combat` owner. The stock shell
+inserts player timing after existing enemy COMBAT and before NPC movement; TIME →
+sensing → enemy COMBAT ordering, enemy APIs/cadence and all random purpose
+names/derivation remain intact. See the
+[player admission contract](PLAYER_ATTACK_TIMING_CONTRACT.md). Timing-only player
+acknowledgements do not replace the controlled enemy resolver or close the real
+IMP-019↔IMP-020 encounter.
+
+`settled_interval(packet)` is a narrow retained receipt predicate for the exact
+current CORE/TIME packet. After an earlier enemy failure, successful enemy retry
+passes that packet to the later player timing owner once, even across the
+recovery hold's eligibility generation. It grants no new time/input or enemy
+resolution. An isolated `after_packet_capture` fault seam qualifies this ordering
+with real owners and an empty roster; constructed-enemy settlement retains its
+separate suite and later real-encounter obligation.
+
 Execution and source identities belong to [the increment evidence](evidence/IMP-020-INCREMENT-4-2026-11-29.md). This is the COMBAT-015/016 melee commitment boundary, not IMP-019/041 damage, IMP-042 door mutation, native NPC SAVE, parent acceptance or M2.
 
 ## Composition and ownership

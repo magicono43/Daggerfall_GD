@@ -1,5 +1,12 @@
 # Input defaults
 
+IMP-019 Increment 1 consumes existing X / right mouse / Z through stock logical
+input. Controls now exposes Gesture (default), Press-once and Hold-to-repeat,
+gesture sensitivity/window scales (both 1), and left-hand bows (default Off,
+changeable only without a character session). Recognition settings reset transient
+input; an admitted swing retains its captured facts. See the
+[player admission contract](PLAYER_ATTACK_TIMING_CONTRACT.md).
+
 Keyboard/mouse choices confirmed by the user on 2026-11-18. Unlisted actions use the DFU ResetDefaults assignments from the inspected source. The first keyboard/mouse slot is assigned below and the second starts unbound. Physical key position is binding identity; displayed labels follow the active layout.
 
 | Gameplay action | Keyboard/mouse |

@@ -1,5 +1,16 @@
 # Formula dispatch — IMP-006 increment 3
 
+IMP-019 Increment 1 registers `combat.melee-frame` and `combat.bow-cooldown` with
+`player-timing-v1`, pure `(Dictionary) -> float` methods. Input is captured live
+Speed, typed profile, actual ITEM source, selected hand and requested direction
+(empty for automatic selection). Runtime output must be finite, at least the
+independent selected minimum, and at most one million seconds. CORE binds the
+real player COMBAT consumer and current operation; selected failure enters
+recovery without fallback or another direction draw. Nanosecond scheduling and
+truncated derived hook milliseconds remain COMBAT-owned. This registry support
+does not enable package script activation. See the
+[player contract](../../../design_docs/development/PLAYER_ATTACK_TIMING_CONTRACT.md).
+
 ## IMP-020 Stealth hook
 
 `npc.remaining-hidden` uses `stealth-formula-v1`: a pure Dictionary-to-integer

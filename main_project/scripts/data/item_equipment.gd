@@ -97,6 +97,11 @@ func validate_record(id: String, v: Dictionary) -> String:
 				hands[s.hand] = true
 		return ""
 	if v.get("kind") == "item":
+		if v.has("bow_hand_policy"):
+			if v.get("hand_role") != "bow" or v.bow_hand_policy not in ["application","authored"]: return "Explicit bow application/authored hand policy required."
+			var without_bow_policy: Dictionary = v.duplicate(true)
+			without_bow_policy.erase("bow_hand_policy")
+			return validate_record(id,without_bow_policy)
 		if v.has("condition"):
 			if not Paths.valid_id(v.condition): return "Explicit condition profile required."
 			var without_condition: Dictionary = v.duplicate(true)

@@ -13,6 +13,7 @@ var enemies: RefCounted
 var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
+var player_combat: RefCounted
 var _enemy_requesters := {}
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -97,6 +98,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(movement.retire_scope)
 	combat = preload("res://scripts/combat/enemy_attacks.gd").new(self)
 	retiring.connect(combat.retire_scope)
+	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
+	retiring.connect(player_combat.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -426,6 +429,12 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var bound_services: Array = result.services.duplicate()
+	var player_binding: Dictionary = player_combat.bind(_state.session,result.services)
+	if not player_binding.ok:
+		_commit({"ready":false,"phase":"replacement"},player_binding.kind)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	if player_binding.available: bound_services.append(player_combat.service_binding())
 	var attack_binding: Dictionary = combat.bind(_state.session,result.services)
 	if not attack_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},attack_binding.kind)
@@ -471,6 +480,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var random_services: Array = result.services.duplicate()
+	if player_binding.available: random_services.append(player_combat.service_binding())
 	if attack_binding.available: random_services.append(combat.service_binding())
 	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())

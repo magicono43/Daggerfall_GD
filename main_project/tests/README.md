@@ -1,5 +1,17 @@
 # Shared verification — IMP-003 / DEV-014
 
+IMP-019 Increment 1 adds independent `-Suite player-attacks -Fixture
+player-attacks-v1 -ClassicSource C:/Games/Daggerfall/arena2` selections to both
+normal launchers. `player_attack_inventory.json` pins exact headless/rendered and
+fresh-process preference assertions. Real CORE/DATA/TIME/MOVE/CHAR/ITEM are
+composed; missing WORLD/MAGIC/marker settlement are explicitly controlled. The
+rendered course captures wind-up, crossed marker, recovery and cancellation.
+`tools/review_player_attacks.ps1` rebuilds the focused rendered selection and opens
+isolated real stock input/Controls/inventory with a timing readout. It establishes
+no damage/cost/practice/native SAVE or physical-device acceptance. Comprehensive
+checks and exports require separate explicit authorization. See the
+[player contract](../../design_docs/development/PLAYER_ATTACK_TIMING_CONTRACT.md).
+
 IMP-012 increment 3 extends the maintained ground selection with real Jump,
 gravity, peak-based landings, CHAR health/death and callback-retirement coverage.
 Current fixed inventories are 928 headless / 929 rendered, plus 10 fresh-process

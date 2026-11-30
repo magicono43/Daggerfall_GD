@@ -176,7 +176,14 @@ func render(host: Control) -> void:
 		check.toggled.connect(func(value: bool): owner.set_analog({field:value}))
 	host.label("View and cursor · live on Apply. Smoothing time is seconds.",16)
 	for field: String in Configuration.editable_response():
-		if draft.response[field] is String:
+		if field == "melee_mode":
+			var choice := OptionButton.new()
+			choice.name = field
+			for title in ["Melee: Gesture","Melee: Press-once","Melee: Hold-to-repeat"]: choice.add_item(title)
+			choice.selected = ["gesture","press","repeat"].find(draft.response[field])
+			host.panel.add_child(choice)
+			choice.item_selected.connect(func(index: int): owner.set_response({field:["gesture","press","repeat"][index]}))
+		elif draft.response[field] is String:
 			var choice := OptionButton.new()
 			choice.name = field
 			choice.add_item(field.capitalize().replace("_"," ")+": Hold")

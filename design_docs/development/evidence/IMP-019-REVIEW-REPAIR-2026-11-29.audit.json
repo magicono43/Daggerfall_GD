@@ -1,0 +1,84 @@
+{
+  "comprehensive_and_exports": "Deferred, awaiting explicit user instruction and authorization",
+  "schema": "imp019-review-repair-v1",
+  "removed_bytes": 1310211701.0,
+  "rendered": {
+    "root": "verification-rendered-f92c67740a56498ea40ecaad7a453c40",
+    "markers": 1,
+    "reload": 6,
+    "review_checks": 14,
+    "checks": 206,
+    "review_frames": 141
+  },
+  "removed_files": 11673.0,
+  "utc": "2026-11-30T00:01:45.5923893Z",
+  "compacted": [
+    {
+      "root": "verification-rendered-47af701b488147eeb132a9c429e524c7",
+      "receipt_sha256": "E165642FD550A486ADA7806ED6BC2D9152EE1F52D4D7122D6B9BD7F8B36B6DBD",
+      "archive_entries": 1785,
+      "bytes": 221613065,
+      "archive_sha256": "8262CD12CF3DC089A73806C8F51D05A383D2E3D472A659F7D7AC496717DC36F2",
+      "report_sha256": "6938A2C2338FE472EB91D9C48506D9DE8B41E8673E7C739D217591BFBB6C1E7B",
+      "files": 2030
+    },
+    {
+      "root": "verification-rendered-763e6ce38d81402db1f45291f58191ac",
+      "receipt_sha256": "111BAFB484FB689897F29D0A083BAC99D42B93993DB287EBDBB920D329F0D615",
+      "archive_entries": 1773,
+      "bytes": 219260611,
+      "archive_sha256": "20DF420E2C788C65AADC63821D98F54B5F5CB065A385C6B161BA8C8F169AD91B",
+      "report_sha256": "34D90AC48AB4D835D6F0077868CD457D9CB126D3F5FEC0F5353E510DD7655ABE",
+      "files": 1949
+    },
+    {
+      "root": "verification-rendered-e96f9d3559414cf8bc56198036111772",
+      "receipt_sha256": "ECC5E9AC1D5B0A3AD0A78EAFCD30327907237A75E31449C68B30980E8F38AE17",
+      "archive_entries": 1802,
+      "bytes": 218707908,
+      "archive_sha256": "941115AF7DFDCD40DCF894A89B649EEE900E003EFA452B25FE1B51E40D12649A",
+      "report_sha256": "2B92E162153F3C51CCB553AA0DD2BC8D12ED805948F58D6F2A6F520C49096731",
+      "files": 1973
+    },
+    {
+      "root": "verification-rendered-143a4a5f55fa41ccb301a6cb1c06c473",
+      "receipt_sha256": "5C40C0695933BE49AA55A7B89171EA9970006C44DD87B14319A3B8E98BCD6F67",
+      "archive_entries": 1802,
+      "bytes": 216876705,
+      "archive_sha256": "DF4E6A3E1C6AC69FEF595980CD841C390331231DD657F90AECC6F8E0DB6A6C1B",
+      "report_sha256": "8EC7D0644D4169D6B7ABDD1C0765CC2DCF89D516C64E448BB7869D2FCB00DE43",
+      "files": 1907
+    },
+    {
+      "root": "verification-rendered-f92c67740a56498ea40ecaad7a453c40",
+      "receipt_sha256": "3A63EAB3897E38FD952F381AB6B7444286C78FFF0D0DB550633065E2FCC2CB02",
+      "archive_entries": 1802,
+      "bytes": 218708590,
+      "archive_sha256": "7F5BF372FA6EAE32D47FAB526AD3B2DF898893ED031B4FF4FA2B83A20CAF7797",
+      "report_sha256": "A0C0219B36FE180AFF6D2EBADF43F2C5F8EB17019BCC9618FA8B765D554F68ED",
+      "files": 1973
+    },
+    {
+      "root": "verification-headless-828836160b244d799cc40d30bb86e3d0",
+      "receipt_sha256": "3AF23C00DA2EC1E8B5CA28DDA6E7D471029E26AE68D6DA65FCA419D3F9A78DCC",
+      "archive_entries": 1802,
+      "bytes": 215044822,
+      "archive_sha256": "E3BE53DDD1A5F45836B406318BCA983B923C9074261C0123517BC34C8DBCCD7C",
+      "report_sha256": "A5D7B4A6478887DD5C608D730A18D64E68D20FCD9E5DA2A7738B9D48BA5AD0CD",
+      "files": 1841
+    }
+  ],
+  "human_accepted": false,
+  "sources": {
+    "main_project/tools/review_enemy_attacks.ps1": "CC2A4863707E34811A6C6B29A45EE47FFB9C33642681B6B63E6265ED18278CFD",
+    "main_project/tools/verify.ps1": "5EA6740DE60EFC711961933C9C33A238D34798B46E16EB5117C067B3743F2223",
+    "main_project/tools/review_player_attacks.ps1": "3C2FB1FBF994FE5EC107CFC1093997EC627935016547C7371F83D5F0F0E0B1C5",
+    "main_project/tools/review_npc_movement.ps1": "635C2652D6B888C8DD155C5CFE074D8AA3F931425F48A529F2C32E54FC4B3FCD",
+    "main_project/tests/player_attack_cases.gd": "287CD93129291CA162110B928B9752931F0EAD514822F6C7672BE348DDC962C4"
+  },
+  "headless": {
+    "reload": 6,
+    "root": "verification-headless-828836160b244d799cc40d30bb86e3d0",
+    "checks": 202
+  }
+}

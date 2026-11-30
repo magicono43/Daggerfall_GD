@@ -47,6 +47,9 @@ var inventory_view: RefCounted
 var _npc_preferences_loaded := false
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
+var player_combat_input: RefCounted
+var _player_recovery_packet := {}
+var _player_recovery_hold := 0
 
 ## Mode/entry providers bind an actual admitted actor inventory. This creates
 ## no possessions and grants no broader access to remote collections.
@@ -80,6 +83,7 @@ func advance_calendar(delta: float) -> bool:
 	# composed clock is required before any eligible physical work can follow.
 	if core.calendar.definitions == null: return true
 	if not _attack_recovery_packet.is_empty(): return false
+	if not _player_recovery_packet.is_empty(): return false
 	if not core.calendar.pending() and not core.gates.simulation(): return true
 	if core.calendar.pending() and core.busy(): return false # Load preflight retains backlog; no new input or fatal recovery.
 	if core.calendar.committing(): return false
@@ -118,6 +122,17 @@ func advance_calendar(delta: float) -> bool:
 			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input"])
 			schedule_render()
 			return false
+	# Player timing joins after enemy COMBAT and before NPC MOVE. Existing enemy
+	# sensing/cadence order stays intact; each owner sees the same settled packet.
+	if core.player_combat.available() and core.gates.simulation():
+		var player: Dictionary = core.player_combat.advance(core._calendar_current.duplicate(true))
+		if core.snapshot().session != original_scope: return false
+		if not player.ok:
+			_player_recovery_packet = core._calendar_current.duplicate(true)
+			_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input"])
+			message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
+			schedule_render(); return false
+		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	if core.movement._provider != null and core.gates.simulation():
 		var motion: Dictionary = core.movement.advance(core._calendar_current.duplicate(true))
 		if not motion.ok:
@@ -125,6 +140,16 @@ func advance_calendar(delta: float) -> bool:
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
 	return true
+
+func retry_player_attacks() -> Dictionary:
+	if _player_recovery_packet.is_empty() or _player_recovery_packet.session != core.snapshot().session: return {"ok":false,"kind":"obsolete_player_recovery"}
+	core.gates.release(_player_recovery_hold,"player-attack-recovery"); _player_recovery_hold = 0
+	var result: Dictionary = core.player_combat.advance(_player_recovery_packet)
+	if _player_recovery_packet.get("session") != core.snapshot().session: return result
+	if result.ok: _player_recovery_packet.clear(); message = ""
+	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
+	schedule_render()
+	return result
 
 func retry_enemy_attacks() -> Dictionary:
 	if _attack_recovery_packet.is_empty() or _attack_recovery_packet.session != core.snapshot().session: return {"ok":false,"kind":"obsolete_attack_recovery"}
@@ -136,7 +161,19 @@ func retry_enemy_attacks() -> Dictionary:
 	if result.ok:
 		# No voluntary motion occurred in the interrupted packet. Reassess from
 		# actual MOVE pose on a fresh interval, without a catch-up displacement.
+		var settled_packet := _attack_recovery_packet.duplicate(true)
 		_attack_recovery_packet.clear(); message = ""
+		# The earlier enemy owner failed before player timing saw this already
+		# settled TIME interval. Recover that later owner once; do not lose eligible
+		# preparation/attack time or turn recovery into fresh input recognition.
+		if core.player_combat.available():
+			var player: Dictionary = core.player_combat.advance(settled_packet)
+			if core.snapshot().session != original_scope: return player
+			if not player.ok:
+				_player_recovery_packet = settled_packet
+				_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input"])
+				message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
+				result = player
 	else:
 		_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",core.snapshot().session,["simulation","input"])
 		message = "Enemy attack recovery remains pending: "+str(result.get("kind","unavailable"))
@@ -273,6 +310,11 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host.add_child(view_camera)
 	view_camera.current = true
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
+	player_combat_input = preload("res://scripts/input/player_combat_input.gd").new(core.player_combat,action_input,view)
+	core.retiring.connect(func(scope: String):
+		if _player_recovery_packet.get("session") == scope:
+			core.gates.release(_player_recovery_hold,"player-attack-recovery")
+			_player_recovery_hold = 0; _player_recovery_packet.clear())
 	vitals_view = preload("res://scripts/char/vitals_view.gd").new()
 	vitals_view.core = core
 	vitals_view.windows = windows
@@ -459,6 +501,8 @@ func dispose() -> void:
 	Input.joy_connection_changed.disconnect(controller_connection_changed)
 	host.controller.controls.detach(action_input)
 	host.controller.controls.detach(view)
+	host.controller.controls.detach(player_combat_input)
+	player_combat_input.dispose()
 	view.dispose()
 	if is_instance_valid(view_camera): view_camera.free()
 	if binding_editor != null: binding_editor.dispose()
@@ -539,6 +583,7 @@ func deliver_input() -> Array[Dictionary]:
 		if edge.action == "status" and edge.kind == "started":
 			vitals_view.open_details()
 			return {"kind":"applied"}
+		if player_combat_input.edge(edge): return {"kind":"player_combat_request","result":player_combat_input.last_result.duplicate(true)}
 		if ground != null and ground.edge(edge): return {"kind":"ground_request"}
 		edge.make_read_only()
 		gameplay_edge.emit(edge)
@@ -609,6 +654,7 @@ func render() -> void:
 	if host.controller.settings != null and host.controller.settings.accepted != null:
 		host.controller.controls.attach(action_input)
 		host.controller.controls.attach(view)
+		host.controller.controls.attach(player_combat_input)
 		if binding_editor == null:
 			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
 	if not message.is_empty():
@@ -676,6 +722,7 @@ func render() -> void:
 			if not _attack_recovery_packet.is_empty():
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
+			if not _player_recovery_packet.is_empty(): host.button("Retry player attack timing",retry_player_attacks)
 			elif core.calendar.pending():
 				host.label("Required calendar settlement is pending.")
 				if core.calendar.scheduler.operation.failed:

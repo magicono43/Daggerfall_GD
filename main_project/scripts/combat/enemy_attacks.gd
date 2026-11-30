@@ -18,6 +18,7 @@ var _content := -1
 var retired_obligations := {}
 var _outcomes := {} # Bounded compact receipts, independently addressable by ID.
 const MAX_ATTACKS := 65536
+var faults := {} # Isolated failure-only fixture seam; never a player preference.
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -162,6 +163,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		if _result.get("pending",false): return failure("pending_attack_interval")
 		if int(packet.get("interval",-1)) <= int(_packet.get("interval",-1)) or not E.N.integer(packet.get("elapsed_ns"),1,1000000000): return failure("attack_interval_capacity_or_stale")
 		_packet = packet.duplicate(true); _result = {"pending":true}
+	if faults.get("after_packet_capture",false): return failure("controlled_attack_packet_failure")
 	_busy = true
 	var results := {}
 	var roster: Array = core.enemies.sensory_roster(_scope)
@@ -180,6 +182,12 @@ func advance(packet: Dictionary) -> Dictionary:
 	_busy = false
 	_result = {"ok":true,"actors":results}
 	return _result.duplicate(true)
+
+## Later owners can finish this exact already-settled CORE packet after an
+## earlier attack recovery crossed an eligibility generation. No new time/input.
+func settled_interval(packet: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref()
+	return not _busy and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and packet == _packet and _result.get("ok",false) and packet == core._calendar_current and core.calendar.ordinary_interval_settled(packet)
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var p_result := profile(actor)
@@ -292,6 +300,7 @@ func retire_scope(scope: String) -> void:
 		var a: Dictionary = _states[actor].attack
 		if not a.is_empty() and not a.pending.is_empty(): retired_obligations[a.id] = a.duplicate(true)
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _outcomes.clear(); _scope = ""; _provider = null
+	faults.clear()
 
 func actor_unavailable(owner: RefCounted, scope: String, actor: String) -> void:
 	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return

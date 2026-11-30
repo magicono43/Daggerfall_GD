@@ -1,5 +1,14 @@
 # ITEM equipment admission and stock inventory v1
 
+**IMP-019 Increment 1:** A real, independently composed COMBAT participant joins
+the existing retained prepare/complete boundary for the declared player. ITEM
+projects actual source/hand facts; COMBAT validates and accumulates outgoing plus
+incoming per-hand preparation once per committed transition. Existing custody,
+MAGIC/protection and requester obligations remain required. Bow mappings can
+declare application versus authored hand policy; native saved-equipment
+reconciliation remains pending. See the
+[player admission contract](PLAYER_ATTACK_TIMING_CONTRACT.md).
+
 **2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
 
 **2026-11-28 Increment 2:** [Protection and power participant contract](ITEM_PROTECTION_POWERS_CONTRACT.md)
