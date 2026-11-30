@@ -9,6 +9,10 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"movement.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/movement.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("knockback"):
+		var invalid := preload("res://scripts/rule/knockback.gd").reason(v.knockback)
+		if not invalid.is_empty(): return invalid
+		v = v.duplicate(); v.erase("knockback")
 	if not E.keys(v,["schema","mode","enhanced_positioning","level_retreat","strafe_chance","speed","spacing","crowded","approach_multiplier","decision_ns","retry_ns","detour_metres","detour_probes","strafe_multiplier","backstep_multiplier","attack_multiplier","automatic_clearance","clearance_height","open_doors","bash_doors","door_reach","hazard_policy","surface","provenance"]): return "Complete movement profile required."
 	if v.schema != VERSION or v.mode not in ["ground","aquatic","air"] or v.hazard_policy not in ["contact","avoid"] or not v.provenance is Dictionary or v.provenance.is_empty(): return "Unsupported traversal/hazard policy."
 	for field in ["enhanced_positioning","level_retreat","automatic_clearance","open_doors","bash_doors"]:

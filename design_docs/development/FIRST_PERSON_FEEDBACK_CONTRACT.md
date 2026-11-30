@@ -1,0 +1,171 @@
+# First-person presentation and settled feedback — IMP-019 Increment 4
+
+Gameplay authority remains AV-007/008 and COMBAT-012/013, with GAD-02/06/09/11.
+This contract describes the bounded implementation. User acceptance, parent
+IMP-019, M2, native SAVE and the deferred joint providers remain separate gates.
+
+## Composition and action authority
+
+The stock session shell composes `av/first_person_visuals.gd` and
+`av/combat_feedback.gd`, retaining the existing classic enemy renderer and real
+MOVE capsules. `player_combat.presentation()` projects captured scalar timing,
+source and hand facts without contact histories. It deliberately does **not**
+call `readiness()`: that simulation/input reconciliation path can cancel an
+attack. ITEM supplies a narrow art projection, including enchantment, captured
+separately at admission. Optional art lookup cannot reject admission.
+
+AV samples elapsed/marker/duration, cancellation and settlement. It cannot issue
+an attack marker, contact, cost, practice or health request. A skipped render
+samples the current pose; sprite and model retries never replay gameplay. Sway
+uses committed MOVE surface distance on a separate view transform, bounded to
+5% of the logical viewport with response 0..20. Root defaults and individual
+profiles can declare idle/wind-up/recovery weights in 0..1. Disabled amplitude or
+response clears the offset. It does not move the aim camera.
+
+`av.first-person:profiles/stock` (`first-person-visuals-v1`) is normal DATA
+add/replace/patch content with captured loose precedence, provenance, atomic
+reference validation and run-long locking. Source mappings can select dedicated
+left/right profiles. Profiles are classic CIF, exported sprite sequences, or
+exported animated models. All supplied action directions and hand placements
+are explicit. Marker-normalized mappings preserve captured gameplay durations.
+Optional profiles can name one terminal compatible presentation fallback; source
+identity remains unchanged. Optional failure is cached/diagnosed and omitted;
+explicit retry clears only presentation caches. Required failure acquires a
+scoped CORE recovery hold. Retirement releases it.
+
+## Classic media and provenance
+
+`classic-image-v1` now dispatches WEAPO*.CIF to the separately attributed
+`classic-weapon-cif-v1` decoder: ready IMG except bow, then bounded 76-byte
+animation headers, 31 offsets and bounded RLE frames. Offset/extent, dimensions,
+run output and contiguous frame-table validation precede allocation/consumption.
+Frames use the source's main dimensions, matching the traced reader rather than
+inventing different last-frame geometry. Active classic access caches immutable
+source bytes and reports file/palette SHA-256, address, remap and converter.
+
+Baseline mappings cover ITEM templates 113..130, natural fists, and the declared
+werecreature profile. Dagger/tanto use WEAPON02; staff 01; blades 04; mace 05;
+flail 06; hammer 07; axes 08; bow 09; fists 10; werecreature 11. Enchanted melee
+uses WEAPO1xx, including the magic axe record permutation. Material tables remap
+palette indices 112..127; ART_PAL.COL index zero is transparent. Source assets
+remain external and read-only. Native 320×200 positions use explicit bottom,
+left/right/centre anchors and offsets; stock left-hand mirroring is restricted
+to idle/down/up, as traced in FPSWeapon, rather than mirroring every direction.
+
+Evidence is the pinned DFU 1.1.1 `API/CifRciFile.cs`, `Utility/WeaponBasics.cs`,
+`Utility/ImageProcessing.cs`, `Game/FPSWeapon.cs`, `Game/EnemyBlood.cs`,
+`Game/EnemySounds.cs`, `Game/Items/DaggerfallUnityItem.cs` and `SoundClips.cs`.
+DFU is MIT, copyright Daggerfall Workshop; existing repository attribution remains
+applicable. Tables and recreation code follow PROJECT-DATA-D01. No original
+executable parity is claimed. The 503-frame probe covers the specifically listed
+17 weapon files; it is not a dungeon corpus or project checkpoint.
+
+## Animated media and composition
+
+`animated-view-glb-v1` is a distinct model export profile. Static GLB remains
+static. The new profile admits embedded glTF triangle/material dependencies and
+named LINEAR/STEP translation, unit-quaternion rotation and positive-scale tracks.
+The view profile is capped at 16 MiB, 256 nodes, 64 meshes, 2,048 accessors,
+4,096 buffer views, 100,000 total primitive vertices and 600,000 indices.
+It permits at most 64 clips, 512 total tracks and 262,144 input/output keys, with
+at most 65,536 keys per accessor and bounded times/transforms. Sparse accessors,
+external URIs, scripts, events, skins/morphs and arbitrary scenes are rejected.
+Transform animation is qualified; skeletal animation is not claimed.
+
+Each consumer constructs its own visual nodes and continuously samples the
+validated clip against captured owner progression. Shared media remains immutable.
+Dedicated placements are explicit. The transparent view-model viewport owns a
+separate world containing only view meshes, with profile FOV 50..100 degrees,
+near 0.01 m and far 10 m. World walls cannot hide the whole weapon, and this pass
+contains no world objects that could be revealed through walls. Sprites/models
+and player injury overlay precede stock HUD/menu controls. Full AV-005 retro and
+AV-006 effects composition awaits the real IMP-024 providers; this pass does not
+certify those joint gates.
+
+Bow ready art and compatible authored clip/sprite resource bindings exist. Real
+bow/cast release, MAGIC form selection and projectile origin remain their future
+owner contracts; no visual callback supplies them. No unqualified form override,
+released projectile or casting gameplay is enabled here.
+
+## Settled cues, randomness and preferences
+
+COMBAT emits retained component results after required movement admission.
+`av.combat-feedback:profiles/stock` (`combat-feedback-v1`) declares model/anatomy,
+impact/parry/voice/swing maps, classic or exported image cue sequences, accessibility
+tags, dimensions, timing and requiredness. Sound entries are classic ordinals or
+exact declared media audio exports. Missing optional audio is attributable silence.
+The course anatomy and NPC voice baseline are explicitly synthetic and do not
+infer species or gender from the rat/knight pictures.
+An explicit `combat.physical` definition ID in the models map takes precedence
+over the declared humanoid/monster fallback. Publication validates those IDs;
+settlement forwards the resolved definition's stable `identity.record`.
+
+Physical blood and pain require actual settled loss L. D0, delivered Dp, L,
+restoration, death and separate effect receipts remain distinct. Material rejection
+emits one nonmodal explanation per attack. Miss/zero/prevention use explicit
+deflection/miss treatment. Lethal injury can emit impact/blood, with no surviving
+pain voice or ordinary force. Surviving eligible humanoid voice chance is 40%;
+the stock rational `heavy_threshold` is 1/4, exactly `4*L >= intake.maximum`.
+Thresholds and bounded 0..8 cue priorities are explicit replaceable data.
+Player voice mappings use CHAR's narrow
+race/gender projection; unavailable mappings omit rather than infer a form.
+
+AV owns a separate RNG, seeded at its own entropy boundary. Fixtures pin its seed;
+gameplay stream names, derivation, draws and snapshots are unchanged. Cue identities
+retain choices before optional resource work. Duplicate events cannot reroll or
+replay. Explicit settled TIME packets advance cues once, independently of render
+polling or a later UI hold. Cues born at a packet boundary do not consume its
+preceding elapsed time. There are at most eight combat audio voices and sixteen blood billboards;
+impact priority exceeds voice, which exceeds swing. Equal-priority overflow omits
+the new cue. Optional playback never participates in physical acknowledgement.
+
+Application settings are Blood On, Flashing Normal, NPC pain voices On and
+Player Pain Voices Off. Stock Settings handlers use the normal settings owner,
+with application and persistence outcomes reported separately. Off/Reduced affect
+active cues independently of audio, camera and gameplay. Reduced player flash is
+a bounded steady alternative; optional mod flashing without a validated steady
+alternative is suppressed under Reduced/Off. Stock enemy hurt profiles declare
+baked-in blood. Blood Off substitutes the ordinary living/attack presentation for
+those frames; clean mod hurt profiles can explicitly declare otherwise. Existing
+enemy cue/attack priorities remain intact. Required cue failure retains gameplay
+and enters scoped content recovery; return-to-menu retirement releases that hold.
+
+## Required COMBAT → NPC → MOVE force
+
+COMBAT retains an intake/component/target request after settlement, separate from
+AV. NPC attests that exact request, survival, captured layout/position, explicit
+CHAR body weight and selected movement policy. Relocation, retirement, player
+target, absent intake and Dp=0 are distinct ineligible outcomes. Invalid positive
+weight requirements fail for recovery rather than supplying invented mass.
+Lost acknowledgement retries only this obligation, after retained health/ITEM work.
+
+Optional `knockback` on a movement profile explicitly enables the bounded policy;
+legacy profiles without it remain unqualified. Shipped profiles declare enabled,
+resistance, conversion, minimum/maximum force, travel cap, decay and direction
+tolerance. Initial force uses `40*Dp² / ((W+10*Dp)*3.95)`, clamped to
+15/3.95..40/3.95, then multiplied by 1−resistance. Remaining force is separate
+from the 25/3.95 m/s travel cap. Decay is 80/3.95 force units/s. This retains the
+DFU relationship using the already documented one reference unit = one Godot metre
+baseline. It is replaceable project tuning, not original-executable validation.
+The coefficients are authored `strength_factor:40`, `damage_factor:10` and
+`conversion:3.95`; owners do not hide stock coefficients in the formula.
+
+Stock `combination:"stronger"` replaces remaining force/direction only for a
+strictly stronger proposal. Equal or weaker proposals neither add nor refresh it.
+An explicitly authored `replace` policy can instead replace on every positive
+proposal; unsupported additive semantics fail validation. Exact retries retain their admission.
+Ground direction is horizontal; squared magnitude <= tolerance² omits the impulse.
+Air/aquatic numeric proposals retain 3D direction. New force is not charged the
+elapsed interval preceding its acceptance. Subsequent eligible time is integrated
+analytically in <=50 ms collision segments; duplicate packets and pause add no
+travel or decay. MOVE uses its existing full-capsule route/collision authority,
+with retained environmental contact obligations. No actor shoving, wall damage,
+teleport or upward ground launch is introduced.
+
+Active force suppresses voluntary movement and new enemy attack admission.
+Already-started attacks retain their owner timing unless an independent interruption
+applies. Ground displacement, collision, pause, retries and this attack policy are
+qualified by the focused course. Full flight/swim environmental and NPC fall-owner
+integrations remain joint gates; pure 3D proposal checks do not qualify them.
+Native combat/impulse SAVE remains gated by `unsupported_combat_restore`; no
+snapshot or silent load-time force reset is fabricated.

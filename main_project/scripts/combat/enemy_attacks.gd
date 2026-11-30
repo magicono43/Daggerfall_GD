@@ -93,6 +93,7 @@ func _restrictions(actor: String) -> Dictionary:
 	if not E.keys(value,["ok","paralyzed","disabled","knockback","block_start","interrupt","provenance"]) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_attack_restrictions")
 	for field in ["paralyzed","disabled","knockback","block_start","interrupt"]:
 		if typeof(value[field]) != TYPE_BOOL: return failure("invalid_attack_restrictions")
+	value.knockback = value.knockback or _core.get_ref().movement.knocked_back(actor)
 	return value
 func _source_valid(actor: String, source: Dictionary) -> Dictionary:
 	if _real_settlement: return _core.get_ref().physical.source_valid(actor,source)

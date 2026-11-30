@@ -10,6 +10,7 @@ var motion_facts: RefCounted
 var physical: RefCounted
 var last_settlement := {}
 var exhaustion_roles := {}
+var preview_movement := false
 
 class ExhaustionRole:
 	extends RefCounted
@@ -83,7 +84,10 @@ class Participant:
 		var core: RefCounted = items._core.get_ref()
 		effects._core = weakref(core); facts.physical_core = weakref(core)
 		for s: Dictionary in services:
-			if s.has("item_contexts"): s.item_contexts[0].pool.append("dfu-item-114")
+			if s.has("item_contexts"):
+				for template in range(114,129):
+					var id := "dfu-item-"+str(template)
+					if id not in s.item_contexts[0].pool: s.item_contexts[0].pool.append(id)
 			if s.get("player_combat",false):
 				s.settlement_contract = "physical-settlement-v1"
 				s.physical_combat = {"contract":"physical-settlement-v1","policy":"stock","player_model":"course-humanoid"}
@@ -203,6 +207,10 @@ func spawn(kind := "ordinary", rear := false) -> Dictionary:
 	if r.ok: actors_made.append(operation)
 	return r
 func health(actor: String) -> int: return core.actors.vital_projection(scope,actor).current.health
+func update(ns := 100000000, recognize := false) -> Dictionary:
+	var result: Dictionary = super.update(ns,recognize)
+	if result.ok and shell_owner.combat_feedback != null: shell_owner.combat_feedback.advance(last_packet)
+	return result
 func fatigue() -> int: return core.actors.vital_projection(scope,"player").current.fatigue
 func swing(direction := "left") -> Dictionary:
 	last_settlement = {}
@@ -272,6 +280,8 @@ func update_enemy(ns := 100000000) -> Dictionary:
 	var result: Dictionary = core.calendar.ordinary(shell_owner,packet)
 	if result.ok: result = core.sensing.advance(packet)
 	if result.ok: result = core.combat.advance(packet)
+	if result.ok and preview_movement: result = core.movement.advance(packet)
+	if result.ok: shell_owner.combat_feedback.advance(packet)
 	if result.ok and core.gates.simulation(): shell_owner.enemy_visuals.advance(packet)
 	clock_hold = core.gates.acquire("player-course","",["simulation"])
 	return result
@@ -623,13 +633,14 @@ func _preview_text() -> String:
 	var r: Dictionary = combat.readiness()
 	var p: Dictionary = core.actors.vital_projection(scope,"player")
 	var a: Dictionary = combat.projection().attack
-	var lines := "ORDERED MELEE · REAL OWNER OUTCOMES\n\nX ready · Z hand · Right mouse attack\nEnter cursor · I inventory · Esc menu\nFirst-person weapon art remains Increment 4.\n\nPlayer health: %s / %s\nFatigue: %s internal units\nSource: %s · hand %s\nPhase: %s\n" % [p.get("current",{}).get("health","unavailable"),p.get("maximum",{}).get("health","?"),p.get("current",{}).get("fatigue","?"),r.get("source",{}).get("profile",r.get("source",{}).get("kind","unavailable")),combat.projection().hand,a.get("phase","idle")]
+	var lines := "ORDERED MELEE · REAL OWNER OUTCOMES\n\nX ready · Z hand · Right mouse attack\nEnter cursor · I inventory · Esc menu\nClassic first-person art follows COMBAT timing.\n\nPlayer health: %s / %s\nFatigue: %s internal units\nSource: %s · hand %s\nPhase: %s\n" % [p.get("current",{}).get("health","unavailable"),p.get("maximum",{}).get("health","?"),p.get("current",{}).get("fatigue","?"),r.get("source",{}).get("profile",r.get("source",{}).get("kind","unavailable")),combat.projection().hand,a.get("phase","idle")]
 	for actor in core.enemies.sensory_roster(scope): lines += "Enemy health: "+str(health(actor))+"\n"
 	var receipt := latest_receipt()
 	if not receipt.is_empty(): lines += "\nLast result: %s\nResolved physical: %s\nActual primary loss: %s\nRestored by prevention: %s\n" % [receipt.kind,receipt.resolved_total,receipt.actual_loss,receipt.restored]
 	lines += "\nCHAR owns health, fatigue and raw practice.\nITEM owns condition and break cleanup.\nMAGIC restrictions/prevention are controlled.\nClassic art is cosmetic; death omission is no corpse."
 	return lines
 func human_preview(shell: Control, fixture: Dictionary) -> void:
+	preview_movement = true
 	var previous_interactive: bool = shell.fixture.get("interactive_review",false)
 	shell.fixture.interactive_review = true # Deterministic review focus, like NPC previews.
 	shell_owner.focus_changed(true)
@@ -640,8 +651,8 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	shell.panel.get_parent().get_parent().hide()
 	motion_facts.medium.bounds = contact_course.actor_environment(contact_course.candidate.ticket).bounds
 	var panel := PanelContainer.new()
-	panel.anchor_left = 1; panel.anchor_right = 1; panel.anchor_bottom = 1
-	panel.offset_left = -438; panel.offset_right = -12; panel.offset_top = 12; panel.offset_bottom = -12
+	panel.anchor_left = 0; panel.anchor_right = 0; panel.anchor_bottom = 0
+	panel.offset_left = 12; panel.offset_right = 370; panel.offset_top = 12; panel.offset_bottom = 430
 	var style := StyleBoxFlat.new(); style.bg_color = Color(0.025,0.035,0.055,0.96)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]: style.set_content_margin(side,16)
 	panel.add_theme_stylebox_override("panel",style)
@@ -650,6 +661,18 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	var label := Label.new(); label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; label.add_theme_font_size_override("font_size",13); label.text = _preview_text(); column.add_child(label)
 	var enemy := CheckButton.new(); enemy.text = "Enemy attacks (real health loss)"; enemy.toggled.connect(func(enabled: bool): controlled.enemy_enabled = enabled); column.add_child(enemy)
 	var art := CheckButton.new(); art.text = "Classic enemy visuals"; art.button_pressed = true; art.toggled.connect(func(enabled: bool): shell_owner.enemy_visuals.enabled = enabled); column.add_child(art)
+	var armory := OptionButton.new(); armory.name = "ReviewArmory"
+	var weapons := {"Choose a review weapon":0,"Dagger":113,"Staff":115,"Longsword":120,"Mace":124,"Flail":125,"Warhammer":126,"Battle axe":127}
+	for weapon_name in weapons: armory.add_item(weapon_name)
+	armory.item_selected.connect(func(index: int):
+		var template: int = weapons.values()[index]
+		if template == 0: return
+		var made := grant("dfu-item-"+str(template))
+		if not made.ok: shell_owner.message = "Review ITEM construction unavailable."; return
+		var equipped := execute(made.record,"equip","right-hand")
+		if not equipped.ok: shell_owner.message = "Review equip rejected: "+str(equipped.get("kind","unavailable"))
+		label.text = _preview_text())
+	column.add_child(armory)
 	var finished := {"done":false}
 	var close := Button.new(); close.text = "Finish encounter"; close.pressed.connect(func(): finished.done = true); column.add_child(close)
 	shell.add_child(panel)
@@ -681,6 +704,7 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	shell.fixture.interactive_review = previous_interactive
 	shell_owner.view.place_facing(scope,original_facing)
 	shell.panel.get_parent().get_parent().show()
+	preview_movement = false
 func terminal(fixture: Dictionary) -> Dictionary:
 	if contact_checks != null: contact_checks.dispose()
 	var result := super.terminal(fixture)

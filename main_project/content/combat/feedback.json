@@ -1,0 +1,302 @@
+{
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "schema": "combat-feedback-v1",
+        "swing": [
+          106
+        ],
+        "models": {
+          "humanoid": "humanoid",
+          "monster": "monster"
+        },
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, MIT, Daggerfall Workshop",
+          "difference": "Actual settled physical loss, final survival and isolated presentation RNG; synthetic course anatomy is explicit, no species inference from art"
+        },
+        "profiles": {
+          "humanoid": {
+            "voice_chance": 40,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "humanoid": true,
+            "anatomy": "Project course humanoid: red blood, metal deflection; explicit Breton male voice baseline",
+            "parry": [
+              428,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434,
+              435,
+              436
+            ],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "light_voice": [
+              390
+            ],
+            "heavy_voice": [
+              391,
+              392
+            ],
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            }
+          },
+          "monster": {
+            "parry": [],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "Project course monster: red blood, no humanoid voice or parry",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            }
+          }
+        },
+        "player_voices": {
+          "dark-elf:male": {
+            "light": [
+              400
+            ],
+            "heavy": [
+              400
+            ]
+          },
+          "redguard:male": {
+            "light": [
+              394
+            ],
+            "heavy": [
+              394
+            ]
+          },
+          "high-elf:male": {
+            "light": [
+              403
+            ],
+            "heavy": [
+              403
+            ]
+          },
+          "nord:male": {
+            "light": [
+              397
+            ],
+            "heavy": [
+              397
+            ]
+          },
+          "argonian:male": {
+            "light": [
+              412
+            ],
+            "heavy": [
+              412
+            ]
+          },
+          "khajiit:male": {
+            "light": [
+              409
+            ],
+            "heavy": [
+              409
+            ]
+          },
+          "nord:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          },
+          "wood-elf:male": {
+            "light": [
+              406
+            ],
+            "heavy": [
+              406
+            ]
+          },
+          "wood-elf:female": {
+            "light": [
+              58
+            ],
+            "heavy": [
+              59
+            ]
+          },
+          "breton:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          },
+          "breton:male": {
+            "light": [
+              391
+            ],
+            "heavy": [
+              391
+            ]
+          },
+          "dark-elf:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          },
+          "khajiit:female": {
+            "light": [
+              58
+            ],
+            "heavy": [
+              59
+            ]
+          },
+          "high-elf:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          },
+          "redguard:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          },
+          "argonian:female": {
+            "light": [
+              46,
+              52
+            ],
+            "heavy": [
+              50
+            ]
+          }
+        },
+        "player_flash": {
+          "reduced_alpha": 0.1,
+          "normal_alpha": 0.35,
+          "duration": 0.15
+        },
+        "swing_sources": {
+          "dfu-item-116": [
+            106
+          ],
+          "dfu-item-129": [
+            3
+          ],
+          "dfu-item-130": [
+            3
+          ],
+          "dfu-item-119": [
+            347
+          ],
+          "dfu-item-117": [
+            347
+          ],
+          "dfu-item-120": [
+            347
+          ],
+          "dfu-item-125": [
+            105
+          ],
+          "dfu-item-114": [
+            106
+          ],
+          "dfu-item-128": [
+            347
+          ],
+          "dfu-item-124": [
+            347
+          ],
+          "dfu-item-115": [
+            347
+          ],
+          "dfu-item-118": [
+            347
+          ],
+          "dfu-item-127": [
+            105
+          ],
+          "dfu-item-122": [
+            105
+          ],
+          "dfu-item-126": [
+            105
+          ],
+          "dfu-item-123": [
+            105
+          ],
+          "natural": [
+            106
+          ],
+          "dfu-item-121": [
+            105
+          ],
+          "dfu-item-113": [
+            106
+          ]
+        },
+        "priorities": {
+          "impact": 2,
+          "voice": 1,
+          "swing": 0
+        }
+      }
+    }
+  ],
+  "operation": "add",
+  "domain": "av.combat-feedback",
+  "path": "profiles"
+}

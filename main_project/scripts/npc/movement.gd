@@ -15,6 +15,46 @@ var _busy := false
 var _elapsed := 0
 var retired_contacts := {}
 var _bash_intents := {}
+var _impulses := {}
+var _impulse_receipts := {}
+
+func knocked_back(actor: String) -> bool:
+	return float(_impulses.get(actor,{}).get("strength",0)) > 0
+
+## Required physical obligation, independent of any AV subscription. COMBAT
+## attests the exact retained request; duplicates never refresh remaining force.
+func physical_impulse(owner: Object, r: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.physical or not owner.impulse_current(r) or r.session != _scope: return failure("unauthorized_impulse")
+	if _impulse_receipts.has(r.operation):
+		var retained: Dictionary = _impulse_receipts[r.operation]
+		return retained.result.duplicate(true) if retained.request == r else failure("impulse_identity_conflict")
+	if _impulse_receipts.size() >= 65536: return failure("impulse_capacity")
+	var result := {"ok":true,"kind":"ineligible"}
+	var a: Dictionary = core.enemies.movement_actor(_scope,r.actor)
+	var living: Dictionary = core.actors.vital_projection(_scope,r.actor)
+	if a.ok and living.ok and not living.zero_health and a.layout_ticket == r.layout:
+		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,r.actor,r.layout)
+		if not pose.ok: return pose
+		if pose.position != r.position: result.kind = "relocated"
+		else:
+			var selected := profile(r.actor)
+			if not selected.ok: return selected
+			if not selected.value.has("knockback"): result.kind = "unqualified-legacy-policy"
+			else:
+				var properties: Dictionary = core.actors.enemy_properties(_scope,r.actor)
+				if not properties.ok: return properties
+				var proposed := preload("res://scripts/rule/knockback.gd").propose(r.Dp,properties.base_weight_classic,r.direction,selected.value.mode,selected.value.knockback)
+				if not proposed.ok: return proposed
+				result.kind = proposed.kind
+				if proposed.strength > 0:
+					if _provider == null or not is_instance_valid(_provider.get_ref()): return failure("required_knockback_movement_provider")
+					if selected.value.knockback.get("combination","stronger") == "replace" or proposed.strength > float(_impulses.get(r.actor,{}).get("strength",0)):
+						_impulses[r.actor] = {"strength":proposed.strength,"direction":proposed.direction,"ticket":r.layout.duplicate(true),"policy":selected.value.knockback.duplicate(true),"interval":int(core._calendar_current.get("interval",-1))}
+						result.kind = "replaced"
+					else: result.kind = "weaker-or-equal"
+	_impulse_receipts[r.operation] = {"request":r.duplicate(true),"result":result.duplicate(true)}
+	return result
 
 func bash_unavailable(owner: RefCounted, scope: String, actor: String, door: String) -> void:
 	if owner != _core.get_ref().combat or scope != _scope: return
@@ -296,6 +336,7 @@ func _advance_actor(actor: String) -> Dictionary:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
 	var c := _context(actor,intent)
 	if not c.ok: return c
+	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)
 	if c.paralyzed or c.knockback:
 		s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
 		return _finish(s,{"ok":true,"kind":"forced_state"})
@@ -391,6 +432,38 @@ func _advance_actor(actor: String) -> Dictionary:
 func _finish(s: Dictionary, result: Dictionary) -> Dictionary:
 	s.complete = true; s.result = result.duplicate(true)
 	return result
+
+func _advance_impulse(actor: String, s: Dictionary, a: Dictionary, c: Dictionary, p: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var impulse: Dictionary = _impulses[actor]
+	# Intake occurred after this interval's elapsed time. Never spend that time
+	# retroactively on a force accepted at its boundary.
+	if int(impulse.interval) >= int(_packet.interval): return _finish(s,{"ok":true,"kind":"new-impulse"})
+	if impulse.ticket != a.layout_ticket: _impulses.erase(actor); return _finish(s,{"ok":true,"kind":"impulse-layout-retired"})
+	var mode: String = p.mode if c.mode == "profile" else c.mode
+	var direction: Vector3 = impulse.direction
+	if mode == "ground": direction.y = 0
+	if direction.length_squared() <= float(impulse.policy.direction_epsilon)*float(impulse.policy.direction_epsilon): _impulses.erase(actor); return _finish(s,{"ok":true,"kind":"impulse-no-direction"})
+	direction = direction.normalized()
+	var last := {"ok":true,"kind":"impulse"}
+	while s.done < int(_packet.elapsed_ns) and impulse.strength > 0:
+		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
+		var segment_metres := minf(8.0,minf(float(p.surface.probe_stride),float(a.body.radius)*0.25)*1024.0)
+		ns = mini(ns,maxi(1,int(floor(segment_metres/float(impulse.policy.speed_cap)*1e9))))
+		var step := preload("res://scripts/rule/knockback.gd").integrate(impulse.strength,float(ns)/1e9,impulse.policy)
+		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+		if not pose.ok: return pose
+		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":pose.position,"motion":direction*float(step.distance),"forward":pose.forward,"mode":mode}
+		last = core.enemies.placement.advance_actor(self,request,p.surface)
+		if not last.ok: return last
+		s.sequence += 1; s.done += ns; impulse.strength = step.remaining
+		if not last.blocked and last.travel.length_squared() > 0:
+			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
+			var contact := _recover_contact(actor,s,p)
+			if not contact.ok: return contact
+	if impulse.strength <= 0: _impulses.erase(actor)
+	s.choice.clear(); s.draws.clear(); s.has_route = false
+	return _finish(s,last)
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("stale")
 	var s: Dictionary = _states[actor]
@@ -399,12 +472,14 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _bash_intents.clear(); _scope = ""; _provider = null; _elapsed = 0
 	retired_contacts.clear()
+	_impulses.clear(); _impulse_receipts.clear()
 
 func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
-	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return
+	if owner != _core.get_ref().enemies or scope != _scope: return
 	_retire_actor_state(actor)
 
 func _retire_actor_state(actor: String) -> void:
+	_impulses.erase(actor)
 	if not _states.has(actor): return
 	if not _states[actor].pending.is_empty() or not _states[actor].pending_media.is_empty(): retired_contacts[actor] = {"contact":_states[actor].pending.duplicate(true),"classification":_states[actor].pending_media.duplicate(true)}
 	_states.erase(actor)

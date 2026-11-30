@@ -14,6 +14,7 @@ static func decode(bytes: PackedByteArray, profile: String, expected: String) ->
 		"pcm-wav-v1": value = wav(bytes) if expected == "audio" else fail("wrong_type", "WAV requires audio type.")
 		"vorbis-v1": value = vorbis(bytes) if expected == "audio" else fail("wrong_type", "Vorbis requires audio type.")
 		"static-glb-v1": value = load("res://scripts/data/replacement_glb.gd").decode(bytes) if expected == "model" else fail("wrong_type", "GLB requires model type.")
+		"animated-view-glb-v1": value = load("res://scripts/data/replacement_glb.gd").decode(bytes,true) if expected == "model" else fail("wrong_type", "Animated GLB requires model type.")
 		"midi-v1", "sf2-v1", "webm-v1", "mp4-v1":
 			if Native.force_unavailable or Native.adapter() == null:
 				value = fail("backend_unavailable","Project native media capability is unavailable: "+profile)

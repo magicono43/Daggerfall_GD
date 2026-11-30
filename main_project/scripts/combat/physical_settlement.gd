@@ -28,6 +28,7 @@ var _last_packet := {}
 var _busy := false
 var _visuals: WeakRef
 var _cue_results := {}
+var _impulse_issued := {}
 var faults := {} # Failure-only fixture seam; no player setting or alternate math.
 signal component_settled(outcome: Dictionary)
 signal attack_settled(outcome: Dictionary)
@@ -99,6 +100,7 @@ func vital_operation_current(request: Dictionary) -> bool: return current(true) 
 func cost_current(request: Dictionary) -> bool: return current(true) and _costs.get(request.get("operation"),{}) == request
 func practice_current(request: Dictionary) -> bool: return current(true) and _practice.get(request.get("operation"),{}) == request
 func wear_current(request: Dictionary) -> bool: return current(true) and _wear_issued.get(request.get("operation"),{}) == request
+func impulse_current(request: Dictionary) -> bool: return current(true) and _impulse_issued.get(request.get("operation"),{}) == request
 
 func _callback(provider: Object, method: String, request: Dictionary) -> Dictionary:
 	if not is_instance_valid(provider) or not provider.has_method(method): return fail("physical_provider_unavailable")
@@ -305,11 +307,14 @@ func _settle(s: Dictionary) -> Dictionary:
 		if not completed.ok: return completed
 		if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
 		var c: Dictionary = s.component
+		var impulse := _settle_impulse(s,c)
+		if not impulse.ok: return impulse
 		var health: Dictionary = c.get("health_result",{})
 		var terminal: Dictionary = _core.get_ref().actors.terminal_projection(_scope,s.request.target)
 		var outcome := {"id":c.id,"kind":c.numeric.result.kind,"D0":c.numeric.result.D0,"Dp":c.Dp,"actual_loss":health.get("applied",0),"restored":health.get("restored",0),"death":terminal.get("dead",false),"terminal":terminal,"physical":health.duplicate(true),"part":c.numeric.result.part,"critical":c.numeric.result.critical,"numeric":c.numeric.duplicate(true),"outcomes":c.outcomes.duplicate(true),"trace":c.trace.duplicate(),"draws":c.draws.duplicate(),"termination":c.get("termination","")}
+		outcome["knockback"] = impulse.duplicate(true)
 		s.components.append(outcome); s.next += 1; s.component = {}
-		var event := {"session":_scope,"operation":s.id,"actor":s.request.actor,"target":s.request.target,"component":outcome.duplicate(true)}
+		var event := {"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"model":s.defender.value.model,"model_id":s.defender.identity.record,"source":s.request.source.duplicate(true),"point":s.request.contact.get("point",Vector3.ZERO),"component":outcome.duplicate(true)}
 		_present(event)
 		component_settled.emit(event)
 		if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
@@ -443,6 +448,10 @@ func _health(s: Dictionary, c: Dictionary) -> Dictionary:
 	if not c.has("health_request"):
 		var v: Dictionary = core.actors.vital_projection(_scope,s.request.target)
 		if not v.ok: return v
+		if s.request.target != core.player_actor:
+			var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,s.request.target,s.request.layout)
+			if not pose.ok: return pose
+			c["intake_position"] = pose.position
 		var request := {"schema":"vital-intake-v1","session":_scope,"actor":s.request.target,"caller":"combat-physical","operation":child([s.id,c.id,"physical"]),"content":v.content,"revision":v.revision,"action":"damage","pool":"health","unit":"points","amount":c.Dp,"attribution":{"source":s.request.actor,"cause":"physical-melee","component":c.id}}
 		_issued[request.operation] = request; c.health_request = request
 	if not c.has("health_result"):
@@ -455,6 +464,24 @@ func _health(s: Dictionary, c: Dictionary) -> Dictionary:
 		if not ack.ok: return ack
 		c.health_ack = true
 	return {"ok":true,"kind":"physical","result":c.health_result.duplicate(true)}
+
+func _settle_impulse(s: Dictionary, c: Dictionary) -> Dictionary:
+	if c.has("impulse_result"): return c.impulse_result
+	var core: RefCounted = _core.get_ref()
+	var health: Dictionary = c.get("health_result",{})
+	var terminal: Dictionary = core.actors.terminal_projection(_scope,s.request.target)
+	if s.request.target == core.player_actor or health.is_empty() or c.Dp <= 0 or not c.has("intake_position") or terminal.get("dead",false):
+		c["impulse_result"] = {"ok":true,"kind":"ineligible"}; return c.impulse_result
+	var direction: Vector3 = s.request.aim.get("forward",Vector3.ZERO)
+	if s.request.origin == "player": direction = s.request.contact.point-s.request.aim.origin
+	if s.request.origin == "enemy": direction = s.request.contact.point-s.request.contact.origin
+	var request := {"session":_scope,"operation":child([s.id,c.id,"impulse"]),"actor":s.request.target,"layout":s.request.layout.duplicate(true),"position":c.intake_position,"direction":direction,"Dp":int(c.Dp)}
+	_impulse_issued[request.operation] = request
+	var result: Dictionary = core.movement.physical_impulse(self,request)
+	if not result.ok: return result
+	if _fault(s,"after_impulse_commit"): return fail("physical_impulse_ack_lost")
+	c["impulse_result"] = result
+	return result
 func _wear(s: Dictionary, c: Dictionary) -> Dictionary:
 	if c.numeric.result.D0 <= 0: return {"ok":true,"kind":"no-positive-D0"}
 	var core: RefCounted = _core.get_ref()
@@ -558,3 +585,4 @@ func retire_scope(scope: String) -> void:
 	_scope = ""; _provider = null
 	for records in [_definitions,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_effects,_frequency,_cue_results]: records.clear()
 	_formula.clear(); _last_packet.clear(); _elapsed_ns = 0
+	_impulse_issued.clear()

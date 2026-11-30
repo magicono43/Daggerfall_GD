@@ -54,21 +54,23 @@ static func structure(document: Dictionary) -> String:
 		if not document.get(key,[]) is Array: return "Expected extension array."
 	return ""
 
-static func accessor(document: Dictionary, binary: PackedByteArray, index: Variant, type: String) -> Dictionary:
+static func accessor(document: Dictionary, binary: PackedByteArray, index: Variant, type: String, animation := false) -> Dictionary:
 	if not index is float and not index is int: return reject("Accessor index must be integer.")
 	if int(index) != index or index < 0 or index >= document.get("accessors",[]).size(): return reject("Accessor index out of range.")
 	var item: Dictionary = document.accessors[int(index)]
 	if not allowed(item,["bufferView","byteOffset","componentType","count","type","min","max","name"]) or item.get("type") != type: return reject("Unsupported accessor type/features.","unsupported")
 	var component := int(item.get("componentType",0))
-	if (type != "SCALAR" and component != 5126) or (type == "SCALAR" and component not in [5121,5123,5125]): return reject("Unsupported accessor component type.","unsupported")
+	if animation and component != 5126: return reject("Animation requires float32 accessors.")
+	if not animation and ((type != "SCALAR" and component != 5126) or (type == "SCALAR" and component not in [5121,5123,5125])): return reject("Unsupported accessor component type.","unsupported")
 	var view_index := int(item.get("bufferView",-1))
 	if view_index < 0 or view_index >= document.get("bufferViews",[]).size(): return reject("Missing buffer view.")
 	var view: Dictionary = document.bufferViews[view_index]
 	if not allowed(view,["buffer","byteOffset","byteLength","byteStride","target","name"]) or view.get("buffer") != 0: return reject("Unsupported buffer view/dependency.","unsupported")
-	var width: int = {"SCALAR":1,"VEC2":2,"VEC3":3}[type]
+	var width: int = {"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4}[type]
 	var size: int = {5121:1,5123:2,5125:4,5126:4}[component]
 	var stride := int(view.get("byteStride",size*width))
 	var count := int(item.get("count",0))
+	if animation and count > 65536: return reject("Animation key capacity exceeded.")
 	var offset := int(item.get("byteOffset",0))
 	var start := int(view.get("byteOffset",0))
 	var length := int(view.get("byteLength",0))
@@ -84,7 +86,8 @@ static func accessor(document: Dictionary, binary: PackedByteArray, index: Varia
 		values.append(row)
 	return {"ok":true,"values":values}
 
-static func decode(bytes: PackedByteArray) -> Dictionary:
+static func decode(bytes: PackedByteArray, animated := false) -> Dictionary:
+	if animated and bytes.size() > 16777216: return reject("View model exceeds the 16 MiB profile.")
 	if bytes.size() < 28 or bytes.decode_u32(0) != 0x46546c67: return Codec.fail("wrong_type","Expected binary glTF signature.")
 	if bytes.decode_u32(4) != 2 or bytes.decode_u32(8) != bytes.size(): return reject("GLB version/extent mismatch.")
 	var json_length := bytes.decode_u32(12)
@@ -94,10 +97,23 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	var document: Dictionary = parsed
 	var structural_reason := structure(document)
 	if not structural_reason.is_empty(): return reject(structural_reason)
+	if animated:
+		if document.get("nodes",[]).size() > 256 or document.get("meshes",[]).size() > 64 or document.get("accessors",[]).size() > 2048 or document.get("bufferViews",[]).size() > 4096: return reject("View-model resource count exceeds profile bounds.")
+		var vertices := 0; var indices := 0
+		for mesh in document.get("meshes",[]):
+			for primitive in mesh.get("primitives",[]):
+				for key in ["POSITION","indices"]:
+					var index := int(primitive.attributes.get(key,-1)) if key == "POSITION" else int(primitive.get(key,-1))
+					if index < 0 or index >= document.get("accessors",[]).size(): continue
+					if key == "POSITION": vertices += int(document.accessors[index].get("count",0))
+					else: indices += int(document.accessors[index].get("count",0))
+		if vertices > 100000 or indices > 600000: return reject("View-model geometry exceeds profile bounds.")
 	var at := 20+json_length
 	if bytes.decode_u32(at+4) != 0x004e4942 or at+8+bytes.decode_u32(at) != bytes.size(): return reject("Exactly one embedded BIN chunk is required.")
 	var binary := bytes.slice(at+8)
-	if not allowed(document,["asset","scene","scenes","nodes","meshes","accessors","bufferViews","buffers","materials","textures","images","samplers","extensionsUsed","extensionsRequired"]) or not document.get("asset") is Dictionary or document.asset.get("version") != "2.0": return reject("Unsupported glTF version/top-level features.","unsupported")
+	var top_keys := ["asset","scene","scenes","nodes","meshes","accessors","bufferViews","buffers","materials","textures","images","samplers","extensionsUsed","extensionsRequired"]
+	if animated: top_keys.append("animations")
+	if not allowed(document,top_keys) or not document.get("asset") is Dictionary or document.asset.get("version") != "2.0": return reject("Unsupported glTF version/top-level features.","unsupported")
 	if document.asset.get("minVersion","2.0") != "2.0": return reject("Unsupported required glTF minimum version.","unsupported")
 	if not document.get("extensionsRequired",[]).is_empty() or not document.get("extensionsUsed",[]).is_empty(): return reject("glTF extensions are outside static-glb-v1.","unsupported")
 	var buffers: Array = document.get("buffers",[])
@@ -236,4 +252,56 @@ static func decode(bytes: PackedByteArray) -> Dictionary:
 	var visible_mesh := false
 	for index: int in included: visible_mesh = visible_mesh or document.nodes[index].has("mesh")
 	if not visible_mesh: return reject("Selected scene contains no static model geometry.")
-	return {"ok":true,"geometry_source":source_geometry,"materials_source":document.get("materials",[]).duplicate(true),"meshes":meshes,"nodes":document.nodes.duplicate(true),"transforms":transforms,"included":included,"parents":parents,"roots":roots.duplicate(),"frame":"gltf-rh-y-up-meters-to-godot-rh-y-up-v1","converter":VERSION}
+	var clips := {"ok":true,"clips":{}}
+	if animated:
+		clips = animation_clips(document,binary,included)
+		if not clips.ok: return clips
+	return {"ok":true,"geometry_source":source_geometry,"materials_source":document.get("materials",[]).duplicate(true),"meshes":meshes,"nodes":document.nodes.duplicate(true),"transforms":transforms,"included":included,"parents":parents,"roots":roots.duplicate(),"animations":clips.clips,"frame":"gltf-rh-y-up-meters-to-godot-rh-y-up-v1","converter":"animated-view-glb-v1" if animated else VERSION}
+
+## Narrow transform-animation profile; embedded dependencies, no runtime code,
+## events, skins/morphs, external URIs or executable scene deserialization.
+static func animation_clips(document: Dictionary, binary: PackedByteArray, included: Dictionary) -> Dictionary:
+	var clips := {}
+	var key_count := 0
+	var track_count := 0
+	if not document.get("animations") is Array or document.animations.is_empty() or document.animations.size() > 64: return reject("One to 64 named animation clips required.")
+	for clip in document.animations:
+		if not clip is Dictionary or not allowed(clip,["name","channels","samplers"]) or not clip.get("name") is String or clip.name.is_empty() or clips.has(clip.name) or not clip.get("channels") is Array or not clip.get("samplers") is Array or clip.channels.is_empty() or clip.channels.size() > 256 or clip.samplers.size() > 256: return reject("Bounded named clip required.")
+		var tracks: Array = []
+		var used := {}
+		var duration := 0.0
+		for channel in clip.channels:
+			track_count += 1
+			if track_count > 512: return reject("Animation track budget exceeded.")
+			if not channel is Dictionary or not allowed(channel,["sampler","target"]) or not integer(channel.get("sampler")) or channel.sampler >= clip.samplers.size() or not channel.get("target") is Dictionary or not allowed(channel.target,["node","path"]): return reject("Invalid animation channel.")
+			var target: Dictionary = channel.target
+			if not integer(target.get("node")) or not included.has(int(target.node)) or target.get("path") not in ["translation","rotation","scale"]: return reject("Only included visual-node TRS channels are supported.")
+			var key := str(target.node)+":"+str(target.path)
+			if used.has(key): return reject("Repeated animation target.")
+			used[key] = true
+			var sampler: Variant = clip.samplers[int(channel.sampler)]
+			if not sampler is Dictionary or not allowed(sampler,["input","output","interpolation"]) or sampler.get("interpolation","LINEAR") not in ["LINEAR","STEP"]: return reject("Only LINEAR/STEP visual animation is supported.")
+			for accessor_key in ["input","output"]:
+				if not integer(sampler.get(accessor_key)) or sampler[accessor_key] >= document.accessors.size(): return reject("Animation accessor missing.")
+				key_count += int(document.accessors[int(sampler[accessor_key])].get("count",0))
+			if key_count > 262144: return reject("Animation key budget exceeded.")
+			var times := accessor(document,binary,sampler.get("input"),"SCALAR",true)
+			var values := accessor(document,binary,sampler.get("output"),"VEC4" if target.path == "rotation" else "VEC3",true)
+			if not times.ok: return times
+			if not values.ok: return values
+			if times.values.size() != values.values.size(): return reject("Animation time/value counts differ.")
+			var previous := -1.0
+			for index in times.values.size():
+				var time: float = times.values[index][0]
+				if time < 0 or time <= previous or time > 1000: return reject("Strict increasing bounded animation time required.")
+				previous = time; duration = maxf(duration,time)
+				var row: Array = values.values[index]
+				if target.path == "rotation":
+					if not is_equal_approx(Quaternion(row[0],row[1],row[2],row[3]).length(),1): return reject("Unit animation quaternion required.")
+				else:
+					for value in row:
+						if absf(value) > 10 or (target.path == "scale" and value <= 0): return reject("Bounded visual animation transforms required.")
+			tracks.append({"node":int(target.node),"path":target.path,"times":times.values,"values":values.values,"interpolation":sampler.get("interpolation","LINEAR")})
+		if duration <= 0: return reject("Positive clip duration required.")
+		clips[clip.name] = {"duration":duration,"tracks":tracks}
+	return {"ok":true,"clips":clips}

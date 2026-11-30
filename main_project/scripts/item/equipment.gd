@@ -101,6 +101,17 @@ func player_hand_source(scope: String, actor: String, hand: String) -> Dictionar
 		return {"ok":true,"source":{"kind":"weapon","id":slot.id.duplicate(true),"item_revision":item.record.revision,"equipment_revision":state.revision,"hand":hand,"role":slot.hand_role,"profile":item.record.profile,"condition":item.record.condition,"material":item.record.material}}
 	return {"ok":true,"source":natural}
 
+## Narrow art-only projection, captured separately from gameplay source facts.
+func presentation_source(scope: String, actor: String, source: Dictionary) -> Dictionary:
+	var value := source.duplicate(true)
+	if source.get("kind") == "natural": return {"ok":true,"source":value}
+	var selected := player_hand_source(scope,actor,source.get("hand","right"))
+	if not selected.ok or selected.source.get("id") != source.get("id"): return failure("visual_source_changed")
+	var inspected: Dictionary = _authority.get_ref().inspect(scope,source.get("id",{}))
+	if not inspected.ok or inspected.record.profile != source.get("profile"): return failure("visual_source_changed")
+	value["enchanted"] = inspected.record.state.enchanted
+	return {"ok":true,"source":value}
+
 func player_transition_sources(t: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	if not a._core.get_ref().player_combat.participates(t.get("session",""),t.get("actor","")): return failure("unauthorized_player_transition")

@@ -76,7 +76,7 @@ func decode(bytes: PackedByteArray, name: String, record: int, frame: int) -> Di
 		if frame != 0 or record >= bytes.size() / stride: return failure("RCI record/frame absent.",0,"record_not_found")
 		return _image(size.x,size.y,0,0,record,frame,1,bytes.size() / stride,record * stride,bytes.slice(record * stride,(record + 1) * stride))
 	if name.ends_with(".RCI"): return failure("Unsupported RCI filename/dimension mapping.")
-	if name.contains("WEAPO"): return failure("Weapon animation CIF is not in the v1 decoded inventory.")
+	if name.begins_with("WEAPO") and name.ends_with(".CIF"): return _weapon(bytes,name,record,frame)
 	if not name.ends_with(".IMG") and not name.ends_with(".CIF"): return failure("Unsupported image family.")
 	var cursor := Cursor.new(bytes)
 	var headers: Array[Dictionary] = []
@@ -120,6 +120,67 @@ func _image(width: int, height: int, x: int, y: int, record: int, frame: int, fr
 	return {"ok":true,"domain":"image","width":width,"height":height,"offset_x":x,"offset_y":y,
 		"record":record,"frame":frame,"frame_count":frames,"record_count":records,"position":position,
 		"indices":indices,"orientation":"row-major-top-left","palette_policy":"explicit","converter":VERSION}
+
+## DFU CifRciFile.ReadWeaponCif/ReadWeaponImage: one IMG ready pose (except
+## bow), then 76-byte animation headers with record-relative RLE offsets.
+## The last-frame dimensions are source metadata, not a different decode extent.
+func _weapon(bytes: PackedByteArray, name: String, record: int, frame: int) -> Dictionary:
+	var cursor := Cursor.new(bytes)
+	var records: Array[Dictionary] = []
+	if name != "WEAPON09.CIF":
+		var ready := _header(cursor)
+		if ready.is_empty() or ready.length <= 0 or not _valid_size(ready.width,ready.height,bytes.size()) or ready.data+ready.length > bytes.size(): return failure("Invalid weapon ready image.")
+		ready["ready"] = true
+		records.append(ready)
+		cursor.seek(ready.data+ready.length)
+	while cursor.position < cursor.limit:
+		if records.size() >= 32 or not cursor.has(76): return failure("Truncated or excessive weapon records.",cursor.position)
+		var start := cursor.position
+		var width := cursor.u16()
+		var height := cursor.u16()
+		var last_width := cursor.u16()
+		var x := cursor.s16()
+		var last_y := cursor.s16()
+		var data_length := cursor.s16()
+		var offsets: Array[int] = []
+		var ended := false
+		for index in 31:
+			var offset := cursor.u16()
+			if offset == 0: ended = true
+			elif ended: return failure("Noncontiguous weapon frame table.",start)
+			else: offsets.append(offset)
+		var total := cursor.u16()
+		if total < 76 or total > bytes.size()-start or offsets.is_empty() or not _valid_size(width,height,total) or width > 2048 or height > 2048: return failure("Invalid weapon animation extent.",start)
+		for offset in offsets:
+			if offset < 76 or offset >= total: return failure("Weapon frame offset outside record.",start+offset)
+		records.append({"ready":false,"offset":start,"width":width,"height":height,"x":x,"last_width":last_width,"last_y":last_y,"data_length":data_length,"offsets":offsets,"total":total})
+		cursor.seek(start+total)
+	if record >= records.size(): return failure("Weapon record absent.",0,"record_not_found")
+	var selected: Dictionary = records[record]
+	var count: int = selected.width*selected.height
+	var indices := PackedByteArray()
+	var position: int
+	var frames := 1
+	if selected.ready:
+		if frame != 0: return failure("Weapon ready frame absent.",0,"record_not_found")
+		position = selected.data
+		cursor = Cursor.new(bytes,position,position+selected.length)
+		if selected.compression == 0 and selected.length == count: indices = cursor.take(count)
+		elif selected.compression == 2: indices = _rle(cursor,count)
+		else: return failure("Unsupported weapon ready compression.",position)
+	else:
+		frames = selected.offsets.size()
+		if frame >= frames: return failure("Weapon frame absent.",0,"record_not_found")
+		position = selected.offset+selected.offsets[frame]
+		var end: int = selected.offset+selected.total
+		for offset in selected.offsets:
+			if selected.offset+offset > position: end = mini(end,selected.offset+offset)
+		cursor = Cursor.new(bytes,position,end)
+		indices = _rle(cursor,count)
+	if not cursor.reason.is_empty() or indices.size() != count: return failure("Invalid weapon RLE: "+cursor.reason,position)
+	var result := _image(selected.width,selected.height,selected.x,0,record,frame,frames,records.size(),position,indices)
+	result["converter"] = "classic-weapon-cif-v1"
+	return result
 
 func _texture_animation(bytes: PackedByteArray, start: int, data: int, length: int, frames: int, frame: int, width: int, height: int, records: int) -> Dictionary:
 	# classic-texture-transparent-runs-v1. Unlike interleaved single-frame terrain,

@@ -36,6 +36,7 @@ func start(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
 	if settings == null:
 		settings = Settings.new(storage.adapter, checked.context.settings)
 		controls.declare_settings(settings)
+		if providers.get("combat_preferences") != null: providers.combat_preferences.declare_settings(settings)
 		settings.declare("npc/infighting",false,TYPE_BOOL,"live")
 		settings.declare("npc/enhanced_combat_ai",true,TYPE_BOOL,"live")
 		if providers.get("presentation") != null:

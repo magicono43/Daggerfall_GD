@@ -1,5 +1,11 @@
 # Classic enemy presentation — IMP-020 follow-up
 
+**IMP-019 Increment 4 accessibility extension, 2026-11-30:** Stock profiles declare
+`hurt_blood:true`. Blood Off substitutes the ordinary living/attack pose for those
+baked-in-blood hurt frames, including an active cue. Clean authored profiles can
+declare false. Cue/attack priorities and the sole existing renderer are preserved;
+see the [first-person/feedback contract](FIRST_PERSON_FEEDBACK_CONTRACT.md).
+
 **IMP-019 Increment 3:** Increment 3 binds actual scoped COMBAT hurt/CHAR terminal outcomes with controlled:false. Cosmetic failure cannot replay gameplay; classic death omission remains no corpse. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
 
 This adds the bounded mobile sprite path to accepted IMP-020. It does not accept

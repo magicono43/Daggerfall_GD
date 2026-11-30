@@ -1,5 +1,11 @@
 # Ordered physical settlement — IMP-019 Increment 3
 
+**Increment 4 extension, 2026-11-30:** Settled components now retain a separate
+required COMBAT→NPC→MOVE impulse acknowledgement and expose settled AV facts.
+See [first-person/feedback contract](FIRST_PERSON_FEEDBACK_CONTRACT.md) for
+captured direction/intake position, Dp-based force, retries, cue predicates,
+preferences and the still-gated native SAVE boundary. AV cannot apply force.
+
 Implementation contract for the issued ordered-settlement increment. Gameplay
 authority remains RULE-012–016 and COMBAT-004/005/010/013; this document describes
 their bounded implementation, not new gameplay approval. Parent completion,

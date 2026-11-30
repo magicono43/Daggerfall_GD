@@ -10,6 +10,9 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("hurt_blood"):
+		if typeof(v.hurt_blood) != TYPE_BOOL or v.get("kind") != "profile": return "Explicit profile hurt accessibility tag required."
+		v = v.duplicate(); v.erase("hurt_blood")
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned visual and provenance required."
 	match v.get("kind"):
 		"image":

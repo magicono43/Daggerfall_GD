@@ -49,6 +49,8 @@ var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
 var enemy_visuals: Node3D
+var first_person_visuals: Control
+var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
 
@@ -152,6 +154,7 @@ func advance_calendar(delta: float) -> bool:
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(core._calendar_current.duplicate(true))
+	if is_instance_valid(combat_feedback): combat_feedback.advance(core._calendar_current.duplicate(true))
 	return true
 
 func retry_player_attacks() -> Dictionary:
@@ -322,6 +325,21 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	view_camera.name = "ResolvedLookCamera"
 	host.add_child(view_camera)
 	view_camera.current = true
+	first_person_visuals = preload("res://scripts/av/first_person_visuals.gd").new()
+	first_person_visuals.name = "FirstPersonVisuals"
+	host.add_child(first_person_visuals)
+	host.move_child(first_person_visuals,1) # Above world backdrop, below HUD/menu.
+	first_person_visuals.bind(core,host.controller.providers)
+	first_person_visuals.recovery.connect(func(result: Dictionary):
+		message = "Required first-person art unavailable: "+str(result.get("kind","resource failure"))+". Repair selected content and retry presentation."
+		schedule_render())
+	combat_feedback = preload("res://scripts/av/combat_feedback.gd").new()
+	host.add_child(combat_feedback)
+	combat_feedback.bind(core,host.controller.providers)
+	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
+	combat_feedback.recovery.connect(func(result: Dictionary):
+		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
+		schedule_render())
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
 	player_combat_input = preload("res://scripts/input/player_combat_input.gd").new(core.player_combat,action_input,view)
 	core.retiring.connect(func(scope: String):
@@ -427,6 +445,7 @@ func synchronize_startup() -> void:
 		replace_movement_audio()
 		host.controller.controls.attach(ground)
 		ground.committed.connect(func(result: Dictionary):
+			first_person_visuals.movement(result)
 			view.place_origin(result.get("view_position",result.position),result.get("cosmetic_offset",Vector3.ZERO))
 			if not _ground_message.is_empty() and ground.reason.is_empty() and message == _ground_message:
 				message = ""
@@ -742,6 +761,8 @@ func render() -> void:
 			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
 				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
 				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
+			if is_instance_valid(first_person_visuals) and first_person_visuals._required_hold != 0:
+				host.button("Retry first-person presentation",func(): first_person_visuals.retry(); schedule_render())
 			if not _attack_recovery_packet.is_empty():
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
@@ -836,6 +857,25 @@ func unavailable(text: String, reason: String) -> void:
 
 func render_settings(top: Dictionary) -> void:
 	host.show_npc_settings()
+	var combat_preferences: RefCounted = host.controller.providers.get("combat_preferences")
+	if combat_preferences == null: combat_preferences = preload("res://scripts/av/combat_preferences.gd").new()
+	for preference: String in [combat_preferences.BLOOD,combat_preferences.VOICES,combat_preferences.PLAYER_VOICES]:
+		var toggle := CheckButton.new()
+		toggle.name = "BloodEffects" if preference == combat_preferences.BLOOD else "PlayerPainVoices" if preference == combat_preferences.PLAYER_VOICES else "PainVoices"
+		toggle.text = "Blood Effects" if preference == combat_preferences.BLOOD else "Player Pain Voices" if preference == combat_preferences.PLAYER_VOICES else "NPC pain voices"
+		toggle.button_pressed = combat_preferences.value(preference)
+		host.panel.add_child(toggle)
+		toggle.toggled.connect(func(enabled: bool):
+			message = combat_preferences.message(combat_preferences.select(preference,enabled)); schedule_render())
+	var flashing := OptionButton.new()
+	flashing.name = "FlashingEffects"
+	var flash_values := ["normal","reduced","off"]
+	for value in flash_values:
+		flashing.add_item("Flashing Effects: "+value.capitalize())
+		if value == combat_preferences.value(combat_preferences.FLASH): flashing.select(flashing.item_count-1)
+	host.panel.add_child(flashing)
+	flashing.item_selected.connect(func(index: int):
+		message = combat_preferences.message(combat_preferences.select(combat_preferences.FLASH,flash_values[index])); schedule_render())
 	host.label("Settings · startup", 24)
 	host.button("Controls",open_controls)
 	var check := CheckBox.new()

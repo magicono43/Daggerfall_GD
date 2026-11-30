@@ -1,0 +1,547 @@
+{
+  "schema": "imp019-increment4-delivery-v1",
+  "utc": "2026-11-30T14:30:04.1998662Z",
+  "head": "5119f3ba4fc3d159782b08ae265fd26e6326e928",
+  "status": "implemented-targeted-verified-user-review-open",
+  "reports": [
+    {
+      "ok": true,
+      "evidence": {
+        "sha256": "11B8FD09D169234C195062C47F025277EDD513046FC09DFCFCD7165F52C10D9C",
+        "path": "main_project/tests/.runs/physical-review-336c2f2e5134410c8c6750fe99a6e18c/result.json",
+        "bytes": 30354
+      },
+      "count": 125
+    },
+    {
+      "ok": true,
+      "evidence": {
+        "sha256": "E5F236AE9F20D7F5D0C2A719C86353B249DA3A6DB2886A1602FDCB7B30CCA134",
+        "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/result.json",
+        "bytes": 33726
+      },
+      "count": 136
+    },
+    {
+      "evidence": {
+        "sha256": "52F9778860424FDAB747940ED17EF5A45BB6B4F03040E7690437F84700D4B179",
+        "path": "main_project/tests/.runs/verification-headless-f463c3c891c349b1816d22529bff7110/report.json",
+        "bytes": 254909
+      },
+      "scope": "Unchanged physical ordering only; presentation packet/schema amended later and qualified by final owner course",
+      "scenarios": [
+        {
+          "expected": 185,
+          "ok": true,
+          "id": "physical-settlement",
+          "count": 185
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "evidence": {
+        "sha256": "C50B3ABFF5F59467BBF1EE88EE72E44ABF147AA63A159B10EA3EA745649E36DB",
+        "path": "main_project/tests/.runs/verification-rendered-a64229971361491abcea21103ae266b7/report.json",
+        "bytes": 256143
+      },
+      "scope": "Unchanged physical ordering only; presentation packet/schema amended later and qualified by final owner course",
+      "scenarios": [
+        {
+          "expected": 193,
+          "ok": true,
+          "id": "physical-settlement",
+          "count": 193
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "evidence": {
+        "sha256": "F5F4CF47D1B93A7ADE4EDC346838E6F3BC5BAB2117D14CF7A9B28112D51A8879",
+        "path": "main_project/tests/.runs/verification-headless-6c18b6a4e4cc49a08689bdf5d1c4a612/report.json",
+        "bytes": 425140
+      },
+      "scope": "Final current admission/contact caller",
+      "scenarios": [
+        {
+          "expected": 314,
+          "ok": true,
+          "id": "player-attacks",
+          "count": 314
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "evidence": {
+        "sha256": "32D036B6E8C4F7F9050D7D051725D0113BA2BC8C204323B7A75AF76AC4400333",
+        "path": "main_project/tests/.runs/combat-feedback-units-ad0ea0e0f2e9456ea308f504c3888914/report.json",
+        "bytes": 10010
+      },
+      "classic_sources": {
+        "ART_PAL.COL": {
+          "sha256": "8744e48e64017a94ee72ec27045a07384b82f45b7dec2041123c0697730a499a"
+        },
+        "WEAPO101.CIF": {
+          "records": 7,
+          "sha256": "07149ed6f9d1a855983aec652590376075588a11ec6677e9f549afc01d5d27f1"
+        },
+        "WEAPO102.CIF": {
+          "records": 7,
+          "sha256": "8a6428e6b39bdd42bf3d2fab49417f95bdac6b3b94b3269493abc2b4ed11b1d0"
+        },
+        "WEAPO104.CIF": {
+          "records": 7,
+          "sha256": "d5a63d3ee6235c22d4d3f4410303812af46f1a113ab16d9cd3d7d0dab0470a20"
+        },
+        "WEAPO105.CIF": {
+          "records": 7,
+          "sha256": "6551ee532d1564b209bee71cbc874d76f61ff03e56310e2ab8963232ef7ee4fb"
+        },
+        "WEAPO106.CIF": {
+          "records": 7,
+          "sha256": "556b571d9b60334780dfc783de8fc9e1df463605e162182c1a048e1566e9c4ca"
+        },
+        "WEAPO107.CIF": {
+          "records": 7,
+          "sha256": "f2c79d588146be3168518790810c8a6cd0e2dad6920727e3493e7cec27bd99d0"
+        },
+        "WEAPO108.CIF": {
+          "records": 7,
+          "sha256": "e7a7b5eea7ed57cfcbc5aeeff8e21bb706290495927e76327670aec4ad709415"
+        },
+        "WEAPON01.CIF": {
+          "records": 7,
+          "sha256": "9d0c7bbf1cdb277e20b4e71e3adecb490b7a3427e8ed096bd17fd959e8a76160"
+        },
+        "WEAPON02.CIF": {
+          "records": 7,
+          "sha256": "707746fb170007077bdaf4066bb4ab3b88cb8bbdfa91cb93c9dde5b505d5c8a3"
+        },
+        "WEAPON04.CIF": {
+          "records": 7,
+          "sha256": "046c2c9e2bbd2d661f42fc3fafc299d0eb2a296ad239ac9a3a87dc566e28ef7a"
+        },
+        "WEAPON05.CIF": {
+          "records": 7,
+          "sha256": "a847de0783ee083ea81c5977f805683ebf58b903208b4cd847a4dfeadf357a4c"
+        },
+        "WEAPON06.CIF": {
+          "records": 7,
+          "sha256": "67642f10aae4930898fe22be173cc391b119eb4c81e26445e91ce7c83f2cb211"
+        },
+        "WEAPON07.CIF": {
+          "records": 7,
+          "sha256": "55b823821a81980449ff7c461339dc3e7d291f207de61efd28ce481b8122a45a"
+        },
+        "WEAPON08.CIF": {
+          "records": 7,
+          "sha256": "51f82efeb8fae856fd26355479022409607eb096c67946c8a34a76d416ad1f29"
+        },
+        "WEAPON09.CIF": {
+          "records": 1,
+          "sha256": "452285e8b5b81ac5d837969f33f9cfe50b938a467dbae70a9f68a662d0088e10"
+        },
+        "WEAPON10.CIF": {
+          "records": 7,
+          "sha256": "5ec3789a52f50c2848f7be434128183ae06c62b1909fed63a66082c91ee06964"
+        },
+        "WEAPON11.CIF": {
+          "records": 7,
+          "sha256": "0fa7db84d2846cb6b9ffb84a7ecbbbd765103f3e63569d7d0e0dcb0bcf6c3ec1"
+        }
+      },
+      "counts": [
+        {
+          "selection": "units",
+          "count": 35
+        },
+        {
+          "selection": "weapons",
+          "count": 503
+        },
+        {
+          "selection": "failed-write",
+          "count": 5
+        },
+        {
+          "selection": "relaunch",
+          "count": 3
+        },
+        {
+          "selection": "final",
+          "count": 1
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scope": "Independent player-preference relaunch",
+      "evidence": {
+        "sha256": "BD1B2133C068F8374A23D3FEBC747416CDF07904D19FABB2BDDBE9CC203FFA40",
+        "path": "main_project/tests/.runs/verification-headless-6c18b6a4e4cc49a08689bdf5d1c4a612/project/tests/.runs/scenario-1/reload-result.json",
+        "bytes": 1058
+      }
+    }
+  ],
+  "captures": [
+    {
+      "sha256": "D8D0201E81E34A3924FFFC3A64AABA16AB8E2964E6A8BBE674127433C25B0F87",
+      "path": "main_project/tests/.runs/verification-rendered-a64229971361491abcea21103ae266b7/project/tests/.runs/scenario-1/physical-encounter-ready.png",
+      "bytes": 88367
+    },
+    {
+      "sha256": "DE546CECF61DE6B40295F391429A201DB70CEE130FD3D6E392C06DFA32769FFC",
+      "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/feedback-weapon-127.png",
+      "bytes": 39582
+    },
+    {
+      "sha256": "C79A27BDA722A19B0CC049F850CDCC6303B9C95421B97A9C375FD6F4A302E448",
+      "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/feedback-animated-model.png",
+      "bytes": 41153
+    }
+  ],
+  "input_identity": [
+    {
+      "current_matches": true,
+      "after": {
+        "sha256": "60697B79D13A8C084BD9BA3614E1C46947DE18FBD70FAA03115B0B537E545A9E",
+        "path": "main_project/tests/.runs/physical-review-336c2f2e5134410c8c6750fe99a6e18c/source-identity-after.json",
+        "bytes": 5669
+      },
+      "before": {
+        "sha256": "60697B79D13A8C084BD9BA3614E1C46947DE18FBD70FAA03115B0B537E545A9E",
+        "path": "main_project/tests/.runs/physical-review-336c2f2e5134410c8c6750fe99a6e18c/source-identity.json",
+        "bytes": 5669
+      },
+      "root": "physical-review-336c2f2e5134410c8c6750fe99a6e18c",
+      "count": 46
+    },
+    {
+      "current_matches": true,
+      "after": {
+        "sha256": "60697B79D13A8C084BD9BA3614E1C46947DE18FBD70FAA03115B0B537E545A9E",
+        "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/source-identity-after.json",
+        "bytes": 5669
+      },
+      "before": {
+        "sha256": "60697B79D13A8C084BD9BA3614E1C46947DE18FBD70FAA03115B0B537E545A9E",
+        "path": "main_project/tests/.runs/physical-review-501d51e295ba481899823ea463f67969/source-identity.json",
+        "bytes": 5669
+      },
+      "root": "physical-review-501d51e295ba481899823ea463f67969",
+      "count": 46
+    }
+  ],
+  "changed_files": [
+    {
+      "sha256": "AC1E52ABB13A4F97C1969B0823FA5FADE1F91C3070603961B76A23B6BFAC1945",
+      "path": "design_docs/development/ENEMY_PRESENTATION_CONTRACT.md",
+      "bytes": 11195
+    },
+    {
+      "sha256": "DD9B24CE7E99547D4E02D483B3B8E145C4BC7BC50B5F77A8AD75BE3E60C08982",
+      "path": "design_docs/development/evidence/IMP-019-INCREMENT-4-2026-11-30.md",
+      "bytes": 12288
+    },
+    {
+      "sha256": "BB06DE084C493AAAFE6598DB443E991FCF56E9E1B747488B2596F1D0E8103033",
+      "path": "design_docs/development/evidence/IMP-019-INCREMENT-4-REVIEW-2026-11-30.md",
+      "bytes": 3209
+    },
+    {
+      "sha256": "3E70071CC4F14887D57932565922383F8EBF1730B62EA5E96506895562D2E443",
+      "path": "design_docs/development/FIRST_PERSON_FEEDBACK_CONTRACT.md",
+      "bytes": 11307
+    },
+    {
+      "sha256": "01FB659E6FACB771EDF32B7BC4780EBE989A24360F22942EED654F308EBF18F8",
+      "path": "design_docs/development/IMPLEMENTATION_READINESS.md",
+      "bytes": 97831
+    },
+    {
+      "sha256": "C54D821B17CE33804E15E5186B81F2B9EE8DC2D4E034C17863D1A1C635BEE605",
+      "path": "design_docs/development/NPC_MOVEMENT_CONTRACT.md",
+      "bytes": 15691
+    },
+    {
+      "sha256": "5DAC420617A0F64C8034130CD40BBE15111CEFEAF67474156CE13D8105981BC5",
+      "path": "design_docs/development/PHYSICAL_SETTLEMENT_CONTRACT.md",
+      "bytes": 11932
+    },
+    {
+      "sha256": "87BAE4149BBC6538C6A00AB6117A21FF83E36806F2F6CBD3C4FA9D47108FC02B",
+      "path": "design_docs/development/PLAYER_ATTACK_TIMING_CONTRACT.md",
+      "bytes": 15500
+    },
+    {
+      "sha256": "A37BBB5E5CA9E57199EDA4B0D3080465AD654D001D9038B6234E2AD912B29CF8",
+      "path": "design_docs/development/RUN_ARTIFACT_CLEANUP.md",
+      "bytes": 97914
+    },
+    {
+      "sha256": "C647F10B68134F09A6637BD0FDAD396EC28A8FC8AA1E31B014932F9ED12672F2",
+      "path": "design_docs/development/TASK_BACKLOG.md",
+      "bytes": 101897
+    },
+    {
+      "sha256": "EAD0EAA759946364E83613FB9C80699D0C7564B612E77E6D63389CB0378B16BE",
+      "path": "design_docs/development/tasks/IMP-019.md",
+      "bytes": 17169
+    },
+    {
+      "sha256": "2221D6DD8849098A1E1D3EC7CCD1B286A7F28B015FD6014B831825ECE071BBDC",
+      "path": "main_project/content/combat/feedback.json",
+      "bytes": 6700
+    },
+    {
+      "sha256": "291584AF8D1FE878241EE2CAC964572AA6F98DB1A27944AC3AA2DB4618BFB982",
+      "path": "main_project/content/combat/first_person.json",
+      "bytes": 19938
+    },
+    {
+      "sha256": "61E374B99628BA131E9EAB3B2A46C0E0E36A56F72033A19E7E42CFE1A9A1B750",
+      "path": "main_project/content/npc/movement.json",
+      "bytes": 4078
+    },
+    {
+      "sha256": "7EE61896EEE4CB03B893DC153AFCCBC6D02CFF352E06C1AE389A679FA1059D25",
+      "path": "main_project/content/npc/visuals.json",
+      "bytes": 163272
+    },
+    {
+      "sha256": "7EA004E791C84855DAEF81ADB4169606F0E13CBE742EBA8B4CCAE7A19AF7E21B",
+      "path": "main_project/scripts/av/combat_feedback.gd",
+      "bytes": 11976
+    },
+    {
+      "sha256": "F24A171BAAD80512BF0F74D04B30CD671F660DBE6ACE7B7801CF40454678BA22",
+      "path": "main_project/scripts/av/combat_feedback.gd.uid",
+      "bytes": 19
+    },
+    {
+      "sha256": "821AB68B9B9B0ABA3F8D0DD7B52C7BC5197ED33E0A7F215A1005144F211FBE55",
+      "path": "main_project/scripts/av/combat_preferences.gd",
+      "bytes": 1437
+    },
+    {
+      "sha256": "0456B3EFE6C50CFEF604D2DAE142ECC7BB0B4A1FFDA1A722633352E98B27E770",
+      "path": "main_project/scripts/av/combat_preferences.gd.uid",
+      "bytes": 20
+    },
+    {
+      "sha256": "FEB51CF1EBEEF758C302E85156195FE98ED12A22033FBFD92205D737CA3FC969",
+      "path": "main_project/scripts/av/enemy_visuals.gd",
+      "bytes": 10467
+    },
+    {
+      "sha256": "97E0BCA86FE86B8DCDE8C9AD5EEE421EEA7CB8C642299099288F9D72021E3A0E",
+      "path": "main_project/scripts/av/first_person_model.gd",
+      "bytes": 2866
+    },
+    {
+      "sha256": "76D408C6EEC88949E8D8A502AE36B4242445FEC68F9995A5CB8ACCEDC9A8FD1A",
+      "path": "main_project/scripts/av/first_person_model.gd.uid",
+      "bytes": 20
+    },
+    {
+      "sha256": "BA765239E3F20DA03101A308BADC85066AC70E8E572A0D36084A96E262D5A396",
+      "path": "main_project/scripts/av/first_person_visuals.gd",
+      "bytes": 9932
+    },
+    {
+      "sha256": "B61721A3FA1C6CF6B64759E22D81746CAD767DACC441CEB0E70FFEF1C102B8FF",
+      "path": "main_project/scripts/av/first_person_visuals.gd.uid",
+      "bytes": 19
+    },
+    {
+      "sha256": "9C2E497C507C0B3EE3B29AC64EAEA6FEAA529A4C0DF3D5A6741FEB55AC2CE11C",
+      "path": "main_project/scripts/combat/enemy_attacks.gd",
+      "bytes": 22696
+    },
+    {
+      "sha256": "1D5DC4D2636EEEB50D1D725995FB66E5323AE0A86CA0DD1BCE83EB39BB14CF69",
+      "path": "main_project/scripts/combat/physical_settlement.gd",
+      "bytes": 42361
+    },
+    {
+      "sha256": "856A876E35DB05C67C1592883A1A56129BBA24406A6750ACD6B104C523143B7F",
+      "path": "main_project/scripts/combat/player_attacks.gd",
+      "bytes": 35148
+    },
+    {
+      "sha256": "6CE1BFBC5E0B46E5D67B32818B995803855236D39BF58268FE8E52E17B2F8FD3",
+      "path": "main_project/scripts/data/classic_access.gd",
+      "bytes": 31216
+    },
+    {
+      "sha256": "033B4BE8B169F565B1B124590073D2CFB5D027ED02574FD4A2876DF14D5BDAED",
+      "path": "main_project/scripts/data/classic_image.gd",
+      "bytes": 17949
+    },
+    {
+      "sha256": "7E37FECF854D672A6469BBB3B2F5E4A177B6C1102AF8EF85252680DA4AFA78A8",
+      "path": "main_project/scripts/data/combat_feedback.gd",
+      "bytes": 6343
+    },
+    {
+      "sha256": "D25B7055E42CE7A1C9EA0909B92E262CE2AA5257BFEA4664DCFE1B2ECBD8A82C",
+      "path": "main_project/scripts/data/combat_feedback.gd.uid",
+      "bytes": 20
+    },
+    {
+      "sha256": "DECAB8818108671887056196FC3DFB314920DA4EFE2AFB169B19706A0B156E92",
+      "path": "main_project/scripts/data/enemy_visuals.gd",
+      "bytes": 5222
+    },
+    {
+      "sha256": "F385D1393FF0A2F1F23BF436E28131D8E88E52CAC8D71F005AF9FA230FC2D473",
+      "path": "main_project/scripts/data/first_person_visuals.gd",
+      "bytes": 8157
+    },
+    {
+      "sha256": "48DA89F60B914D58298168CCBF056DC916AEADF9B08E8F5E5A34CE67014F46A4",
+      "path": "main_project/scripts/data/first_person_visuals.gd.uid",
+      "bytes": 19
+    },
+    {
+      "sha256": "24D573018BF64AA035FC9788EE8FDE03394E1856AA273CDD1CC76C319F828B71",
+      "path": "main_project/scripts/data/npc_movement.gd",
+      "bytes": 3190
+    },
+    {
+      "sha256": "64F26907ADC882B4FC628794100EEC978F0AF7D84B8BF606EBCA27E5A4B68D81",
+      "path": "main_project/scripts/data/replacement_codec.gd",
+      "bytes": 9238
+    },
+    {
+      "sha256": "1504C8A79F98C129788FBEA7F184D22E984DD2AC7A954686E665DCAE5752A96A",
+      "path": "main_project/scripts/data/replacement_glb.gd",
+      "bytes": 22729
+    },
+    {
+      "sha256": "9410CE0BB04101CFE07DBF09E8FE767EE5D34A39DEFA74957010BF6501D33D43",
+      "path": "main_project/scripts/item/equipment.gd",
+      "bytes": 45157
+    },
+    {
+      "sha256": "0B720DC0A2FD92D66C607EFBB44F3FD19B30814684549472DD5CF90939882584",
+      "path": "main_project/scripts/npc/movement.gd",
+      "bytes": 32921
+    },
+    {
+      "sha256": "E3294E7451D11C45F62C6BCCDE06CF90FE248AFFBD9C8D77B7AFC7521BF8956F",
+      "path": "main_project/scripts/rule/knockback.gd",
+      "bytes": 2560
+    },
+    {
+      "sha256": "67D57C764FFB873967347CEC7115867727991570D80F131376FDF28D26C1031B",
+      "path": "main_project/scripts/rule/knockback.gd.uid",
+      "bytes": 20
+    },
+    {
+      "sha256": "14497420142F494F6C24A462F058AFF4723AD1348A1A7681C1AEABDFE540D591",
+      "path": "main_project/scripts/session/session_shell.gd",
+      "bytes": 52390
+    },
+    {
+      "sha256": "383AD2C9825554B92EDC30870252ADF0B6BBC5ECCD3B11303783C36B5EC3B867",
+      "path": "main_project/scripts/startup/provider_boundary.gd",
+      "bytes": 15234
+    },
+    {
+      "sha256": "EFB48CFA5036DF97DEB152C401E7A6DE276F4284542A8C154AC144651D58707F",
+      "path": "main_project/scripts/startup/startup_controller.gd",
+      "bytes": 11540
+    },
+    {
+      "sha256": "09F3B2EA2B00E7445D1FEB05076155665FA65B2A75130D41213EA062DCBB3963",
+      "path": "main_project/scripts/startup/startup_shell.gd",
+      "bytes": 40418
+    },
+    {
+      "sha256": "EBA3E4CB586A56FF3221D8150E3755C35A229FA0D040502CD66D179282351321",
+      "path": "main_project/tests/combat_feedback_cases.gd",
+      "bytes": 21672
+    },
+    {
+      "sha256": "4361A31D43E850F8C074EB38538DCF1DC9E071F13AFC6D8A77FBA76851DA4B0C",
+      "path": "main_project/tests/combat_feedback_fixture.gd",
+      "bytes": 2013
+    },
+    {
+      "sha256": "0A27D6A8BB006C185CD865157D8779D8B4D517C5F15377C706EE1D74C4022A51",
+      "path": "main_project/tests/combat_feedback_inventory.json",
+      "bytes": 12753
+    },
+    {
+      "sha256": "0C424B4E35398D0CB893DBA3F874727354CD203B5DD239CDABFEEC93AF1CACE2",
+      "path": "main_project/tests/combat_feedback_unit_cases.gd",
+      "bytes": 5803
+    },
+    {
+      "sha256": "1F8D94965D6555FCDC6042AF8C5715197BB6A5B1EED6DAF901F5D6DDC616B54F",
+      "path": "main_project/tests/combat_preference_probe.gd",
+      "bytes": 2148
+    },
+    {
+      "sha256": "9426B9D94141424E4543AA8B2701BBE90BC658C3B3780839C304607AA265502A",
+      "path": "main_project/tests/physical_settlement_cases.gd",
+      "bytes": 50776
+    },
+    {
+      "sha256": "1CC97D752DDE4646C9861A5756657F21C072E38F584F51A344304FF2071E5CBC",
+      "path": "main_project/tests/weapon_cif_probe.gd",
+      "bytes": 1747
+    },
+    {
+      "sha256": "D58002C0A2B227C55BE8B1B9F59FDBB08ABFF41C3C51F914A61E48C10857B9C8",
+      "path": "main_project/tests/weapon_cif_probe.gd.uid",
+      "bytes": 20
+    },
+    {
+      "sha256": "F0D747693DFE11737F782B1F2CA8A71F203168CFACB89FA1CF20B7BB9E227F44",
+      "path": "main_project/tools/review_combat_feedback.ps1",
+      "bytes": 555
+    },
+    {
+      "sha256": "288E50F923573F486F8885162A76D31E40648CA26FD193BDB4A59E7E715605BC",
+      "path": "main_project/tools/review_physical_settlement.ps1",
+      "bytes": 5508
+    },
+    {
+      "sha256": "6FE8F3E7ADE9DB1D555210C784ACE8AACE401AABC864031A3AE9708BC45B7FE0",
+      "path": "main_project/tools/run_artifacts.ps1",
+      "bytes": 26078
+    },
+    {
+      "sha256": "C1A28E74639B6E8C1198DA15D130B04D6A12C1ECFF33D2493F99FABC6BF8AAD7",
+      "path": "main_project/tools/verify_combat_feedback_units.ps1",
+      "bytes": 3399
+    }
+  ],
+  "cleanup": [
+    {
+      "sha256": "F73F64171DD530C33721DF49A199A08E3A138031C0758C18B4CAAD054BED31EC",
+      "path": "main_project/tests/.runs/imp019-increment4-audit/direct-cleanup.json",
+      "bytes": 91318
+    },
+    {
+      "sha256": "64E6DCD7FEE1B7EF5FBB45FB6EC5A83822C962973E290D3D626D442F7A1FE998",
+      "path": "main_project/tests/.runs/imp019-increment4-audit/retention-final.json",
+      "bytes": 2114
+    },
+    {
+      "sha256": "9F981DC5E1A4EC0B79EFE53FD31B8846A2C452C3E2ADC98B8AC5237B0B2C73B3",
+      "path": "main_project/tests/.runs/imp019-increment4-audit/owned-roots.json",
+      "bytes": 2606
+    },
+    {
+      "sha256": "37851245B16C5FE9213843BC14446D5F0AA0BCC6B020D8BD3B83467BCB136BF1",
+      "path": "main_project/tests/.runs/imp019-increment4-audit/standard-cleanup/maintenance-87e60f39e2904eae8088d764e407fd79.json",
+      "bytes": 2295
+    }
+  ],
+  "limits": "No comprehensive checkpoint or exports; native SAVE, real-provider joints, parent IMP-019 and M2 remain open"
+}

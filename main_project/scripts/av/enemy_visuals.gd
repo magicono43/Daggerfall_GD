@@ -12,8 +12,10 @@ var _generation := 0
 var _packet := -1
 var _cue_provider: WeakRef
 var _controlled_cues := false
+var preferences: RefCounted
 func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
+	preferences = providers.get("combat_preferences")
 	core.physical.attach_visuals(self)
 	core.retiring.connect(retire_scope)
 func retire_scope(scope: String) -> void:
@@ -138,6 +140,9 @@ func render() -> void:
 		var attack: Dictionary = core.combat.presentation(_scope,actor)
 		var state: String = "attack" if attack.get("active",false) else instance.state
 		if not instance.cue.is_empty(): state = instance.cue
+		# Classic hurt frames include baked-in blood. Without an authored clean
+		# alternative use the ordinary living pose; keep attack timing/priority.
+		if state == "hurt" and preferences != null and not preferences.value(preferences.BLOOD) and instance.profile.value.get("hurt_blood",true): state = "attack" if attack.get("active",false) else instance.state
 		if state == "death" and instance.profile.value.death == "omit": instance.root.hide(); continue
 		var value: Dictionary = instance.profile.value.states[state]
 		var direction := orientation(pose.forward,camera.global_position-pose.position)

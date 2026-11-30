@@ -1,0 +1,872 @@
+{
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "profiles": {
+          "staff": {
+            "offset": [
+              0.02,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "center",
+              "center",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON01.CIF"
+          },
+          "blade": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON04.CIF"
+          },
+          "dagger": {
+            "offset": [
+              0.04,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON02.CIF"
+          },
+          "werecreature": {
+            "offset": [
+              0.02,
+              0.2,
+              0,
+              0,
+              0,
+              0,
+              0.2
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "center",
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON11.CIF"
+          },
+          "mace": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON05.CIF"
+          },
+          "hammer": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON07.CIF"
+          },
+          "axe": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON08.CIF"
+          },
+          "bow": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "left": 0,
+              "right": 0,
+              "down-right": 0,
+              "up": 0,
+              "idle": 0,
+              "down": 0,
+              "down-left": 0
+            },
+            "file": "WEAPON09.CIF"
+          },
+          "flail": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON06.CIF"
+          },
+          "natural": {
+            "offset": [
+              0.15,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "center",
+              "center",
+              "center",
+              "center",
+              "center",
+              "center"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPON10.CIF"
+          },
+          "staff-enchanted": {
+            "offset": [
+              0.02,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "center",
+              "center",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO101.CIF"
+          },
+          "dagger-enchanted": {
+            "offset": [
+              0.04,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO102.CIF"
+          },
+          "blade-enchanted": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO104.CIF"
+          },
+          "mace-enchanted": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO105.CIF"
+          },
+          "flail-enchanted": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO106.CIF"
+          },
+          "hammer-enchanted": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 4,
+              "down": 1,
+              "left": 3,
+              "down-left": 2,
+              "down-right": 5,
+              "up": 6
+            },
+            "file": "WEAPO107.CIF"
+          },
+          "axe-enchanted": {
+            "offset": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "required": false,
+            "mirror_left": [
+              "idle",
+              "down",
+              "up"
+            ],
+            "alignment": [
+              "right",
+              "right",
+              "right",
+              "right",
+              "left",
+              "left",
+              "right"
+            ],
+            "directions": {
+              "idle": 0,
+              "right": 5,
+              "down": 1,
+              "left": 4,
+              "down-left": 2,
+              "down-right": 3,
+              "up": 6
+            },
+            "file": "WEAPO108.CIF"
+          }
+        },
+        "sway": {
+          "amplitude": 0,
+          "response": 8
+        },
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 WeaponBasics/FPSWeapon/ImageProcessing, MIT, Daggerfall Workshop",
+          "interpretation": "Classic sprites, ART_PAL.COL alpha index zero; owner timing; no original-executable parity"
+        },
+        "materials": {
+          "elven": [
+            224,
+            112,
+            80,
+            113,
+            81,
+            114,
+            115,
+            82,
+            116,
+            83,
+            117,
+            84,
+            118,
+            86,
+            119,
+            120
+          ],
+          "none": [
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "orcish": [
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221
+          ],
+          "dwarven": [
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159
+          ],
+          "daedric": [
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            251,
+            252,
+            253,
+            254
+          ],
+          "adamantium": [
+            90,
+            91,
+            124,
+            92,
+            125,
+            93,
+            126,
+            94,
+            127,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222
+          ],
+          "steel": [
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127
+          ],
+          "ebony": [
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222
+          ],
+          "silver": [
+            224,
+            112,
+            80,
+            113,
+            81,
+            114,
+            115,
+            82,
+            116,
+            83,
+            117,
+            84,
+            85,
+            86,
+            87,
+            88
+          ],
+          "mithril": [
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            216,
+            217,
+            218,
+            219,
+            220,
+            221,
+            222
+          ],
+          "iron": [
+            119,
+            120,
+            87,
+            121,
+            88,
+            89,
+            122,
+            90,
+            123,
+            91,
+            124,
+            92,
+            125,
+            93,
+            94,
+            95
+          ]
+        },
+        "schema": "first-person-visuals-v1",
+        "sources": {
+          "dfu-item-120": "blade",
+          "dfu-item-124": "mace",
+          "dfu-item-114": "dagger",
+          "dfu-item-118": "blade",
+          "natural": "natural",
+          "dfu-item-128": "axe",
+          "dfu-item-130": "bow",
+          "dfu-item-121": "blade",
+          "dfu-item-127": "axe",
+          "dfu-item-125": "flail",
+          "dfu-item-123": "blade",
+          "dfu-item-122": "blade",
+          "dfu-item-113": "dagger",
+          "dfu-item-115": "staff",
+          "dfu-item-126": "hammer",
+          "dfu-item-116": "blade",
+          "dfu-item-129": "bow",
+          "dfu-item-119": "blade",
+          "dfu-item-117": "blade",
+          "dfu-item-120-enchanted": "blade-enchanted",
+          "dfu-item-124-enchanted": "mace-enchanted",
+          "dfu-item-114-enchanted": "dagger-enchanted",
+          "dfu-item-118-enchanted": "blade-enchanted",
+          "dfu-item-128-enchanted": "axe-enchanted",
+          "dfu-item-121-enchanted": "blade-enchanted",
+          "dfu-item-127-enchanted": "axe-enchanted",
+          "dfu-item-125-enchanted": "flail-enchanted",
+          "dfu-item-123-enchanted": "blade-enchanted",
+          "dfu-item-122-enchanted": "blade-enchanted",
+          "dfu-item-113-enchanted": "dagger-enchanted",
+          "dfu-item-115-enchanted": "staff-enchanted",
+          "dfu-item-126-enchanted": "hammer-enchanted",
+          "dfu-item-116-enchanted": "blade-enchanted",
+          "dfu-item-119-enchanted": "blade-enchanted",
+          "dfu-item-117-enchanted": "blade-enchanted"
+        }
+      }
+    }
+  ],
+  "domain": "av.first-person"
+}

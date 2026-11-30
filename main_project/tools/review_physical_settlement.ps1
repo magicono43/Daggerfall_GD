@@ -5,14 +5,27 @@ param(
     [switch]$Headless,
     [switch]$SmokeTest,
     [switch]$VerboseEngine,
+    [switch]$Feedback,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
 $ErrorActionPreference = 'Stop'
+function Get-CombatReviewIdentity {
+    $repository=[IO.Path]::GetFullPath("$PSScriptRoot/../..")
+    $paths=@(& git -C $repository diff --name-only -- main_project)+@(& git -C $repository ls-files --others --exclude-standard -- main_project)
+    $hashes=[ordered]@{}
+    foreach($relative in @($paths | Where-Object { [IO.Path]::GetExtension($_) -in @('.gd','.json','.ps1','.uid') } | Sort-Object -Unique)) {
+        $absolute=Join-Path $repository $relative
+        if(Test-Path -LiteralPath $absolute -PathType Leaf){$hashes[$relative]=(Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash}
+    }
+    return @{head=(& git -C $repository rev-parse HEAD);inputs=$hashes}
+}
 $project = [IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run = Join-Path $project ('tests/.runs/physical-review-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $run | Out-Null
-$fixture = [ordered]@{sandbox=$run.Replace('\','/');mode='physical-settlement';fixture='physical-settlement-v1';inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
+$identity=Get-CombatReviewIdentity
+$identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
+$fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'combat-feedback'} else {'physical-settlement'});fixture=$(if ($Feedback) {'combat-feedback-v1'} else {'physical-settlement-v1'});inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
 $fixturePath = Join-Path $run 'fixture.json'
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
@@ -43,11 +56,20 @@ if ($Check -or $SmokeTest) {
 $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath (Join-Path $run 'stdout.log')
 $stderrText = $stderr.GetAwaiter().GetResult()
 $stderrText | Set-Content -LiteralPath (Join-Path $run 'stderr.log')
+$afterIdentity=Get-CombatReviewIdentity
+$afterIdentity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity-after.json')
+if(($identity | ConvertTo-Json -Depth 8 -Compress) -cne ($afterIdentity | ConvertTo-Json -Depth 8 -Compress)){throw "Review source changed while running: $run"}
 if ($process.ExitCode -ne 0) { throw "Physical encounter exited $($process.ExitCode): $run" }
 if ($stderrText -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)') { throw "Physical encounter reported an engine error: $run" }
 $resultPath = Join-Path $run 'result.json'
 if (Test-Path -LiteralPath $resultPath) {
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
     if (!$result.ok) { throw "Physical encounter checks failed: $run" }
+    if($Feedback -and $Check -and (Test-Path -LiteralPath "$PSScriptRoot/../tests/combat_feedback_inventory.json")) {
+        $inventory=Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/combat_feedback_inventory.json" | ConvertFrom-Json
+        $selection=if($Headless){'headless'}else{'rendered'}
+        $expected=@($inventory.$selection); $actual=@($result.checks.scenario)
+        if($result.fixture -cne 'combat-feedback-v1' -or $inventory.schema -cne 'combat-feedback-inventory-v1' -or $actual.Count -ne $expected.Count -or @($actual | Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count -ne 0){throw "Incomplete combat feedback inventory: $run"}
+    }
     Write-Output "PASS $($result.count) focused assertions. No comprehensive check or export was run."
 } elseif ($Check -or $SmokeTest) { throw "Physical encounter produced no terminal result: $run" }

@@ -174,7 +174,7 @@ func activate(checked: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "Source change requires application restart.", "kind": "restart_required"}
 	_active = _prepared
 	_active_source = _prepared_source
-	_mobile_sources.clear(); _mobile_palette.clear()
+	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear()
 	_prepared = {}
 	_prepared_source = ""
 	_prepared_ticket = 0
@@ -308,6 +308,33 @@ func inventory_icon_source(archive: int, record: int) -> Dictionary:
 
 var _mobile_sources := {}
 var _mobile_palette := {}
+var _weapon_sources := {}
+
+## Checked classic weapon media; filenames are bounded and source is the active
+## root. Remapping is supplied by validated DATA, never inferred from item names.
+func weapon_image(file: String, record: int, frame: int, remap: Array) -> Dictionary:
+	if not ready() or file.length() > 64 or file.contains("\\") or file.contains(":") or file.get_file() != file or not file.begins_with("WEAPO") or not file.ends_with(".CIF") or remap.size() != 16: return {"ok":false,"kind":"weapon_source_unavailable"}
+	for index in remap:
+		if not preload("res://scripts/data/enemy_archetypes.gd").N.integer(index,0,255): return {"ok":false,"kind":"invalid_weapon_remap"}
+	var key := _active_source+"/"+file
+	if not _weapon_sources.has(key):
+		if _weapon_sources.size() >= 32: return {"ok":false,"kind":"weapon_source_capacity"}
+		var bytes := FileAccess.get_file_as_bytes(key)
+		if bytes.is_empty() or bytes.size() > 16777216: return {"ok":false,"kind":"missing_weapon_source","source":file}
+		_weapon_sources[key] = {"bytes":bytes,"sha256":ActorFormats.sha256(bytes)}
+	var codec := preload("res://scripts/data/classic_image.gd").new()
+	var pixels := codec.decode(_weapon_sources[key].bytes,file,record,frame)
+	if not pixels.ok: return pixels
+	for index in pixels.indices.size():
+		var original: int = pixels.indices[index]
+		if original >= 112 and original <= 127: pixels.indices[index] = int(remap[original-112])
+	if _mobile_palette.is_empty():
+		var palette_bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
+		_mobile_palette = codec.palette(palette_bytes)
+		_mobile_palette["sha256"] = ActorFormats.sha256(palette_bytes)
+	var rgba := codec.rgba(pixels,_mobile_palette,0)
+	if not rgba.ok: return rgba
+	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"frames":pixels.frame_count,"records":pixels.record_count},"provenance":{"source":file,"sha256":_weapon_sources[key].sha256,"record":record,"frame":frame,"palette":"ART_PAL.COL","palette_sha256":_mobile_palette.get("sha256",""),"alpha_index":0,"converter":"classic-weapon-cif-v1","remap":remap.duplicate()}}
 ## Read-only optional consumer path. Required visual failures are returned to AV,
 ## never used to reject NPC construction or change collision. Source is the locked
 ## active classic root, not a caller-provided filesystem path.
@@ -321,7 +348,9 @@ func mobile_image(archive: int, record: int, frame: int) -> Dictionary:
 		if bytes.is_empty(): return {"ok":false,"kind":"missing_visual","source":file}
 		_mobile_sources[key] = bytes
 	if _mobile_palette.is_empty():
-		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
+		var palette_bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
+		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(palette_bytes)
+		_mobile_palette["sha256"] = ActorFormats.sha256(palette_bytes)
 	var decoder := preload("res://scripts/data/classic_image.gd").new()
 	var pixels := decoder.decode(_mobile_sources[key],file,record,frame)
 	if not pixels.ok: return pixels.merged({"source":file,"record":record,"frame":frame},true)
@@ -473,7 +502,7 @@ func creation_appearance(file: String) -> Dictionary:
 	return {"ok":true,"source":file,"sha256":ActorFormats.sha256(bytes),"first_frame":{"width":decoded.width,"height":decoded.height},"scope":"Mapping and first frame; full face selection remains CHAR-007."}
 
 func dispose() -> void:
-	_mobile_sources.clear(); _mobile_palette.clear()
+	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear()
 	_portrait_files.clear(); _portrait_palette.clear(); _portrait_source = ""
 	discard_prepared()
 	for reader: RefCounted in _active.values():

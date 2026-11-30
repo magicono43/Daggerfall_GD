@@ -1,5 +1,10 @@
 # Player admission and timing — IMP-019 Increment 1
 
+**Increment 4 extension, 2026-11-30:** The narrow `presentation()` observation
+projects captured scalar timeline/source facts without copying contacts or
+calling cancellation-capable `readiness()`. ITEM art facts are captured separately
+from gameplay source identity. See the [first-person/feedback contract](FIRST_PERSON_FEEDBACK_CONTRACT.md).
+
 **IMP-019 Increment 3:** Increment 3 adds the validated real settlement capability, retained CHAR fatigue/practice and exact own-depletion continuation; historical controlled timing bindings remain supported. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
 
 **Increment 2 extension, 2026-11-29:** The [player contact contract](PLAYER_CONTACT_CONTRACT.md)

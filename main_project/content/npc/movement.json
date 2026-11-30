@@ -49,6 +49,19 @@
         "strafe_chance": {
           "numerator": 1,
           "denominator": 4
+        },
+        "knockback": {
+          "resistance": 0.0,
+          "minimum": 3.7974683544303796,
+          "enabled": true,
+          "speed_cap": 6.329113924050633,
+          "direction_epsilon": 1E-06,
+          "decay": 20.253164556962023,
+          "maximum": 10.126582278481012,
+          "conversion": 3.95,
+          "combination": "stronger",
+          "damage_factor": 10.0,
+          "strength_factor": 40.0
         }
       }
     },
@@ -97,6 +110,19 @@
         "strafe_chance": {
           "numerator": 1,
           "denominator": 4
+        },
+        "knockback": {
+          "resistance": 0.0,
+          "minimum": 3.7974683544303796,
+          "enabled": true,
+          "speed_cap": 6.329113924050633,
+          "direction_epsilon": 1E-06,
+          "decay": 20.253164556962023,
+          "maximum": 10.126582278481012,
+          "conversion": 3.95,
+          "combination": "stronger",
+          "damage_factor": 10.0,
+          "strength_factor": 40.0
         }
       },
       "id": "door-capable"

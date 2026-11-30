@@ -1,5 +1,12 @@
 # NPC movement and positioning — IMP-020 Increment 3
 
+**IMP-019 Increment 4 extension, 2026-11-30:** Explicit movement-profile knockback
+policy and retained physical-intake requests now feed collision-safe force through
+this owner. Active force blocks voluntary travel/new attack starts and preserves
+already-started attacks. See the [first-person/feedback contract](FIRST_PERSON_FEEDBACK_CONTRACT.md)
+for units, strict-stronger combination, eligible-time integration, mode limits,
+retirement and native SAVE gating. Legacy profiles without the field are unqualified.
+
 Increment 4 adds the [COMBAT commitment boundary](ENEMY_ATTACK_COMMITMENT_CONTRACT.md): actual admitted attack permission feeds this movement owner, and a checked explicit bash route feeds COMBAT's shared cadence. Source selection and restriction/resolution providers are explicitly controlled until their real integrations. Earlier Increment-3-only statements below retain their original scope.
 
 Execution and verification status belong to the increment evidence. This contract

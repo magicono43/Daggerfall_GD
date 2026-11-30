@@ -2436,7 +2436,8 @@
           "source": "TEXTURE.255",
           "sha256": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
           "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
-        }
+        },
+        "hurt_blood": true
       }
     },
     {
@@ -4328,7 +4329,8 @@
           "source": "TEXTURE.488",
           "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
           "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
-        }
+        },
+        "hurt_blood": true
       }
     },
     {
@@ -6074,7 +6076,8 @@
           "source": "TEXTURE.399",
           "sha256": "6452156c4da7d095ee3abf94d82ff8213eec8ed7f34220b615d1a9c65d6f6a94",
           "mapping": "DFU EnemyBasics + DaggerfallMobileUnit; MIT; representative art only, synthetic course stats unchanged"
-        }
+        },
+        "hurt_blood": true
       }
     }
   ]

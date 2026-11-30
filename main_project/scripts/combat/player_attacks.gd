@@ -186,6 +186,7 @@ func admit(direction := "") -> Dictionary:
 	var facts: Dictionary = _core.get_ref().actors.attack_capabilities(_scope,_actor)
 	if not facts.ok: return facts
 	_busy = true
+	var art: Dictionary = _core.get_ref().items.equipment.presentation_source(_scope,_actor,ready.source)
 	# Timing is validated before direction RNG. Its pure contract receives the
 	# explicit request direction (empty = automatic); it cannot select direction.
 	_operation = {"session":_scope,"attack":"player-melee-"+str(_serial+1)}
@@ -209,6 +210,7 @@ func admit(direction := "") -> Dictionary:
 		selected_contact = preload("res://scripts/data/player_contact_profile.gd").select(p.value.contact,ready.source.profile,direction)
 		captured_profile.contact = {"schema":"player-contact-v1","default":selected_contact.id,"profiles":{selected_contact.id:selected_contact.value},"mappings":{}}
 	_active = {"id":"player-melee-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"hand":_hand,"direction":direction,"speed":facts.speed,"actor_revision":facts.revision,"profile":captured_profile.duplicate(true),"profile_id":_profile_id,"profile_origin":_profile_origin.duplicate(true),"providers":{"frame":frame.provider,"bow":bow.provider},"frame_ns":frame_ns,"marker_ns":frame_ns*int(p.value.marker),"duration_ns":frame_ns*int(p.value.frames),"bow_cooldown_ns":int(ceil(float(bow.value)*1000000000.0)),"elapsed_ns":0,"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"draw":draw.duplicate(true),"obligations":{"fatigue":int(p.value.fatigue),"practice":int(p.value.practice),"settled":false}}
+	_active["visual_source"] = art.get("source",ready.source).duplicate(true)
 	if _contact_enabled:
 		_active.contact_profile = selected_contact.duplicate(true)
 		_active.contacts = {}; _active.aim = {}; _active.contact_pending = {}; _active.preflight_next = 0
@@ -227,6 +229,25 @@ func result(scope: String, id: String) -> Dictionary:
 	return {"ok":true,"receipt":_receipts[id].duplicate(true)} if scope == _scope and _receipts.has(id) else failure("obsolete_player_attack")
 func projection() -> Dictionary:
 	return {"session":_scope,"actor":_actor,"drawn":_drawn,"hand":_hand,"preparation_ns":_delay.duplicate(),"attack":_active.duplicate(true),"bow_recovery":_bow.projection()}
+## AV samples only captured scalar timing/source facts. Contact histories,
+## callbacks and retained settlement records never cross this per-frame boundary.
+func presentation() -> Dictionary:
+	# readiness() is an input/simulation reconciliation path and may cancel an
+	# attack. Rendering must never call it: take detached observations only.
+	if not current(): return failure("player_combat_unavailable")
+	var restrictions := _restrictions()
+	if not restrictions.ok: return restrictions
+	var selected := source()
+	if not selected.ok: return selected
+	var visible: bool = _drawn and _delay[_hand] == 0 and not restrictions.paralyzed and not restrictions.climbing and not restrictions.casting and not restrictions.ready_spell and not restrictions.disabled
+	if _unfinished() and not same_source(_active.source,selected.source): visible = false
+	var attack := {}
+	for key in ["id","hand","direction","elapsed_ns","marker_ns","duration_ns","marker","cancelled","phase"]:
+		if _active.has(key): attack[key] = _active[key]
+	var art: Dictionary = {"ok":true,"source":_active.get("visual_source",_active.get("source",{}))} if _unfinished() else _core.get_ref().items.equipment.presentation_source(_scope,_actor,selected.source)
+	if not art.ok: return art
+	var source: Dictionary = art.source
+	return {"ok":true,"session":_scope,"visible":visible,"hand":_active.hand if _unfinished() else _hand,"source":source.duplicate(true),"attack":attack}
 func cancel(reason: String) -> void:
 	if not _unfinished(): return
 	_active.cancelled = true; _active["cancellation"] = reason

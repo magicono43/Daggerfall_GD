@@ -1427,3 +1427,13 @@ earlier space samples remain point-in-time measurements, not updated estimates.
 Scrollbar optical-alignment follow-up: compacted verification-rendered-5d1f491b3e6c422087b1950801c86c68 after its owned child returned; removed 1823 copied/cache files / 216058771 logical bytes and verified 1718 source entries. Retained reviewed capture/reports/logs/source ZIP; no full build remains. See the quantity evidence's follow-up audit.
 
 Second optical-offset review verification-rendered-15e4fddef69044eb852579fd2b36fb61: automatic owned-child compaction removed 1823 copied/cache files / 216058775 logical bytes; 1718 source entries verified. Reviewed capture and compact reports/logs/sources retained, no full build.
+
+IMP-019 Increment 4, 2026-11-30: exact owned-root cleanup compacted six closed
+verification runtimes (1,296,575,358 copied/cache logical bytes) and 34 direct/unit
+payloads (614 files / 7,095,748 logical bytes; 35 direct roots checked). Archives
+were independently verified before deletion; reports, logs, identities, unique
+inputs and reviewed captures remain. No full build is retained. The metadata-only
+retention review protects unrelated older roots; no net allocated/free-space claim
+is made. See [delivery and compact audit](evidence/IMP-019-INCREMENT-4-2026-11-30.md)
+and `main_project/tests/.runs/imp019-increment4-audit/` for exact manifests,
+activity/archive checks, gross quantities and the resumable journal recovery.

@@ -1,0 +1,190 @@
+extends Node3D
+## Optional settled-result observer; isolated AV RNG and retained cue choices.
+const Data = preload("res://scripts/data/combat_feedback.gd")
+var core: RefCounted
+var providers: RefCounted
+var preferences: RefCounted
+var decisions := {}
+var diagnostics := {}
+var explanation := ""
+var _scope := ""
+var _policy := {}
+var _rng := RandomNumberGenerator.new()
+var _streams := {}
+var _blood_frames := {}
+var _blood := []
+var _voices := []
+var _packet := -1
+var _flash: ColorRect
+var _flash_remaining := 0.0
+var _flash_born := -1
+var _required_hold := 0
+signal ineffective_material(message: String)
+signal recovery(result: Dictionary)
+func resource_failure(id: String, profile: Dictionary, result: Dictionary) -> void:
+	diagnostics[id] = result.duplicate(true)
+	if profile.required and _required_hold == 0:
+		_required_hold = core.gates.acquire("combat-feedback-art",_scope,["simulation","input","save"])
+		recovery.emit(result.duplicate(true))
+func bind(owner: RefCounted, source: RefCounted) -> void:
+	core = owner; providers = source; preferences = providers.get("combat_preferences")
+	if preferences == null: preferences = preload("res://scripts/av/combat_preferences.gd").new()
+	# Independent entropy boundary: no gameplay stream/derivation/snapshot changes.
+	var entropy := Crypto.new().generate_random_bytes(8)
+	if entropy.size() == 8: _rng.seed = int(entropy.decode_u64(0))
+	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
+	core.physical.component_settled.connect(present)
+	core.retiring.connect(retire)
+	_flash = ColorRect.new(); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.hide()
+	_attach_flash.call_deferred()
+func _attach_flash() -> void:
+	get_parent().add_child(_flash)
+	get_parent().move_child(_flash,2) # World-facing effects precede HUD/menu.
+func ensure_scope(scope: String) -> bool:
+	if _scope == scope and not _policy.is_empty(): return true
+	retire(_scope); _scope = scope
+	var read: Dictionary = providers.definitions.query(Data.DOMAIN,"profiles","stock")
+	if not read.ok: diagnostics["policy"] = read; return false
+	_policy = read.record.value
+	return true
+func retire(scope: String) -> void:
+	if scope != _scope: return
+	if _required_hold != 0: core.gates.release(_required_hold,"combat-feedback-art"); _required_hold = 0
+	for cue in _blood: cue.node.free()
+	for voice in _voices: voice.node.free()
+	_blood.clear(); _voices.clear(); _streams.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
+	_flash_remaining = 0
+	if is_instance_valid(_flash): _flash.hide()
+static func heavy(loss: int, maximum: int, numerator := 1, denominator := 4) -> bool: return maximum > 0 and loss > 0 and denominator*loss >= numerator*maximum
+static func classification(c: Dictionary) -> String:
+	if c.kind == "ineffective": return "ineffective"
+	if c.actual_loss > 0: return "lethal-injury" if c.death else "injury"
+	if c.get("restored",0) > 0: return "prevention"
+	return c.kind if c.kind in ["miss","zero","interrupted"] else "no-physical-loss"
+func present(event: Dictionary) -> void:
+	if event.session != core.snapshot().session: return
+	if not ensure_scope(event.session): return
+	var id := JSON.stringify([event.operation,event.component.id,event.target])
+	if decisions.has(id) or decisions.size() >= 65536: return
+	var player: bool = event.target == core.player_actor
+	var kind := classification(event.component)
+	var decision := {"kind":kind,"voice":null,"sound":null,"heavy":false,"blood":false}
+	decisions[id] = decision # Reserve before optional resources/callbacks.
+	var model_id: String = event.get("model_id","")
+	var profile_id: String = _policy.get("models",{}).get(model_id,_policy.get("models",{}).get(event.model,""))
+	if profile_id.is_empty(): diagnostics[id] = {"kind":"unmapped-anatomy","model":event.model,"model_id":model_id}; return
+	decision["profile"] = profile_id
+	var p: Dictionary = _policy.profiles[profile_id]
+	var c: Dictionary = event.component
+	var swings: Array = _policy.get("swing_sources",{}).get(event.get("source",{}).get("profile","natural"),_policy.swing)
+	var options: Array = p.impact if c.actual_loss > 0 else p.parry if not p.parry.is_empty() else swings
+	if not options.is_empty(): decision.sound = options[_rng.randi_range(0,options.size()-1)]
+	if c.actual_loss > 0 and not c.death and p.humanoid:
+		decision.heavy = heavy(int(c.actual_loss),int(c.physical.get("maximum",0)),int(p.heavy_threshold.numerator),int(p.heavy_threshold.denominator))
+		var voices: Array = p.heavy_voice if decision.heavy else p.light_voice
+		if player:
+			var appearance: Dictionary = core.actors.appearance_projection(_scope,event.target)
+			var mapping: Dictionary = _policy.get("player_voices",{}).get(str(appearance.get("race",""))+":"+str(appearance.get("gender","")),{})
+			voices = mapping.get("heavy" if decision.heavy else "light",[])
+		if _rng.randi_range(0,99) < int(p.voice_chance) and not voices.is_empty(): decision.voice = voices[_rng.randi_range(0,voices.size()-1)]
+	if kind == "ineffective":
+		var explanation_id: String = "ineffective:"+event.attack
+		if not decisions.has(explanation_id):
+			decisions[explanation_id] = true; explanation = "This weapon's material is ineffective against this target."
+			ineffective_material.emit(explanation)
+	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact))
+	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true)
+	if player and c.actual_loss > 0:
+		_flash_remaining = float(_policy.player_flash.duration)
+		_flash_born = int(core._calendar_current.get("interval",-1))
+	if not player and c.actual_loss > 0 and (p.blood.record >= 0 or p.blood.has("images")):
+		decision.blood = true
+		_spawn_blood(id,p.blood,event.point)
+func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false) -> void:
+	var key := JSON.stringify(sound)
+	if not _streams.has(key) and sound is Dictionary:
+		var media: Dictionary = providers.media.export_resource(sound.provider,sound.key,"audio") if providers.media != null else {"ok":false,"kind":"media-unavailable"}
+		if not media.ok: diagnostics[id] = media; return
+		_streams[key] = media.resource.stream
+	if not _streams.has(key):
+		var read: Dictionary = providers.classic.decode_sound({"ordinal":int(sound)})
+		if not read.ok: diagnostics[id] = read; return
+		var value: Dictionary = read.value.projection()
+		var bytes := PackedByteArray(); bytes.resize(value.samples.size()*2)
+		for index in value.samples.size(): bytes.encode_s16(index*2,value.samples[index]*256)
+		var stream := AudioStreamWAV.new(); stream.format = AudioStreamWAV.FORMAT_16_BITS; stream.mix_rate = 11025; stream.data = bytes
+		_streams[key] = stream
+	for index in range(_voices.size()-1,-1,-1):
+		if not _voices[index].node.playing: _voices[index].node.free(); _voices.remove_at(index)
+	if _voices.size() >= 8:
+		var chosen := -1
+		for index in _voices.size():
+			if _voices[index].priority < priority: chosen = index; break
+		if chosen < 0: diagnostics[id] = {"kind":"audio-budget-omitted"}; return
+		_voices[chosen].node.free(); _voices.remove_at(chosen)
+	var player := AudioStreamPlayer.new(); player.stream = _streams[key]; add_child(player); player.play()
+	_voices.append({"node":player,"priority":priority,"voice":voice_cue,"player_voice":player_voice})
+func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
+	if _blood.size() >= 16: diagnostics[id] = {"kind":"visual-budget-omitted"}; return
+	var frames: Array[Texture2D] = []
+	var key := JSON.stringify(p)
+	if _blood_frames.has(key): frames.assign(_blood_frames[key])
+	elif p.has("images"):
+		for reference in p.images:
+			var frame: Dictionary = providers.media.export_resource(reference.provider,reference.key,"image") if providers.media != null else {"ok":false,"kind":"media-unavailable"}
+			if not frame.ok: resource_failure(id,p,frame); return
+			frames.append(ImageTexture.create_from_image(frame.resource.image))
+	else:
+		var loaded: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),0)
+		if not loaded.ok: resource_failure(id,p,loaded); return
+		for index in int(loaded.metadata.frames):
+			var frame: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),index)
+			if not frame.ok: resource_failure(id,p,frame); return
+			frames.append(ImageTexture.create_from_image(frame.resource.image))
+	_blood_frames[key] = frames
+	var sprite := Sprite3D.new(); sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sprite.no_depth_test = false; sprite.shaded = false
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; sprite.texture = frames[0]; sprite.pixel_size = float(p.size)/frames[0].get_height()
+	add_child(sprite); sprite.global_position = point
+	_blood.append({"node":sprite,"frames":frames,"elapsed":0.0,"profile":p.duplicate(true),"born":int(core._calendar_current.get("interval",-1))})
+## Consume each settled eligible packet once, including when a later UI hold
+## precedes rendering. New cues start at the packet boundary, not before intake.
+func advance(packet: Dictionary) -> Dictionary:
+	if core == null or packet.get("session") != _scope or packet != core._calendar_current or not core.calendar.ordinary_interval_settled(packet): return {"ok":false,"kind":"stale-feedback-clock"}
+	if int(packet.get("interval",-1)) <= _packet: return {"ok":true,"kind":"retained"}
+	_packet = int(packet.interval)
+	var elapsed := float(packet.elapsed_ns)/1e9
+	for cue in _blood:
+		if _packet > int(cue.born): cue.elapsed += elapsed
+	if _packet > _flash_born: _flash_remaining = maxf(0,_flash_remaining-elapsed)
+	return {"ok":true,"kind":"advanced"}
+func _process(_delta: float) -> void:
+	if core == null: return
+	if core.physical.available() and core.snapshot().ready and not core.snapshot().session.is_empty():
+		if not ensure_scope(core.snapshot().session): return
+		if core.player_combat.current():
+			var projection: Dictionary = core.player_combat.presentation()
+			var attack: Dictionary = projection.get("attack",{})
+			var id: String = "swing:"+str(attack.get("id",""))
+			if attack.get("marker",false) and not decisions.has(id) and decisions.size() < 65536:
+				decisions[id] = true
+				var swings: Array = _policy.get("swing_sources",{}).get(projection.get("source",{}).get("profile","natural"),_policy.swing)
+				if not swings.is_empty(): _sound(id,swings[_rng.randi_range(0,swings.size()-1)],int(_policy.priorities.swing))
+	# Fallback for a newly attached view. Normal composition calls advance after
+	# every settled owner interval, so skipped renders cannot lose eligible time.
+	advance(core._calendar_current)
+	for index in range(_blood.size()-1,-1,-1):
+		var cue: Dictionary = _blood[index]
+		var frame := int(cue.elapsed*float(cue.profile.fps))
+		if frame >= cue.frames.size(): cue.node.free(); _blood.remove_at(index); continue
+		cue.node.texture = cue.frames[frame]
+		cue.node.visible = (not cue.profile.blood or preferences.value(preferences.BLOOD)) and (not cue.profile.flashing or preferences.value(preferences.FLASH) == "normal")
+	for voice in _voices:
+		voice.node.stream_paused = not core.gates.simulation()
+		if voice.voice and not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): voice.node.stop()
+	if is_instance_valid(_flash):
+		var flash: Dictionary = _policy.get("player_flash",{})
+		_flash.visible = not flash.is_empty() and _flash_remaining > 0 and preferences.value(preferences.FLASH) != "off"
+		if not flash.is_empty():
+			var alpha: float = flash.reduced_alpha if preferences.value(preferences.FLASH) == "reduced" else float(flash.normal_alpha)*_flash_remaining/float(flash.duration)
+			_flash.color = Color(0.7,0,0,alpha)
