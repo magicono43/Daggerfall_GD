@@ -1,3 +1,17 @@
+## 2026-11-29 IMP-019 Increment 2
+
+Compacted **17 exact owned contact development/verification roots** after all
+owned children returned, removing **32,072 copied/cache files / 3,676,810,255
+logical bytes** and independently verifying **30,800 source archive entries**.
+Preserved reports, logs, typed inputs, source identities and reviewed room/UI/
+inventory captures; zero owned full builds or cleanup/compression deferrals remain.
+Applied existing containment, no-reparse, inactivity, archive and authoritative
+native/bank hash guards. The 17.92-GB logical metadata inventory exceeded 8 GiB;
+the eight largest older roots were identified and protected outside this exact
+owned list pending their activity/retention/input qualification. No historical
+content audit, unrelated deletion or global allocated-space claim. See
+[delivery](evidence/IMP-019-INCREMENT-2-2026-11-29.md) and its machine audit.
+
 # Verification run artifact cleanup
 
 ## 2026-11-29 IMP-019 Increment 1

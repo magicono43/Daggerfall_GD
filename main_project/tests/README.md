@@ -1,3 +1,20 @@
+# IMP-019 Increment 2 — focused contact qualification
+
+The maintained `-Suite player-attacks -Fixture player-attacks-v1` selectors
+include native capsule/sphere/box contacts, real MOVE/resolved aim, gaps/walls,
+explicit controlled door/civilian policies, dedup/order/overflow, retained target
+revalidation/retry, source break, DATA precedence and discrete sweep/wall-stop
+scheduling. One target uses real NPC construction/CHAR/MOVE collider binding;
+later effect acknowledgements remain controlled. These selectors are independent
+headless/rendered commands and do not establish parent/M2 or comprehensive/export
+readiness. Content schema is now `player-attacks-v2`; fixture identity is separate.
+
+`review_player_attacks.ps1` supplies stock contact profiles, the existing polished
+inventory and arrangement buttons for cleave, reach, bars, walls, door states
+and a deliberate civilian. It waits for its owned window to close and then
+compacts successful review builds. Leave the terminal open. No first-person
+weapon/fist art, damage, fatigue/practice/wear, door mutation or LAW is claimed.
+
 # Shared verification — IMP-003 / DEV-014
 
 IMP-019 Increment 1 adds independent `-Suite player-attacks -Fixture

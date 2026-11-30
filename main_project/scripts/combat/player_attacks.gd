@@ -31,6 +31,8 @@ var left_hand_bows := false # Application preference; never restored from charac
 var _bow := BowRecovery.new()
 var _controlled_bow := false
 var _bow_restores := {}
+var _contacts := preload("res://scripts/combat/player_contacts.gd").new()
+var _contact_enabled := false
 signal input_reset
 signal changed
 
@@ -57,6 +59,12 @@ func bind(scope: String, services: Array) -> Dictionary:
 	_profile_origin = {"content":definitions.content_ticket(),"fields":selected_profile.record.get("fields",{}).duplicate(true),"contributors":selected_profile.record.get("contributors",[]).duplicate(true)}
 	_provider = weakref(s.provider); _actor = s.actor; _profile_id = s.get("profile","stock")
 	_controlled_bow = s.get("controlled_player_bow_lifecycle",false) == true
+	_contact_enabled = s.get("contact_contract","") == "player-contact-v1"
+	if s.has("contact_contract") and not _contact_enabled: return failure("unsupported_player_contact_contract")
+	if _contact_enabled:
+		if not s.get("contact_world") is RefCounted or not s.provider.has_method("player_attack_contact"): return failure("missing_player_contact_binding")
+		var contact_binding: Dictionary = _contacts.bind(scope,s.contact_world)
+		if not contact_binding.ok: return contact_binding
 	return {"ok":true,"available":true}
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
 func participates(scope: String, actor: String) -> bool: return available() and scope == _scope and actor == _actor
@@ -66,21 +74,32 @@ func current() -> bool:
 func _call(method: String, request: Dictionary) -> Dictionary:
 	if not current(): return failure("player_combat_unavailable")
 	if _calling: return failure("player_provider_reentry")
+	var original_scope := _scope
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
 	_calling = true
 	OS.add_logger(monitor)
 	var value: Variant = _provider.get_ref().call(method,request.duplicate(true))
 	OS.remove_logger(monitor)
 	_calling = false
-	if not current() or not monitor.errors.is_empty() or not value is Dictionary or value.get("ok") != true: return failure("player_provider_failure")
+	if _scope != original_scope or not current() or not monitor.errors.is_empty() or not value is Dictionary or value.get("ok") != true: return failure("player_provider_failure")
 	return value
 func profile() -> Dictionary:
+	var read := _owned_profile()
+	if read.ok: read.value = read.value.duplicate(true)
+	return read
+func _owned_profile() -> Dictionary:
 	if not current(): return failure("player_combat_unavailable")
 	if _profile.is_empty():
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",_profile_id)
 		if not read.ok: return read
 		_profile = read.record.value.duplicate(true)
-	return {"ok":true,"value":_profile.duplicate(true)}
+	return {"ok":true,"value":_profile}
+func recognition_profile() -> Dictionary:
+	var read := _owned_profile()
+	if not read.ok: return read
+	var values := {}
+	for key in ["directions","sectors","window","threshold","neutral","activation"]: values[key] = _profile[key]
+	return {"ok":true,"value":values.duplicate(true)}
 func _restrictions() -> Dictionary:
 	var read := _call("player_attack_restrictions",{"session":_scope,"actor":_actor})
 	if not read.ok: return read
@@ -128,7 +147,7 @@ func request_hand() -> Dictionary:
 	var r := _restrictions()
 	if not r.ok: return r
 	if not _core.get_ref().gates.gameplay_input() or _unfinished() or _cooling() or r.paralyzed or r.climbing or r.casting or r.ready_spell or r.disabled: return failure("hand_rejected")
-	var p := profile()
+	var p := _owned_profile()
 	if not p.ok: return p
 	var destination := "left" if _hand == "right" else "right"
 	var delay := int(ceil(float(p.value.switch_ticks)*1000000000.0/980.0))
@@ -144,7 +163,7 @@ func admit(direction := "") -> Dictionary:
 	if not ready.ok: return ready
 	if not ready.available or not _core.get_ref().gates.gameplay_input(): return failure("attack_rejected")
 	if ready.source.get("role") == "bow": return failure("bow_not_delivered")
-	var p := profile()
+	var p := _owned_profile()
 	if not p.ok: return p
 	if not direction.is_empty() and direction not in p.value.directions: return failure("unsupported_direction")
 	if not p.value.practice_policy.source_skills.has(ready.source.profile): return failure("missing_practice_source")
@@ -169,14 +188,26 @@ func admit(direction := "") -> Dictionary:
 		direction = p.value.directions[draw.value]
 	_serial += 1
 	var frame_ns := maxi(1,int(ceil(float(frame.value)*1000000000.0)))
-	_active = {"id":"player-melee-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"hand":_hand,"direction":direction,"speed":facts.speed,"actor_revision":facts.revision,"profile":p.value.duplicate(true),"profile_id":_profile_id,"profile_origin":_profile_origin.duplicate(true),"providers":{"frame":frame.provider,"bow":bow.provider},"frame_ns":frame_ns,"marker_ns":frame_ns*int(p.value.marker),"duration_ns":frame_ns*int(p.value.frames),"bow_cooldown_ns":int(ceil(float(bow.value)*1000000000.0)),"elapsed_ns":0,"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"draw":draw.duplicate(true),"obligations":{"fatigue":p.value.fatigue,"practice":p.value.practice,"settled":false}}
+	var captured_profile: Dictionary = p.value.duplicate()
+	var selected_contact := {}
+	if _contact_enabled:
+		selected_contact = preload("res://scripts/data/player_contact_profile.gd").select(p.value.contact,ready.source.profile,direction)
+		captured_profile.contact = {"schema":"player-contact-v1","default":selected_contact.id,"profiles":{selected_contact.id:selected_contact.value},"mappings":{}}
+	_active = {"id":"player-melee-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"hand":_hand,"direction":direction,"speed":facts.speed,"actor_revision":facts.revision,"profile":captured_profile.duplicate(true),"profile_id":_profile_id,"profile_origin":_profile_origin.duplicate(true),"providers":{"frame":frame.provider,"bow":bow.provider},"frame_ns":frame_ns,"marker_ns":frame_ns*int(p.value.marker),"duration_ns":frame_ns*int(p.value.frames),"bow_cooldown_ns":int(ceil(float(bow.value)*1000000000.0)),"elapsed_ns":0,"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"draw":draw.duplicate(true),"obligations":{"fatigue":p.value.fatigue,"practice":p.value.practice,"settled":false}}
+	if _contact_enabled:
+		_active.contact_profile = selected_contact.duplicate(true)
+		_active.contacts = {}; _active.aim = {}; _active.contact_pending = {}; _active.preflight_next = 0
+		_active.preflight_aims = {}
 	_active.obligations.merge({"practice_skill":p.value.practice_policy.source_skills[ready.source.profile],"critical_skill":p.value.practice_policy.critical_skill,"target_policy":p.value.practice_policy.target_policy,"fatigue_unit":p.value.practice_policy.fatigue_unit,"practice_unit":p.value.practice_policy.practice_unit,"exhaustion_order":p.value.practice_policy.exhaustion_order,"fatigue_once_per_attack":true,"practice_per_distinct_target":true})
 	_retain(); _busy = false; changed.emit()
 	return {"ok":true,"kind":"admitted","attack":_active.id,"direction":direction}
 func _retain() -> void:
 	if not _active.is_empty():
 		_active["elapsed_ms"] = Timing.elapsed_milliseconds(int(_active.elapsed_ns)).value
-		_receipts[_active.id] = _active.duplicate(true)
+		# One owner-held record. Public result/projection detach at their boundary;
+		# copying the whole uncapped initial/completed list after every target
+		# would make an N-target swing quadratic merely to retain its receipt.
+		_receipts[_active.id] = _active
 func result(scope: String, id: String) -> Dictionary:
 	return {"ok":true,"receipt":_receipts[id].duplicate(true)} if scope == _scope and _receipts.has(id) else failure("obsolete_player_attack")
 func projection() -> Dictionary:
@@ -184,16 +215,107 @@ func projection() -> Dictionary:
 func cancel(reason: String) -> void:
 	if not _unfinished(): return
 	_active.cancelled = true; _active["cancellation"] = reason
-	_active.phase = "cancelled" if _active.pending.is_empty() else "settlement"
+	_active.phase = "cancelled" if _active.pending.is_empty() and _active.get("contact_pending",{}).is_empty() else "settlement"
 	_retain(); input_reset.emit(); changed.emit()
 func _deliver() -> Dictionary:
 	if _active.pending.is_empty(): return {"ok":true}
 	var ack := _call("player_attack_marker",_active.pending)
 	if not ack.ok: return ack
-	if not E.keys(ack,["ok","operation","kind","controlled","provenance"]) or ack.operation != _active.id or ack.kind != "timing-only" or ack.controlled != true or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_marker_receipt")
+	var kind := "contact-commitment-v1" if _contact_enabled else "timing-only"
+	if not E.keys(ack,["ok","operation","kind","controlled","provenance"]) or ack.operation != _active.id or ack.kind != kind or ack.controlled != true or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_marker_receipt")
 	_active.outcome = ack.duplicate(true); _active.pending.clear()
 	_active.phase = "cancelled" if _active.cancelled else "recovery"
 	_retain()
+	return {"ok":true}
+
+func _capture_contacts() -> Dictionary:
+	# Capture once, before any roster/geometry callback. A failed acquisition can
+	# retry against this aim; a missing marker-time aim cannot be invented later.
+	if _active.has("capture_failure"): return failure(_active.capture_failure)
+	if _active.has("acquisition_failure"): return failure(_active.acquisition_failure)
+	var p: Dictionary = _active.contact_profile.value
+	if _active.aim.is_empty():
+		var aim: Dictionary = _contacts.capture(_actor,p)
+		if not aim.ok: _active.capture_failure = aim.kind; _retain(); return aim
+		_active.aim = aim.duplicate(true); _retain()
+	if _active.contacts.is_empty():
+		var acquired: Dictionary = _contacts.acquire(_active.aim,p)
+		if not acquired.ok:
+			# A later physics observation cannot reconstruct the marker's initial
+			# list. Fail closed; recovery cancels unissued work, never reacquires.
+			_active.acquisition_failure = acquired.kind; _retain(); return acquired
+		_active.contacts = acquired; _retain()
+	return {"ok":true}
+
+func _contact_ack() -> Dictionary:
+	if _active.contact_pending.is_empty(): return {"ok":true}
+	var request: Dictionary = _active.contact_pending.duplicate(true)
+	var ack := _call("player_attack_contact",request)
+	if not ack.ok: return ack
+	if not E.keys(ack,["ok","operation","target","kind","controlled","provenance"]) or ack.operation != request.operation or ack.target != request.target or ack.kind != "contact-only-v1" or ack.controlled != true or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_contact_receipt")
+	_active.contacts.completed.append({"target":request.target,"status":"acknowledged","request":request,"outcome":ack.duplicate(true)})
+	_active.contacts.next += 1; _active.contact_pending.clear(); _retain()
+	if _active.cancelled: _active.phase = "cancelled"; _retain()
+	return {"ok":true}
+
+func _progress_contacts() -> Dictionary:
+	if not _contact_enabled or not _active.marker: return {"ok":true}
+	var ack := _contact_ack()
+	if not ack.ok: return ack
+	if _active.cancelled: return {"ok":true}
+	var captured := _capture_contacts()
+	if not captured.ok: return captured
+	if _active.outcome.is_empty():
+		_active.pending = {"session":_scope,"operation":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"direction":_active.direction,"contract":"player-contact-v1","aim":_active.aim.duplicate(true),"purpose":_active.contacts.purpose,"initial":_active.contacts.initial.duplicate(true),"central":_active.contacts.central.duplicate(true),"obligations":_active.obligations.duplicate(true)}
+		_retain()
+		var delivered := _deliver()
+		if not delivered.ok: return delivered
+	var p: Dictionary = _active.contact_profile.value
+	var work: Dictionary = _active.contacts
+	var current_frame := int((_active.elapsed_ns-_active.marker_ns)/_active.frame_ns)
+	while work.sample_next < p.samples.size():
+		var sample: Dictionary = p.samples[work.sample_next]
+		if sample.frame > current_frame: break
+		if sample.frame < 0: work.sample_next += 1; continue
+		var stop: Dictionary = _contacts.wall_stop(_active.aim,p,sample)
+		if not stop.ok: return stop
+		if stop.stopped:
+			work.wall_stop = stop.duplicate(true); cancel("contact_wall_stop"); return {"ok":true}
+		var list: Array = work.initial if work.purpose == "enemy" else ([work.central] if work.central.get("found",false) else [])
+		while work.next < list.size():
+			var target: Dictionary = list[work.next]
+			if work.purpose == "enemy" and target.frame > sample.frame: break
+			var ready := readiness() # Includes immediate source/restriction mutation.
+			if not ready.ok: return ready
+			if _active.cancelled: return {"ok":true}
+			var value: Dictionary = _contacts.contact(target.actor,_active.aim,p,int(sample.frame)) if work.purpose == "enemy" else _contacts.central_current(_active.aim,p,target)
+			if not value.ok: return value
+			var id: String = target.actor if work.purpose == "enemy" else target.target
+			if not value.found:
+				work.completed.append({"target":id,"status":"skipped","reason":value.get("reason","central-changed")}); work.next += 1; _retain(); continue
+			_active.contact_pending = {"session":_scope,"operation":_active.id+"-target-"+str(work.next),"attack":_active.id,"actor":_actor,"target":id,"index":work.next,"purpose":work.purpose,"source":_active.source.duplicate(true),"direction":_active.direction,"aim":_active.aim.duplicate(true),"contact":value.contact.duplicate(true),"contract":"player-contact-v1"}
+			_retain()
+			var delivered := _contact_ack()
+			if not delivered.ok: return delivered
+		work.sample_next += 1; _retain()
+	return {"ok":true}
+
+func _preflight_contacts() -> Dictionary:
+	if not _contact_enabled or _active.marker or _active.cancelled: return {"ok":true}
+	var p: Dictionary = _active.contact_profile.value
+	while _active.preflight_next < p.samples.size():
+		var sample: Dictionary = p.samples[_active.preflight_next]
+		if sample.frame >= 0 or _active.elapsed_ns < _active.marker_ns+int(sample.frame)*_active.frame_ns: break
+		var index: int = _active.preflight_next
+		if not _active.preflight_aims.has(index):
+			var captured := _contacts.capture(_actor,p)
+			if not captured.ok: return captured
+			_active.preflight_aims[index] = captured.duplicate(true); _retain()
+		var aim: Dictionary = _active.preflight_aims[index]
+		var stop := _contacts.wall_stop(aim,p,sample)
+		if not stop.ok: return stop
+		_active.preflight_next += 1
+		if stop.stopped: _active.precommit_stop = stop; cancel("precommit_wall_stop"); break
 	return {"ok":true}
 func advance(packet: Dictionary) -> Dictionary:
 	if _busy: return failure("player_combat_busy")
@@ -223,12 +345,16 @@ func _advance(packet: Dictionary) -> Dictionary:
 		if not _active.pending.is_empty():
 			var delivered := _deliver()
 			if not delivered.ok: return delivered
+		var preflight := _preflight_contacts()
+		if not preflight.ok: return preflight
 		if not _active.cancelled and not _active.marker and _active.elapsed_ns >= _active.marker_ns:
 			_active.marker = true; _active.phase = "settlement"
-			_active.pending = {"session":_scope,"operation":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"direction":_active.direction,"timing_only":true,"obligations":_active.obligations.duplicate(true)}
+			if not _contact_enabled: _active.pending = {"session":_scope,"operation":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"direction":_active.direction,"timing_only":true,"obligations":_active.obligations.duplicate(true)}
 			_retain()
 			var delivered := _deliver()
 			if not delivered.ok: return delivered
+		var contacts := _progress_contacts()
+		if not contacts.ok: return contacts
 		if not _active.cancelled and _active.elapsed_ns >= _active.duration_ns: _active.phase = "finished"
 	_retain(); _packet_done = true; changed.emit()
 	return {"ok":true,"kind":_active.get("phase","idle")}
@@ -238,7 +364,7 @@ func _advance(packet: Dictionary) -> Dictionary:
 func equipment_prepare(t: Dictionary) -> Dictionary:
 	if not participates(t.get("session",""),t.get("actor","")) or t.get("contract") != "equipment-transition-v1" or t.get("phase") != "prepare": return failure("invalid_player_transition")
 	if _transitions.size() >= MAX_ATTACKS: return failure("transition_capacity")
-	var p := profile()
+	var p := _owned_profile()
 	if not p.ok: return p
 	var plan: Dictionary = _core.get_ref().items.equipment.player_transition_sources(t)
 	if not plan.ok: return plan
@@ -294,7 +420,9 @@ func controlled_bow_restore(provider: Object, operation: String, state: Dictiona
 	return value
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
-	if not _active.get("pending",{}).is_empty(): retired_obligations[_active.id] = _active.pending.duplicate(true)
+	if not _active.get("pending",{}).is_empty(): retired_obligations[JSON.stringify([scope,_active.id,"marker"])] = _active.pending.duplicate(true)
+	if not _active.get("contact_pending",{}).is_empty(): retired_obligations[JSON.stringify([scope,_active.id,"contact"])] = _active.contact_pending.duplicate(true)
+	_contacts.retire(); _contact_enabled = false
 	input_reset.emit()
 	_scope = ""; _actor = ""; _provider = null; _profile.clear(); _profile_origin.clear(); _operation.clear(); _active.clear(); _receipts.clear(); _transitions.clear(); _packet.clear()
 	_drawn = false; _hand = "right"; _delay = {"left":0,"right":0}; _serial = 0; _busy = false; _packet_done = false

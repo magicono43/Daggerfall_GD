@@ -5,6 +5,7 @@ const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 var assembly: Node
 var _core: WeakRef
 var _bodies := {}
+var _combat_bodies := {} # Object identity -> stable actor; maintained with custody.
 var _receipts := {}
 var _busy := false
 
@@ -98,6 +99,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	var motor := preload("res://scripts/move/actor_motor.gd").new()
 	motor.configure(actor,collider,assembly,r.layout_ticket)
 	_bodies[r.actor] = {"node":actor,"motor":motor,"request":r.duplicate(true),"sequence":0,"last":{},"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
+	_combat_bodies[actor.get_instance_id()] = r.actor
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
 	_busy = false
 	return result
@@ -105,6 +107,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 func remove(scope: String, actor: String) -> void:
 	if not _bodies.has(actor) or _bodies[actor].session != scope: return
 	var body: Node = _bodies[actor].node
+	if is_instance_valid(body): _combat_bodies.erase(body.get_instance_id())
 	_bodies[actor].motor.free()
 	_bodies.erase(actor)
 	if is_instance_valid(body): body.free()
@@ -134,6 +137,19 @@ func sensory_pose(scope: String, actor: String, ticket: Dictionary) -> Dictionar
 	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != assembly.placement_space(ticket): return failure("stale")
 	var shape := {"radius":float(_bodies[actor].motor._shape.shape.radius),"height":float(_bodies[actor].motor._shape.shape.height)}
 	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(shape.height)*0.35,"shape":shape,"forward":-node.global_basis.z,"rid":node.get_rid()}
+
+## Stable MOVE component binding, distinct from decorative or interaction shapes.
+func combat_colliders(scope: String, actor: String, ticket: Dictionary) -> Dictionary:
+	var pose := sensory_pose(scope,actor,ticket)
+	if not pose.ok: return pose
+	var capsule := _shape(pose.shape)
+	return {"ok":true,"components":[{"id":"body","shape":capsule,"transform":Transform3D(Basis.IDENTITY,pose.position),"rid":pose.rid}]}
+
+func combat_actor(scope: String, body: Object) -> Dictionary:
+	if not is_instance_valid(body): return failure("absent")
+	var actor: String = _combat_bodies.get(body.get_instance_id(),"")
+	if actor.is_empty() or not _bodies.has(actor) or _bodies[actor].session != scope: return failure("absent")
+	return {"ok":true,"actor":actor}
 
 func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref() if _core != null else null

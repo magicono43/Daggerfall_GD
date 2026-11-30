@@ -1,5 +1,13 @@
 # Player admission and timing — IMP-019 Increment 1
 
+**Increment 2 extension, 2026-11-29:** The [player contact contract](PLAYER_CONTACT_CONTRACT.md)
+adds commitment-time MOVE aim, collider qualification, ordered contact handoffs,
+retained skips/recovery and explicit sampled sweep scheduling. Combined DATA
+profiles are now `player-attacks-v2`, with mandatory nested `player-contact-v1`
+policy. Opted-in services use the deliberately versioned contact-commitment/contact-only
+receipts; explicitly timing-only services retain the historical seam below.
+Actual costs/practice/wear/health and environment effects remain pending.
+
 This contract covers COMBAT-001/002/003/004 and RULE-015 admission/timing only.
 Contact, physical resolution, actual fatigue/practice/exhaustion settlement,
 projectiles, full AV-007, native SAVE and M2 remain separate obligations.

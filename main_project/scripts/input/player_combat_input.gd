@@ -108,7 +108,7 @@ func after_interval(packet: Dictionary) -> void:
 		if not last_result.ok: reset()
 		return
 	if _settings.melee_mode != "gesture": return
-	var p: Dictionary = owner.profile()
+	var p: Dictionary = owner.recognition_profile()
 	if not p.ok: last_result = p; reset(); return
 	var vector := Vector2.ZERO
 	if _controller:

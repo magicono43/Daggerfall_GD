@@ -1,6 +1,6 @@
 extends "res://tests/item_equipment_cases.gd"
-## Focused real CORE/DATA/TIME/MOVE/CHAR/ITEM course. WORLD/MAGIC and marker
-## consumers are controlled and acknowledge timing only, never damage/costs.
+## Focused real CORE/DATA/TIME/MOVE/CHAR/ITEM and native contact course.
+## WORLD/MAGIC state and effect consumers remain controlled; no damage/costs.
 const PlayerData = preload("res://scripts/data/player_attacks.gd")
 const PlayerInput = preload("res://scripts/input/player_combat_input.gd")
 const PlayerTiming = preload("res://scripts/rule/player_timing.gd")
@@ -10,6 +10,9 @@ var clock_hold := 0
 var last_packet := {}
 var readout: Label
 var timing_override := TimingOverride.new()
+var contact_course: Node3D
+var contact_world: RefCounted
+var contact_checks: RefCounted
 class TimingOverride:
 	extends RefCounted
 	var invalid := false
@@ -23,12 +26,23 @@ class PlayerParticipant:
 	var markers := {}
 	var marker_failure := false
 	var player_profile := "stock"
+	var timing_only_contract := false
+	var contact_world: RefCounted
+	var contact_receipts := {}
+	var contact_calls := 0
+	var contact_failure := false
+	var contact_callback: Callable
+	var marker_callback: Callable
 	func bindings() -> Array:
 		var actor_service: Dictionary = actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session)
 		actor_service.player_actor = "player"
-		return [items.service_binding(),actor_service,{"role":"player-course-inventory","owner":"DEV","lifetime":"session","ready":true,"required":true,"provider":self,"item_contexts":[{"id":"player","custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-124","dfu-item-129"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":"player","layout":"stock","provider":"controlled.equipment-v1","condition_providers":{"wear":"controlled.combat-v1"}}}]},{"role":"player-course-restrictions","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"controlled_player_bow_lifecycle":true,"actor":"player","profile":player_profile},{"role":"player-course-empty-sensing","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true},{"role":"player-course-empty-enemy-resolution","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true}]
-	# No NPCs are constructed in this timing course. If queried, absent real
-	# sensory/contact/settlement integrations explicitly fail, never invent facts.
+		var services: Array = [items.service_binding(),actor_service,{"role":"player-course-inventory","owner":"DEV","lifetime":"session","ready":true,"required":true,"provider":self,"item_contexts":[{"id":"player","custody":"equipment-review","pool":["dfu-item-113","dfu-item-115","dfu-item-109","dfu-item-124","dfu-item-129"],"worn":true,"copy":true,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":"player","layout":"stock","provider":"controlled.equipment-v1","condition_providers":{"wear":"controlled.combat-v1"}}}]},{"role":"player-course-restrictions","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"contact_contract":"player-contact-v1","contact_world":contact_world,"controlled_player_bow_lifecycle":true,"actor":"player","profile":player_profile},{"role":"contact-course-requester","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"contact":["contact-slot"]}},{"role":"player-course-empty-sensing","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true},{"role":"player-course-empty-enemy-resolution","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true}]
+		if timing_only_contract:
+			for service: Dictionary in services:
+				if service.get("player_combat",false): service.erase("contact_contract"); service.erase("contact_world")
+		return services
+	# The direct NPC binding probe advances no sensing/attack loop. Unavailable
+	# sensory/settlement integrations explicitly fail rather than invent facts.
 	func perception_context(_r: Dictionary) -> Dictionary: return {"ok":false}
 	func perception_relation(_r: Dictionary) -> Dictionary: return {"ok":false}
 	func perception_outcome(_r: Dictionary) -> Dictionary: return {"ok":false}
@@ -42,8 +56,19 @@ class PlayerParticipant:
 		return {"ok":true}
 	func player_attack_marker(r: Dictionary) -> Dictionary:
 		marker_calls += 1
-		if not markers.has(r.operation): markers[r.operation] = {"ok":true,"operation":r.operation,"kind":"timing-only","controlled":true,"provenance":"No contact, damage, fatigue or practice settlement"}
-		return {"ok":false} if marker_failure else markers[r.operation].duplicate(true)
+		var key := JSON.stringify([r.session,r.operation])
+		if not markers.has(key):
+			markers[key] = {"ok":true,"operation":r.operation,"kind":"timing-only" if r.get("timing_only",false) else "contact-commitment-v1","controlled":true,"provenance":"Controlled contact acknowledgement; no damage, fatigue or practice settlement"}
+			if marker_callback.is_valid(): marker_callback.call(r.duplicate(true))
+		return {"ok":false} if marker_failure else markers[key].duplicate(true)
+
+	func player_attack_contact(r: Dictionary) -> Dictionary:
+		contact_calls += 1
+		var key := JSON.stringify([r.session,r.operation])
+		if not contact_receipts.has(key):
+			contact_receipts[key] = {"ok":true,"operation":r.operation,"target":r.target,"kind":"contact-only-v1","controlled":true,"provenance":"Controlled Increment-3 consumer; no damage/cost/practice/wear"}
+			if contact_callback.is_valid(): contact_callback.call(r.duplicate(true))
+		return {"ok":false} if contact_failure else contact_receipts[key].duplicate(true)
 
 func update(ns := 100000000, recognize := false) -> Dictionary:
 	core.gates.release(clock_hold,"player-course")
@@ -79,7 +104,11 @@ func render_readout() -> void:
 	var r: Dictionary = combat.readiness()
 	var a: Dictionary = p.attack
 	var src: Dictionary = r.get("source",{})
-	readout.text = "IMP-019 · PLAYER ADMISSION / TIMING\n\nCONTROLLED WORLD / MAGIC / MARKER CONSUMER\nX ready · Z select hand · Right mouse attack\nControls: Gesture / Press-once / Hold-to-repeat\n\nDrawn: %s   Hand: %s\nVisible: %s   Available: %s\nSource: %s / %s\nIdentity: %s   Equipment revision: %s\nPreparation L / R: %.3f / %.3f eligible seconds\n\nAttack: %s   Direction: %s\nPhase: %s   Marker crossed: %s\nElapsed / total: %.3f / %.3f eligible seconds\nCancellation: %s\nAcknowledgement: %s\n\nTIMING ONLY\nDamage / fatigue / practice are NOT SETTLED." % [p.drawn,p.hand,r.get("visible",false),r.get("available",false),src.get("kind","unavailable"),src.get("profile","none"),str(src.get("id","natural")),str(src.get("equipment_revision",0)),float(p.preparation_ns.left)/1e9,float(p.preparation_ns.right)/1e9,a.get("id","none"),a.get("direction","none"),a.get("phase","idle"),a.get("marker",false),float(a.get("elapsed_ns",0))/1e9,float(a.get("duration_ns",0))/1e9,a.get("cancellation","none"),a.get("outcome",{}).get("kind","pending")]
+	readout.text = "IMP-019 · REACH / CONTACT\nNative physics · controlled NPC/LOC/effect consumer\nX ready · Z hand · Right mouse attack\nEnter cursor · I inventory · Esc menu\n\nDrawn: %s   Hand: %s   Available: %s\nSource: %s / %s\nPreparation L / R: %.2f / %.2f seconds\n\nAttack: %s   Direction: %s\nPhase: %s   Marker: %s\nElapsed / total: %.2f / %.2f seconds\nCancellation: %s\n\nCONTACT ONLY\nDamage / fatigue / practice / wear are not applied." % [p.drawn,p.hand,r.get("available",false),src.get("kind","unavailable"),src.get("profile","none"),float(p.preparation_ns.left)/1e9,float(p.preparation_ns.right)/1e9,a.get("id","none"),a.get("direction","none"),a.get("phase","idle"),a.get("marker",false),float(a.get("elapsed_ns",0))/1e9,float(a.get("duration_ns",0))/1e9,a.get("cancellation","none")]
+
+	if a.has("contacts"):
+		var work: Dictionary = a.contacts
+		readout.text += "\n\nPurpose: "+str(work.get("purpose","pending"))+"\nInitial order: "+str(work.get("initial",[]).map(func(c: Dictionary): return c.actor))+"\nHandoffs: "+str(work.get("completed",[]).map(func(c: Dictionary): return str(c.target)+": "+str(c.status)))+"\nCentral: "+str(work.get("central",{}).get("target","none"))
 
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	sandbox = fixture.sandbox
@@ -87,9 +116,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var controller: RefCounted = shell.controller
 	# Invalid selected content is rejected atomically before repaired publication.
 	var baseline: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/player_attacks.json"))
+	preload("res://tests/player_contact_cases.gd").content(baseline)
+	# Human review demonstrates stock contact behavior. Automated qualification
+	# separately exercises weapon/direction mappings, caps and wall-stop sweeps.
+	if fixture.get("interactive_review",false): baseline.entries[0].value.contact.mappings.clear()
 	var root: String = controller.mods.root.path_join("Mods/Player")
 	var package := manifest("player.course")
-	package.capabilities = ["data."+PlayerData.VERSION]; package.content = ["player.json","zz-added.json","zz-patch.json"]
+	package.capabilities = ["data."+PlayerData.VERSION,"data.npc-archetypes-v1","data.layout-inputs-v1"]; package.content = ["player.json","zz-added.json","zz-patch.json","contact-layout.json","contact-slot.json"]
+	preload("res://tests/player_contact_cases.gd").owner_content(self,root)
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	controller.providers.formulas.stage("player.course","1.0.0",[{"hook":"combat.melee-frame","contract":PlayerTiming.CONTRACT,"callback":timing_override.frame}])
 	var contribution := baseline.duplicate(true)
@@ -100,9 +134,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var alternate: Dictionary = baseline.entries[0].value.duplicate(true); alternate.switch_ticks = 500
 	write(root.path_join("zz-added.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"add","entries":[{"id":"course-extra","value":alternate}]}))
 	write(root.path_join("zz-patch.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"frames":8,"fatigue":12}}]}))
-	write(controller.mods.root.path_join("Overrides/player.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"frames":7}}]}))
+	var loose_contact: Dictionary = baseline.entries[0].value.contact.duplicate(true)
+	loose_contact.profiles["loose-proof"] = loose_contact.profiles.stock.duplicate(true)
+	loose_contact.profiles["loose-proof"].reach = 2.5
+	write(controller.mods.root.path_join("Overrides/player.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"frames":7,"contact":loose_contact}}]}))
 	controller.mods.rescan(); controller.mods.edit("player.course","toggle")
-	var invalid := contribution.duplicate(true); invalid.entries[0].value.divisor = 0
+	var invalid := contribution.duplicate(true); invalid.entries[0].value.contact.profiles.stock.cap = -1
 	write(root.path_join("player.json"),JSON.stringify(invalid)); controller.mods.rescan()
 	controller.select_folder(fixture.classic_source)
 	check("player invalid publication atomic",[false,-1],[controller.prepared_content.ok,controller.providers.definitions.content_ticket()])
@@ -124,6 +161,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	capture_data.identity.portrait = "classic-00"
 	capture_data.skills.erase("added-skill"); capture_data.choices.custom_career = {"traits":[]}
 	check("player real CHAR initialized",true,core.actors.fresh(scope,core.ticket(),capture_data,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},[{"id":"controlled-speed","provider":sources}]).ok)
+	contact_checks = preload("res://tests/player_contact_cases.gd").new()
+	await contact_checks.prepare(self,shell)
+	controlled.contact_world = contact_world
 	check("player normal CORE readiness",true,core.complete_baseline(core.ticket(),{"ok":true,"services":controlled.bindings()}) and core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return terminal(fixture)
 	storage.player = item_owner.collections.execute(controlled,request().merged({"action":"create","name":"inventory"})).collection.id
@@ -131,6 +171,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("player selected mod profile retained",7,combat.profile().value.frames)
 	var selected_record: Dictionary = controller.providers.definitions.query(PlayerData.DOMAIN,"profiles","stock").record
 	check("player loose provenance wins","@loose",selected_record.fields.frames.provider)
+	check("contact loose provenance wins","@loose",selected_record.fields.contact.provider)
+	check("contact loose profile addition retained",2.5,combat.profile().value.contact.profiles["loose-proof"].reach)
 	check("player package patch retained",12,combat.profile().value.fatigue)
 	check("player added profile published",true,controller.providers.definitions.query(PlayerData.DOMAIN,"profiles","course-extra").ok)
 	shell_owner.render() # Normal stock render attaches current control consumers.
@@ -220,6 +262,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	bow_checks()
 	await retry_checks()
 	automatic_checks()
+	await contact_checks.run(self,shell)
 	if DisplayServer.get_name() != "headless":
 		await rendered_course(shell)
 	var old_scope := scope
@@ -265,9 +308,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	update(1000000000)
 	check("player actual bow attack remains disabled","bow_not_delivered",combat.admit("up").kind)
 	core.request({"id":"return-player-bow-course","mode":"return","origin":scope}); core.confirm(core.ticket(),true)
+	await contact_checks.retirement_checks(self,capture_data)
+	contact_checks.dispose()
 	var value := terminal(fixture)
 	value.fixture = "player-attacks-v1"
-	value.downstream = "Timing only; real damage/cost/practice/contact/native SAVE/physical devices pending"
+	value.downstream = "Native contact selection; controlled NPC/LOC state and effect acknowledgements; real damage/cost/practice/native SAVE/physical devices pending"
 	return value
 func stock_preference_checks(shell: Control) -> void:
 	shell_owner.open_controls(); shell_owner.render()
@@ -514,11 +559,13 @@ func automatic_checks() -> void:
 	check("player all six authored directions observable",6,actual.reduce(func(keys: Dictionary, direction: String): keys[direction] = true; return keys,{}).size())
 
 func rendered_course(shell: Control) -> void:
-	var panel := PanelContainer.new(); panel.position = Vector2(420,20); panel.custom_minimum_size = Vector2(760,560)
+	await contact_checks.review_setup(self,shell)
+	shell.panel.get_parent().get_parent().hide()
+	var panel := PanelContainer.new(); panel.position = Vector2(760,20); panel.custom_minimum_size = Vector2(500,560)
 	var style := StyleBoxFlat.new(); style.bg_color = Color(0.025,0.04,0.065,0.96)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]: style.set_content_margin(side,18)
 	panel.add_theme_stylebox_override("panel",style)
-	readout = Label.new(); readout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; readout.custom_minimum_size.x = 700; readout.add_theme_font_size_override("font_size",17)
+	readout = Label.new(); readout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; readout.custom_minimum_size.x = 450; readout.add_theme_font_size_override("font_size",14)
 	panel.add_child(readout); shell.add_child(panel)
 	finish_attack(); combat.admit("up"); render_readout()
 	await self.capture(shell,"player-windup")
@@ -529,9 +576,20 @@ func rendered_course(shell: Control) -> void:
 	finish_attack(); combat.admit("down"); controlled.restrictions.climbing = true; combat.readiness(); render_readout()
 	await self.capture(shell,"player-cancellation")
 	controlled.restrictions.climbing = false
+	await contact_checks.review_setup(self,shell,"bars")
+	combat.admit("up"); update(1000000000); render_readout()
+	check("contact rendered gap handoff",true,not attack().contacts.initial.is_empty())
+	await self.capture(shell,"player-gap")
+	await contact_checks.review_setup(self,shell,"wall")
+	combat.admit("up"); update(1000000000); render_readout()
+	check("contact rendered central wall","central",attack().contacts.purpose)
+	await self.capture(shell,"player-central-wall")
+	finish_attack()
 	panel.free(); readout = null
+	shell.panel.get_parent().get_parent().show()
 
 func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
+	await contact_checks.review_setup(self,shell)
 	# Real stock input/time/Controls/inventory, controlled missing restriction and
 	# timing consumers. This course supplies no WORLD New Game or damage provider.
 	grant("dfu-item-113"); grant("dfu-item-124"); grant("dfu-item-109")
@@ -545,30 +603,54 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("player review stock paperdoll composes",true,art.paperdoll(core,view_context(),equipment()).ok)
 		await self.capture(shell,"player-review-inventory")
 		shell_owner.inventory_view.close()
-	var panel := PanelContainer.new(); panel.position = Vector2(420,20); panel.custom_minimum_size = Vector2(760,560)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 1; panel.anchor_right = 1; panel.anchor_bottom = 1
+	panel.offset_left = -480; panel.offset_right = -12; panel.offset_top = 12; panel.offset_bottom = -12
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	var style := StyleBoxFlat.new(); style.bg_color = Color(0.025,0.04,0.065,0.96)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]: style.set_content_margin(side,18)
 	panel.add_theme_stylebox_override("panel",style)
-	var column := VBoxContainer.new(); column.mouse_filter = Control.MOUSE_FILTER_PASS; panel.add_child(column)
-	readout = Label.new(); readout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; readout.custom_minimum_size.x = 700; readout.add_theme_font_size_override("font_size",15); readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scroll := ScrollContainer.new(); scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; panel.add_child(scroll)
+	var column := VBoxContainer.new(); column.size_flags_horizontal = Control.SIZE_EXPAND_FILL; column.mouse_filter = Control.MOUSE_FILTER_PASS; scroll.add_child(column)
+	readout = Label.new(); readout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; readout.size_flags_horizontal = Control.SIZE_EXPAND_FILL; readout.add_theme_font_size_override("font_size",13); readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(readout)
+	var restriction_buttons: Array[CheckBox] = []
 	for key in ["paralyzed","climbing","casting","ready_spell"]:
 		var button := CheckBox.new(); button.text = "Controlled "+key.replace("_"," ")
 		button.toggled.connect(func(value: bool): controlled.restrictions[key] = value; combat.readiness())
-		column.add_child(button)
+		column.add_child(button); restriction_buttons.append(button)
+	var scenarios := HFlowContainer.new(); column.add_child(scenarios)
+	for arrangement in ["cleave","reach","bars","wall","closed","open","moving","civilian"]:
+		var button := Button.new(); button.text = arrangement.capitalize()
+		button.pressed.connect(func(): await contact_checks.review_setup(self,shell,arrangement))
+		scenarios.add_child(button)
 	var close := Button.new(); close.text = "Finish course"; column.add_child(close)
 	var completed := {"done":false}; close.pressed.connect(func(): completed.done = true)
 	shell.add_child(panel)
 	core.gates.release(clock_hold,"player-course"); clock_hold = 0
 	var frames := 0
 	while core.snapshot().session == scope and not completed.done:
-		panel.visible = shell_owner.windows.top().is_empty()
+		var gameplay_visible: bool = shell_owner.windows.top().is_empty() and core.gates.gameplay_input()
+		panel.visible = gameplay_visible
+		shell.panel.get_parent().get_parent().visible = not gameplay_visible
 		render_readout(); frames += 1
 		if fixture.get("review_smoke",false) and frames == 5: press("ready_weapon"); mode("press"); press("attack")
+		if fixture.get("review_smoke",false) and frames == 110:
+			check("contact review stock volume handoff",true,attack().get("contacts",{}).get("purpose") == "enemy" and attack().get("contacts",{}).get("initial",[]).size() == 2)
+			close.grab_focus()
+			await shell.get_tree().process_frame
+			await shell.get_tree().process_frame
+			check("contact review finish visible",true,shell.get_viewport_rect().encloses(close.get_global_rect()) and panel.get_global_rect().encloses(close.get_global_rect()))
+			check("contact review scenario controls visible",true,shell.get_viewport_rect().encloses(scenarios.get_global_rect()))
+			restriction_buttons[0].button_pressed = true
+			check("contact review actual restriction handler",true,controlled.restrictions.paralyzed and not combat.readiness().visible)
+			restriction_buttons[0].button_pressed = false
+			check("contact review actual restriction clears",false,controlled.restrictions.paralyzed)
+			await self.capture(shell,"player-review-contact")
 		if fixture.get("review_smoke",false) and frames > 140: break
 		await shell.get_tree().process_frame
-	observations.player_course = {"frames":frames,"markers":controlled.markers.size(),"physical_device_qualification":false,"timing_only":true}
+	observations.player_course = {"frames":frames,"markers":controlled.markers.size(),"physical_device_qualification":false,"contact_only":true}
 	panel.free(); readout = null
+	contact_checks.dispose()
 	return terminal(fixture)
 

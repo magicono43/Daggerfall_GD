@@ -26,3 +26,22 @@ positive minima and Speed capture govern timing rather than DFU visual FPS.
 player timing does not replace its durations, formulas or random derivation.
 See [player contract](../../../design_docs/development/PLAYER_ATTACK_TIMING_CONTRACT.md)
 and [enemy contract](../../../design_docs/development/ENEMY_ATTACK_COMMITMENT_CONTRACT.md).
+# Player reach/contact profile extension — IMP-019 Increment 2
+
+`player_attacks.json` now declares `player-attacks-v2` and nested
+`player-contact-v1`. Stock reach 2.25 and radius 0.25 follow the pinned MIT DFU
+`Assets/Scripts/Game/WeaponManager.cs` reference constants, with the same explicit
+1-reference-unit/1-Godot-metre baseline as IMP-020. Original executable parity
+is unverified. The forward cylinder intersected with a reach sphere, conservative
+one-micrometre exclusion, deterministic primitive witnesses, enemy-first cleave,
+uncapped default and nearest stable ordering are project-authored engineering
+choices under COMBAT-005-A01/PROJECT-DATA-D01. Open/moving ordinary-door attack
+nonblocking follows MOVE-021; this does not implement door effects.
+
+Profiles/mappings/eligibility/door policy/sampled sweeps are replaceable DATA,
+not constants baked into the selector. Continuous visual sweeps and solid-wall
+bypass are unsupported authored semantics. See
+`design_docs/development/PLAYER_CONTACT_CONTRACT.md` at repository root for exact
+geometry, scheduling, provider and recovery limits. DFU attribution remains
+in the read-only snapshot and third-party notices; no classic/reference file
+was edited. This profile contains no copied original game asset bytes.

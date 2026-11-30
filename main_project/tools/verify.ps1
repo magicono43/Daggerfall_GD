@@ -318,7 +318,7 @@ try {
         $item.expected_assertions = $expectedCounts[$id]
         if ($id -eq 'player-attacks') {
             $item.expected_assertions = @((Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/player_attack_inventory.json" | ConvertFrom-Json).$Mode).Count
-            if (!(Test-PlayerAttackInventory $result $Mode)) { $item.reason = 'Incomplete player admission/timing inventory'; continue }
+            if (!(Test-PlayerAttackInventory $result $Mode)) { $item.reason = 'Incomplete player attack/contact inventory'; continue }
         }
         if ($id -eq 'dungeon-assembly') {
             $item.expected_assertions = Get-DungeonExpectedCount $Mode

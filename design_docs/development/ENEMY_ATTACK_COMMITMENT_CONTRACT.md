@@ -1,5 +1,12 @@
 # Enemy attack commitment — IMP-020 Increment 4
 
+**IMP-019 Increment 2:** [Player contacts](PLAYER_CONTACT_CONTRACT.md) use a
+separate camera-forward volume and enemy-nonblocking geometry path. They share
+MOVE's authoritative actor capsule binding but do not change this enemy owner's
+capsule-centre origin, cone, actor blocking, cadence or controlled settlement.
+One real NPC/CHAR/MOVE target qualifies the player adapter binding; the real
+ordered physical-hit encounter and M2 remain pending.
+
 IMP-019 Increment 1 adds a separate `core.player_combat` owner. The stock shell
 inserts player timing after existing enemy COMBAT and before NPC movement; TIME →
 sensing → enemy COMBAT ordering, enemy APIs/cadence and all random purpose

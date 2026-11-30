@@ -1,7 +1,7 @@
 extends RefCounted
 ## Typed, locked player admission profiles. No executable package loading.
 const DOMAIN := "combat.player-attacks"
-const VERSION := "player-attacks-v1"
+const VERSION := "player-attacks-v2"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"actor.baseline"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
@@ -10,7 +10,7 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"player_attacks.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/player_attacks.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
-	if not E.keys(v,["schema","kind","melee_min","bow_min","melee_factor","melee_anchor","bow_factor","bow_anchor","bow_add","divisor","frames","marker","directions","sectors","window","threshold","neutral","activation","preparation_ticks","switch_ticks","fatigue","practice","practice_policy","provenance"]): return "Complete player profile required."
+	if not E.keys(v,["schema","kind","melee_min","bow_min","melee_factor","melee_anchor","bow_factor","bow_anchor","bow_add","divisor","frames","marker","directions","sectors","window","threshold","neutral","activation","preparation_ticks","switch_ticks","fatigue","practice","practice_policy","contact","provenance"]): return "Complete player profile required."
 	if v.schema != VERSION or v.kind != "melee" or not v.provenance is Dictionary or v.provenance.is_empty(): return "Versioned melee profile required."
 	for key in ["melee_min","bow_min","divisor"]:
 		if not E.number(v[key],0.000001,1000000): return "Positive bounded timing operand required."
@@ -36,7 +36,10 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if policy.target_policy != "living-combat-actors" or policy.fatigue_unit != "internal-sixty-fourths" or policy.practice_unit != "raw-counter" or policy.exhaustion_order != "strike-practice-then-exhaustion": return "Supported captured settlement policy required."
 	for source in policy.source_skills:
 		if not E.IDs.valid_id(source) or not E.IDs.valid_id(policy.source_skills[source]): return "Stable source and practice skill identities required."
-	return ""
+	if v.get("contact") is Dictionary and v.contact.get("mappings") is Dictionary:
+		for source in v.contact.mappings:
+			if not v.preparation_ticks.has(source) or not policy.source_skills.has(source): return "Contact mapping must name a supported ITEM attack source."
+	return preload("res://scripts/data/player_contact_profile.gd").validate(v.contact,v.directions,int(v.frames),int(v.marker))
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var issues: Array = []

@@ -722,7 +722,9 @@ func render() -> void:
 			if not _attack_recovery_packet.is_empty():
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
-			if not _player_recovery_packet.is_empty(): host.button("Retry player attack timing",retry_player_attacks)
+			if not _player_recovery_packet.is_empty():
+				host.button("Retry player attack",retry_player_attacks)
+				host.button("Cancel remaining attack work",func(): core.player_combat.cancel("recovery_cancelled"); retry_player_attacks())
 			elif core.calendar.pending():
 				host.label("Required calendar settlement is pending.")
 				if core.calendar.scheduler.operation.failed:

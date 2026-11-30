@@ -714,6 +714,17 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
 	if not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_geometry","Query hit geometry outside this assembly.")
 	return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"ticket":ticket.duplicate(true)}
 
+## Current imported collision is explicitly solid LOC geometry. Door candidates
+## are not guessed to be an operating MOVE-021 door. A qualified dynamic owner
+## must supply its separate door/interaction classification when integrated.
+func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if view.is_empty() or not is_instance_valid(hit.get("collider")) or not hit.get("collider") is StaticBody3D: return _result("foreign_attack_geometry")
+	var key := _hit_record(hit.collider,int(hit.get("shape",-1)))
+	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	if root == null or not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_attack_geometry")
+	return {"ok":true,"id":"surface-"+Hash.digest([view.layout_version,key]),"kind":"solid","targetable":true,"record":view.bindings[key].identity.duplicate(true)}
+
 ## Narrow synchronous physical-surface projection. No catalog copies or actor writes.
 func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 	var current := _view(ticket)

@@ -302,6 +302,15 @@ func ray_context(scope: String) -> Dictionary:
 	var point := cursor if cursor_mode else viewport.get_visible_rect().get_center()
 	return {"ok":true,"scope":scope,"ticket":input.context_ticket(),"cursor_mode":cursor_mode,"point":point,"origin":camera.project_ray_origin(point)-cosmetic_offset,"displayed_origin":camera.project_ray_origin(point),"cosmetic_offset":cosmetic_offset,"direction":camera.project_ray_normal(point),"yaw":facing.x,"pitch":facing.y}
 
+## Combat uses resolved camera-forward even in cursor mode. This projection is
+## valid during a scoped recovery hold; input eligibility is an admission gate.
+func combat_aim(scope: String, policy := "camera-forward") -> Dictionary:
+	if scope.is_empty() or scope != input.core.snapshot().session or not is_instance_valid(camera) or not camera.is_inside_tree() or policy not in ["camera-forward","cursor"]: return {"ok":false}
+	var point := cursor if policy == "cursor" and cursor_mode else viewport.get_visible_rect().get_center()
+	var parent_basis := Basis.IDENTITY
+	if camera.get_parent() is Node3D: parent_basis = camera.get_parent().global_basis
+	return {"ok":true,"origin":camera.project_ray_origin(point)-parent_basis*cosmetic_offset,"forward":camera.project_ray_normal(point).normalized()}
+
 func ray_context_current(value: Dictionary) -> bool:
 	var point := cursor if cursor_mode else viewport.get_visible_rect().get_center()
 	return is_instance_valid(camera) and camera.is_inside_tree() and value.get("origin") == camera.project_ray_origin(point)-cosmetic_offset and value.get("displayed_origin") == camera.project_ray_origin(point) and value.get("cosmetic_offset") == cosmetic_offset and value.get("direction") == camera.project_ray_normal(point) and value.get("ok",false) and input.context_current(value.get("ticket",{})) and value.get("yaw") == facing.x and value.get("pitch") == facing.y and value.get("point") == point and value.get("cursor_mode") == cursor_mode

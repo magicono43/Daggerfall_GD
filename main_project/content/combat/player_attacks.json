@@ -30,7 +30,7 @@
         "kind": "melee",
         "bow_anchor": 100,
         "divisor": 980,
-        "schema": "player-attacks-v1",
+        "schema": "player-attacks-v2",
         "melee_min": 0.016666666666666666,
         "directions": [
           "up",
@@ -110,7 +110,43 @@
           "target_policy": "living-combat-actors",
           "fatigue_unit": "internal-sixty-fourths"
         },
-        "switch_ticks": 0
+        "switch_ticks": 0,
+        "contact": {
+          "schema": "player-contact-v1",
+          "default": "stock",
+          "profiles": {
+            "stock": {
+              "reach": 2.25,
+              "radius": 0.25,
+              "geometry": "forward-volume",
+              "aim": "camera-forward",
+              "cap": 0,
+              "eligibility": [
+                "enemy"
+              ],
+              "blocking": {
+                "solid": true,
+                "closed": true,
+                "open": false,
+                "moving": false
+              },
+              "wall_stop": false,
+              "samples": [
+                {
+                  "frame": 0,
+                  "yaw": 0,
+                  "pitch": 0
+                }
+              ],
+              "provenance": {
+                "source": "COMBAT-005-A01 / DFU WeaponManager constants",
+                "scale": "one reference unit = one Godot metre; IMP-020 contract",
+                "policy": "project forward cylinder intersected with reach sphere; no rear coverage"
+              }
+            }
+          },
+          "mappings": {}
+        }
       },
       "id": "stock"
     }
