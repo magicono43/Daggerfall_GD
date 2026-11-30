@@ -5,6 +5,7 @@ param(
     [string]$ClassicSource = '',
     [switch]$M1Composition,
     [switch]$EnemyCheckpoint,
+    [switch]$LootCheckpoint,
     [switch]$DungeonAssembly,
     [switch]$DungeonContext,
     [switch]$DungeonMarkers,
@@ -45,7 +46,7 @@ if ($LocationAssembly) { $DungeonAssembly = $true; $Fixture = 'location-assembly
 elseif ($DungeonMarkers) { $DungeonContext = $true; $DungeonAssembly = $true; $Fixture = 'dungeon-markers-v1' }
 elseif ($DungeonContext) { $DungeonAssembly = $true; $Fixture = 'dungeon-context-v1' }
 if ($DungeonAssembly) {
-    foreach ($selection in @('EnemyCheckpoint','M1Composition','ModDiscovery','DependencyPlanning','DefinitionPublication','TextCatalog','StructuredText','LocaleFonts','TranslationPreferences','ActorInputs','ItemSpellInputs','FactionQuestInputs','GeographyInputs','LayoutInputs','VariantInputs','ClassicMedia','MediaReplacements','NativeMedia','Randomness','RandomnessSession','Formula','FormulaFault','FormulaExtraError')) {
+    foreach ($selection in @('LootCheckpoint','EnemyCheckpoint','M1Composition','ModDiscovery','DependencyPlanning','DefinitionPublication','TextCatalog','StructuredText','LocaleFonts','TranslationPreferences','ActorInputs','ItemSpellInputs','FactionQuestInputs','GeographyInputs','LayoutInputs','VariantInputs','ClassicMedia','MediaReplacements','NativeMedia','Randomness','RandomnessSession','Formula','FormulaFault','FormulaExtraError')) {
         if ((Get-Variable -Name $selection -ValueOnly)) { throw 'DungeonAssembly requires its independent export selection.' }
     }
 }
@@ -98,6 +99,7 @@ function Copy-ExportResources([string]$Source, [string]$Destination) {
     }
 }
 try {
+if ($LootCheckpoint) { if (!$ClassicSource) { throw 'IMP-021 checkpoint requires an explicit classic source' }; $report.fixture = 'imp021-export-v1'; $report.reproduction.arguments.LootCheckpoint = $true }
 if ($EnemyCheckpoint) { if (!$ClassicSource) { throw 'Enemy checkpoint requires an explicit classic source' }; $report.fixture = 'enemy-checkpoint-v1'; $report.reproduction.arguments.EnemyCheckpoint = $true }
 if ($M1Composition) { $report.fixture = 'm1-composition-v1' }
 if ($LayoutInputs) { $report.fixture = 'layout-inputs-v1'; $report.reproduction.arguments.LayoutInputs = $true }
@@ -120,7 +122,7 @@ if ($StructuredText) { $report.fixture = 'structured-text-v1'; $report.reproduct
 if ($TextCatalog) { $report.fixture = 'text-v1'; $report.reproduction.arguments.TextCatalog = $true }
 if ($FormulaExtraError -and !$FormulaFault) { throw 'Additional formula errors require the explicit fault scenario' }
 if (($ItemEquipment -or $LayoutInputs -or $GeographyInputs -or $FactionQuestInputs -or $ItemSpellInputs -or $ActorState -or $ActorInputs -or $NativeMedia -or $MediaReplacements -or $TranslationPreferences -or $LocaleFonts -or $StructuredText -or $TextCatalog -or $ModDiscovery -or $DependencyPlanning -or $DefinitionPublication -or $Formula -or $FormulaFault) -and !$ClassicSource) { throw 'Mod checks require an explicit real -ClassicSource' }
-if (@($EnemyCheckpoint,$ItemEquipment,$CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
+if (@($LootCheckpoint,$EnemyCheckpoint,$ItemEquipment,$CreationDraft,$CalendarClock,$ActorState,$M1Composition,$LayoutInputs,$GeographyInputs,$FactionQuestInputs,$ItemSpellInputs,$ActorInputs,$NativeMedia,$MediaReplacements,$ClassicMedia,$TranslationPreferences,$LocaleFonts,$StructuredText,$TextCatalog,$ModDiscovery,$DependencyPlanning,$DefinitionPublication,$Randomness,$RandomnessSession,$Formula,$FormulaFault | Where-Object { $_ }).Count -gt 1) { throw 'Select one owner scenario per export invocation' }
 $env:APPDATA = "$run/engine-roaming"
 $env:LOCALAPPDATA = "$run/engine-local"
 New-Item -ItemType Directory -Force "$env:APPDATA/Godot/export_templates",$env:LOCALAPPDATA | Out-Null
@@ -136,7 +138,7 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path "$build/Startup.exe") -or !(Test-ScriptD
     Get-Content "$run/export.log" -Tail 30
     throw "Windows export failed: $run"
 }
-if ($EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
+if ($LootCheckpoint -or $EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
     $report.source_revision = (& git -C $project rev-parse HEAD)
     $report.working_tree = @(& git -C $project status --short)
     $report.source_hashes = @{}
@@ -144,6 +146,7 @@ if ($EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
         $report.source_hashes[[IO.Path]::GetRelativePath($runtimeProject,$source.FullName)] = (Get-FileHash -LiteralPath $source.FullName).Hash
     }
     foreach ($tool in @('verify_startup_export.ps1','calendar_fixture.ps1')) { $report.source_hashes['tools/'+$tool] = (Get-FileHash -LiteralPath "$PSScriptRoot/$tool").Hash }
+    if ($LootCheckpoint) { $report.source_hashes['tools/loot_export_checkpoint.ps1'] = (Get-FileHash -LiteralPath "$PSScriptRoot/loot_export_checkpoint.ps1").Hash; $report.source_hashes['export_presets.cfg'] = (Get-FileHash -LiteralPath "$runtimeProject/export_presets.cfg").Hash }
 }
 $report.pck_sha256 = (Get-FileHash -LiteralPath "$build/Startup.pck" -Algorithm SHA256).Hash
 if ($LayoutInputs) {
@@ -189,7 +192,10 @@ Copy-Item -LiteralPath "$project/native/media/provenance" -Destination "$license
 Copy-Item -LiteralPath "$project/native/media/dependencies.lock.json","$project/native/media/README.md" -Destination $licenseRoot
 Copy-Item -LiteralPath "$project/content/media/banks/GENERALUSER_LICENSE.txt" -Destination $licenseRoot
 $report.native_media_sha256 = (Get-FileHash "$project/native/media/bin/media_windows.dll").Hash
-if ($EnemyCheckpoint) {
+if ($LootCheckpoint) {
+    . "$PSScriptRoot/loot_export_checkpoint.ps1"
+    $checks = @(Invoke-LootExportCheckpoint -Build $build -Run $run -RuntimeProject $runtimeProject -ClassicSource $ClassicSource -Report $report)
+} elseif ($EnemyCheckpoint) {
     . "$PSScriptRoot/enemy_export_checkpoint.ps1"
     $checks = @(Invoke-EnemyExportCheckpoint -Build $build -Run $run -RuntimeProject $runtimeProject -ClassicSource $ClassicSource -Report $report)
 } else {
@@ -390,7 +396,7 @@ $report.ok = $true
 $report.status = 'passed'
 $report.native_sha256 = (Get-FileHash "$project/native/storage/bin/storage_windows.dll").Hash
 $report.executable_sha256 = (Get-FileHash "$build/Startup.exe").Hash
-if (!$EnemyCheckpoint) { $report.engine = $result.engine }
+if (!$EnemyCheckpoint -and !$LootCheckpoint) { $report.engine = $result.engine }
 Write-Output "Windows $Configuration export PASS: headless and rendered startup; evidence: $run"
 } catch {
     $report.error = $_.Exception.Message

@@ -110,6 +110,7 @@ func render(stock: RefCounted) -> void:
 	if not view.context.get("remote",{}).is_empty(): grid(view.context.remote,"remote",261)
 	else: grid({},"remote",261)
 	var focused: Button = view.buttons.get(view._focus,view.buttons.get("filter-equipment"))
+	if not view.world_transfer_notice.is_empty(): show_notice()
 	if not view.feedback.is_empty():
 		for control: Button in view.buttons.values(): control.disabled = true
 		preload("res://scripts/ui/inventory_feedback.gd").new(view,root).show()
@@ -117,12 +118,13 @@ func render(stock: RefCounted) -> void:
 	if focused != null: view.call_deferred("_focus_if_current",view._generation,weakref(focused),view.layer)
 
 func show_notice() -> void:
-	if is_instance_valid(details): details.text = view.notice
+	if is_instance_valid(details): details.text = view.world_transfer_notice
 
-func show_item(record: Dictionary) -> void:
+func show_item(record: Dictionary, fresh_pointer := false) -> void:
 	if not is_instance_valid(details): return
+	if fresh_pointer: view.world_transfer_notice = ""
 	view.hovered = {"id":record.id.duplicate(true),"context":record.custody.context}
-	details.text = preload("res://scripts/ui/inventory_info.gd").describe(view,record,true)
+	details.text = view.world_transfer_notice if not view.world_transfer_notice.is_empty() else preload("res://scripts/ui/inventory_info.gd").describe(view,record,true)
 
 func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) -> void:
 	var occupant := {}
@@ -140,7 +142,7 @@ func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) ->
 		var target: Dictionary = view._capture(record,view.context,slot)
 		var control := button(parent,"slot-"+slot,label+": "+view._name(record),rect,func(): view.select(target); view.activate(target),false)
 		control.focus_entered.connect(view.select.bind(target))
-		control.mouse_entered.connect(show_item.bind(record))
+		control.mouse_entered.connect(show_item.bind(record,true))
 		if compact:
 			for child in control.get_children(): child.queue_free()
 			icon(control,record,rect.size)
@@ -180,7 +182,7 @@ func paperdoll() -> bool:
 		var captured: Dictionary = target.call(index)
 		if captured.is_empty(): doll.tooltip_text = ""; return
 		var record: Dictionary = view.shell.core.items.inspect(view.context.session,captured.id).record
-		doll.tooltip_text = view._name(record); show_item(record))
+		doll.tooltip_text = view._name(record); show_item(record,true))
 	# Keyboard/controller targets remain real slot requests, even when artwork
 	# overlaps or an item is completely hidden behind a later layer. Mouse input
 	# passes through these focus-only targets to the pixel hit surface.
@@ -267,7 +269,7 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		for child in control.get_children(): child.queue_free()
 		icon(control,record,Vector2(25,19))
 		control.focus_entered.connect(func(): view.select(target); show_item(record))
-		control.mouse_entered.connect(show_item.bind(record))
+		control.mouse_entered.connect(show_item.bind(record,true))
 		control.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 				view.click(); view.select(target); view.open_quantity(target); control.accept_event())

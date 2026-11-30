@@ -8,6 +8,7 @@ var layer := ""
 var mode := "info"
 var category := "equipment"
 var notice := ""
+var world_transfer_notice := "" # Shown until a fresh pointer hover or mode choice.
 var selection := {}
 var hovered := {}
 var quantity_draft := {}
@@ -63,6 +64,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 	if not presentation.ok: return presentation
 	requester = weakref(owner)
 	context = value.duplicate(true)
+	world_transfer_notice = ""
 	_generation += 1
 	_presentation = presentation.record.value.duplicate(true)
 	_sounded.clear()
@@ -74,6 +76,7 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
 	context.clear()
+	world_transfer_notice = ""
 	_condition_notices.clear()
 	hovered.clear()
 	_sounded.clear()
@@ -102,6 +105,7 @@ func open() -> Dictionary:
 	_focus = "filter-"+category
 	_generation += 1
 	notice = "Select an action mode, then an item."
+	world_transfer_notice = ""
 	shell.schedule_render()
 	return {"ok":true,"kind":"opened"}
 func close() -> void:
@@ -109,6 +113,7 @@ func close() -> void:
 	if not feedback.is_empty(): dismiss_feedback(); return
 	quantity_draft.clear()
 	shell.windows.close(layer)
+	world_transfer_notice = ""
 	layer = ""
 	if context.has("world_access"):
 		shell.core.interactions.close_world(requester.get_ref(),context.world_access)
@@ -127,6 +132,7 @@ func select(target: Dictionary) -> void:
 func set_mode(value: String) -> void:
 	if value not in ["info","equip","remove","transfer","use"]: return
 	mode = value
+	world_transfer_notice = ""
 	notice = "Mode: "+value.capitalize()
 	refresh()
 func refresh() -> void:
@@ -182,11 +188,8 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	refresh()
 	return result
 func _world_notice(outcome: Dictionary, target: Dictionary) -> String:
-	if outcome.get("committed",false) and not outcome.ok: return "Items moved. Required follow-up is pending."
-	if outcome.ok: return "Moved "+str(outcome.get("actual_quantity",target.quantity))+"."
-	if outcome.get("kind") == "admission_rejected": return "You cannot carry that quantity."
-	if outcome.get("kind") in ["stale_world_access","stale_session","unauthorized","stale_item"]: return "The original container is no longer accessible. Interact again."
-	return "That item cannot be moved."
+	world_transfer_notice = shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
+	return world_transfer_notice
 
 func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}

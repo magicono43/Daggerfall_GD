@@ -559,6 +559,13 @@ func update_logging_warning() -> void:
 		logging_status.visible = not logging_status.text.is_empty()
 
 func run_fixture() -> void:
+	if fixture.get("mode") == "corpse-preference-relaunch":
+		var probe := preload("res://tests/corpse_preferences_probe.gd").read_saved(fixture.settings_root)
+		probe.export_context = {"editor":OS.has_feature("editor"),"executable":OS.get_executable_path()}
+		var output := FileAccess.open(str(fixture.sandbox).path_join("preference-relaunch.json"),FileAccess.WRITE)
+		output.store_string(JSON.stringify(probe)); output.close()
+		get_tree().quit(0 if probe.ok else 1)
+		return
 	var script_path := "res://tests/startup_cases.gd"
 	if fixture.get("mode") == "session":
 		script_path = "res://tests/session_cases.gd"
@@ -666,6 +673,8 @@ func run_fixture() -> void:
 		script_path = "res://tests/item_collections_cases.gd"
 	elif fixture.get("mode") == "world-retrieval":
 		script_path = "res://tests/world_retrieval_cases.gd"
+		if fixture.get("imp021_review",false):
+			script_path = "res://tests/reviews/imp021_mod_support/npc_probe.gd" if fixture.get("npc_probe",false) else "res://tests/reviews/imp021_mod_support/cases.gd"
 	elif fixture.get("mode") == "corpse-preparation":
 		script_path = "res://tests/corpse_preparation_cases.gd"
 	elif fixture.get("mode") == "loot-assignment":
@@ -725,6 +734,7 @@ func run_fixture() -> void:
 	# diagnostics remain visible and a zero-count failure can never satisfy an
 	# inventory; do not cascade into another nil access and wait for timeout.
 	var checks: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","checks":[],"count":0,"engine":Engine.get_version_info(),"display":DisplayServer.get_name(),"fixture":fixture.get("fixture",""),"inputs":fixture.get("inputs",{})}
+	if fixture.get("imp021_export",false): checks.export_context = {"editor":OS.has_feature("editor"),"executable":OS.get_executable_path()}
 	if fixture.get("popup_preview",false) and not fixture.get("review_smoke",false) and checks.ok:
 		# Interactive previews only initialize controls. Let their coroutine stack
 		# unwind; the normal scene tree owns the window and production quit path.

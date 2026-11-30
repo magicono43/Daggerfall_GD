@@ -229,6 +229,7 @@ func activate() -> Dictionary:
 	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
 	var routed := dispatch_routes(packet)
 	if routed.kind != "not_applicable": return routed
+	if t.category not in ["ordinary","corpse"]: return result("blocked",v.feedback.unavailable)
 	var accessed := _access(t)
 	if not accessed.ok: return result("blocked",v.feedback.unavailable)
 	if accessed.facts.property == "shop":
@@ -291,6 +292,8 @@ func _confirmed_open(intent: Dictionary) -> void:
 	if last_result.kind == "handled": observe_result(intent.packet,last_result)
 	_shell.get_ref().message = last_result.get("reason",""); _shell.get_ref().schedule_render()
 func _open(intent: Dictionary) -> Dictionary:
+	# Only container-bearing target categories have the required ITEM binding.
+	if intent.get("target",{}).get("category") not in ["ordinary","corpse"]: return result("blocked","This interaction is not available.")
 	var published := policy(intent.target.policy)
 	if not published.ok: return result("blocked","This is temporarily unavailable.")
 	var v: Dictionary = published.record.value
@@ -320,6 +323,21 @@ func _open(intent: Dictionary) -> Dictionary:
 	return result("handled")
 func close_world(owner: Object, id: String) -> void:
 	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref(): _lease.clear()
+## Presentation-only projection of the original world lease's locked policy.
+## A failed access check still needs its stale feedback; do not reacquire access.
+func transfer_feedback(owner: Object, id: String, outcome: Dictionary, available: int) -> String:
+	if _lease.is_empty() or _lease.id != id or _player == null or owner != _player.get_ref(): return "The original container is no longer accessible. Interact again."
+	if outcome.get("committed",false) and not outcome.get("ok",false): return "Items moved. Required follow-up is pending."
+	var published := policy(_lease.target.policy)
+	if not published.ok: return "This is temporarily unavailable."
+	var feedback: Dictionary = published.record.value.feedback
+	if outcome.get("ok",false):
+		var quantity: int = outcome.get("actual_quantity",outcome.get("fitting",{}).get("quantity",available))
+		var remainder := maxi(0,available-quantity)
+		return str(feedback.partial if remainder > 0 else feedback.taken).replace("{quantity}",str(quantity)).replace("{remainder}",str(remainder))
+	if outcome.get("kind") == "admission_rejected": return feedback.full
+	if outcome.get("kind") in ["stale_world_access","stale_session","unauthorized","stale_item","stale_ui"]: return feedback.stale
+	return feedback.unavailable
 func lease_current(owner: Object) -> bool:
 	if _lease.is_empty() or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false
 	var check := _access(_lease.target,true)

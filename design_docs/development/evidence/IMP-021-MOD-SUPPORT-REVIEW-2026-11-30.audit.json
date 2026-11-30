@@ -1,0 +1,2218 @@
+{
+  "schema": "imp021-mod-support-review-audit-v1",
+  "status": "review delivered; findings open; no repairs",
+  "start_est": "2026-11-30 14:54:40 UTC-05:00",
+  "runs": [
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053",
+      "count": 47,
+      "ok": false,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "arrow_feedback": {
+          "kind": "handled",
+          "ok": true,
+          "reason": "Review taken 100"
+        },
+        "complete_composition_usec": 19906941,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053/user/Mods/Player\",\"token\":\"3ac9828195b3d0d593e1d5c7af20f94dbc1c544ea0fb9fdc7f6b56a83c0561e0\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053/user/Mods/Player\",\"token\":\"08a816a4f152cdf94b0484a1073dd19d7ce62974623e959cc2dffb950a2f0d49\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "720b228abc2e78ae53d02fb8a16083a59af4f552c554e51524702f41432dfec8",
+        "fixture.json": "48e4fe52cfdf71e1851d87bfa740d08801906547a14aba8c5a6c12168242fdb0",
+        "result.json": "acdbb6775b26093efe010c352c5c2d9c1b4c83dad33197b47c7f4bfae88e8ef6",
+        "review-compaction.json": "58a0123ec7d56aba970ca52a689bac6bb624213f01e196336f358e6ec8670952",
+        "review-mod-support.png": "c6493c7ff45fff0b32a796615016a835a00857c7d539acf201d0d7ab769be33c",
+        "source-after.json": "290c6b781886b3e9b9957c686cac7c7a5c457e52b91da32b833b05b1d5c13b26",
+        "source-identity.json": "f1f47b91707b95e3e32de96ef44199c05186e614dc6a7e248cd5f459c2586d45",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "1196447792f7923a61efa41a4a389da6e8ae7631926f15124c831564487c3bae"
+      },
+      "original_report": null,
+      "source_after": {
+        "changed": [],
+        "unchanged": true
+      }
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-5f649588f4864000bd3f72105cc67d1a",
+      "count": 33,
+      "ok": false,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "complete_composition_usec": 19328605,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "10c241b9df26cea3f58de6ba139dfa902297944be2313b22783a0639479f2902",
+        "fixture.json": "9eace9d06f91ffab4ff1f348e2a1b43b604453a04fc73b41a65d349188bbfc6f",
+        "result.json": "d25b511d89be2563567e6b878f5cd10835524d55e52d9e5dd47d0a950fb7e0be",
+        "review-compaction.json": "dd2b8eb4a8858a724be7d1282442bb4f93d16110232d9b8b40e07619ebe1fb2f",
+        "source-identity.json": "885ca41e0cfda90029c848977ef7db1c1d88abc6d43d572857c1a540aaa5fc6e",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "7d1fc80db3f4689e876e79929da7c338f7cb6266e7b51fbeeba581fc554b8c41"
+      },
+      "original_report": null,
+      "source_after": "not captured; original source hash manifest retained"
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-671b147c8be2402996e66801b5db09a0",
+      "count": 44,
+      "ok": false,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "arrow_feedback": {
+          "kind": "handled",
+          "ok": true,
+          "reason": "Review taken 100"
+        },
+        "complete_composition_usec": 19748807,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-671b147c8be2402996e66801b5db09a0/user/Mods/Player\",\"token\":\"dcf8db34842a49d37be90cb2d7f127d3dd73f0d77b815c56f60d6f35bdad663f\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-671b147c8be2402996e66801b5db09a0/user/Mods/Player\",\"token\":\"98cba81a8667afc3cfaf2721ac5f23f4bb429236d8f6a845d9d089d8cc82667c\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "bf5373ad6d672c5db7a7ba48ffa7bd0eabe3afcfbf9876d7a56819c8999082d7",
+        "fixture.json": "f92dfc8f6ba1cd901b61671d896394f45948c0d2d794672f26b50f819509cfdb",
+        "result.json": "7e0cc2148d56b745e456de165c7c861a9aaa1188f036c62982f8282e873d1652",
+        "review-compaction.json": "ecaf768b4f50863ba2f56be454100694c1bbe39d83ff30a251d5684d90ec4f6a",
+        "source-after.json": "fa729f8788b69aa88d0fb72f725bc5510515bfe36e949197edd371ba7609e2c7",
+        "source-identity.json": "3bd26c6da30e00c4a7fdbfa0ca1b641295cf1b8f2058a8010b0d700efcd740df",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "21dea1d8c48e2dc96e49622f045cc24bc4ace3b74a260bf74bf85739aba685b4"
+      },
+      "original_report": null,
+      "source_after": {
+        "unchanged": true,
+        "changed": []
+      }
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-90eab3e1ac3643cfbb5cdf5c3978bcac",
+      "count": 45,
+      "ok": false,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "arrow_feedback": {
+          "kind": "handled",
+          "ok": true,
+          "reason": "Review taken 100"
+        },
+        "complete_composition_usec": 19118934,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-90eab3e1ac3643cfbb5cdf5c3978bcac/user/Mods/Player\",\"token\":\"8f58faf81113a23dde32156a03db52b6b507a194408151dbc14e331f22bf0704\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-90eab3e1ac3643cfbb5cdf5c3978bcac/user/Mods/Player\",\"token\":\"cf7c6d1ce70470847dfdcb6609aba0c07363bacb0c887938e8e9d9c5f417149d\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "85c0c38711cd3458bd9d8bc475762eb6db2dd85f9f183e088bcb652f81388dd7",
+        "fixture.json": "cd44bec1f55a2d61d7aa992894199c04f52f41c9f5ceb5cd8e5ec2272b1a5b0f",
+        "result.json": "da4c92cb1d922739c2fdd0e6b79cf032690d40fe02f5b2b67e24e95b57e496b5",
+        "review-compaction.json": "f2a9a92abd4cb15f840965c1f3daf81fcd721f533dca3565f054fc6f1e8ac822",
+        "review-mod-support.png": "6010258262bb1ae6440def63d6933a27dd2d17671131921be122ed0ad2e3c1fa",
+        "source-after.json": "fa729f8788b69aa88d0fb72f725bc5510515bfe36e949197edd371ba7609e2c7",
+        "source-identity.json": "0d89dc5ea9e62c6d98961a91138c5ffb0f25e42b431f47f6788a2dcf2062e107",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "c4325137c947182e9c14d34f41267656276dde0a3c45df8ed8796e3316929d25"
+      },
+      "original_report": null,
+      "source_after": {
+        "unchanged": true,
+        "changed": []
+      }
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-c51d797ccf1a482d8d7e81bcfa310ffc",
+      "count": 42,
+      "ok": false,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        },
+        {
+          "actual": false,
+          "expected": true,
+          "scenario": "review arrow shortcut uses policy feedback"
+        }
+      ],
+      "observations": {
+        "arrow_feedback": {
+          "kind": "handled",
+          "ok": true,
+          "reason": ""
+        },
+        "complete_composition_usec": 19173273,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-c51d797ccf1a482d8d7e81bcfa310ffc/user/Mods/Player\",\"token\":\"bc7cf46ea982241e55949369b9a88b1dce34adb8249e8e15cffdff0322e1b188\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-c51d797ccf1a482d8d7e81bcfa310ffc/user/Mods/Player\",\"token\":\"642598a69d57d04451eca0f331ea65e4e3246cddb35941384fe17c68eb53f1ae\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "dc870c7db42169df1a25f8ac649064edf30c47d90f81d25bd867de401dcd7e03",
+        "fixture.json": "b537e6fdc13e0a03a0e699f86187f80253c8ef98184e55ca6a5b5e70a51aaad1",
+        "result.json": "fd48985a9c51ca0c982b523e162b621f1244110dacfe4f2183a2372bbe163a05",
+        "review-compaction.json": "364ababd34af2bc726d0e43c96edca0fee7d963739cf39e3efa297292b1482e8",
+        "review-mod-support.png": "6010258262bb1ae6440def63d6933a27dd2d17671131921be122ed0ad2e3c1fa",
+        "source-after.json": "290c6b781886b3e9b9957c686cac7c7a5c457e52b91da32b833b05b1d5c13b26",
+        "source-identity.json": "fa4cb798cf643dbc9dd3c891fae80d2f9c0b52d823db6f09be19d749f8ddf862",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "a504626ddcf05e1ec416041aa8e79a10816f89442b1f8d1b98aae0bca1da10a5"
+      },
+      "original_report": null,
+      "source_after": {
+        "changed": [],
+        "unchanged": true
+      }
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-c6c00ada087143b3850206d682ad5e33",
+      "count": 46,
+      "ok": false,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "arrow_feedback": {
+          "kind": "handled",
+          "ok": true,
+          "reason": "Review taken 100"
+        },
+        "complete_composition_usec": 20807009,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-c6c00ada087143b3850206d682ad5e33/user/Mods/Player\",\"token\":\"4528d89d4da52ebc862f36a75775d52c0e53d7ddcea6de176e6353b137c1c2a1\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-c6c00ada087143b3850206d682ad5e33/user/Mods/Player\",\"token\":\"2294d3868b8c3df0ae8b70fa098c6494362bb8d83cfeda5efab5ec8338b394d2\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "3e3a38e217a5f81c1d786db7377cb03f4485ee5993e62800fe8a680d6da1b700",
+        "fixture.json": "c2c5120632cca69e0fa007e5131944e1512aea14354ec5fe9b5ab6a7044efda8",
+        "result.json": "171ca5635d37523d62c4c46c3aed980702b88e1b2d1cd58a5330069f25b6cad5",
+        "review-compaction.json": "622cea95c1a3f0489b270231f24643787dadcfca0ed28d4e8bbdb0dfeae80c64",
+        "review-mod-support.png": "6010258262bb1ae6440def63d6933a27dd2d17671131921be122ed0ad2e3c1fa",
+        "source-after.json": "fa729f8788b69aa88d0fb72f725bc5510515bfe36e949197edd371ba7609e2c7",
+        "source-identity.json": "03d1cb1a160e1864ddfde61fdffab6dbe80cf4917c7bfd3ac160535cc72a43c0",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "e936cf65f62f94d9e31ef3864d4df288dfdc84fb36c13ca39c15003af50f83e3"
+      },
+      "original_report": null,
+      "source_after": {
+        "unchanged": true,
+        "changed": []
+      }
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-e4cf6c2cd5ea4ca6802c91a33beb0c73",
+      "count": 40,
+      "ok": false,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "scenario": "review feedback customization reaches stock take"
+        }
+      ],
+      "observations": {
+        "complete_composition_usec": 18951851,
+        "feedback": {
+          "actual": "Moved 1.",
+          "expected": "Review taken 1",
+          "published": "Review taken {quantity}"
+        },
+        "invalid_publication": {
+          "ok": false,
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required."
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required."
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent."
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent."
+            }
+          ]
+        },
+        "swing-enemy-1": {
+          "kind": "finished",
+          "ok": true
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "757b8686b94ef345ba875888c505456016ead6e0c33b8ac2ee187afc96527cef",
+        "fixture.json": "f17fdc885d5eeec1785590f53f297b7305f8f1aff3e489041416904ccdef5b00",
+        "original-result.zip": "35d67bdca23ce767ff80e1517d1b685f612a9c0618aaceb71d22717349b72b8b",
+        "result.json": "c4e75333151ed9a133f5dc6f7114ee7abf868f18513b80bd88b3a87449554bfe",
+        "review-compaction.json": "60a6bc7a11f6f738a9d9e030a3797f7a136fd8cfdb8855689355e36c049f5b4b",
+        "source-identity.json": "297a22845d2d601eb1f844961af75bb691fdbf09de37d5aca1b5531f7fef02f8",
+        "stderr.log": "d99bd6b8dfd6d7f02f68943a1852a25494e6adc0e39af8e51df6a344c6901f11",
+        "stdout.log": "5f4b11c437b705c9821c813462794a0658c63c058b0f6d1a9f4982cf5aab5116"
+      },
+      "original_report": {
+        "archive": "original-result.zip",
+        "sha256": "d1ac01d01a8e1d31f9dd87c6edc476c2bcd99f72f3cb48ead21dc4972e877c9a",
+        "bytes": 138798948,
+        "reason": "Development report retained a full failed catalog; original bytes verified in ZIP before compacting projection."
+      },
+      "source_after": "not captured; original source hash manifest retained"
+    },
+    {
+      "root": "main_project/tests/.runs/imp021-mod-review-f6843ae708ce48d193cb76d01606e7aa",
+      "count": 22,
+      "ok": false,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "failures": [
+        {
+          "actual": [
+            {
+              "code": "Invalid access to property or key 'context' on a base object of type 'Dictionary'.",
+              "function": "_open",
+              "kind": 2,
+              "line": 305,
+              "rationale": "",
+              "source": "res://scripts/move/world_interaction.gd"
+            },
+            {
+              "code": "Invalid access to property or key 'kind' on a base object of type 'Dictionary'.",
+              "function": "activate",
+              "kind": 2,
+              "line": 248,
+              "rationale": "",
+              "source": "res://scripts/move/world_interaction.gd"
+            }
+          ],
+          "expected": [],
+          "scenario": "NPC unsupported mapping rejects without script error"
+        },
+        {
+          "actual": "",
+          "expected": "blocked",
+          "scenario": "NPC unsupported mapping blocks"
+        }
+      ],
+      "observations": {
+        "complete_composition_usec": 19304875,
+        "invalid_publication": {
+          "issues": [
+            {
+              "kind": "invalid",
+              "reason": "Explicit finite supported/pending provider pool required.",
+              "source": "{\"file\":\"loot.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-f6843ae708ce48d193cb76d01606e7aa/user/Mods/Player\",\"token\":\"473753ba397aaeb8fb62fbe2f9c37f538d7d37bd2f65128b7a99d7a9f8ca0f85\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "invalid",
+              "reason": "Finite reach in 0.05..32 metres required.",
+              "source": "{\"file\":\"review-interactions.json\",\"provider\":\"player.course\",\"root\":\"C:/Godot/Projects/Daggerfall_GD/main_project/tests/.runs/imp021-mod-review-f6843ae708ce48d193cb76d01606e7aa/user/Mods/Player\",\"token\":\"0c894179288092df2a943876abd12c582328640430da2fa45249f0b434d7c72f\",\"version\":\"1.0.0\"}"
+            },
+            {
+              "kind": "references",
+              "reason": "Typed interaction profile absent.",
+              "source": "review-remains"
+            },
+            {
+              "kind": "references",
+              "reason": "Required loot profile absent.",
+              "source": "settlement-loadout"
+            }
+          ],
+          "kind": "",
+          "ok": false
+        },
+        "npc_activation": {
+          "errors": [
+            {
+              "code": "Invalid access to property or key 'context' on a base object of type 'Dictionary'.",
+              "function": "_open",
+              "kind": 2,
+              "line": 305,
+              "rationale": "",
+              "source": "res://scripts/move/world_interaction.gd"
+            },
+            {
+              "code": "Invalid access to property or key 'kind' on a base object of type 'Dictionary'.",
+              "function": "activate",
+              "kind": 2,
+              "line": 248,
+              "rationale": "",
+              "source": "res://scripts/move/world_interaction.gd"
+            }
+          ],
+          "result": {}
+        }
+      },
+      "files": {
+        "disposable-inputs.zip": "5c7ad14ae19c97c1c9287244608407ce6a06046043a405bb931dbc7dbd381948",
+        "fixture.json": "dc06177e290184f11741f205207ce2c6da4d05906d535d23d45f30c7aadf8eea",
+        "result.json": "189cc5e8959d096c6d12559014040203c2b65f64e48d6304a0176ccf85b6e842",
+        "review-compaction.json": "ae5cf79c50b2463cf1238e020c03426fd1407b3cd93dfc364e8a08202e33073b",
+        "source-identity.json": "de6b3a002ce1e83c7e7c25f65ae0b2f5f2b7db022829301b1332f5bffd9ff956",
+        "stderr.log": "bbd6896988ef50c49e846f68d7a05f0619732edbc443e8d8799b1942cadf376b",
+        "stdout.log": "1d0836fbf7eee59b42140c6f2dd8488629f16e82853002b1d086f97165199323"
+      },
+      "original_report": null,
+      "source_after": "not captured; original source hash manifest retained"
+    }
+  ],
+  "historical_input_comparison": [
+    {
+      "increment": 1,
+      "source": "design_docs/development/evidence/IMP-021-INCREMENT-1-2026-11-30.audit.json",
+      "input_count": 19,
+      "changed": [
+        {
+          "path": "main_project/scripts/data/enemy_archetypes.gd",
+          "historical": "A1B292458712E4E34D26CE943FF5C1B0D3723FB76D228F3CF46A33B97C054549",
+          "current": "1a8f193f120f131209fd13a76c1630379eff951dd661392eb941e3c5672659cc"
+        },
+        {
+          "path": "main_project/scripts/item/collections.gd",
+          "historical": "1A599AD0E9036266C9C85939A138C8EB5115AEB5A1D40AAD405EDA5FAE019EDD",
+          "current": "1a5e8bef1565c37940b525301627d235f3b7d1a5b37d312b8bad177e11378b06"
+        },
+        {
+          "path": "main_project/scripts/item/construction_owner.gd",
+          "historical": "3BB5BE6220EF923514C8E9A1DC57E404899BF2D6A42F835CCD4BCCA59A2B82EA",
+          "current": "c3065caba483ab442c5c519ea844f002486894442d9ba26fa69ec72462d88190"
+        },
+        {
+          "path": "main_project/scripts/item/persistence.gd",
+          "historical": "93ED3E896441FE0C808EAB1ACEF755E2043BC44B5A208A7A0043EB364DF43D05",
+          "current": "b8c0c2210cb9485ad1667366f085c3960279eee5c6d00dcc8358d9151bdbc72d"
+        },
+        {
+          "path": "main_project/scripts/npc/enemy_construction.gd",
+          "historical": "CDC0344D8E5C8CC71F61C20179EB0F218C6F0BFFFBE6DA298CFBC3C71F1B8D05",
+          "current": "093c5777c111c6e94630944e5592c9765cbd5cc930607f145dc5fa262d208d96"
+        },
+        {
+          "path": "main_project/scripts/startup/provider_boundary.gd",
+          "historical": "38380271355FD3437A5DE38AF09DED0BDCB16684D57DF9BA6818D947759C07C9",
+          "current": "d6aec5fdc8c96569889dc259444bec955c65e3f1b634bf9dce49a586a67f2630"
+        },
+        {
+          "path": "main_project/scripts/startup/startup_shell.gd",
+          "historical": "CA007D83E371BF16DC11056B7A6278BBFD6BE8C6131AD7780A07997417F0C8AB",
+          "current": "277e8a5605efa9d3e764d5ae06e71855f170c98866635af49d94e278076939d5"
+        },
+        {
+          "path": "main_project/tools/review_loot_assignment.ps1",
+          "historical": "835DF7E5A46690B31D050E349A76425653EB95B06B4E36D1F51E14D8EAC8179C",
+          "current": "106425b7c5a0b9171c30e185329a90a25052362e2ddaea645415f7a3107ce455"
+        }
+      ],
+      "scope": "Historical evidence, not a fresh full-suite pass. Increment-3 recorded 26 inputs match; current review independently exercises selected mod paths."
+    },
+    {
+      "increment": 2,
+      "source": "design_docs/development/evidence/IMP-021-INCREMENT-2-2026-11-30.audit.json",
+      "input_count": 26,
+      "changed": [
+        {
+          "path": "main_project/content/combat/corpses.json",
+          "historical": "BB8C27C2355C6D8E09452C712D9B2500D3A3D17363FEBC3EE81B0B56D11BC8E5",
+          "current": "81e53a25da1d5dc1b12a3fda905758f8b28fd3b1e50d3415c0168d14a1a6285f"
+        },
+        {
+          "path": "main_project/scripts/av/corpse_visuals.gd",
+          "historical": "297F18678F6EC55E4ED20A6395A50597EA27C56DA1D470619734395A3E2A64F9",
+          "current": "adaaf74f5e7de48d2b815f3e1558c7c73cc2b17c851b97aba694f905efd8ede0"
+        },
+        {
+          "path": "main_project/scripts/combat/corpse_preparation.gd",
+          "historical": "1BEECEE0CC6D567C36A3F73D37219968DC7A152B3710B29E3068365479979D71",
+          "current": "c35f6c0beffb62cc93c0b0b2a90443282558a66d0477b440b1db6ee66581d016"
+        },
+        {
+          "path": "main_project/scripts/data/corpses.gd",
+          "historical": "236C7E34B6FBE7F2B39D56D23E99F2A4558575709A85AC1EF53E9F962212A9BB",
+          "current": "c34bc828fa060a68237229d51362f01f402eac54e6e6fb4a14d722cdc01064d2"
+        },
+        {
+          "path": "main_project/scripts/item/construction_owner.gd",
+          "historical": "15231FA51C3B59945992F35F87F48F79D669A351FEEAEC24EE87E6999FD719A7",
+          "current": "c3065caba483ab442c5c519ea844f002486894442d9ba26fa69ec72462d88190"
+        },
+        {
+          "path": "main_project/scripts/item/persistence.gd",
+          "historical": "61F71763AF1A4C2C933DB3F2145982B8EB69D71370C3733C1321EBDE021C7072",
+          "current": "b8c0c2210cb9485ad1667366f085c3960279eee5c6d00dcc8358d9151bdbc72d"
+        },
+        {
+          "path": "main_project/scripts/move/actor_placement.gd",
+          "historical": "3BCE0C4CFCF22EC729B64FC6A44A95BDFA2C65A4841F7F869ABAE8C5FBC222E7",
+          "current": "bbcfaf31438cb6e3e44bb56e487e70cede05176f0da6936766cd8055d743354e"
+        },
+        {
+          "path": "main_project/scripts/session/session_lifecycle.gd",
+          "historical": "0876ABF95CD675A19C345FA67B0D4A33F13DFDA0C5924AADA49C78CBA95844FB",
+          "current": "55aaaf9cbf36a21ea28ab0c59196670a04281ee2dd1afadfd03128314a7a6ce3"
+        },
+        {
+          "path": "main_project/scripts/session/session_shell.gd",
+          "historical": "65267F25BF496BC1C0C9CF8AEFBA05C2078382F99FE467BF4756B0C97CD0906B",
+          "current": "46c0fcb207bd502ec869bb7e12967da3b061472f9cf1cd9b42217bb341a3a133"
+        },
+        {
+          "path": "main_project/scripts/startup/provider_boundary.gd",
+          "historical": "CE321B06669988EA8B5BC444ACC06E2AEA104E5525041B7B36B9E08241FD8236",
+          "current": "d6aec5fdc8c96569889dc259444bec955c65e3f1b634bf9dce49a586a67f2630"
+        },
+        {
+          "path": "main_project/scripts/startup/startup_shell.gd",
+          "historical": "34F2E3371E6C37C1E4F70E531BB24E2CB368B7D3945BCF558FE6ECDDB6C12498",
+          "current": "277e8a5605efa9d3e764d5ae06e71855f170c98866635af49d94e278076939d5"
+        },
+        {
+          "path": "main_project/tests/corpse_preparation_cases.gd",
+          "historical": "F9714C68D39A4C57BA67EBAD60B1166ABFDEB603DAAE5E7E6E94A08F95205DDB",
+          "current": "a2ca2f26f143605e0031cc6bc9f84a788e1cf49fb864de113cdcc4a6dec3f51f"
+        },
+        {
+          "path": "main_project/tools/run_artifacts.ps1",
+          "historical": "754DA7819BDE666AF1773056591A0E777119800E210BC456D0744BAC2C9DF8B4",
+          "current": "6046fc999b28a41e36c8ae0f5e092a42dde752b0c548c8344c75da2c2cadb0fd"
+        }
+      ],
+      "scope": "Historical evidence, not a fresh full-suite pass. Increment-3 recorded 26 inputs match; current review independently exercises selected mod paths."
+    },
+    {
+      "increment": 3,
+      "source": "design_docs/development/evidence/IMP-021-INCREMENT-3-2026-11-30.audit.json",
+      "input_count": 26,
+      "changed": [],
+      "scope": "Historical evidence, not a fresh full-suite pass. Increment-3 recorded 26 inputs match; current review independently exercises selected mod paths."
+    }
+  ],
+  "fixture_inputs": {
+    "audit.py": "587b6d80b5df61b67345a25318cc5b79efaa0d9b019ff08d568646a7373d0b8d",
+    "cases.gd": "bef99d57c65355cae0cd3c714f7ef1b2c5610394d345def5f6479a77275583a3",
+    "npc_probe.gd": "651b185fe2bb2db0f442209f4aad743090d4fd48000253611c066291843f2e1c",
+    "run.ps1": "b718ee60f9e86c9048a5c527cef10ebe7c54da9004a5de131b3646655bc5d6cf",
+    "runner.gd": "3c828274d79fe1d83ecc3e5cd8c97d58df03c22012c5b301539ce9abdb425554"
+  },
+  "deferred": [
+    "Comprehensive checkpoints/broad matrices and Windows debug/release exports await explicit user instruction and authorization",
+    "Real QUEST/LAW/MAGIC/ECON providers, original/late quest intake and projectile recovery",
+    "Unsupported placement/world population/streaming/rebase/wagon/exit/drop/reset/disposal contexts",
+    "IMP-023 native NPC/equipment/corpse/interaction/multi-owner restoration",
+    "Physical devices, user review acceptance, parent IMP-021 and M2"
+  ],
+  "selected_evidence": {
+    "headless": "imp021-mod-review-671b147c8be2402996e66801b5db09a0",
+    "rendered": "imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053",
+    "npc_probe": "imp021-mod-review-f6843ae708ce48d193cb76d01606e7aa"
+  },
+  "capture_review": {
+    "path": "main_project/tests/.runs/imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053/review-mod-support.png",
+    "reviewed": true,
+    "observation": "Actual stock frame, remote items/quantity and Exit visible. Earlier direct-host captures did not qualify stock UI appearance."
+  },
+  "cleanup": [
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "B4F1B17E73C48D40B4BA1EFF184ED790BD27FAE7669117CC7865AEA502A0C8A6",
+          "bytes": 266
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "C68ABF4FDC6DDBD9B8E3DBE57B0771F9F5D4E544FE63655C4547B1C0084CD54E",
+          "bytes": 3005
+        }
+      ],
+      "removed_bytes": 115279,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-5f649588f4864000bd3f72105cc67d1a",
+      "removed_files": 32,
+      "archive_sha256": "10C241B9DF26CEA3F58DE6BA139DFA902297944BE2313B22783A0639479F2902",
+      "utc": "2026-11-30T20:12:22.0561722Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "BEE88CC38A31E548B52066C146ACD168EFCDF7831C2370A57B6771EEFCABD1B3",
+          "bytes": 3604
+        }
+      ],
+      "removed_bytes": 115638,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-e4cf6c2cd5ea4ca6802c91a33beb0c73",
+      "removed_files": 32,
+      "archive_sha256": "757B8686B94EF345BA875888C505456016EAD6E0C33B8AC2EE187AFC96527CEF",
+      "utc": "2026-11-30T20:12:22.1913314Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "B4F1B17E73C48D40B4BA1EFF184ED790BD27FAE7669117CC7865AEA502A0C8A6",
+          "bytes": 266
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "011702BB0834F23C114B375B15BCCDFE52E55CE56DB42645892EB67ED0B86553",
+          "bytes": 710
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "0CAFC8DE8157DCE00A3D1280BEE8B46719065E4BE5EBC4ACF6A1A94324001CB2",
+          "bytes": 3010
+        }
+      ],
+      "removed_bytes": 115403,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-f6843ae708ce48d193cb76d01606e7aa",
+      "removed_files": 32,
+      "archive_sha256": "5C7AD14AE19C97C1C9287244608407CE6A06046043A405BB931DBC7DBD381948",
+      "utc": "2026-11-30T20:12:22.3156184Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "EB824AAA602DD20F6D0B29346ED5781E97940BBC256751117E8E6C2E003A476D",
+          "bytes": 3778
+        }
+      ],
+      "removed_bytes": 544888,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-c51d797ccf1a482d8d7e81bcfa310ffc",
+      "removed_files": 35,
+      "archive_sha256": "DC870C7DB42169DF1A25F8AC649064EDF30C47D90F81D25BD867DE401DCD7E03",
+      "utc": "2026-11-30T20:12:22.8292038Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "54DA99267FDFEF3DED53F292FEC82A968C023269BE7AAACCF13F1B9922A024F6",
+          "bytes": 3958
+        }
+      ],
+      "removed_bytes": 115992,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-671b147c8be2402996e66801b5db09a0",
+      "removed_files": 32,
+      "archive_sha256": "BF5373AD6D672C5DB7A7BA48FFA7BD0EABE3AFCFBF9876D7A56819C8999082D7",
+      "utc": "2026-11-30T20:12:22.9481249Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "D1C8675E03DDCA2390FB213569DCAA4756E8886EA7D33504A2E66ACF35B74724",
+          "bytes": 4040
+        }
+      ],
+      "removed_bytes": 545150,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-90eab3e1ac3643cfbb5cdf5c3978bcac",
+      "removed_files": 35,
+      "archive_sha256": "85C0C38711CD3458BD9D8BC475762EB6DB2DD85F9F183E088BCB652F81388DD7",
+      "utc": "2026-11-30T20:12:23.4441444Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "4126A477073C48B8FAA33676BBA9F31024A7579B604FBEB8AF2C440BAE5C2A13",
+          "bytes": 4124
+        }
+      ],
+      "removed_bytes": 545234,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-c6c00ada087143b3850206d682ad5e33",
+      "removed_files": 35,
+      "archive_sha256": "3E3A38E217A5F81C1D786DB7377CB03F4485EE5993E62800FE8A680D6DA1B700",
+      "utc": "2026-11-30T20:12:23.9223072Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    },
+    {
+      "source": [
+        {
+          "path": "user/.storage-lease",
+          "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+          "bytes": 0
+        },
+        {
+          "path": "user/settings/mod_profiles.json",
+          "sha256": "94FE023EABEDE65357CC16B908CEF75F871F81D10E94D6C219747DE7EC06F5BF",
+          "bytes": 155
+        },
+        {
+          "path": "user/settings/settings.ini",
+          "sha256": "E2213BAAFCBF3E2AE4A72EDB970098515E310D7BC16822DA2F16CF15A150C8B0",
+          "bytes": 5773
+        },
+        {
+          "path": "user/settings/settings.ini.backup",
+          "sha256": "410299B8D58D0DF840AAAB385204916C498F8D653DCF04982F292AC5C33E2992",
+          "bytes": 5747
+        },
+        {
+          "path": "user/Overrides/corpses.json",
+          "sha256": "1F0775871B5A54E570E30EF87532B6877BE25230172D38C4E996E9323056BCAF",
+          "bytes": 166
+        },
+        {
+          "path": "user/Overrides/enemy.json",
+          "sha256": "EFE56B161411DEC2C88D230360E1B373ABD28686EF39B42F380112D0664397E2",
+          "bytes": 164
+        },
+        {
+          "path": "user/Overrides/interactions.json",
+          "sha256": "3FC64218A3861B74E36501A80161AA5B18D2307B4A3D6AD5CBD44AE36E7584F7",
+          "bytes": 176
+        },
+        {
+          "path": "user/Overrides/player.json",
+          "sha256": "828B0C8A589783BCFD3E54E16976DF68F20D183F9B852087795DDD5B5D024199",
+          "bytes": 3684
+        },
+        {
+          "path": "user/Overrides/review-interactions.json",
+          "sha256": "D1DE33949A47ECAE05FC639AF00FCEFADFA621B5D6575239F1669F72024E1398",
+          "bytes": 26
+        },
+        {
+          "path": "user/Mods/Player/contact-layout.json",
+          "sha256": "FEA889EBF9E8DA6D85B9535B4F77A3ABAA842E03ECC3829E61668D93F44CA8A6",
+          "bytes": 10046
+        },
+        {
+          "path": "user/Mods/Player/contact-slot.json",
+          "sha256": "FB4C3DAAEA0C2C9DB327A5F54A77B50BB73CC2EDD78092AAB41105B13EBCAE95",
+          "bytes": 402
+        },
+        {
+          "path": "user/Mods/Player/corpse-images.json",
+          "sha256": "8C00B5452EE372003B8A373DA4CDAF13531F54ABCB61D0EC349D3599304A80A5",
+          "bytes": 350
+        },
+        {
+          "path": "user/Mods/Player/corpses.json",
+          "sha256": "82A8A55930A0FC241B7BB4EA77B520C0F3CACED76065A17163F28906221FDECD",
+          "bytes": 1009
+        },
+        {
+          "path": "user/Mods/Player/death-removal.json",
+          "sha256": "D5961BE81E87C3F152A500BC026D50988EE7B034684E2970CE9E3DDF7055ED8F",
+          "bytes": 216
+        },
+        {
+          "path": "user/Mods/Player/interactions.json",
+          "sha256": "80640F712162ADF47FB9F6193ECBF36BC09E2138DBA1DC19555EBFEF022F98D7",
+          "bytes": 1121
+        },
+        {
+          "path": "user/Mods/Player/loot.json",
+          "sha256": "9107A11C04614673AC4428F32FE3C0CA570D8331061C43C807694BFA622A80A7",
+          "bytes": 4920
+        },
+        {
+          "path": "user/Mods/Player/mod.json",
+          "sha256": "F7D9B5B41F2649D38C8DD0AC1F17FA9AF232AFC70DEB1671F2D8DC6314B5E331",
+          "bytes": 732
+        },
+        {
+          "path": "user/Mods/Player/phase-models.json",
+          "sha256": "15AA753AC87B4ED3EF47242075A732DA58C9A124C4E3599D4AF097EBAB12DA15",
+          "bytes": 4796
+        },
+        {
+          "path": "user/Mods/Player/physical.json",
+          "sha256": "4E4E75C7FFEA19CC763589A9BA1FB22172A52EBF7FAB84357E676A6651F8EE7A",
+          "bytes": 4499
+        },
+        {
+          "path": "user/Mods/Player/player.json",
+          "sha256": "891CFCF4DAB60C4BC1EE8B7579E189EEA9CBE72367CF3FD9F22762F49F96B711",
+          "bytes": 5200
+        },
+        {
+          "path": "user/Mods/Player/reflex.json",
+          "sha256": "409352ECCC684A110241E8CBB208C22C35F11960A20B1D4EAA3716B4899EB00A",
+          "bytes": 688
+        },
+        {
+          "path": "user/Mods/Player/retrieval-weight.json",
+          "sha256": "BA246DB69E59400C1D60024FE7C1C5854D0ABDED78D864404B580933F1D81D24",
+          "bytes": 298
+        },
+        {
+          "path": "user/Mods/Player/review-corpses.json",
+          "sha256": "D269ECC0F28250C0CB8BC9FC5EFF6A7577F03459933B8D46666342DE2CE8D454",
+          "bytes": 508
+        },
+        {
+          "path": "user/Mods/Player/review-interactions.json",
+          "sha256": "88E7834D896779A305F1DE40F0BAB6B26879889B14DD5BFC355A9BB286FFAE6A",
+          "bytes": 591
+        },
+        {
+          "path": "user/Mods/Player/settlement-archetypes.json",
+          "sha256": "DF7D90C22518A30A42D10302F43C58EE37BD0ED1AADFBD99DDD9A36804528DD8",
+          "bytes": 36514
+        },
+        {
+          "path": "user/Mods/Player/zz-added.json",
+          "sha256": "5DD709890020C7A47AEF411DA4C2F9D5E11CC58EF4325E2F7BFCA1931237D08A",
+          "bytes": 5205
+        },
+        {
+          "path": "user/Mods/Player/zz-patch.json",
+          "sha256": "3EAB4A37B157D3436065FE9A7ABB6414A49C9AEB885DC56AAFDB07A65A81C0D5",
+          "bytes": 135
+        },
+        {
+          "path": "user/Mods/NPC/layout.json",
+          "sha256": "E0CFDDB98A94C179D21611C0575EABFA4C8941B47B510AAC468C8916D365FBA4",
+          "bytes": 11178
+        },
+        {
+          "path": "user/Mods/NPC/mod.json",
+          "sha256": "F7EDD922953A0229ACFE20A4B462F19CE4B85466C94B1758A94ACF8BAB336B14",
+          "bytes": 206
+        },
+        {
+          "path": "user/Mods/NPC/monster.json",
+          "sha256": "6422FBBE1B5CF04AD6C113D960CEE9C0FB0F1EBF9D83F2DA1646A469E0946A91",
+          "bytes": 378
+        },
+        {
+          "path": "user/Mods/NPC/slots.json",
+          "sha256": "0AF21D85F59F4B1067660CEA031934CF39EFDE3D7B9A7D642FB0245E792EB161",
+          "bytes": 7151
+        },
+        {
+          "path": "user/logs/Player.log",
+          "sha256": "FD568BFD756FD940B025534304C321643DD5D6664280BCD318C1A490ACAA90CB",
+          "bytes": 4213
+        }
+      ],
+      "removed_bytes": 545323,
+      "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\imp021-mod-review-31ec1e4a9d704c5cb0ffcca9f0ccd053",
+      "removed_files": 35,
+      "archive_sha256": "720B228ABC2E78AE53D02FB8A16083A59AF4F552C554E51524702F41432DFEC8",
+      "utc": "2026-11-30T20:12:24.401919Z",
+      "activity": "All owned launcher sessions returned; non-elevated Get-Process found no Godot",
+      "status": "compacted",
+      "copied_builds": 0,
+      "schema": "imp021-review-compaction-v1"
+    }
+  ],
+  "baseline_source_sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+  "head": "b1b58fd09df1380be54097e96dc0b72a2bb9d2ea",
+  "production_inputs": {
+    "unchanged": true,
+    "checked": 328,
+    "changed": []
+  },
+  "retention": {
+    "retained_files": 66,
+    "copied_builds": 0,
+    "logical_bytes": 5555882.0,
+    "allocated": "unmeasured",
+    "previous_global_review": "design_docs/development/evidence/IMP-021-INCREMENT-3-2026-11-30.audit.json: retention; eight largest older roots protected; no new global-total measurement",
+    "scope": "eight exact owned GUID roots only; audit-directory metadata and unrelated history excluded"
+  },
+  "end_est": "2026-11-30 15:13:51 UTC-05:00",
+  "elapsed_seconds": 1151,
+  "validation": {
+    "git_diff_check": "passed",
+    "required_evidence": "present",
+    "disposable_storage": "absent",
+    "production_inputs_unchanged": 328,
+    "links": "passed"
+  }
+}

@@ -1,10 +1,26 @@
 # World targeting and retrieval — IMP-021 Increment 3
 
+**Parent acceptance, 2026-11-30:** The user considers Increment 3, parent IMP-021
+and its mod review complete, including the delivered repairs/export checkpoint;
+see [acceptance](evidence/IMP-021-ACCEPTANCE-2026-11-30.md). Named real-provider,
+native reconstruction and M2 gates remain separate.
+
+**Mod-review repairs, 2026-11-30:** `npc-visible` remains descriptive Info only;
+an authored Grab-inspect mapping rejects publication, and MOVE independently
+blocks NPC entry into container opening. Stock world-inventory feedback now comes
+from the original checked lease's interaction policy, sharing `taken`, `partial`,
+`full`, `stale` and `unavailable` with the arrow shortcut. `{quantity}` is the
+actual moved quantity and `{remainder}` is the original selected quantity left.
+This covers take/deposit presentation without altering ITEM admission or custody.
+Required committed follow-up retains its explicit recovery notice. Feedback
+projection neither reacquires access nor runs owner callbacks. The [authorized repair/verification pass](evidence/IMP-021-MOD-REPAIR-VERIFICATION-2026-11-30.md) passed all 986 selected assertions; the separately authorized [Windows debug/release checkpoint](evidence/IMP-021-WINDOWS-EXPORT-2026-11-30.md) subsequently passed 986 assertions and two fresh preference readers per build. Enabling providers retain their gates.
+
 Implementation scope is recorded here; see the [execution ledger](evidence/IMP-021-INCREMENT-3-2026-11-30.md)
 for versioned targeted verification. Increment 3 is
 [user-accepted](evidence/IMP-021-INCREMENT-3-ACCEPTANCE-2026-11-30.md) in that
-delivered scope; parent IMP-021, M2, comprehensive checkpoints and exports remain
-separate open gates.
+delivered scope; parent IMP-021 is now accepted under the record above. M2 and
+later comprehensive checkpoints remain separate gates. The recorded Windows
+debug/release checkpoint passed.
 
 ## Boundaries
 
@@ -126,5 +142,5 @@ rejection. Raw holds/rays/prompts are transient; no pending UI is native restore
 Real IMP-029/043 acquisition/death/property integrations, original/late quest
 intake, MAGIC/protected removal, projectile recovery, unsupported placement,
 population and IMP-023 room reconstruction remain with their named owners.
-Comprehensive verification and Windows exports remain deferred, awaiting explicit
-user instruction and authorization.
+The recorded Windows debug/release checkpoint is complete. Later comprehensive
+verification and exports require new explicit user instruction and authorization.
