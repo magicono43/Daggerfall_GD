@@ -1,3 +1,5 @@
+**IMP-021 Increment 2, 2026-11-30:** The [corpse preparation contract](CORPSE_PREPARATION_CONTRACT.md) adds confirmed-death capture, narrow checked ordinary equipment/custody cleanup, retained recovery and nonblocking remains. Assigned loot is never rerolled. Real QUEST/MAGIC/arrow, unsupported support modes, native multi-owner SAVE and Increment-3 retrieval retain their explicit gates. See the increment execution evidence for actual qualification scope.
+
 # Assigned loot — IMP-021 Increment 1
 
 Implemented, targeted-verified and [user-accepted](evidence/IMP-021-INCREMENT-1-ACCEPTANCE-2026-11-30.md), 2026-11-30. See [execution evidence](evidence/IMP-021-INCREMENT-1-2026-11-30.md). This contract covers assigned contents,

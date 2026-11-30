@@ -1,0 +1,63 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "corpse-rat",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 401,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.8250000000000002,
+          0.75
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.401",
+          "sha256": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+          "mapping": "DFU EnemyBasics Rat / Knight / City Watch CorpseTexture; MIT data mapping; representative course appearance",
+          "mapping_sha256": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c",
+          "license": "External classic pixels remain Bethesda content; no pixels bundled; project-authored mapping tool"
+        }
+      }
+    },
+    {
+      "id": "corpse-human",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 380,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          2.15,
+          0.9
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "TEXTURE.380",
+          "sha256": "5f7255f09d942e86cdcf559c8123c969382fd1fbf8c3d6d783d6dd40763fa4c5",
+          "mapping": "DFU EnemyBasics Rat / Knight / City Watch CorpseTexture; MIT data mapping; representative course appearance",
+          "mapping_sha256": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c",
+          "license": "External classic pixels remain Bethesda content; no pixels bundled; project-authored mapping tool"
+        }
+      }
+    }
+  ]
+}

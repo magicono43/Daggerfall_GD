@@ -115,6 +115,19 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, poo
 		contexts[actor].loot = loot_profiles.duplicate()
 	return {"ok":true}
 
+## Only the retained confirmed-death coordinator may extend NPC custody. No
+## construction/copy/loot grants are added, including for valid empty actors.
+func bind_corpse_destination(owner: RefCounted, scope: String, actor: String, corpse: String) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if owner != core.enemies or scope != _scope or not core.corpses.current(scope,actor) or core.corpses.projection(scope,actor).corpse != corpse: return fail("Confirmed death association required.","unauthorized")
+	var id := owner.get_instance_id()
+	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
+	for context in [actor,corpse]:
+		if not _contexts[id].contexts.has(context): _contexts[id].contexts[context] = {"id":context,"custody":context,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]}}
+	if _contexts[id].contexts[actor].has("money"):
+		_contexts[id].contexts[corpse].money = _contexts[id].contexts[actor].money.duplicate(true)
+	return {"ok":true}
+
 func definition(id: String) -> Dictionary:
 	return definitions.query(Data.DOMAIN,"profiles",id) if definitions != null else fail("Definitions unavailable.")
 

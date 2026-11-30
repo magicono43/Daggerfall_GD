@@ -8,7 +8,7 @@ const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -76,6 +76,12 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if v.has("attack"): fields.append("attack")
 			if v.has("visual"): fields.append("visual")
 			if v.has("physical"): fields.append("physical")
+			if v.has("corpse_form"):
+				fields.append("corpse_form")
+				if not keys(v.corpse_form,["gender","variant"]) or v.corpse_form.gender not in ["male","female","unspecified"] or not IDs.valid_id(v.corpse_form.variant): return "Explicit corpse gender/body variant required."
+			if v.has("corpse"):
+				fields.append("corpse")
+				if not IDs.valid_id(v.corpse): return "Typed explicit corpse preparation policy required."
 			if v.has("physical") and not IDs.valid_id(v.physical): return "Typed physical model required."
 			if v.has("visual") and not (v.visual == "none" or IDs.valid_id(v.visual)): return "Typed visual profile or explicit none required."
 			if not IDs.valid_id(v.get("attack","stock")): return "Typed attack profile required."
@@ -133,6 +139,7 @@ func validate_references(resources: Dictionary) -> Array:
 				found = found or record.id == v.record
 			if layout.get("kind") != "layout" or not found: issues.append({"source":id,"target":v.layout+"/"+v.placement+"/"+v.record,"reason":"Required stable layout/placed-slot binding absent."})
 		if v.kind == "archetype":
+			if v.has("corpse") and resources.get("combat.corpses:profiles",{}).get("records",{}).get(v.corpse,{}).get("value",{}).get("kind") != "preparation": issues.append({"source":id,"target":v.corpse,"reason":"Required corpse preparation policy absent."})
 			if v.has("physical") and resources.get("combat.physical:profiles",{}).get("records",{}).get(v.physical,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":v.physical,"reason":"Required physical model absent."})
 			if v.get("visual","none") != "none" and resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.visual,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"target":v.visual,"reason":"Required enemy visual profile absent."})
 			if resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{}).get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})

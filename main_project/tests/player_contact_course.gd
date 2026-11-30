@@ -9,7 +9,7 @@ var generation := 1
 var query_count := 0
 var actor_queries := 0
 var content_root: Node3D
-func readiness(_ticket: Dictionary) -> Dictionary: return {"ok":collision_ready,"activated":true,"collision_ready":collision_ready}
+func readiness(ticket: Dictionary) -> Dictionary: return {"ok":collision_ready and ticket == candidate.get("ticket"),"activated":ticket == candidate.get("ticket"),"collision_ready":collision_ready and ticket == candidate.get("ticket")}
 func binding(_ticket: Dictionary, placement: String, record: String) -> Dictionary: return {"ok":placement == "course" and record == "@ground"}
 func actor_environment(_ticket: Dictionary) -> Dictionary: return {"ok":true,"water":"dry","bounds":AABB(Vector3(-40,-1,-40),Vector3(80,20,80)),"provenance":{"source":"controlled contact course"}}
 func attack_surface(_ticket: Dictionary, hit: Dictionary) -> Dictionary: return classify(hit)
@@ -96,3 +96,9 @@ class World:
 	func contact_classify(r: Dictionary) -> Dictionary:
 		if not contact_context(r).ok: return failure()
 		return scene.classify(r.hit)
+
+## Explicit controlled static support provider; real LOC is separately exercised.
+func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
+	var body: Object = instance_from_id(int(contact.get("collider_id",0)))
+	if not body is StaticBody3D or not is_ancestor_of(body) or ticket != candidate.ticket: return {"ok":false,"kind":"corpse_foreign_support"}
+	return {"ok":true,"record":{"controlled":"contact-course-ground"},"policy":"controlled-static-support-v1"}

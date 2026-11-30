@@ -9,6 +9,56 @@ var _combat_bodies := {} # Object identity -> stable actor; maintained with cust
 var _receipts := {}
 var _busy := false
 
+func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.corpses or not core.actors.terminal_projection(scope,actor).get("dead",false): return failure("unconfirmed_death")
+	var pose := sensory_pose(scope,actor,ticket)
+	if not pose.ok: return failure("death_pose_unavailable")
+	var sole: Vector3 = pose.position-Vector3.UP*(float(pose.shape.height)*0.5+0.01)
+	var node: CharacterBody3D = _bodies[actor].node
+	# Living collision is retired only after the actual current pose is captured.
+	node.collision_layer = 0; node.collision_mask = 0
+	return {"ok":true,"sole":[sole.x,sole.y,sole.z],"forward":[pose.forward.x,pose.forward.y,pose.forward.z],"shape":pose.shape.duplicate(true)}
+
+## Exact horizontal death position; only a bounded downward full-volume sweep.
+## This conservative profile cannot cross a wall, room or locked barrier.
+func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.corpses or not core.corpses.current(s.session,s.actor) or not is_instance_valid(assembly): return failure("stale_corpse_geometry")
+	var ticket: Dictionary = s.source.layout_ticket
+	var ready: Dictionary = assembly.readiness(ticket)
+	if not ready.get("activated",false) or not ready.get("collision_ready",false) or s.source.content != ticket.get("request",{}).get("content_ticket"): return failure("death_geometry_unavailable")
+	if s.source.body.locomotion != "ground" or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
+	var pose: Dictionary = s.source.pose
+	if not pose.get("ok",false): return failure("death_pose_unavailable")
+	var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
+	if not Frame.bounded(sole): return failure("invalid_death_pose")
+	var policy: Dictionary = s.policy
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(policy.radius*2,policy.height,policy.radius*2)
+	var centre: Vector3 = sole+Vector3.UP*(policy.height*0.5+0.01)
+	var environment: Dictionary = assembly.actor_environment(ticket)
+	if not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(centre-shape.size*0.5,shape.size)): return failure("corpse_environment_unavailable")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null or space != get_world_3d().direct_space_state: return failure("death_geometry_unavailable")
+	var query := _query(shape,centre)
+	if _bodies.has(s.actor): query.exclude = [_bodies[s.actor].node.get_rid()]
+	if not space.intersect_shape(query,1).is_empty(): return failure("corpse_obstructed")
+	query.motion = Vector3.DOWN*float(policy.drop)
+	var cast := space.cast_motion(query)
+	if cast.size() != 2 or cast[0] >= 1.0: return failure("corpse_unsupported")
+	query.transform.origin += query.motion*cast[1]; query.motion = Vector3.ZERO
+	var contact := space.get_rest_info(query)
+	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(float(policy.slope))): return failure("corpse_unsupported")
+	if not contact.get("collider_id",0): return failure("corpse_support_identity_unavailable")
+	var support: Object = instance_from_id(contact.collider_id)
+	if not support is StaticBody3D: return failure("corpse_moving_support_unavailable")
+	if not assembly.has_method("corpse_support"): return failure("corpse_support_identity_unavailable")
+	var support_identity: Dictionary = assembly.corpse_support(ticket,contact)
+	if not support_identity.get("ok",false): return failure(support_identity.get("kind","corpse_support_identity_unavailable"))
+	var position: Vector3 = centre+Vector3.DOWN*float(policy.drop)*cast[0]
+	return {"ok":true,"position":[position.x,position.y,position.z],"sole":[position.x,position.y-float(policy.height)*0.5,position.z],"layout_ticket":ticket.duplicate(true),"content":s.source.content,"support":support_identity,"correction_metres":float(policy.drop)*cast[0],"shape":{"radius":policy.radius,"height":policy.height},"blocking":false,"targeting":"increment-3"}
+
 func _exit_tree() -> void:
 	# Motors reuse a Node-based MOVE kernel without joining the scene tree. Live
 	# actor shutdown must dispose them as well as the owned CharacterBody children.

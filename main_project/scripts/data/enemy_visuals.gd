@@ -7,7 +7,7 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")}]
+	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")},{"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("hurt_blood"):

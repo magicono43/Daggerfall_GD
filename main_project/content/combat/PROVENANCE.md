@@ -45,3 +45,20 @@ bypass are unsupported authored semantics. See
 geometry, scheduling, provider and recovery limits. DFU attribution remains
 in the read-only snapshot and third-party notices; no classic/reference file
 was edited. This profile contains no copied original game asset bytes.
+
+## Corpse preparation, IMP-021 Increment 2
+
+`corpses.json` contains project-authored, replaceable ordinary/rat/human preparation
+policies: explicit no-quest work, static dry-ground placement dimensions/bounds,
+retained cleanup and generic fallback. `corpse_images.json` maps DFU EnemyBasics
+Rat CorpseTexture(401,1) and Knight/City Watch CorpseTexture(380,1). DFU mapping
+attribution is MIT / Daggerfall Workshop under existing notices. Classic imagery
+remains Bethesda content supplied externally; no pixels are bundled.
+
+`tools/build_corpse_baseline.py` reads source headers only and pins SHA-256 of both
+archives and the read-only EnemyBasics source. Metre extents use the existing
+(width + trunc(width*scale/256))*0.025 mapping. Policy support volume is separate
+from cosmetic sprite size. Representative course appearance, generic fallback,
+exact-horizontal bounded downward placement, and retained empty/quest-end remains
+are explicit native choices, not original-executable parity claims. Body/female
+selection is explicit DATA; images never select possessions, stats or death.

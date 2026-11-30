@@ -1,0 +1,30 @@
+extends RefCounted
+## Replaceable preparation policy; presentation never selects possessions.
+const DOMAIN := "combat.corpses"
+const VERSION := "corpse-preparation-v1"
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"av.enemy-visuals"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Corpse policies use profiles."
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/combat","file":"corpses.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpses.json")}]
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+func validate_record(_id: String, v: Dictionary) -> String:
+	if not E.keys(v,["schema","kind","art","female","variants","fallback","radius","height","drop","slope","work","cleanup","provenance"]) or v.schema != VERSION or v.kind != "preparation" or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete corpse preparation policy required."
+	if not v.art is String or not v.female is String or not v.variants is Dictionary or v.variants.size() > 32 or v.fallback != "generic-remains-v1" or v.cleanup != "retain": return "Declared art/fallback and retained cleanup required."
+	for id in [v.art,v.female]+v.variants.values():
+		if id != "" and not E.IDs.valid_id(id): return "Typed optional image references required."
+	for key in v.variants:
+		if not E.IDs.valid_id(key): return "Stable body variant required."
+	if not E.number(v.radius,0.05,0.5) or not E.number(v.height,0.02,0.25) or not E.number(v.drop,0.02,0.5) or not E.number(v.slope,0,45): return "Bounded metre shape/drop and degree slope required."
+	if not E.ids(v.work) or v.work.size() > 8: return "Bounded explicit ordered death obligations required; empty declares ordinary non-quest work."
+	if "first-injury" in v.work and "killed" in v.work and v.work.find("first-injury") > v.work.find("killed"): return "First injury precedes killed."
+	return ""
+func validate_references(resources: Dictionary) -> Array:
+	var issues: Array = []
+	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
+	for id in records:
+		var v: Dictionary = records[id].value
+		for image in [v.art,v.female]+v.variants.values():
+			if image != "" and resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(image,{}).get("value",{}).get("kind") != "image": issues.append({"source":id,"target":image,"reason":"Typed corpse image absent.","referring":records[id].identity,"provider":records[id].winner})
+	return issues

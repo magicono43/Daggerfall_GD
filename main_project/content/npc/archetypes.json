@@ -87,7 +87,8 @@
         },
         "movement": "stock",
         "visual": "rat",
-        "physical": "course-monster"
+        "physical": "course-monster",
+        "corpse": "rat"
       },
       "id": "course-monster"
     },
@@ -143,7 +144,8 @@
         },
         "movement": "door-capable",
         "visual": "knight",
-        "physical": "course-humanoid"
+        "physical": "course-humanoid",
+        "corpse": "human"
       },
       "id": "course-class"
     },
@@ -199,7 +201,8 @@
         },
         "movement": "door-capable",
         "visual": "watch",
-        "physical": "course-humanoid"
+        "physical": "course-humanoid",
+        "corpse": "human"
       },
       "id": "course-watch"
     },
@@ -255,7 +258,8 @@
         },
         "movement": "stock",
         "visual": "knight",
-        "physical": "course-humanoid"
+        "physical": "course-humanoid",
+        "corpse": "human"
       },
       "id": "course-custom"
     }

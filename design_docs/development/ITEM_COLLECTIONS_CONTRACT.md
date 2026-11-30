@@ -1,3 +1,5 @@
+**IMP-021 Increment 2:** [Corpse preparation](CORPSE_PREPARATION_CONTRACT.md) adds a confirmed-death-scoped destination custody context and uses ordinary checked full-entry `no_stack` transfers. No stacking, state, condition, expiry, access or provider assertion is bypassed. Pending corpses remain inaccessible as finalized loot; retrieval is Increment 3.
+
 **IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.
 
 # ITEM collections v1

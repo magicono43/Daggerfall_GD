@@ -22,6 +22,14 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
 	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
 	_defeated[actor] = fact
+	var state: Dictionary = _operations[_actors[actor]]
+	var death_pose: Dictionary = placement.capture_death(core.corpses,scope,actor,state.request.layout_ticket)
+	# Death retires this actor's intent, threat and unreleased attack work now,
+	# independently of corpse preparation or required owner acknowledgment.
+	core.sensing.actor_unavailable(self,scope,actor,"defeated")
+	core.movement.actor_unavailable(self,scope,actor)
+	core.combat.actor_unavailable(self,scope,actor)
+	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":state.archetype.get("corpse_form",{}).get("gender","unspecified"),"variant":state.archetype.get("corpse_form",{}).get("variant","default"),"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
 	actor_defeated.emit(fact.duplicate(true))
 	return true
 signal actor_available(fact: Dictionary)
@@ -52,16 +60,19 @@ func collection_revision() -> int: return 1
 func collection_state(_request: Dictionary) -> Dictionary: return failure("required_state_provider")
 func collection_intake(_request: Dictionary) -> Dictionary: return failure("unsupported_intake")
 func collection_admit(r: Dictionary) -> Dictionary:
+	if _core.get_ref().corpses.collection_permitted(r): return {"ok":true}
 	if _core.get_ref().items.condition.combat_admission_current(r): return {"ok":true}
 	return {"ok":construction_current(r.session,r.collection.owner)}
 func equipment_prepare(r: Dictionary) -> Dictionary:
+	if _core.get_ref().corpses.transition_permitted(r):
+		return {"ok":true,"contract":"equipment-transition-v1","timing":{"left":{"outgoing_ms":0,"incoming_ms":0},"right":{"outgoing_ms":0,"incoming_ms":0}},"provenance":"confirmed-dead ordinary source cleanup; no live equip cycle"}
 	if not construction_current(r.session,r.actor) or _actors.has(r.actor) or not r.outgoing.is_empty() or not r.get("removal",[]).is_empty() or not r.get("powers",{}).is_empty(): return failure("required_participant")
 	# Initial assignment to an unpublished actor has no elapsed live equip cycle.
 	# Live re-equipping, attacks, curse removal and powers require their owners.
 	return {"ok":true,"contract":"equipment-transition-v1","timing":{"left":{"outgoing_ms":0,"incoming_ms":0},"right":{"outgoing_ms":0,"incoming_ms":0}},"provenance":"unpublished-initial-assignment-v1"}
 func equipment_complete(r: Dictionary) -> Dictionary:
 	var combat_cleanup: bool = _core.get_ref().items.condition.combat_transition_current(r)
-	if not item_actor_current(r.session,r.actor) or (_actors.has(r.actor) and not combat_cleanup): return failure("stale_session")
+	if not item_actor_current(r.session,r.actor) or (_actors.has(r.actor) and not combat_cleanup and not _core.get_ref().corpses.transition_permitted(r)): return failure("stale_session")
 	if _equipment_receipts.has(r.operation) and _equipment_receipts[r.operation] != r: return failure("identity_conflict")
 	if not _equipment_receipts.has(r.operation): _equipment_receipts[r.operation] = r.duplicate(true)
 	if faults.get("equipment_ack",false): return failure("provider_failure","Controlled lost initial-equipment acknowledgment.")
@@ -83,6 +94,8 @@ func item_actor_current(scope: String, actor: String) -> bool:
 	return _instances.has(actor) and operation_current(scope,_instances[actor],actor)
 
 func item_request_current(scope: String, request: Dictionary) -> bool:
+	if _core.get_ref().corpses.item_permitted(scope,request): return true
+	if not request.has("request") and _core.get_ref().corpses.read_context(scope,str(request.get("context",""))): return true
 	var actor: String = str(request.get("context",""))
 	if not item_actor_current(scope,actor): return false
 	var state: Dictionary = _operations[_instances[actor]]
@@ -349,6 +362,9 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 func cancel(owner: Object, scope: String, operation: String) -> Dictionary:
 	var s: Dictionary = _operations.get(operation,{})
 	if not is_instance_valid(owner) or s.is_empty() or s.owner.get_ref() != owner or s.request.session != scope: return failure("unauthorized_or_stale")
+	if _defeated.has(s.actor):
+		placement.remove(scope,s.actor)
+		return {"ok":true,"kind":"dead-representation-retired","corpse":_core.get_ref().corpses.projection(scope,s.actor).get("corpse","")}
 	if s.has("closing"):
 		if _busy: return s.result.duplicate(true)
 		_busy = true
@@ -369,6 +385,7 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 	var pending := 0
 	for s in _operations.values():
 		if s.request.session != scope or s.request.layout_ticket != layout_ticket or (not team.is_empty() and s.archetype.team != team) or (not reaction.is_empty() and s.archetype.reaction != reaction): continue
+		if _defeated.has(s.actor): continue
 		if s.available: available += 1
 		elif include_pending and s.phase not in ["cancelled","retired","rejected","exhausted"]: pending += 1
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
@@ -389,7 +406,9 @@ func geometry_changed(ticket: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
 	if core == null: return
 	for s in _operations.values():
-		if s.request.session == core.snapshot().session and s.request.layout_ticket != ticket: _close(s,"retired","layout geometry replaced; no death outcome")
+		if s.request.session == core.snapshot().session and s.request.layout_ticket != ticket:
+			if _defeated.has(s.actor): placement.remove(s.request.session,s.actor)
+			else: _close(s,"retired","layout geometry replaced; no death outcome")
 
 ## Narrow indexed current actor projection; never copies construction/item histories.
 func sensory_actor(scope: String, actor: String) -> Dictionary:

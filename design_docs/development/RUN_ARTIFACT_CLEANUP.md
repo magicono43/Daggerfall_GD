@@ -1,3 +1,15 @@
+## 2026-11-30 IMP-021 Increment 2
+
+Compacted ten exact owned returned direct-run roots (four passing, six failed
+retained as failure evidence): **253 disposable files / 3,690,245 logical bytes**.
+Verified input archives preserve all unique fixture inputs and failure logs;
+reports, source identities and reviewed captures remain. Zero copied builds or
+exports were created/retained. Metadata-only retention is 18,381,644,065 logical
+bytes; the eight largest older roots are identified and protected. Allocated
+storage is unmeasured. No historical content audit or unrelated deletion. See
+[delivery and audit](evidence/IMP-021-INCREMENT-2-2026-11-30.md) and
+`main_project/tests/.runs/imp021-corpse-audit/`.
+
 ## 2026-11-30 IMP-021 Increment 1
 
 Nine exact inactive direct-run roots compacted after all tracked owned children returned: 112 disposable payload files / 866,068 logical bytes removed, with verified typed-input archives and retained reports, logs, hashes and reviewed captures. One oversized failed candidate report is preserved byte-for-byte in a verified ZIP plus a compact summary. No copied build/export remains. The metadata-only retention inventory is 18,653,042,029 logical bytes and identifies the eight largest protected older roots; unrelated history was not opened or deleted. Allocated storage was not measured. See [execution evidence](evidence/IMP-021-INCREMENT-1-2026-11-30.md) and `main_project/tests/.runs/imp021-loot-audit/cleanup.json` / `retention.json`.

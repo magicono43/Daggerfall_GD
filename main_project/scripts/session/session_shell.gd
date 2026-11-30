@@ -48,6 +48,7 @@ var _npc_preferences_loaded := false
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
+var corpse_visuals: Node3D
 var enemy_visuals: Node3D
 var first_person_visuals: Control
 var combat_feedback: Node3D
@@ -435,6 +436,10 @@ func synchronize_startup() -> void:
 		enemy_visuals.name = "EnemyVisuals"
 		enemy_placement.add_child(enemy_visuals)
 		enemy_visuals.bind(core,host.controller.providers)
+		corpse_visuals = preload("res://scripts/av/corpse_visuals.gd").new()
+		enemy_placement.add_child(corpse_visuals)
+		corpse_visuals.bind(core,host.controller.providers)
+		corpse_visuals.finalized_text.connect(func(text: String): message = text; schedule_render())
 		enemy_visuals.recovery.connect(func(actor: String, result: Dictionary):
 			message = "Enemy visual unavailable for %s: %s. Repair selected content and retry presentation." % [actor,result.get("kind",result.get("reason","unavailable"))]
 			schedule_render())
@@ -859,10 +864,10 @@ func render_settings(top: Dictionary) -> void:
 	host.show_npc_settings()
 	var combat_preferences: RefCounted = host.controller.providers.get("combat_preferences")
 	if combat_preferences == null: combat_preferences = preload("res://scripts/av/combat_preferences.gd").new()
-	for preference: String in [combat_preferences.BLOOD,combat_preferences.VOICES,combat_preferences.PLAYER_VOICES]:
+	for preference: String in [combat_preferences.BLOOD,combat_preferences.VOICES,combat_preferences.PLAYER_VOICES,combat_preferences.DEATH_TEXT]:
 		var toggle := CheckButton.new()
-		toggle.name = "BloodEffects" if preference == combat_preferences.BLOOD else "PlayerPainVoices" if preference == combat_preferences.PLAYER_VOICES else "PainVoices"
-		toggle.text = "Blood Effects" if preference == combat_preferences.BLOOD else "Player Pain Voices" if preference == combat_preferences.PLAYER_VOICES else "NPC pain voices"
+		toggle.name = "DeathText" if preference == combat_preferences.DEATH_TEXT else "BloodEffects" if preference == combat_preferences.BLOOD else "PlayerPainVoices" if preference == combat_preferences.PLAYER_VOICES else "PainVoices"
+		toggle.text = "Finalized death text" if preference == combat_preferences.DEATH_TEXT else "Blood Effects" if preference == combat_preferences.BLOOD else "Player Pain Voices" if preference == combat_preferences.PLAYER_VOICES else "NPC pain voices"
 		toggle.button_pressed = combat_preferences.value(preference)
 		host.panel.add_child(toggle)
 		toggle.toggled.connect(func(enabled: bool):

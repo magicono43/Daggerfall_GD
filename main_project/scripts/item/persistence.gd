@@ -111,6 +111,7 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or not core.formula_owner_valid(scope,authority,"item.value"): return failure("unauthorized","Capture requires the current composed coordinator and ready ITEM scope.")
+	if not core.corpses.save_status(scope).ok: return failure("unsupported_corpse_restore","Retained death/corpse/cleanup facts require NPC, equipment and multi-owner restore; save temporarily blocked.")
 	if not authority.condition._receipts.is_empty(): return failure("unsupported_condition_restore","Condition lifecycle receipts require versioned restore participants; save temporarily blocked.")
 	for record: Dictionary in authority._possessions.values():
 		if record.get("state",{}).get("provenance",{}).has("condition-profile"): return failure("unsupported_condition_restore","Explicit condition profile selections require their versioned restore participant, including split sources.")

@@ -71,7 +71,7 @@ func synchronize() -> void:
 	var roster: Array = core.enemies.sensory_roster(scope)
 	for actor in instances.keys():
 		var fresh: Dictionary = core.enemies.visual_actor(scope,actor)
-		if not fresh.ok or fresh != instances[actor].binding:
+		if not fresh.ok or fresh != instances[actor].binding or core.corpses.current(scope,actor):
 			instances[actor].root.free(); instances.erase(actor); failures.erase(actor); _generation += 1
 	for actor in failures.keys():
 		if actor not in roster: failures.erase(actor)

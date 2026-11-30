@@ -1,0 +1,261 @@
+{
+  "schema": "imp021-increment2-evidence-v1",
+  "head": "3b7766378bd26404a23bb7544e598beaa99a0388",
+  "start_est": "2026-11-30 13:10:03 UTC-05:00",
+  "status": "implemented and targeted-verified; user acceptance pending",
+  "reports": [
+    {
+      "root": "main_project/tests/.runs/corpse-preparation-b17c767cfdb5432babc7bafd10dc86e8",
+      "ok": true,
+      "count": 108,
+      "display": "headless",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "source_identity": {
+        "inputs": {
+          "main_project/content/combat/corpse_images.json": "46C0362AFD3B6F9B95961A6349AE601ED28BA9F357BE66FB06BD55132610D387",
+          "main_project/content/combat/corpses.json": "BB8C27C2355C6D8E09452C712D9B2500D3A3D17363FEBC3EE81B0B56D11BC8E5",
+          "main_project/content/npc/archetypes.json": "304F68D83C8D22407ECF1B7F86A2165D3AC5FFDF1B32A884FF1B29E76B0CEA04",
+          "main_project/scripts/av/combat_preferences.gd": "68B1CCD7F997F9BE0B8BC4CE611BD39E1470B793554CD8D46327F10D3AA08A22",
+          "main_project/scripts/av/corpse_visuals.gd": "297F18678F6EC55E4ED20A6395A50597EA27C56DA1D470619734395A3E2A64F9",
+          "main_project/scripts/av/enemy_visuals.gd": "BF5FC65C5AFC3234C9779F58269CD31A1DA3B3F4EC7573761B5EB3E7DC126F51",
+          "main_project/scripts/combat/corpse_preparation.gd": "1BEECEE0CC6D567C36A3F73D37219968DC7A152B3710B29E3068365479979D71",
+          "main_project/scripts/data/corpses.gd": "236C7E34B6FBE7F2B39D56D23E99F2A4558575709A85AC1EF53E9F962212A9BB",
+          "main_project/scripts/data/enemy_archetypes.gd": "1A8F193F120F131209FD13A76C1630379EFF951DD661392EB941E3C5672659CC",
+          "main_project/scripts/data/enemy_visuals.gd": "583C4A559423C8BA22893BC1FEBAC4C89294A5D244DA5BF5D61D9BBC81F2F6D8",
+          "main_project/scripts/item/construction_owner.gd": "15231FA51C3B59945992F35F87F48F79D669A351FEEAEC24EE87E6999FD719A7",
+          "main_project/scripts/item/persistence.gd": "61F71763AF1A4C2C933DB3F2145982B8EB69D71370C3733C1321EBDE021C7072",
+          "main_project/scripts/loc/dungeon_assembly.gd": "D4A2B550EF96FEEE2BA3FE7B869EF7A815B8A7DB645ED3A98453C3B6B2619DDF",
+          "main_project/scripts/move/actor_placement.gd": "3BCE0C4CFCF22EC729B64FC6A44A95BDFA2C65A4841F7F869ABAE8C5FBC222E7",
+          "main_project/scripts/npc/enemy_construction.gd": "093C5777C111C6E94630944E5592C9765CBD5CC930607F145DC5FA262D208D96",
+          "main_project/scripts/session/session_lifecycle.gd": "0876ABF95CD675A19C345FA67B0D4A33F13DFDA0C5924AADA49C78CBA95844FB",
+          "main_project/scripts/session/session_shell.gd": "65267F25BF496BC1C0C9CF8AEFBA05C2078382F99FE467BF4756B0C97CD0906B",
+          "main_project/scripts/startup/provider_boundary.gd": "CE321B06669988EA8B5BC444ACC06E2AEA104E5525041B7B36B9E08241FD8236",
+          "main_project/scripts/startup/startup_shell.gd": "34F2E3371E6C37C1E4F70E531BB24E2CB368B7D3945BCF558FE6ECDDB6C12498",
+          "main_project/tests/corpse_preferences_probe.gd": "8E2D03A3A6EE6CE75F97E929372808304790D43949A4880BEA47B22C2F3F85A0",
+          "main_project/tests/corpse_preparation_cases.gd": "F9714C68D39A4C57BA67EBAD60B1166ABFDEB603DAAE5E7E6E94A08F95205DDB",
+          "main_project/tests/corpse_preparation_inventory.json": "29045614998321EBE33E1C4D77F5B47E8D7A4F8A4BD91D44D8ADD45BFA689929",
+          "main_project/tests/player_contact_course.gd": "043D602DE9F38EEBCBAAFED8959826B28FE34A34E76BFB502225459804FFB107",
+          "main_project/tools/build_corpse_baseline.py": "06D52FBA860CBF698F11A7DE3EBC0BD8D704565486755A141E379D3F3C5F8B4E",
+          "main_project/tools/review_corpse_preparation.ps1": "8ACE96E2DFD3CF33A45B9CC5668F1D33B884959EE8960C0DF2109BAC88A8B259",
+          "main_project/tools/run_artifacts.ps1": "754DA7819BDE666AF1773056591A0E777119800E210BC456D0744BAC2C9DF8B4"
+        },
+        "head": "3b7766378bd26404a23bb7544e598beaa99a0388"
+      },
+      "report_sha256": "14599bb7a2e58f9ee5a7b6eba0931d6cce972417bdab406a36c08f6188bf1174",
+      "fixture_sha256": "f66fe90b026d737379b78248a27b410a01b9129eff807cc47bb26635f38c30e7",
+      "preference_relaunch": {
+        "death_text": false,
+        "fresh_process": true,
+        "ok": true
+      },
+      "observations": {
+        "complete_composition_usec": 18813974,
+        "corpse_queries_1000_usec": 80410
+      },
+      "capture_sha256": null
+    },
+    {
+      "root": "main_project/tests/.runs/corpse-preparation-7d78f18374d64c32934d02897f18ff4c",
+      "ok": true,
+      "count": 121,
+      "display": "Windows",
+      "engine": {
+        "build": "official",
+        "hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
+        "hex": 263938,
+        "major": 4,
+        "minor": 7,
+        "patch": 2,
+        "status": "stable",
+        "string": "4.7.2-stable (official)",
+        "timestamp": 0
+      },
+      "source_identity": {
+        "head": "3b7766378bd26404a23bb7544e598beaa99a0388",
+        "inputs": {
+          "main_project/content/combat/corpse_images.json": "46C0362AFD3B6F9B95961A6349AE601ED28BA9F357BE66FB06BD55132610D387",
+          "main_project/content/combat/corpses.json": "BB8C27C2355C6D8E09452C712D9B2500D3A3D17363FEBC3EE81B0B56D11BC8E5",
+          "main_project/content/npc/archetypes.json": "304F68D83C8D22407ECF1B7F86A2165D3AC5FFDF1B32A884FF1B29E76B0CEA04",
+          "main_project/scripts/av/combat_preferences.gd": "68B1CCD7F997F9BE0B8BC4CE611BD39E1470B793554CD8D46327F10D3AA08A22",
+          "main_project/scripts/av/corpse_visuals.gd": "297F18678F6EC55E4ED20A6395A50597EA27C56DA1D470619734395A3E2A64F9",
+          "main_project/scripts/av/enemy_visuals.gd": "BF5FC65C5AFC3234C9779F58269CD31A1DA3B3F4EC7573761B5EB3E7DC126F51",
+          "main_project/scripts/combat/corpse_preparation.gd": "1BEECEE0CC6D567C36A3F73D37219968DC7A152B3710B29E3068365479979D71",
+          "main_project/scripts/data/corpses.gd": "236C7E34B6FBE7F2B39D56D23E99F2A4558575709A85AC1EF53E9F962212A9BB",
+          "main_project/scripts/data/enemy_archetypes.gd": "1A8F193F120F131209FD13A76C1630379EFF951DD661392EB941E3C5672659CC",
+          "main_project/scripts/data/enemy_visuals.gd": "583C4A559423C8BA22893BC1FEBAC4C89294A5D244DA5BF5D61D9BBC81F2F6D8",
+          "main_project/scripts/item/construction_owner.gd": "15231FA51C3B59945992F35F87F48F79D669A351FEEAEC24EE87E6999FD719A7",
+          "main_project/scripts/item/persistence.gd": "61F71763AF1A4C2C933DB3F2145982B8EB69D71370C3733C1321EBDE021C7072",
+          "main_project/scripts/loc/dungeon_assembly.gd": "D4A2B550EF96FEEE2BA3FE7B869EF7A815B8A7DB645ED3A98453C3B6B2619DDF",
+          "main_project/scripts/move/actor_placement.gd": "3BCE0C4CFCF22EC729B64FC6A44A95BDFA2C65A4841F7F869ABAE8C5FBC222E7",
+          "main_project/scripts/npc/enemy_construction.gd": "093C5777C111C6E94630944E5592C9765CBD5CC930607F145DC5FA262D208D96",
+          "main_project/scripts/session/session_lifecycle.gd": "0876ABF95CD675A19C345FA67B0D4A33F13DFDA0C5924AADA49C78CBA95844FB",
+          "main_project/scripts/session/session_shell.gd": "65267F25BF496BC1C0C9CF8AEFBA05C2078382F99FE467BF4756B0C97CD0906B",
+          "main_project/scripts/startup/provider_boundary.gd": "CE321B06669988EA8B5BC444ACC06E2AEA104E5525041B7B36B9E08241FD8236",
+          "main_project/scripts/startup/startup_shell.gd": "34F2E3371E6C37C1E4F70E531BB24E2CB368B7D3945BCF558FE6ECDDB6C12498",
+          "main_project/tests/corpse_preferences_probe.gd": "8E2D03A3A6EE6CE75F97E929372808304790D43949A4880BEA47B22C2F3F85A0",
+          "main_project/tests/corpse_preparation_cases.gd": "F9714C68D39A4C57BA67EBAD60B1166ABFDEB603DAAE5E7E6E94A08F95205DDB",
+          "main_project/tests/corpse_preparation_inventory.json": "29045614998321EBE33E1C4D77F5B47E8D7A4F8A4BD91D44D8ADD45BFA689929",
+          "main_project/tests/player_contact_course.gd": "043D602DE9F38EEBCBAAFED8959826B28FE34A34E76BFB502225459804FFB107",
+          "main_project/tools/build_corpse_baseline.py": "06D52FBA860CBF698F11A7DE3EBC0BD8D704565486755A141E379D3F3C5F8B4E",
+          "main_project/tools/review_corpse_preparation.ps1": "8ACE96E2DFD3CF33A45B9CC5668F1D33B884959EE8960C0DF2109BAC88A8B259",
+          "main_project/tools/run_artifacts.ps1": "754DA7819BDE666AF1773056591A0E777119800E210BC456D0744BAC2C9DF8B4"
+        }
+      },
+      "report_sha256": "10197972af57454157895be679392916dd9452302f8fac5a38d30649004ef9ff",
+      "fixture_sha256": "5047dc064679e693090f092bb9f3fe0ed4839074d98cb1c896abfd2a7cd51728",
+      "preference_relaunch": {
+        "death_text": false,
+        "fresh_process": true,
+        "ok": true
+      },
+      "observations": {
+        "complete_composition_usec": 19538003,
+        "corpse_queries_1000_usec": 90820
+      },
+      "capture_sha256": "7ff6b59d24ce1836eb7920b0c10f38f337d1d8f0cdcf37d15e4e6e177e8e647e"
+    }
+  ],
+  "identical_final_inputs": true,
+  "changed_input_count": 26,
+  "cleanup": {
+    "roots": [
+      {
+        "logical_bytes": 89772,
+        "archive_sha256": "4E7D2C07251B9748067388CD506E95B9C6555369BC324D80C35BE5C9EFB5513D",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-cc2e88c26f544d9aa1271f1d3626e783",
+        "files": 19
+      },
+      {
+        "logical_bytes": 89863,
+        "archive_sha256": "871FBA0ACB9AD36C4E8B32F5D6CE2F263F19B57E18262B66F4F00935AA93FAAB",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-631d0c6f59664d52b3b244ca03f8fec3",
+        "files": 19
+      },
+      {
+        "logical_bytes": 94291,
+        "archive_sha256": "58F5D4C6B22D72CC97B9C031ED2FE51C51A38FB82B54EB1903466CACF20C4D64",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-b515b2b97ff644c7baa267469e013020",
+        "files": 19
+      },
+      {
+        "logical_bytes": 114521,
+        "archive_sha256": "79A57435BA8623722A9462B00084BFF9BAA2CE26EB7D94FC24F7A9530E548E30",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-01347caa5ac347178251e12598932e0d",
+        "files": 24
+      },
+      {
+        "logical_bytes": 984144,
+        "archive_sha256": "EA86435974E1CAFB53BD1BB4EF8C6889E951926144F745191224C0BDF516382A",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-08c0d913fd2f45f8b7739ad48b1c8256",
+        "files": 32
+      },
+      {
+        "logical_bytes": 984150,
+        "archive_sha256": "6E9E0DA820DDDBF8CE1483E9FE659AC926D4DA7E65148F5D8F588F6F3E96E4A6",
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.runs\\corpse-preparation-a8bd9eac273e493e8eef8ef166aaec31",
+        "files": 32
+      },
+      {
+        "root": "main_project\\tests\\.runs\\corpse-preparation-947877e16f074d3b9d3b4a24c0775857",
+        "files": 24,
+        "logical_bytes": 114601,
+        "receipt_sha256": "3bdd96ac8108819547538c87628f24b079ba75c5d83fb29d2eb58ab210efd3e1"
+      },
+      {
+        "root": "main_project\\tests\\.runs\\corpse-preparation-2771a60e4d0943358b2171b1a4171564",
+        "files": 26,
+        "logical_bytes": 116953,
+        "receipt_sha256": "437dc34b6471dd01c17666c647f254418701feac21eae50f91b158a196f82877"
+      },
+      {
+        "root": "main_project\\tests\\.runs\\corpse-preparation-b17c767cfdb5432babc7bafd10dc86e8",
+        "files": 26,
+        "logical_bytes": 117800,
+        "receipt_sha256": "7f8da26b6486db1d46f9edba03b5d256e086a613ad054cf8f51fd250a2d1f7f5"
+      },
+      {
+        "root": "main_project\\tests\\.runs\\corpse-preparation-7d78f18374d64c32934d02897f18ff4c",
+        "files": 32,
+        "logical_bytes": 984150,
+        "receipt_sha256": "8cfea1198f472cb22bc9e8abef0dd157c35e3c9150b75385c12a73073a789c67"
+      }
+    ],
+    "removed_files": 253,
+    "removed_logical_bytes": 3690245,
+    "full_builds_retained": 0,
+    "allocated_bytes": "unmeasured"
+  },
+  "retention": {
+    "schema": "corpse-retention-metadata-v1",
+    "logical_bytes": 18381644065,
+    "allocated_bytes": "unmeasured",
+    "largest_protected_older_roots": [
+      {
+        "root": "verification-headless-0cde92838c9342cd94b617fbce6a7bcd",
+        "logical_bytes": 262707397,
+        "files": 26
+      },
+      {
+        "root": "verification-rendered-4356bbc649e047858548df86c0329ba7",
+        "logical_bytes": 231450965,
+        "files": 1833
+      },
+      {
+        "root": "verification-headless-675ad9d62ccf461598550b9f68122efa",
+        "logical_bytes": 220537173,
+        "files": 23
+      },
+      {
+        "root": "verification-rendered-a92d488de4994cd89633dbd912259244",
+        "logical_bytes": 217659882,
+        "files": 1935
+      },
+      {
+        "root": "verification-rendered-bcceb5b1b1004383a1e4727e90c50d08",
+        "logical_bytes": 217592814,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-254aa05c78df4ae4bae675c3c670e44c",
+        "logical_bytes": 217375984,
+        "files": 1902
+      },
+      {
+        "root": "verification-rendered-5eae2bff7b4542d4ab82fa3702ebf952",
+        "logical_bytes": 216972588,
+        "files": 1691
+      },
+      {
+        "root": "verification-rendered-ca9905cfc8a9400e95242b1d7a3adc54",
+        "logical_bytes": 215194099,
+        "files": 1711
+      }
+    ],
+    "deferrals": [],
+    "scope": "Metadata only; older roots protected; no historical report/content audit or unrelated deletion"
+  },
+  "deferred": [
+    "Increment 3 target/access/retrieval",
+    "real QUEST original/late intake and script acknowledgment",
+    "real MAGIC/curse/protection/expiry participants",
+    "lethal recovered-arrow owner",
+    "unsupported support/platform/rebase/streaming providers",
+    "native NPC/equipment/corpse/multi-owner restore IMP-023",
+    "LAW incidents IMP-043",
+    "comprehensive checkpoints and broad matrices awaiting explicit authorization",
+    "Windows debug/release exports awaiting explicit authorization",
+    "user acceptance; parent IMP-021 and M2"
+  ],
+  "end_est": "2026-11-30 13:41:36 UTC-05:00",
+  "elapsed_seconds": 1893
+}

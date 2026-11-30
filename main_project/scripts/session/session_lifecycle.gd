@@ -14,6 +14,7 @@ var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
+var corpses: RefCounted
 var physical: RefCounted
 var _enemy_requesters := {}
 
@@ -114,6 +115,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(player_combat.retire_scope)
 	physical = preload("res://scripts/combat/physical_settlement.gd").new(self)
 	retiring.connect(physical.retire_scope)
+	corpses = preload("res://scripts/combat/corpse_preparation.gd").new(self)
+	retiring.connect(corpses.retire_scope)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -492,6 +495,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	var vital_bindings := _validate_vital_bindings(bound_services)
 	if not vital_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},vital_bindings.reason)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	var corpse_bindings: Dictionary = corpses.bind_services(_state.session,result.services)
+	if not corpse_bindings.ok:
+		_commit({"ready":false,"phase":"replacement"},corpse_bindings.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var enemy_bindings := _bind_enemy_requesters(result.services)

@@ -1,0 +1,70 @@
+{
+  "domain": "combat.corpses",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ordinary",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.2,
+        "height": 0.08,
+        "drop": 0.15,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "Project-authored ordinary non-quest remains policy; generic geometry intentionally supplies no species art",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "rat",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-rat",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.2,
+        "height": 0.08,
+        "drop": 0.15,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "Representative course rat corpse; explicit DFU-informed image mapping; no contents/stat selection",
+          "license": "project-authored policy; external classic image"
+        }
+      }
+    },
+    {
+      "id": "human",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.2,
+        "height": 0.08,
+        "drop": 0.15,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "Representative course human corpse; explicit DFU-informed image mapping; no contents/stat selection",
+          "license": "project-authored policy; external classic image"
+        }
+      }
+    }
+  ]
+}

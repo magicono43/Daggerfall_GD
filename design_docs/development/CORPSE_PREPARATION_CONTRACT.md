@@ -1,0 +1,120 @@
+# Corpse preparation — IMP-021 Increment 2
+
+**Implemented, targeted-verified and [user-accepted](evidence/IMP-021-INCREMENT-2-ACCEPTANCE-2026-11-30.md), 2026-11-30.** The accepted scope and later gates below remain binding.
+
+This contribution separates confirmed death, retained preparation/recovery and
+ready publication. It does not authorize targeting, inspection access or player
+retrieval (Increment 3), real quest scripts (IMP-029), legal incidents (IMP-043),
+native room reconstruction (IMP-023), parent acceptance or M2.
+
+## Owners and death capture
+
+CORE composes `corpses` alongside actual CHAR, COMBAT, NPC and ITEM services.
+CHAR's retained terminal fact is the only death authority. NPC captures the
+actual current MOVE pose, layout ticket, content identity, construction source,
+inventory and explicit preparation policy synchronously at confirmed defeat,
+before observers can retire representations. The actor/death/session key retains
+one corpse identity. A duplicate reconciles that association; changed events or
+obsolete sessions reject. No death/preparation/query API calls loot assignment.
+
+NPC sensing/attack death consumers remain authoritative for removing only that
+actor's threat and stopping attacks. MOVE disables the captured dead body's
+blocking layers. Scene representation retirement does not dispose of possessions
+or the retained death association. Session retirement still ends session-only
+retention; it is not a native SAVE implementation.
+
+## Policies and placement
+
+`combat.corpses:profiles` / `corpse-preparation-v1` is an ordinary DATA adapter:
+add, whole-resource replace, record patch, deterministic validation, attribution,
+typed image references, captured loose precedence and locked publication apply.
+An archetype's optional `corpse` reference selects a policy explicitly. Omission
+retains required-policy recovery; it never silently declares an actor non-quest.
+The shipped course archetypes explicitly select `rat` or `human`, each with an empty work
+list declaring an ordinary non-quest source. `ordinary` is the explicit generic policy.
+
+Policies declare art, female override, body-variant map, the supported native
+generic fallback, metre collision dimensions, bounded downward search, slope,
+ordered work and retained cleanup. Radius is 0.05–0.5 m, height 0.02–0.25 m,
+drop 0.02–0.5 m and slope 0–45 degrees. The baseline uses 0.2/0.08/0.15 m and
+45 degrees. These are project-authored technical profiles, not verified classic
+body extents. No source/reference/classic bytes are modified or bundled.
+
+MOVE keeps the exact captured horizontal position and performs a full-volume
+box clearance and bounded downward sweep in the original ready physics space.
+It checks the declared dry environment and support normal. There is no lateral
+safe-point search, barrier crossing or player's-later-scene fallback. Unsupported
+water, flying, moving support, missing geometry/support and obstruction retain
+inventory and the prepared association. Actual moving-platform attachment,
+streaming/rebase and broader mode providers remain gated.
+
+## ITEM boundary and recovery
+
+The coordinator is not a possession registry. It retains requests, owner receipts
+and outstanding stages; ITEM retains all units, collections, equipment and custody.
+Confirmed death permits a narrow destination context with no generation, copy,
+capacity or grant rights. NPC's existing post-spawn mutation restriction remains;
+only the coordinator's exact currently issued death request is admitted.
+
+Prepare placement and required original work, create the destination, perform
+checked ordinary unequipping, then transfer each complete entry with `no_stack`.
+Existing collection admission, condition, expiry, state, protected/removal and
+power checks remain in force. No generic forced-removal override is added.
+Ordinary source cleanup has explicit zero live equip timing because the actor is
+already dead; CHAR still acknowledges removal of its source protection. Required
+MAGIC/curse/protected/expiry integrations cannot be replaced by that participant.
+
+Requests and committed receipts are retained before later stages. A lost equipment
+acknowledgment retries the captured request even after bindings were committed.
+Committed transfers keep exclusive destination custody. Retry resumes remaining
+entries without allocating clones, rerolling assigned loot or replaying strike,
+break, charge, poison or summoned-lifetime callbacks. Empty assignments still
+create a retained ready empty marker. Readiness waits for all required stages;
+pending contents are never presented as finalized loot. Access remains explicitly
+gated even when ready until Increment 3 supplies its owner validation.
+
+## Required work and additions
+
+The explicit ordered policy work list has at most eight stable phases. First
+injury must precede killed when both are declared. Each explicit resume attempts
+only unfinished phases once and retains completed acknowledgments. There is no
+background script polling, arbitrary timeout or repeated entire death script.
+Missing, rejected or lost required acknowledgments retain pending recovery while
+the actor stays dead. A phase acknowledges the exact death/phase packet and a
+nonempty owner receipt. The composed coordinator may bind a labelled controlled
+QUEST participant; this seam supplies no quest interpreter, kill credit or reward.
+
+Original required additions precede first readiness. Later grants retain their
+own stable actor/corpse/grant/phase routing association. Routing alone never grants
+or copies possessions. Real QUEST-to-ITEM intake and lethal recovered-arrow
+providers remain explicitly unavailable; they cannot manufacture contents or
+silently route to another corpse/player. Those enabling integrations remain open.
+
+## Presentation, cleanup and persistence
+
+AV realizes the selected validated art or an honest generic native remains mound,
+with readable pending/ready/empty/recovery labels. It creates no collider, target,
+possession or gameplay draw. Marker targeting remains Increment 3. The baseline includes explicitly mapped DFU Rat (`TEXTURE.401`, record 1) and
+Knight/City Watch (`TEXTURE.380`, record 1) corpse images, plus the neutral generic
+policy. The header-only authoring tool pins source and DFU mapping hashes; external
+classic pixels remain Bethesda content and are not bundled. Explicit gender/body
+variant inputs come from optional `corpse_form`, never inferred from a label.
+Cosmetic selected-image failure uses the generic fallback.
+
+Existing immediate lethal feedback is retained. No second collapse/body sound is
+added; silent preparation/retry avoids duplicate lethal cues. Optional finalized
+death text defaults on through the normal settings owner and stock preferences.
+It uses generic disclosed wording, current camera frustum and unobstructed line of
+sight, and a retained coordinator observation receipt that scene refresh does not replay. No pickup sound or loot window is introduced.
+
+Empty markers, pending work and remaining contents are retained. Scene unload or
+quest completion alone authorizes no disposal. Reset/content-disposition providers
+remain unavailable; no despawn timer or implicit cleanup policy is invented.
+
+Corpse identity, death/source/location, policy/placement, work, exact cleanup and
+transfer requests/receipts, ready/empty and later-grant associations are persistence
+participation obligations. ITEM capture explicitly rejects retained corpse state
+until NPC/equipment/multi-owner reconstruction is delivered. Existing equipment,
+condition, preflight and restored-equipped-state gates are preserved; no partial
+round trip is labelled native restoration. Comprehensive verification and Windows
+exports remain deferred, awaiting explicit user instruction and authorization.

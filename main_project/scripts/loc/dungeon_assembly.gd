@@ -740,6 +740,15 @@ func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 	if not shape_owner is CollisionShape3D or not current.bindings.has(str(shape_owner.get_meta("scoped_record",""))): return false
 	return preload("res://scripts/data/steep_connector_policy.gd").permits(shape_owner,int(hit.get("face_index",-1)),hit.get("normal",Vector3.ZERO),hit.get("position",Vector3.INF))
 
+## Stable original imported/authored static support. Mechanism/platform owners
+## must supply a separate declared attachment contract before they can support remains.
+func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
+	var body: Object = instance_from_id(int(contact.get("collider_id",0)))
+	if not body is StaticBody3D: return _result("corpse_moving_support_unavailable")
+	var surface := attack_surface(ticket,{"collider":body,"shape":int(contact.get("shape",-1))})
+	if not surface.ok: return _result("corpse_foreign_support")
+	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
+
 func spatial_context(ticket: Dictionary, frame: String, position: Vector3) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
