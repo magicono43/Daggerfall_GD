@@ -1,3 +1,14 @@
+## 2026-11-30 IMP-022 Increment 2
+
+Compacted **19 exact owned inactive copied verification/protocol roots**, removing
+**38,651 files / 4,193,571,035 logical bytes** after verifying all 19 source/input
+archives (31393 entries). The direct review independently removed 8 disposable
+files / 26,145 logical bytes. Reports, source/input identities, failure evidence
+and reviewed captures remain; no full copied build or export remains in this
+increment's owned roots. Non-elevated inactivity, path containment, no-reparse and
+archive-hash checks passed. Allocated storage is unmeasured; external inputs and
+unrelated historical runs were protected. See the [execution ledger](evidence/IMP-022-INCREMENT-2-2026-11-30.md)
+and `main_project/tests/.runs/imp022-publication-audit/cleanup-final-summary.json`.
 ## 2026-11-30 IMP-022 Increment 1
 
 Compacted **17 exact owned inactive verification roots**, removing **34,105

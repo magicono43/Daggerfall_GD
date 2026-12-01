@@ -2,12 +2,184 @@ extends RefCounted
 ## Production coordinator. Entry providers declare supported owner participants;
 ## the stock shell cannot supply absent native owners and explicitly rejects.
 signal progress(value: Dictionary)
+signal terminal(value: Dictionary)
+signal cleanup_changed(value: Dictionary) # Housekeeping only; never a save outcome.
 const Bundle = preload("res://scripts/save/generation_bundle.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 var _core: WeakRef
 var storage: RefCounted
 var _busy := false
 var _used := {}
+var _publication := {}
+var _publication_target := {}
+var _worker: Thread
+var _notifying := false
+
+func dispose() -> bool:
+	# CORE's graceful shutdown waits for pending work. Never release a live or
+	# uncertain publication merely to tear down subscriptions.
+	if pending() or _notifying: return false
+	for event: Signal in [progress,terminal,cleanup_changed]:
+		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
+	_used.clear()
+	_publication_target.clear()
+	storage = null
+	return true
+
+func pending() -> bool:
+	return not _publication.is_empty()
+
+func publication_state() -> Dictionary:
+	if not pending(): return {"pending":false}
+	return {"pending":true,"session":_publication.request.session,"operation":_publication.request.operation,"phase":_publication.get("phase","capturing"),"recovery_required":_publication.get("awaiting_recovery",false)}
+
+func target_context(provider: RefCounted) -> Variant:
+	if not _publication_target.is_empty(): return _publication_target.duplicate(true)
+	return provider.save_target_context()
+
+func publication_catalog() -> RefCounted:
+	return storage.publication if storage != null else null
+
+func reserve(identity: Dictionary, revision: String, previous: String, label: String) -> Dictionary:
+	if pending() or _notifying: return fail("busy","Another save publication/notification is active.")
+	var core: RefCounted = _core.get_ref()
+	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
+	if storage == null or storage.publication == null or not core.provider.has_method("save_target_context"): return fail("missing_required_owner","A leased catalog and CHAR target identity are required.")
+	var original_storage: RefCounted = storage
+	var original_provider: RefCounted = core.provider
+	var source: Variant = original_provider.save_target_context()
+	if pending(): return fail("busy","Publication began during target projection.")
+	if storage != original_storage or core.provider != original_provider: return fail("stale_context","Storage/character provider changed during target projection.")
+	if not source is Dictionary or not source.get("identity") is Dictionary or source.identity.get("character") != identity.get("character"): return fail("character_mismatch","CHAR's current stable character must identify the save target.")
+	return storage.publication.target(identity,revision,previous,label)
+
+func _notify(phase: String) -> void:
+	_publication["phase"] = phase
+	var value := {"session":_publication.request.session,"operation":_publication.request.operation,"kind":phase,"committed":false}
+	if _publication.has("metadata"): value["metadata"] = _publication.metadata.duplicate(true)
+	_notifying = true
+	progress.emit(value)
+	_notifying = false
+
+func _origin_current() -> bool:
+	var core: RefCounted = _core.get_ref()
+	if core == null or core.provider != _publication.provider: return false
+	var character: Variant = core.provider.save_target_context()
+	return character is Dictionary and character.get("identity") is Dictionary and character.identity.get("character") == _publication.request.target.identity.character and core.snapshot().session == _publication.request.session and core.snapshot().ready and core.snapshot().status == "alive" and core.gates.safe and not core.busy() and storage == _publication.storage and storage.adapter.root == _publication.root and storage.context.get("root") == _publication.root and storage.publication == _publication.catalog and core.items.definitions.content_ticket() == _publication.content_ticket
+
+func _finish_publication(result: Dictionary) -> Dictionary:
+	_publication["finishing"] = true
+	var catalog: RefCounted = _publication.catalog
+	var cleanup: Dictionary = catalog.settle() if catalog.ready else {"ok":false,"reason":"Recovery remains required."}
+	result["warnings"] = [] if cleanup.ok else [cleanup.reason]
+	result["session"] = _publication.request.session
+	result["operation"] = _publication.request.operation
+	result["identity"] = _publication.request.target.identity.duplicate(true)
+	result["committed"] = result.get("committed",false)
+	terminal.emit(result.duplicate(true))
+	_publication.storage.adapter.end_save_work(self)
+	_publication.clear()
+	_publication_target.clear()
+	return result
+
+func _run_worker(job: RefCounted, method: String) -> Dictionary:
+	_worker = Thread.new()
+	var started := _worker.start(Callable(job,method))
+	if started != OK: _worker = null; return fail("worker_failed","Isolated save worker could not start.")
+	while _worker.is_alive(): await Engine.get_main_loop().process_frame
+	var result: Variant = _worker.wait_to_finish()
+	_worker = null
+	if not result is Dictionary or typeof(result.get("ok")) != TYPE_BOOL: return fail("worker_failed","Isolated save work did not return a complete result; the previous catalog remains selected.")
+	return result
+
+func publish(request: Dictionary, quick: Dictionary = {}) -> Dictionary:
+	if not Thread.is_main_thread(): return fail("wrong_thread","SAVE publication admission requires the owning thread.")
+	if pending() or _notifying: return fail("busy","Another save publication/recovery/notification is active.")
+	if not Plain.plain(request) or request.size() != 4 or not request.get("target") is Dictionary or not request.get("session") is String or not request.get("operation") is String or request.get("mode") not in ["manual","quick"] or not Plain.plain(quick): return fail("invalid_request","Exact scoped capture/publication request required.")
+	request = request.duplicate(true)
+	quick = quick.duplicate(true)
+	if request.mode == "manual" and not quick.is_empty(): return fail("invalid_request","Manual publication cannot change quicksave designation.")
+	var t: Dictionary = request.target
+	if t.size() != 5 or not Bundle.identity(t.get("identity")) or not t.get("catalog_revision") is String or not t.get("expected_generation") is String or not t.get("slot_name") is String: return fail("invalid_target","Exact SAVE target required.")
+	var catalog := publication_catalog()
+	if catalog == null: return fail("storage_unavailable","No active leased save catalog.")
+	if not catalog.ready:
+		var recovered: Dictionary = catalog.recover()
+		if not recovered.ok: return recovered
+	var reservation := reserve(t.identity,t.catalog_revision,t.expected_generation,t.slot_name)
+	if not reservation.ok: return reservation
+	if reservation.target != t: return fail("stale_target","The reserved root/target changed.")
+	var core: RefCounted = _core.get_ref()
+	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
+	if not storage.adapter.begin_save_work(self): return fail("busy","Storage lease is held by another publication.")
+	_publication = {"request":request.duplicate(true),"root":storage.adapter.root,"catalog":catalog,"storage":storage,"provider":core.provider,"content_ticket":core.items.definitions.content_ticket()}
+	_publication_target = t.duplicate(true)
+	_notify("capturing")
+	if not _origin_current(): return _finish_publication(fail("stale_session","The ready originating session/root changed before capture."))
+	var captured := capture(request)
+	if not captured.ok: return _finish_publication(captured)
+	_publication["metadata"] = captured.snapshot.metadata.duplicate(true)
+	_notify("encoding")
+	var job := preload("res://scripts/save/publication_job.gd").new()
+	job.snapshot = captured.snapshot.duplicate(true)
+	var encoded: Dictionary = await _run_worker(job,"encode")
+	if not encoded.ok: return _finish_publication(encoded)
+	if not _origin_current(): return _finish_publication(fail("stale_session","Originating session/root retired before staging."))
+	var prepared: Dictionary = catalog.prepare(t,encoded,quick.duplicate(true))
+	if not prepared.ok:
+		if not catalog.ready:
+			_publication["awaiting_recovery"] = true
+			prepared["pending"] = true
+			prepared.erase("committed")
+			_notify("recovery_required")
+			return prepared
+		return _finish_publication(prepared)
+	_notify("staging")
+	if not _origin_current(): return _finish_publication(fail("stale_session","Originating session/root retired before candidate staging."))
+	job.bytes = encoded.bytes
+	job.path = prepared.path
+	job.fault = str(_publication.storage.adapter.faults.get("save_candidate",""))
+	var staged: Dictionary = await _run_worker(job,"stage")
+	if not staged.ok: return _finish_publication(staged)
+	catalog.point("candidate_validated")
+	if not _origin_current(): return _finish_publication(fail("stale_session","Originating session/root retired before commitment."))
+	_notify("committing")
+	# Observer callbacks may retire a scope; check after the progress boundary too.
+	if not _origin_current(): return _finish_publication(fail("stale_session","Originating scope changed before commitment."))
+	var result: Dictionary = catalog.commit(t)
+	if not catalog.ready:
+		_publication["awaiting_recovery"] = true
+		result["pending"] = true
+		result.erase("committed")
+		_notify("recovery_required")
+		return result
+	return _finish_publication(result)
+
+func retry_recovery() -> Dictionary:
+	if not pending(): return fail("no_pending_publication","No uncertain publication is pending.")
+	if _notifying or not _publication.get("awaiting_recovery",false) or _publication.get("finishing",false) or _worker != null: return fail("busy","Publication work and notification must settle before uncertain commitment recovery may run.")
+	var catalog: RefCounted = _publication.catalog
+	var result: Dictionary = catalog.recover(true)
+	if not result.ok: return result
+	var committed: bool = not catalog.witness.is_empty() and catalog.catalog == catalog.witness.next and catalog.witness.candidate.identity == _publication.request.target.identity
+	return _finish_publication({"ok":committed,"kind":"committed" if committed else "publication_failed","committed":committed,"reason":"Save commitment recovered." if committed else "Previous catalog preserved; save did not commit."})
+
+func retry_cleanup() -> Dictionary:
+	if pending() or _notifying: return fail("busy","Resolve active publication/notification first.")
+	var catalog := publication_catalog()
+	if catalog == null: return fail("storage_unavailable","No leased save catalog.")
+	var original_storage: RefCounted = storage
+	var root: String = original_storage.adapter.root
+	if not original_storage.adapter.begin_save_work(self): return fail("busy","Storage mutation is already active.")
+	_notifying = true
+	var result: Dictionary = catalog.cleanup()
+	result["root"] = root
+	result["kind"] = "cleanup_complete" if result.ok else result.get("kind","cleanup_pending")
+	result["reason"] = "Save file cleanup complete." if result.ok else result.reason
+	cleanup_changed.emit(result.duplicate(true))
+	_notifying = false
+	original_storage.adapter.end_save_work(self)
+	return result
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
@@ -19,7 +191,7 @@ func fail(kind: String, reason: String) -> Dictionary:
 func current(core: RefCounted, origin: Dictionary, target: Dictionary, provider: RefCounted, root: String, ticket: int) -> bool:
 	# Invoke the entry's read-only target projection before checking CORE/DATA,
 	# so even an ill-behaved callback cannot hide context retirement.
-	var projected: Variant = provider.save_target_context()
+	var projected: Variant = target_context(provider)
 	return projected == target and core.provider == provider and core.snapshot() == origin and core.gates.safe and not core.gates.blocked("save") and storage != null and storage.context.get("root") == root and storage.adapter.root == root and core.items.definitions.content_ticket() == ticket
 
 func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dictionary:
@@ -32,10 +204,13 @@ func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dict
 
 func capture(request: Dictionary) -> Dictionary:
 	if not Thread.is_main_thread(): return fail("wrong_thread","Capture requires the owning main thread.")
+	if _notifying: return fail("busy","Publication notification cannot admit another capture.")
+	if pending() and request != _publication.request: return fail("busy","A publication already owns capture/staging.")
 	if _busy: return fail("busy","Another capture is active.")
 	if not Plain.plain(request) or request.size() != 4 or request.get("mode") not in ["manual","quick"] or not request.get("session") is String or not request.get("operation") is String or request.operation.is_empty() or request.operation.length() > 128 or not request.get("target") is Dictionary: return fail("invalid_request","Scoped operation and exact target context required.")
 	request = request.duplicate(true)
 	var core: RefCounted = _core.get_ref()
+	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
 	var origin: Dictionary = core.snapshot()
 	if request.session != origin.session: return fail("stale_session","The originating session retired.")
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")
@@ -60,7 +235,7 @@ func capture(request: Dictionary) -> Dictionary:
 func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
 	var root: String = storage.context.root
 	var ticket: int = core.items.definitions.content_ticket()
-	var target: Variant = provider.save_target_context()
+	var target: Variant = target_context(provider)
 	if not target is Dictionary or not Plain.plain(target) or target.size() != 5 or not Bundle.identity(target.get("identity")) or not target.get("slot_name") is String or target.slot_name.length() > 256 or not target.get("catalog_revision") is String or not Bundle.IDs.valid(target.catalog_revision,true) or not target.get("expected_generation") is String or not Bundle.IDs.valid(target.expected_generation,true) or target.get("root") != root or target != request.target: return fail("stale_target","The stable target/storage context changed or is invalid.")
 	target = target.duplicate(true)
 	var boundary: Variant = provider.save_capture_boundary(request.session)
@@ -122,6 +297,14 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		if records[id].payload == null: continue # Explicit optional omission above.
 		var checked: Variant = validation[id].validate.call(records[id].payload.duplicate(true))
 		if not checked is Dictionary or typeof(checked.get("ok")) != TYPE_BOOL or not checked.ok: return fail("invalid_payload","Owner validation failed: "+id)
+		# Validate the actual JSON numeric/type projection on the owner thread too.
+		# Worker attestation proves byte equality, not that a float-only schema
+		# accepts an integral JSON number normalized to an int by the reader.
+		# Plain.decode applies this same projection. Keep JSON encoding/parsing
+		# on the isolated worker rather than repeating it during the capture hold.
+		var canonical: Variant = Plain.normalize(records[id].payload.duplicate(true))
+		var transported: Variant = validation[id].validate.call(canonical)
+		if not transported is Dictionary or typeof(transported.get("ok")) != TYPE_BOOL or not transported.ok: return fail("invalid_payload","Owner rejects its canonical JSON payload: "+id)
 	if not current(core,origin,target,provider,root,ticket) or core.calendar.capture_payload() != clock: return fail("stale_context","Capture validation retired its context.")
 	for id in profile:
 		if profile[id].owner.save_revision(request.session) != revisions[id]: return fail("unsettled","An owner changed during validation: "+id)

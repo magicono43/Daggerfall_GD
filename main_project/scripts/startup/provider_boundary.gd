@@ -19,6 +19,7 @@ var geography: RefCounted
 var creation_art: RefCounted
 var inventory_art: RefCounted
 var inventory_views := preload("res://scripts/ui/inventory_views.gd").new()
+var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
@@ -192,6 +193,7 @@ func register_bundled_text() -> Dictionary:
 	# Catalogs need no classic source; bundled intake also works from an exported PCK.
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
+	if save_publication_text: catalog.extra_bundled.append("save_publication.csv")
 	return register_content_adapter(catalog, "", [])
 
 func uses_definition_pipeline() -> bool:

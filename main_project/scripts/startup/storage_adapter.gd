@@ -7,6 +7,15 @@ var root := ""
 var faults: Dictionary = {}
 # Task-local process interruption checkpoint; unset in ordinary launches.
 var before_replace := Callable()
+var _save_work: WeakRef
+
+func begin_save_work(owner: Object) -> bool:
+	if root.is_empty() or (_save_work != null and _save_work.get_ref() != null): return false
+	_save_work = weakref(owner)
+	return true
+
+func end_save_work(owner: Object) -> void:
+	if _save_work != null and _save_work.get_ref() == owner: _save_work = null
 
 func _init() -> void:
 	if ClassDB.class_exists("WindowsStorageLease"):
@@ -39,6 +48,7 @@ func acquire(path: String) -> Dictionary:
 	return result
 
 func release() -> void:
+	if _save_work != null and _save_work.get_ref() != null: return
 	if native != null:
 		platform("release")
 	root = ""

@@ -6,6 +6,7 @@ var context: Dictionary = {}
 var inputs: Dictionary = {}
 var selected_mode := ""
 var selected_path := ""
+var publication: RefCounted
 
 func resolve(launch: Dictionary, fallback := false) -> Dictionary:
 	# Capture launch selection once. Marker changes and Retry do not reselect it.
@@ -18,6 +19,9 @@ func resolve(launch: Dictionary, fallback := false) -> Dictionary:
 		selected_mode = "standard_fallback"
 		selected_path = inputs.per_user_dir
 	if not context.is_empty():
+		if publication != null:
+			var recovered: Dictionary = publication.recover()
+			if not recovered.ok: return recovered
 		return {"ok": true, "context": context.duplicate(true)}
 	var result := adapter.acquire(selected_path)
 	if result.ok:
@@ -41,4 +45,9 @@ func resolve(launch: Dictionary, fallback := false) -> Dictionary:
 		"development": inputs.get("development", true), "warnings": warnings}
 	for category in ["saves", "settings", "mod_data", "logs", "cache"]:
 		context[category] = adapter.root.path_join(category)
+	publication = preload("res://scripts/save/publication_catalog.gd").new(adapter,context.saves)
+	var recovered: Dictionary = publication.recover()
+	if not recovered.ok:
+		recovered["choices"] = ["Retry","Quit"]
+		return recovered
 	return {"ok": true, "context": context.duplicate(true)}

@@ -236,7 +236,7 @@ func request(intent: Dictionary) -> Dictionary:
 		return _receipts[id].result.duplicate(true) if _receipts[id].intent == captured else {"kind": "invalid", "reason": "Identity reused with changed intent."}
 	if _publishing or _finishing:
 		return {"kind": "busy", "reason": "Lifecycle notification in progress; submit at a safe boundary."}
-	if busy() or _blocked or _save_capture:
+	if busy() or _blocked or _save_capture or saves.pending():
 		return {"kind": "busy", "reason": "Cleanup required." if _blocked else "Another session operation is active."}
 	var mode := str(captured.get("mode", ""))
 	if mode != "shutdown" and not _startup_ready:
@@ -814,6 +814,7 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 	terminal.emit(result.duplicate(true))
 
 func dispose() -> void:
+	if not saves.dispose(): return
 	creation.dispose()
 	# Application/test owner invokes after scopes end; break owned subscriptions.
 	calendar.dispose()

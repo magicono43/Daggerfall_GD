@@ -4,6 +4,13 @@
 
 # ITEM persistence participant v1
 
+**IMP-022 Increment 2 integration:** SAVE publication consumes the same settled,
+detached ITEM capture through the [publication/recovery contract](SAVE_PUBLICATION_RECOVERY_CONTRACT.md).
+It validates owners on the main thread before handing value data to background
+encoding/staging; it never copies ITEM's private store or invokes live ITEM
+validators on the worker. `item-state-v1` and every native reconstruction and
+unsupported-state gate remain unchanged. Committed transport does not restore ITEM.
+
 **IMP-022 Increment 1, 2026-11-30:** The actual participant is now consumed by
 the [settled capture/generation boundary](SAVE_CAPTURE_FORMAT_CONTRACT.md).
 `capture()` additionally returns a transient decimal `revision`;

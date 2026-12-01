@@ -1,0 +1,6 @@
+{
+  "schema": "save-publication-boundaries-v1",
+  "first": ["bootstrap_staged", "bootstrap_before_replace", "bootstrap_after_replace", "intent_staged", "intent_before_replace", "intent_after_replace", "candidate_validated", "generation_before_replace", "generation_after_replace", "catalog_staged", "catalog_before_replace", "catalog_after_replace", "catalog_resolved"],
+  "overwrite": ["intent_staged", "intent_before_replace", "intent_after_replace", "candidate_validated", "generation_before_replace", "generation_after_replace", "catalog_staged", "catalog_before_replace", "catalog_after_replace", "catalog_resolved", "cleanup_before_remove", "cleanup_after_remove"],
+  "new_authority": ["catalog_after_replace", "catalog_resolved", "cleanup_before_remove", "cleanup_after_remove"]
+}

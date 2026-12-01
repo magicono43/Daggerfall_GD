@@ -1,5 +1,16 @@
 # SAVE settled capture and generation format v1
 
+**Increment 2 integration:** `core.saves.publish` now uses the
+[SAVE-owned publication/recovery boundary](SAVE_PUBLICATION_RECOVERY_CONTRACT.md).
+Candidate-only `capture` remains synchronous and uncommitted. During publication,
+SAVE supplies the exact validated target rather than accepting the entry provider's
+slot/revision authority; CHAR still supplies character identity. Original provider
+target projections remain a candidate-only fixture seam. The owner payload schema,
+display recovery, numeric domains and native readiness gates below are unchanged.
+Before handoff, each owner validates both its original detached payload and the
+reader shared canonical numeric projection; incompatible numeric representations
+are rejected before publication. Encoding remains detached background work.
+
 IMP-022 Increment 1 implements this boundary under approved GAD-01/02/03/04/11
 and SAVE-001/002/004/005/006/007/010. Publication, catalog authority and native
 reconstruction are **not** delivered by an encoded/validated candidate. See the

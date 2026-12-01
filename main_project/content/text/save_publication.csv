@@ -1,0 +1,15 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,save-publication,en,title,add,en,false,false,,false,Save game
+text-catalog-v1,text-token-v1,save-publication,en,action.save,add,en,false,false,,false,Save game
+text-catalog-v1,text-token-v1,save-publication,en,action.cleanup,add,en,false,false,,false,Retry file cleanup
+text-catalog-v1,text-token-v1,save-publication,en,action.recovery,add,en,false,false,,false,Retry storage recovery
+text-catalog-v1,text-token-v1,save-publication,en,idle,add,en,false,false,,false,Save this moment. A matching preview is unavailable.
+text-catalog-v1,text-token-v1,save-publication,en,placeholder,add,en,false,false,,false,No matching world preview
+text-catalog-v1,text-token-v1,save-publication,en,phase.capturing,add,en,false,false,,false,Capturing settled state…
+text-catalog-v1,text-token-v1,save-publication,en,phase.encoding,add,en,false,false,,false,Preparing save… Gameplay may continue.
+text-catalog-v1,text-token-v1,save-publication,en,phase.staging,add,en,false,false,,false,Writing and checking save…
+text-catalog-v1,text-token-v1,save-publication,en,phase.committing,add,en,false,false,,false,Committing save…
+text-catalog-v1,text-token-v1,save-publication,en,phase.recovery_required,add,en,false,false,,false,Storage recovery required. Save commitment is not yet known.
+text-catalog-v1,text-token-v1,save-publication,en,result.committed,add,en,false,false,,false,Save committed.
+text-catalog-v1,text-token-v1,save-publication,en,result.unavailable,add,en,false,false,,false,Save unavailable:
+text-catalog-v1,text-token-v1,save-publication,en,result.cleanup_complete,add,en,false,false,,false,Cleanup complete. Save result unchanged.

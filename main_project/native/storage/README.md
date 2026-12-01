@@ -1,5 +1,17 @@
 # IMP-001 Windows storage adapter
 
+## IMP-022 Increment-2 consumer
+
+SAVE now composes the existing primitives into its own versioned catalog/intent
+protocol; see [the publication/recovery contract](../../../design_docs/development/SAVE_PUBLICATION_RECOVERY_CONTRACT.md).
+The native primitive, ABI, pinned toolchain and DLL are unchanged. Generation
+completion precedes catalog replacement, and SAVE reopens authority independently
+of the native return code. The GDScript adapter additionally pins ordinary lease
+release with `begin_save_work/end_save_work` until known settlement; an uncertain
+catalog retains the pin. Named local-process interruption/real sharing-lock
+qualification belongs to the Increment-2 execution ledger, not the older settings
+fixtures. No universal physical power-loss/filesystem/export guarantee follows.
+
 Target: Windows x86-64, Godot **4.7.2.stable.official.ed1daf0bf**.
 Game policy, settings, logger, recovery UI and fixtures are GDScript. This C++
 GDExtension supplies per-user discovery, a process-held root lease, filesystem

@@ -321,6 +321,17 @@ func route_controls(event: InputEvent) -> bool:
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core = Lifecycle.new(material_provider)
 	core.saves.storage = shell.controller.storage
+	core.saves.progress.connect(func(_value: Dictionary):
+		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
+	core.saves.cleanup_changed.connect(func(result: Dictionary):
+		if result.root != host.controller.storage.adapter.root: return
+		message = result.reason
+		schedule_render())
+	core.saves.terminal.connect(func(result: Dictionary):
+		message = result.get("reason","Save operation finished.")
+		if not result.get("warnings",[]).is_empty(): message += " "+str(result.warnings[0])
+		schedule_render()
+		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.retiring.connect(retire_attack_recovery)
 	windows = Windows.new(core)
 	action_input = Actions.new(core,windows)
@@ -974,7 +985,7 @@ func cancel_quit() -> void:
 func advance_shutdown() -> void:
 	if quit_phase.is_empty():
 		return
-	if core.busy():
+	if core.busy() or core.saves.pending():
 		quit_phase = "waiting"
 	elif core.cleanup_blocked():
 		quit_phase = "cleanup_failed"
@@ -1028,6 +1039,13 @@ func render_quit() -> void:
 			host.button("Retry Media Cleanup",advance_shutdown)
 		"waiting":
 			host.label("Finishing current operation. No write or replacement will be forcibly interrupted.")
+			if core.saves.publication_state().get("recovery_required",false):
+				host.label("Save commitment needs storage recovery before shutdown can release this root.")
+				if not message.is_empty(): host.label(message)
+				host.button("Retry Save Recovery",func():
+					var checked: Dictionary = core.saves.retry_recovery()
+					message = checked.get("reason","")
+					advance_shutdown())
 			host.button("Cancel Quit", cancel_quit)
 			if core.snapshot().phase == "preflight":
 				host.button("Cancel preflight", func(): core.cancel(core.ticket()); advance_shutdown())
