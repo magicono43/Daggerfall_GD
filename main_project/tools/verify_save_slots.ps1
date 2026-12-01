@@ -5,7 +5,7 @@ param(
     [int]$TimeoutSeconds=300,
     [switch]$Review,
     [switch]$SmokeTest,
-    [ValidateSet('all','management-recovery','text')][string]$Focus='all',
+    [ValidateSet('all','management-recovery','text','preflight','native-consumers')][string]$Focus='all',
     [switch]$Development
 )
 $ErrorActionPreference='Stop'
@@ -19,6 +19,7 @@ New-Item -ItemType Directory -Force $run | Out-Null
 . "$PSScriptRoot/run_artifacts.ps1"
 $guards=[Collections.Generic.List[object]]::new()
 $report=[ordered]@{schema='save-slots-report-v1';status='incomplete';mode=$Mode;head=(& git -C $project rev-parse HEAD);source=@{};classic_before=@{};limits='Focused Increment-3 workflow only. Controlled native participants/preflight; simulated UI input; no native reconstruction, physical-device, comprehensive or export qualification.'}
+if ($Focus -eq 'preflight') {$report.limits='IMP-023 Increment 1 only: real SAVE/CORE/ITEM/TIME/DATA native preflight; controlled CHAR/MOVE/WORLD/RULE/MOD validators and simulated controls. No reconstruction, physical-device, comprehensive or export qualification.'}
 function Source-Hashes {
     $values=[ordered]@{}
     foreach($area in @('scripts','content','tests')) {
@@ -43,7 +44,7 @@ try {
     }
     $report.source=Source-Hashes
     $report | ConvertTo-Json -Depth 10 | Set-Content "$run/report.json"
-    @{sandbox=$run.Replace('\','/');mode='save-publication';fixture=$(if($Focus -eq 'text'){'save-text-v1'}elseif($Review){'save-slots-review-v1'}elseif($Focus -ne 'all'){'save-slots-recovery-v1'}else{'save-slots-v1'});classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{};popup_preview=[bool]$Review;slot_review=[bool]$Review;review_smoke=[bool]$SmokeTest;slot_focus=$Focus} | ConvertTo-Json -Depth 8 | Set-Content "$run/fixture.json"
+    @{sandbox=$run.Replace('\','/');mode='save-publication';fixture=$(if($Focus -eq 'preflight'){'save-preflight-v1'}elseif($Focus -eq 'native-consumers'){'save-slots-native-consumers-v1'}elseif($Focus -eq 'text'){'save-text-v1'}elseif($Review){'save-slots-review-v1'}elseif($Focus -ne 'all'){'save-slots-recovery-v1'}else{'save-slots-v1'});classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{};popup_preview=[bool]$Review;slot_review=[bool]$Review;review_smoke=[bool]$SmokeTest;slot_focus=$Focus} | ConvertTo-Json -Depth 8 | Set-Content "$run/fixture.json"
     $start=[Diagnostics.ProcessStartInfo]::new()
     $start.FileName=$Godot
     if($Mode -eq 'rendered' -and $Godot.EndsWith('_console.exe')) {
@@ -95,8 +96,8 @@ try {
     foreach($name in $report.classic_before.Keys) {if((Get-FileHash -LiteralPath (Join-Path $ClassicSource $name) -Algorithm SHA256).Hash -cne $report.classic_before[$name]) {throw 'Read-only input changed'}}
     if(!$result.ok -or !(Test-ScriptDiagnostics @("$run/stdout.log","$run/stderr.log") 'save-slots' $result)) {throw "Slot assertions/diagnostics failed; see $run"}
     if(!$Development) {
-        $inventory=Get-Content "$project/tests/$(if($Focus -eq 'text'){'save_text_inventory.json'}else{'save_slot_inventory.json'})" -Raw | ConvertFrom-Json
-        $expected=if($Focus -eq 'text'){@($inventory.$Mode)}elseif($Review){@($inventory.review)}elseif($Focus -ne 'all'){@($inventory.recovery)}else{@($inventory.$Mode)}
+        $inventory=Get-Content "$project/tests/$(if($Focus -eq 'preflight'){'save_preflight_inventory.json'}elseif($Focus -eq 'text'){'save_text_inventory.json'}else{'save_slot_inventory.json'})" -Raw | ConvertFrom-Json
+        $expected=if($Focus -in @('text','preflight')){@($inventory.$Mode)}elseif($Focus -eq 'native-consumers'){@($inventory.native_consumers.$Mode)}elseif($Review){@($inventory.review)}elseif($Focus -ne 'all'){@($inventory.recovery)}else{@($inventory.$Mode)}
         $actual=@($result.checks.scenario)
         if($expected.Count -ne $actual.Count -or @($actual | Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count) {throw 'Incomplete slot workflow inventory'}
     }

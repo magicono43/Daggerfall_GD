@@ -251,6 +251,7 @@ func request(intent: Dictionary) -> Dictionary:
 		return {"kind": "invalid", "reason": "CHAR-confirmed current-session death required."}
 	_serial += 1
 	_operation = {"intent": captured, "generation": _serial, "scope": _state.session, "prepared": {}}
+	if mode == "load" and captured.get("selection",{}).get("schema") == "native-load-selection-v1": _operation["native_provider"] = weakref(provider)
 	last_intent = captured.duplicate(true)
 	_receipts[id] = {"intent": captured, "result": {"kind": "pending", "id": id}}
 	randomness.suspend_operation(true)
@@ -270,10 +271,22 @@ func request(intent: Dictionary) -> Dictionary:
 		if not initialized.ok:
 			complete_preflight(current, initialized)
 			return _receipts[id].result.duplicate(true)
+	if mode == "load" and captured.get("selection",{}).get("schema") == "native-load-selection-v1":
+		# Allow the stock busy/cancel view to present before bounded owner-thread work.
+		call_deferred("_prepare_native",current.duplicate(true),captured.selection.duplicate(true))
+		return _receipts[id].result.duplicate(true)
 	var checked: Dictionary = {"ok": true} if mode in ["return", "death", "shutdown"] else provider.prepare(current, captured.duplicate(true))
 	if not checked.get("pending", false):
 		complete_preflight(current, checked)
 	return _receipts[id].result.duplicate(true)
+
+func _prepare_native(value: Dictionary, selection: Dictionary) -> void:
+	if not _matches(value,"preflight"): return
+	if _operation.native_provider.get_ref() != provider:
+		complete_preflight(value,{"ok":false,"kind":"stale_context","reason":"The native entry provider changed. Retry with a fresh request."})
+		return
+	var result: Dictionary = saves.restore.prepare(provider,value,selection)
+	complete_preflight(value,result)
 
 func _matches(value: Dictionary, phase: String) -> bool:
 	if not busy() or value != ticket() or _state.phase != phase:
@@ -287,13 +300,16 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 	if not _matches(value, "preflight"):
 		return false
 	if not result.get("ok", false):
+		_operation["failure_kind"] = result.get("kind","Failed")
 		_finish("Failed", result.get("reason", "Preparation failed."))
 		return true
 	var selection: Dictionary = _operation.intent.get("selection",{})
 	var native: bool = _operation.intent.mode == "load" and selection.get("schema") == "native-load-selection-v1"
 	if native:
-		var exact: Dictionary = saves.validate_load(selection)
-		if not exact.ok or result.get("native_selection") != selection:
+		var exact: Dictionary = saves.restore.attest(provider,value,int(result.get("prepared_input",0)))
+		if not _matches(value,"preflight"): return false # A declaration callback may cancel.
+		if not exact.ok or result.get("native_selection") != selection or exact.get("selection") != selection or result.get("calendar_state") != exact.get("calendar_state") or result.get("recovery_consequences",[]) != exact.get("recovery_consequences",[]) or result.get("entry_ready") != false:
+			_operation["failure_kind"] = exact.get("kind","stale_candidate")
 			provider.cancel_preparation(value)
 			_finish("Failed",exact.get("reason","Preflight did not attest the exact captured native generation."))
 			return true
@@ -363,11 +379,19 @@ func cancel(value: Dictionary) -> bool:
 func _begin_replacement() -> void:
 	var selection: Dictionary = _operation.intent.get("selection",{})
 	if _operation.intent.mode == "load" and selection.get("schema") == "native-load-selection-v1":
-		var checked: Dictionary = saves.validate_load(selection)
+		var original_ticket := ticket()
+		var checked: Dictionary = saves.restore.attest(provider,original_ticket,int(_operation.prepared.get("prepared_input",0)))
+		if not busy() or ticket() != original_ticket: return
 		if not checked.ok or _operation.prepared.get("native_selection") != selection:
+			_operation["failure_kind"] = checked.get("kind","stale_candidate")
 			provider.cancel_preparation(ticket())
 			_finish("Failed",checked.get("reason","The prepared native request changed before replacement."))
 			return
+		# Increment 1 prepares input only. No provider can turn this receipt into
+		# stock entry success before real reconstruction/placement is implemented.
+		_operation["failure_kind"] = "reconstruction_unavailable"
+		_finish("Failed","Native input was validated, but room reconstruction and entry are unavailable. The current session is unchanged.")
+		return
 	_commit({"phase": "replacement", "ready": false}, "Replacement started; cancellation unavailable.")
 	_cleanup_scope(_state.session, "replace")
 
@@ -847,8 +871,10 @@ func recover_menu() -> bool:
 func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 	_finishing = true
 	var id: String = _operation.intent.id
+	saves.restore.retire(ticket())
 	randomness.discard(_operation.get("random_ticket", {}))
 	var result := {"kind": kind, "id": id, "reason": reason, "session": _state.session}
+	if _operation.has("failure_kind"): result["failure_kind"] = _operation.failure_kind
 	_receipts[id].result = result.duplicate(true)
 	_operation.clear()
 	randomness.suspend_operation(false)

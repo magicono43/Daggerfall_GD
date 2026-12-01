@@ -1,5 +1,14 @@
 # SAVE committed slots and player workflows
 
+**IMP-023 Increment 1:** [Authoritative preflight](SAVE_PREFLIGHT_CONTRACT.md)
+now replaces generic controlled-provider native success. CORE defers the exact
+request to SAVE and requires its matching retained handle, clock and recovery
+disclosure before confirmation. Existing manual/quick policy and stock consumers
+remain. A pre-cleanup `reconstruction_unavailable` guard prevents even validated
+input from replacing a session while reconstruction is unavailable. Earlier
+controlled-success examples below describe the historical IMP-022 seam; current
+fixtures use actual native preparation or verify forged-attestation rejection.
+
 **2026-12-01 text repair:** The [repair/qualification ledger](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
 records the user-authorized response to the focused mod review and the specifically
 authorized Windows debug/release export scope. Existing acceptance and real-owner

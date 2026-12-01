@@ -1,0 +1,183 @@
+extends RefCounted
+## SAVE's private, request-scoped prepared input. No hydration or entry authority.
+const Bundle = preload("res://scripts/save/generation_bundle.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const Interfaces = preload("res://scripts/item/accounting.gd")
+var _core: WeakRef
+var _saves: WeakRef
+var _candidate := {}
+var _attempt := {}
+var _lease := {}
+var _serial := 0
+var _busy := false
+
+func busy() -> bool:
+	return _busy
+
+func _init(core: RefCounted, saves: RefCounted) -> void:
+	_core = weakref(core)
+	_saves = weakref(saves)
+
+func fail(kind: String, reason: String) -> Dictionary:
+	return {"ok":false,"kind":kind,"reason":reason}
+
+func _active(owner: Object, ticket: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref()
+	return core != null and is_instance_valid(owner) and owner == core.provider and core.ticket() == ticket and core.snapshot().phase == "preflight" and core.last_intent.get("mode") == "load"
+
+func prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dictionary:
+	if not Thread.is_main_thread(): return fail("wrong_thread","Native preflight requires the owner thread.")
+	if _busy: return fail("busy","Native preflight is already validating a candidate.")
+	if not _active(owner,ticket) or _core.get_ref().last_intent.get("selection") != selection: return fail("stale_context","Exact active CORE native load request required.")
+	if _attempt == ticket: return fail("repeated_request","Preflight already ran for this CORE request. Retry with a new request.")
+	var saves: RefCounted = _saves.get_ref()
+	if not _lease.is_empty() or saves.storage == null or not saves.storage.adapter.begin_save_work(self): return fail("storage_unavailable","The original save lease is unavailable or already in use.")
+	_lease = {"ticket":ticket.duplicate(true),"storage":saves.storage,"adapter":saves.storage.adapter}
+	_attempt = ticket.duplicate(true)
+	_busy = true
+	var result := _prepare(owner,ticket.duplicate(true),selection.duplicate(true))
+	_busy = false
+	if not result.ok: retire(ticket)
+	return result
+
+func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var saves: RefCounted = _saves.get_ref()
+	var exact: Dictionary = saves.validate_load(selection,false)
+	if not exact.ok: return exact
+	if core.items.definitions == null: return fail("unavailable_content","Locked native content is unavailable.")
+	var definitions: RefCounted = core.items.definitions
+	var content: int = definitions.content_ticket()
+	if not Interfaces.signature(owner,"save_restore_profile",1,TYPE_DICTIONARY): return fail("missing_required_owner","Native CHAR, MOVE, WORLD and rules restore validators are unavailable in this entry mode.")
+	var profile: Variant = owner.save_restore_profile(ticket.duplicate(true))
+	if not _active(owner,ticket): return fail("stale_context","Load request retired during provider declaration.")
+	if not profile is Dictionary or profile.size() > 120: return fail("invalid_participant","A bounded native restore profile is required.")
+	profile = profile.duplicate(true)
+	for id in ["base/character","base/movement","base/world","base/rules"]:
+		if not profile.has(id): return fail("missing_required_owner","Native restore validator unavailable: "+id)
+	var contracts := {}
+	for id in profile:
+		var d: Variant = profile[id]
+		if not Bundle.record_id(id) or id in ["base/item","base/time"] or not d is Dictionary or d.size() != 5 or not d.get("schema") is String or d.schema.is_empty() or d.schema.length() > 128 or not d.get("required") is bool or not d.get("recovery") is String or d.recovery.length() > 128 or not d.get("consequence") is String or d.consequence.length() > 2048 or not d.get("owner") is Object or not is_instance_valid(d.owner): return fail("invalid_participant","Invalid native restore declaration: "+str(id))
+		if id in Bundle.MANDATORY and not d.required: return fail("missing_required_owner","Mandatory native participant cannot be optional: "+id)
+		if not d.recovery.is_empty() and d.consequence.strip_edges().is_empty(): return fail("invalid_participant","Optional recovery requires declared consequences: "+id)
+		for method in ["save_validate","save_restore_dependencies"]:
+			if not Interfaces.signature(d.owner,method,1,TYPE_DICTIONARY): return fail("missing_required_owner","Native restore interface unavailable: "+id)
+		contracts[id] = {"schema":d.schema,"required":d.required,"recovery":d.recovery,"validate":Callable(d.owner,"save_validate")}
+	# TIME derives compatibility from current locked DATA, never saved display data.
+	var resolved: Dictionary = core.calendar.definitions.query("time.calendar","policy","world") if core.calendar.definitions != null else {}
+	if not resolved.get("ok",false): return fail("unavailable_content","Current TIME policy is unavailable.")
+	var policy := preload("res://scripts/data/calendar_policy.gd")
+	var error: String = policy.reason(resolved.record.value)
+	if not error.is_empty(): return fail("unavailable_content",error)
+	var clock_compatibility: String = core.calendar.compatibility(policy.normalized(resolved.record.value))
+	contracts["base/time"] = {"schema":"calendar-clock-json-v1","required":true,"validate":func(p: Dictionary): return core.calendar.validate_payload(p,clock_compatibility)}
+	contracts["base/item"] = {"schema":"item-state-v1","required":true,"validate":core.items.persistence.validate_payload}
+	var reference: Dictionary = selection.reference
+	var file := FileAccess.open(saves.publication_catalog().root.path_join(reference.file),FileAccess.READ)
+	if file == null: return fail("read_failed","The exact committed generation could not be opened. Restore it or choose another save.")
+	var length := file.get_length()
+	if length > Bundle.Zip.MAX_ARCHIVE or str(length) != reference.bytes: return fail("generation_mismatch","The committed generation length changed. Select again.")
+	var bytes := file.get_buffer(length)
+	file.close()
+	if bytes.size() != length: return fail("read_failed","The committed generation read was incomplete. Retry or choose another save.")
+	if Bundle.digest(bytes) != reference.sha256: return fail("generation_mismatch","The committed generation digest changed. Restore the exact file or choose another save.")
+	var decoded := Bundle.new().decode(bytes,contracts,core.items.persistence.compatibility_context(),reference.identity)
+	if not decoded.ok: return decoded
+	if not _active(owner,ticket): return fail("stale_context","Native validation was cancelled or retired.")
+	var dependencies := _dependencies(profile,decoded.payloads)
+	if not dependencies.ok: return dependencies
+	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)
+	if not clock.ok: return clock
+	var checked: Dictionary = core.calendar.preflight("load",clock.state)
+	if not checked.ok: return fail("invalid_time_payload",checked.get("reason","TIME rejected native preflight."))
+	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","Native owner validation retired the request, lease or locked content.")
+	checked = saves.validate_load(selection,false)
+	if not checked.ok: return checked
+	# ITEM keeps its own candidate and accepts only the actual CORE entry provider.
+	var item: Dictionary = core.items.persistence.prepare(owner,ticket,decoded.payloads["base/item"])
+	if not item.ok: return item
+	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","ITEM preparation retired the request, lease or locked content.")
+	checked = saves.validate_load(selection,false)
+	if not checked.ok: return checked
+	var consequences := []
+	for disclosure: Dictionary in decoded.disclosures:
+		if profile.has(disclosure.participant): consequences.append({"owner":disclosure.participant,"policy":disclosure.policy,"text":profile[disclosure.participant].consequence})
+	_serial += 1
+	_candidate = {"token":_serial,"ticket":ticket,"owner":weakref(owner),"selection":selection,"content":content,"definitions":core.items.definitions.get_instance_id(),"profile":profile,"bytes":bytes,"payloads":decoded.payloads.duplicate(true),"calendar_state":clock.state.duplicate(true),"item_candidate":item.candidate,"later":dependencies.later,"disclosures":decoded.disclosures.duplicate(true),"consequences":consequences.duplicate(true)}
+	return {"ok":true,"kind":"prepared_native_input","native_selection":selection.duplicate(true),"prepared_input":_serial,"entry_ready":false,"calendar_state":clock.state.duplicate(true),"recovery_consequences":consequences}
+
+func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
+	var identities := {}
+	var references := []
+	var later := []
+	var count := 0
+	var ids: Array = profile.keys()
+	ids.sort()
+	for participant: String in ids:
+		if not payloads.has(participant): continue # Only an owner-authorized omission.
+		var result: Variant = profile[participant].owner.save_restore_dependencies(payloads[participant].duplicate(true))
+		if not result is Dictionary or typeof(result.get("ok")) != TYPE_BOOL or not result.ok or not Plain.plain(result) or result.size() != 4 or not result.get("identities") is Array or not result.get("references") is Array or not result.get("later") is Array: return fail("invalid_dependencies","Owner must declare checkable identities/references and later-phase obligations: "+participant)
+		count += result.identities.size()+result.references.size()+result.later.size()
+		if count > 65536: return fail("dependency_limit","Native dependency declarations exceed their aggregate bound.")
+		for identity: Variant in result.identities:
+			if not _identity(identity): return fail("invalid_identity","Invalid scoped stable identity: "+participant)
+			var key := _key(participant,identity)
+			if identities.has(key): return fail("duplicate_identity","Duplicate scoped stable identity: "+participant)
+			identities[key] = true
+		for reference: Variant in result.references:
+			if not reference is Dictionary or reference.size() != 4 or not Bundle.record_id(reference.get("participant")) or not _identity({"scope":reference.get("scope"),"kind":reference.get("kind"),"id":reference.get("id")}): return fail("invalid_reference","Invalid checkable required reference: "+participant)
+			references.append(reference)
+		for obligation: Variant in result.later:
+			if not obligation is String or obligation.strip_edges().is_empty() or obligation.length() > 2048: return fail("invalid_dependencies","Explicit later-phase obligation required: "+participant)
+			later.append({"owner":participant,"requirement":obligation})
+	for reference: Dictionary in references:
+		if not identities.has(_key(reference.participant,reference)): return fail("unresolved_reference","Required preflight reference is unresolved: "+reference.participant)
+	# These real readiness obligations are mandatory even for an empty fixture.
+	for requirement in ["early-context","geometry-collision","owner-hydration-registration","required-runtime-links","contextual-placement","derived-state-ui-input-readiness"]:
+		later.append({"owner":"SAVE/CORE","requirement":requirement})
+	return {"ok":true,"later":later}
+
+func _identity(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != 3: return false
+	for field in ["scope","kind","id"]:
+		if not value.get(field) is String or value[field].is_empty() or value[field].length() > 1024: return false
+	return true
+
+func _key(participant: String, value: Dictionary) -> String:
+	return JSON.stringify([participant,value.scope,value.kind,value.id])
+
+func prepared(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
+	var checked := attest(owner,ticket,token)
+	if not checked.ok: return checked
+	return {"ok":true,"selection":_candidate.selection.duplicate(true),"payloads":_candidate.payloads.duplicate(true),"calendar_state":_candidate.calendar_state.duplicate(true),"item_candidate":_candidate.item_candidate,"later":_candidate.later.duplicate(true),"sha256":_candidate.selection.reference.sha256,"entry_ready":false}
+
+## CORE checks a narrow receipt; it need not copy a full inventory to confirm it.
+func attest(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
+	if not _current(owner,ticket,token): return fail("stale_candidate","Prepared native input no longer belongs to this request/provider/content.")
+	var profile: Variant = owner.save_restore_profile(ticket.duplicate(true))
+	if not _current(owner,ticket,token) or profile != _candidate.profile: return fail("stale_candidate","Native restore provider declarations changed. Retry with a fresh request.")
+	var checked: Dictionary = _saves.get_ref().validate_load(_candidate.selection,false)
+	if not checked.ok: return checked
+	return {"ok":true,"selection":_candidate.selection.duplicate(true),"entry_ready":false,"calendar_state":_candidate.calendar_state.duplicate(true),"recovery_consequences":_candidate.consequences.duplicate(true)}
+
+func _current(owner: Object, ticket: Dictionary, token: int) -> bool:
+	var core: RefCounted = _core.get_ref()
+	return not _candidate.is_empty() and _candidate.token == token and core != null and core.provider == owner and _candidate.owner.get_ref() == owner and _candidate.ticket == ticket and core.ticket() == ticket and core.snapshot().phase in ["preflight","confirmation","disclosure"] and _lease_current(ticket) and core.items.definitions != null and core.items.definitions.get_instance_id() == _candidate.definitions and core.items.definitions.content_ticket() == _candidate.content
+
+func _lease_current(ticket: Dictionary) -> bool:
+	var saves: RefCounted = _saves.get_ref()
+	return not _lease.is_empty() and _lease.ticket == ticket and saves != null and saves.storage == _lease.storage and saves.storage.adapter == _lease.adapter
+
+func retire(ticket: Dictionary) -> void:
+	if not _candidate.is_empty() and _candidate.ticket == ticket: _candidate.clear()
+	var core: RefCounted = _core.get_ref()
+	if core != null: core.items.persistence.cancel_preparation(ticket)
+	if not _lease.is_empty() and _lease.ticket == ticket:
+		_lease.adapter.end_save_work(self)
+		_lease.clear()
+
+func dispose() -> void:
+	if not _candidate.is_empty(): retire(_candidate.ticket)
+	if not _lease.is_empty(): retire(_lease.ticket)
+	_attempt.clear()

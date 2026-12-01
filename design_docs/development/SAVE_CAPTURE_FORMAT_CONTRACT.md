@@ -1,5 +1,11 @@
 # SAVE settled capture and generation format v1
 
+**IMP-023 Increment 1:** The [preflight contract](SAVE_PREFLIGHT_CONTRACT.md)
+adds authoritative exact-generation decoding through the production SAVE/CORE
+boundary, actual ITEM/TIME gates and private prepared input. Capture, bundle
+schemas and unsupported-state gates are unchanged. Preparation supplies no native
+reconstruction or entry readiness; stock missing owners still reject.
+
 **2026-12-01 presentation repair/qualification:** The [repair ledger](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
 records shared catalog-resolved capture/publication metadata and candidate copy,
 focused capture checks and the specifically authorized Windows debug/release

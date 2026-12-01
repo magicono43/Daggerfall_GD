@@ -152,6 +152,14 @@ func capture_revision() -> String:
 func validate_payload(payload: Dictionary) -> Dictionary:
 	return _validate(payload)
 
+## Detached current compatibility for SAVE's authoritative native decoder.
+func compatibility_context() -> Dictionary:
+	return _compatibility().duplicate(true)
+
+## Retire only the matching load's transient input, never another request/store.
+func cancel_preparation(ticket: Dictionary) -> void:
+	if not _candidate.is_empty() and _candidate.ticket == ticket: _candidate.clear()
+
 func _source_context(scope: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var result := {}

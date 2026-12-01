@@ -16,6 +16,19 @@ const FALLBACKS := {
 	"recovery_required":"Storage recovery is required. Retry before continuing.",
 	"cleanup_complete":"Save file cleanup complete.", "cleanup_pending":"File cleanup is pending. Retry file cleanup.",
 	"missing_required_owner":"Native owner support is unavailable for this save operation.",
+	"reconstruction_unavailable":"This save was validated, but room restoration is unavailable in this build. Your current session is unchanged.",
+	"generation_mismatch":"The committed save file changed. Restore the exact file or choose another save.",
+	"unsupported_version":"This save needs a supported native format version. Update the game or choose another save.",
+	"unsupported_participant_version":"A saved owner record needs a supported version. Use compatible content or choose another save.",
+	"unavailable_content":"Required saved content is unavailable. Restore compatible content or choose another save.",
+	"missing_required":"Required save data is missing. Restore the exact file or choose another save.",
+	"corrupt_required":"Required save data failed integrity checks. Restore the exact file or choose another save.",
+	"duplicate_identity":"This save contains conflicting stable identities. Choose another save or repair its owner data.",
+	"unresolved_reference":"A required saved reference cannot resolve. Restore compatible content or choose another save.",
+	"invalid_save":"This save contains invalid or unsupported owner data. Inspect its diagnostic and choose another save or compatible content.",
+	"malformed_archive":"The save archive is malformed or incomplete. Restore the exact file or choose another save.",
+	"stale_candidate":"Prepared save input changed or retired. Retry with a fresh selection.",
+	"stale_context":"The load request or its content changed. Retry with a fresh selection.",
 	"publication_failed":"The requested save change was not committed.",
 	"unavailable_slot":"This save is unavailable. Inspect its diagnostic for details.",
 	"storage_unavailable":"Save storage is unavailable. Retry or go back.",
@@ -53,6 +66,8 @@ static func text(definitions: RefCounted, locale: String, key: String, fallback:
 
 static func outcome(value: Dictionary, definitions: RefCounted, locale: String, action := "") -> String:
 	var kind: String = str(value.get("kind","unavailable" if value.get("ok") == false else "finished"))
+	if kind == "Failed" and value.get("failure_kind") is String: kind = value.failure_kind
+	if value.get("kind") == "Failed" and not FALLBACKS.has(kind): kind = "invalid_save"
 	if value.get("pending",false): kind = "recovery_required" if kind != "pending" else kind
 	elif value.get("committed",false): kind = action if action in ["rename","delete"] else "committed"
 	return text(definitions,locale,"result."+kind,FALLBACKS.get(kind,FALLBACKS.unavailable))

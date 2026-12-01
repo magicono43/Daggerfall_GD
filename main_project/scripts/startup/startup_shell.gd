@@ -681,7 +681,7 @@ func run_fixture() -> void:
 	elif fixture.get("mode") == "loot-assignment":
 		script_path = "res://tests/loot_assignment_cases.gd"
 	elif fixture.get("mode") == "save-publication":
-		script_path = "res://tests/save_text_cases.gd" if fixture.get("fixture") == "save-text-v1" else "res://tests/save_slot_cases.gd" if str(fixture.get("fixture","")).begins_with("save-slots-") else "res://tests/save_publication_cases.gd"
+		script_path = "res://tests/save_preflight_cases.gd" if fixture.get("fixture") == "save-preflight-v1" else "res://tests/save_text_cases.gd" if fixture.get("fixture") == "save-text-v1" else "res://tests/save_slot_cases.gd" if str(fixture.get("fixture","")).begins_with("save-slots-") else "res://tests/save_publication_cases.gd"
 	elif fixture.get("mode") == "save-generation":
 		script_path = "res://tests/save_generation_cases.gd"
 	elif fixture.get("mode") == "item-construction":

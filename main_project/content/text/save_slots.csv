@@ -85,3 +85,16 @@ text-catalog-v1,text-token-v1,save-slots,en,load.phase.cleanup,add,en,false,fals
 text-catalog-v1,text-token-v1,save-slots,en,load.phase.initializing,add,en,false,false,,false,initializing
 text-catalog-v1,text-token-v1,save-slots,en,load.phase.linking,add,en,false,false,,false,linking
 text-catalog-v1,text-token-v1,save-slots,en,load.phase.derived,add,en,false,false,,false,derived
+text-catalog-v1,text-token-v1,save-slots,en,result.reconstruction_unavailable,add,en,false,false,,false,"This save was validated, but room restoration is unavailable in this build. Your current session is unchanged."
+text-catalog-v1,text-token-v1,save-slots,en,result.generation_mismatch,add,en,false,false,,false,"The committed save file changed. Restore the exact file or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.unsupported_version,add,en,false,false,,false,"This save needs a supported native format version. Update the game or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.unsupported_participant_version,add,en,false,false,,false,"A saved owner record needs a supported version. Use compatible content or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.unavailable_content,add,en,false,false,,false,"Required saved content is unavailable. Restore compatible content or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.missing_required,add,en,false,false,,false,"Required save data is missing. Restore the exact file or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.corrupt_required,add,en,false,false,,false,"Required save data failed integrity checks. Restore the exact file or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.duplicate_identity,add,en,false,false,,false,"This save contains conflicting stable identities. Choose another save or repair its owner data."
+text-catalog-v1,text-token-v1,save-slots,en,result.unresolved_reference,add,en,false,false,,false,"A required saved reference cannot resolve. Restore compatible content or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.invalid_save,add,en,false,false,,false,"This save contains invalid or unsupported owner data. Inspect its diagnostic and choose another save or compatible content."
+text-catalog-v1,text-token-v1,save-slots,en,result.malformed_archive,add,en,false,false,,false,"The save archive is malformed or incomplete. Restore the exact file or choose another save."
+text-catalog-v1,text-token-v1,save-slots,en,result.stale_candidate,add,en,false,false,,false,"Prepared save input changed or retired. Retry with a fresh selection."
+text-catalog-v1,text-token-v1,save-slots,en,result.stale_context,add,en,false,false,,false,"The load request or its content changed. Retry with a fresh selection."

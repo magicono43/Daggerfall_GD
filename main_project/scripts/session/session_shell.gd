@@ -406,7 +406,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.actors.definitions = host.controller.providers.definitions
 	core.items.definitions = host.controller.providers.definitions
 	core.gates.changed.connect(schedule_render)
-	core.state_changed.connect(func(_old: Dictionary, _new: Dictionary, _reason: String): schedule_render())
+	core.state_changed.connect(_session_state_changed)
 	core.terminal.connect(func(result: Dictionary):
 		message = save_outcome(result) if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1" else str(result.reason) if result.kind == "Failed" else ""
 		if save_picker != null: save_picker.operation_finished(result)
@@ -553,6 +553,15 @@ func save_outcome(value: Dictionary) -> String:
 	_save_feedback_text = preload("res://scripts/save/presentation.gd").outcome(value,host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en")
 	_save_diagnostic = str(value.get("reason",""))
 	return _save_feedback_text
+
+func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: String) -> void:
+	if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1":
+		if current.phase == "preflight": message = save_outcome({"kind":"pending"})
+		elif current.phase in ["confirmation","disclosure"]:
+			message = ""
+			_save_feedback_text = ""
+			_save_diagnostic = ""
+	schedule_render()
 
 func open_save_picker(mode: String) -> Dictionary:
 	if save_picker == null: save_picker = preload("res://scripts/save/slot_picker.gd").new(self)

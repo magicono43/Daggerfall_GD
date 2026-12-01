@@ -1,0 +1,141 @@
+# SAVE exact-generation preflight v1
+
+IMP-023 Increment 1 implements read-only native preparation under GAD-01/02/03/04/07/11,
+SAVE-007/008 and CORE-013. It does not reconstruct a room or establish entry,
+Session Restored, IMP-024 readiness or M2. See the
+[increment ledger](evidence/IMP-023-INCREMENT-1-2026-12-01.md).
+
+## Dispatch and composition
+
+On 2026-12-01 the user instructed: “The last agent mention IMP-024 being some
+prerequisite for IMP-023, but if that is not the case, just work on IMP-023 inc 1
+as you see fit.” Inspection established that exact-generation validation and
+stock feedback use SAVE/CORE/DATA/ITEM/TIME and existing UI, with no technical
+dependency on IMP-024 world presentation, HUD composition or spatial audio.
+This resolves dispatch for **preflight only**. The formal IMP-024 edge remains
+for later reconstruction/presentation qualification; it is not removed or marked
+delivered. IMP-013/019/021/022 acceptance retains each delivery's real-owner limits.
+
+`SessionLifecycle.request` admits the ordinary title/pause/quick native selection.
+It retains the admitted entry provider and defers native work on the main thread,
+allowing cancellation before validation starts. Native requests do not use a
+provider's generic `prepare` success as proof of decoding. CORE invokes
+`core.saves.restore.prepare(core.provider, core_ticket, selection)` through SAVE's
+ordinary coordinator. Non-native/new-character entry retains its existing path.
+The stock provider has no native CHAR/MOVE/WORLD/RULE validators and rejects with
+`missing_required_owner`. Controlled providers exist only in maintained fixtures.
+
+## Runtime participant declarations
+
+The trusted CORE entry provider supplies read-only
+`save_restore_profile(core_ticket) -> Dictionary`, covering every enabled durable
+owner/package. Required base records are unchanged from the capture contract.
+SAVE supplies real ITEM and TIME and prohibits replacing their declarations.
+Other keys use stable `base/<owner>` / `mod/<package>` identities. Each value has
+exactly `owner`, `schema`, `required`, `recovery`, `consequence`. The first is the
+current runtime owner, schema is the supported record version, required is Boolean,
+and recovery is an explicit policy identifier or empty. A recovery policy requires
+nonblank, bounded consequence text supplied through the responsible owner's
+presentation contract. This transient text is never durable payload authority.
+
+Each other participant supplies read-only `save_validate(payload)` and
+`save_restore_dependencies(payload)`. The latter returns exactly
+`{ok: true, identities: [], references: [], later: []}` as bounded plain values.
+Owners validate their actual schemas, definitions, stable identity domains and
+checkable dependencies; they must not claim unsupported semantics or hydrate,
+draw RNG, grant content or mutate the outgoing session during these calls.
+
+An identity is exactly `{scope, kind, id}`, each a nonempty bounded string. SAVE
+indexes it within the declaring participant. A checkable required reference is
+exactly `{participant, scope, kind, id}` and must resolve against accepted owner
+identity declarations. Duplicate identities within that owner/scope/kind reject.
+Different scopes remain distinct. ITEM validates its own typed counters, uniqueness,
+custody, references and existing unsupported equipment/condition/corpse gates.
+`later` contains explicit nonblank owner obligations needing geometry, hydration,
+registration or another runtime provider. These are **pending requirements**, not
+successful link attestations. Aggregate owner identity/reference/later declarations
+are bounded at 65,536. SAVE also retains mandatory early context, geometry/collision,
+hydration/registration, runtime links, placement and derived/UI/input obligations.
+
+## Exact bytes and immutable preparation
+
+`native-load-selection-v1` preserves the leased root, catalog revision, exact
+committed reference and manual/quick origin. Authority-only
+`validate_load(selection, false)` checks current root/authority/index/reference and
+quick designation without discovery's probe/reread. The default public behavior
+continues to include the probe for ordinary slot selection.
+
+SAVE opens that exact file once, checks its length before allocation (64 MiB
+archive maximum), reads completely and verifies the committed whole-file SHA-256.
+The shared strict ZIP/JSON decoder validates **those retained bytes**, not a later
+reread. Existing archive bounds, CRCs, per-record digests, canonical numeric domains,
+required declarations, base/participant versions and current compatibility remain
+effective. No new legacy migration exists; unsupported versions reject. No source
+generation is rewritten. A later filesystem swap cannot replace retained input;
+a new request must freshly validate the then-selected file.
+
+Preparation acquires the original adapter's existing `begin_save_work` guard and
+retains that exact storage/adapter binding through consent/disclosure. Ordinary
+lease release cannot abandon prepared input. Matching retirement calls
+`end_save_work`; an old request cannot release a newer request's lease guard.
+
+TIME validates `calendar-clock-json-v1` against current locked DATA policy and
+decodes through its real snapshot gate. SAVE obtains detached current compatibility
+through `ITEM.persistence.compatibility_context()` and validates ITEM using its real
+validator. After request/content/authority rechecks it calls
+`ITEM.persistence.prepare(actual_core_provider, exact_core_ticket, payload)`.
+SAVE neither impersonates that provider nor widens ITEM's authorization.
+
+The successful result is `prepared_native_input`, exact `native_selection`, opaque
+integer `prepared_input`, validated native `calendar_state`, owner recovery
+consequences and **`entry_ready: false`**. SAVE privately owns the byte buffer,
+detached payloads, declarations, exact request/provider/DATA identity, ITEM candidate
+and explicit later obligations. `prepared(provider,ticket,token)` returns detached
+projections only. `attest(...)` checks a narrow receipt without copying inventory.
+Both require the active matching request, provider, locked DATA and unchanged
+declarations/authority. CORE compares clock and consequence values with the retained
+receipt and rechecks request identity after declaration callbacks, including
+cancellation during attestation. Increment 2 must add the explicit reconstruction handoff
+under the replacement ticket; this increment offers no hydration or publication API.
+
+## Lifetime, consent and destructive boundary
+
+Prepared input never authorizes entry. CORE preserves independent manual/quick
+confirmation policy and owner recovery disclosure. Confirmation, disclosure Continue
+and its existing timer converge on the same boundary. After rechecking the exact
+prepared handle, Increment 1 returns `reconstruction_unavailable` **before cleanup
+or replacement**. Title/suppressed-prompt loads likewise cannot initialize a session.
+Stock missing-owner failures remain honest failures rather than simulated success.
+
+One attempt belongs to one CORE ticket. Repeated preparation, stale completions,
+provider changes and mismatched handles cannot authorize another request. CORE's
+terminal path retires SAVE's candidate and only the matching ITEM candidate through
+`cancel_preparation(ticket)`; it never clears another request's candidate or owner
+facts. Cancellation before replacement retains the old session and unrelated holds.
+Disposal refuses active validation/publication. No Loaded/Session Restored event,
+fresh grant or gameplay initialization follows preparation.
+
+## Presentation and verification boundaries
+
+Existing stock operation/confirmation/disclosure controls provide feedback and safe
+cancellation. SAVE text uses stable `result.<kind>` keys in `save_slots.csv`, normal
+DATA/mod/loose/locale resolution and independent caller fallbacks. Typed inserted
+labels remain literal. Owner diagnostics stay available independently of localized
+summary text. New preflight replaces prior rejection feedback; confirmation and
+disclosure clear that feedback rather than displaying an old error above a valid
+candidate. There is no committed world event requiring a new audio cue, so this
+increment adds no sound asset or spatial-audio dependency.
+
+The maintained `save-preflight-v1` fixture runs through normal composition, real
+SAVE/CORE/ITEM/TIME and controlled other validators. It is independently callable
+with `verify_headless.ps1` / `verify_rendered.ps1 -Suite save-preflight -Fixture
+save-preflight-v1 -ClassicSource C:/Games/Daggerfall/arena2 -TimeoutSeconds 300`.
+The ledger records exact evidence and distinguishes simulated control input from
+physical device testing. Historical slot fixtures' injected native success is no
+longer accepted; native policy/disclosure success belongs to this real preparation
+fixture, while slot consumers retain negative forged-attestation coverage.
+
+Increment 2/3, real native owner integrations, full room snapshot, matching settled
+world preview, IMP-024, later IMP-042/038/058/051 and M2 remain open. Comprehensive
+qualification, broad regression/stress/platform sweeps and Windows debug/release
+exports remain **deferred, awaiting explicit user instruction and authorization**.

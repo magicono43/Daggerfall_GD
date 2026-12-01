@@ -8,18 +8,6 @@ class PolicyProjection:
 	var value := Policy.defaults()
 	func query(_domain: String, _path: String, _id: String) -> Dictionary: return {"ok":true,"record":{"value":value.duplicate(true)}}
 
-class PreparedEntry:
-	extends "res://tests/controlled_session_provider.gd"
-	var consequences := []
-	func save_target_context() -> Dictionary:
-		# Controlled CHAR identity only; no capture profile or native hydration.
-		return {"root":"","identity":{"character":"1","slot":"2","generation":"3"},"catalog_revision":"0","expected_generation":"0","slot_name":"Controlled preflight character"}
-	func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
-		var result: Dictionary = super.prepare(ticket,intent)
-		result["native_selection"] = intent.get("selection",{}).duplicate(true)
-		result["recovery_consequences"] = consequences.duplicate(true)
-		return result
-
 func manual(label: String, overwrite: Dictionary = {}) -> Dictionary:
 	var allocated: Dictionary = core.saves.new_target(label,overwrite)
 	if not allocated.ok: return allocated
@@ -31,6 +19,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		print(shell.controller.providers.definitions.query("save.policy","policies","native"))
 		return terminal(fixture)
 	if fixture.get("slot_review",false): return await review_slots(shell,fixture)
+	if fixture.get("slot_focus") == "native-consumers":
+		var first: Dictionary = await manual("Native consumer target")
+		var other: Dictionary = await manual("Native consumer other")
+		check("native consumer targets committed",true,first.get("committed",false) and other.get("committed",false))
+		await picker_cases(shell,first.identity,fixture)
+		await native_attestation_cases(shell,other.identity)
+		await quick_input_cases(shell)
+		return terminal(fixture)
 	if fixture.get("slot_focus") == "management-recovery":
 		var first_target: Dictionary = await manual("Recovery target")
 		var other_target: Dictionary = await manual("Other recovery target")
@@ -147,9 +143,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	availability_cases(second.identity,switched.identity)
 	management_recovery_cases(second.identity,switched.identity)
 	await picker_cases(shell,second.identity,fixture)
-	await confirmation_cases(shell,switched.identity)
-	await load_boundary_cases(switched.identity)
-	await disclosure_ui_cases(shell,switched.identity)
+	await native_attestation_cases(shell,switched.identity)
 	await quick_input_cases(shell)
 	await library_cases(shell,fixture)
 	check("unrelated bytes preserved","unrelated bytes",FileAccess.get_file_as_string(catalog.root.path_join("orphan.zip")))
@@ -250,7 +244,10 @@ func picker_cases(shell: Control, identity: Dictionary, fixture: Dictionary) -> 
 	var original: RefCounted = core.provider
 	core.provider = stock
 	var loaded: Dictionary = picker.load_selected()
-	check("stock restore stays truthful","Failed",loaded.kind)
+	check("stock native load enters mandatory preflight","pending",loaded.kind)
+	await shell.get_tree().process_frame
+	await shell.get_tree().process_frame
+	check("stock restore stays truthful","Failed",core._receipts[core.last_intent.id].result.kind)
 	check("preflight failure preserves live scope",scope,core.snapshot().session)
 	check("preflight failure keeps selection",identity,picker.selection.identity)
 	core.provider = original
@@ -296,145 +293,22 @@ func picker_cases(shell: Control, identity: Dictionary, fixture: Dictionary) -> 
 		check("picker screenshot saved",OK,shell.get_viewport().get_texture().get_image().save_png(sandbox.path_join("save-slots.png")))
 	if not fixture.get("popup_preview",false): picker.back()
 
-func confirmation_cases(shell: Control, identity: Dictionary) -> void:
-	var selected: Dictionary = core.saves.load_selection(identity,catalog.revision())
-	for manual_prompt in [false,true]:
-		for quick_prompt in [false,true]:
-			for origin in ["manual","quick"]:
-				var prefix: String = "policy "+str(manual_prompt)+"/"+str(quick_prompt)+" "+origin
-				var lifecycle := SessionLifecycle.new()
-				var provider := PreparedEntry.new()
-				lifecycle.provider = provider
-				lifecycle.saves.storage = core.saves.storage
-				var policy_source := PolicyProjection.new()
-				policy_source.value.prompt_manual = manual_prompt
-				policy_source.value.prompt_quick = quick_prompt
-				lifecycle.saves.definitions = policy_source
-				lifecycle.startup_route_changed("main_menu")
-				lifecycle.request({"id":"entry","mode":"new","origin":""})
-				var alive: String = lifecycle.snapshot().session
-				var selection: Dictionary = selected.selection.duplicate(true)
-				selection.origin = origin
-				var independent := lifecycle.gates.acquire("independent",alive,["simulation"])
-				provider.hold_preflight = true
-				lifecycle.request({"id":"load","mode":"load","origin":alive,"selection":selection})
-				check(prefix+" preflight first","preflight",lifecycle.snapshot().phase)
-				provider.consequences = [{"owner":"controlled-world","policy":"qualified-recovery-fixture","text":"Controlled consequence disclosure."}]
-				lifecycle.complete_preflight(lifecycle.ticket(),{"ok":true,"native_selection":selection,"recovery_consequences":provider.consequences})
-				check(prefix+" independent prompt","confirmation" if (manual_prompt if origin == "manual" else quick_prompt) else "disclosure",lifecycle.snapshot().phase)
-				check(prefix+" consequence retained",provider.consequences,lifecycle.operation_details().consequences)
-				check(prefix+" cancel preserves",true,lifecycle.cancel(lifecycle.ticket()) and lifecycle.snapshot().session == alive)
-				check(prefix+" independent hold survives",true,lifecycle.gates.blocked("simulation"))
-				lifecycle.gates.release(independent,"independent")
-				provider.prepare_ok = false
-				provider.hold_preflight = false
-				check(prefix+" required failure before prompt","Failed",lifecycle.request({"id":"invalid","mode":"load","origin":alive,"selection":selection}).kind)
-				lifecycle.dispose()
+func native_attestation_cases(shell: Control, identity: Dictionary) -> void:
+	# Actual successful policy/disclosure/replacement-guard coverage now lives in
+	# save-preflight-v1 and uses real native decoding, ITEM and TIME preparation.
+	var selection: Dictionary = core.saves.load_selection(identity,catalog.revision()).selection
+	var living: String = core.snapshot().session
+	var cleanup_count: int = requester.cleanups
+	shell.session_shell.request("load",selection)
+	var ticket: Dictionary = core.ticket()
+	core.complete_preflight(ticket,{"ok":true,"native_selection":selection})
+	check("unbacked native success rejects before confirmation",false,core.busy())
+	check("unbacked native success preserves session",living,core.snapshot().session)
+	check("unbacked native success never cleans up",cleanup_count,requester.cleanups)
+	check("unbacked native success creates no prepared input",true,core.saves.restore._candidate.is_empty())
+	await shell.get_tree().process_frame
+	check("retired native deferred work cannot restart",false,core.busy())
 	check("quick conflict rejects both","none",shell.session_shell.windows.dispatch_actions(["quicksave","quickload"]).kind)
-
-func load_boundary_cases(identity: Dictionary) -> void:
-	var captured: Dictionary = core.saves.load_selection(identity,catalog.revision()).selection
-	var lifecycle := SessionLifecycle.new()
-	var provider := PreparedEntry.new()
-	lifecycle.provider = provider
-	lifecycle.saves.storage = core.saves.storage
-	lifecycle.startup_route_changed("main_menu")
-	lifecycle.request({"id":"entry","mode":"new","origin":""})
-	var living: String = lifecycle.snapshot().session
-	lifecycle.request({"id":"load","mode":"load","origin":living,"selection":captured})
-	check("clean living load prompts after preflight","confirmation",lifecycle.snapshot().phase)
-	var old_ticket: Dictionary = lifecycle.ticket()
-	var cleanup_count: int = provider.cleanups
-	var path: String = catalog.root.path_join("catalog.json")
-	var authority := FileAccess.get_file_as_bytes(path)
-	var changed := authority.duplicate()
-	changed.append(32)
-	write_bytes(path,changed)
-	lifecycle.confirm(old_ticket,true)
-	check("external authority change rejects replacement",living,lifecycle.snapshot().session)
-	check("changed authority never tears down live session",cleanup_count,provider.cleanups)
-	check("stale preflight callback retires",false,lifecycle.complete_preflight(old_ticket,{"ok":true,"native_selection":captured}))
-	write_bytes(path,authority)
-	lifecycle.dispose()
-	for entry in ["title","suppressed manual","suppressed quick"]:
-		lifecycle = SessionLifecycle.new()
-		provider = PreparedEntry.new()
-		lifecycle.provider = provider
-		lifecycle.saves.storage = core.saves.storage
-		var source := PolicyProjection.new()
-		source.value.prompt_manual = false
-		source.value.prompt_quick = false
-		lifecycle.saves.definitions = source
-		lifecycle.startup_route_changed("main_menu")
-		if entry != "title": lifecycle.request({"id":"entry","mode":"new","origin":""})
-		var selection: Dictionary = captured.duplicate(true)
-		selection.origin = "quick" if entry == "suppressed quick" else "manual"
-		provider.hold_cleanup = true
-		var restored := []
-		lifecycle.milestone.connect(func(event: String,_context: Dictionary):
-			if event == "session_restored": restored.append(event))
-		lifecycle.request({"id":"load","mode":"load","origin":lifecycle.snapshot().session,"selection":selection})
-		check(entry+" clean preflight enters replacement","replacement",lifecycle.snapshot().phase)
-		check(entry+" cancellation stops at boundary",false,lifecycle.cancel(lifecycle.ticket()))
-		lifecycle.complete_cleanup(provider.last_cleanup_ticket,{"ok":false,"reason":"Controlled stop before reconstruction."})
-		provider.hold_cleanup = false
-		lifecycle.retry_cleanup()
-		check(entry+" never claims native restored",[],restored)
-		lifecycle.dispose()
-
-func disclosure_ui_cases(shell: Control, identity: Dictionary) -> void:
-	var definitions: RefCounted = core.saves.definitions
-	var source := PolicyProjection.new()
-	source.value.prompt_manual = false
-	core.saves.definitions = source
-	check("disclosure policy activates next session",true,restart_session())
-	var selected: Dictionary = core.saves.load_selection(identity,catalog.revision())
-	var consequences := [{"owner":"controlled-world","policy":"qualified-recovery-fixture","text":"Controlled recovery consequence. Cancel remains available."}]
-	var independent := core.gates.acquire("disclosure-independent",scope,["simulation"])
-	var clock: Dictionary = core.calendar.capture_snapshot()
-	check("controlled disclosure TIME boundary captures",true,clock.ok)
-	var prepared := {"ok":true,"native_selection":selected.selection,"calendar_state":clock.state,"recovery_consequences":consequences}
-	requester.hold_preflight = true
-	shell.session_shell.request("load",selected.selection)
-	core.complete_preflight(core.ticket(),prepared)
-	await shell.get_tree().process_frame
-	await shell.get_tree().process_frame
-	check("actual suppressed load shows disclosure","disclosure",core.snapshot().phase)
-	var cancel_button: Button
-	for child in shell.panel.get_children():
-		if child is Button and child.get_meta("essential_key","") == "cancel": cancel_button = child
-	check("disclosure Cancel handler reachable",true,cancel_button != null)
-	if cancel_button != null: cancel_button.pressed.emit()
-	check("disclosure Cancel preserves scope",scope,core.snapshot().session)
-	check("disclosure Cancel preserves independent hold",true,core.gates.blocked("simulation"))
-	shell.session_shell.request("load",selected.selection)
-	await shell.get_tree().create_timer(4.2).timeout
-	check("retired disclosure timer cannot advance newer request","preflight",core.snapshot().phase)
-	core.cancel(core.ticket())
-	core.gates.release(independent,"disclosure-independent")
-	var restored := []
-	var observer := func(event: String,_context: Dictionary):
-		if event == "session_restored": restored.append(event)
-	core.milestone.connect(observer)
-	requester.hold_cleanup = true
-	shell.session_shell.request("load",selected.selection)
-	core.complete_preflight(core.ticket(),prepared)
-	await shell.get_tree().process_frame
-	await shell.get_tree().process_frame
-	await shell.get_tree().create_timer(4.2).timeout
-	check("disclosure advances without extra acknowledgement","replacement",core.snapshot().phase)
-	core.complete_cleanup(requester.last_cleanup_ticket,{"ok":false,"reason":"Controlled stop before native reconstruction."})
-	requester.hold_cleanup = false
-	requester.hold_preflight = false
-	core.retry_cleanup()
-	check("disclosure consumer never claims restoration",[],restored)
-	core.milestone.disconnect(observer)
-	core.saves.definitions = definitions
-	core.startup_route_changed("main_menu")
-	serial += 1
-	var entered: Dictionary = core.request({"id":"after-disclosure-"+str(serial),"mode":"new","origin":""})
-	scope = core.snapshot().session
-	check("controlled context recovers after disclosure test","Succeeded",entered.kind)
 
 func input_key(input: RefCounted, code: int, pressed: bool, echo := false) -> void:
 	var event := InputEventKey.new()

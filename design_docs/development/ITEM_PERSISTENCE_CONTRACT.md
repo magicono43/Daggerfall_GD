@@ -6,6 +6,13 @@
 
 # ITEM persistence participant v1
 
+**IMP-023 Increment 1:** [SAVE native preflight](SAVE_PREFLIGHT_CONTRACT.md)
+consumes actual `validate_payload` and `prepare` under the exact CORE provider/load
+ticket. `compatibility_context()` returns a detached current compatibility value;
+`cancel_preparation(ticket)` retires only that request's transient candidate.
+Neither changes ITEM facts, grants wider preparation authority or publishes saved
+state. Equipment/condition/corpse and real linking/native entry gates remain.
+
 **IMP-022 Increment 2 integration:** SAVE publication consumes the same settled,
 detached ITEM capture through the [publication/recovery contract](SAVE_PUBLICATION_RECOVERY_CONTRACT.md).
 It validates owners on the main thread before handing value data to background

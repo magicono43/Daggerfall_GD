@@ -99,14 +99,13 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	capture.capture_button.pressed.emit()
 	check("capture status uses resolved catalog","Candidat uniquement",capture.status.text)
 	capture.free()
-	# Real stock native confirmation with a controlled successful preflight only.
+	# Real SAVE decoder and ITEM/TIME prepare; controlled remaining owner validators.
 	requester.hold_preflight = true
 	var selection: Dictionary = core.saves.load_selection(saved.identity,catalog.revision()).selection
 	var clock: Dictionary = core.calendar.capture_snapshot()
 	check("confirmation TIME capture ready",true,clock.ok)
 	if not clock.ok: observations.clock_failure = clock; return terminal(fixture)
 	shell.session_shell.request("load",selection)
-	core.complete_preflight(core.ticket(),{"ok":true,"native_selection":selection,"calendar_state":clock.state})
 	await frames(shell)
 	visible = control_texts(shell.panel)
 	check("stock native confirmation uses resolved prompt",true,visible.has("Abandonner la progression ?"))
@@ -131,8 +130,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	clock = core.calendar.capture_snapshot()
 	check("disclosure TIME capture ready",true,clock.ok)
 	if not clock.ok: observations.clock_failure = clock; return terminal(fixture)
+	requester.profile["mod/capture.example"].required = false
+	requester.profile["mod/capture.example"].recovery = "test-only"
+	requester.restore_consequence = "Owner consequence remains authoritative."
+	owners["mod/capture.example"].reject = true
+	var optional: Dictionary = await manual("Localized optional recovery")
+	check("localized recovery uses committed optional record",true,optional.get("committed",false))
+	selection = core.saves.load_selection(optional.identity,catalog.revision()).selection
 	shell.session_shell.request("load",selection)
-	core.complete_preflight(core.ticket(),{"ok":true,"native_selection":selection,"calendar_state":clock.state,"recovery_consequences":[{"owner":"controlled-world","policy":"test-only","text":"Owner consequence remains authoritative."}]})
 	await frames(shell)
 	visible = control_texts(shell.panel)
 	check("stock disclosure uses resolved copy",true,visible.has("Conséquences préparées") and visible.has("Continuer le chargement"))

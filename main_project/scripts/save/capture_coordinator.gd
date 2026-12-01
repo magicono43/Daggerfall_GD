@@ -18,6 +18,7 @@ var definitions: RefCounted
 var _policy := preload("res://scripts/data/save_policy.gd").defaults()
 var _policy_scope := ""
 var _input_serial := 0
+var restore: RefCounted
 
 func activate_policy(scope: String) -> Dictionary:
 	if not scope.is_empty() and _policy_scope == scope: return {"ok":true,"unchanged":true}
@@ -66,7 +67,7 @@ func load_selection(identity: Dictionary, revision: String, origin := "manual") 
 	var checked := validate_load(selection)
 	return {"ok":true,"selection":selection} if checked.ok else checked
 
-func validate_load(selection: Dictionary) -> Dictionary:
+func validate_load(selection: Dictionary, probe := true) -> Dictionary:
 	var catalog := publication_catalog()
 	if selection.size() != 5 or selection.get("schema") != "native-load-selection-v1" or selection.get("origin") not in ["manual","quick"] or not selection.get("reference") is Dictionary or not selection.get("revision") is String or catalog == null or storage.adapter.root != selection.get("root") or storage.context.get("root") != selection.root: return fail("stale_target","The exact native selection/root is unavailable. Select again.")
 	var reference: Dictionary = selection.reference
@@ -82,8 +83,9 @@ func validate_load(selection: Dictionary) -> Dictionary:
 	var path: String = catalog.root.path_join(reference.file)
 	var info: Dictionary = catalog.inspect(path)
 	if not info.ok or info.detail != "file": return fail("unavailable_slot","The committed generation is missing or inaccessible.")
-	var probe: Dictionary = preload("res://scripts/save/bundle_probe.gd").inspect_file(path,reference)
-	return {"ok":true} if probe.available else fail("unavailable_slot",probe.reason)
+	if not probe: return {"ok":true} # Authority only; restore owns and validates its one bounded read.
+	var inspected: Dictionary = preload("res://scripts/save/bundle_probe.gd").inspect_file(path,reference)
+	return {"ok":true} if inspected.available else fail("unavailable_slot",inspected.reason)
 
 func quick_target() -> Dictionary:
 	if pending() or _notifying: return fail("busy","A save operation is active.")
@@ -143,7 +145,8 @@ func manage(identity: Dictionary, expected_revision: String, action: String, lab
 func dispose() -> bool:
 	# CORE's graceful shutdown waits for pending work. Never release a live or
 	# uncertain publication merely to tear down subscriptions.
-	if pending() or _notifying: return false
+	if pending() or _notifying or restore.busy(): return false
+	restore.dispose()
 	for event: Signal in [progress,terminal,cleanup_changed]:
 		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
 	_used.clear()
@@ -320,6 +323,7 @@ func retry_cleanup() -> Dictionary:
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
+	restore = preload("res://scripts/save/restore_preflight.gd").new(core,self)
 	core.retiring.connect(func(_scope: String): _used.clear())
 
 func fail(kind: String, reason: String) -> Dictionary:

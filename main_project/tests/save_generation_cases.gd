@@ -32,15 +32,24 @@ class Owner:
 		return {"ok":not reject,"payload":payload,"labels":labels}
 	func save_validate(value: Dictionary) -> Dictionary:
 		return {"ok":not reject and value.size() == 1 and value.get("value") is int,"kind":"invalid_controlled_payload"}
+	func save_restore_dependencies(_payload: Dictionary) -> Dictionary:
+		return {"ok":true,"identities":[],"references":[],"later":["Controlled participant only; real owner reconstruction remains pending."]}
 
 class Entry:
 	extends Requester
 	var target := {}
 	var profile := {}
 	var settled := true
+	var restore_consequence := "Controlled optional record will be omitted."
 	func save_target_context() -> Dictionary: return target.duplicate(true)
 	func save_capture_profile(_scope: String) -> Dictionary: return profile.duplicate(true)
 	func save_capture_boundary(_scope: String) -> Dictionary: return {"ok":settled,"phase":"settled-owner-boundary-v1"}
+	func save_restore_profile(_ticket: Dictionary) -> Dictionary:
+		var result := {}
+		for id in profile:
+			var d: Dictionary = profile[id]
+			result[id] = {"owner":d.owner,"schema":d.schema,"required":d.required,"recovery":d.recovery,"consequence":restore_consequence if not d.recovery.is_empty() else ""}
+		return result
 
 func request() -> Dictionary:
 	serial += 1

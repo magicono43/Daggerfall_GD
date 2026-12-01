@@ -1,3 +1,16 @@
+## 2026-12-01 IMP-023 Increment 1
+
+Compacted 14 exact owned inactive direct-run roots after all owned children
+returned, removing **234 disposable files /95,577,691 logical bytes** with verified
+input archives and protected reports/logs/identities/captures. No copied project,
+export or full build was created or retained. Non-elevated activity, absolute
+containment, no-reparse, archive and evidence hash checks passed. Metadata-only
+retention: **19,296,422,977 logical bytes /156,648 files**, including regular root
+files; eight largest unrelated older consumers recorded and protected. Allocated
+storage is unmeasured; no unrelated history-content audit/deletion or free-space
+claim. See [delivery evidence](evidence/IMP-023-INCREMENT-1-2026-12-01.md) and
+`main_project/tests/.runs/imp023-preflight-audit/cleanup-summary.json` / `retention.json`.
+
 ## 2026-12-01 IMP-022 text repair and named Windows qualification
 
 Compacted **17 exact owned inactive roots**, removing **18,055 files
