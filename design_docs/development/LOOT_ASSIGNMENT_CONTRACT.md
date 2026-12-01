@@ -2,6 +2,11 @@
 
 # Assigned loot — IMP-021 Increment 1
 
+**IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
+composes original NPC assignment/gear/loot receipts with actual ITEM custody and
+corpse/interaction outcomes. Native hydration neither reassigns contents nor
+repeats committed transfer operations. Unfinished required work still rejects.
+
 Implemented, targeted-verified and [user-accepted](evidence/IMP-021-INCREMENT-1-ACCEPTANCE-2026-11-30.md), 2026-11-30. See [execution evidence](evidence/IMP-021-INCREMENT-1-2026-11-30.md). This contract covers assigned contents,
 not corpse readiness, access, retrieval or parent/milestone acceptance.
 

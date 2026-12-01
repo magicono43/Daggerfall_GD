@@ -616,6 +616,7 @@ func run_fixture() -> void:
 		script_path = "res://tests/player_attack_cases.gd"
 	elif fixture.get("mode") == "physical-settlement":
 		script_path = "res://tests/physical_settlement_cases.gd"
+		if fixture.get("fixture") == "native-room-v1": script_path = "res://tests/native_room_cases.gd"
 	elif fixture.get("mode") == "combat-feedback":
 		script_path = "res://tests/combat_mod_support_cases.gd" if fixture.get("fixture") == "combat-mod-support-v1" else "res://tests/combat_feedback_cases.gd"
 	elif fixture.get("mode") == "enemy-catalog":
@@ -682,6 +683,7 @@ func run_fixture() -> void:
 		script_path = "res://tests/loot_assignment_cases.gd"
 	elif fixture.get("mode") == "save-publication":
 		script_path = "res://tests/save_preflight_cases.gd" if fixture.get("fixture") == "save-preflight-v1" else "res://tests/save_text_cases.gd" if fixture.get("fixture") == "save-text-v1" else "res://tests/save_slot_cases.gd" if str(fixture.get("fixture","")).begins_with("save-slots-") else "res://tests/save_publication_cases.gd"
+		if fixture.get("fixture") == "save-reconstruction-v1": script_path = "res://tests/save_reconstruction_cases.gd"
 	elif fixture.get("mode") == "save-generation":
 		script_path = "res://tests/save_generation_cases.gd"
 	elif fixture.get("mode") == "item-construction":

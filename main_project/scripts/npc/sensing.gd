@@ -517,3 +517,29 @@ func retire_scope(scope: String) -> void:
 	_relationship_revision = 0
 	_next_reassessment.clear()
 	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_operation,_last_packet,_last_result]: dictionary.clear()
+
+func native_capture() -> Dictionary:
+	if _busy or not _pending_practice.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"sensing-native-idle-v1","tracks":_tracks,"targets":_targets,"retaliation":_retaliation,"outcomes":_outcomes,"alerts":_alerts,"practice":_practice,"reassessment":_next_reassessment,"elapsed":_elapsed,"revision":_revision,"relationship_revision":_relationship_revision},_scope,_core.get_ref().actors.definitions.content_ticket())
+	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_sensing_provider")
+
+func native_revision() -> int:
+	return hash([_scope,_busy,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_elapsed,_revision,_relationship_revision,_next_reassessment])
+
+func native_validate(payload: Dictionary) -> Dictionary:
+	if not preload("res://scripts/save/native_records.gd").shape(payload,"sensing-native-idle-v1",["tracks","targets","retaliation","outcomes","alerts","practice","reassessment"],["elapsed","revision","relationship_revision"]): return failure("invalid_native_sensing")
+	# This M2 profile proves absence instead of silently clearing active stealth,
+	# observation, relationship or alert work. Their extensions need owner schemas.
+	for field in ["tracks","targets","retaliation","outcomes","alerts","practice","reassessment"]:
+		if not payload[field].is_empty(): return failure("required_native_active_sensing_provider")
+	return {"ok":true}
+
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, _layouts: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate": return failure("unauthorized_native_sensing_hydration")
+	var checked := native_validate(payload)
+	if not checked.ok: return checked
+	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
+	_elapsed = int(payload.elapsed); _revision = int(payload.revision); _relationship_revision = int(payload.relationship_revision)
+	# Application infighting/enhanced preferences remain current, never SAVE data.
+	return {"ok":true}

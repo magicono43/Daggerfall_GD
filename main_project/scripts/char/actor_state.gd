@@ -27,6 +27,7 @@ var _motion_custody: Dictionary = {}
 var protection: RefCounted
 var _enemy_candidates := {}
 var combat_activity: RefCounted
+var persistence: RefCounted
 
 func physical_projection(scope: String, actor: String) -> Dictionary:
 	var vital := vital_projection(scope,actor)
@@ -280,6 +281,7 @@ func _init(core: SessionLifecycle) -> void:
 	activity = Activity.new(self)
 	lethal = preload("res://scripts/char/lethal_events.gd").new(self)
 	combat_activity = preload("res://scripts/char/combat_activity.gd").new(self)
+	persistence = preload("res://scripts/char/native_persistence.gd").new(self)
 
 func fail(reason: String, kind := "invalid_actor") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}

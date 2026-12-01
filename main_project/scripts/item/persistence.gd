@@ -9,12 +9,21 @@ var _candidate := {}
 var _serial := 0
 var _busy := false
 var _published := {}
+var native: RefCounted
+var _native_publication := {}
+var _link_input := {}
 
 func restore_ready(ticket: Dictionary) -> bool:
 	return not _published.is_empty() and _published == ticket
 
+func retire_publication(scope: String) -> void:
+	# A transferred preparation belongs to the replacement scope, so retiring
+	# the outgoing scope must expire only its already published capability.
+	if _published.get("scope") == scope: _published.clear()
+
 func _init(authority: RefCounted) -> void:
 	_authority = weakref(authority)
+	native = preload("res://scripts/item/native_state.gd").new(authority)
 
 func failure(kind: String, reason: String) -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
@@ -107,19 +116,44 @@ func _money_records() -> Dictionary:
 			receipt.recovery = "econ-ack-v1"
 	return records
 
-func capture(owner: Object, scope: String, references: Array = []) -> Dictionary:
+func capture(owner: Object, scope: String, references: Array = [], profile: Dictionary = {}) -> Dictionary:
+	if native.profile_current(profile):
+		if not references.is_empty(): return failure("unsupported_native_reference","Native links must come from actual declared owner records.")
+		return capture_native_checkpoint(owner,scope)
+	return _capture(owner,scope,references,{})
+
+## Owner-local development checkpoint, not a complete SAVE generation. The
+## production coordinator keeps its cross-owner gates until all real providers
+## have native contracts; a caller cannot supply a Boolean readiness promise.
+func capture_native_checkpoint(owner: Object, scope: String) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var core: SessionLifecycle = authority._core.get_ref()
+	if not _coordinator(owner) or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation(): return failure("unauthorized","Current gated owner checkpoint required.")
+	var component: Dictionary = native.capture(scope)
+	if not component.ok: return component
+	var references := []
+	for actor in authority.equipment._actors:
+		for slot: Dictionary in authority.equipment._actors[actor].items.values():
+			var read: Dictionary = authority.inspect(scope,slot.id)
+			if not read.ok: return read
+			references.append({"kind":"equipment","owner":actor,"slot":slot.slot,"item":slot.id.duplicate(true),"custody":read.record.custody.duplicate(true)})
+	var result := _capture(owner,scope,references,component.value)
+	result.native_generation_ready = false
+	return result
+
+func _capture(owner: Object, scope: String, references: Array, component: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or not core.formula_owner_valid(scope,authority,"item.value"): return failure("unauthorized","Capture requires the current composed coordinator and ready ITEM scope.")
-	if not core.corpses.save_status(scope).ok: return failure("unsupported_corpse_restore","Retained death/corpse/cleanup facts require NPC, equipment and multi-owner restore; save temporarily blocked.")
-	if not core.interactions.save_status(scope).ok: return failure("unsupported_interaction_restore","Interaction mode, target and committed handoffs require their versioned restore participant; save temporarily blocked.")
-	if not authority.condition._receipts.is_empty(): return failure("unsupported_condition_restore","Condition lifecycle receipts require versioned restore participants; save temporarily blocked.")
+	if component.is_empty() and not core.corpses.save_status(scope).ok: return failure("unsupported_corpse_restore","Retained death/corpse/cleanup facts require NPC, equipment and multi-owner restore; save temporarily blocked.")
+	if component.is_empty() and not core.interactions.save_status(scope).ok: return failure("unsupported_interaction_restore","Interaction mode, target and committed handoffs require their versioned restore participant; save temporarily blocked.")
+	if component.is_empty() and not authority.condition._receipts.is_empty(): return failure("unsupported_condition_restore","Condition lifecycle receipts require versioned restore participants; save temporarily blocked.")
 	for record: Dictionary in authority._possessions.values():
-		if record.get("state",{}).get("provenance",{}).has("condition-profile"): return failure("unsupported_condition_restore","Explicit condition profile selections require their versioned restore participant, including split sources.")
-	if not authority.equipment._actors.is_empty() or not authority.equipment._receipts.is_empty(): return failure("unsupported_equipment_restore","Equipment bindings, preparation and transition receipts require their versioned restore participant; capture is gated until that integration is delivered.")
+		if component.is_empty() and record.get("state",{}).get("provenance",{}).has("condition-profile"): return failure("unsupported_condition_restore","Explicit condition profile selections require their versioned restore participant, including split sources.")
+	if component.is_empty() and (not authority.equipment._actors.is_empty() or not authority.equipment._receipts.is_empty()): return failure("unsupported_equipment_restore","Equipment bindings, preparation and transition receipts require their versioned restore participant; capture is gated until that integration is delivered.")
 	for binding: Dictionary in authority._contexts.values():
 		for context: Dictionary in binding.contexts.values():
-			if context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester compatibility requires its versioned restore participant.")
+			if component.is_empty() and context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester compatibility requires its versioned restore participant.")
 	if _busy or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
 	if not _plain(references,0,[],[0],true): return failure("invalid_reference","Bounded plain reference records required.")
 	_busy = true
@@ -133,6 +167,7 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	if not still_current: return failure("stale_session","Scope retired during capture context callbacks.")
 	var payload := {"schema":VERSION,"compatibility":_compatibility(),"units":{"weight":"nanokg","identity":"uint64-decimal"},"counters":authority._allocator.projection(),"contexts":_contexts(),"source_context":sources.value,"possessions":authority._possessions.values().duplicate(true),"containers":authority.collections._containers.values().duplicate(true),"construction":_scope_values(authority._receipts,""),"generation":_scope_values(authority._generation,""),"collections":_scope_values(authority.collections._receipts,""),"money":_money_records(),"quotes":authority.money._committed_quotes.duplicate(true),"collection_serial":authority.collections._serial,"references":references.duplicate(true)}
 	if not authority.loot._states.is_empty(): payload.loot = _scope_values(authority.loot._states,"")
+	if not component.is_empty(): payload.native = component.duplicate(true)
 	payload = _encoded(payload)
 	var checked := _validate(payload)
 	if authority._serial != captured_revision: return failure("unsettled","ITEM changed during capture validation.")
@@ -159,6 +194,21 @@ func compatibility_context() -> Dictionary:
 ## Retire only the matching load's transient input, never another request/store.
 func cancel_preparation(ticket: Dictionary) -> void:
 	if not _candidate.is_empty() and _candidate.ticket == ticket: _candidate.clear()
+
+func prepared_current(owner: Object, ticket: Dictionary, token: int) -> bool:
+	var authority: RefCounted = _authority.get_ref()
+	return not _candidate.is_empty() and _candidate.token == token and _candidate.ticket == ticket and _candidate.owner.get_ref() == owner and _coordinator(owner) and authority.definitions != null and authority.definitions.content_ticket() == _candidate.content
+
+## SAVE retains the original bytes/lease; CORE supplies the new baseline ticket.
+## This is a one-time transport transfer, never a new prepare or hydration.
+func transfer_preparation(save_owner: Object, owner: Object, original: Dictionary, replacement: Dictionary, token: int) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var core: SessionLifecycle = authority._core.get_ref()
+	if core == null or save_owner != core.saves.restore or not _coordinator(owner) or _candidate.is_empty() or _candidate.get("transferred",false) or _candidate.token != token or _candidate.owner.get_ref() != owner or _candidate.ticket != original or replacement != core.ticket() or core.snapshot().phase != "baseline" or replacement.id != original.id or replacement.generation != original.generation or replacement.scope.is_empty() or replacement.scope == original.scope or authority.definitions.content_ticket() != _candidate.content:
+		return failure("stale_candidate","Exact native preparation transfer required.")
+	_candidate.ticket = replacement.duplicate(true)
+	_candidate.transferred = true
+	return {"ok":true}
 
 func _source_context(scope: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
@@ -230,7 +280,7 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	for field in ["profile","kind","category","stack_type","material","style","dye"]:
 		if not r.get(field) is String: return failure("invalid_record","Missing typed field: "+field)
 	if not r.get("state") is Dictionary: return failure("invalid_state","Explicit durable per-unit state required.")
-	if r.state.get("provenance") is Dictionary and r.state.provenance.has("condition-profile"): return failure("unsupported_condition_restore","Explicit per-unit condition profiles need the condition restore participant.")
+	if not p.has("native") and r.state.get("provenance") is Dictionary and r.state.provenance.has("condition-profile"): return failure("unsupported_condition_restore","Explicit per-unit condition profiles need the condition restore participant.")
 	if not r.get("pending_consumers") is Array: return failure("invalid_record","Explicit consumer diagnostic state required.")
 	if r.has("money"):
 		var m: Variant = r.money
@@ -274,8 +324,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:
-	if not _plain(p,0,[],[0]) or not p is Dictionary or p.size() not in [15,16] or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v1 required; no legacy migration is registered.")
-	if p.size() == 16 and not p.has("loot"): return failure("unsupported_schema","Only the declared loot extension is supported.")
+	if not _plain(p,0,[],[0]) or not p is Dictionary or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v1 required; no legacy migration is registered.")
+	if p.size() != 15+int(p.has("loot"))+int(p.has("native")): return failure("unsupported_schema","Only declared loot/native components are supported.")
 	var authority: RefCounted = _authority.get_ref()
 	if p.get("compatibility") != _compatibility(): return failure("incompatible_content","Required ITEM definitions/providers differ; an explicit migration is required.")
 	if p.get("units") != {"weight":"nanokg","identity":"uint64-decimal"}: return failure("invalid_units","Unsupported physical/identity units.")
@@ -291,10 +341,10 @@ func _validate(p: Variant) -> Dictionary:
 	for key in p.contexts:
 		var context: Variant = p.contexts[key]
 		if not context is Dictionary or not State.Paths.valid_id(context.get("id","")) or not State.Paths.valid_id(context.get("custody","")) or key != context.custody+":"+context.id: return failure("invalid_custody","Malformed durable requester claim.")
-		if context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester restore is not yet supported.")
-		if context.size() not in [5,6,7,8,9] or not context.get("pool") is Array or typeof(context.get("worn")) != TYPE_BOOL or typeof(context.get("copy")) != TYPE_BOOL: return failure("invalid_custody","Complete typed requester declaration required.")
+		if context.has("equipment") and not p.has("native"): return failure("unsupported_equipment_restore","Equipment requester restore is not yet supported.")
+		if context.size() not in [5,6,7,8,9,10] or not context.get("pool") is Array or typeof(context.get("worn")) != TYPE_BOOL or typeof(context.get("copy")) != TYPE_BOOL: return failure("invalid_custody","Complete typed requester declaration required.")
 		for field in context:
-			if field not in ["id","custody","pool","worn","copy","collections","capacity","money","loot"]: return failure("invalid_custody","Unknown requester declaration field.")
+			if field not in ["id","custody","pool","worn","copy","collections","capacity","money","loot","equipment"]: return failure("invalid_custody","Unknown requester declaration field.")
 		if context.has("collections") and (not context.collections is Dictionary or context.collections.size() != 2 or not State.Paths.valid_id(context.collections.get("provider","")) or not context.collections.get("types") is Array): return failure("invalid_custody","Complete collection provider declaration required.")
 		if context.has("loot") and (not preload("res://scripts/data/loot.gd").ids(context.loot) or context.has("capacity") or not context.has("collections")): return failure("invalid_custody","Explicit world loot grants required.")
 		if context.has("money"):
@@ -393,9 +443,12 @@ func _validate(p: Variant) -> Dictionary:
 		linked_claims[authority._id_key(ref.item)+":"+ref.kind+":"+ref.owner] = true
 	for r: Dictionary in p.possessions:
 		var item_key: String = authority._id_key(r.id)
-		if r.state.get("equipped",false) or r.state.bindings.has("equipment"): return failure("unsupported_equipment_restore","Live equipped state requires its versioned equipment restore participant; typed link acknowledgments alone do not reconstruct slot bindings or preparation.")
+		if not p.has("native") and (r.state.get("equipped",false) or r.state.bindings.has("equipment")): return failure("unsupported_equipment_restore","Live equipped state requires its versioned equipment restore participant; typed link acknowledgments alone do not reconstruct slot bindings or preparation.")
 		for kind in r.state.bindings:
 			if kind not in ["equipment","light","quest","service","effect"] or not linked_claims.has(item_key+":"+kind+":"+r.state.bindings[kind]): return failure("invalid_reference","Required durable binding needs its explicit supported owner reference: "+kind)
+	if p.has("native"):
+		var checked: Dictionary = native.validate(p.native,p)
+		if not checked.ok: return checked
 	return {"ok":true}
 
 func _settlement(receipt: Dictionary, p: Dictionary) -> Dictionary:
@@ -447,16 +500,41 @@ func _settlement(receipt: Dictionary, p: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 ## Called during real CORE load preflight, before outgoing scope retirement.
-func prepare(owner: Object, ticket: Dictionary, payload: Dictionary) -> Dictionary:
+func prepare(owner: Object, ticket: Dictionary, payload: Dictionary, profile: Dictionary = {}) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var core: SessionLifecycle = authority._core.get_ref()
 	if not _coordinator(owner) or ticket != core.ticket() or core.snapshot().phase != "preflight" or core.last_intent.get("mode") != "load": return failure("stale_session","Exact active CORE load preflight required.")
 	if _busy: return failure("busy","Participant is busy.")
+	if payload.has("native") and not native.profile_current(profile): return failure("unsupported_native_links","Actual native CHAR/NPC/corpse/interaction/WORLD/MOVE/COMBAT participants are required.")
 	var checked := _validate(payload)
 	if not checked.ok: return checked
 	_serial += 1
 	_candidate = {"token":_serial,"ticket":ticket.duplicate(true),"content":authority.definitions.content_ticket(),"payload":payload.duplicate(true),"owner":weakref(owner)}
 	return {"ok":true,"candidate":_serial}
+
+## Entry composition delegates its link response to the actual ITEM owner. This
+## admits no owner Boolean in place of the restored CHAR/NPC/context bindings.
+func native_restore_links(owner: Object, packet: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var core: SessionLifecycle = authority._core.get_ref()
+	if not _coordinator(owner) or not _busy or _link_input.is_empty() or not _link_input.payload.has("native") or _link_input.ticket != core.ticket() or core.snapshot().phase != "initializing" or packet.get("session") != core.ticket().scope: return failure("stale_native_links","Exact internal ITEM publication boundary required.")
+	var payload: Dictionary = _link_input.payload
+	if packet.get("references") != payload.references or packet.get("contexts") != payload.contexts or packet.get("possessions") != payload.possessions: return failure("invalid_native_links","Native publication facts differ from the retained candidate.")
+	for reference: Dictionary in payload.references:
+		if reference.kind != "equipment" or not core.actors.vital_projection(packet.session,reference.owner).ok or (reference.owner != core.player_actor and not core.enemies.item_actor_current(packet.session,reference.owner)): return failure("missing_native_link","Actual registered CHAR/NPC equipment owner required.")
+	if not core.calendar.query().ok: return failure("missing_native_clock","Actual restored TIME required.")
+	return {"ok":true,"clock_ready":true,"references_ready":true,"sources_ready":true}
+
+## Narrow read-only link query while ordinary ITEM requests remain unavailable.
+## It does not relax formula/request admission during gated reconstruction.
+func native_container_status(owner: Object, packet: Dictionary, id: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var core: SessionLifecycle = authority._core.get_ref()
+	if owner not in [core.corpses.persistence,core.interactions.persistence,core.placement.persistence] or not core.reconstruction.participant_current(owner,packet) or packet.phase not in ["link","placement"] or _published != packet.ticket: return failure("stale_native_link","Exact active owner link query required.")
+	var key: String = authority._id_key(id)
+	var container: Dictionary = authority.collections._containers.get(key,{})
+	if container.is_empty(): return failure("missing_native_container","Required restored ITEM container unavailable.")
+	return {"ok":true,"id":id.duplicate(true),"owner":container.owner,"context":container.context,"count":authority.collections._members.get(key,{}).size()}
 
 ## Register detached records, link and validate all participant results first.
 ## One callback-free publication replaces ITEM only; CORE owns failure recovery.
@@ -465,12 +543,15 @@ func publish(owner: Object, ticket: Dictionary, token: int, links: Object) -> Di
 	var core: SessionLifecycle = authority._core.get_ref()
 	if _busy: return failure("busy","Participant publication is not reentrant.")
 	if _candidate.is_empty() or token != _candidate.token or not _coordinator(owner) or _candidate.owner.get_ref() != owner or ticket != core.ticket() or core.snapshot().phase != "initializing" or ticket.id != _candidate.ticket.id or ticket.generation != _candidate.ticket.generation or authority.definitions.content_ticket() != _candidate.content or authority._scope != ticket.scope: return failure("stale_candidate","Prepared ITEM input no longer belongs to this content/load/scope.")
+	if _candidate.get("transferred",false) and ticket != _candidate.ticket: return failure("stale_candidate","Transferred ITEM input requires its exact replacement ticket.")
 	var p: Dictionary = _candidate.payload
 	_candidate = {} # Single use even when required participant linking fails.
 	if p.contexts != _contexts(): return failure("missing_provider","Replacement requester/capacity/provider declarations do not match saved custody.")
 	if not is_instance_valid(links) or not A.signature(links,"item_restore_links",1,TYPE_DICTIONARY): return failure("missing_provider","Explicit required link/clock/source participant required.")
 	_busy = true
+	_link_input = {"ticket":ticket.duplicate(true),"payload":p}
 	var result := _publish(p,ticket,links)
+	_link_input.clear()
 	_busy = false
 	return result
 
@@ -515,6 +596,11 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	authority.capacity.retire()
 	authority.money._receipts = _scope_values(p.money,ticket.scope)
 	authority.money._committed_quotes = p.quotes.duplicate(true)
+	if p.has("native"):
+		_native_publication = ticket.duplicate(true)
+		var hydrated: Dictionary = native.hydrate(self,p.native,ticket)
+		_native_publication.clear()
+		if not hydrated.ok: return hydrated
 	_published = ticket.duplicate(true)
 	return {"ok":true,"schema":VERSION,"possessions":possessions.size(),"containers":containers.size(),"references":p.references.size()}
 

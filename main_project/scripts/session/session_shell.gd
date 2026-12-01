@@ -262,6 +262,11 @@ func replace_movement_audio() -> Dictionary:
 func advance_actor_presentation(delta: float) -> void:
 	death_view.advance(delta)
 	if is_instance_valid(movement_audio): movement_audio.advance(delta*core.gates.intended_rate,core.gates.simulation() and core.gates.intended_rate > 0.0)
+	# Hydrated actor facts are queryable before gameplay readiness. They must not
+	# bind/reveal a new HUD over the covered reconstruction or recovery screen.
+	if not core.snapshot().ready or core.busy():
+		vitals_view.visible = false
+		return
 	if not core.player_actor.is_empty() and vitals_view.scope != core.snapshot().session: vitals_view.bind(core.snapshot().session,core.player_actor)
 	vitals_view.refresh()
 
@@ -484,6 +489,7 @@ func synchronize_startup() -> void:
 		dungeon_assembly.geometry_committed.connect(core.sensing.geometry_changed)
 		core.retiring.connect(enemy_placement.retire_scope)
 		ground = preload("res://scripts/move/ground_coordinator.gd").new(core,action_input,view,placement)
+		placement.persistence.bind_collaborators(ground,view)
 		replace_movement_audio()
 		host.controller.controls.attach(ground)
 		ground.committed.connect(func(result: Dictionary):
@@ -777,7 +783,7 @@ func options() -> void:
 
 func render() -> void:
 	var backdrop := host.get_node_or_null("StartupBackdrop")
-	if backdrop != null: backdrop.visible = core.gates.session.is_empty() or not windows.top().is_empty()
+	if backdrop != null: backdrop.visible = not core.snapshot().ready or core.busy() or core.gates.session.is_empty() or not windows.top().is_empty()
 	_render_pending = false
 	host.clear()
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
@@ -825,14 +831,17 @@ func render() -> void:
 		restore_focus()
 		return
 	if core.cleanup_blocked():
-		host.label("Cleanup incomplete. New sessions remain blocked.")
-		host.button("Retry Cleanup", func(): core.retry_cleanup(); schedule_render())
+		host.label(save_text("load.cleanup_blocked","Cleanup incomplete. New sessions remain blocked."))
+		host.button(save_text("load.retry_cleanup","Retry Cleanup"), func(): core.retry_cleanup(); schedule_render())
 		host.essential_button("quit", request_quit)
 		return
 	if core.busy():
 		var operation_ticket := core.ticket()
 		host.label(save_text("load.operation","Session operation: {phase:string:plain}",{"phase":save_text("load.phase."+state.phase,state.phase)}))
 		var operation_details := core.operation_details()
+		var reconstruction_phase: String = operation_details.reconstruction.get("phase","")
+		if not reconstruction_phase.is_empty() and state.phase != "reconstruction":
+			host.label(save_text("load.reconstruct."+reconstruction_phase,"Restoring saved owner state. Gameplay remains unavailable."))
 		if operation_details.selection.get("schema") == "native-load-selection-v1":
 			var presentation: RefCounted = host.controller.providers.get("presentation")
 			host.label(preload("res://scripts/save/presentation.gd").details(operation_details.selection.reference.metadata,operation_details.selection.reference.identity,host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en"))
@@ -848,8 +857,13 @@ func render() -> void:
 			host.essential_button("cancel",func(): core.cancel(operation_ticket))
 			host.button(save_text("load.continue","Continue loading"),func(): core.continue_disclosure(operation_ticket))
 			begin_load_disclosure(operation_ticket,operation_details.consequences)
+		elif state.phase == "reconstruction":
+			host.label(save_text("load.reconstruction_gated","Reconstruction review complete. Gameplay remains unavailable until final load readiness is implemented."))
+			host.button(save_text("load.end_review","Clean up reconstruction review"),func(): core.end_reconstruction_review(operation_ticket))
 		else:
 			host.label(save_text("load.replacing","Replacement has started. Wait for completion or recovery."))
+			if core.last_intent.get("reconstruction_course") == "phase-only-v1" and state.phase in ["baseline","initializing"]:
+				host.button(save_text("load.end_review","Clean up reconstruction review"),func(): core.end_reconstruction_review(operation_ticket))
 		host.essential_button("quit", request_quit)
 		restore_focus()
 		return
@@ -860,9 +874,9 @@ func render() -> void:
 		view._sync()
 		return
 	if state.application == "recovery":
-		host.label("Session unavailable. Safe recovery required.")
+		host.label(save_text("load.recovery","Session unavailable. Safe recovery required. Retry starts a fresh request."))
 		host.essential_button("retry", func(): request(str(core.last_intent.get("mode", "new")), core.last_intent.get("selection", {})))
-		host.button("Return to Main Menu", func(): core.recover_menu())
+		host.button(save_text("load.main_menu","Return to Main Menu"), func(): core.recover_menu())
 		host.essential_button("return_setup", return_to_setup)
 	elif state.session.is_empty():
 		if windows.top().get("window") == "creation" and creation_view != null and creation_view.active():

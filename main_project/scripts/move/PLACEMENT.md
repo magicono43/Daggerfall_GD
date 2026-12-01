@@ -1,3 +1,13 @@
+# Native saved placement — IMP-023 Increment 2
+
+`native_persistence.gd` restores the saved capsule centre, active posture, view
+facing, velocity and air history against real activated LOC geometry. Exact pose
+precedes declared bounded corrections with route/volume/support checks and retained
+provenance. Airborne poses require no floor. Living NPC bodies and original static
+corpse support are checked separately. This path never calls entrance placement
+or enables gameplay. See the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md)
+for supported modes and explicit extension gates.
+
 # Increment-3 locomotion extension
 
 IMP-020 Increment 3 extends the independent registered NPC capsules through a

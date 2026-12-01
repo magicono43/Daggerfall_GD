@@ -258,10 +258,13 @@ func active() -> Dictionary:
 
 ## Snapshot metadata only; callbacks and transient publication tickets stay here.
 func item_persistence_compatibility() -> Dictionary:
+	return persistence_compatibility(["item."],["char.capacity"])
+
+func persistence_compatibility(prefixes: Array, exact: Array = []) -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
 	var result := {}
 	for hook: String in _active.winners:
-		if not hook.begins_with("item.") and hook != "char.capacity": continue
+		if hook not in exact and not prefixes.any(func(prefix: String): return hook.begins_with(prefix)): continue
 		var provider: String = _active.winners[hook].provider
 		var version := "builtin-v1"
 		for registration: Dictionary in _active.provenance:

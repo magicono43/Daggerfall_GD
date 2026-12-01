@@ -107,5 +107,10 @@ static func valid(record: Dictionary) -> bool:
 			var receipt: Variant = ledger.get(context.get("operation"),{})
 			if not receipt is Dictionary or not receipt.get("request") is Dictionary or not receipt.get("result") is Dictionary: return false
 			if context.size() != 4 or receipt.is_empty() or context.get("attribution") != receipt.request.source or t.pool != "fatigue" or receipt.result.before != t.before or receipt.result.after != 0: return false
+		elif context.get("kind") == "combat-cost":
+			var attack: Variant = record.get("combat",{}).get("attacks",{}).get(context.get("attack"),{})
+			if context.size() != 5 or not attack is Dictionary or not attack.get("request") is Dictionary or not attack.get("cost") is Dictionary: return false
+			var r: Dictionary = attack.request; var out: Dictionary = attack.cost
+			if context.get("caller") != "combat-physical" or context.get("operation") != r.get("operation") or context.get("attribution") != {"source":r.get("source"),"cause":"melee-fatigue","component":r.get("attack")} or r.get("session") != record.session or r.get("actor") != record.actor or out.get("transition") != id or out.get("before") != t.before or out.get("after") != 0 or t.pool != "fatigue": return false
 		else: return false
 	return pending_count == s.pending_count and required_transitions.values().all(func(found): return found)

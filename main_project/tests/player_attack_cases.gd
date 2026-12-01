@@ -13,6 +13,9 @@ var timing_override := TimingOverride.new()
 var contact_course: Node3D
 var contact_world: RefCounted
 var contact_checks: RefCounted
+
+func initial_actor_sources() -> Array:
+	return [{"id":"controlled-speed","provider":sources}]
 class TimingOverride:
 	extends RefCounted
 	var invalid := false
@@ -171,7 +174,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	capture_data.identity.portrait = "classic-00"
 	capture_data.skills.erase("added-skill"); capture_data.choices.custom_career = {"traits":[]}
 	configure_capture(capture_data)
-	check("player real CHAR initialized",true,core.actors.fresh(scope,core.ticket(),capture_data,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},[{"id":"controlled-speed","provider":sources}]).ok)
+	check("player real CHAR initialized",true,core.actors.fresh(scope,core.ticket(),capture_data,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},initial_actor_sources()).ok)
 	contact_checks = preload("res://tests/player_contact_cases.gd").new()
 	await contact_checks.prepare(self,shell)
 	controlled.contact_world = contact_world

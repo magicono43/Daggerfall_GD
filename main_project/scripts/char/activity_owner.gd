@@ -488,7 +488,7 @@ func valid(record: Dictionary) -> bool:
 	if not prepare().ok: return false
 	if not record.get("vitals") is Dictionary or not record.vitals.get("receipts") is Dictionary or not record.vitals.get("transitions") is Dictionary or not record.get("progression") is Dictionary or not record.progression.get("practice") is Dictionary or not record.progression.get("activity_baseline") is Dictionary or not F.integer(record.progression.activity_baseline.get("instant"),0,INSTANT/1000): return false
 	var s: Variant = record.get("activity")
-	if not s is Dictionary or s.size() != 19 or s.get("schema") != "activity-retention-v1" or s.get("policy") != _policy or not F.integer(s.get("resolved_count"),0,RETENTION) or not s.get("settlements") is Dictionary: return false
+	if not s is Dictionary or s.size() != 19 or s.get("schema") != "activity-retention-v1" or not preload("res://scripts/data/actor_input_formats.gd").equal_input(s.get("policy"),_policy) or not F.integer(s.get("resolved_count"),0,RETENTION) or not s.get("settlements") is Dictionary: return false
 	for key in ["game","simulation"]:
 		if not F.integer(s.get(key),0,INSTANT): return false
 	for key in ["checks","receipts","events","episodes"]:

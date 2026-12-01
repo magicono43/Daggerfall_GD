@@ -1,3 +1,33 @@
+## 2026-12-01 IMP-023 Increment 2 resumed native delivery
+
+Compacted **35 exact owned inactive runs**, removing **607 files /19,771,544
+logical bytes** (350 files /3,778,748 bytes in the closed-root batch; 257 files
+/15,992,796 bytes in successful direct launchers). Native source generations,
+unique input archives, actual decimal-reproduction data, reports, source hashes,
+failure logs and reviewed captures remain verified. No copied build/export was
+created or retained. All owned jobs returned; non-elevated engine inactivity,
+absolute containment, no-reparse and evidence/archive checks passed. External
+inputs and unrelated history were protected; allocated/free-space savings are
+unmeasured. See [resumed delivery evidence](evidence/IMP-023-INCREMENT-2-2026-12-01.md)
+and `main_project/tests/.runs/imp023-native-audit/cleanup-summary.json`,
+`cleanup-totals.json`, `final-native-receipts.json` and metadata-only retention.
+This cleanup closes no parent, world-presentation or M2 acceptance gate.
+
+## 2026-12-01 IMP-023 Increment 2 partial phase course
+
+Compacted twelve exact owned inactive direct-run roots: **145 files /22,258,611
+logical bytes** removed (100 files /10,110,275 bytes by the closed-root batch;
+45 files /12,148,336 bytes by three successful launchers). Input archives, reports,
+source identities, failure logs and reviewed captures remain hash-verified.
+No copied build/export was created or retained. Owned jobs returned; non-elevated
+engine inactivity, absolute containment, no-reparse and archive/evidence checks
+passed. Metadata-only retention is **19,298,911,362 logical bytes /156,743 files**;
+eight largest unrelated consumers are recorded and protected. Allocated storage
+is unmeasured. No unrelated history/content audit or deletion occurred. See
+[partial execution evidence](evidence/IMP-023-INCREMENT-2-2026-12-01.md) and
+`main_project/tests/.runs/imp023-reconstruction-audit/cleanup-summary.json` /
+`retention.json`. This maintenance closes no native owner, Increment-2 or M2 gate.
+
 ## 2026-12-01 IMP-023 Increment 1
 
 Compacted 14 exact owned inactive direct-run roots after all owned children

@@ -8,6 +8,7 @@ var _bodies := {}
 var _combat_bodies := {} # Object identity -> stable actor; maintained with custody.
 var _receipts := {}
 var _busy := false
+var _native_permit := {}
 
 func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -19,6 +20,34 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	# Living collision is retired only after the actual current pose is captured.
 	node.collision_layer = 0; node.collision_mask = 0
 	return {"ok":true,"sole":[sole.x,sole.y,sole.z],"forward":[pose.forward.x,pose.forward.y,pose.forward.z],"shape":pose.shape.duplicate(true)}
+
+## Native validation preserves the settled remains centre. It neither repeats
+## the death drop nor creates a living body, transfers contents or emits death.
+func native_validate_corpse(owner: Object, packet: Dictionary, s: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.placement.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "placement" or not core.corpses.current(packet.ticket.scope,s.actor): return failure("stale_native_corpse")
+	var ticket: Dictionary = s.source.layout_ticket
+	var ready: Dictionary = assembly.readiness(ticket)
+	if not ready.get("collision_ready",false) or not ready.get("activated",false): return failure("native_corpse_geometry_unavailable")
+	var position := Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(float(s.policy.radius)*2,float(s.policy.height),float(s.policy.radius)*2)
+	var environment: Dictionary = assembly.actor_environment(ticket)
+	if not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(position-shape.size*0.5,shape.size)): return failure("native_corpse_environment_unavailable")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null: return failure("native_corpse_geometry_unavailable")
+	var query := _query(shape,position)
+	query.margin = 0.001
+	if not space.intersect_shape(query,1).is_empty(): return failure("native_corpse_obstructed")
+	query.motion = Vector3.DOWN*float(s.policy.drop)
+	var cast := space.cast_motion(query)
+	if cast.size() != 2 or cast[0] >= 1.0: return failure("native_corpse_unsupported")
+	query.transform.origin += query.motion*cast[1]; query.motion = Vector3.ZERO
+	var contact := space.get_rest_info(query)
+	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(float(s.policy.slope))): return failure("native_corpse_unsupported")
+	var support: Dictionary = assembly.corpse_support(ticket,contact)
+	if not support.get("ok",false) or support.get("record") != s.placement.support.get("record") or support.get("policy") != s.placement.support.get("policy"): return failure("native_corpse_support_changed")
+	return {"ok":true,"position":s.placement.position.duplicate(),"blocking":false,"support":support}
 
 ## Exact horizontal death position; only a bounded downward full-volume sweep.
 ## This conservative profile cannot cross a wall, room or locked barrier.
@@ -76,9 +105,19 @@ func failure(kind: String, reason := "") -> Dictionary:
 func _current(r: Dictionary) -> bool:
 	if not is_inside_tree() or not r.get("layout_ticket") is Dictionary: return false
 	var core: RefCounted = _core.get_ref() if _core != null else null
-	if core == null or not core.enemy_operation_current(r.get("session",""),r.get("operation",""),r.get("actor","")) or not is_instance_valid(assembly): return false
+	if core == null or not is_instance_valid(assembly): return false
+	var native: bool = not _native_permit.is_empty() and _native_permit.request == r and core.reconstruction.participant_current(_native_permit.owner,_native_permit.packet) and core.enemies.persistence.native_actor_current(r.get("session",""),r.get("operation",""),r.get("actor",""))
+	if not native and not core.enemy_operation_current(r.get("session",""),r.get("operation",""),r.get("actor","")): return false
 	var ready: Dictionary = assembly.readiness(r.get("layout_ticket",{}))
 	return ready.get("ok",false) and ready.get("activated",false) and ready.get("collision_ready",false) and r.get("content") == r.get("layout_ticket",{}).get("request",{}).get("content_ticket") and get_world_3d().direct_space_state == assembly.placement_space(r.layout_ticket)
+
+func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not _native_permit.is_empty() or owner != core.placement.persistence or packet.phase != "placement" or not core.reconstruction.participant_current(owner,packet): return failure("unauthorized_native_placement")
+	_native_permit = {"owner":owner,"packet":packet,"request":r.duplicate(true)}
+	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
+	_native_permit.clear()
+	return result
 
 func _shape(body: Dictionary) -> CapsuleShape3D:
 	var shape := CapsuleShape3D.new()

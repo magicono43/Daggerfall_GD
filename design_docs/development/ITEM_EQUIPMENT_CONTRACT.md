@@ -2,6 +2,12 @@
 
 # ITEM equipment admission and stock inventory v1
 
+**IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
+adds exact settled equipment arrangements and completed delivery receipts through
+actual CHAR/NPC requester binding. Hydration cannot run acquisition, grants or
+equipment transitions. Required powers and bow reconciliation remain gated;
+derived protection and final playable service readiness remain Increment 3.
+
 **IMP-019 Increment 1:** A real, independently composed COMBAT participant joins
 the existing retained prepare/complete boundary for the declared player. ITEM
 projects actual source/hand facts; COMBAT validates and accumulates outgoing plus

@@ -484,3 +484,33 @@ func _retire_actor_state(actor: String) -> void:
 	if not _states[actor].pending.is_empty() or not _states[actor].pending_media.is_empty(): retired_contacts[actor] = {"contact":_states[actor].pending.duplicate(true),"classification":_states[actor].pending_media.duplicate(true)}
 	_states.erase(actor)
 	_result.clear()
+
+func native_capture() -> Dictionary:
+	if _busy or not retired_contacts.is_empty(): return failure("unsettled_native_npc_motion")
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-motion-native-idle-v1","states":_states,"bash":_bash_intents,"impulses":_impulses,"impulse_receipts":_impulse_receipts,"profiles":_profiles,"elapsed":_elapsed},_scope,_core.get_ref().actors.definitions.content_ticket())
+	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_npc_motion_provider")
+
+func native_revision() -> int:
+	return hash([_scope,_busy,_states,_bash_intents,_impulses,_impulse_receipts,_elapsed,retired_contacts])
+
+func native_validate(payload: Dictionary) -> Dictionary:
+	var records = preload("res://scripts/save/native_records.gd")
+	if not records.shape(payload,"npc-motion-native-idle-v1",["states","bash","impulses","impulse_receipts","profiles"],["elapsed"]) or not payload.states.is_empty() or not payload.bash.is_empty(): return failure("required_native_active_npc_motion_provider")
+	if not records.definitions(_core.get_ref().actors.definitions,Data.DOMAIN,"profiles",payload.profiles): return failure("incompatible_native_npc_motion_policy")
+	var decoded: Dictionary = preload("res://scripts/save/native_vectors.gd").decode(payload,{})
+	for impulse in decoded.impulses.values():
+		if not impulse is Dictionary or impulse.size() != 5 or not E.number(impulse.get("strength"),0,1000000) or not impulse.get("direction") is Vector3 or not impulse.direction.is_finite() or not impulse.get("policy") is Dictionary or not E.N.integer(impulse.get("interval"),-1,9007199254740991): return failure("invalid_native_npc_impulse")
+	for key in payload.impulse_receipts:
+		var receipt: Variant = payload.impulse_receipts[key]
+		if not receipt is Dictionary or receipt.size() != 2 or not receipt.get("request") is Dictionary or not receipt.get("result") is Dictionary or receipt.request.get("operation") != key or receipt.result.get("ok") != true: return failure("invalid_native_npc_impulse_receipt")
+	return {"ok":true}
+
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate": return failure("unauthorized_native_npc_motion_hydration")
+	var checked := native_validate(payload)
+	if not checked.ok: return checked
+	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
+	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
+	_elapsed = int(state.elapsed); _impulses = state.impulses; _impulse_receipts = state.impulse_receipts; _profiles = state.profiles
+	return {"ok":true}

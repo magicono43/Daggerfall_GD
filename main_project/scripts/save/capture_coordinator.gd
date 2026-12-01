@@ -399,7 +399,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		if not revisions[id] is String: return fail("unsettled","A stable owner revision is required.")
 	var clock: Dictionary = core.calendar.capture_payload()
 	if not clock.ok: return fail("unsupported_time_capture",clock.get("reason","Clock is unsettled."))
-	var item: Dictionary = core.items.persistence.capture(provider,request.session)
+	var item: Dictionary = core.items.persistence.capture(provider,request.session,[],profile)
 	if not item.ok: return item
 	var records := {"base/item":{"schema":"item-state-v1","required":true,"recovery":"","payload":item.payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"recovery":"","payload":clock.payload}}
 	var labels := {"slot_name":target.slot_name}
@@ -446,6 +446,14 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		var canonical: Variant = Plain.normalize(records[id].payload.duplicate(true))
 		var transported: Variant = validation[id].validate.call(canonical)
 		if not transported is Dictionary or typeof(transported.get("ok")) != TYPE_BOOL or not transported.ok: return fail("invalid_payload","Owner rejects its canonical JSON payload: "+id)
+	var payloads := {}
+	for id in records:
+		if records[id].payload != null: payloads[id] = records[id].payload
+	for id in profile:
+		if not payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
+		if not preload("res://scripts/item/accounting.gd").signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validator: "+id)
+		var linked: Variant = profile[id].owner.save_validate_links(payloads.duplicate(true))
+		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links","Native owner facts do not agree: "+id)
 	if not current(core,origin,target,provider,root,ticket) or core.calendar.capture_payload() != clock: return fail("stale_context","Capture validation retired its context.")
 	for id in profile:
 		if profile[id].owner.save_revision(request.session) != revisions[id]: return fail("unsettled","An owner changed during validation: "+id)

@@ -10,6 +10,37 @@ var _attempt := {}
 var _lease := {}
 var _serial := 0
 var _busy := false
+var _transfer := {} # Original receipt remains private after the checked scope transfer.
+
+func reconstruction_input(owner: Object, ticket: Dictionary) -> Dictionary:
+	var checked := attest_reconstruction(owner,ticket)
+	if not checked.ok: return checked
+	return {"ok":true,"selection":_candidate.selection.duplicate(true),"profile":_candidate.profile.duplicate(true),"payloads":_candidate.payloads.duplicate(true),"item_candidate":_candidate.item_candidate,"content":_candidate.content,"original":_transfer.original.duplicate(true),"declarations":_candidate.declarations.duplicate(true)}
+
+## Point attestation never copies the complete inventory or payload catalog.
+func attest_reconstruction(owner: Object, ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if _transfer.is_empty() or core == null or core.provider != owner or _candidate.owner.get_ref() != owner or _transfer.replacement != ticket or core.ticket() != ticket or core.snapshot().phase not in ["baseline","initializing","reconstruction"] or not _lease_current(_transfer.original) or core.items.definitions == null or core.items.definitions.get_instance_id() != _candidate.definitions or core.items.definitions.content_ticket() != _candidate.content:
+		return fail("stale_candidate","Transferred native input no longer belongs to this replacement.")
+	return {"ok":true}
+
+## Only CORE may move a sealed candidate from its original request into the clean
+## replacement scope. Neither ticket is widened to mean every request generation.
+func seal_reconstruction(owner: Object, original: Dictionary, token: int) -> Dictionary:
+	var checked := attest(owner,original,token)
+	if not checked.ok: return checked
+	if not _transfer.is_empty(): return fail("repeated_transfer","Native input was already sealed.")
+	_transfer = {"original":original.duplicate(true),"replacement":{}}
+	return {"ok":true}
+
+func transfer_reconstruction(owner: Object, original: Dictionary, replacement: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core == null or _transfer.is_empty() or _transfer.original != original or not _transfer.replacement.is_empty() or _candidate.is_empty() or _candidate.ticket != original or _candidate.owner.get_ref() != owner or core.provider != owner or core.ticket() != replacement or core.snapshot().phase != "baseline" or original.id != replacement.id or original.generation != replacement.generation or replacement.scope.is_empty() or replacement.scope == original.scope or not _lease_current(original) or core.items.definitions == null or core.items.definitions.get_instance_id() != _candidate.definitions or core.items.definitions.content_ticket() != _candidate.content:
+		return fail("stale_candidate","Exact sealed input and clean replacement ticket required.")
+	var moved: Dictionary = core.items.persistence.transfer_preparation(self,owner,original,replacement,_candidate.item_candidate)
+	if not moved.ok: return moved
+	_transfer.replacement = replacement.duplicate(true)
+	return {"ok":true,"sha256":_candidate.selection.reference.sha256,"selection":_candidate.selection.duplicate(true)}
 
 func busy() -> bool:
 	return _busy
@@ -85,6 +116,12 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	var decoded := Bundle.new().decode(bytes,contracts,core.items.persistence.compatibility_context(),reference.identity)
 	if not decoded.ok: return decoded
 	if not _active(owner,ticket): return fail("stale_context","Native validation was cancelled or retired.")
+	for id in profile:
+		if not decoded.payloads.has(id) or not profile[id].owner.has_method("save_validate_links"): continue
+		if not Interfaces.signature(profile[id].owner,"save_validate_links",1,TYPE_DICTIONARY): return fail("invalid_participant","Invalid native cross-owner validation interface: "+id)
+		var linked: Variant = profile[id].owner.save_validate_links(decoded.payloads.duplicate(true))
+		if not _active(owner,ticket): return fail("stale_context","Native link validation retired its request.")
+		if not linked is Dictionary or linked.get("ok") != true: return fail("invalid_owner_links","Native owner facts do not agree: "+id)
 	var dependencies := _dependencies(profile,decoded.payloads)
 	if not dependencies.ok: return dependencies
 	var clock: Dictionary = core.calendar.decode_payload(decoded.payloads["base/time"],clock_compatibility)
@@ -95,7 +132,7 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	checked = saves.validate_load(selection,false)
 	if not checked.ok: return checked
 	# ITEM keeps its own candidate and accepts only the actual CORE entry provider.
-	var item: Dictionary = core.items.persistence.prepare(owner,ticket,decoded.payloads["base/item"])
+	var item: Dictionary = core.items.persistence.prepare(owner,ticket,decoded.payloads["base/item"],profile)
 	if not item.ok: return item
 	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","ITEM preparation retired the request, lease or locked content.")
 	checked = saves.validate_load(selection,false)
@@ -104,10 +141,11 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	for disclosure: Dictionary in decoded.disclosures:
 		if profile.has(disclosure.participant): consequences.append({"owner":disclosure.participant,"policy":disclosure.policy,"text":profile[disclosure.participant].consequence})
 	_serial += 1
-	_candidate = {"token":_serial,"ticket":ticket,"owner":weakref(owner),"selection":selection,"content":content,"definitions":core.items.definitions.get_instance_id(),"profile":profile,"bytes":bytes,"payloads":decoded.payloads.duplicate(true),"calendar_state":clock.state.duplicate(true),"item_candidate":item.candidate,"later":dependencies.later,"disclosures":decoded.disclosures.duplicate(true),"consequences":consequences.duplicate(true)}
+	_candidate = {"token":_serial,"ticket":ticket,"owner":weakref(owner),"selection":selection,"content":content,"definitions":core.items.definitions.get_instance_id(),"profile":profile,"bytes":bytes,"payloads":decoded.payloads.duplicate(true),"calendar_state":clock.state.duplicate(true),"item_candidate":item.candidate,"later":dependencies.later,"declarations":dependencies.declarations,"disclosures":decoded.disclosures.duplicate(true),"consequences":consequences.duplicate(true)}
 	return {"ok":true,"kind":"prepared_native_input","native_selection":selection.duplicate(true),"prepared_input":_serial,"entry_ready":false,"calendar_state":clock.state.duplicate(true),"recovery_consequences":consequences}
 
 func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
+	var declarations := {}
 	var identities := {}
 	var references := []
 	var later := []
@@ -119,6 +157,7 @@ func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 		var result: Variant = profile[participant].owner.save_restore_dependencies(payloads[participant].duplicate(true))
 		if not result is Dictionary or typeof(result.get("ok")) != TYPE_BOOL or not result.ok or not Plain.plain(result) or result.size() != 4 or not result.get("identities") is Array or not result.get("references") is Array or not result.get("later") is Array: return fail("invalid_dependencies","Owner must declare checkable identities/references and later-phase obligations: "+participant)
 		count += result.identities.size()+result.references.size()+result.later.size()
+		declarations[participant] = result.duplicate(true)
 		if count > 65536: return fail("dependency_limit","Native dependency declarations exceed their aggregate bound.")
 		for identity: Variant in result.identities:
 			if not _identity(identity): return fail("invalid_identity","Invalid scoped stable identity: "+participant)
@@ -136,7 +175,7 @@ func _dependencies(profile: Dictionary, payloads: Dictionary) -> Dictionary:
 	# These real readiness obligations are mandatory even for an empty fixture.
 	for requirement in ["early-context","geometry-collision","owner-hydration-registration","required-runtime-links","contextual-placement","derived-state-ui-input-readiness"]:
 		later.append({"owner":"SAVE/CORE","requirement":requirement})
-	return {"ok":true,"later":later}
+	return {"ok":true,"later":later,"declarations":declarations}
 
 func _identity(value: Variant) -> bool:
 	if not value is Dictionary or value.size() != 3: return false
@@ -150,13 +189,18 @@ func _key(participant: String, value: Dictionary) -> String:
 func prepared(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	var checked := attest(owner,ticket,token)
 	if not checked.ok: return checked
-	return {"ok":true,"selection":_candidate.selection.duplicate(true),"payloads":_candidate.payloads.duplicate(true),"calendar_state":_candidate.calendar_state.duplicate(true),"item_candidate":_candidate.item_candidate,"later":_candidate.later.duplicate(true),"sha256":_candidate.selection.reference.sha256,"entry_ready":false}
+	return {"ok":true,"selection":_candidate.selection.duplicate(true),"payloads":_candidate.payloads.duplicate(true),"calendar_state":_candidate.calendar_state.duplicate(true),"item_candidate":_candidate.item_candidate,"later":_candidate.later.duplicate(true),"declarations":_candidate.declarations.duplicate(true),"sha256":_candidate.selection.reference.sha256,"entry_ready":false}
+
+func reconstruction_profile(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
+	if not _current(owner,ticket,token): return {}
+	return _candidate.profile.duplicate(true)
 
 ## CORE checks a narrow receipt; it need not copy a full inventory to confirm it.
 func attest(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	if not _current(owner,ticket,token): return fail("stale_candidate","Prepared native input no longer belongs to this request/provider/content.")
 	var profile: Variant = owner.save_restore_profile(ticket.duplicate(true))
 	if not _current(owner,ticket,token) or profile != _candidate.profile: return fail("stale_candidate","Native restore provider declarations changed. Retry with a fresh request.")
+	if not _core.get_ref().items.persistence.prepared_current(owner,ticket,_candidate.item_candidate): return fail("stale_candidate","The original ITEM preparation was retired. Retry with a fresh request.")
 	var checked: Dictionary = _saves.get_ref().validate_load(_candidate.selection,false)
 	if not checked.ok: return checked
 	return {"ok":true,"selection":_candidate.selection.duplicate(true),"entry_ready":false,"calendar_state":_candidate.calendar_state.duplicate(true),"recovery_consequences":_candidate.consequences.duplicate(true)}
@@ -170,6 +214,16 @@ func _lease_current(ticket: Dictionary) -> bool:
 	return not _lease.is_empty() and _lease.ticket == ticket and saves != null and saves.storage == _lease.storage and saves.storage.adapter == _lease.adapter
 
 func retire(ticket: Dictionary) -> void:
+	if not _transfer.is_empty():
+		# Once sealed, retirement belongs to the active phase only. An old request
+		# cannot abandon a replacement's candidate or its original storage lease.
+		var active: Dictionary = _transfer.original if _transfer.replacement.is_empty() else _transfer.replacement
+		if ticket != active: return
+		var original: Dictionary = _transfer.original
+		_transfer.clear()
+		var owner: RefCounted = _core.get_ref()
+		if owner != null: owner.items.persistence.cancel_preparation(ticket)
+		ticket = original
 	if not _candidate.is_empty() and _candidate.ticket == ticket: _candidate.clear()
 	var core: RefCounted = _core.get_ref()
 	if core != null: core.items.persistence.cancel_preparation(ticket)
@@ -178,6 +232,7 @@ func retire(ticket: Dictionary) -> void:
 		_lease.clear()
 
 func dispose() -> void:
-	if not _candidate.is_empty(): retire(_candidate.ticket)
+	if not _transfer.is_empty(): retire(_transfer.original if _transfer.replacement.is_empty() else _transfer.replacement)
+	elif not _candidate.is_empty(): retire(_candidate.ticket)
 	if not _lease.is_empty(): retire(_lease.ticket)
 	_attempt.clear()

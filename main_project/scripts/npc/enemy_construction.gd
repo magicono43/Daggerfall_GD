@@ -14,6 +14,7 @@ var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
 var _equipment_receipts := {}
 var _defeated := {}
+var persistence: RefCounted
 signal actor_defeated(fact: Dictionary)
 
 func confirm_defeat(authority: Object, scope: String, actor: String, event: Dictionary) -> bool:
@@ -37,6 +38,7 @@ signal encounter_activated(fact: Dictionary)
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
+	persistence = preload("res://scripts/npc/native_persistence.gd").new(self)
 
 func service_binding() -> Dictionary:
 	return {"role":"enemy-construction","owner":"NPC","lifetime":"session","required":true,"ready":true,"provider":self,"random_purposes":["npc-generation"]}
@@ -91,7 +93,7 @@ func live_operation_current(scope: String, operation: String, actor: String) -> 
 	return operation_current(scope,operation,actor) and not _operations[operation].has("closing")
 
 func item_actor_current(scope: String, actor: String) -> bool:
-	return _instances.has(actor) and operation_current(scope,_instances[actor],actor)
+	return _instances.has(actor) and (operation_current(scope,_instances[actor],actor) or persistence.native_actor_current(scope,_instances[actor],actor))
 
 func item_request_current(scope: String, request: Dictionary) -> bool:
 	if _core.get_ref().corpses.item_permitted(scope,request): return true

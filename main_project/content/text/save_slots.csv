@@ -98,3 +98,23 @@ text-catalog-v1,text-token-v1,save-slots,en,result.invalid_save,add,en,false,fal
 text-catalog-v1,text-token-v1,save-slots,en,result.malformed_archive,add,en,false,false,,false,"The save archive is malformed or incomplete. Restore the exact file or choose another save."
 text-catalog-v1,text-token-v1,save-slots,en,result.stale_candidate,add,en,false,false,,false,"Prepared save input changed or retired. Retry with a fresh selection."
 text-catalog-v1,text-token-v1,save-slots,en,result.stale_context,add,en,false,false,,false,"The load request or its content changed. Retry with a fresh selection."
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruct.early,add,en,false,false,,false,Restoring saved time and early context.
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruct.geometry,add,en,false,false,,false,Preparing required geometry and collision.
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruct.hydrate,add,en,false,false,,false,Restoring owner records and stable identities.
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruct.link,add,en,false,false,,false,Resolving required saved references.
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruct.placement,add,en,false,false,,false,Validating and committing saved placement.
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.reconstruction,add,en,false,false,,false,reconstruction review
+text-catalog-v1,text-token-v1,save-slots,en,load.reconstruction_gated,add,en,false,false,,false,Reconstruction review complete. Gameplay remains unavailable until final load readiness is implemented.
+text-catalog-v1,text-token-v1,save-slots,en,load.end_review,add,en,false,false,,false,Clean up reconstruction review
+text-catalog-v1,text-token-v1,save-slots,en,load.cleanup_blocked,add,en,false,false,,false,Cleanup incomplete. New sessions remain blocked.
+text-catalog-v1,text-token-v1,save-slots,en,load.retry_cleanup,add,en,false,false,,false,Retry Cleanup
+text-catalog-v1,text-token-v1,save-slots,en,load.recovery,add,en,false,false,,false,Session unavailable. Safe recovery required. Retry starts a fresh request.
+text-catalog-v1,text-token-v1,save-slots,en,load.main_menu,add,en,false,false,,false,Return to Main Menu
+text-catalog-v1,text-token-v1,save-slots,en,result.missing_reconstruction_owner,add,en,false,false,,false,Required native reconstruction support is unavailable. Your current session is unchanged.
+text-catalog-v1,text-token-v1,save-slots,en,result.unsupported_reconstruction,add,en,false,false,,false,Required saved state cannot be reconstructed by this build. Your current session is unchanged.
+text-catalog-v1,text-token-v1,save-slots,en,result.geometry_failed,add,en,false,false,,false,Required geometry could not be prepared. Gameplay remains unavailable. Follow the recovery controls.
+text-catalog-v1,text-token-v1,save-slots,en,result.registration_failed,add,en,false,false,,false,A required saved identity could not be registered. Gameplay remains unavailable. Follow the recovery controls.
+text-catalog-v1,text-token-v1,save-slots,en,result.required_link_failed,add,en,false,false,,false,A required saved reference could not be linked. Gameplay remains unavailable. Follow the recovery controls.
+text-catalog-v1,text-token-v1,save-slots,en,result.placement_failed,add,en,false,false,,false,Saved placement could not be committed safely. Gameplay remains unavailable. Follow the recovery controls.
+text-catalog-v1,text-token-v1,save-slots,en,result.completion_unavailable,add,en,false,false,,false,Reconstruction review ended. Playable load completion remains unavailable.
+text-catalog-v1,text-token-v1,save-slots,en,result.cleanup_failed,add,en,false,false,,false,Cleanup incomplete. Use Retry Cleanup or Quit. New entry remains blocked.

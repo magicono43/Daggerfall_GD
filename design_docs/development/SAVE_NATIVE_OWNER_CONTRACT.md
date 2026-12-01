@@ -1,0 +1,73 @@
+# Native local reconstruction owner records
+
+**IMP-023 Increment 2 implemented / targeted-verified, 2026-12-01.** These concrete owner
+records extend the existing generation bundle and checked phase coordinator.
+They do not enable stock playable loads, publish Session Restored, or qualify
+IMP-024, effects, quest state, action doors, alternate worlds or dynamic weather.
+The [delivery ledger](evidence/IMP-023-INCREMENT-2-2026-12-01.md) records real and
+controlled providers, focused qualification and remaining acceptance gates.
+
+| Owner | Schema and responsibility |
+| --- | --- |
+| CHAR | `char-native-v1`: actual player/enemy records, retained assigned enemy health, pools, finished costs/practice, vital/activity/death facts and actual required source bindings. |
+| ITEM | Additive `item-native-v1` component in `item-state-v1`: equipment arrangements, completed delivery and condition receipts, profiles, episodes, retired identities, outcome and original combat-wear translation indexes, stable requester roles and selected definition hashes. |
+| NPC | `npc-native-v1`: operation/actor/slot/instance indexes and high-water serial, assigned generation, original gear/loot receipts, terminal results and defeat associations. No spawn or encounter signals on hydration. |
+| Corpse | `corpse-native-v1`: original remains ID, original confirmed death, container/custody association, performed cleanup/transfers, presentation facts and saved static-support placement. No death confirmation, cleanup, grants or loot reroll on hydration. |
+| WORLD | `world-local-native-v1`: explicit local layout/location, definition digest, area, original visit/reset eligibility, static authored weather, settled access/ownership and discovery. It builds through the real LOC assembler after early context restoration. |
+| MOVE | `movement-native-v1`: actual capsule centre/active shape, horizontal physical facing plus resolved view facing, velocity, posture/desired posture, air history, performed movement outcomes and living NPC poses. Native placement has its own exact/correction path; it never selects an entrance. |
+| Interaction | `interaction-native-v1`: selected mode, original operation serial and completed ordinary-corpse ITEM handoffs. Input leases, collider IDs/incarnations and geometry serial capabilities cannot cross transport. |
+| COMBAT/RULE | `combat-native-v1`: owner-defined player/physical settlement records and assigned numeric results, cadence, costs, vital/wear/impulse requests; idle NPC sensing/motion/enemy-attack profiles. No RNG generator state is captured. |
+
+Each owner validates its own payload before teardown and hydrates only under an
+exact active reconstruction packet. Optional cross-owner `save_validate_links`
+checks compare facts from the same privately retained generation before teardown;
+they do not grant mutation authority. NPC/CHAR assignments and defeat must agree;
+corpse containers and committed interaction handoffs must match actual ITEM
+records; combat costs/vital requests must match CHAR retention. Required scoped
+identity declarations still pass SAVE's duplicate/unresolved-reference checks.
+
+Runtime session/content envelopes become the explicit portable namespace
+`native-session`/content zero. LOC capabilities become stable layout references,
+then bind to actual replacement LOC tickets. Opaque foreign receipts retain their
+provider-owned content. `native_vectors.gd` admits tagged finite Vector3 evidence;
+it never admits Shape, RID, Object or callback handles. Expanded DATA roots and
+publication-bound omission tokens are excluded from portable provenance.
+
+The native WORLD profile is deliberately a local, static authored context. Its
+schema requires every early fact; there is no inheritance from the outgoing
+session. Variants, quest/property claims, live barriers, dynamic weather, map
+records and other contexts require real owner contracts and reject when present.
+Loading preserves the saved visit and reset eligibility without entry, discovery
+or reset events. Fresh local initialization is distinct from native restoration.
+
+The current NPC runtime extensions accept idle AI state and explicitly checked
+retained impulses. Active sensing/stealth/relationship/alert work, active NPC
+navigation, enemy attacks and door-bash work remain explicit preflight gates;
+records are never discarded to produce an apparently supported snapshot. Native
+player capture accepts settled melee history/preparation; bow reconciliation and
+required MAGIC phase/power records remain gated. Corpse QUEST/late-grant work and
+open interaction leases likewise need their qualified providers.
+
+MOVE tries the exact saved centre before the declared deterministic local policy
+offsets, checks the complete active capsule, bounds, route and occupancy, and
+records correction provenance. Grounded poses require support. Airborne poses
+preserve velocity/fall history and do not require a floor; vertical corrections
+are unavailable for that profile. Alternate transport, effects, attachments,
+mechanisms or pending landing/activity debt reject before replacement unless a
+qualified extension is composed. Native placement retains all CORE load holds.
+Final derived protection/UI/input readiness and playable reveal belong to
+Increment 3, even after owner records and physical references have been rebuilt.
+
+## Exact numeric transport
+
+The real corpse pose course exposed Godot 4.7.2 decimal parsing truncating a
+writer-produced fraction (`0.005019589364528655`). The bounded reader now inverts
+the writer's canonical spelling using a finite integer-mantissa approximation
+and adjacent IEEE-754 candidates. A candidate is accepted only when full-precision
+serialization exactly reproduces the original token and remains in the existing
+finite numeric domain. Noncanonical integral/exponent alternatives and decimal
+fractions rounding into valid-looking out-of-domain integers still reject.
+Corrected fractions are installed by their checked tree paths before owner
+validation; exact integer normalization remains unchanged. Maintained coverage
+includes nested binary floats, the actual corpse coordinates and rejected lexical
+limits. This does not change uint64 identity string encoding or archive limits.

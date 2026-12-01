@@ -1,5 +1,15 @@
 # SAVE exact-generation preflight v1
 
+**Increment-2 integration, 2026-12-01:** The [reconstruction phase contract](SAVE_RECONSTRUCTION_CONTRACT.md)
+adds sealed, checked one-time transfer into CORE's replacement scope and actual
+ITEM candidate transfer. Ordinary stock loads retain the pre-cleanup guard;
+only explicitly requested phase courses can cross replacement, remain gated and
+end through cleanup. Concrete real native-owner/local-room reconstruction is
+specified in the [owner contract](SAVE_NATIVE_OWNER_CONTRACT.md); final playable
+entry remains Increment 3. See
+[current evidence](evidence/IMP-023-INCREMENT-2-2026-12-01.md). Earlier
+Increment-2-future descriptions below record the accepted Increment-1 boundary.
+
 IMP-023 Increment 1 implements read-only native preparation under GAD-01/02/03/04/07/11,
 SAVE-007/008 and CORE-013. It does not reconstruct a room or establish entry,
 Session Restored, IMP-024 readiness or M2. See the

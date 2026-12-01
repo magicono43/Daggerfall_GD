@@ -18,6 +18,8 @@ var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
 var saves: RefCounted
+var reconstruction: RefCounted
+var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 var _save_capture := false
 var _enemy_requesters := {}
 
@@ -99,6 +101,9 @@ func combat_continuation_interval(owner: Object, attack: String, ns: int) -> Dic
 
 func _init(material_provider: Callable = Callable()) -> void:
 	saves = preload("res://scripts/save/capture_coordinator.gd").new(self)
+	reconstruction = preload("res://scripts/save/reconstruction.gd").new(self)
+	world = preload("res://scripts/world/local_session.gd").new(self)
+	retiring.connect(world.retire_scope)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	gates.changed.connect(func(): _calendar_eligibility += 1)
@@ -166,7 +171,9 @@ func advance_calendar_frame(owner: RefCounted, seconds: Variant) -> Dictionary:
 
 func actor_formula_valid(scope: String, owner: Object, hook: String, operation: Dictionary) -> bool:
 	# Only the composed CHAR owner may derive a baseline while entry is gated.
-	if owner != actors or hook not in preload("res://scripts/rule/actor_formulas.gd").HOOKS or scope.is_empty() or scope != _state.session or _publishing or _finishing or _blocked or not gates.safe: return false
+	if owner != actors or hook not in preload("res://scripts/rule/actor_formulas.gd").HOOKS or scope != _state.session or _publishing or _finishing or _blocked or not gates.safe: return false
+	if actors.persistence != null and actors.persistence.validation_current(operation): return true
+	if scope.is_empty(): return false
 	var original: Variant = operation.get("core_ticket")
 	if not original is Dictionary: return false
 	if _state.phase in ["baseline","initializing"]: return original == ticket() and busy()
@@ -200,7 +207,7 @@ func end_save_capture(owner: Object, token: int) -> void:
 
 func layout_request_current(scope: String, original_ticket: Dictionary) -> bool:
 	if not original_ticket.is_empty():
-		return layout_operation_owns(original_ticket) and scope == original_ticket.scope and _state.phase in ["preflight","initializing"]
+		return layout_operation_owns(original_ticket) and scope == original_ticket.scope and _state.phase in ["preflight","initializing","reconstruction"]
 	return not scope.is_empty() and scope == _state.session and _state.status == "alive" and not busy() and not _blocked
 
 func layout_operation_owns(original_ticket: Dictionary) -> bool:
@@ -209,7 +216,7 @@ func layout_operation_owns(original_ticket: Dictionary) -> bool:
 	return busy() and original_ticket.size() == 3 and original_ticket.get("id") == _operation.intent.id and original_ticket.get("generation") == _operation.generation and original_ticket.get("scope") in [_operation.intent.get("origin",""),_operation.scope]
 
 func layout_activation_session(original_ticket: Dictionary) -> String:
-	return str(_state.session) if layout_operation_owns(original_ticket) and _state.phase == "initializing" else ""
+	return str(_state.session) if layout_operation_owns(original_ticket) and _state.phase in ["initializing","reconstruction"] else ""
 
 func cleanup_blocked() -> bool:
 	return _blocked
@@ -219,6 +226,9 @@ func startup_route_changed(route: String) -> bool:
 		return false
 	var phase := "menu" if route == "main_menu" else "setup" if route in ["mandatory_setup", "optional_setup", "package_recovery"] else "startup_recovery"
 	_startup_ready = phase == "menu"
+	# Startup synchronization can be delayed while a native course is busy. A
+	# delayed menu projection must not replace the independent late-failure UI.
+	if _state.application == "recovery" and phase == "menu": return true
 	_commit({"application": phase}, "checked startup route: " + route, "menu_ready" if phase == "menu" else "")
 	return true
 
@@ -236,7 +246,7 @@ func request(intent: Dictionary) -> Dictionary:
 		return _receipts[id].result.duplicate(true) if _receipts[id].intent == captured else {"kind": "invalid", "reason": "Identity reused with changed intent."}
 	if _publishing or _finishing:
 		return {"kind": "busy", "reason": "Lifecycle notification in progress; submit at a safe boundary."}
-	if busy() or _blocked or _save_capture or saves.pending():
+	if busy() or _blocked or _save_capture or saves.pending() or saves.restore.busy() or actors.persistence.busy():
 		return {"kind": "busy", "reason": "Cleanup required." if _blocked else "Another session operation is active."}
 	var mode := str(captured.get("mode", ""))
 	if mode != "shutdown" and not _startup_ready:
@@ -338,7 +348,7 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 
 func operation_details() -> Dictionary:
 	if not busy(): return {}
-	return {"ticket":ticket(),"selection":_operation.intent.get("selection",{}).duplicate(true),"consequences":_operation.get("prepared",{}).get("recovery_consequences",[]).duplicate(true)}
+	return {"ticket":ticket(),"selection":_operation.intent.get("selection",{}).duplicate(true),"consequences":_operation.get("prepared",{}).get("recovery_consequences",[]).duplicate(true),"reconstruction":_operation.get("reconstruction_progress",{}).duplicate(true)}
 
 func continue_disclosure(value: Dictionary) -> bool:
 	if _publishing:
@@ -387,11 +397,16 @@ func _begin_replacement() -> void:
 			provider.cancel_preparation(ticket())
 			_finish("Failed",checked.get("reason","The prepared native request changed before replacement."))
 			return
-		# Increment 1 prepares input only. No provider can turn this receipt into
-		# stock entry success before real reconstruction/placement is implemented.
-		_operation["failure_kind"] = "reconstruction_unavailable"
-		_finish("Failed","Native input was validated, but room reconstruction and entry are unavailable. The current session is unchanged.")
-		return
+		var qualified: Dictionary = reconstruction.prepare(provider,original_ticket,int(_operation.prepared.get("prepared_input",0)))
+		if not busy() or ticket() != original_ticket: return
+		if qualified.ok: qualified = saves.restore.seal_reconstruction(provider,original_ticket,int(_operation.prepared.get("prepared_input",0)))
+		if not busy() or ticket() != original_ticket: return
+		if not qualified.ok:
+			_operation["failure_kind"] = qualified.kind
+			_finish("Failed",qualified.reason)
+			return
+		_operation.native_original = original_ticket
+		_operation.native_cleanup_provider = provider
 	_commit({"phase": "replacement", "ready": false}, "Replacement started; cancellation unavailable.")
 	_cleanup_scope(_state.session, "replace")
 
@@ -399,7 +414,8 @@ func _cleanup_scope(scope: String, purpose: String) -> void:
 	_cleanup_serial += 1
 	var cleanup_ticket := ticket()
 	cleanup_ticket.cleanup_generation = _cleanup_serial
-	_cleanup = {"scope": scope, "purpose": purpose, "ticket": cleanup_ticket.duplicate(true), "awaiting": true}
+	var cleanup_provider: RefCounted = _operation.get("native_cleanup_provider",provider)
+	_cleanup = {"scope": scope, "purpose": purpose, "ticket": cleanup_ticket.duplicate(true), "awaiting": true,"provider":cleanup_provider}
 	if not scope.is_empty():
 		_commit({"status": "ending", "ready": false}, "scope retiring")
 		randomness.retire(scope)
@@ -411,7 +427,7 @@ func _cleanup_scope(scope: String, purpose: String) -> void:
 		player_actor = ""
 		retiring.emit(scope) # UI disconnects and retires session-owned requests first.
 		gates.retire(scope)
-	var checked: Dictionary = provider.cleanup(cleanup_ticket.duplicate(true), scope)
+	var checked: Dictionary = cleanup_provider.cleanup(cleanup_ticket.duplicate(true), scope)
 	if not checked.get("pending", false):
 		complete_cleanup(cleanup_ticket, checked)
 
@@ -427,6 +443,9 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 		gates.safe = false
 		_commit({"application": "recovery", "ready": false, "phase": "cleanup_failed"}, "Unsafe cleanup: Retry Cleanup or Quit.")
 		if busy():
+			if _operation.has("native_original"):
+				_operation.failure_cause = _operation.get("failure_kind","")
+				_operation.failure_kind = "cleanup_failed"
 			_finish("Failed", result.get("reason", "Cleanup failed."), true)
 		return true
 	var work := _cleanup.duplicate(true)
@@ -450,14 +469,69 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"session": _operation.scope, "status": "initializing", "application": "session", "phase": "baseline"}, "clean replacement scope")
 		if not busy() or _state.phase != "baseline":
 			return true
+		if _operation.has("native_original"):
+			var transferred: Dictionary = saves.restore.transfer_reconstruction(provider,_operation.native_original,ticket())
+			if not transferred.ok:
+				_operation.failure_kind = transferred.kind
+				# No transfer took place; release only this original input/lease.
+				saves.restore.retire(_operation.native_original)
+				complete_baseline(ticket(),transferred)
+				return true
 		if calendar.definitions != null:
 			var initialized: Dictionary = calendar.initialize(ticket(),_operation.intent.mode,_operation.prepared.get("calendar_state"))
 			if not initialized.ok:
 				complete_baseline(ticket(),initialized)
 				return true
+		if _operation.has("native_original"):
+			var started: Dictionary = reconstruction.begin(provider,ticket())
+			if not started.ok: complete_baseline(ticket(),started)
+			return true
 		var checked: Dictionary = provider.initialize_baseline(ticket())
 		if not checked.get("pending", false):
 			complete_baseline(ticket(), checked)
+	return true
+
+func reconstruction_early_ready(value: Dictionary) -> bool:
+	if not _matches(value,"baseline") or not _operation.has("native_original") or not reconstruction.early_ready(value): return false
+	if _operation.get("native_baseline_started",false): return false
+	_operation.native_baseline_started = true
+	var checked: Dictionary = provider.initialize_baseline(value.duplicate(true))
+	if not checked.get("pending",false): complete_baseline(value,checked)
+	return true
+
+func reconstruction_progress(value: Dictionary, phase: String, participant: String) -> void:
+	if ticket() != value or not _operation.has("native_original"): return
+	_operation.reconstruction_progress = {"phase":phase,"participant":participant}
+	_commit({},"native reconstruction: "+phase)
+
+func bind_restored_character(owner: Object, packet: Dictionary, player: String) -> bool:
+	if owner != actors.persistence or not reconstruction.participant_current(owner,packet) or packet.phase != "hydrate" or packet.participant != "base/character" or not actors.vital_projection(packet.ticket.scope,player).ok: return false
+	if _operation.has("restored_player") and _operation.restored_player != player: return false
+	_operation.restored_player = player
+	player_actor = player
+	return true
+
+func complete_reconstruction(value: Dictionary, result: Dictionary) -> bool:
+	if _defer_completion("complete_reconstruction",value,result): return true
+	if not busy() or ticket() != value or not _operation.has("native_original") or _state.phase not in ["baseline","initializing"]: return false
+	if reconstruction.result(value) != result: return false
+	if not result.get("ok",false):
+		_operation.failure_kind = result.get("kind","reconstruction_failed")
+		_operation.reconstruction_failure = result.duplicate(true)
+		_commit({"ready":false,"phase":"replacement"},result.get("reason","Native reconstruction failed."))
+		_cleanup_scope(_state.session,"failure")
+		return true
+	_operation.reconstruction_result = result.duplicate(true)
+	_commit({"ready":false,"phase":"reconstruction"},"Reconstruction complete; derived/UI/input readiness remains pending.")
+	return true
+
+## Phase-course review ends by cleaning the incomplete scope, never by revealing
+## gameplay or pretending that Increment 3 has delivered playable entry.
+func end_reconstruction_review(value: Dictionary) -> bool:
+	if _publishing or not busy() or ticket() != value or _state.phase not in ["baseline","initializing","reconstruction"] or not _operation.has("native_original") or _operation.intent.get("reconstruction_course") != "phase-only-v1": return false
+	_operation.failure_kind = "completion_unavailable"
+	_commit({"phase":"replacement","ready":false},"Ending gated reconstruction review.")
+	_cleanup_scope(_state.session,"failure")
 	return true
 
 func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
@@ -465,6 +539,7 @@ func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
 		return true
 	if not _matches(value, "baseline"):
 		return false
+	if result.get("ok",false) and _operation.has("native_original") and (not _operation.get("native_baseline_started",false) or not reconstruction.early_ready(value)): return false
 	var checked := validate_bindings(result.get("services", []))
 	if not result.get("ok", false) or not checked.ok:
 		_commit({"ready": false, "phase": "replacement"}, "Required baseline initialization failed.")
@@ -473,6 +548,10 @@ func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
 	_commit({"baseline_ready": true}, "required baseline owners initialized", "baseline_ready")
 	_commit({"phase": "initializing"}, "entry owner placement/restoration/readiness")
 	if not busy() or _state.phase != "initializing":
+		return true
+	if _operation.has("native_original"):
+		var resumed: Dictionary = reconstruction.resume(ticket())
+		if not resumed.ok: complete_reconstruction(ticket(),resumed)
 		return true
 	var ready: Dictionary = provider.initialize(ticket(), _operation.prepared.duplicate(true))
 	if not ready.get("pending", false):
@@ -489,7 +568,7 @@ func retry_cleanup() -> bool:
 	_cleanup.ticket = _cleanup.ticket.duplicate(true)
 	_cleanup.ticket.cleanup_generation = _cleanup_serial
 	_cleanup.awaiting = true
-	var checked: Dictionary = provider.cleanup(_cleanup.ticket.duplicate(true), _cleanup.scope)
+	var checked: Dictionary = _cleanup.provider.cleanup(_cleanup.ticket.duplicate(true), _cleanup.scope)
 	if not checked.get("pending", false):
 		complete_cleanup(_cleanup.ticket, checked)
 	return true
@@ -510,6 +589,9 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if _defer_completion("complete_readiness", value, result):
 		return true
 	if not _matches(value, "initializing"):
+		return false
+	if _operation.has("native_original"):
+		diagnostic.emit("Native reconstruction cannot bypass the pending completion increment.")
 		return false
 	if result.get("ok",false) and _operation.has("item_restore_services") and (_operation.item_restore_services != result.get("services") or not items.persistence.restore_ready(value)):
 		diagnostic.emit("Required ITEM restore participant is unresolved; initialization remains gated.")
@@ -872,9 +954,13 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 	_finishing = true
 	var id: String = _operation.intent.id
 	saves.restore.retire(ticket())
+	reconstruction.retire(ticket())
+	if _operation.has("native_original"): reconstruction.retire(_operation.native_original)
 	randomness.discard(_operation.get("random_ticket", {}))
 	var result := {"kind": kind, "id": id, "reason": reason, "session": _state.session}
 	if _operation.has("failure_kind"): result["failure_kind"] = _operation.failure_kind
+	if _operation.has("failure_cause"): result["failure_cause"] = _operation.failure_cause
+	if _operation.has("reconstruction_failure"): result["reconstruction_failure"] = _operation.reconstruction_failure.duplicate(true)
 	_receipts[id].result = result.duplicate(true)
 	_operation.clear()
 	randomness.suspend_operation(false)
@@ -885,6 +971,7 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 
 func dispose() -> void:
 	if not saves.dispose(): return
+	reconstruction.dispose()
 	creation.dispose()
 	# Application/test owner invokes after scopes end; break owned subscriptions.
 	calendar.dispose()

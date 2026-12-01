@@ -29,11 +29,14 @@ var _busy := false
 var _visuals: WeakRef
 var _cue_results := {}
 var _impulse_issued := {}
+var persistence: RefCounted
 var faults := {} # Failure-only fixture seam; no player setting or alternate math.
 signal component_settled(outcome: Dictionary)
 signal attack_settled(outcome: Dictionary)
 
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/combat/native_persistence.gd").new(self)
 func fail(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 static func child(parts: Array) -> String: return "physical-"+JSON.stringify(parts).sha256_text()
 func service_binding() -> Dictionary:
@@ -586,3 +589,90 @@ func retire_scope(scope: String) -> void:
 	for records in [_definitions,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_effects,_frequency,_cue_results]: records.clear()
 	_formula.clear(); _last_packet.clear(); _elapsed_ns = 0
 	_impulse_issued.clear()
+
+const NATIVE_DICTS := ["attacks","targets","issued","costs","practice","wear","frequency","cues","impulses","definitions","configuration"]
+func native_capture() -> Dictionary:
+	if _busy or not _formula.is_empty(): return fail("unsettled_native_physical")
+	var selected := {}
+	for key in _native_definition_keys(_attacks,_targets,{"player_model":_player_model,"origin":_policy_origin}):
+		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
+		if not read.ok: return fail("missing_native_physical_definition")
+		selected[key] = Data.runtime(read.record.value)
+	var value := {"schema":"physical-native-v1","attacks":_attacks,"targets":_targets,"issued":_issued,"costs":_costs,"practice":_practice,"wear":_wear_issued,"frequency":_frequency,"cues":_cue_results,"impulses":_impulse_issued,"definitions":selected,"elapsed_ns":_elapsed_ns,"configuration":{"player_model":_player_model,"policy":_policy,"origin":_policy_origin}}
+	var payload := preload("res://scripts/save/native_vectors.gd").portable(value,_scope,_core.get_ref().actors.definitions.content_ticket())
+	return {"ok":true,"payload":payload} if native_validate(payload).ok else fail("invalid_native_physical")
+
+func _native_definition_keys(attacks: Dictionary, targets: Dictionary, configuration: Dictionary) -> Dictionary:
+	var keys := {}
+	keys[configuration.get("player_model","")] = true
+	var origin: Variant = configuration.get("origin",{})
+	if origin is Dictionary and origin.get("identity") is Dictionary: keys[origin.identity.get("record","")] = true
+	for state in targets.values():
+		if not state is Dictionary: continue
+		for field in ["attacker","defender"]:
+			if state.get(field) is Dictionary and state[field].get("identity") is Dictionary: keys[state[field].identity.get("record","")] = true
+	for state in attacks.values()+targets.values():
+		if not state is Dictionary or not state.get("request") is Dictionary or not state.request.get("source") is Dictionary: continue
+		if state.request.source.get("kind") == "weapon": keys[state.request.source.get("profile","")] = true
+	return keys
+
+func native_revision() -> int:
+	return hash([_scope,_busy,_formula,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_frequency,_elapsed_ns,_cue_results,_impulse_issued,_player_model,_policy,_policy_origin])
+
+func native_validate(payload: Dictionary) -> Dictionary:
+	var records = preload("res://scripts/save/native_records.gd")
+	var vectors = preload("res://scripts/save/native_vectors.gd")
+	var n = preload("res://scripts/data/actor_input_formats.gd")
+	if not records.shape(payload,"physical-native-v1",NATIVE_DICTS,["elapsed_ns"]): return fail("invalid_native_physical_schema")
+	var configuration: Dictionary = payload.configuration
+	if configuration.size() != 3 or not payload.definitions.has(configuration.get("player_model")) or not configuration.get("policy") is Dictionary or not configuration.get("origin") is Dictionary: return fail("invalid_native_physical_configuration")
+	var supplied_keys := {}
+	for key in payload.definitions: supplied_keys[key] = true
+	if supplied_keys != _native_definition_keys(payload.attacks,payload.targets,configuration): return fail("incomplete_native_physical_definitions")
+	for key in payload.definitions:
+		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
+		if not read.ok or not n.equal_input(payload.definitions[key],Data.runtime(read.record.value)): return fail("incompatible_native_physical_definition")
+	for id in payload.attacks:
+		var attack: Variant = payload.attacks[id]
+		if not attack is Dictionary or attack.get("finished") != true or not attack.get("request") is Dictionary or attack.request.get("operation") != id or not attack.get("cost_request") is Dictionary or not attack.get("cost") is Dictionary or not attack.get("finish") is Dictionary or attack.finish.get("ok") != true: return fail("unfinished_native_physical_attack")
+		if payload.costs.get(attack.cost_request.get("operation")) != attack.cost_request: return fail("invalid_native_physical_cost")
+	for id in payload.targets:
+		var state: Variant = payload.targets[id]
+		if not state is Dictionary or state.get("complete") != true or state.get("hold") != 0 or state.get("id") != id or not state.get("components") is Array or not state.get("receipt") is Dictionary: return fail("unfinished_native_physical_target")
+		for component in state.components:
+			if not component is Dictionary: return fail("invalid_native_physical_component")
+			if component.get("kind") == "inactive":
+				if component.get("D0") != 0 or component.get("Dp") != 0 or component.get("actual_loss") != 0: return fail("invalid_native_inactive_component")
+				continue
+			var numeric: Variant = component.get("numeric")
+			if not numeric is Dictionary or numeric.get("stage") != "complete" or not numeric.get("input") is Dictionary or not numeric.get("draws") is Dictionary or not numeric.get("hooks") is Dictionary: return fail("unfinished_native_numeric_component")
+			var replay := Numeric.begin(numeric.get("session",""),numeric.get("operation",""),numeric.input)
+			if not replay.ok: return fail("invalid_native_numeric_input")
+			var assigned := Numeric.advance(replay.state,numeric.draws,numeric.hooks)
+			if not assigned.ok or not assigned.get("complete",false) or not n.equal_input(replay.state,numeric): return fail("invalid_native_assigned_numeric_outcome")
+			if not n.integer(component.get("D0"),0,1000000000) or not n.integer(component.get("Dp"),0,1000000000) or not n.integer(component.get("actual_loss"),0,1000000000): return fail("invalid_native_component_damage")
+			for phase in ["payload","strike","reaction"]:
+				if component.get("requests",{}).has(phase): return fail("required_native_effect_phase_provider")
+		if not n.equal_input(state.receipt.get("components"),state.components): return fail("invalid_native_settlement_receipt")
+	for value in payload.frequency.values():
+		if not value is Dictionary or not n.integer(value.get("count"),0,9007199254740991) or not n.integer(value.get("last_ms"),-9007199254740991,9007199254740991): return fail("invalid_native_effect_cadence")
+	if not vectors.valid(payload): return fail("invalid_native_physical_vectors")
+	return {"ok":true}
+
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate" or not _attacks.is_empty() or not _targets.is_empty(): return fail("unauthorized_native_physical_hydration")
+	var checked := native_validate(payload)
+	if not checked.ok: return checked
+	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
+	_scope = packet.ticket.scope; _provider = weakref(core.provider)
+	_player_model = state.configuration.player_model; _policy = state.configuration.policy; _policy_origin = state.configuration.origin
+	_attacks = state.attacks; _targets = state.targets; _issued = state.issued; _costs = state.costs; _practice = state.practice
+	_wear_issued = state.wear; _frequency = state.frequency; _cue_results = state.cues; _impulse_issued = state.impulses; _elapsed_ns = int(state.elapsed_ns)
+	return {"ok":true}
+
+func native_early(owner: Object, packet: Dictionary, payload: Dictionary) -> Dictionary:
+	if owner != persistence or not _core.get_ref().reconstruction.participant_current(owner,packet) or packet.phase != "early": return fail("unauthorized_native_physical_early")
+	_elapsed_ns = int(payload.elapsed_ns)
+	_policy = payload.configuration.policy.duplicate(true)
+	return {"ok":true}

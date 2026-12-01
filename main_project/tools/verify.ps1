@@ -11,6 +11,11 @@ param(
     [ValidateRange(1,600)][int]$TimeoutSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
+if ($Suite -eq 'save-reconstruction') {
+    if ($Fixture -ne 'save-reconstruction-v1' -or $Scenario.Count -gt 0) { throw 'Use the focused save-reconstruction-v1 fixture.' }
+    & "$PSScriptRoot/verify_save_slots.ps1" -Mode $Mode -Focus reconstruction -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds
+    exit $LASTEXITCODE
+}
 if ($Suite -eq 'save-preflight') {
     if ($Fixture -ne 'save-preflight-v1' -or $Scenario.Count -gt 0) { throw 'Use the focused save-preflight-v1 fixture.' }
     & "$PSScriptRoot/verify_save_slots.ps1" -Mode $Mode -Focus preflight -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds

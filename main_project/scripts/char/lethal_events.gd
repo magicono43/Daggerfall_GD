@@ -177,8 +177,21 @@ func resolve(r: Dictionary) -> Dictionary:
 	return result
 
 func valid(record: Dictionary) -> bool:
+	if not prepare(record.get("actor","")): return false
+	return _valid(record,_policy,_content)
+
+func valid_native(record: Dictionary, kind: String) -> bool:
+	if kind not in ["player","npc"]: return false
+	var a: RefCounted = _owner.get_ref()
+	var found: Dictionary = a.definitions.query("actor.baseline","death",kind)
+	if not found.ok: return false
+	var policy: Dictionary = capture_definition(found.record)
+	policy["content_sha256"] = JSON.stringify(policy.value).sha256_text()
+	return _valid(record,policy,a.definitions.content_ticket())
+
+func _valid(record: Dictionary, policy: Dictionary, content: int) -> bool:
 	if not P.valid_id(record.get("actor")) or not P.valid_id(record.get("session")) or not F.integer(record.get("revision"),1,LIMIT) or not F.integer(record.get("content"),0,LIMIT) or not record.get("current") is Dictionary: return false
-	if not prepare(record.actor) or record.content != _content: return false
+	if record.content != content: return false
 	var s: Variant = record.get("lethal")
 	if not s is Dictionary or s.size() != 5 or s.get("schema") != "lethal-retention-v1" or not s.get("events") is Dictionary or not F.integer(s.get("count"),0,4096) or not s.get("active") is Dictionary or not s.get("dead") is Dictionary: return false
 	var count := 0
@@ -193,7 +206,7 @@ func valid(record: Dictionary) -> bool:
 			if not e is Dictionary or e.size() != 10 or not preload("res://scripts/char/vital_records.gd").request_valid(e.get("request")) or not e.get("policy") is Dictionary or not e.policy.get("value") is Dictionary or not Policy.validate(e.policy.value).is_empty() or e.get("phase") not in ["sources","evaluation","prevented","dead"] or not e.get("catalog") is Dictionary or not e.get("sources") is Array or not e.get("decisions") is Dictionary or not e.get("settlements") is Dictionary or typeof(e.get("acknowledged")) != TYPE_BOOL or not F.integer(e.get("cursor"),0,e.sources.size()) or e.sources.size() > 64: return false
 			var r: Dictionary = e.request
 			if not e.phase is String: return false
-			if e.policy != _policy: return false
+			if not preload("res://scripts/data/actor_input_formats.gd").equal_input(e.policy,policy): return false
 			if r.caller != caller or r.operation != operation or r.session != record.session or r.actor != record.actor or r.content != record.content or r.pool != "health" or r.action not in ["damage","drain","spend"]: return false
 			var result: Variant = e.get("result")
 			var terminal: bool = e.phase in ["prevented","dead"]

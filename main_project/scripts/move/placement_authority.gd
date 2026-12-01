@@ -18,6 +18,7 @@ var _ground_last: Dictionary = {}
 var air := preload("res://scripts/move/air_history.gd").new()
 var _takeoff_sequence := 0
 var _takeoff_receipt: Dictionary = {}
+var persistence := preload("res://scripts/move/native_persistence.gd").new(self)
 
 func sensory_pose(scope: String, ticket: Dictionary) -> Dictionary:
 	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor) or assembly.placement_space(ticket) == null or _actor.get_world_3d().direct_space_state != assembly.placement_space(ticket): return {"ok":false,"kind":"pose_unavailable"}
@@ -870,6 +871,7 @@ func snapshot() -> Dictionary:
 	return _state.duplicate(true)
 
 func placement_ready(layout_ticket: Dictionary, session: String) -> bool:
+	if _state.get("intent") == "native": return persistence.placement_ready(layout_ticket,session)
 	if not is_instance_valid(_actor) or _state.get("ticket") != layout_ticket or _state.get("session") != session: return false
 	var value: Dictionary = assembly.marker_candidate(layout_ticket,_state.route,0)
 	if value.get("handoff_id") != _state.handoff_id: return false

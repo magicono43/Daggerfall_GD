@@ -1,0 +1,129 @@
+extends RefCounted
+## Durable death association and performed work. ITEM owns contents; MOVE/LOC
+## own physical support. Loading never confirms death or performs cleanup again.
+const VERSION := "corpse-native-v1"
+const Context = preload("res://scripts/save/native_context.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const FIELDS := ["session","actor","event","corpse","source","state","reason","container","placement","work","cleanup","transfers","requests","ready","empty","revision","presentation","late","policy","policy_identity"]
+var _owner: WeakRef
+var _published := {}
+
+func _init(owner: RefCounted) -> void: _owner = weakref(owner)
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_corpse_native","reason":reason}
+func save_revision(_scope: String) -> String: return str(hash(_owner.get_ref()._deaths))
+
+func save_capture(request: Dictionary) -> Dictionary:
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	if not core._save_capture or request.get("session") != core.snapshot().session: return fail("Actual SAVE capture fence required.")
+	return capture_records(core.provider,request.session)
+
+func capture_records(owner: Object, scope: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._busy or not a._permit.is_empty(): return fail("Current gated settled corpse boundary required.")
+	var payload := {"schema":VERSION,"deaths":Context.geometry_records(a._deaths,scope,core.items.definitions.content_ticket()),"contexts":a._contexts.duplicate(true)}
+	var checked := save_validate(payload)
+	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
+
+func save_validate(payload: Dictionary) -> Dictionary:
+	if not Plain.plain(payload) or payload.size() != 3 or payload.get("schema") != VERSION or not payload.get("deaths") is Dictionary or not payload.get("contexts") is Dictionary: return fail("Complete bounded native corpse schema required.")
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	var ids := {}
+	var contexts := {}
+	for actor in payload.deaths:
+		var state: Variant = payload.deaths[actor]
+		if not state is Dictionary or state.size() != FIELDS.size(): return fail("Complete death association required.")
+		for field in FIELDS:
+			if not state.has(field): return fail("Missing corpse fact: "+field)
+		if state.actor != actor or state.session != Context.SCOPE or not state.corpse is String or not state.corpse.begins_with("corpse-") or state.corpse.length() != 71 or ids.has(state.corpse): return fail("Invalid or duplicate corpse identity.")
+		ids[state.corpse] = true
+		contexts[actor] = actor
+		contexts[state.corpse] = actor
+		for field in ["event","source","container","placement","work","cleanup","transfers","requests","presentation","late","policy","policy_identity"]:
+			if not state[field] is Dictionary: return fail("Malformed corpse record: "+field)
+		if state.ready != true or typeof(state.empty) != TYPE_BOOL or state.state != "ready" or state.reason != "" or not N.integer(state.revision,1,9007199254740991): return fail("Unfinished corpse preparation requires recovery before capture.")
+		if not state.work.is_empty() or not state.policy.get("work",[]).is_empty() or not state.late.is_empty(): return fail("Required QUEST/grant work needs its real native provider.")
+		var source: Dictionary = state.source
+		if source.size() != 10 or not source.get("policy") is String or not source.get("pose") is Dictionary or not source.get("body") is Dictionary or not source.get("inventory") is Dictionary or not source.get("layout_ticket") is Dictionary or source.layout_ticket.size() != 1 or not source.layout_ticket.get("layout") is String or source.get("content") != 0: return fail("Complete retained death source required.")
+		if source.pose.get("ok") != true or not Context.finite_vector(source.pose.get("sole")) or not Context.finite_vector(source.pose.get("forward")) or absf(Context.unpack(source.pose.forward).length()-1.0) > 0.000001: return fail("Invalid saved death pose.")
+		var read: Dictionary = core.items.definitions.query("combat.corpses","profiles",source.policy)
+		if not read.ok or not N.equal_input(state.policy,read.record.value) or state.policy_identity != read.record.identity: return fail("Selected corpse policy differs.")
+		var placement: Dictionary = state.placement
+		if placement.get("ok") != true or placement.get("blocking") != false or not Context.finite_vector(placement.get("position")) or not Context.finite_vector(placement.get("sole")) or placement.get("layout_ticket") != source.layout_ticket or placement.get("content") != 0 or not placement.get("support") is Dictionary or placement.support.get("ok") != true: return fail("Invalid retained corpse placement/support.")
+		for field in ["cleanup","transfers"]:
+			for stage in state[field]:
+				if not state.requests.has(stage) or not state[field][stage] is Dictionary or state[field][stage].get("ok") != true: return fail("Unsettled corpse ITEM handoff.")
+	if contexts != payload.contexts: return fail("Corpse context index differs from retained associations.")
+	return {"ok":true}
+
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var payload: Dictionary = payloads.get("base/corpse",{})
+	if payload.get("schema") != VERSION: return fail("Native corpse payload required.")
+	var characters: Dictionary = payloads.get("base/character",{}).get("records",{})
+	var npc: Dictionary = payloads.get("base/npc",{}).get("defeated",{})
+	var items: Dictionary = payloads.get("base/item",{})
+	for key in items.get("contexts",{}):
+		var context: Dictionary = items.contexts[key]
+		if context.pool.is_empty() and not payload.contexts.has(context.id): return fail("No-grant ITEM context has no retained corpse association.")
+	for actor in payload.deaths:
+		var state: Dictionary = payload.deaths[actor]
+		var npc_payload: Dictionary = payloads.get("base/npc",{})
+		var construction: Dictionary = npc_payload.get("operations",{}).get(npc_payload.get("actors",{}).get(actor,""),{})
+		if construction.is_empty() or not N.equal_input(state.source.body,construction.body) or state.source.archetype != construction.definition or state.source.inventory != construction.get("inventory",{}) or state.source.layout != construction.loadout.equipment_layout or state.source.layout_ticket != construction.request.layout_ticket or state.source.policy != construction.archetype.get("corpse",""): return fail("Corpse source differs from its retained NPC construction.")
+		var record: Dictionary = characters.get(actor,{}).get("record",{})
+		if record.get("lethal",{}).get("dead") != state.event or record.get("current",{}).get("health") != 0 or npc.get(actor,{}).get("event") != state.event: return fail("Corpse lacks the exact CHAR/NPC death association.")
+		var container := {}
+		for candidate: Dictionary in items.get("containers",[]):
+			if candidate.id == state.container: container = candidate
+		if container.is_empty() or container.owner != state.corpse or container.context != state.corpse: return fail("Corpse lacks its exact ITEM contents container.")
+		var empty := true
+		for item: Dictionary in items.get("possessions",[]):
+			if item.custody.get("container") == state.container:
+				if item.custody.owner != state.corpse or item.custody.context != state.corpse or item.state.get("equipped",false): return fail("Corpse contents custody or cleanup differs.")
+				empty = false
+		if empty != state.empty: return fail("Corpse empty state differs from ITEM contents.")
+	for actor in npc:
+		if not payload.deaths.has(actor): return fail("NPC defeat has no retained corpse association.")
+	return {"ok":true}
+
+func save_restore_dependencies(payload: Dictionary) -> Dictionary:
+	var identities := []
+	var references := []
+	for actor in payload.deaths:
+		identities.append({"scope":"corpse","kind":"remains","id":payload.deaths[actor].corpse})
+		references.append({"participant":"base/npc","scope":"npc","kind":"actor","id":actor})
+	return {"ok":true,"identities":identities,"references":references,"later":[]}
+
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	return {"ok":save_validate(packet.payload).ok and core.provider.has_method("native_layout_ticket"),"request":packet,"phases":["hydrate","link"]}
+
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if not core.reconstruction.participant_current(self,packet): return fail("Exact active corpse reconstruction phase required.")
+	if packet.phase == "hydrate":
+		if not a._deaths.is_empty() or not a._contexts.is_empty(): return fail("Corpse hydration requires a clean owner scope.")
+		var checked := save_validate(packet.payload)
+		if not checked.ok: return checked
+		var layouts := {}
+		for state: Dictionary in packet.payload.deaths.values():
+			var layout: String = state.source.layout_ticket.layout
+			if not layouts.has(layout): layouts[layout] = core.provider.native_layout_ticket(layout)
+			if layouts[layout].get("request",{}).get("layout") != layout or layouts[layout].request.get("session") != packet.ticket.scope: return fail("Required corpse LOC binding unavailable.")
+		if not core.reconstruction.participant_current(self,packet): return fail("Corpse geometry query retired its request.")
+		# Hydrate associations before ITEM links. Never resume death work/cleanup.
+		a._deaths = Context.bind_geometry(packet.payload.deaths,packet.ticket.scope,packet.content,layouts)
+		a._contexts = packet.payload.contexts.duplicate(true)
+		_published = packet.ticket.duplicate(true)
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+	if packet.phase == "link" and _published == packet.ticket:
+		for actor in a._deaths:
+			if not a.current(packet.ticket.scope,actor): return fail("Actual corpse/CHAR death link failed.")
+			var state: Dictionary = a._deaths[actor]
+			var contents: Dictionary = core.items.persistence.native_container_status(self,packet,state.container)
+			if not contents.ok or contents.owner != state.corpse or contents.context != state.corpse or (contents.count == 0) != state.empty: return fail("Actual corpse ITEM custody link failed.")
+		return {"ok":true,"request":packet,"linked":true}
+	return fail("Unsupported or unhydrated corpse phase.")

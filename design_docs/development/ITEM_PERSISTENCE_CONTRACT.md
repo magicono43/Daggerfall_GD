@@ -6,6 +6,22 @@
 
 # ITEM persistence participant v1
 
+**IMP-023 Increment-2 native integration:** `prepared_current` attests the original
+owner/ticket/token/content without copying possessions. SAVE alone can call
+`transfer_preparation` at CORE's clean replacement baseline; it checks exact original
+and replacement tickets, operation ID/generation, provider, content and one-time
+lifetime. Transferred publication requires the exact replacement ticket. Old-ticket
+retirement cannot clear it. Real publication requires saved requester/source
+equality and exact owner links. The additive `item-native-v1` component retains
+settled equipment/condition records only when the exact real native participant
+composition is present. Its private publication permit cannot admit ordinary
+ITEM mutations during loading. Corpse containers use checked retained no-grant
+contexts; they cannot call fresh construction. Scoped cleanup expires published
+restore capabilities. Legacy profiles retain their unsupported-state gates.
+See the [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md),
+[phase contract](SAVE_RECONSTRUCTION_CONTRACT.md) and
+[execution record](evidence/IMP-023-INCREMENT-2-2026-12-01.md).
+
 **IMP-023 Increment 1:** [SAVE native preflight](SAVE_PREFLIGHT_CONTRACT.md)
 consumes actual `validate_payload` and `prepare` under the exact CORE provider/load
 ticket. `compatibility_context()` returns a detached current compatibility value;

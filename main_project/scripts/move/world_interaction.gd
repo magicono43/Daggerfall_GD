@@ -28,9 +28,11 @@ var diagnostics: Array = []
 var mode := "grab"
 var last_result := {}
 var pending := {}
+var persistence: RefCounted
 signal changed
 func _init(core: RefCounted) -> void:
 	_core = weakref(core); core.state_changed.connect(on_core_state)
+	persistence = preload("res://scripts/move/interaction_persistence.gd").new(self)
 func on_core_state(_old: Dictionary, current: Dictionary, _reason: String) -> void:
 	if not _core.get_ref().busy() and current.get("ready",false) and current.get("session") == _scope: return
 	cancel_hold()

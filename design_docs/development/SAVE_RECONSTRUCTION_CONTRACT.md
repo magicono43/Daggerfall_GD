@@ -1,0 +1,137 @@
+# Native reconstruction — IMP-023 Increment 2
+
+The phase coordinator composes the concrete real owners in the
+[native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md). The focused local-room
+course captures a committed generation, reconstructs actual LOC collision,
+CHAR/ITEM/NPC/corpse/interaction/COMBAT/WORLD facts and MOVE bodies, and retains
+the result behind CORE's load holds. See [execution evidence](evidence/IMP-023-INCREMENT-2-2026-12-01.md)
+for qualification identities and limits. Derived protection, gameplay service
+rebinding, final input/UI readiness and Session Restored remain Increment 3.
+Unsupported extensions reject explicitly; the course does not establish M2.
+
+## Dispatch decision
+
+The receiving user explicitly authorized proceeding on Increment 2 if IMP-024
+is not required. Inspection found that existing LOC assembly owns geometry,
+collision, scoped bindings and environmental projections; its existing material
+implementation does not call an IMP-024 service. SAVE/CORE phase coordination,
+owner hydration/linking and loading/recovery controls can be developed without
+IMP-024. This is the bounded execution exception used here. The formal edge is
+retained for world presentation qualification, view/HUD/post-processing, local
+spatial audio and the matching settled-world preview. IMP-024 is not delivered.
+
+## Exact retained input and scope transfer
+
+Normal title/pause/quick loads retain `reconstruction_unavailable` before cleanup
+even when [preflight](SAVE_PREFLIGHT_CONTRACT.md) validates their bytes. A trusted
+phase-course request explicitly carries `reconstruction_course: phase-only-v1`;
+stock selection producers never add it. It permits a gated course and cleanup,
+never playable entry. A Boolean provider promise cannot enable stock loading.
+
+At the original confirmation/disclosure boundary, SAVE checks actual participant
+methods and their supported phase declarations against retained payloads. It then
+freshly attests and seals the exact candidate. After outgoing cleanup, CORE
+allocates the replacement scope and calls `transfer_reconstruction`. This requires
+the original sealed ticket, current baseline ticket, same operation ID/generation,
+different nonempty session scope, exact entry provider, original storage/adapter
+lease and locked DATA object/ticket. ITEM independently checks and transfers its
+original prepared candidate once. No prepare, decoding or file reread occurs.
+
+After transfer the original ticket cannot read, retire or transfer that input.
+The replacement retires both its ITEM candidate and the matching original lease.
+An old operation cannot release another request's lease. Runtime profile objects
+remain private coordination data; nothing adds runtime handles to native files.
+Point attestations check identities without copying the payload catalog.
+
+## Phase participant interface
+
+The preflight profile's actual owners additionally implement:
+
+- `save_reconstruction_validate(packet) -> Dictionary`, read-only. The packet has
+  original ticket, participant ID, exact payload and native selection. A supported
+  response echoes the complete request and exact applicable phase array.
+- `save_reconstruct(packet) -> Dictionary`. The request additionally has a unique
+  phase serial, replacement ticket, phase and content ticket. Completion echoes
+  that full packet. Async return is exactly `{pending: true, request: packet}`;
+  the same owner completes through `core.reconstruction.complete(owner, packet,
+  result)`. Wrong owner/scope/serial, duplicates and obsolete callbacks reject.
+
+WORLD and RULE early context run after actual TIME initialization and before
+baseline builders. WORLD geometry readiness precedes hydration. Owner hydration
+registers identities from the frozen preflight declarations, then required linking
+and MOVE placement run. Required references resolve within participant/scope/kind/ID;
+registration order cannot allocate a replacement identity. Owner acknowledgments
+do not grant SAVE permission to write domain facts.
+
+Free-form owner `later` obligations currently have no qualified execution mapping;
+the phase course rejects them before replacement with `unsupported_reconstruction`.
+Generic phase acknowledgments cannot erase them. SAVE/CORE's separately retained
+derived/UI/input completion obligation remains pending by design. Synchronous
+reentrant participant completions reject; genuine async completion waits for the
+owner call to return. Registration sets may arrive in a different order, but must
+match the exact frozen identities with no extra, missing or duplicate entries.
+
+The entry provider supplies actual `save_restore_services(ticket)` and
+`item_restore_links(packet)`. CORE validates/binds those services; real ITEM
+publication checks saved requester declarations, original source context and
+typed links through its existing owner boundary. Its equipment/condition/corpse
+and interaction gates remain effective. No fake stock requester or source is added.
+
+The maintained course uses **controlled geometry, CHAR/MOVE/WORLD/RULE/MOD phase
+owners and ITEM link acknowledgments**, explicitly labelled in fixture/reports.
+These are interface evidence, not real owner or collision-safe placement readiness.
+Real integrations must validate and commit their facts through their own interfaces.
+
+## Gated result and failure
+
+The retained `reconstructed_gated` result identifies request/replacement scope,
+selection, content, exact runtime provider, layout/visit geometry and phase outcomes
+and says `entry_ready: false`. CORE remains
+busy and simulation/input remain gated. Native `complete_readiness` cannot bypass
+the pending completion increment. There is no Session Restored, RNG activation,
+grant replay, reveal or loaded-success cue.
+
+Ending an explicit review cleans its incomplete scope; it never rolls back the
+outgoing session. Phase failure uses existing CORE cleanup and independent recovery.
+Unsafe cleanup keeps entry blocked with Retry Cleanup/Quit. Retry after safe cleanup
+must make a new request and fresh preflight. A delayed startup-menu projection must
+not overwrite this independent recovery screen.
+
+Cleanup retains the provider that owned the retiring scope, including retry after
+terminal failure or a provider swap. A later provider cannot become responsible
+for another provider's disposal. `cleanup_failed` preserves the original phase
+failure cause and cannot present a success or a claim that cleanup already passed.
+
+Stock phase/recovery copy uses DATA-resolved `save-slots` keys, independent fallback
+and normal mod/locale precedence. There is no new world/audio producer or committed
+success event justifying a sound cue. Physical-controller and full room/world
+presentation qualification remain unperformed.
+
+## Verification entry points and remaining gates
+
+The `save-reconstruction-v1` course is independently invocable:
+
+```powershell
+& ./main_project/tools/verify_headless.ps1 -Suite save-reconstruction -Fixture save-reconstruction-v1 -ClassicSource C:/Games/Daggerfall/arena2 -TimeoutSeconds 300
+& ./main_project/tools/verify_rendered.ps1 -Suite save-reconstruction -Fixture save-reconstruction-v1 -ClassicSource C:/Games/Daggerfall/arena2 -TimeoutSeconds 300
+```
+
+The real `native-room-v1` course is separately invocable with
+`tools/review_physical_settlement.ps1 -NativeRoom -Headless` and an independent
+rendered invocation without `-Headless`. It captures a real committed generation,
+uses actual LOC collision and checks actual saved owner values and physical pose.
+Its native source generation is retained as compact unique evidence. Initial
+MAGIC absence and damage stimulus remain explicitly controlled.
+
+The execution ledger distinguishes development runs, maintained inventories,
+real versus controlled providers, failures and exact source identity. Increment 3,
+parent IMP-023, IMP-024 and M2 remain open. Later
+IMP-042/038/058/051 and real MOD payloads retain their owners. Comprehensive
+qualification, broad matrices and Windows debug/release exports are deferred,
+awaiting explicit user instruction and authorization for their specific scope.
+
+The separate phase-only fixture uses `controlled-v1` and `mod-v9` records to
+inject callback, geometry, registration, linking and placement faults. Those
+acknowledgments alone establish no real room. The native course uses the schemas
+in the [owner contract](SAVE_NATIVE_OWNER_CONTRACT.md). Both retain loading cover;
+rendered control checks simulate input and do not qualify a physical controller.

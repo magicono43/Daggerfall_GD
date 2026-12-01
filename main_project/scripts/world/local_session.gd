@@ -1,0 +1,151 @@
+extends RefCounted
+## WORLD's bounded local-visit owner. This profile has static authored weather,
+## settled access/ownership and no quest claims, live mechanisms or map records.
+## Those extensions must supply their real owners before becoming supported.
+const VERSION := "world-local-native-v1"
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+var _core: WeakRef
+var _scope := ""
+var _state := {}
+var _ticket := {}
+var _published := {}
+var _geometry_work := {}
+
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
+func _assembly() -> Node:
+	var core: RefCounted = _core.get_ref()
+	return core.placement.assembly if is_instance_valid(core.placement) else null
+
+func initialize_local(owner: Object, scope: String, state: Dictionary, geometry_ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.provider or scope != core.snapshot().session or not _state.is_empty() or not core.snapshot().ready or not is_instance_valid(_assembly()): return fail("Current fresh local WORLD initialization required.")
+	var checked := save_validate(state)
+	if not checked.ok: return checked
+	var ready: Dictionary = _assembly().readiness(geometry_ticket)
+	if not ready.get("collision_ready",false) or geometry_ticket.request.layout != state.layout: return fail("Actual matching LOC geometry required.")
+	_scope = scope
+	_state = state.duplicate(true)
+	_ticket = geometry_ticket.duplicate(true)
+	return {"ok":true}
+
+func projection(scope: String) -> Dictionary:
+	return {"ok":true,"state":_state.duplicate(true),"geometry":geometry(scope)} if scope == _scope and not _state.is_empty() else fail("Local WORLD context unavailable.")
+
+func native_layout_ticket(layout: String) -> Dictionary:
+	return _ticket.duplicate(true) if not _state.is_empty() and _state.layout == layout else {}
+
+func interaction_service() -> Dictionary:
+	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
+
+func interaction_revision() -> int:
+	return int(_state.get("access",{}).get("revision",-1))
+
+func interaction_access(request: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var target: Dictionary = request.get("target",{})
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or target.get("category") != "corpse" or not core.corpses.target_status(_scope,target.get("actor","")).get("ready",false): return fail("Actual local corpse access context required.")
+	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
+	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
+
+func geometry(scope: String) -> Dictionary:
+	if scope != _scope or _ticket.is_empty() or not is_instance_valid(_assembly()): return {}
+	var ready: Dictionary = _assembly().readiness(_ticket)
+	if not ready.get("collision_ready",false): return {}
+	return {"layout":_state.layout,"visit":_state.visit.id,"geometry_version":ready.geometry_version,"context_version":ready.context_version}
+
+func save_revision(scope: String) -> String: return Hash.digest(_state) if scope == _scope else ""
+func save_capture(request: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core._save_capture: return fail("Actual SAVE capture fence required.")
+	return capture_records(core.provider,request.get("session",""))
+
+func capture_records(owner: Object, scope: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
+	var checked := save_validate(_state)
+	return {"ok":true,"payload":_state.duplicate(true),"labels":{"known_location":_state.knowledge.label}} if checked.ok else checked
+
+func save_validate(payload: Dictionary) -> Dictionary:
+	if not Plain.plain(payload) or payload.size() != 12 or payload.get("schema") != VERSION: return fail("Complete bounded local WORLD profile required.")
+	for field in ["layout","location","definition"]:
+		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)
+	for field in ["area","visit","weather","access","ownership","knowledge"]:
+		if not payload.get(field) is Dictionary: return fail("Missing saved early context: "+field)
+	if payload.get("variants") != [] or payload.get("claims") != []: return fail("Variants and quest claims need their qualified native providers.")
+	if payload.area != {"kind":"exterior"}: return fail("This local profile supports explicit exterior areas only.")
+	var visit: Dictionary = payload.visit
+	if visit.size() != 4 or not visit.get("id") is String or visit.id.is_empty() or not N.integer(visit.get("entered_ms"),0,9007199254740991) or typeof(visit.get("reset_due_after_departure")) != TYPE_BOOL or not N.integer(visit.get("reset_eligible_ms"),0,9007199254740991): return fail("Original visit and reset eligibility required.")
+	var weather: Dictionary = payload.weather
+	if weather.size() != 4 or weather.get("schema") != "local-static-weather-v1" or not weather.get("id") is String or weather.id.is_empty() or not weather.get("provenance") is Dictionary or weather.provenance.is_empty() or not N.integer(weather.get("revision"),1,9007199254740991): return fail("Explicit saved static authored weather context required.")
+	var access: Dictionary = payload.access
+	if access.size() != 3 or not N.integer(access.get("revision"),1,9007199254740991) or typeof(access.get("permitted")) != TYPE_BOOL or access.get("barriers") != []: return fail("Explicit settled access; live barriers need their real provider.")
+	var ownership: Dictionary = payload.ownership
+	if ownership.size() != 2 or not N.integer(ownership.get("revision"),1,9007199254740991) or ownership.get("claims") != []: return fail("Ownership claims need their real native provider.")
+	var knowledge: Dictionary = payload.knowledge
+	if knowledge.size() != 3 or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or knowledge.get("map_records") != [] or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state; map records need their owner.")
+	var assembly := _assembly()
+	if not is_instance_valid(assembly) or assembly.layouts == null or assembly.registry == null: return fail("Actual LOC/DATA input owners required.")
+	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
+	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
+	return {"ok":true}
+
+func save_restore_dependencies(payload: Dictionary) -> Dictionary:
+	return {"ok":true,"identities":[{"scope":"world","kind":"visit","id":payload.visit.id}],"references":[],"later":[]}
+
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["early","geometry","hydrate","link"]}
+
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.reconstruction.participant_current(self,packet): return fail("Exact active WORLD phase required.")
+	match packet.phase:
+		"early":
+			if not _state.is_empty(): return fail("WORLD early restoration requires a clean owner scope.")
+			var checked := save_validate(packet.payload)
+			if not checked.ok: return checked
+			_scope = packet.ticket.scope
+			_state = packet.payload.duplicate(true)
+			return {"ok":true,"request":packet}
+		"geometry":
+			if _scope != packet.ticket.scope or _state != packet.payload or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
+			_geometry_work = packet.duplicate(true)
+			call_deferred("_build_geometry",packet.duplicate(true))
+			return {"pending":true,"request":packet}
+		"hydrate":
+			if geometry(packet.ticket.scope).is_empty(): return fail("Required actual collision unavailable.")
+			_published = packet.ticket.duplicate(true)
+			return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+		"link":
+			return {"ok":true,"request":packet,"linked":_published == packet.ticket and not geometry(packet.ticket.scope).is_empty()}
+	return fail("Unsupported WORLD phase.")
+
+func _build_geometry(packet: Dictionary) -> void:
+	var core: RefCounted = _core.get_ref()
+	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
+	var assembly := _assembly()
+	var request := {"id":"native-"+packet.ticket.id,"requester":"WORLD-native-local","session":packet.ticket.scope,"core_ticket":packet.ticket.duplicate(true),"content_ticket":packet.content,"preparation":"native-local","layout":_state.layout,"area":_state.area.duplicate(true)}
+	var result: Dictionary = assembly.begin(request)
+	var build_ticket: Dictionary = result.get("ticket",{})
+	while result.get("kind") == "staging":
+		if not core.reconstruction.participant_current(self,packet): return
+		result = assembly.step(build_ticket)
+		if result.get("kind") == "staging": await assembly.get_tree().process_frame
+	if result.get("kind") == "staged": result = await assembly.finish(build_ticket)
+	if result.get("ok",false): result = assembly.activate(result.ticket)
+	if result.get("collision_ready",false):
+		_ticket = result.ticket.duplicate(true)
+		# Wait for actual physics-server registration before querying its space.
+		await assembly.get_tree().physics_frame
+	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
+	_geometry_work.clear()
+	var ready := geometry(packet.ticket.scope)
+	var response := {"ok":not ready.is_empty(),"request":packet,"geometry":ready,"collision_ready":not ready.is_empty()}
+	if ready.is_empty(): response.merge({"kind":"geometry_failed","reason":result.get("reason","Required LOC geometry failed.")})
+	core.reconstruction.complete(self,packet,response)
+
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()

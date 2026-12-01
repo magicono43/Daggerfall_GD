@@ -521,3 +521,38 @@ func retire_scope(scope: String) -> void:
 	_drawn = false; _hand = "right"; _delay = {"left":0,"right":0}; _serial = 0; _busy = false; _packet_done = false
 	_bow = BowRecovery.new(); _bow_restores.clear(); _controlled_bow = false
 	_real_settlement = false; _continuation_packet.clear(); _continuation_done = false
+
+func native_capture() -> Dictionary:
+	if _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v1","receipts":_receipts,"transitions":_transitions,"delay":_delay,"active":_active,"serial":_serial,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
+	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("invalid_native_player_attack")
+
+func native_revision() -> int:
+	return hash([_scope,_busy,_operation,_serial,_drawn,_hand,_delay,_active,_receipts,_transitions,_profile_id,_profile])
+
+func native_validate(payload: Dictionary) -> Dictionary:
+	var n = preload("res://scripts/data/actor_input_formats.gd")
+	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v1",["receipts","transitions","delay","active","configuration"],["serial"]): return failure("invalid_native_player_schema")
+	var configuration: Dictionary = payload.configuration
+	if configuration.size() != 5 or not configuration.get("actor") is String or not configuration.get("profile_id") is String or not configuration.get("profile") is Dictionary or typeof(configuration.get("drawn")) != TYPE_BOOL or configuration.get("hand") not in ["left","right"]: return failure("invalid_native_player_configuration")
+	var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",configuration.profile_id)
+	if not read.ok or not n.equal_input(configuration.profile,read.record.value): return failure("incompatible_native_player_profile")
+	if payload.delay.size() != 2 or not n.integer(payload.delay.get("left"),0,1000000000000000) or not n.integer(payload.delay.get("right"),0,1000000000000000): return failure("invalid_native_preparation_delay")
+	for id in payload.receipts:
+		var receipt: Variant = payload.receipts[id]
+		if not receipt is Dictionary or receipt.get("id") != id or receipt.get("phase") not in ["finished","cancelled"] or not receipt.get("pending",{}).is_empty() or not receipt.get("contact_pending",{}).is_empty() or receipt.get("session") != "native-session" or receipt.get("actor") != configuration.actor: return failure("unfinished_native_player_receipt")
+		if not n.integer(receipt.get("frame_ns"),1,1000000000000000) or not receipt.get("profile") is Dictionary or receipt.get("duration_ns") != receipt.frame_ns*int(receipt.profile.get("frames",0)) or receipt.get("marker_ns") != receipt.frame_ns*int(receipt.profile.get("marker",0)): return failure("invalid_native_player_captured_timing")
+	if not payload.active.is_empty() and payload.receipts.get(payload.active.get("id")) != payload.active: return failure("invalid_native_active_player_receipt")
+	return {"ok":true}
+
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate" or not _receipts.is_empty() or not _active.is_empty(): return failure("unauthorized_native_player_hydration")
+	var checked := native_validate(payload)
+	if not checked.ok: return checked
+	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
+	_scope = packet.ticket.scope; _provider = weakref(core.provider); _actor = state.configuration.actor
+	_profile_id = state.configuration.profile_id; _profile = state.configuration.profile; _drawn = state.configuration.drawn; _hand = state.configuration.hand
+	_receipts = state.receipts; _transitions = state.transitions; _delay = state.delay; _active = state.active; _serial = int(state.serial)
+	_real_settlement = true
+	return {"ok":true}

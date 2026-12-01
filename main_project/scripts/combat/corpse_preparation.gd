@@ -12,8 +12,11 @@ var _work_candidate: WeakRef
 var _work_provider: WeakRef
 var _work_scope := ""
 var faults := {} # Failure-only DEV seam; cannot authorize work.
+var persistence: RefCounted
 signal changed(fact: Dictionary)
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/combat/corpse_persistence.gd").new(self)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func capture(owner: RefCounted, fact: Dictionary, source: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()

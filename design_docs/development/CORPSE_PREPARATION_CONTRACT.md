@@ -1,5 +1,11 @@
 # Corpse preparation — IMP-021 Increment 2
 
+**IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
+retains confirmed death, original remains/container identity, performed cleanup,
+contents state and static support. CHAR/NPC/ITEM links must agree. Hydration never
+confirms death or resumes grants/cleanup; MOVE validates real support separately.
+Unfinished QUEST/late-grant work and unsupported support modes remain explicit gates.
+
 **Increment-3 extension, 2026-11-30:** The [retrieval contract](WORLD_RETRIEVAL_CONTRACT.md)
 now supplies MOVE's separate nonblocking target Areas and checked access leases.
 Ready `access()` returns narrow container metadata; it grants no ITEM mutation

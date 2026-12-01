@@ -8,6 +8,7 @@ param(
     [switch]$Feedback,
     [switch]$ModSupport,
     [switch]$DefeatSmokeTest,
+    [switch]$NativeRoom,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
@@ -15,6 +16,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/run_artifacts.ps1"
 if($DefeatSmokeTest){$SmokeTest=$true}
 if($ModSupport){$Check=$true;$Feedback=$true}
+if($NativeRoom){$Check=$true}
 function Get-CombatReviewIdentity {
     $repository=[IO.Path]::GetFullPath("$PSScriptRoot/../..")
     $paths=@(& git -C $repository diff --name-only -- main_project)+@(& git -C $repository ls-files --others --exclude-standard -- main_project)
@@ -33,6 +35,7 @@ $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run '
 $fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'combat-feedback'} else {'physical-settlement'});fixture=$(if ($Feedback) {'combat-feedback-v1'} else {'physical-settlement-v1'});inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
 $fixturePath = Join-Path $run 'fixture.json'
 if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
+if($NativeRoom){$fixture.mode='physical-settlement';$fixture.fixture='native-room-v1'}
 $fixture.review_defeat=[bool]$DefeatSmokeTest
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
@@ -54,6 +57,18 @@ $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fix
 $start.Environment['APPDATA'] = Join-Path $run 'roaming'
 $start.Environment['LOCALAPPDATA'] = Join-Path $run 'local'
 $process = [Diagnostics.Process]::new(); $process.StartInfo = $start
+$nativeGuards=@();$nativeSources=[ordered]@{}
+if($NativeRoom){
+    . "$PSScriptRoot/actor_fixture.ps1"
+    . "$PSScriptRoot/item_construction_fixture.ps1"
+    $nativeNames=@(Get-ActorSourceNames)+@(Get-ItemConstructionSourceNames)+@('ARCH3D.BSA','BLOCKS.BSA','MAPS.BSA','DAGGER.SND','WOODS.WLD','CLIMATE.PAK','POLITIC.PAK','SPELLS.STD','MAGIC.DEF','TEXT.RSC','TEXTURE.002')
+    foreach($nativeName in ($nativeNames|Sort-Object -Unique)){
+        $nativePath=Join-Path $ClassicSource $nativeName
+        $nativeGuards+=,[IO.File]::Open($nativePath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+        $nativeSources[$nativeName]=(Get-FileHash -LiteralPath $nativePath).Hash
+    }
+    $nativeSources|ConvertTo-Json|Set-Content -LiteralPath "$run/classic-before.json"
+}
 if (!$process.Start()) { throw 'Could not start physical encounter review.' }
 Write-Output "Physical encounter: $run"
 $stdout = $process.StandardOutput.ReadToEndAsync(); $stderr = $process.StandardError.ReadToEndAsync()
@@ -63,6 +78,11 @@ if ($Check -or $SmokeTest) {
 $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath (Join-Path $run 'stdout.log')
 $stderrText = $stderr.GetAwaiter().GetResult()
 $stderrText | Set-Content -LiteralPath (Join-Path $run 'stderr.log')
+if($NativeRoom){
+    foreach($nativeName in $nativeSources.Keys){if((Get-FileHash -LiteralPath (Join-Path $ClassicSource $nativeName)).Hash -cne $nativeSources[$nativeName]){throw 'Native room classic input changed'}}
+    foreach($nativeGuard in $nativeGuards){$nativeGuard.Dispose()}
+    $nativeSources|ConvertTo-Json|Set-Content -LiteralPath "$run/classic-after.json"
+}
 $afterIdentity=Get-CombatReviewIdentity
 $afterIdentity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity-after.json')
 if(($identity | ConvertTo-Json -Depth 8 -Compress) -cne ($afterIdentity | ConvertTo-Json -Depth 8 -Compress)){throw "Review source changed while running: $run"}
@@ -72,6 +92,13 @@ $resultPath = Join-Path $run 'result.json'
 if (Test-Path -LiteralPath $resultPath) {
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
     if (!$result.ok) { throw "Physical encounter checks failed: $run" }
+    if($NativeRoom){
+        $inventory=Get-Content -Raw -LiteralPath "$project/tests/native_room_inventory.json" | ConvertFrom-Json
+        $selection=if($Headless){'headless'}else{'rendered'}
+        $expected=@($inventory.$selection);$actual=@($result.checks.scenario)
+        if($inventory.schema -cne 'native-room-inventory-v1' -or $result.fixture -cne $inventory.fixture -or $actual.Count -ne $expected.Count -or @($actual|Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count){throw "Incomplete native room inventory: $run"}
+        if($result.engine.major -ne 4 -or $result.engine.minor -ne 7 -or $result.engine.patch -ne 2 -or $result.engine.status -cne 'stable' -or ($Headless -and $result.display -cne 'headless') -or (!$Headless -and $result.display -ceq 'headless')){throw "Wrong native room engine/display: $run"}
+    }
     if($Feedback -and $Check -and (Test-Path -LiteralPath "$PSScriptRoot/../tests/combat_feedback_inventory.json")) {
         $inventoryName=if($ModSupport){'combat_mod_support_inventory.json'}else{'combat_feedback_inventory.json'}
         $inventory=Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/$inventoryName" | ConvertFrom-Json

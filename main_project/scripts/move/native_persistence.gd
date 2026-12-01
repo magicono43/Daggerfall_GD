@@ -1,0 +1,269 @@
+extends RefCounted
+## MOVE's saved centre, active shape and fall history. Native pose validation is
+## independent of doorway/marker selection and never invokes fresh arrival.
+const VERSION := "movement-native-v1"
+const Context = preload("res://scripts/save/native_context.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+const Air = preload("res://scripts/move/air_history.gd")
+const Policy = preload("res://scripts/data/placement_policy.gd")
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+var _owner: WeakRef
+var _ground: WeakRef
+var _view: WeakRef
+var _payload := {}
+var _published := {}
+var _placement := {}
+
+func _init(owner: Node) -> void: _owner = weakref(owner)
+func bind_collaborators(ground: RefCounted, view: RefCounted) -> void:
+	_ground = weakref(ground); _view = weakref(view)
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_movement","reason":reason}
+
+func save_revision(scope: String) -> String:
+	var a: Node = _owner.get_ref()
+	if a._actor_scope != scope: return ""
+	var poses := {}
+	for actor in a.core.enemies.placement._bodies:
+		var body: Dictionary = a.core.enemies.placement._bodies[actor]
+		if is_instance_valid(body.node): poses[actor] = [body.node.global_position,body.node.velocity,body.node.global_basis]
+	var facing: Variant = _view.get_ref().facing if _view != null and _view.get_ref() != null else null
+	return str(hash([a._state,a.air.snapshot(),poses,facing]))
+
+## A live LOC rebuild can preserve the existing physical pose only after the
+## actual replacement collision passes this owner check. No spawn/arrival reset.
+func adopt_local_geometry(owner: Object, scope: String, ticket: Dictionary) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	var core: RefCounted = a.core
+	if owner != core.provider or not core.snapshot().ready or core.busy() or core.gates.simulation() or scope != a._actor_scope or not is_instance_valid(a._actor): return fail("Current gated MOVE geometry adoption required.")
+	var world: Dictionary = core.world.projection(scope)
+	if not world.ok or ticket != core.world.native_layout_ticket(world.state.layout): return fail("Actual WORLD/LOC geometry binding required.")
+	var ready: Dictionary = a.assembly.readiness(ticket)
+	var policy: Dictionary = a._receipts[a._state.handoff_id].policy.duplicate(true)
+	policy.height = a._shape.shape.height
+	var space: PhysicsDirectSpaceState3D = a.assembly.placement_space(ticket)
+	if not ready.get("collision_ready",false) or space == null or not a._volume(space,a._shape.shape,a._actor.position,policy) or (not a.air.airborne and not a._support(space,a._shape.shape,a._actor.position,policy).ok): return fail("Existing pose cannot adopt replacement collision.")
+	a._state.ticket = ticket.duplicate(true)
+	a._serial += 1
+	a._state.serial = a._serial
+	return {"ok":true,"position":Context.vector(a._actor.position)}
+
+func save_capture(request: Dictionary) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	if not a.core._save_capture: return fail("Actual SAVE capture fence required.")
+	return capture_records(a.core.provider,request.get("session",""))
+
+func capture_records(owner: Object, scope: String) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	var core: RefCounted = a.core
+	if owner != core.provider or not core.snapshot().ready or core.gates.simulation() or a._committing or scope != a._actor_scope or not is_instance_valid(a._actor) or _view == null or _view.get_ref() == null: return fail("Current gated settled physical MOVE boundary required.")
+	var world: Dictionary = core.world.projection(scope)
+	if not world.ok: return world
+	var ground: RefCounted = _ground.get_ref()
+	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not ground._jump_debt.is_empty() or not ground.crush_pending.is_empty() or ground.mechanisms.provider != null or not ground._air_sources.is_empty() or not ground._platform.is_empty(): return fail("Movement work/support effects require settled qualified native providers.")
+	var policy: Dictionary = a._receipts.get(a._state.handoff_id,{}).get("policy",{}).duplicate(true)
+	if policy.is_empty(): return fail("Original physical placement policy missing.")
+	var offsets := []
+	for offset: Vector3 in policy.offsets: offsets.append(Context.vector(offset))
+	policy.offsets = offsets
+	var facing: Dictionary = _view.get_ref().capture_facing(scope)
+	if not facing.get("ok",false): return fail("Actual saved facing unavailable.")
+	facing.erase("ok")
+	var air: Dictionary = a.air.snapshot()
+	air.velocity = Context.vector(air.velocity)
+	var physical: Dictionary = a._state.physical.duplicate(true)
+	physical.velocity = Context.vector(a._actor.velocity)
+	var player := {"actor":core.player_actor,"position":Context.vector(a._actor.position),"forward":Context.vector(-a._actor.basis.z),"shape":{"radius":a._shape.shape.radius,"height":a._shape.shape.height},"facing":facing,"physical":physical,"air":air,"desired_posture":a._state.get("desired_posture",physical.posture),"pending_stand":a._state.get("pending_stand",false)}
+	var npcs := {}
+	for actor in core.enemies._actors:
+		if core.enemies._defeated.has(actor): continue
+		var body: Dictionary = core.enemies.placement._bodies.get(actor,{})
+		if body.is_empty() or body.session != scope or body.sequence != 0 or not body.last.is_empty(): return fail("NPC motion histories require their qualified native continuation provider.")
+		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,actor,body.layout_ticket)
+		if not pose.ok: return pose
+		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
+	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"jump_result":ground._jump_result.duplicate(true),"landing_request":ground._landing_request.duplicate(true)}}
+	payload = Plain.normalize(Context.rebind(payload,scope,Context.SCOPE,core.actors.definitions.content_ticket(),0))
+	var checked := save_validate(payload)
+	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
+
+func _air(value: Dictionary) -> Dictionary:
+	var result := value.duplicate(true)
+	result.velocity = Context.unpack(result.velocity)
+	result.peak = float(result.peak); result.origin_y = float(result.origin_y)
+	return result
+
+func _portable_policy(value: Dictionary) -> Dictionary:
+	var result: Dictionary = Policy.resolved(value)
+	if result.is_empty(): return result
+	var offsets := []
+	for offset: Vector3 in result.offsets: offsets.append(Context.vector(offset))
+	result.offsets = offsets
+	return Plain.normalize(result)
+
+func save_validate(payload: Dictionary) -> Dictionary:
+	if not Plain.plain(payload) or payload.size() != 8 or payload.get("schema") != VERSION or payload.get("frame") != Frame.FRAME or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty(): return fail("Complete native movement frame/layout/visit required.")
+	if not payload.get("player") is Dictionary or not payload.get("npcs") is Dictionary or not payload.get("ground") is Dictionary or not Policy.reason(payload.get("policy")).is_empty(): return fail("Complete saved player, policy and motion retention required.")
+	var p: Dictionary = payload.player
+	if p.size() != 9 or not p.get("actor") is String or not Context.finite_vector(p.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(p.get("forward"),1.0) or not p.get("shape") is Dictionary or not p.get("facing") is Dictionary or not p.get("physical") is Dictionary or not p.get("air") is Dictionary: return fail("Complete bounded native physical pose required.")
+	if absf(Context.unpack(p.forward).length()-1.0) > 0.000001 or absf(float(p.forward[1])) > 0.000001: return fail("Saved physical facing must be horizontal and normalized.")
+	if p.shape.size() != 2 or not E.number(p.shape.get("radius"),0.05,1.0) or not E.number(p.shape.get("height"),float(p.shape.radius)*2,3.0) or p.shape.radius != float(Vector2(payload.policy.radius,0).x): return fail("Invalid active saved collision shape.")
+	if p.facing.size() != 3 or p.facing.get("version") != 1 or not E.number(p.facing.get("yaw"),-180,180) or not E.number(p.facing.get("pitch"),-89,89): return fail("Invalid saved view orientation.")
+	var physical: Dictionary = p.physical
+	if physical.size() != 7 or physical.get("mode") not in ["standing","airborne"] or physical.get("transport") != "foot" or physical.get("effects") != [] or physical.get("posture") not in ["standing","crouched"] or not physical.get("fall_history") is Dictionary or not Context.finite_vector(physical.get("velocity"),2000): return fail("Required movement mode/effects/support provider unavailable.")
+	if p.desired_posture not in ["standing","crouched"] or typeof(p.pending_stand) != TYPE_BOOL or (p.pending_stand and (p.desired_posture != "standing" or physical.posture != "crouched")): return fail("Invalid retained desired posture.")
+	var a: Node = _owner.get_ref()
+	var input: Dictionary = a.assembly.layouts.location_inputs(a.assembly.registry,payload.layout)
+	if not input.ok or not N.equal_input(_portable_policy(input.data.get("location_assembly",{}).get("placement_policy",Policy.baseline())),payload.policy): return fail("Saved physical placement policy differs from resolved DATA.")
+	var height: float = payload.policy.height
+	if physical.posture == "crouched":
+		var ground: Dictionary = a.core.actors.definitions.query("move.ground","policy","player")
+		if not ground.ok: return fail("Current crouch policy unavailable.")
+		height = ground.record.value.surface.crouch_height
+	if p.shape.height != float(Vector2(height,0).x): return fail("Saved posture and collision height differ.")
+	if not Context.finite_vector(p.air.get("velocity"),2000) or not Air.valid(_air(p.air)) or not p.air.pending.is_empty() or not p.air.protections.is_empty() or (physical.mode == "airborne") != p.air.airborne: return fail("Invalid/unsupported retained air history or landing debt.")
+	if p.air.airborne:
+		if physical.velocity != p.air.velocity or not N.equal_input(physical.fall_history,{"segment":p.air.segment,"peak":p.air.peak,"origin_y":p.air.origin_y,"protected":[]}): return fail("Air velocity or fall history differs from actual MOVE state.")
+	elif not physical.fall_history.is_empty(): return fail("Grounded record carries unresolved fall history.")
+	for pose in payload.npcs.values():
+		if not pose is Dictionary or pose.size() != 4 or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") != "ground" or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
+		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
+	var g: Dictionary = payload.ground
+	if g.size() != 4 or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("jump_result") is Dictionary or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	return {"ok":true}
+
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var p: Dictionary = payloads.get("base/movement",{})
+	var world: Dictionary = payloads.get("base/world",{})
+	var chars: Dictionary = payloads.get("base/character",{})
+	var npc: Dictionary = payloads.get("base/npc",{})
+	if p.get("schema") != VERSION or p.layout != world.get("layout") or p.visit != world.get("visit",{}).get("id") or p.player.actor != chars.get("player"): return fail("Required native WORLD/CHAR pose context differs.")
+	for actor in npc.get("actors",{}):
+		if npc.get("defeated",{}).has(actor):
+			if p.npcs.has(actor): return fail("Defeated NPC cannot have a live physical body.")
+			continue
+		if not p.npcs.has(actor): return fail("Living NPC lacks its saved MOVE pose.")
+		var state: Dictionary = npc.operations[npc.actors[actor]]
+		if not N.equal_input(state.body,p.npcs[actor].body): return fail("NPC body shape differs from its saved construction.")
+	for actor in p.npcs:
+		if not npc.get("actors",{}).has(actor): return fail("Saved NPC pose has no registered actor.")
+	return {"ok":true}
+
+func save_restore_dependencies(payload: Dictionary) -> Dictionary:
+	var ids := [{"scope":"movement","kind":"body","id":payload.player.actor}]
+	var refs := [{"participant":"base/character","scope":"character","kind":"actor","id":payload.player.actor},{"participant":"base/world","scope":"world","kind":"visit","id":payload.visit}]
+	for actor in payload.npcs:
+		ids.append({"scope":"movement","kind":"body","id":actor})
+		refs.append({"participant":"base/npc","scope":"npc","kind":"actor","id":actor})
+	return {"ok":true,"identities":ids,"references":refs,"later":[]}
+
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["hydrate","link","placement"]}
+
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	if not a.core.reconstruction.participant_current(self,packet): return fail("Exact active MOVE reconstruction phase required.")
+	if packet.phase == "hydrate":
+		if is_instance_valid(a._actor): return fail("Native MOVE hydration requires clean physical scope.")
+		var checked := save_validate(packet.payload)
+		if not checked.ok: return checked
+		_payload = packet.payload.duplicate(true)
+		_published = packet.ticket.duplicate(true)
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+	if packet.phase == "link" and _published == packet.ticket:
+		return {"ok":true,"request":packet,"linked":not a.core.world.native_layout_ticket(_payload.layout).is_empty() and a.core.actors.vital_projection(packet.ticket.scope,_payload.player.actor).ok}
+	if packet.phase == "placement" and _published == packet.ticket:
+		call_deferred("_place",packet.duplicate(true))
+		return {"pending":true,"request":packet}
+	return fail("Unsupported or unhydrated MOVE phase.")
+
+func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	var ready: Dictionary = a.assembly.readiness(ticket)
+	if not ready.get("activated",false) or not ready.get("collision_ready",false): return fail("Required actual activated collision unavailable.")
+	var p: Dictionary = payload.player
+	var policy: Dictionary = Policy.resolved(payload.policy)
+	policy.height = p.shape.height
+	var shape: CapsuleShape3D = a._capsule(policy)
+	var space: PhysicsDirectSpaceState3D = a.assembly.placement_space(ticket)
+	if space == null: return fail("Required actual physics space unavailable.")
+	var environment: Dictionary = a.assembly.actor_environment(ticket)
+	if not environment.get("ok",false) or environment.water != "dry": return fail("Required native movement context unavailable.")
+	var exact := Context.unpack(p.position)
+	var forward := Context.unpack(p.forward)
+	var right := forward.cross(Vector3.UP)
+	var positions: Array[Vector3] = [exact]
+	for offset: Vector3 in policy.offsets:
+		if p.air.airborne and offset.z != 0.0: continue
+		positions.append(exact+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
+	var attempts := []
+	for index in positions.size():
+		var position: Vector3 = positions[index]
+		var extent := Vector3(policy.radius+policy.margin,policy.height*0.5+policy.margin,policy.radius+policy.margin)
+		var reason := ""
+		if not environment.bounds.encloses(AABB(position-extent,extent*2)): reason = "outside_saved_area"
+		elif not a._volume(space,shape,position,policy): reason = "shape_overlap"
+		elif index > 0 and not a._route(space,shape,exact,position,policy): reason = "blocked_correction_route"
+		elif not p.air.airborne and not a._support(space,shape,position,policy).ok: reason = "missing_ground"
+		attempts.append({"index":index,"position":Context.vector(position),"reason":reason})
+		if reason.is_empty(): return {"ok":true,"kind":"exact" if index == 0 else "corrected","position":Context.vector(position),"attempts":attempts,"displacement":Context.vector(position-exact)}
+	return fail("Saved pose and declared local corrections exhausted.").merged({"attempts":attempts})
+
+func _place(packet: Dictionary) -> void:
+	var a: Node = _owner.get_ref()
+	var core: RefCounted = a.core
+	if not core.reconstruction.participant_current(self,packet): return
+	var ticket: Dictionary = core.world.native_layout_ticket(_payload.layout)
+	var checked := validate_pose(_payload,ticket)
+	if not checked.ok:
+		core.reconstruction.complete(self,packet,checked.merged({"request":packet})); return
+	var player: CharacterBody3D = CharacterBody3D.new()
+	var collider := CollisionShape3D.new()
+	player.add_child(collider)
+	a.add_child(player) # Dormant shape while notifications can reenter CORE.
+	if not core.reconstruction.participant_current(self,packet): player.free(); return
+	var fresh := validate_pose(_payload,ticket)
+	if not fresh.ok or fresh.position != checked.position:
+		player.free(); core.reconstruction.complete(self,packet,fail("Saved pose changed during dormant-body creation.").merged({"request":packet})); return
+	var p: Dictionary = _payload.player
+	var policy: Dictionary = Policy.resolved(_payload.policy)
+	var active: Dictionary = policy.duplicate(true); active.height = p.shape.height
+	collider.shape = a._capsule(active)
+	player.position = Context.unpack(fresh.position)
+	player.basis = Basis.looking_at(Context.unpack(p.forward),Vector3.UP)
+	player.velocity = Context.unpack(p.physical.velocity)
+	a._actor = player; a._shape = collider; a._actor_scope = packet.ticket.scope
+	a._serial += 1
+	var handoff: String = "native-"+packet.ticket.id
+	var physical: Dictionary = p.physical.duplicate(true); physical.intent = "native"; physical.velocity = player.velocity
+	a._state = {"intent":"native","serial":a._serial,"session":packet.ticket.scope,"ticket":ticket.duplicate(true),"handoff_id":handoff,"position":player.position,"forward":Context.unpack(p.forward),"shape":p.shape.duplicate(true),"physical":physical,"desired_posture":p.desired_posture,"pending_stand":p.pending_stand,"desired_context":{"layout":_payload.layout,"visit":_payload.visit},"camera_reset_serial":a._serial,"placement_committed":true,"destination_ready":false}
+	a._receipts[handoff] = {"kind":fresh.kind,"position":player.position,"policy":policy,"physical":physical.duplicate(true),"placement_committed":true,"provenance":fresh.duplicate(true)}
+	a.air.restore(_air(p.air))
+	a._ground_sequence = int(_payload.ground.sequence)
+	a._takeoff_sequence = int(_payload.ground.jump_sequence)
+	if _view == null or _view.get_ref() == null or not _view.get_ref().place_facing(packet.ticket.scope,p.facing,true):
+		core.reconstruction.complete(self,packet,fail("Actual MOVE facing owner rejected saved orientation.").merged({"request":packet})); return
+	# Body is committed but gameplay and input remain behind CORE's load holds.
+	await a.get_tree().physics_frame
+	if not core.reconstruction.participant_current(self,packet): return
+	for actor in _payload.npcs:
+		var pose: Dictionary = _payload.npcs[actor]
+		var state: Dictionary = core.enemies._operations[core.enemies._actors[actor]]
+		var r := {"session":packet.ticket.scope,"operation":state.request.operation,"actor":actor,"content":packet.content,"layout_ticket":ticket.duplicate(true)}
+		var sole := Context.unpack(pose.position)-Vector3.UP*(float(pose.body.height)*0.5+0.01)
+		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward))
+		if not committed.ok:
+			core.reconstruction.complete(self,packet,fail("Saved NPC pose failed actual MOVE collision commitment: "+str(committed.get("kind","invalid"))).merged({"request":packet})); return
+		core.enemies.placement._bodies[actor].node.velocity = Context.unpack(pose.velocity)
+	for actor in core.corpses._deaths:
+		var corpse: Dictionary = core.enemies.placement.native_validate_corpse(self,packet,core.corpses._deaths[actor])
+		if not corpse.ok:
+			core.reconstruction.complete(self,packet,fail("Saved corpse pose failed actual MOVE/LOC support validation: "+str(corpse.get("kind","invalid"))).merged({"request":packet})); return
+	_placement = packet.ticket.duplicate(true)
+	var result := {"ok":true,"request":packet,"geometry":core.world.geometry(packet.ticket.scope),"placement":{"committed":true,"session":packet.ticket.scope,"position":fresh.position,"kind":fresh.kind,"provenance":fresh.duplicate(true)}}
+	core.reconstruction.complete(self,packet,result)
+
+func placement_ready(ticket: Dictionary, scope: String) -> bool:
+	var a: Node = _owner.get_ref()
+	return _placement.get("scope") == scope and a._actor_scope == scope and a._state.get("ticket") == ticket and is_instance_valid(a._actor) and a.assembly.readiness(ticket).get("collision_ready",false)

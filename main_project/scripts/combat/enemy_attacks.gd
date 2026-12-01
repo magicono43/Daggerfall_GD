@@ -337,6 +337,29 @@ func retire_scope(scope: String) -> void:
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _outcomes.clear(); _scope = ""; _provider = null
 	faults.clear()
 
+func native_capture() -> Dictionary:
+	if _busy: return failure("unsettled_native_enemy_attack")
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"enemy-attacks-native-idle-v1","states":_states,"outcomes":_outcomes,"profiles":_profiles,"serial":_serial},_scope,_core.get_ref().actors.definitions.content_ticket())
+	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_enemy_attack_provider")
+
+func native_revision() -> int:
+	return hash([_scope,_busy,_states,_outcomes,_serial])
+
+func native_validate(payload: Dictionary) -> Dictionary:
+	var records = preload("res://scripts/save/native_records.gd")
+	if not records.shape(payload,"enemy-attacks-native-idle-v1",["states","outcomes","profiles"],["serial"]) or not payload.states.is_empty() or not payload.outcomes.is_empty(): return failure("required_native_active_enemy_attack_provider")
+	if not records.definitions(_core.get_ref().actors.definitions,Data.DOMAIN,"profiles",payload.profiles): return failure("incompatible_native_enemy_attack_policy")
+	return {"ok":true}
+
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, _layouts: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate": return failure("unauthorized_native_enemy_attack_hydration")
+	var checked := native_validate(payload)
+	if not checked.ok: return checked
+	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
+	_serial = int(payload.serial); _profiles = payload.profiles.duplicate(true); _real_settlement = true
+	return {"ok":true}
+
 func actor_unavailable(owner: RefCounted, scope: String, actor: String) -> void:
 	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return
 	_cancel(_states[actor],"actor_retired")
