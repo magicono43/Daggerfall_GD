@@ -5,7 +5,7 @@ param(
     [int]$TimeoutSeconds=300,
     [switch]$Review,
     [switch]$SmokeTest,
-    [ValidateSet('all','management-recovery')][string]$Focus='all',
+    [ValidateSet('all','management-recovery','text')][string]$Focus='all',
     [switch]$Development
 )
 $ErrorActionPreference='Stop'
@@ -43,7 +43,7 @@ try {
     }
     $report.source=Source-Hashes
     $report | ConvertTo-Json -Depth 10 | Set-Content "$run/report.json"
-    @{sandbox=$run.Replace('\','/');mode='save-publication';fixture=$(if($Review){'save-slots-review-v1'}elseif($Focus -ne 'all'){'save-slots-recovery-v1'}else{'save-slots-v1'});classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{};popup_preview=[bool]$Review;slot_review=[bool]$Review;review_smoke=[bool]$SmokeTest;slot_focus=$Focus} | ConvertTo-Json -Depth 8 | Set-Content "$run/fixture.json"
+    @{sandbox=$run.Replace('\','/');mode='save-publication';fixture=$(if($Focus -eq 'text'){'save-text-v1'}elseif($Review){'save-slots-review-v1'}elseif($Focus -ne 'all'){'save-slots-recovery-v1'}else{'save-slots-v1'});classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{};popup_preview=[bool]$Review;slot_review=[bool]$Review;review_smoke=[bool]$SmokeTest;slot_focus=$Focus} | ConvertTo-Json -Depth 8 | Set-Content "$run/fixture.json"
     $start=[Diagnostics.ProcessStartInfo]::new()
     $start.FileName=$Godot
     if($Mode -eq 'rendered' -and $Godot.EndsWith('_console.exe')) {
@@ -95,8 +95,8 @@ try {
     foreach($name in $report.classic_before.Keys) {if((Get-FileHash -LiteralPath (Join-Path $ClassicSource $name) -Algorithm SHA256).Hash -cne $report.classic_before[$name]) {throw 'Read-only input changed'}}
     if(!$result.ok -or !(Test-ScriptDiagnostics @("$run/stdout.log","$run/stderr.log") 'save-slots' $result)) {throw "Slot assertions/diagnostics failed; see $run"}
     if(!$Development) {
-        $inventory=Get-Content "$project/tests/save_slot_inventory.json" -Raw | ConvertFrom-Json
-        $expected=if($Review){@($inventory.review)}elseif($Focus -ne 'all'){@($inventory.recovery)}else{@($inventory.$Mode)}
+        $inventory=Get-Content "$project/tests/$(if($Focus -eq 'text'){'save_text_inventory.json'}else{'save_slot_inventory.json'})" -Raw | ConvertFrom-Json
+        $expected=if($Focus -eq 'text'){@($inventory.$Mode)}elseif($Review){@($inventory.review)}elseif($Focus -ne 'all'){@($inventory.recovery)}else{@($inventory.$Mode)}
         $actual=@($result.checks.scenario)
         if($expected.Count -ne $actual.Count -or @($actual | Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count) {throw 'Incomplete slot workflow inventory'}
     }

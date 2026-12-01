@@ -1,5 +1,14 @@
 # SAVE publication and recovery v1
 
+**2026-12-01 presentation repair/qualification:** The [repair ledger](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
+records catalog-resolved details/outcomes and specifically authorized debug/release
+IMP-022 export qualification. Publication keeps its existing `save-publication`
+action/phase labels and shares metadata/outcome presentation with `save-slots`;
+raw owner diagnostics remain available in tooltips. Durable protocol functions,
+native adapter and owner schemas remain unchanged. Historical export deferrals
+below retain their original scope; no native reconstruction or milestone gate is
+closed by these exported consumer checks.
+
 **Increment-3 extension:** The [slot/workflow contract](SAVE_SLOT_WORKFLOW_CONTRACT.md)
 adds readable v1 / writable v2 catalog allocation, v2 catalog-only witnesses,
 recognized unavailable payloads, stable management, quicksave policy and the native

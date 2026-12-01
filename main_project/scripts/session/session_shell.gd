@@ -20,6 +20,8 @@ var quit_phase := ""
 var quit_consent_scope := ""
 var setup_pending := false
 var message := ""
+var _save_feedback_text := ""
+var _save_diagnostic := ""
 var _render_pending := false
 var _prompt_owners: Dictionary = {}
 var _startup_route := ""
@@ -341,11 +343,11 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.saves.cleanup_changed.connect(func(result: Dictionary):
 		if result.root != host.controller.storage.adapter.root: return
-		message = result.reason
+		message = save_outcome(result)
 		schedule_render())
 	core.saves.terminal.connect(func(result: Dictionary):
-		message = result.get("reason","Save operation finished.")
-		if not result.get("warnings",[]).is_empty(): message += " "+str(result.warnings[0])
+		message = save_outcome(result)
+		if not result.get("warnings",[]).is_empty(): message += " "+save_text("result.cleanup_pending","File cleanup is pending. Retry file cleanup.")
 		schedule_render()
 		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.retiring.connect(retire_attack_recovery)
@@ -406,7 +408,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.gates.changed.connect(schedule_render)
 	core.state_changed.connect(func(_old: Dictionary, _new: Dictionary, _reason: String): schedule_render())
 	core.terminal.connect(func(result: Dictionary):
-		message = str(result.reason) if result.kind == "Failed" else ""
+		message = save_outcome(result) if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1" else str(result.reason) if result.kind == "Failed" else ""
 		if save_picker != null: save_picker.operation_finished(result)
 		schedule_render()
 		if not quit_phase.is_empty():
@@ -542,37 +544,47 @@ func open_creation() -> Dictionary:
 	if not checked.ok: message = checked.reason; schedule_render()
 	return checked
 
+func save_text(key: String, fallback: String, values: Dictionary = {}) -> String:
+	var presentation: RefCounted = host.controller.providers.get("presentation")
+	return preload("res://scripts/save/presentation.gd").text(host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en",key,fallback,values)
+
+func save_outcome(value: Dictionary) -> String:
+	var presentation: RefCounted = host.controller.providers.get("presentation")
+	_save_feedback_text = preload("res://scripts/save/presentation.gd").outcome(value,host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en")
+	_save_diagnostic = str(value.get("reason",""))
+	return _save_feedback_text
+
 func open_save_picker(mode: String) -> Dictionary:
 	if save_picker == null: save_picker = preload("res://scripts/save/slot_picker.gd").new(self)
 	var checked: Dictionary = save_picker.open(mode)
-	if not checked.ok: message = checked.reason; schedule_render()
+	if not checked.ok: message = save_outcome(checked); schedule_render()
 	return checked
 
 func quicksave() -> void:
 	var origin: String = core.snapshot().session
 	var checked: Dictionary = await core.saves.quicksave()
 	if core.snapshot().session != origin: return
-	message = str(checked.get("reason",checked.get("kind","Save operation finished.")))
+	message = save_outcome(checked)
 	schedule_render()
 
 func quickload() -> Dictionary:
 	if core.busy() or core.saves.pending():
-		message = "A session/save operation is active."
+		message = save_outcome({"kind":"busy"})
 		schedule_render()
 		return {"kind":"busy","reason":message}
 	var catalog: RefCounted = core.saves.publication_catalog()
 	if catalog == null:
-		message = "Save storage is unavailable."
+		message = save_outcome({"kind":"storage_unavailable"})
 		schedule_render()
 		return {"kind":"unavailable","reason":message}
 	var recovered: Dictionary = catalog.recover()
-	if not recovered.ok: message = recovered.reason; schedule_render(); return recovered
+	if not recovered.ok: message = save_outcome(recovered); schedule_render(); return recovered
 	var target: Dictionary = core.saves.quick_target()
-	if not target.ok: message = target.reason; schedule_render(); return target
+	if not target.ok: message = save_outcome(target); schedule_render(); return target
 	var selected: Dictionary = core.saves.load_selection(target.reference.identity,target.revision,"quick")
-	if not selected.ok: message = selected.reason; schedule_render(); return selected
+	if not selected.ok: message = save_outcome(selected); schedule_render(); return selected
 	var result := request("load",selected.selection)
-	message = str(result.get("reason",result.kind))
+	message = save_outcome(result)
 	schedule_render()
 	return result
 
@@ -781,6 +793,7 @@ func render() -> void:
 			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
 	if not message.is_empty() and not showing_inventory and not showing_picker:
 		host.label(message)
+		if not _save_feedback_text.is_empty() and message.begins_with(_save_feedback_text): host.panel.get_child(host.panel.get_child_count()-1).tooltip_text = _save_diagnostic
 	if action_input.disconnect_pending():
 		host.label("Selected controller disconnected. Reconnection requires explicit Continue.")
 		if action_input.controllers().has(action_input.selected_controller):
@@ -809,24 +822,25 @@ func render() -> void:
 		return
 	if core.busy():
 		var operation_ticket := core.ticket()
-		host.label("Session operation: " + state.phase)
+		host.label(save_text("load.operation","Session operation: {phase:string:plain}",{"phase":save_text("load.phase."+state.phase,state.phase)}))
 		var operation_details := core.operation_details()
 		if operation_details.selection.get("schema") == "native-load-selection-v1":
-			host.label(preload("res://scripts/save/slot_picker_view.gd").details(operation_details.selection.reference.metadata,operation_details.selection.reference.identity))
+			var presentation: RefCounted = host.controller.providers.get("presentation")
+			host.label(preload("res://scripts/save/presentation.gd").details(operation_details.selection.reference.metadata,operation_details.selection.reference.identity,host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en"))
 		for consequence: Dictionary in operation_details.consequences: host.label(consequence.text)
 		if state.phase == "confirmation":
-			host.label("Discard unsaved progress? No automatic save will be made.")
-			host.button("Keep Playing", func(): core.confirm(operation_ticket, false))
-			host.button("Discard and Continue", func(): core.confirm(operation_ticket, true))
+			host.label(save_text("load.confirmation","Discard unsaved progress? No automatic save will be made."))
+			host.button(save_text("load.keep","Keep Playing"), func(): core.confirm(operation_ticket, false))
+			host.button(save_text("load.discard","Discard and Continue"), func(): core.confirm(operation_ticket, true))
 		elif state.phase == "preflight":
 			host.essential_button("cancel", func(): core.cancel(operation_ticket))
 		elif state.phase == "disclosure":
-			host.label("Prepared recovery consequences are shown above. You may cancel before replacement.")
+			host.label(save_text("load.disclosure","Prepared recovery consequences are shown above. You may cancel before replacement."))
 			host.essential_button("cancel",func(): core.cancel(operation_ticket))
-			host.button("Continue loading",func(): core.continue_disclosure(operation_ticket))
+			host.button(save_text("load.continue","Continue loading"),func(): core.continue_disclosure(operation_ticket))
 			begin_load_disclosure(operation_ticket,operation_details.consequences)
 		else:
-			host.label("Replacement has started. Wait for completion or recovery.")
+			host.label(save_text("load.replacing","Replacement has started. Wait for completion or recovery."))
 		host.essential_button("quit", request_quit)
 		restore_focus()
 		return

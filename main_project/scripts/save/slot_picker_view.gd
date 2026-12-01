@@ -8,6 +8,14 @@ var name_edit: LineEdit
 var _focus: Control
 var _pixel_ratio := 1.0
 var _render_generation := -1
+const Copy = preload("res://scripts/save/presentation.gd")
+
+func locale() -> String:
+	var presentation: RefCounted = shell.host.controller.providers.get("presentation")
+	return presentation.locale if presentation != null else "en"
+
+func metadata_text(metadata: Dictionary, identity: Dictionary, unknown: Array = []) -> String:
+	return Copy.details(metadata,identity,shell.host.controller.providers.definitions,locale(),unknown)
 
 func current() -> bool:
 	return is_inside_tree() and picker != null and shell != null and picker.active() and shell.host.render_generation == _render_generation and shell.quit_phase.is_empty() and not shell.core.busy()
@@ -15,17 +23,9 @@ func current() -> bool:
 func pixels(value: float) -> int:
 	return roundi(value/_pixel_ratio)
 
-func text(key: String, fallback: String) -> String:
+func text(key: String, fallback: String, values: Dictionary = {}) -> String:
 	var definitions: RefCounted = shell.host.controller.providers.definitions
-	var presentation: RefCounted = shell.host.controller.providers.get("presentation")
-	var locale: String = presentation.locale if presentation != null else "en"
-	var result: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(definitions,"save-slots",key,locale)
-	if not result.ok: return fallback
-	var literal := ""
-	for token: Dictionary in result.tokens:
-		if token.kind == "text": literal += token.text
-		elif token.kind == "line_break": literal += "\n"
-	return literal if not literal.strip_edges().is_empty() else fallback
+	return Copy.text(definitions,locale(),key,fallback,values)
 
 func label_in(parent: Node, value: String, font_size := 18) -> Label:
 	var label := Label.new()
@@ -52,19 +52,10 @@ func action(parent: Node, id: String, title: String, callback: Callable, disable
 	return button
 
 static func date(metadata: Dictionary) -> String:
-	var value: Variant = metadata.get("utc_unix_ms")
-	if not preload("res://scripts/save/generation_bundle.gd").real_instant(value) or int(value) > 253402300799999: return "Unknown real time"
-	var bias: int = Time.get_time_zone_from_system().bias
-	var instant := int(value)/1000+bias*60
-	return Time.get_datetime_string_from_unix_time(instant,true)+" (local UTC%s%02d:%02d)" % ["+" if bias >= 0 else "−",absi(bias)/60,absi(bias)%60]
+	return Copy.date(metadata)
 
 static func details(metadata: Dictionary, identity: Dictionary) -> String:
-	var game := "Unknown game time"
-	var clock: Variant = metadata.get("game_clock")
-	if clock is Dictionary and preload("res://scripts/item/identity_allocator.gd").valid(clock.get("timestamp"),true) and (clock.timestamp.length() < 19 or clock.timestamp.length() == 19 and clock.timestamp <= "9223372036854775807"):
-		var decoded: Dictionary = preload("res://scripts/time/calendar.gd").decode(int(clock.timestamp))
-		if decoded.get("ok",false): game = "%04d-%02d-%02d %02d:%02d" % [decoded.year,decoded.month,decoded.day,decoded.hour,decoded.minute]
-	return "%s · %s\n%s\nSaved %s\nGame %s\nCharacter %s · Slot %s · Generation %s" % [display_text(metadata,"character_name","Unknown character"),display_text(metadata,"slot_name","Unnamed save"),display_text(metadata,"known_location","Unknown location"),date(metadata),game,identity.character,identity.slot,identity.generation]
+	return Copy.details(metadata,identity)
 
 static func display_text(metadata: Dictionary, key: String, fallback: String) -> String:
 	var value: Variant = metadata.get(key)
@@ -83,13 +74,13 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 	add_theme_constant_override("separation",pixels(12))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label_in(self,text("title.save","Save game") if picker.mode == "save" else text("title.load","Load game"),26)
-	if not picker.feedback.is_empty(): label_in(self,picker.feedback)
+	if not picker.feedback.is_empty(): label_in(self,picker.feedback).tooltip_text = picker.feedback_diagnostic
 	if picker.pending:
 		label_in(self,text("pending","Resolving save authority. Please wait."))
 		if shell.core.saves.publication_state().get("recovery_required",false):
 			action(self,"recover",text("action.recover","Retry storage recovery"),func():
 				var result: Dictionary = shell.core.saves.retry_recovery()
-				picker.feedback = result.get("reason","")
+				picker.set_feedback(result,str(picker.prompt.get("action","")))
 				if not shell.core.saves.pending(): picker.operation_finished()
 				shell.schedule_render())
 		return
@@ -106,7 +97,7 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 		label_in(self,text("index.error","The save index could not be read. This does not mean there are no saves.")+"\n"+str(picker.listing.get("reason","")))
 		call_deferred("restore_focus")
 		return
-	for warning in picker.listing.warnings: label_in(self,str(warning))
+	for warning in picker.listing.warnings: label_in(self,text("result.cleanup_pending","File cleanup is pending. Retry file cleanup.")).tooltip_text = str(warning)
 	if not picker.listing.warnings.is_empty(): action(self,"cleanup",text("action.cleanup","Retry file cleanup"),func(): shell.core.saves.retry_cleanup(); picker.refresh())
 	var wide: bool = shell.host.get_window().size.x >= 850
 	var body: BoxContainer = HBoxContainer.new() if wide else VBoxContainer.new()
@@ -132,7 +123,8 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 	if navigating: action(group_bar,"previous-character",text("group.previous","Previous"),func(): picker.choose_group(character_ids[(group_index-1+character_ids.size())%character_ids.size()]))
 	if not character_ids.is_empty():
 		var character: Dictionary = picker.listing.groups[group_index]
-		var label := label_in(group_bar,(text("group.current","Current character") if character.get("current_empty",false) else str(character.label))+" · Character "+character.character+" [%d/%d]" % [group_index+1,character_ids.size()])
+		var group_name: String = text("group.current","Current character") if character.get("current_empty",false) else text("unknown.character_name","Unknown character") if character.get("unknown_label",false) else str(character.label)
+		var label := label_in(group_bar,text("group.caption","{name:string:plain} · Character {character:string:plain} [{index:string:plain}/{count:string:plain}]",{"name":group_name,"character":character.character,"index":str(group_index+1),"count":str(character_ids.size())}))
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.max_lines_visible = 2
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -154,17 +146,17 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 		for row: Dictionary in group.slots:
 			row_count += 1
 			var identity: Dictionary = row.identity.duplicate(true)
-			var title: String = row.metadata.slot_name+" · "+date(row.metadata)
+			var title: String = Copy.field(row.metadata,"slot_name","Unnamed save",shell.host.controller.providers.definitions,locale(),row.get("unknown_fields",[]))+" · "+Copy.date(row.metadata,shell.host.controller.providers.definitions,locale())
 			if not row.availability.available: title += " · "+text("unavailable","Unavailable")
 			var button := action(rows,"slot-"+preload("res://scripts/save/publication_catalog.gd").key(identity),title,func(): picker.choose(identity))
 			button.clip_text = true
-			button.tooltip_text = details(row.metadata,identity)+"\n"+row.availability.reason
+			button.tooltip_text = metadata_text(row.metadata,identity,row.get("unknown_fields",[]))+"\n"+row.availability.reason
 			button.toggle_mode = true
 			button.button_pressed = picker.selection.get("identity") == identity
 	if row_count == 0 and not picker.listing.groups.is_empty(): label_in(rows,text("empty","No committed saves in this character group."))
 	if not picker.selection.is_empty():
 		var selected: Dictionary = picker.selection
-		label_in(details_column,details(selected.metadata,selected.identity),16)
+		label_in(details_column,metadata_text(selected.metadata,selected.identity,selected.get("unknown_fields",[])),16)
 		var placeholder := PanelContainer.new()
 		placeholder.name = "GenerationPlaceholder"
 		placeholder.custom_minimum_size.y = pixels(64 if wide else 48)
@@ -174,7 +166,7 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 		box.set_content_margin_all(pixels(12))
 		placeholder.add_theme_stylebox_override("panel",box)
 		label_in(placeholder,text("preview.placeholder","No matching world preview"),16)
-		label_in(details_column,selected.availability.reason,15)
+		label_in(details_column,text("availability.preflight","Native preflight is required before loading.") if selected.availability.available else text("result.unavailable_slot","This save is unavailable. Inspect its diagnostic for details."),15).tooltip_text = selected.availability.reason
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation",pixels(8))
 	add_child(actions)
@@ -192,7 +184,7 @@ func render_prompt() -> void:
 	if prompt.action == "delete": label_in(self,text("delete.warning","Permanently delete this save? There is no in-game undo."),22)
 	elif prompt.action == "overwrite": label_in(self,text("overwrite.warning","Replace this exact saved generation?"),22)
 	else: label_in(self,text("name.prompt","Enter a save name (up to 256 characters)."),22)
-	if not prompt.identity.is_empty(): label_in(self,details(prompt.metadata,prompt.identity))
+	if not prompt.identity.is_empty(): label_in(self,metadata_text(prompt.metadata,prompt.identity,prompt.get("unknown_fields",[])))
 	if prompt.action in ["new","rename"]:
 		name_edit = LineEdit.new()
 		name_edit.name = "SaveName"

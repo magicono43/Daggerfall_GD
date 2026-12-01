@@ -9,6 +9,22 @@ var details: Label
 var preview: TextureRect
 var placeholder: Label
 var _attempt := 0
+var _definitions: RefCounted
+var _presentation: RefCounted
+const Copy = preload("res://scripts/save/presentation.gd")
+
+func locale() -> String:
+	return _presentation.locale if _presentation != null else "en"
+
+func capture_text(key: String, fallback: String) -> String:
+	return Copy.text(_definitions,locale(),key,fallback)
+
+func configure_presentation(definitions: RefCounted, presentation: RefCounted) -> void:
+	_definitions = definitions
+	_presentation = presentation
+	get_child(0).get_child(0).text = capture_text("capture.title","Snapshot capture")
+	capture_button.text = capture_text("capture.action","Capture snapshot")
+	placeholder.text = capture_text("preview.placeholder","No matching world preview")
 
 func _init() -> void:
 	custom_minimum_size = Vector2(480,340)
@@ -49,33 +65,28 @@ func _init() -> void:
 func bind(owner: RefCounted, value: Dictionary) -> void:
 	coordinator = owner
 	request = value.duplicate(true)
-	status.text = "Capture creates a candidate. Saving requires later publication."
+	status.text = capture_text("capture.idle","Capture creates a candidate. Saving requires later publication.")
 
 func capture() -> void:
 	if coordinator == null or capture_button.disabled: return
 	capture_button.disabled = true
-	status.text = "Capturing settled snapshot…"
+	status.text = capture_text("capture.pending","Capturing settled snapshot…")
 	_attempt += 1
 	var attempt := request.duplicate(true)
 	attempt["operation"] = str(request.operation).left(96)+":press-"+str(_attempt)
 	result = coordinator.capture(attempt)
 	if result.get("ok",false):
 		show_candidate(result.snapshot)
-		status.text = "Snapshot captured — candidate only; not committed."
-		if not result.get("disclosures",[]).is_empty(): status.text += " Optional owner data is unavailable; recovery disclosure retained."
+		status.text = capture_text("capture.complete","Snapshot captured — candidate only; not committed.")
+		if not result.get("disclosures",[]).is_empty(): status.text += " "+capture_text("capture.disclosure","Optional owner data is unavailable; recovery disclosure retained.")
 	else:
-		status.text = "Capture unavailable: "+str(result.get("reason",result.get("kind","unknown")))
+		status.text = Copy.outcome(result,_definitions,locale())
+		status.tooltip_text = str(result.get("reason",result.get("kind","unknown")))
 		capture_button.disabled = false
 
 func show_candidate(snapshot: Dictionary, png := PackedByteArray()) -> void:
 	var m: Dictionary = snapshot.metadata
-	var local_date := "Unknown real time"
-	if preload("res://scripts/save/generation_bundle.gd").real_instant(m.get("utc_unix_ms")):
-		var local_instant := int(m.utc_unix_ms)/1000+int(Time.get_time_zone_from_system().bias)*60
-		local_date = Time.get_datetime_string_from_unix_time(local_instant,true)+" (local)"
-	var game: Dictionary = preload("res://scripts/time/calendar.gd").decode(int(m.game_clock.timestamp))
-	var game_date := "%04d-%02d-%02d %02d:%02d" % [game.year,game.month,game.day,game.hour,game.minute]
-	details.text = str(m.character_name)+" · "+str(m.slot_name)+"\n"+str(m.get("known_location","Unknown location"))+"\nSaved "+local_date+" · Game "+game_date
+	details.text = Copy.details(m,{},_definitions,locale())
 	preview.texture = null
 	placeholder.show()
 	if not preload("res://scripts/save/generation_bundle.gd").preview_valid(png): return

@@ -11,6 +11,11 @@ param(
     [ValidateRange(1,600)][int]$TimeoutSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
+if ($Suite -eq 'save-text') {
+    if ($Fixture -ne 'save-text-v1' -or $Scenario.Count -gt 0) { throw 'Use the focused save-text-v1 fixture.' }
+    & "$PSScriptRoot/verify_save_slots.ps1" -Mode $Mode -Focus text -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds
+    exit $LASTEXITCODE
+}
 if ($Suite -eq 'save-slots') {
     if ($Fixture -ne 'save-slots-v1' -or $Scenario.Count -gt 0) { throw 'Use the focused save-slots-v1 workflow fixture.' }
     & "$PSScriptRoot/verify_save_slots.ps1" -Mode $Mode -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds

@@ -337,6 +337,7 @@ func rendered(shell: Control, _fixture: Dictionary) -> void:
 	shell.add_child(view)
 	view.position = Vector2(32,32)
 	view.size = Vector2(560,360)
+	view.configure_presentation(shell.controller.providers.definitions,shell.controller.providers.presentation)
 	view.bind(core.saves,request())
 	# Let the ordinary shell finish its deferred entry render/focus restoration
 	# before the independent review surface claims keyboard focus.

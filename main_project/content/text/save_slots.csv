@@ -24,3 +24,64 @@ text-catalog-v1,text-token-v1,save-slots,en,name.placeholder,add,en,false,false,
 text-catalog-v1,text-token-v1,save-slots,en,action.cancel,add,en,false,false,,false,Cancel
 text-catalog-v1,text-token-v1,save-slots,en,action.confirm_delete,add,en,false,false,,false,Delete permanently
 text-catalog-v1,text-token-v1,save-slots,en,action.confirm,add,en,false,false,,false,Confirm
+text-catalog-v1,text-token-v1,save-slots,en,result.committed,add,en,false,false,,false,Save committed.
+text-catalog-v1,text-token-v1,save-slots,en,result.rename,add,en,false,false,,false,Save renamed.
+text-catalog-v1,text-token-v1,save-slots,en,result.delete,add,en,false,false,,false,Save permanently deleted.
+text-catalog-v1,text-token-v1,save-slots,en,result.unchanged,add,en,false,false,,false,The name is unchanged.
+text-catalog-v1,text-token-v1,save-slots,en,result.Cancelled,add,en,false,false,,false,Load cancelled.
+text-catalog-v1,text-token-v1,save-slots,en,result.Failed,add,en,false,false,,false,Load unavailable.
+text-catalog-v1,text-token-v1,save-slots,en,result.Succeeded,add,en,false,false,,false,Session operation complete.
+text-catalog-v1,text-token-v1,save-slots,en,result.pending,add,en,false,false,,false,Preparing the selected save…
+text-catalog-v1,text-token-v1,save-slots,en,result.stale_target,add,en,false,false,,false,The selected generation changed. Refresh and select again.
+text-catalog-v1,text-token-v1,save-slots,en,result.stale_selection,add,en,false,false,,false,The selected generation changed or disappeared. Select a save again.
+text-catalog-v1,text-token-v1,save-slots,en,result.stale_confirmation,add,en,false,false,,false,The catalog changed. Select again before confirming.
+text-catalog-v1,text-token-v1,save-slots,en,result.invalid_label,add,en,false,false,,false,Enter a nonblank save name of at most 256 characters.
+text-catalog-v1,text-token-v1,save-slots,en,result.invalid_target,add,en,false,false,,false,The save target is invalid. Refresh and select again.
+text-catalog-v1,text-token-v1,save-slots,en,result.busy,add,en,false,false,,false,A session/save operation is active.
+text-catalog-v1,text-token-v1,save-slots,en,result.missing_quicksave,add,en,false,false,,false,There is no designated quicksave for the current character.
+text-catalog-v1,text-token-v1,save-slots,en,result.recovery_required,add,en,false,false,,false,Storage recovery is required. Retry before continuing.
+text-catalog-v1,text-token-v1,save-slots,en,result.cleanup_complete,add,en,false,false,,false,Save file cleanup complete.
+text-catalog-v1,text-token-v1,save-slots,en,result.cleanup_pending,add,en,false,false,,false,File cleanup is pending. Retry file cleanup.
+text-catalog-v1,text-token-v1,save-slots,en,result.missing_required_owner,add,en,false,false,,false,Native owner support is unavailable for this save operation.
+text-catalog-v1,text-token-v1,save-slots,en,result.publication_failed,add,en,false,false,,false,The requested save change was not committed.
+text-catalog-v1,text-token-v1,save-slots,en,result.unavailable_slot,add,en,false,false,,false,This save is unavailable. Inspect its diagnostic for details.
+text-catalog-v1,text-token-v1,save-slots,en,result.storage_unavailable,add,en,false,false,,false,Save storage is unavailable. Retry or go back.
+text-catalog-v1,text-token-v1,save-slots,en,result.finished,add,en,false,false,,false,Save operation finished.
+text-catalog-v1,text-token-v1,save-slots,en,result.unavailable,add,en,false,false,,false,The save operation could not complete.
+text-catalog-v1,text-token-v1,save-slots,en,details.real_time,add,en,false,false,date:string:plain|offset:string:plain,false,{date:string:plain} (local UTC{offset:string:plain})
+text-catalog-v1,text-token-v1,save-slots,en,details.metadata,add,en,false,false,character:string:plain|game:string:plain|location:string:plain|real:string:plain|slot:string:plain,false,"{character:string:plain} · {slot:string:plain}
+{location:string:plain}
+Saved {real:string:plain}
+Game {game:string:plain}"
+text-catalog-v1,text-token-v1,save-slots,en,details.identity,add,en,false,false,character:string:plain|generation:string:plain|slot:string:plain,false,Character {character:string:plain} · Slot {slot:string:plain} · Generation {generation:string:plain}
+text-catalog-v1,text-token-v1,save-slots,en,unknown.real_time,add,en,false,false,,false,Unknown real time
+text-catalog-v1,text-token-v1,save-slots,en,unknown.game_time,add,en,false,false,,false,Unknown game time
+text-catalog-v1,text-token-v1,save-slots,en,unknown.character_name,add,en,false,false,,false,Unknown character
+text-catalog-v1,text-token-v1,save-slots,en,unknown.slot_name,add,en,false,false,,false,Unnamed save
+text-catalog-v1,text-token-v1,save-slots,en,unknown.known_location,add,en,false,false,,false,Unknown location
+text-catalog-v1,text-token-v1,save-slots,en,group.caption,add,en,false,false,character:string:plain|count:string:plain|index:string:plain|name:string:plain,false,{name:string:plain} · Character {character:string:plain} [{index:string:plain}/{count:string:plain}]
+text-catalog-v1,text-token-v1,save-slots,en,load.confirmation,add,en,false,false,,false,Discard unsaved progress? No automatic save will be made.
+text-catalog-v1,text-token-v1,save-slots,en,load.keep,add,en,false,false,,false,Keep Playing
+text-catalog-v1,text-token-v1,save-slots,en,load.discard,add,en,false,false,,false,Discard and Continue
+text-catalog-v1,text-token-v1,save-slots,en,load.disclosure,add,en,false,false,,false,Prepared recovery consequences are shown above. You may cancel before replacement.
+text-catalog-v1,text-token-v1,save-slots,en,load.continue,add,en,false,false,,false,Continue loading
+text-catalog-v1,text-token-v1,save-slots,en,load.replacing,add,en,false,false,,false,Replacement has started. Wait for completion or recovery.
+text-catalog-v1,text-token-v1,save-slots,en,availability.preflight,add,en,false,false,,false,Native preflight is required before loading.
+text-catalog-v1,text-token-v1,save-slots,en,index.error,add,en,false,false,,false,The save index could not be read. This does not mean there are no saves.
+text-catalog-v1,text-token-v1,save-slots,en,capture.title,add,en,false,false,,false,Snapshot capture
+text-catalog-v1,text-token-v1,save-slots,en,capture.action,add,en,false,false,,false,Capture snapshot
+text-catalog-v1,text-token-v1,save-slots,en,capture.idle,add,en,false,false,,false,Capture creates a candidate. Saving requires later publication.
+text-catalog-v1,text-token-v1,save-slots,en,capture.pending,add,en,false,false,,false,Capturing settled snapshot…
+text-catalog-v1,text-token-v1,save-slots,en,capture.complete,add,en,false,false,,false,Snapshot captured — candidate only; not committed.
+text-catalog-v1,text-token-v1,save-slots,en,capture.disclosure,add,en,false,false,,false,Optional owner data is unavailable; recovery disclosure retained.
+text-catalog-v1,text-token-v1,save-slots,en,load.operation,add,en,false,false,phase:string:plain,false,Session operation: {phase:string:plain}
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.preflight,add,en,false,false,,false,preflight
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.confirmation,add,en,false,false,,false,confirmation
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.disclosure,add,en,false,false,,false,disclosure
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.replacement,add,en,false,false,,false,replacement
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.baseline,add,en,false,false,,false,baseline
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.cancelling,add,en,false,false,,false,cancelling
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.cleanup,add,en,false,false,,false,cleanup
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.initializing,add,en,false,false,,false,initializing
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.linking,add,en,false,false,,false,linking
+text-catalog-v1,text-token-v1,save-slots,en,load.phase.derived,add,en,false,false,,false,derived

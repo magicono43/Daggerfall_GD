@@ -148,16 +148,21 @@ func discover(scope: String, refresh := true) -> Dictionary:
 	for id in _catalog.slots:
 		var r: Dictionary = _catalog.slots[id]
 		var metadata: Dictionary = r.metadata.duplicate(true)
+		var unknown_fields := []
 		for field in ["character_name","slot_name"]:
-			if not metadata.get(field) is String or metadata[field].strip_edges().is_empty() or metadata[field].length() > 256: metadata[field] = "Unknown character" if field == "character_name" else "Unnamed save"
-		if not metadata.get("known_location") is String or metadata.known_location.is_empty() or metadata.known_location.length() > 256: metadata["known_location"] = "Unknown location"
+			if not metadata.get(field) is String or metadata[field].strip_edges().is_empty() or metadata[field].length() > 256:
+				unknown_fields.append(field)
+				metadata[field] = "Unknown character" if field == "character_name" else "Unnamed save"
+		if not metadata.get("known_location") is String or metadata.known_location.is_empty() or metadata.known_location.length() > 256:
+			unknown_fields.append("known_location")
+			metadata["known_location"] = "Unknown location"
 		if not Bundle.real_instant(metadata.get("utc_unix_ms")): metadata["utc_unix_ms"] = ""
 		if not _availability.has(id):
 			var info := inspect(root.path_join(r.file))
 			_availability[id] = preload("res://scripts/save/bundle_probe.gd").inspect_file(root.path_join(r.file),r) if info.ok and info.detail == "file" else {"available":false,"reason":"The committed file is missing or inaccessible. Restore the exact file or delete this slot.","preview":"placeholder"}
-		var row := {"identity":r.identity.duplicate(true),"metadata":metadata,"revision":_catalog.revision,"availability":_availability[id].duplicate(true)}
+		var row := {"identity":r.identity.duplicate(true),"metadata":metadata,"unknown_fields":unknown_fields,"revision":_catalog.revision,"availability":_availability[id].duplicate(true)}
 		var character: String = r.identity.character
-		if not groups.has(character): groups[character] = {"character":character,"label":metadata.character_name,"slots":[]}
+		if not groups.has(character): groups[character] = {"character":character,"label":metadata.character_name,"unknown_label":"character_name" in unknown_fields,"slots":[]}
 		groups[character].slots.append(row)
 	var ordered: Array = groups.values()
 	for group in ordered:

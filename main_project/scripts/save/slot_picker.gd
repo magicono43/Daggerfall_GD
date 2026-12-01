@@ -13,11 +13,20 @@ var selection := {}
 var prompt := {}
 var draft := ""
 var feedback := ""
+var feedback_diagnostic := ""
 var focus_id := ""
 var pending := false
 
 func _init(shell: RefCounted) -> void:
 	_shell = weakref(shell)
+
+func set_feedback(result: Dictionary, action := "") -> void:
+	var shell: RefCounted = _shell.get_ref()
+	feedback = preload("res://scripts/save/presentation.gd").outcome(result,shell.host.controller.providers.definitions,shell.host.controller.providers.presentation.locale,action)
+	feedback_diagnostic = str(result.get("reason",""))
+	if not result.get("warnings",[]).is_empty():
+		feedback += " "+preload("res://scripts/save/presentation.gd").text(shell.host.controller.providers.definitions,shell.host.controller.providers.presentation.locale,"result.cleanup_pending","File cleanup is pending. Retry file cleanup.")
+		feedback_diagnostic += " "+str(result.warnings[0])
 
 func active() -> bool:
 	var shell: RefCounted = _shell.get_ref()
@@ -68,12 +77,12 @@ func refresh() -> void:
 		if found.is_empty():
 			selection.clear()
 			prompt.clear()
-			feedback = "The selected generation changed or disappeared. Select a save again."
+			set_feedback({"kind":"stale_selection"})
 		else:
 			if not prompt.is_empty() and found.revision != selection.revision:
 				selection.clear()
 				prompt.clear()
-				feedback = "The catalog changed. Select again before confirming."
+				set_feedback({"kind":"stale_confirmation"})
 			else: selection = found.duplicate(true)
 	shell.schedule_render()
 
@@ -103,7 +112,7 @@ func begin(action: String) -> void:
 		prompt = {"action":action,"identity":{},"revision":listing.get("revision","")}
 		draft = ""
 	elif action in ["overwrite","rename","delete"] and not selection.is_empty():
-		prompt = {"action":action,"identity":selection.identity.duplicate(true),"revision":selection.revision,"metadata":selection.metadata.duplicate(true)}
+		prompt = {"action":action,"identity":selection.identity.duplicate(true),"revision":selection.revision,"metadata":selection.metadata.duplicate(true),"unknown_fields":selection.get("unknown_fields",[]).duplicate()}
 		draft = str(selection.metadata.slot_name)
 	else: return
 	focus_id = "name" if action in ["new","rename"] else "cancel"
@@ -123,9 +132,9 @@ func submit() -> void:
 	var catalog: RefCounted = shell.core.saves.publication_catalog()
 	# Refresh disk authority before acting, without retargeting captured input.
 	var recovered: Dictionary = catalog.recover()
-	if not recovered.ok: feedback = recovered.reason; prompt.clear(); refresh(); return
+	if not recovered.ok: set_feedback(recovered); prompt.clear(); refresh(); return
 	if catalog.revision() != captured.revision:
-		selection.clear(); prompt.clear(); feedback = "The catalog changed. Select again before confirming."; refresh(); return
+		selection.clear(); prompt.clear(); set_feedback({"kind":"stale_confirmation"}); refresh(); return
 	pending = true
 	shell.schedule_render()
 	var result: Dictionary
@@ -136,8 +145,7 @@ func submit() -> void:
 		result = await shell.core.saves.publish(shell.core.saves.save_request(allocated.target)) if allocated.ok else allocated
 	if not active(): return
 	pending = result.get("pending",false)
-	feedback = str(result.get("reason",result.get("kind","Save operation finished.")))
-	if not result.get("warnings",[]).is_empty(): feedback += " "+str(result.warnings[0])
+	set_feedback(result,captured.action)
 	if pending: shell.schedule_render(); return
 	if result.get("kind") == "invalid_label" or result.get("kind") == "invalid_target": shell.schedule_render(); return
 	prompt.clear()
@@ -151,23 +159,23 @@ func load_selected(origin := "manual") -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
 	var catalog: RefCounted = shell.core.saves.publication_catalog()
 	var recovered: Dictionary = catalog.recover()
-	if not recovered.ok: feedback = recovered.reason; refresh(); return recovered
+	if not recovered.ok: set_feedback(recovered); refresh(); return recovered
 	var prepared: Dictionary = shell.core.saves.load_selection(selection.identity,selection.revision,origin)
 	if not prepared.ok:
-		feedback = prepared.reason
+		set_feedback(prepared)
 		if prepared.kind == "stale_target": selection.clear()
 		refresh()
 		return prepared
 	var result: Dictionary = shell.request("load",prepared.selection)
-	feedback = str(result.get("reason",result.kind))
+	set_feedback(result)
 	shell.schedule_render()
 	return result
 
 func operation_finished(result: Dictionary = {}) -> void:
 	if not active(): return
 	pending = false
+	if not result.is_empty(): set_feedback(result,str(prompt.get("action","")))
 	prompt.clear()
-	if not result.is_empty(): feedback = str(result.get("reason",result.get("kind","Operation finished.")))
 	refresh()
 
 func back() -> void:

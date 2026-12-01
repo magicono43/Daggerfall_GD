@@ -1,5 +1,13 @@
 # SAVE settled capture and generation format v1
 
+**2026-12-01 presentation repair/qualification:** The [repair ledger](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
+records shared catalog-resolved capture/publication metadata and candidate copy,
+focused capture checks and the specifically authorized Windows debug/release
+IMP-022 exported courses. Capture/format/participant schemas, owner validation,
+matching-preview requirements and all native reconstruction gates are unchanged.
+Historical deferred-export statements below describe their earlier scope; the
+ledger records the completed named qualification, not wider readiness.
+
 **Increment-3 consumer:** [Committed-slot workflows](SAVE_SLOT_WORKFLOW_CONTRACT.md)
 allocate ordinary save targets, apply default/append quicksave policy and transport
 exact committed references to CORE preflight. Rename overlays only the catalog

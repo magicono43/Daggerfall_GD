@@ -1,5 +1,10 @@
 # SAVE committed slots and player workflows
 
+**2026-12-01 text repair:** The [repair/qualification ledger](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
+records the user-authorized response to the focused mod review and the specifically
+authorized Windows debug/release export scope. Existing acceptance and real-owner
+readiness limits remain unchanged.
+
 IMP-022 Increment 3 extends the [capture contract](SAVE_CAPTURE_FORMAT_CONTRACT.md)
 and [publication protocol](SAVE_PUBLICATION_RECOVERY_CONTRACT.md). Its execution
 and remaining gates are recorded in [the Increment-3 ledger](evidence/IMP-022-INCREMENT-3-2026-11-30.md).
@@ -154,12 +159,33 @@ before its first committed slot.
 
 `save_slots.csv` publishes replaceable text through the existing text catalog with
 normal mod/loose/locale precedence and independent English recovery fallbacks.
+`save/presentation.gd` consumes literal text, line breaks and the existing typed
+`string:plain` references. `details.metadata`, `details.identity`,
+`details.real_time`, `group.caption` and `load.operation` declare their exact
+required references in the catalog. Values are inserted once as literal text;
+names containing braces, percent signs or markup never become templates or IDs.
+Unsupported controls or incompatible/missing references recover a complete
+independent fallback, including the selected character/slot/generation.
+
+`unknown.*`, `result.*`, `load.*` and `capture.*` keys cover unknown fields,
+ordinary save outcomes, native confirmation/disclosure and candidate-only copy.
+Outcomes use owner `kind`/commitment plus the captured management action, never
+English-reason matching. The picker/publication surface retains owner diagnostics
+in tooltips; recovery consequences remain the responsible owner's supplied text.
+Discovery's detached `unknown_fields` row array and `unknown_label` group flag
+identify display loss without treating a valid literal player name as a sentinel.
+They are transient projections, not durable catalog/bundle fields. Existing
+English projection fallback labels remain compatible with callers.
+
 No new sound or art is warranted for these controls. No matching world-only preview
 producer is qualified; every generation uses a truthful placeholder, with no older
 image inheritance, menu/HUD screenshot or eager image decoding.
 
-Focused maintained owner/UI checks and changed Windows protocol courses are
-authorized by the issued assignment. Comprehensive feature/project qualification,
-broad regression/stress/platform matrices and Windows debug/release exports remain
-**deferred, awaiting explicit user instruction and authorization**. Native owners,
-real MOD runtime, IMP-023, parent acceptance and M2 retain their gates.
+Focused maintained owner/UI checks and changed Windows protocol courses were
+authorized by their issued implementation assignments. The 2026-12-01 repair
+assignment explicitly authorizes and completes focused IMP-022 editor checks and
+both Windows debug/release export qualifications; see its ledger for exact scope,
+inputs, results and controlled-provider limits. Other comprehensive feature/project
+qualification, broad regression/stress/platform matrices and additional export
+checkpoints remain **deferred, awaiting explicit user instruction and authorization**.
+Native owners, real MOD runtime, IMP-023, parent acceptance and M2 retain their gates.

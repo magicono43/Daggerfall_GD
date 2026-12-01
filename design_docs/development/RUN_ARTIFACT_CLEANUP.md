@@ -1,3 +1,24 @@
+## 2026-12-01 IMP-022 text repair and named Windows qualification
+
+Compacted **17 exact owned inactive roots**, removing **18,055 files
+/2,437,378,740 logical bytes**, plus **66 files /1,289,212 bytes** already removed
+by five successful direct launchers (overlapping roots, disjoint deletions).
+Verified source/input archives, exact failed fixture versions, reports, logs and
+reviewed captures remain. Both qualified debug/release EXE/PCKs and copied projects
+were removed; **zero full builds retained**. All launchers returned before cleanup,
+non-elevated engine/decoder activity was empty, absolute containment and no-reparse
+checks passed, and installed-template junctions were only unlinked with their
+targets protected. Source/input/result hashes remain exact after compaction.
+See [repair/qualification evidence](evidence/IMP-022-MOD-SUPPORT-REPAIR-2026-12-01.md)
+and `main_project/tests/.runs/imp022-text-repair/cleanup-summary.json`,
+`cleanup-totals.json`, `final-receipts.json` and metadata-only retention. No
+unrelated historical root, external input, active user data or installed tool was
+deleted. Allocated storage/free-space savings remain unmeasured.
+Final metadata-only retention is **19,292,061,610 logical bytes /156,535 files**;
+the eight largest consumers (including loose root files) are identified and
+protected in `retention-final.json`. No historical content scan or extra
+qualification was performed to maintain this evidence.
+
 ## 2026-12-01 IMP-022 Increment 3
 
 Compacted **33 exact owned inactive roots**, removing **7,039 files /666,742,417 logical bytes**, plus **147 files /4,614,932 bytes** already removed by nine direct-run receipts (overlapping roots, disjoint removals). Hash-verified source/input archives, reports, failure logs and reviewed captures remain; no copied build or export is retained. Non-elevated inactivity, absolute containment and no-reparse checks passed. Metadata-only retention identifies protected historical roots; allocated storage is unmeasured. See [execution evidence](evidence/IMP-022-INCREMENT-3-2026-11-30.md) and main_project/tests/.runs/imp022-slot-audit/cleanup-summary.json / retention.json.
