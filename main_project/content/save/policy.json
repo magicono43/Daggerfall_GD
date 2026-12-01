@@ -1,0 +1,8 @@
+{
+  "domain": "save.policy", "path": "policies", "operation": "add",
+  "entries": [{"id":"native", "value":{
+    "schema":"save-policy-v1", "quicksave":"default",
+    "prompt_manual":true, "prompt_quick":true,
+    "provenance":{"source":"SAVE-004/SAVE-005 approved baseline"}
+  }}]
+}

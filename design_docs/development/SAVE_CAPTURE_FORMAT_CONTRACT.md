@@ -1,5 +1,13 @@
 # SAVE settled capture and generation format v1
 
+**Increment-3 consumer:** [Committed-slot workflows](SAVE_SLOT_WORKFLOW_CONTRACT.md)
+allocate ordinary save targets, apply default/append quicksave policy and transport
+exact committed references to CORE preflight. Rename overlays only the catalog
+label; it does not rewrite captured bundle metadata, payloads or preview. Required
+capture validators, canonical numeric projection, participant formats and native
+owner readiness gates remain unchanged. A browse/probe result is not IMP-023
+authoritative preflight or reconstruction.
+
 **Increment 2 integration:** `core.saves.publish` now uses the
 [SAVE-owned publication/recovery boundary](SAVE_PUBLICATION_RECOVERY_CONTRACT.md).
 Candidate-only `capture` remains synchronous and uncommitted. During publication,

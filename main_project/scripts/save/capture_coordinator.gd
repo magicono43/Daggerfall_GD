@@ -14,6 +14,131 @@ var _publication := {}
 var _publication_target := {}
 var _worker: Thread
 var _notifying := false
+var definitions: RefCounted
+var _policy := preload("res://scripts/data/save_policy.gd").defaults()
+var _policy_scope := ""
+var _input_serial := 0
+
+func activate_policy(scope: String) -> Dictionary:
+	if not scope.is_empty() and _policy_scope == scope: return {"ok":true,"unchanged":true}
+	var value := preload("res://scripts/data/save_policy.gd").defaults()
+	if definitions != null:
+		var resolved: Dictionary = definitions.query("save.policy","policies","native")
+		if not resolved.ok: return resolved
+		value = resolved.record.value
+	var reason := preload("res://scripts/data/save_policy.gd").reason(value)
+	if not reason.is_empty(): return fail("invalid_policy",reason)
+	_policy = value.duplicate(true)
+	_policy_scope = scope
+	return {"ok":true}
+
+func policy(scope: String) -> Dictionary:
+	return _policy.duplicate(true) if scope == _policy_scope else preload("res://scripts/data/save_policy.gd").defaults()
+
+func new_target(label: String, overwrite: Dictionary = {}) -> Dictionary:
+	if pending() or _notifying: return fail("busy","A save operation is active.")
+	var core: RefCounted = _core.get_ref()
+	var catalog := publication_catalog()
+	if core == null or catalog == null: return fail("storage_unavailable","No leased save catalog.")
+	if not core.provider.has_method("save_target_context"): return fail("missing_required_owner","Native character capture is unavailable.")
+	var context: Variant = core.provider.save_target_context()
+	if not context is Dictionary or not context.get("identity") is Dictionary: return fail("missing_required_owner","A stable current character is required.")
+	return catalog.allocate(str(context.identity.get("character","")),label,overwrite)
+
+func save_request(target: Dictionary, mode := "manual") -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	_input_serial += 1
+	return {"session":core.snapshot().session,"operation":"save-input-"+str(_input_serial),"mode":mode,"target":target.duplicate(true)}
+
+func current_character() -> String:
+	var core: RefCounted = _core.get_ref()
+	if core == null or not core.provider.has_method("save_target_context"): return ""
+	var context: Variant = core.provider.save_target_context()
+	return str(context.get("identity",{}).get("character","")) if context is Dictionary else ""
+
+func load_selection(identity: Dictionary, revision: String, origin := "manual") -> Dictionary:
+	if origin not in ["manual","quick"] or pending() or _notifying: return fail("busy","A save operation is active or the load origin is invalid.")
+	var catalog := publication_catalog()
+	if catalog == null: return fail("storage_unavailable","No leased save catalog.")
+	var selected: Dictionary = catalog.selected(identity,revision)
+	if not selected.ok: return selected
+	var selection := {"schema":"native-load-selection-v1","root":selected.root,"revision":selected.revision,"reference":selected.reference,"origin":origin}
+	var checked := validate_load(selection)
+	return {"ok":true,"selection":selection} if checked.ok else checked
+
+func validate_load(selection: Dictionary) -> Dictionary:
+	var catalog := publication_catalog()
+	if selection.size() != 5 or selection.get("schema") != "native-load-selection-v1" or selection.get("origin") not in ["manual","quick"] or not selection.get("reference") is Dictionary or not selection.get("revision") is String or catalog == null or storage.adapter.root != selection.get("root") or storage.context.get("root") != selection.root: return fail("stale_target","The exact native selection/root is unavailable. Select again.")
+	var reference: Dictionary = selection.reference
+	if not catalog.authority_current(): return fail("stale_target","Catalog authority changed or became inaccessible. Refresh and select again.")
+	if not catalog.valid_reference(reference): return fail("invalid_target","A complete committed native reference is required.")
+	if selection.origin == "quick":
+		var core: RefCounted = _core.get_ref()
+		if core == null or core.snapshot().status != "alive" or core.snapshot().session.is_empty(): return fail("missing_quicksave","Quickload requires the current living character.")
+		var designated: Dictionary = catalog.designated(current_character())
+		if not designated.ok or designated.reference.identity != reference.identity: return fail("stale_target","Quickload must capture the current character's designated generation.")
+	var selected: Dictionary = catalog.selected(reference.identity,selection.revision)
+	if not selected.ok or selected.reference != reference: return fail("stale_target","The committed selection changed. Refresh and select again.")
+	var path: String = catalog.root.path_join(reference.file)
+	var info: Dictionary = catalog.inspect(path)
+	if not info.ok or info.detail != "file": return fail("unavailable_slot","The committed generation is missing or inaccessible.")
+	var probe: Dictionary = preload("res://scripts/save/bundle_probe.gd").inspect_file(path,reference)
+	return {"ok":true} if probe.available else fail("unavailable_slot",probe.reason)
+
+func quick_target() -> Dictionary:
+	if pending() or _notifying: return fail("busy","A save operation is active.")
+	var catalog := publication_catalog()
+	var character := current_character()
+	if catalog == null or not Bundle.IDs.valid(character): return fail("missing_quicksave","There is no designated quicksave for the current character.")
+	return catalog.designated(character)
+
+func quicksave() -> Dictionary:
+	if pending() or _notifying: return fail("busy","A save operation is active.")
+	var core: RefCounted = _core.get_ref()
+	var catalog := publication_catalog()
+	if core == null or catalog == null or core.busy(): return fail("busy","A session/save operation is active.")
+	var character := current_character()
+	if not Bundle.IDs.valid(character): return fail("missing_required_owner","Native character capture is unavailable.")
+	var q: Dictionary = catalog.quick_record(character)
+	if q.is_empty(): return fail("recovery_required","Resolve save authority before quicksave.")
+	var append: bool = policy(core.snapshot().session).quicksave == "append"
+	var number: String = Bundle.IDs.successor(q.number) if append else q.number
+	if number.is_empty(): return fail("sequence_exhausted","Quicksave numbering is exhausted.")
+	var overwrite := {}
+	var label := "Quicksave "+number if append else "Quicksave"
+	if not append and q.slot != "0":
+		var designated: Dictionary = catalog.designated(character)
+		if not designated.ok: return designated
+		overwrite = designated.reference.identity
+		var previous_label: Variant = designated.reference.metadata.get("slot_name")
+		label = str(previous_label) if catalog.label_valid(previous_label) else "Quicksave"
+	var allocated: Dictionary = catalog.allocate(character,label,overwrite)
+	if not allocated.ok: return allocated
+	return await publish(save_request(allocated.target,"quick"),{"expected":q,"slot":allocated.target.identity.slot,"number":number})
+
+func manage(identity: Dictionary, expected_revision: String, action: String, label := "") -> Dictionary:
+	if pending() or _notifying: return fail("busy","A save operation is active.")
+	var core: RefCounted = _core.get_ref()
+	var catalog := publication_catalog()
+	if core == null or core.busy() or catalog == null: return fail("busy","A session/save operation is active.")
+	if action not in ["rename","delete"]: return fail("invalid_request","Choose rename or permanent delete.")
+	var selected: Dictionary = catalog.selected(identity,expected_revision)
+	if not selected.ok: return selected
+	if not storage.adapter.begin_save_work(self): return fail("busy","Storage mutation is already active.")
+	_input_serial += 1
+	var request := {"session":core.snapshot().session,"operation":"manage-"+str(_input_serial),"mode":action,"target":{"identity":identity.duplicate(true)}}
+	_publication = {"request":request,"root":storage.adapter.root,"catalog":catalog,"storage":storage,"management":true,"before":expected_revision,"label":label}
+	_notify("committing")
+	if storage != _publication.storage or storage.adapter.root != _publication.root or storage.context.get("root") != _publication.root or core.snapshot().session != request.session:
+		return _finish_publication(fail("stale_context","The originating session or leased root changed before management."))
+	var result: Dictionary = catalog.manage(identity,expected_revision,action,label)
+	if not catalog.ready:
+		_publication["awaiting_recovery"] = true
+		result["pending"] = true
+		result.erase("committed")
+		_notify("recovery_required")
+		return result
+	return _finish_publication(result)
 
 func dispose() -> bool:
 	# CORE's graceful shutdown waits for pending work. Never release a live or
@@ -24,6 +149,7 @@ func dispose() -> bool:
 	_used.clear()
 	_publication_target.clear()
 	storage = null
+	definitions = null
 	return true
 
 func pending() -> bool:
@@ -161,8 +287,19 @@ func retry_recovery() -> Dictionary:
 	var catalog: RefCounted = _publication.catalog
 	var result: Dictionary = catalog.recover(true)
 	if not result.ok: return result
-	var committed: bool = not catalog.witness.is_empty() and catalog.catalog == catalog.witness.next and catalog.witness.candidate.identity == _publication.request.target.identity
-	return _finish_publication({"ok":committed,"kind":"committed" if committed else "publication_failed","committed":committed,"reason":"Save commitment recovered." if committed else "Previous catalog preserved; save did not commit."})
+	var witness: Dictionary = catalog.witness
+	var matches_operation: bool = witness.get("candidate",{}).get("identity",{}) == _publication.request.target.identity
+	if _publication.get("management",false):
+		var identity: Dictionary = _publication.request.target.identity
+		var key: String = catalog.key(identity)
+		var old_reference: Dictionary = witness.get("old",{}).get("slots",{}).get(key,{})
+		matches_operation = witness.get("old",{}).get("revision") == _publication.before and witness.get("candidate") == {} and old_reference.get("identity") == identity
+		if _publication.request.mode == "delete": matches_operation = matches_operation and not witness.get("next",{}).get("slots",{}).has(key)
+		else:
+			var next_reference: Dictionary = witness.get("next",{}).get("slots",{}).get(key,{})
+			matches_operation = matches_operation and next_reference.get("identity") == identity and next_reference.get("metadata",{}).get("slot_name") is String and next_reference.metadata.slot_name == _publication.label
+	var committed: bool = not witness.is_empty() and catalog.catalog == witness.next and matches_operation
+	return _finish_publication({"ok":committed,"kind":"committed" if committed else "publication_failed","committed":committed,"reason":"Save commitment recovered." if committed else "The requested change was not committed. Refresh and use fresh input."})
 
 func retry_cleanup() -> Dictionary:
 	if pending() or _notifying: return fail("busy","Resolve active publication/notification first.")

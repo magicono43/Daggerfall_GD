@@ -11,6 +11,17 @@ param(
     [ValidateRange(1,600)][int]$TimeoutSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
+if ($Suite -eq 'save-slots') {
+    if ($Fixture -ne 'save-slots-v1' -or $Scenario.Count -gt 0) { throw 'Use the focused save-slots-v1 workflow fixture.' }
+    & "$PSScriptRoot/verify_save_slots.ps1" -Mode $Mode -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds
+    exit $LASTEXITCODE
+}
+if ($Suite -eq 'save-slot-process') {
+    if ($Mode -ne 'headless' -or $Fixture -ne 'save-slot-process-v1' -or $Scenario.Count -gt 0) { throw 'Use the independent headless save-slot-process-v1 fixture.' }
+    $pairedGodot=$Godot.Replace('_console.exe','.exe')
+    & "$PSScriptRoot/verify_save_slot_processes.ps1" -Godot $pairedGodot -TimeoutSeconds $TimeoutSeconds
+    exit $LASTEXITCODE
+}
 if ($Suite -eq 'save-publication-process') {
     if ($Mode -ne 'headless' -or $Fixture -ne 'save-publication-process-v1' -or $Scenario.Count -gt 0) { throw 'Use the independent headless save-publication-process-v1 protocol fixture.' }
     & "$PSScriptRoot/verify_save_publication_processes.ps1" -ClassicSource $ClassicSource -Godot $Godot -TimeoutSeconds $TimeoutSeconds

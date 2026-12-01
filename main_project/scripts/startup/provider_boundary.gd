@@ -57,6 +57,7 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/air_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/movement_feedback_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/mechanism_policy.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/save_policy.gd").new(),"",[])
 
 func enable_variant_inputs() -> Dictionary:
 	if layouts == null: return {"ok":false,"reason":"Register layout provider before variants."}
@@ -193,7 +194,9 @@ func register_bundled_text() -> Dictionary:
 	# Catalogs need no classic source; bundled intake also works from an exported PCK.
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
-	if save_publication_text: catalog.extra_bundled.append("save_publication.csv")
+	if save_publication_text:
+		catalog.extra_bundled.append("save_publication.csv")
+		catalog.extra_bundled.append("save_slots.csv")
 	return register_content_adapter(catalog, "", [])
 
 func uses_definition_pipeline() -> bool:

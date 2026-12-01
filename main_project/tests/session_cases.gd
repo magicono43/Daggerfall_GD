@@ -337,6 +337,7 @@ func shell_cases(shell: Control, fixture: Dictionary) -> void:
 	# non-DATA startup provider. It cannot qualify a resolved calendar. Keep that
 	# absent dependency explicit; calendar-clock tests the real composed boundary.
 	ui.core.calendar.definitions = null
+	ui.core.saves.definitions = null # Controlled legacy shell has no published DATA; real save policy is exercised by save-slots-v1.
 	var provider := Provider.new()
 	ui.core.provider = provider
 	ui.focus_changed(true)

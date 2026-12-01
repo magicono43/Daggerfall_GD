@@ -289,16 +289,48 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 	if not result.get("ok", false):
 		_finish("Failed", result.get("reason", "Preparation failed."))
 		return true
+	var selection: Dictionary = _operation.intent.get("selection",{})
+	var native: bool = _operation.intent.mode == "load" and selection.get("schema") == "native-load-selection-v1"
+	if native:
+		var exact: Dictionary = saves.validate_load(selection)
+		if not exact.ok or result.get("native_selection") != selection:
+			provider.cancel_preparation(value)
+			_finish("Failed",exact.get("reason","Preflight did not attest the exact captured native generation."))
+			return true
+	var consequences: Variant = result.get("recovery_consequences",[])
+	if not consequences is Array or consequences.size() > 128 or consequences.any(func(row): return not row is Dictionary or row.size() != 3 or not row.get("owner") is String or row.owner.is_empty() or not row.get("policy") is String or row.policy.is_empty() or not row.get("text") is String or row.text.is_empty() or row.text.length() > 2048):
+		provider.cancel_preparation(value)
+		_finish("Failed","Preflight supplied an invalid recovery consequence disclosure.")
+		return true
 	if _operation.intent.mode in ["new","load"] and calendar.definitions != null:
 		var clock_checked: Dictionary = calendar.preflight(_operation.intent.mode,result.get("calendar_state"))
 		if not clock_checked.ok:
 			_finish("Failed",clock_checked.reason)
 			return true
 	_operation.prepared = result.duplicate(true)
-	if _state.status == "alive":
+	var prompt: bool = _state.status == "alive"
+	if prompt and native:
+		var policy: Dictionary = saves.policy(_state.session)
+		prompt = policy.prompt_quick if selection.origin == "quick" else policy.prompt_manual
+	if prompt:
 		_commit({"phase": "confirmation"}, "Discard unsaved progress? No automatic save.")
+	elif not consequences.is_empty():
+		_commit({"phase":"disclosure"},"Prepared recovery consequences; cancellation remains available.")
 	else:
 		_begin_replacement()
+	return true
+
+func operation_details() -> Dictionary:
+	if not busy(): return {}
+	return {"ticket":ticket(),"selection":_operation.intent.get("selection",{}).duplicate(true),"consequences":_operation.get("prepared",{}).get("recovery_consequences",[]).duplicate(true)}
+
+func continue_disclosure(value: Dictionary) -> bool:
+	if _publishing:
+		var captured := value.duplicate(true)
+		_deferred.append(func(): continue_disclosure(captured))
+		return true
+	if not _matches(value,"disclosure"): return false
+	_begin_replacement()
 	return true
 
 func confirm(value: Dictionary, accepted: bool) -> bool:
@@ -321,7 +353,7 @@ func cancel(value: Dictionary) -> bool:
 		var captured := value.duplicate(true)
 		_deferred.append(func(): cancel(captured))
 		return true
-	if not busy() or ticket() != value or _state.phase not in ["preflight", "confirmation"]:
+	if not busy() or ticket() != value or _state.phase not in ["preflight", "confirmation", "disclosure"]:
 		return false
 	_commit({"phase": "cancelling"}, "cancelling preparation")
 	provider.cancel_preparation(value)
@@ -329,6 +361,13 @@ func cancel(value: Dictionary) -> bool:
 	return true
 
 func _begin_replacement() -> void:
+	var selection: Dictionary = _operation.intent.get("selection",{})
+	if _operation.intent.mode == "load" and selection.get("schema") == "native-load-selection-v1":
+		var checked: Dictionary = saves.validate_load(selection)
+		if not checked.ok or _operation.prepared.get("native_selection") != selection:
+			provider.cancel_preparation(ticket())
+			_finish("Failed",checked.get("reason","The prepared native request changed before replacement."))
+			return
 	_commit({"phase": "replacement", "ready": false}, "Replacement started; cancellation unavailable.")
 	_cleanup_scope(_state.session, "replace")
 
@@ -578,6 +617,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 			_prevention_binding = {"id":service.death_prevention,"owner":weakref(service.provider)}
 	randomness.suspend_operation(false)
 	_death_authority = result.get("death_authority")
+	var save_policy: Dictionary = saves.activate_policy(_state.session)
+	if not save_policy.ok:
+		_commit({"ready":false,"phase":"replacement"},save_policy.get("reason","Save policy activation failed."))
+		_cleanup_scope(_state.session,"failure")
+		return true
 	_commit({"status": "alive", "ready": true, "phase": "ready"}, "session ready", "session_restored" if _operation.intent.mode == "load" else "new_session_ready")
 	_finish("Succeeded", "Required readiness completed.")
 	return true

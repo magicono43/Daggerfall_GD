@@ -1,5 +1,14 @@
 # SAVE publication and recovery v1
 
+**Increment-3 extension:** The [slot/workflow contract](SAVE_SLOT_WORKFLOW_CONTRACT.md)
+adds readable v1 / writable v2 catalog allocation, v2 catalog-only witnesses,
+recognized unavailable payloads, stable management, quicksave policy and the native
+selection consumer. Its rules supersede the Increment-2-only statements below
+that every payload must be available before browsing, or that allocation/picker
+consumers remain unimplemented. Authority/witness corruption still blocks; bundle
+integrity and real preflight are not waived. The original protocol/evidence below
+remain the historical accepted Increment-2 baseline with component freshness limits.
+
 IMP-022 Increment 2 implements GAD-01/02/03/04/11 and SAVE-006's coherent
 publication boundary. Capture and payload encoding remain governed by
 [the capture/format contract](SAVE_CAPTURE_FORMAT_CONTRACT.md). This boundary

@@ -1,3 +1,7 @@
+## 2026-12-01 IMP-022 Increment 3
+
+Compacted **33 exact owned inactive roots**, removing **7,039 files /666,742,417 logical bytes**, plus **147 files /4,614,932 bytes** already removed by nine direct-run receipts (overlapping roots, disjoint removals). Hash-verified source/input archives, reports, failure logs and reviewed captures remain; no copied build or export is retained. Non-elevated inactivity, absolute containment and no-reparse checks passed. Metadata-only retention identifies protected historical roots; allocated storage is unmeasured. See [execution evidence](evidence/IMP-022-INCREMENT-3-2026-11-30.md) and main_project/tests/.runs/imp022-slot-audit/cleanup-summary.json / retention.json.
+
 ## 2026-11-30 IMP-022 Increment 2
 
 Compacted **19 exact owned inactive copied verification/protocol roots**, removing

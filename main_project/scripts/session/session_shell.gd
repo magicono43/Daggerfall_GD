@@ -44,6 +44,21 @@ var _ground_message := ""
 var vitals_view: Control
 var creation_view: RefCounted
 var inventory_view: RefCounted
+var save_picker: RefCounted
+var _disclosure_request := {}
+
+func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
+	if _disclosure_request == ticket: return
+	_disclosure_request = ticket.duplicate(true)
+	var characters := 0
+	for value: Dictionary in consequences: characters += value.text.length()
+	# Presentation reading interval only, never a preflight timeout or an owner
+	# acknowledgement. Cancel remains first; Continue may shorten this interval.
+	await host.get_tree().process_frame
+	await host.get_tree().create_timer(clampf(float(characters)/55.0,4.0,30.0)).timeout
+	if _disclosure_request != ticket: return
+	_disclosure_request.clear()
+	if quit_phase.is_empty() and core.busy() and core.ticket() == ticket and core.snapshot().phase == "disclosure": core.continue_disclosure(ticket)
 var _npc_preferences_loaded := false
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
@@ -321,6 +336,7 @@ func route_controls(event: InputEvent) -> bool:
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core = Lifecycle.new(material_provider)
 	core.saves.storage = shell.controller.storage
+	core.saves.definitions = shell.controller.providers.definitions
 	core.saves.progress.connect(func(_value: Dictionary):
 		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.saves.cleanup_changed.connect(func(result: Dictionary):
@@ -391,6 +407,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.state_changed.connect(func(_old: Dictionary, _new: Dictionary, _reason: String): schedule_render())
 	core.terminal.connect(func(result: Dictionary):
 		message = str(result.reason) if result.kind == "Failed" else ""
+		if save_picker != null: save_picker.operation_finished(result)
 		schedule_render()
 		if not quit_phase.is_empty():
 			host.call_deferred("advance_shutdown")
@@ -524,6 +541,40 @@ func open_creation() -> Dictionary:
 	var checked: Dictionary = creation_view.open()
 	if not checked.ok: message = checked.reason; schedule_render()
 	return checked
+
+func open_save_picker(mode: String) -> Dictionary:
+	if save_picker == null: save_picker = preload("res://scripts/save/slot_picker.gd").new(self)
+	var checked: Dictionary = save_picker.open(mode)
+	if not checked.ok: message = checked.reason; schedule_render()
+	return checked
+
+func quicksave() -> void:
+	var origin: String = core.snapshot().session
+	var checked: Dictionary = await core.saves.quicksave()
+	if core.snapshot().session != origin: return
+	message = str(checked.get("reason",checked.get("kind","Save operation finished.")))
+	schedule_render()
+
+func quickload() -> Dictionary:
+	if core.busy() or core.saves.pending():
+		message = "A session/save operation is active."
+		schedule_render()
+		return {"kind":"busy","reason":message}
+	var catalog: RefCounted = core.saves.publication_catalog()
+	if catalog == null:
+		message = "Save storage is unavailable."
+		schedule_render()
+		return {"kind":"unavailable","reason":message}
+	var recovered: Dictionary = catalog.recover()
+	if not recovered.ok: message = recovered.reason; schedule_render(); return recovered
+	var target: Dictionary = core.saves.quick_target()
+	if not target.ok: message = target.reason; schedule_render(); return target
+	var selected: Dictionary = core.saves.load_selection(target.reference.identity,target.revision,"quick")
+	if not selected.ok: message = selected.reason; schedule_render(); return selected
+	var result := request("load",selected.selection)
+	message = str(result.get("reason",result.kind))
+	schedule_render()
+	return result
 
 func request(mode: String, selection: Dictionary = {}) -> Dictionary:
 	if mode in ["new", "load"] and host.controller.route != "main_menu":
@@ -659,6 +710,8 @@ func deliver_input() -> Array[Dictionary]:
 			if selected.action == "inventory":
 				var opened := open_inventory()
 				message = "" if opened.ok else str(opened.get("reason",opened.get("kind","unavailable")))
+			elif selected.action == "quicksave": quicksave()
+			elif selected.action == "quickload": quickload()
 			else: message = "%s support is unavailable." % str(selected.action).capitalize()
 			schedule_render()
 		elif not windows.last_feedback.is_empty():
@@ -668,6 +721,10 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
+	if top.get("window") == "save-picker" and save_picker != null:
+		if core.busy() and core.snapshot().phase in ["preflight","confirmation","disclosure"]: core.cancel(core.ticket())
+		else: save_picker.back()
+		return
 	if top.get("window") == "inventory-quantity" and inventory_view != null:
 		inventory_view.cancel_quantity()
 		return
@@ -704,16 +761,17 @@ func render() -> void:
 	host.clear()
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
 	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
+	var showing_picker: bool = windows.top().get("window") == "save-picker" and not core.busy()
 	host.panel.add_theme_constant_override("separation",0 if showing_inventory else 14)
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (16 if showing_creation else 36))
-	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else 36)
-	if not showing_creation and not showing_inventory: host.label("Daggerfall GD", 30)
+	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else (16 if showing_creation else 36)))
+	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else 36))
+	if not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
 	host.logging_status = Label.new()
 	host.logging_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	host.panel.add_child(host.logging_status)
 	host.update_logging_warning()
-	if showing_inventory and host.logging_status.text.is_empty(): host.logging_status.hide()
+	if (showing_inventory or showing_picker) and host.logging_status.text.is_empty(): host.logging_status.hide()
 	var state := core.snapshot()
 	if host.controller.settings != null and host.controller.settings.accepted != null:
 		host.controller.controls.attach(action_input)
@@ -721,7 +779,7 @@ func render() -> void:
 		host.controller.controls.attach(player_combat_input)
 		if binding_editor == null:
 			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
-	if not message.is_empty() and not showing_inventory:
+	if not message.is_empty() and not showing_inventory and not showing_picker:
 		host.label(message)
 	if action_input.disconnect_pending():
 		host.label("Selected controller disconnected. Reconnection requires explicit Continue.")
@@ -752,15 +810,31 @@ func render() -> void:
 	if core.busy():
 		var operation_ticket := core.ticket()
 		host.label("Session operation: " + state.phase)
+		var operation_details := core.operation_details()
+		if operation_details.selection.get("schema") == "native-load-selection-v1":
+			host.label(preload("res://scripts/save/slot_picker_view.gd").details(operation_details.selection.reference.metadata,operation_details.selection.reference.identity))
+		for consequence: Dictionary in operation_details.consequences: host.label(consequence.text)
 		if state.phase == "confirmation":
 			host.label("Discard unsaved progress? No automatic save will be made.")
 			host.button("Keep Playing", func(): core.confirm(operation_ticket, false))
 			host.button("Discard and Continue", func(): core.confirm(operation_ticket, true))
 		elif state.phase == "preflight":
 			host.essential_button("cancel", func(): core.cancel(operation_ticket))
+		elif state.phase == "disclosure":
+			host.label("Prepared recovery consequences are shown above. You may cancel before replacement.")
+			host.essential_button("cancel",func(): core.cancel(operation_ticket))
+			host.button("Continue loading",func(): core.continue_disclosure(operation_ticket))
+			begin_load_disclosure(operation_ticket,operation_details.consequences)
 		else:
 			host.label("Replacement has started. Wait for completion or recovery.")
 		host.essential_button("quit", request_quit)
+		restore_focus()
+		return
+	if windows.top().get("window") == "save-picker" and save_picker != null:
+		var picker_view := preload("res://scripts/save/slot_picker_view.gd").new()
+		host.panel.add_child(picker_view)
+		picker_view.bind(save_picker,self)
+		view._sync()
 		return
 	if state.application == "recovery":
 		host.label("Session unavailable. Safe recovery required.")
@@ -774,7 +848,7 @@ func render() -> void:
 			return
 		host.label("Main menu ready.")
 		host.button("New Game", open_creation)
-		host.label("Character entry and saved games are unavailable until their support is enabled.", 15)
+		host.button("Load Game",func(): open_save_picker("load"))
 		host.button("Settings / Setup", func(): host.controller.open_setup(); host.render())
 		host.button("Controls",open_controls)
 	else:
@@ -810,8 +884,8 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			unavailable("Save", "Save support is unavailable.")
-			unavailable("Load", "Load support is unavailable.")
+			host.button("Save",func(): open_save_picker("save"))
+			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and music controls are unavailable in this build.", 15)
 			host.button("Settings", func(): windows.open("settings", state.session))
 			host.button("Return to Title", func(): request("return"))
@@ -854,6 +928,7 @@ func render() -> void:
 	view._sync()
 
 func restore_focus() -> void:
+	if windows.top().get("window") == "save-picker" and not core.busy(): return
 	if windows.top().get("window") in ["inventory","inventory-quantity"]: return
 	if windows.top().get("window") == "creation": return # Creation owns nested controls and text focus by stable action identity.
 	if windows.top().is_empty() and core.gates.gameplay_input():

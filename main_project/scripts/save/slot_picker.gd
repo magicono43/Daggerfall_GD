@@ -1,0 +1,178 @@
+extends RefCounted
+## UI selection is scoped value data. SAVE owns targets, allocation and authority;
+## CORE owns preflight, confirmation, replacement and its sole terminal outcome.
+const Catalog = preload("res://scripts/save/publication_catalog.gd")
+var _shell: WeakRef
+var window_id := ""
+var session := ""
+var root := ""
+var mode := "load"
+var group := ""
+var listing := {}
+var selection := {}
+var prompt := {}
+var draft := ""
+var feedback := ""
+var focus_id := ""
+var pending := false
+
+func _init(shell: RefCounted) -> void:
+	_shell = weakref(shell)
+
+func active() -> bool:
+	var shell: RefCounted = _shell.get_ref()
+	return shell != null and shell.windows.top().get("id") == window_id and shell.core.snapshot().session == session and shell.core.saves.storage.adapter.root == root
+
+func open(requested_mode: String) -> Dictionary:
+	var shell: RefCounted = _shell.get_ref()
+	if not shell.quit_phase.is_empty(): return {"ok":false,"reason":"Shutdown is pending."}
+	if active(): return {"ok":false,"reason":"The save picker is already open."}
+	if requested_mode not in ["save","load"] or shell.core.busy() or shell.core.saves.pending(): return {"ok":false,"reason":"A session/save operation is active."}
+	mode = requested_mode
+	session = shell.core.snapshot().session
+	if mode == "save" and (session.is_empty() or shell.core.snapshot().status != "alive"): return {"ok":false,"reason":"A living current character is required to save."}
+	root = shell.core.saves.storage.adapter.root
+	selection.clear()
+	prompt.clear()
+	group = ""
+	feedback = ""
+	focus_id = ""
+	pending = false
+	var opened: Dictionary = shell.windows.open("save-picker",session)
+	if opened.kind != "applied": return {"ok":false,"reason":"The picker could not acquire its input context."}
+	window_id = opened.id
+	refresh()
+	return {"ok":true}
+
+func refresh() -> void:
+	if not active() or pending: return
+	var shell: RefCounted = _shell.get_ref()
+	var catalog: RefCounted = shell.core.saves.publication_catalog()
+	listing = catalog.discover(window_id) if catalog != null else {"ok":false,"reason":"Save storage is unavailable. Retry or go back."}
+	if not listing.ok:
+		selection.clear()
+		prompt.clear()
+		shell.schedule_render()
+		return
+	var current: String = shell.core.saves.current_character()
+	if mode == "save": listing.groups = listing.groups.filter(func(row: Dictionary): return row.character == current)
+	if not session.is_empty() and not current.is_empty() and not listing.groups.any(func(row: Dictionary): return row.character == current):
+		listing.groups.push_front({"character":current,"label":"Current character","slots":[],"current_empty":true})
+	if group.is_empty():
+		group = current if not session.is_empty() else ""
+		if group.is_empty() and not listing.groups.is_empty(): group = listing.groups[0].character
+	if not selection.is_empty():
+		var found := row(selection.get("identity",{}))
+		# Any intervening revision invalidates an outstanding confirmation. A plain
+		# selected row may survive rename while keeping its exact generation.
+		if found.is_empty():
+			selection.clear()
+			prompt.clear()
+			feedback = "The selected generation changed or disappeared. Select a save again."
+		else:
+			if not prompt.is_empty() and found.revision != selection.revision:
+				selection.clear()
+				prompt.clear()
+				feedback = "The catalog changed. Select again before confirming."
+			else: selection = found.duplicate(true)
+	shell.schedule_render()
+
+func row(identity: Dictionary) -> Dictionary:
+	if not listing.get("ok",false): return {}
+	for character: Dictionary in listing.groups:
+		for value: Dictionary in character.slots:
+			if value.identity == identity: return value
+	return {}
+
+func choose(identity: Dictionary) -> void:
+	if not active() or pending or not prompt.is_empty(): return
+	selection = row(identity).duplicate(true)
+	focus_id = "slot-"+Catalog.key(identity) if not selection.is_empty() else ""
+	_shell.get_ref().schedule_render()
+
+func choose_group(character: String) -> void:
+	if not active() or pending or not prompt.is_empty(): return
+	group = character
+	selection.clear()
+	_shell.get_ref().schedule_render()
+
+func begin(action: String) -> void:
+	if not active() or pending or not prompt.is_empty(): return
+	feedback = ""
+	if action == "new" and mode == "save":
+		prompt = {"action":action,"identity":{},"revision":listing.get("revision","")}
+		draft = ""
+	elif action in ["overwrite","rename","delete"] and not selection.is_empty():
+		prompt = {"action":action,"identity":selection.identity.duplicate(true),"revision":selection.revision,"metadata":selection.metadata.duplicate(true)}
+		draft = str(selection.metadata.slot_name)
+	else: return
+	focus_id = "name" if action in ["new","rename"] else "cancel"
+	_shell.get_ref().schedule_render()
+
+func cancel_prompt() -> void:
+	if not active() or pending: return
+	prompt.clear()
+	focus_id = "slot-"+Catalog.key(selection.identity) if not selection.is_empty() else "back"
+	refresh()
+
+func submit() -> void:
+	if not active() or pending or prompt.is_empty(): return
+	var shell: RefCounted = _shell.get_ref()
+	var captured := prompt.duplicate(true)
+	var label := draft
+	var catalog: RefCounted = shell.core.saves.publication_catalog()
+	# Refresh disk authority before acting, without retargeting captured input.
+	var recovered: Dictionary = catalog.recover()
+	if not recovered.ok: feedback = recovered.reason; prompt.clear(); refresh(); return
+	if catalog.revision() != captured.revision:
+		selection.clear(); prompt.clear(); feedback = "The catalog changed. Select again before confirming."; refresh(); return
+	pending = true
+	shell.schedule_render()
+	var result: Dictionary
+	if captured.action in ["rename","delete"]:
+		result = shell.core.saves.manage(captured.identity,captured.revision,captured.action,label)
+	else:
+		var allocated: Dictionary = shell.core.saves.new_target(label,captured.identity)
+		result = await shell.core.saves.publish(shell.core.saves.save_request(allocated.target)) if allocated.ok else allocated
+	if not active(): return
+	pending = result.get("pending",false)
+	feedback = str(result.get("reason",result.get("kind","Save operation finished.")))
+	if not result.get("warnings",[]).is_empty(): feedback += " "+str(result.warnings[0])
+	if pending: shell.schedule_render(); return
+	if result.get("kind") == "invalid_label" or result.get("kind") == "invalid_target": shell.schedule_render(); return
+	prompt.clear()
+	if result.get("committed",false) and captured.action in ["new","overwrite"]:
+		selection = {"identity":result.identity.duplicate(true)}
+	if captured.action == "delete" and result.get("committed",false): selection.clear()
+	refresh()
+
+func load_selected(origin := "manual") -> Dictionary:
+	if not active() or pending or not prompt.is_empty() or selection.is_empty(): return {"ok":false,"reason":"Select an available save first."}
+	var shell: RefCounted = _shell.get_ref()
+	var catalog: RefCounted = shell.core.saves.publication_catalog()
+	var recovered: Dictionary = catalog.recover()
+	if not recovered.ok: feedback = recovered.reason; refresh(); return recovered
+	var prepared: Dictionary = shell.core.saves.load_selection(selection.identity,selection.revision,origin)
+	if not prepared.ok:
+		feedback = prepared.reason
+		if prepared.kind == "stale_target": selection.clear()
+		refresh()
+		return prepared
+	var result: Dictionary = shell.request("load",prepared.selection)
+	feedback = str(result.get("reason",result.kind))
+	shell.schedule_render()
+	return result
+
+func operation_finished(result: Dictionary = {}) -> void:
+	if not active(): return
+	pending = false
+	prompt.clear()
+	if not result.is_empty(): feedback = str(result.get("reason",result.get("kind","Operation finished.")))
+	refresh()
+
+func back() -> void:
+	if not active() or pending: return
+	if not _shell.get_ref().quit_phase.is_empty(): return
+	if not prompt.is_empty(): cancel_prompt(); return
+	_shell.get_ref().windows.close(window_id)
+	window_id = ""

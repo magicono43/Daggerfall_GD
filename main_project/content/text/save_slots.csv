@@ -1,0 +1,26 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,save-slots,en,title.save,add,en,false,false,,false,Save game
+text-catalog-v1,text-token-v1,save-slots,en,title.load,add,en,false,false,,false,Load game
+text-catalog-v1,text-token-v1,save-slots,en,group.current,add,en,false,false,,false,Current character
+text-catalog-v1,text-token-v1,save-slots,en,group.previous,add,en,false,false,,false,Previous
+text-catalog-v1,text-token-v1,save-slots,en,group.next,add,en,false,false,,false,Next
+text-catalog-v1,text-token-v1,save-slots,en,pending,add,en,false,false,,false,Resolving save authority. Please wait.
+text-catalog-v1,text-token-v1,save-slots,en,action.recover,add,en,false,false,,false,Retry storage recovery
+text-catalog-v1,text-token-v1,save-slots,en,action.refresh,add,en,false,false,,false,Refresh / Retry
+text-catalog-v1,text-token-v1,save-slots,en,action.back,add,en,false,false,,false,Back
+text-catalog-v1,text-token-v1,save-slots,en,action.cleanup,add,en,false,false,,false,Retry file cleanup
+text-catalog-v1,text-token-v1,save-slots,en,unavailable,add,en,false,false,,false,Unavailable
+text-catalog-v1,text-token-v1,save-slots,en,empty,add,en,false,false,,false,No committed saves in this character group.
+text-catalog-v1,text-token-v1,save-slots,en,preview.placeholder,add,en,false,false,,false,No matching world preview
+text-catalog-v1,text-token-v1,save-slots,en,action.new,add,en,false,false,,false,New Save
+text-catalog-v1,text-token-v1,save-slots,en,action.overwrite,add,en,false,false,,false,Overwrite…
+text-catalog-v1,text-token-v1,save-slots,en,action.load,add,en,false,false,,false,Load selected save
+text-catalog-v1,text-token-v1,save-slots,en,action.rename,add,en,false,false,,false,Rename…
+text-catalog-v1,text-token-v1,save-slots,en,action.delete,add,en,false,false,,false,Delete permanently…
+text-catalog-v1,text-token-v1,save-slots,en,delete.warning,add,en,false,false,,false,Permanently delete this save? There is no in-game undo.
+text-catalog-v1,text-token-v1,save-slots,en,overwrite.warning,add,en,false,false,,false,Replace this exact saved generation?
+text-catalog-v1,text-token-v1,save-slots,en,name.prompt,add,en,false,false,,false,Enter a save name (up to 256 characters).
+text-catalog-v1,text-token-v1,save-slots,en,name.placeholder,add,en,false,false,,false,Save name
+text-catalog-v1,text-token-v1,save-slots,en,action.cancel,add,en,false,false,,false,Cancel
+text-catalog-v1,text-token-v1,save-slots,en,action.confirm_delete,add,en,false,false,,false,Delete permanently
+text-catalog-v1,text-token-v1,save-slots,en,action.confirm,add,en,false,false,,false,Confirm

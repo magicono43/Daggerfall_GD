@@ -1,0 +1,8 @@
+{
+  "schema":"save-slot-boundaries-v1",
+  "rename":["intent_staged","intent_before_replace","intent_after_replace","catalog_staged","catalog_before_replace","catalog_after_replace","catalog_resolved"],
+  "delete":["intent_staged","intent_before_replace","intent_after_replace","catalog_staged","catalog_before_replace","catalog_after_replace","catalog_resolved","cleanup_before_remove","cleanup_after_remove"],
+  "append":["intent_after_replace","candidate_validated","generation_after_replace","catalog_before_replace","catalog_after_replace","catalog_resolved"],
+  "new_authority":["catalog_after_replace","catalog_resolved","cleanup_before_remove","cleanup_after_remove"],
+  "courses":["seed","Windows catalog sharing lock rename","Windows catalog sharing lock delete","Windows catalog sharing lock append","Windows delete cleanup failure and reopen retry","three-success append and earlier deletion reopen","fresh-process append advances to four","legacy v1 catalog and witness compatibility"]
+}
