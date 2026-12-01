@@ -1,0 +1,137 @@
+# World presentation — IMP-024 Increment 1
+
+`data/world_presentation.gd` owns `av.world-presentation:catalog` under normal
+locked DATA package/loose add, replace and patch precedence. No package shader,
+script, scene or new executable provider is admitted. `world-presentation-v1`
+definitions carry explicit provenance. The trusted built-in shaders only realize
+validated data. Existing `av.enemy-visuals` identities and owner-captured COMBAT
+timelines remain authoritative for enemies; scenery selectors never construct an
+actor or infer gameplay from pictures.
+
+## Presets and materials
+
+The shipped `classic` and `enhanced` presets have a display `label`, `filter`
+(`nearest` or `linear-mipmap`) and boolean `normal_maps`. Mods may add presets.
+The stock settings selector enumerates a narrow published preset index and calls
+the AV owner. `graphics/material_preset` is a live graphics preference using the
+existing accepted/effective/persisted settings owner. An absent saved preset is
+diagnosed and recovers to validated Classic; invalid selected content still uses
+DATA recovery. Save failure leaves accepted visuals applied and offers Retry Save.
+
+Both presets preserve geometry, resolved color imagery, authored emission, alpha,
+collision resources and owner bindings. Enhanced uses trilinear mip filtering
+with anisotropy; classic uses nearest. Dungeon pixel UVs continue to divide by
+the **original classic dimensions**, independently of replacement dimensions.
+Enhanced places each surface in a separate texture-array layer with independent
+mips, preventing adjacent atlas region bleed. Layers expand to common power-of-two
+extents using nearest resampling before mip generation; UVs stay normalized to
+their own source. The fixed cutout threshold is 0.5. Blend surfaces retain their
+declared alpha path. The existing classic shader and atlas profile remain valid.
+Enhanced repairs transparent-edge RGB on private image copies before generating
+mips, preventing pale/dark halos without changing source bytes or opaque colors.
+
+Mutable material state, textures and nested resources belong to each binding;
+source meshes and trusted equivalent shaders may share. Preset preparation builds
+all tracked material and billboard candidates before publication. Failed or stale
+preparation retains the previous committed view. Freed placement nodes are weakly
+tracked and pruned rather than retaining their scenes or collision owners.
+Tree-exit retirement waits until synchronous reparenting ends; dead bindings
+release retained materials and disposable image-cache references. Application
+disposal clears the remaining service-owned resources.
+
+A `surface` record declares optional `normal` image address (empty means absent),
+RGB `emission` in 0..1, `energy` in 0..16 and up to 64 `variants`. Each variant has
+unique integer `priority`, a nonempty `when` dictionary and complete normal/
+emission/energy values. Supported context keys are `climate`, `season`, `daylight`,
+`fog`, `space`; values are explicit owner-supplied strings. The highest-priority
+matching rule wins, otherwise the base values apply. No calendar, exposure, light
+or fog computation is inferred. Supplied maps must match resolved color dimensions
+even when the selected preset disables normals. Absent optional maps are valid.
+
+`bind_root(root, context)` accepts an explicit `surface` ID for ordinary model
+materials. Classic dungeon surface keys use optional records named
+`surface-<original archive>-<record>`; absent policy records leave baseline
+emission unchanged. The original key remains stable across resolved imagery.
+Array surfaces use a derivative cotangent frame for compatible authored normals,
+preserving original geometry without requiring imported tangent attributes.
+`context_update(root, context, token)` prepares and atomically rebinds only that
+root's materials. Stale settings/content revisions fail. It never replaces nodes,
+door transforms, interaction points, collision or saved identities.
+
+LOC's already-validated dungeon palette/material slots remain the actual climate
+imagery consumer. New season/daylight/fog projections and restored context handoffs
+remain real-provider integration obligations; this module does not invent them.
+
+## Decorative billboards
+
+A `billboard` declares exact image `frames`, positive finite `durations` in seconds,
+`static_frame` (-1 for a loop), `phase` (`independent` or `synchronized`), `group`,
+metre `size`, normalized `pivot`, `alpha` (`cutout`/`blend`), `facing`
+(`fixed-y`/`camera`) and booleans `independent` and `shadows`. The two stock profiles
+are unshaded cutouts with shadows disabled; both paths honor an authored shadow
+request. Images use explicit classic
+archive/record/frame or exact media provider/export addresses. Selected image
+failures abort preparation; a single loaded frame never implies static fallback.
+Classic sources must have been registered before source preparation by the
+consuming composition. Media exports use their actual published DATA ticket.
+
+Every synchronized group must declare the same durations and static-frame policy.
+Independent phases use a SHA-256 prefix of stable placement ID plus profile ID,
+mapped to a frame boundary. Half-open duration intervals select the frame directly
+from elapsed time. No callback replay, engine RNG or gameplay mutation occurs.
+The inspected DFU batch defaults are **archive 201 animals: 5 fps** and **archive
+210 lights: 12 fps** (`DaggerfallBillboardBatch.cs` constants and `TextureReader.cs`
+archive constants). Other timing requires declarations. This is source provenance,
+not evidence for every stock record's pivot, size or complete animation coverage.
+The shipped catalog explicitly maps record zero of each archive: four frames,
+centre pivot, 2.425 × 2.2 metres for 201/0 and 1 × 1.3 metres for 210/0. Both source
+headers have zero scale adjustments. Complete file hashes are recorded in
+`content/av/classic_scenery.json`. Other records are not implicitly mapped.
+
+`world_billboards.gd` stages placement arrays `{id, profile, anchor: Vector3}`
+through `prepare`/`commit` receipts. Every new preparation invalidates old receipts;
+failure leaves committed nodes intact. Compatible cutouts of one profile share a
+MultiMesh and isolated texture-array frame layers. Blended sprites and declared
+individual control use independent Sprite3Ds for sorting. Both paths retain size,
+pivot, facing, frame, provenance and placement identity across rebatching, culling
+and explicit origin shifts. Culling never changes elapsed time or actor authority.
+
+The AV service supplies one elapsed presentation clock per CORE session, sampled
+once per engine frame across all blocks. It freezes when CORE simulation or
+presentation is gated (including pause and suspension), ignores gameplay time
+acceleration, and starts a new epoch when the CORE session changes, including
+native load. Independent controlled fixtures can supply elapsed seconds directly.
+No gameplay-bearing attack progress is reconstructed from this decorative clock.
+
+Optional `scenery` records explicitly map a classic flat's `archive`/`record` to a
+billboard `profile`. Duplicate selectors or absent profiles fail DATA validation.
+LOC looks these up through a constant-cost published index while preparing each
+block, uses its actual record pose and stable layout/placement/record identity,
+and commits visuals with the existing geometry candidate. These declarations
+provide appearance only, not collision, interaction or optionality. Undeclared
+source families retain their pre-existing placement-owner qualification limits;
+they are not certified as optional omissions. No blanket scenery catalog is
+inferred from the two evidenced timing families.
+Native texture metadata such as the raw packed address remains with DATA/LOC and
+is excluded from the AV selector request. Existing enemy/combat visuals retain
+their declared profile sampling and committed owner timing; this increment adds
+no competing mobile catalog or new attack presentation route.
+
+Bounds are defensive allocation limits, not measured performance budgets: 4096
+placements per request, 256 frames per profile, 8192-pixel image extent and 64 MiB
+per array before mipmaps. Capacity failures are explicit. Sorting-sensitive
+content is independent. Profiling broader real areas and retention budgets remains
+separate from this bounded increment.
+
+## Verification and deferred work
+
+Use the maintained `world-presentation` selection with fixture
+`world-presentation-v1` through independent headless and rendered launchers. It
+uses the complete production adapter composition and actual validated PNG/GLB
+resources with controlled placement/time and simulated stock control signals.
+No new audio behavior belongs here; committed movement/combat cues are preserved.
+Full view/HUD/retro/post-processing belongs to Increment 2 and independent spatial
+audio playback/listeners to Increment 3. Real environmental media (IMP-035), further
+placement/attack providers, settled SAVE-preview agreement and M2 joint acceptance
+remain open. Comprehensive checkpoints and all Windows exports remain deferred,
+awaiting explicit user instruction and authorization for their specific scope.

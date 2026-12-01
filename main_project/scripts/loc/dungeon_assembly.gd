@@ -11,6 +11,7 @@ var registry: RefCounted
 var core: RefCounted
 var geography: RefCounted
 var variants: RefCounted
+var presentation: RefCounted
 var _environment: RefCounted
 var _prepared_environment: RefCounted
 var _markers: RefCounted
@@ -313,7 +314,7 @@ func step(ticket: Dictionary) -> Dictionary:
 				var selected: Dictionary = _stage.materials.bindings(_stage.cache[resource_key],_stage.palette.material_slots)
 				if not selected.ok: return _discard(selected.get("kind","required_asset_failed"),selected.get("reason","Required material failed."),binding.identity,selected)
 				_stage.material_bindings[resource_key] = selected
-			var geometry := Geometry.model(_stage.cache[resource_key],_stage.geometry_cache.get(resource_key,{}),_stage.material_bindings.get(resource_key,{}))
+			var geometry := Geometry.model(_stage.cache[resource_key],_stage.geometry_cache.get(resource_key,{}),_stage.material_bindings.get(resource_key,{}),presentation,_presentation_context())
 			if not geometry.ok: return _discard(geometry.kind,geometry.reason,binding.identity)
 			_stage.geometry_cache[resource_key] = geometry.prototype
 			_stage.resource_versions[resource_key] = {"sha256":geometry.provenance.sha256,"converter":geometry.provenance.get("converter",""),"profile":geometry.provenance.get("profile","")}
@@ -366,6 +367,8 @@ func step(ticket: Dictionary) -> Dictionary:
 		_stage.bindings[key] = binding
 		scoped.append(key)
 	_stage.occurrences.append({"placement":p.duplicate(true),"definition":block.identity.duplicate(true),"transform":placed.transform,"records":scoped})
+	var scenery := _prepare_scenery(block,p,placed)
+	if not scenery.ok: return _discard(scenery.get("kind","required_asset_failed"),"Declared scenery preparation failed.",p.id,scenery)
 	var extra_block := _after_block(block,p,placed)
 	if not extra_block.ok: return _discard(extra_block.get("kind","failed"),extra_block.get("reason","Required block geometry failed."),p.id,extra_block)
 	_stage.next += 1
@@ -407,6 +410,34 @@ func _doors() -> Dictionary:
 			if a >= b: continue
 			if _stage.bindings[a].bounds.intersects(_stage.bindings[b].bounds) and not relations.has(JSON.stringify([a,b])): return _result("door_conflict","Overlapping candidate doors require an explicit relationship.")
 	return {"ok":true}
+
+func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
+	if presentation == null: return {"ok":true}
+	var placements: Array = []
+	for record: Dictionary in _records(block,p):
+		if record.type != "flat" or not record.has("texture"): continue
+		var selector: Dictionary = registry.point_query("av.world-presentation",{"archive":record.texture.archive,"record":record.texture.record})
+		if not selector.ok: return selector
+		# Undeclared source families retain their existing owner-pending status;
+		# AV never guesses dimensions, timing, gameplay meaning or optionality.
+		if selector.profile.is_empty(): continue
+		placements.append({"id":("loc-"+Hash.digest([_stage.input.identity,p.id,record.id])).to_lower(),"profile":selector.profile,"anchor":_record_pose(record,block,p).origin})
+	if placements.is_empty(): return {"ok":true}
+	var visuals := preload("res://scripts/av/world_billboards.gd").new()
+	visuals.resources = presentation
+	visuals.gates = core.gates if core != null else null
+	visuals.begin("loc-"+str(_serial))
+	var prepared: Dictionary = visuals.prepare(placements,visuals.token())
+	if not prepared.ok: visuals.free(); return prepared
+	var committed: Dictionary = visuals.commit(prepared.token)
+	if not committed.ok: visuals.free(); return committed
+	placed.add_child(visuals)
+	return {"ok":true}
+
+func _presentation_context() -> Dictionary:
+	var context := {"space":_stage.ticket.request.get("area",{}).get("kind","dungeon")}
+	if _stage.palette.has("climate"): context.climate = _stage.palette.climate
+	return context
 
 func _endpoint(value: Dictionary, native: bool) -> Dictionary:
 	for occurrence: Dictionary in _stage.occurrences:

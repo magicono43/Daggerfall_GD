@@ -1,5 +1,15 @@
 # Classic media — IMP-008 increment 1
 
+IMP-024 Increment 1's [world consumer](../av/WORLD_PRESENTATION.md) explicitly
+registers TEXTURE.201, TEXTURE.210 and PAL.PAL in ordinary world compositions,
+before source preparation. Two provenance-pinned record-zero profiles use all
+four source frames, centre pivots and source size × 0.025 metres with zero source
+scale adjustments: animals at 5 fps, lights at 12 fps. Billboard imagery uses
+transparent palette index zero; ordinary color/normal image requests retain their
+explicit alpha role. These are bounded representative scenery bindings, not a
+new universal archive manifest or whole-scenery readiness claim. Other classic
+families need explicit registered sources and authored visual profiles.
+
 IMP-015 increment 4 adds bounded published-source capabilities for all ten
 records of the sixteen supported `FACE<gender><race>I0.CIF` sets, using the existing
 codec and `ART_PAL.COL` with transparent index zero. Source bytes/hash and one

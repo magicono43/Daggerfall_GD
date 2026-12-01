@@ -1,0 +1,157 @@
+{
+  "path": "catalog",
+  "entries": [
+    {
+      "id": "classic-scenery-201-0",
+      "value": {
+        "frames": [
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 201,
+            "frame": 0
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 201,
+            "frame": 1
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 201,
+            "frame": 2
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 201,
+            "frame": 3
+          }
+        ],
+        "provenance": {
+          "timing": "DFU DaggerfallBillboardBatch.cs animalFps=5, lightFps=12",
+          "placement": "DFU MeshReader.GetBillboardMesh centre pivot and GlobalScale=0.025; presentation only",
+          "source": "Pinned TEXTURE archive record 0 header; scale_x/scale_y=0; four frames",
+          "sha256": "85c8b7a53621b6c2a97153aae526a253c6fd168e26882b9a744ce1f9159eeb96"
+        },
+        "schema": "world-presentation-v1",
+        "independent": false, "shadows": false,
+        "size": [
+          2.425,
+          2.2
+        ],
+        "kind": "billboard",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "durations": [
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "facing": "fixed-y",
+        "group": ""
+      }
+    },
+    {
+      "id": "source-201-0",
+      "value": {
+        "kind": "scenery",
+        "provenance": {
+          "timing": "DFU DaggerfallBillboardBatch.cs animalFps=5, lightFps=12",
+          "placement": "DFU MeshReader.GetBillboardMesh centre pivot and GlobalScale=0.025; presentation only",
+          "source": "Pinned TEXTURE archive record 0 header; scale_x/scale_y=0; four frames",
+          "sha256": "85c8b7a53621b6c2a97153aae526a253c6fd168e26882b9a744ce1f9159eeb96"
+        },
+        "record": 0,
+        "schema": "world-presentation-v1",
+        "profile": "classic-scenery-201-0",
+        "archive": 201
+      }
+    },
+    {
+      "id": "classic-scenery-210-0",
+      "value": {
+        "frames": [
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 210,
+            "frame": 0
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 210,
+            "frame": 1
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 210,
+            "frame": 2
+          },
+          {
+            "record": 0,
+            "kind": "classic",
+            "archive": 210,
+            "frame": 3
+          }
+        ],
+        "provenance": {
+          "timing": "DFU DaggerfallBillboardBatch.cs animalFps=5, lightFps=12",
+          "placement": "DFU MeshReader.GetBillboardMesh centre pivot and GlobalScale=0.025; presentation only",
+          "source": "Pinned TEXTURE archive record 0 header; scale_x/scale_y=0; four frames",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b"
+        },
+        "schema": "world-presentation-v1",
+        "independent": false, "shadows": false,
+        "size": [
+          1.0,
+          1.3
+        ],
+        "kind": "billboard",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "facing": "fixed-y",
+        "group": ""
+      }
+    },
+    {
+      "id": "source-210-0",
+      "value": {
+        "kind": "scenery",
+        "provenance": {
+          "timing": "DFU DaggerfallBillboardBatch.cs animalFps=5, lightFps=12",
+          "placement": "DFU MeshReader.GetBillboardMesh centre pivot and GlobalScale=0.025; presentation only",
+          "source": "Pinned TEXTURE archive record 0 header; scale_x/scale_y=0; four frames",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b"
+        },
+        "record": 0,
+        "schema": "world-presentation-v1",
+        "profile": "classic-scenery-210-0",
+        "archive": 210
+      }
+    }
+  ],
+  "domain": "av.world-presentation",
+  "operation": "add"
+}

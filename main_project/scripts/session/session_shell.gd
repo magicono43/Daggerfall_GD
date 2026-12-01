@@ -79,6 +79,7 @@ func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
 	_disclosure_request.clear()
 	if quit_phase.is_empty() and core.busy() and core.ticket() == ticket and core.snapshot().phase == "disclosure": core.continue_disclosure(ticket)
 var _npc_preferences_loaded := false
+var _world_preset_ticket := -1
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
@@ -531,6 +532,15 @@ func schedule_render() -> void:
 		host.call_deferred("render")
 
 func synchronize_startup() -> void:
+	var world_materials: RefCounted = host.controller.providers.get("world_materials")
+	if world_materials != null:
+		world_materials.media = host.controller.providers.media
+		var content: int = world_materials.definitions.content_ticket()
+		if content >= 0 and content != _world_preset_ticket:
+			var applied: Dictionary = world_materials.recover_saved()
+			if applied.ok: _world_preset_ticket = content
+			else: message = "World presentation unavailable: "+str(applied)
+			if not world_materials.notices.is_empty(): message = world_materials.notices[-1]
 	if not _npc_preferences_loaded and host.controller.settings != null and host.controller.settings.accepted != null:
 		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",true)})
 		_npc_preferences_loaded = true
@@ -541,6 +551,7 @@ func synchronize_startup() -> void:
 		dungeon_assembly.registry = host.controller.providers.definitions
 		dungeon_assembly.geography = host.controller.providers.geography
 		dungeon_assembly.variants = host.controller.providers.variants
+		dungeon_assembly.presentation = host.controller.providers.world_materials
 		dungeon_assembly.core = core
 		host.add_child(dungeon_assembly)
 		core.retiring.connect(dungeon_assembly.retire_scope)
@@ -1096,6 +1107,20 @@ func unavailable(text: String, reason: String) -> void:
 	host.panel.add_child(button)
 
 func render_settings(top: Dictionary) -> void:
+	var world_materials: RefCounted = host.controller.providers.get("world_materials")
+	if world_materials != null:
+		var preset := OptionButton.new()
+		preset.name = "WorldMaterialPreset"
+		var index: Dictionary = world_materials.definitions.domain_index("av.world-presentation")
+		var choices: Array = index.get("presets",[])
+		for choice in choices:
+			preset.add_item(choice.label)
+			if choice.id == world_materials.selected: preset.select(preset.item_count-1)
+		preset.item_selected.connect(func(index: int):
+			var result: Dictionary = world_materials.select(choices[index].id)
+			message = "Material preset saved." if result.ok else "Material preset applied, not saved. Retry Save." if result.get("application") == "accepted" else "Material preset rejected: "+str(result.get("kind","unavailable"))
+			schedule_render())
+		host.panel.add_child(preset)
 	host.show_npc_settings()
 	var combat_preferences: RefCounted = host.controller.providers.get("combat_preferences")
 	if combat_preferences == null: combat_preferences = preload("res://scripts/av/combat_preferences.gd").new()

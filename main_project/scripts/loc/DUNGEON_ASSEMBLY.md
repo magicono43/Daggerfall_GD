@@ -1,5 +1,15 @@
 # Dungeon assembly — IMP-061 increment 1
 
+IMP-024 Increment 1 adds the optional composed AV
+[world presentation owner](../av/WORLD_PRESENTATION.md). Model/ground materials
+use its current validated preset and actual LOC space/climate projection; declared
+flat source selectors stage decorative billboard resources with the same location
+candidate. Missing selected resources fail preparation without replacing committed
+geometry. Native packed texture metadata stays with DATA/LOC. Visual rebinding
+preserves nodes, owner-set poses, collision shapes, interaction and SAVE identity;
+it does not establish their downstream readiness. Legacy compositions retain the
+existing default path when no AV owner is bound.
+
 IMP-020 Increment 2 adds ticket-qualified `sensory_path` queries and an explicit
 ordinary acoustic-door classification seam under the current live geometry.
 These use real physics, preserve wall obstruction behind doors, and grant no

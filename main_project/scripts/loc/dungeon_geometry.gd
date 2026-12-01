@@ -92,7 +92,7 @@ static func prepare(result: Dictionary) -> Dictionary:
 	var normal_probe: Vector3 = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL][0] if kind == "classic" else (triangles[2]-triangles[0]).cross(triangles[1]-triangles[0]).normalized()
 	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
 
-static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dictionary = {}) -> Dictionary:
+static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dictionary = {}, presentation: RefCounted = null, context: Dictionary = {}) -> Dictionary:
 	var reusable := prototype if not prototype.is_empty() else prepare(result)
 	if not reusable.ok: return reusable
 	var root := Node3D.new()
@@ -115,13 +115,20 @@ static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dict
 				root.free()
 				release(visual)
 				return fail("Required atlas/source binding order differs.")
-			var instance := preload("res://scripts/av/replacement_instances.gd").dungeon_material(textures)
-			if not instance.ok:
-				root.free()
-				release(visual)
-				return instance
-			visual.set_surface_override_material(0,instance.material)
+			if presentation == null:
+				var instance := preload("res://scripts/av/replacement_instances.gd").dungeon_material(textures)
+				if not instance.ok:
+					root.free()
+					release(visual)
+					return instance
+				visual.set_surface_override_material(0,instance.material)
+			visual.set_meta("world_palette",textures)
 		root.add_child(visual)
+	if presentation != null:
+		var applied: Dictionary = presentation.bind_root(root,context)
+		if not applied.ok:
+			release(root)
+			return applied.merged({"reason":"Required world material preparation failed."})
 	var body := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	collision.shape = reusable.shape

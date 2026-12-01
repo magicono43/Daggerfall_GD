@@ -214,6 +214,11 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 		material.albedo_texture = cached.textures[index]
 		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		visual.set_surface_override_material(index,material)
+	if presentation != null:
+		var applied: Dictionary = presentation.bind_root(visual,_presentation_context())
+		if not applied.ok:
+			Geometry.release(visual)
+			return applied
 	placed.add_child(visual)
 	var body := StaticBody3D.new()
 	placed.add_child(body)

@@ -47,8 +47,9 @@ static func dungeon_palette(textures: Dictionary) -> Dictionary:
 	modes.resize(128)
 	return {"ok":true,"keys":keys,"image":atlas,"regions":regions,"source_sizes":sizes,"alpha_modes":modes,"blended":blended,"profile":DUNGEON_SURFACE_PROFILE}
 
-static func dungeon_material(palette: Dictionary) -> Dictionary:
+static func dungeon_material(palette: Dictionary, preset: Dictionary = {"filter":"nearest"}) -> Dictionary:
 	if not palette.get("ok",false) or palette.get("profile") != DUNGEON_SURFACE_PROFILE: return {"ok":false,"kind":"invalid_image","reason":"Checked dungeon palette required."}
+	if preset.filter != "nearest": return _smooth_dungeon_material(palette)
 	var texture := ImageTexture.create_from_image(palette.image)
 	if texture == null or texture.get_size() != Vector2(palette.image.get_size()): return {"ok":false,"kind":"texture_unavailable","reason":"Required independent atlas creation failed; no fallback."}
 	var blended: bool = palette.blended
@@ -61,6 +62,37 @@ static func dungeon_material(palette: Dictionary) -> Dictionary:
 	material.shader = _surface_shaders[blended]
 	material.set_shader_parameter("albedo_texture",texture)
 	material.set_shader_parameter("regions",palette.regions)
+	material.set_shader_parameter("source_sizes",palette.source_sizes)
+	material.set_shader_parameter("alpha_modes",palette.alpha_modes)
+	return {"ok":true,"material":material,"texture":texture}
+
+static func _smooth_dungeon_material(palette: Dictionary) -> Dictionary:
+	# Independent mip chains per source binding prevent neighbouring atlas bleed.
+	# Layers have a common extent; normalized sampling preserves source pixel UVs.
+	var extent := Vector2i.ONE
+	for index in palette.keys.size():
+		extent.x = maxi(extent.x,nearest_po2(int(palette.regions[index].z)))
+		extent.y = maxi(extent.y,nearest_po2(int(palette.regions[index].w)))
+	if extent.x*extent.y*palette.keys.size()*4 > 64*1024*1024: return {"ok":false,"kind":"surface_capacity","reason":"Enhanced isolated mip layers exceed 64 MiB before mipmaps."}
+	var images: Array[Image] = []
+	for index in palette.keys.size():
+		var region: Vector4 = palette.regions[index]
+		var pixels: Image = palette.image.get_region(Rect2i(int(region.x),int(region.y),int(region.z),int(region.w)))
+		pixels.resize(extent.x,extent.y,Image.INTERPOLATE_NEAREST)
+		pixels.fix_alpha_edges()
+		pixels.generate_mipmaps()
+		images.append(pixels)
+	var texture := Texture2DArray.new()
+	if texture.create_from_images(images) != OK: return {"ok":false,"kind":"texture_unavailable","reason":"Required isolated mip layer allocation failed."}
+	var key := "smooth:"+str(palette.blended)
+	if not _surface_shaders.has(key):
+		var shader := Shader.new()
+		var alpha := "ALPHA = alpha_modes[binding_index] == 2 ? sampled.a : 1.0;" if palette.blended else ""
+		shader.code = "shader_type spatial; uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform vec2 source_sizes[128]; uniform int alpha_modes[128]; varying flat int binding_index; void vertex() { binding_index = int(UV2.x + 0.5); } void fragment() { vec4 sampled = texture(albedo_layers, vec3(UV/source_sizes[binding_index],float(binding_index))); if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; } ALBEDO = sampled.rgb; ROUGHNESS = 1.0; "+alpha+" }"
+		_surface_shaders[key] = shader
+	var material := ShaderMaterial.new()
+	material.shader = _surface_shaders[key]
+	material.set_shader_parameter("albedo_layers",texture)
 	material.set_shader_parameter("source_sizes",palette.source_sizes)
 	material.set_shader_parameter("alpha_modes",palette.alpha_modes)
 	return {"ok":true,"material":material,"texture":texture}
@@ -103,7 +135,7 @@ static func model(result: Dictionary) -> Dictionary:
 			for surface in visual.mesh.get_surface_count():
 				var material: Material = editable.meshes[int(definition.mesh)].materials[surface]
 				# Deep duplication isolates next_pass, shader parameters and textures too.
-				if material != null: visual.set_surface_override_material(surface,material)
+				if material != null: visual.set_surface_override_material(surface,material.duplicate(true))
 			node.add_child(visual)
 		nodes[index] = node
 	for index: int in nodes:

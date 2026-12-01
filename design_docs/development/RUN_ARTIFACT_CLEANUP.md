@@ -1,3 +1,22 @@
+## 2026-12-01 IMP-024 Increment 1 world presentation
+
+Ten exact owned direct runs were compacted after their application jobs and
+fresh-process preference relaunches returned: **239 files /14,313,384 logical
+bytes** removed, with source/input archive recovery and protected-evidence hashes
+verified. Four launchers removed 100 /5,739,028 bytes; six earlier development
+roots removed 139 /8,574,356 bytes. Reports, resolved failure inputs, source
+identities and reviewed captures remain. Zero copied projects/exports/builds were
+created or retained. The separate editor-metadata receipt preserves contents and
+hashes for 304 files /8,863 bytes, excluding new implementation UIDs.
+
+Final metadata-only retention: **19,380,473,257 logical bytes /157,770 files**.
+Eight largest older consumers remain protected; no reparse entries were followed.
+Allocation/free-space savings are unmeasured; this point-in-time inventory precedes
+final small audit/document receipts. No historical deletion or additional gameplay
+qualification was inferred from the above-8-GiB review. See the
+[delivery ledger](evidence/IMP-024-INCREMENT-1-2026-12-01.md) and
+`main_project/tests/.runs/imp024-work-audit/cleanup-summary.json` / `retention.json`.
+
 ## 2026-12-01 IMP-023 scoped Windows debug export
 
 One explicitly authorized debug export root was compacted after both exported

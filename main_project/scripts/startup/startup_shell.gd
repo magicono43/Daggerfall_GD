@@ -58,6 +58,12 @@ func _ready() -> void:
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
+	if fixture.get("mode") == "world-presentation": ordinary_composition = true
+	if ordinary_composition:
+		var scenery_sources := preload("res://scripts/data/world_presentation.gd").sources()
+		if not controller.providers.classic.register_adapter("world-scenery-v1",scenery_sources) or not controller.providers.classic.enable_capability("world-scenery-v1"):
+			label("Required world scenery sources could not register.")
+			return
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload"]:
 		var resource_sources: Array = []
 		if fixture.get("mode") in ["dungeon-assembly","dungeon-assembly_reload"]:
@@ -586,6 +592,8 @@ func run_fixture() -> void:
 		script_path = "res://tests/action_input_cases.gd"
 	elif fixture.get("mode") == "qualification":
 		script_path = "res://tests/verification_cases.gd"
+	elif fixture.get("mode") == "world-presentation":
+		script_path = "res://tests/world_preference_relaunch_cases.gd" if fixture.get("relaunch",false) else "res://tests/world_presentation_cases.gd"
 	elif fixture.get("mode") == "classic":
 		script_path = "res://tests/classic_cases.gd"
 	elif fixture.get("mode") == "media":
@@ -756,6 +764,7 @@ func run_fixture() -> void:
 		checks.native_cleanup = {"ok":video_cleanup.ok and music_cleanup.ok,"video":video_cleanup,"music":music_cleanup}
 		checks.ok = checks.ok and checks.native_cleanup.ok
 	var target := str(fixture.sandbox).path_join("reload-result.json" if fixture.get("mode") in ["player-attacks_reload","npc-movement_reload","npc-sensing_reload","item-persistence_reload","creation-draft_reload","ground-movement_reload","actor-state_reload","dungeon-assembly_reload", "view-cursor_reload", "binding-config_reload", "m1-composition_reload", "variant-inputs_reload", "layout-inputs_reload", "mods_reload", "planning_reload", "publication_reload", "randomness-session_reload", "locale-fonts_reload", "translation-preferences_reload", "replacements_reload","native_reload"] else "result.json")
+	if fixture.get("mode") == "world-presentation" and fixture.get("relaunch",false): target = str(fixture.sandbox).path_join("relaunch-result.json")
 	var file := FileAccess.open(target, FileAccess.WRITE)
 	file.store_string(JSON.stringify(checks, "\t"))
 	file.close()

@@ -1,5 +1,13 @@
 # Media replacement resources — IMP-008 increment 2
 
+IMP-024 Increment 1 adds the production [world presentation consumer](../av/WORLD_PRESENTATION.md):
+locked image/model exports feed independently owned live material bindings,
+Classic/Enhanced presets and decorative billboards. LOC's existing staged
+geometry transaction remains authoritative. This adds no codec, arbitrary shader,
+package scene execution, gameplay collision, native SAVE or spatial audio format.
+Earlier "not WORLD room rendering" statements below describe the original
+IMP-008 delivery boundary; the bounded world consumer is now separate AV work.
+
 IMP-015 increment 4 consumes the same resolver for creation portrait/framing PNG
 images and optional native video replacements. Existing portrait targets are
 `creation.portrait.<race>.<gender>.<00..09>`; added portraits use the normal
