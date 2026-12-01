@@ -320,6 +320,7 @@ func route_controls(event: InputEvent) -> bool:
 
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core = Lifecycle.new(material_provider)
+	core.saves.storage = shell.controller.storage
 	core.retiring.connect(retire_attack_recovery)
 	windows = Windows.new(core)
 	action_input = Actions.new(core,windows)

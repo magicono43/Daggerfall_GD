@@ -17,6 +17,8 @@ var player_combat: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
+var saves: RefCounted
+var _save_capture := false
 var _enemy_requesters := {}
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -96,6 +98,7 @@ func combat_continuation_interval(owner: Object, attack: String, ns: int) -> Dic
 	return _combat_continuation_current.duplicate(true)
 
 func _init(material_provider: Callable = Callable()) -> void:
+	saves = preload("res://scripts/save/capture_coordinator.gd").new(self)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	gates.changed.connect(func(): _calendar_eligibility += 1)
@@ -181,6 +184,20 @@ func snapshot() -> Dictionary:
 func busy() -> bool:
 	return not _operation.is_empty()
 
+## SAVE admission is synchronous on the owning thread, outside notifications and
+## owner callbacks. The hold does not block presentation or another requester.
+func begin_save_capture(owner: Object, scope: String) -> Dictionary:
+	if owner != saves or _save_capture or _publishing or _finishing or _blocked or busy() or not _state.ready or _state.status != "alive" or scope != _state.session or not gates.safe or gates.blocked("save"):
+		return {"ok":false,"kind":"unsettled","reason":"A ready living settled session is required for capture."}
+	_save_capture = true
+	var token := gates.acquire("save:capture",scope,["simulation","input"])
+	return {"ok":true,"token":token}
+
+func end_save_capture(owner: Object, token: int) -> void:
+	if owner != saves: return
+	gates.release(token,"save:capture")
+	_save_capture = false
+
 func layout_request_current(scope: String, original_ticket: Dictionary) -> bool:
 	if not original_ticket.is_empty():
 		return layout_operation_owns(original_ticket) and scope == original_ticket.scope and _state.phase in ["preflight","initializing"]
@@ -219,7 +236,7 @@ func request(intent: Dictionary) -> Dictionary:
 		return _receipts[id].result.duplicate(true) if _receipts[id].intent == captured else {"kind": "invalid", "reason": "Identity reused with changed intent."}
 	if _publishing or _finishing:
 		return {"kind": "busy", "reason": "Lifecycle notification in progress; submit at a safe boundary."}
-	if busy() or _blocked:
+	if busy() or _blocked or _save_capture:
 		return {"kind": "busy", "reason": "Cleanup required." if _blocked else "Another session operation is active."}
 	var mode := str(captured.get("mode", ""))
 	if mode != "shutdown" and not _startup_ready:

@@ -134,6 +134,34 @@ func capture_snapshot() -> Dictionary:
 	if _busy or _required_work or scheduler.active() or not scheduler.bindings.is_empty() or not _current() or core == null or _scope.is_empty() or core.snapshot().session != _scope or not core.gates.safe or core.gates.simulation() or core.gates.blocked("save") or core.busy(): return _failure("Settled supported owner save boundary required.")
 	return {"ok":true,"state":{"schema":"calendar-clock-state-v1","timestamp":_timestamp,"fraction":_fraction,"fraction_scale":FRACTION_SCALE,"compatibility":_compatibility,"rate_units":_policy.rate_units,"settled":true}}
 
+## JSON transport keeps TIME's full signed-64 nonnegative timestamp domain.
+## Other fields already fit the participant's exact JSON integer domain.
+static func encode_snapshot(state: Dictionary) -> Dictionary:
+	var payload := state.duplicate(true)
+	payload["schema"] = "calendar-clock-json-v1"
+	payload["timestamp"] = str(state.timestamp)
+	return payload
+
+func capture_payload() -> Dictionary:
+	var captured := capture_snapshot()
+	return {"ok":true,"payload":encode_snapshot(captured.state)} if captured.ok else captured
+
+static func decode_payload(payload: Dictionary, compatible: String) -> Dictionary:
+	if payload.get("schema") != "calendar-clock-json-v1" or not payload.get("timestamp") is String: return {"ok":false,"kind":"unsupported_time_schema"}
+	var timestamp: String = payload.timestamp
+	if timestamp.is_empty() or timestamp.length() > 19 or (timestamp.length() > 1 and timestamp[0] == "0") or (timestamp.length() == 19 and timestamp > "9223372036854775807"): return {"ok":false,"kind":"invalid_time_timestamp"}
+	for digit in timestamp:
+		if digit not in "0123456789": return {"ok":false,"kind":"invalid_time_timestamp"}
+	var state := payload.duplicate(true)
+	state["schema"] = "calendar-clock-state-v1"
+	state["timestamp"] = int(timestamp)
+	var checked := validate_snapshot(state,compatible)
+	return {"ok":true,"state":state} if checked.ok else {"ok":false,"kind":"invalid_time_payload","reason":checked.get("reason","")}
+
+static func validate_payload(payload: Dictionary, compatible: String) -> Dictionary:
+	var checked := decode_payload(payload,compatible)
+	return {"ok":true} if checked.ok else checked
+
 static func validate_snapshot(value: Variant, compatible: String) -> Dictionary:
 	if not value is Dictionary or value.size() != 7 or value.get("schema") != "calendar-clock-state-v1" or value.get("fraction_scale") != FRACTION_SCALE or typeof(value.get("fraction_scale")) != TYPE_INT or value.get("settled") != true or typeof(value.get("settled")) != TYPE_BOOL: return {"ok":false,"reason":"Unsupported complete settled clock snapshot required."}
 	if not Calendar.integer(value.get("timestamp"),0,Calendar.MAX) or not Calendar.integer(value.get("fraction"),0,FRACTION_SCALE-1) or not Calendar.integer(value.get("rate_units"),1,1000000000000) or value.get("compatibility") != compatible: return {"ok":false,"reason":"Malformed or incompatible clock snapshot."}

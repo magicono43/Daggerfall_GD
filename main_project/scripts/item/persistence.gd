@@ -124,6 +124,7 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	if not _plain(references,0,[],[0],true): return failure("invalid_reference","Bounded plain reference records required.")
 	_busy = true
 	authority._begin({"session":scope,"request":"item-capture"})
+	var captured_revision: int = authority._serial
 	var sources := _source_context(scope)
 	var still_current := core.formula_owner_valid(scope,authority,"item.value")
 	authority._end({})
@@ -134,13 +135,22 @@ func capture(owner: Object, scope: String, references: Array = []) -> Dictionary
 	if not authority.loot._states.is_empty(): payload.loot = _scope_values(authority.loot._states,"")
 	payload = _encoded(payload)
 	var checked := _validate(payload)
+	if authority._serial != captured_revision: return failure("unsettled","ITEM changed during capture validation.")
 	if not checked.ok:
 		checked.fields = payload.size()
 		checked.non_plain = []
 		for field in payload:
 			if not _plain(payload[field],0,[],[0]): checked.non_plain.append(_bad_path(payload[field],field))
 		return checked
-	return {"ok":true,"payload":payload}
+	return {"ok":true,"payload":payload,"revision":str(captured_revision)}
+
+func capture_revision() -> String:
+	return str(_authority.get_ref()._serial)
+
+## Read-only transport validation; does not prepare a restore ticket or mutate
+## ITEM. Full cross-owner linking and replacement remain CORE/IMP-023 gates.
+func validate_payload(payload: Dictionary) -> Dictionary:
+	return _validate(payload)
 
 func _source_context(scope: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()

@@ -1,3 +1,16 @@
+## 2026-11-30 IMP-022 Increment 1
+
+Compacted **17 exact owned inactive verification roots**, removing **34,105
+copied/cache files / 3,734,468,427 logical bytes** after verified archives retained
+32,980 source entries. Reports, fixture/source identities, failure evidence,
+original development inputs and reviewed captures remain. Zero owned full builds
+or cleanup deferrals remain; no exports were created. The metadata-only retention
+scan measured 18,998,757,790 logical bytes / 153,715 files and identified the eight
+largest older roots, protected outside this task's scope. Allocated storage is
+unmeasured; no historical content audit, unrelated deletion or external mutation.
+See [execution evidence](evidence/IMP-022-INCREMENT-1-2026-11-30.md) and
+`main_project/tests/.runs/imp022-audit/cleanup-summary.json` / `retention.json`.
+
 ## 2026-11-30 IMP-021 Increment 3
 
 Compacted 24 exact owned target/retrieval direct-run roots after all owned sessions

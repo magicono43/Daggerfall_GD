@@ -4,6 +4,15 @@
 
 # ITEM persistence participant v1
 
+**IMP-022 Increment 1, 2026-11-30:** The actual participant is now consumed by
+the [settled capture/generation boundary](SAVE_CAPTURE_FORMAT_CONTRACT.md).
+`capture()` additionally returns a transient decimal `revision`;
+`capture_revision()` detects another owner callback changing ITEM after capture.
+Validation-time ITEM mutation rejects as unsettled. `validate_payload()` exposes
+read-only owner validation for the envelope without creating a restore ticket.
+The durable `item-state-v1` schema and every unsupported-state/native-restore gate
+remain unchanged. An encoded generation is not a committed slot or room restore.
+
 **2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
 
 **IMP-018 Increment-1 readiness gate:** [Equipment admission](ITEM_EQUIPMENT_CONTRACT.md)
