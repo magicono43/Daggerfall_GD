@@ -116,6 +116,14 @@ func open_inventory() -> Dictionary:
 	var result: Variant = inventory_view.open()
 	return result if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL else {"ok":false,"kind":"inventory_view_failure"}
 
+func validate_native_ui() -> Dictionary:
+	var read: Dictionary = core.items.definitions.query("item.equipment","profiles","stock-view")
+	if not read.ok: return read
+	var candidate: Dictionary = host.controller.providers.inventory_views.create_native(read.record.value.provider,self)
+	if not candidate.ok: return candidate
+	candidate.view.dispose()
+	return {"ok":true}
+
 func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -> Dictionary:
 	if not core.completion.participant_current(owner,packet,"ui"): return {"ok":false}
 	if save_picker != null:
@@ -123,13 +131,11 @@ func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -
 		if not retired.ok: return retired
 	var read: Dictionary = core.items.definitions.query("item.equipment","profiles","stock-view")
 	if not read.ok: return read
-	var made: Dictionary = host.controller.providers.inventory_views.create(read.record.value.provider,self)
+	var made: Dictionary = host.controller.providers.inventory_views.create_native(read.record.value.provider,self)
 	if not made.ok: return made
 	var candidate: RefCounted = made.view
-	if not candidate.has_method("bind_native"):
-		candidate.dispose(); return {"ok":false,"reason":"Selected inventory view lacks native readiness."}
-	var bound: Dictionary = candidate.bind_native(owner,context,packet)
-	if not bound.ok or not core.completion.participant_current(owner,packet,"ui"):
+	var bound: Variant = candidate.bind_native(owner,context,packet)
+	if not bound is Dictionary or typeof(bound.get("ok")) != TYPE_BOOL or not bound.ok or not core.completion.participant_current(owner,packet,"ui"):
 		candidate.dispose(); return {"ok":false,"reason":"Native inventory preparation failed."}
 	if inventory_view != null: inventory_view.dispose()
 	inventory_view = candidate

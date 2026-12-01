@@ -33,6 +33,15 @@ corpse containers and committed interaction handoffs must match actual ITEM
 records; combat costs/vital requests must match CHAR retention. Required scoped
 identity declarations still pass SAVE's duplicate/unresolved-reference checks.
 
+COMBAT's physical configuration policy and its portable origin must match the
+locked resolved policy named by the saved stable definition key. The required
+selected policy, its kind, identity and durable source provenance are checked
+before teardown and again before early policy installation/hydration. Expanded
+staging roots and omission tokens remain excluded from portable provenance.
+Runtime rebinding uses that validated key, not a search for equal policy values.
+An inconsistent copy or unrelated origin is invalid required owner data, not a
+migration, an optional omission or a permitted policy override from save bytes.
+
 Runtime session/content envelopes become the explicit portable namespace
 `native-session`/content zero. LOC capabilities become stable layout references,
 then bind to actual replacement LOC tickets. Opaque foreign receipts retain their

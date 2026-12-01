@@ -1,3 +1,66 @@
+## 2026-12-01 IMP-023 scoped Windows debug export
+
+One explicitly authorized debug export root was compacted after both exported
+native courses and the launcher returned: **2,690 files /549,225,124 logical
+bytes** removed; **2,558 source/input archive entries** recovery-hash verified.
+The installed template junction was unlinked without deleting its target.
+Strict workspace containment, no-reparse traversal, ordinary engine inactivity
+and independent preserved-evidence/archive checks passed. Reports, logs, inspected
+captures and exact valid/invalid native generations retain their original paths;
+the copied executed source and unique runtime inputs remain archived. Zero full
+copied projects/exports remain. See the
+[debug-export ledger](evidence/IMP-023-WINDOWS-DEBUG-EXPORT-2026-12-01.md) and
+`main_project/tests/.runs/imp023-debug-export/final-verification.json`.
+
+Final metadata-only retention: **19,379,002,037 logical bytes /157,630 files**.
+The eight largest older consumers, including grouped loose-root files, are
+identified/protected in `retention-final.json`; zero reparse entries were followed.
+No historical content audit or unrelated deletion occurred; allocated/free-space
+savings are unmeasured. This closes only the named debug contribution, not release,
+comprehensive or parent/milestone acceptance gates.
+
+## 2026-12-01 IMP-023 mod-support repairs and focused checks
+
+Four exact owned inactive roots were compacted after the three final focused
+checks and the development child returned. Removed **105 files /18,547,264 logical
+bytes**: automatic launcher cleanup **79 /16,309,949 bytes**, plus development
+storage **26 /2,237,315 bytes**. The batches are disjoint. Archives preserve
+non-cache inputs with recovery-hash checks; results/logs, exact valid/invalid
+generations, source receipts and reviewed captures remain. Absolute containment,
+no-reparse, ordinary process inactivity and protected-evidence checks apply.
+No copied build/export was created or retained. See the
+[repair ledger](evidence/IMP-023-MOD-SUPPORT-REPAIR-2026-12-01.md) and
+`main_project/tests/.runs/imp023-mod-repair/cleanup-summary.json` /
+`cleanup-totals.json`. Unrelated history and external inputs remain protected;
+allocated/free-space savings are unmeasured. This starts no additional gameplay
+qualification or acceptance.
+
+Final metadata-only retention for this repair: **19,361,469,771 logical bytes
+/157,595 files**, including root files. `imp023-mod-repair/retention.json`
+identifies/protects eight largest older consumers, with no metadata enumeration
+or reparse deferrals; no historical content audit or unrelated deletion occurred.
+`cleanup-verification.json` independently verifies all four owned archives and
+retained evidence. The sample is point-in-time; allocation is unmeasured.
+
+## 2026-12-01 IMP-023 focused mod-support review
+
+Four exact owned inactive disposable review roots were compacted after all runner
+sessions returned and a non-elevated Godot process inventory was empty. Removed
+**123 files /3,146,494 logical bytes** from disposable settings/mod/save storage.
+Each non-cache input was archived and recovery-hash verified before literal-path
+deletion, with absolute containment/no-reparse checks and retained evidence hashes.
+The probe harness, final source/result receipts, unique valid/invalid generations,
+failure evidence and reviewed captures remain. No copied build/export was created
+or retained. See the [review result](evidence/IMP-023-MOD-SUPPORT-REVIEW-2026-12-01.md)
+and `main_project/tests/.runs/imp023-mod-review/cleanup-summary.json`; per-root
+`owned-cleanup.json` records exact deletions and archive hashes. Unrelated history
+is protected; allocated/free-space savings are unmeasured. This maintenance starts
+no additional gameplay qualification or acceptance. The final metadata-only
+sample is **19,351,912,569 logical bytes /157,541 files**; `retention.json`
+identifies eight largest older consumers, protected outside this review's scope,
+with no uncertain/reparse deferrals. This is a point-in-time metadata inventory,
+not an allocated/free-space measurement or a historical content audit.
+
 ## 2026-12-01 IMP-023 Increment 3 native completion
 
 Compacted **35 exact owned inactive runs**, removing **756 files /69,942,858

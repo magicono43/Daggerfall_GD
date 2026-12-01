@@ -7,6 +7,13 @@ var completion_cover_failures := 0
 var observer_calls := 0
 var observer_coherent := true
 var diagnostics: Array = []
+var native_view_factory := NativeViewFactory.new()
+
+class NativeViewFactory extends "res://tests/item_equipment_cases.gd".ViewFactory:
+	var native_mode := ""
+	func create(shell: RefCounted) -> RefCounted:
+		calls += 1
+		return null if fail_create else preload("res://tests/native_restore_mod_cases.gd").create_view(native_mode,shell)
 
 class BoundaryProvider extends "res://scripts/session/native_local_provider.gd":
 	var pause_phase := ""
@@ -42,6 +49,7 @@ class BoundaryProvider extends "res://scripts/session/native_local_provider.gd":
 		return result
 
 func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
+	view_factory = native_view_factory
 	check("completion real inventory factory registration",true,controller.providers.stage_inventory_view("player.course","1.0.0",view_factory.create).ok)
 	write(controller.mods.root.path_join("Overrides/native-inventory-view.json"),JSON.stringify({"domain":"item.equipment","path":"profiles","operation":"patch","entries":[{"id":"stock-view","value":{"provider":"player.course"}}]}))
 	var visual_profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/first_person.json")).entries[0].value.profiles
@@ -439,6 +447,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	for i in 2: await shell.get_tree().process_frame
 	check("completion pause resume restores native view",false,shell.panel.get_parent().get_parent().is_visible_in_tree())
 	if DisplayServer.get_name() != "headless": await capture(shell,"native-completion-ready")
+	await preload("res://tests/native_restore_mod_cases.gd").new().run(self,shell,hold)
 	await boundary_checks(shell,fixture,hold)
 	await completion_input_checks(shell,hold)
 	return terminal(fixture)

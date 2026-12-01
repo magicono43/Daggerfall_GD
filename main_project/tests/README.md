@@ -1,3 +1,15 @@
+# IMP-023 — scoped Windows native restore export
+
+`verify_startup_export.ps1 -Configuration debug -NativeRestoreCheckpoint
+-ClassicSource C:/Games/Daggerfall/arena2` exports the normal application and runs
+only the maintained native completion course in independent headless/rendered
+exported processes. The owner selector is mutually exclusive with other suites.
+It checks actual debug/non-editor/process identity, frozen scenario inventories,
+immutable binaries/libraries and guarded classic inputs. See the
+[scoped debug result](../../design_docs/development/evidence/IMP-023-WINDOWS-DEBUG-EXPORT-2026-12-01.md).
+Running it requires explicit user authorization for that configuration/scope;
+its existence does not authorize release exports or broader matrices.
+
 # IMP-019 Increment 2 — focused contact qualification
 
 The maintained `-Suite player-attacks -Fixture player-attacks-v1` selectors

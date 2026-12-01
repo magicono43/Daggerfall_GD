@@ -743,6 +743,7 @@ func run_fixture() -> void:
 	# inventory; do not cascade into another nil access and wait for timeout.
 	var checks: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","checks":[],"count":0,"engine":Engine.get_version_info(),"display":DisplayServer.get_name(),"fixture":fixture.get("fixture",""),"inputs":fixture.get("inputs",{})}
 	if fixture.get("imp021_export",false) or fixture.get("imp022_export",false): checks.export_context = {"editor":OS.has_feature("editor"),"executable":OS.get_executable_path()}
+	if fixture.get("imp023_export",false): checks.export_context = {"editor":OS.has_feature("editor"),"debug":OS.has_feature("debug"),"executable":OS.get_executable_path()}
 	if fixture.get("popup_preview",false) and not fixture.get("review_smoke",false) and checks.ok:
 		# Interactive previews only initialize controls. Let their coroutine stack
 		# unwind; the normal scene tree owns the window and production quit path.

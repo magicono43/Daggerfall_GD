@@ -54,6 +54,8 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	_rules = {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
 	_inventory = item.native.equipment.actors.get(_player,{}).duplicate(true)
 	if _inventory.is_empty(): return unavailable("A supported player inventory binding is required.")
+	var ui: Dictionary = _shell.get_ref().validate_native_ui()
+	if not ui.ok: return ui
 	return {"ok":true,"request":request,"phases":preload("res://scripts/save/completion.gd").PHASES}
 
 func initialize_baseline(ticket: Dictionary) -> Dictionary:
@@ -105,9 +107,8 @@ func save_complete(packet: Dictionary) -> Dictionary:
 				var services: Array = core._operation.item_restore_services.duplicate()
 				var actor: Dictionary = core.actors.service_binding(packet.ticket.scope); actor.player_actor = _player
 				services.append(actor)
-				var policy_id := ""
-				for id in _rules.physical.definitions:
-					if _rules.physical.definitions[id] == _rules.physical.configuration.policy: policy_id = id
+				# COMBAT preflight validated this stable origin and its exact policy.
+				var policy_id: String = _rules.physical.configuration.origin.identity.record
 				services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
 				services.append(core.world.interaction_service())
 				services.append(shell.ground.service_binding(packet.ticket.scope))

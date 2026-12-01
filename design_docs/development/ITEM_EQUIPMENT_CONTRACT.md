@@ -266,6 +266,17 @@ retains the previous view and performs no owner action. This loads no executable
 package code and does not close IMP-050/051's trust/runtime/export gates. The
 qualified example factory creates the same stock view, not a second test UI.
 
+**IMP-023 native capability, 2026-12-01:** Ordinary registration remains valid for
+views without native restoration. Native entry separately requires the typed
+`bind_native(Object, Dictionary, Dictionary) -> Dictionary` method, without default
+or variable arguments. The selected provider's unbound candidate is qualified
+and disposed during preflight; no binding/owner request occurs then. The real UI
+completion candidate is checked again and its binding result requires Boolean
+`ok`. Unsupported views reject before replacement, while a late required factory
+or binding failure follows SAVE cleanup/recovery. See the
+[native completion contract](SAVE_COMPLETION_CONTRACT.md). This is trusted factory
+qualification, not executable-package activation or a general ITEM mutation grant.
+
 Selection/focus/filter/mode/refresh are pure. Committed `[E]` markers and complete
 equipment targets use stable item identity. Selecting a carried row and then an
 empty equipment target in Equip mode requests that explicit slot. Old control

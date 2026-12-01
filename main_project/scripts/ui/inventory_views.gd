@@ -39,6 +39,27 @@ func create(provider: String, shell: RefCounted) -> Dictionary:
 			if view.has_method("dispose"): view.dispose()
 			return {"ok":false,"kind":"inventory_view_contract","provider":provider}
 	return {"ok":true,"view":view}
+
+## The typed native method is an opt-in capability, separate from the ordinary
+## view contract. Preflight may construct/dispose an unbound candidate, but must
+## never call bind_native or publish it into the outgoing session.
+func create_native(provider: String, shell: RefCounted) -> Dictionary:
+	var created := create(provider,shell)
+	if not created.ok: return created
+	if created.view == shell.inventory_view:
+		# A qualification probe must never dispose or rebind the installed view.
+		return {"ok":false,"kind":"unsupported_native_inventory_view","provider":provider,"reason":"Native inventory preparation requires a fresh unbound view."}
+	if not native_signature(created.view):
+		created.view.dispose()
+		return {"ok":false,"kind":"unsupported_native_inventory_view","provider":provider,"reason":"Selected inventory view lacks the native binding contract."}
+	return created
+
+static func native_signature(view: RefCounted) -> bool:
+	for method: Dictionary in view.get_method_list():
+		if method.name != "bind_native": continue
+		if method.args.size() != 3 or method["return"].type != TYPE_DICTIONARY or not method.default_args.is_empty() or (int(method.flags)&METHOD_FLAG_VARARG) != 0: return false
+		return method.args[0].type == TYPE_OBJECT and method.args[0].class_name == &"Object" and method.args[1].type == TYPE_DICTIONARY and method.args[2].type == TYPE_DICTIONARY
+	return false
 func dispose() -> void:
 	_staged.clear()
 	_factories.clear()

@@ -619,6 +619,21 @@ func _native_definition_keys(attacks: Dictionary, targets: Dictionary, configura
 func native_revision() -> int:
 	return hash([_scope,_busy,_formula,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_frequency,_elapsed_ns,_cue_results,_impulse_issued,_player_model,_policy,_policy_origin])
 
+func _native_policy(configuration: Dictionary, selected: Dictionary) -> Dictionary:
+	var origin: Variant = configuration.get("origin")
+	if not origin is Dictionary or not origin.get("identity") is Dictionary: return fail("invalid_native_physical_policy")
+	var key: Variant = origin.identity.get("record")
+	if not E.IDs.valid_id(key) or not selected.has(key): return fail("invalid_native_physical_policy")
+	var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
+	if not read.ok or read.record.value.get("kind") != "policy": return fail("incompatible_native_physical_policy")
+	var expected: Dictionary = Data.runtime(read.record.value)
+	# Compare portable provenance: staging roots/tokens are deliberately absent
+	# from native records, while definition identity and durable sources survive.
+	var origin_expected: Dictionary = preload("res://scripts/save/native_vectors.gd").encode({"identity":read.record.identity,"winner":read.record.winner,"fields":read.record.get("fields",{})})
+	var n = preload("res://scripts/data/actor_input_formats.gd")
+	if not n.equal_input(origin,origin_expected) or not n.equal_input(configuration.get("policy"),expected) or not n.equal_input(selected[key],expected): return fail("incompatible_native_physical_policy")
+	return {"ok":true}
+
 func native_validate(payload: Dictionary) -> Dictionary:
 	var records = preload("res://scripts/save/native_records.gd")
 	var vectors = preload("res://scripts/save/native_vectors.gd")
@@ -626,6 +641,8 @@ func native_validate(payload: Dictionary) -> Dictionary:
 	if not records.shape(payload,"physical-native-v1",NATIVE_DICTS,["elapsed_ns"]): return fail("invalid_native_physical_schema")
 	var configuration: Dictionary = payload.configuration
 	if configuration.size() != 3 or not payload.definitions.has(configuration.get("player_model")) or not configuration.get("policy") is Dictionary or not configuration.get("origin") is Dictionary: return fail("invalid_native_physical_configuration")
+	var policy := _native_policy(configuration,payload.definitions)
+	if not policy.ok: return policy
 	var supplied_keys := {}
 	for key in payload.definitions: supplied_keys[key] = true
 	if supplied_keys != _native_definition_keys(payload.attacks,payload.targets,configuration): return fail("incomplete_native_physical_definitions")
@@ -673,6 +690,8 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 
 func native_early(owner: Object, packet: Dictionary, payload: Dictionary) -> Dictionary:
 	if owner != persistence or not _core.get_ref().reconstruction.participant_current(owner,packet) or packet.phase != "early": return fail("unauthorized_native_physical_early")
+	var checked := _native_policy(payload.configuration,payload.definitions)
+	if not checked.ok: return checked
 	_elapsed_ns = int(payload.elapsed_ns)
 	_policy = payload.configuration.policy.duplicate(true)
 	return {"ok":true}

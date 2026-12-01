@@ -4,12 +4,31 @@ Implemented and targeted-verified for the bounded static local profile; see the
 [execution ledger](evidence/IMP-023-INCREMENT-3-2026-12-01.md). This contract does
 not close parent IMP-023, IMP-024, settled-preview, real MOD or M2 gates.
 
+The separately authorized [Windows debug export checkpoint](evidence/IMP-023-WINDOWS-DEBUG-EXPORT-2026-12-01.md)
+passes the bounded native course in independent exported headless/rendered
+processes (346/351 assertions, actual debug/non-editor attestation). This closes
+only that named debug contribution; release, broad qualification and the parent
+acceptance/real-provider gates remain open.
+
 ## Admission and required work
 
 SAVE retains the same preflight input, content lock and original storage lease
 through reconstruction and completion. Ordinary native title/pause/quick requests
 must qualify both reconstruction and completion before outgoing teardown.
 `phase-only-v1` remains a separate trusted review course and cannot reveal gameplay.
+
+The resolved selected inventory factory must support native binding before this
+qualification succeeds. `bind_native(Object, Dictionary, Dictionary) -> Dictionary`
+with no default/variable arguments is the explicit opt-in capability; ordinary
+`inventory-view-v1` registration alone does not promise native restoration.
+SessionShell constructs and disposes an unbound candidate during preflight,
+without calling its binding method or publishing it as the live view.
+Qualification rejects a factory that returns the installed view, without
+disposing that view. Completion rechecks the actual candidate and requires a
+Boolean `ok` result from the actual
+binding. A factory or method failure cannot select a stock fallback. Detectable
+unsupported native views reject while the outgoing session remains intact;
+late required creation/binding failures still follow covered cleanup/recovery.
 
 `native-completion-v1` has ordered runtime, derived, UI, input and presentation
 steps. Each exact packet binds operation ID/generation, replacement scope, selected

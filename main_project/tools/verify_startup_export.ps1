@@ -7,6 +7,7 @@ param(
     [switch]$EnemyCheckpoint,
     [switch]$LootCheckpoint,
     [switch]$SaveCheckpoint,
+    [switch]$NativeRestoreCheckpoint,
     [switch]$DungeonAssembly,
     [switch]$DungeonContext,
     [switch]$DungeonMarkers,
@@ -100,6 +101,13 @@ function Copy-ExportResources([string]$Source, [string]$Destination) {
     }
 }
 try {
+if ($NativeRestoreCheckpoint) {
+    if (!$ClassicSource) { throw 'IMP-023 native restore requires an explicit classic source' }
+    foreach ($selection in @('SaveCheckpoint','LootCheckpoint','EnemyCheckpoint','M1Composition','DungeonAssembly','ItemEquipment','ItemPersistence','CreationDraft','CalendarClock','ActorState','LayoutInputs','GeographyInputs','FactionQuestInputs','ItemSpellInputs','ActorInputs','NativeMedia','MediaReplacements','ClassicMedia','TranslationPreferences','LocaleFonts','StructuredText','TextCatalog','ModDiscovery','DependencyPlanning','DefinitionPublication','Randomness','RandomnessSession','Formula','FormulaFault','FormulaExtraError')) {
+        if (Get-Variable -Name $selection -ValueOnly) { throw 'NativeRestoreCheckpoint requires its independent export selection.' }
+    }
+    $report.fixture='imp023-export-v1';$report.reproduction.arguments.NativeRestoreCheckpoint=$true
+}
 if ($SaveCheckpoint) {
     if (!$ClassicSource) { throw 'IMP-022 requires an explicit classic source' }
     foreach ($selection in @('LootCheckpoint','EnemyCheckpoint','M1Composition','DungeonAssembly','ItemEquipment','CreationDraft','CalendarClock','ActorState','LayoutInputs','GeographyInputs','FactionQuestInputs','ItemSpellInputs','ActorInputs','NativeMedia','MediaReplacements','ClassicMedia','TranslationPreferences','LocaleFonts','StructuredText','TextCatalog','ModDiscovery','DependencyPlanning','DefinitionPublication','Randomness','RandomnessSession','Formula','FormulaFault')) {
@@ -146,7 +154,7 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path "$build/Startup.exe") -or !(Test-ScriptD
     Get-Content "$run/export.log" -Tail 30
     throw "Windows export failed: $run"
 }
-if ($SaveCheckpoint -or $LootCheckpoint -or $EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
+if ($NativeRestoreCheckpoint -or $SaveCheckpoint -or $LootCheckpoint -or $EnemyCheckpoint -or $CreationDraft -or $CalendarClock) {
     $report.source_revision = (& git -C $project rev-parse HEAD)
     $report.working_tree = @(& git -C $project status --short)
     $report.source_hashes = @{}
@@ -156,6 +164,7 @@ if ($SaveCheckpoint -or $LootCheckpoint -or $EnemyCheckpoint -or $CreationDraft 
     foreach ($tool in @('verify_startup_export.ps1','calendar_fixture.ps1')) { $report.source_hashes['tools/'+$tool] = (Get-FileHash -LiteralPath "$PSScriptRoot/$tool").Hash }
     if ($LootCheckpoint) { $report.source_hashes['tools/loot_export_checkpoint.ps1'] = (Get-FileHash -LiteralPath "$PSScriptRoot/loot_export_checkpoint.ps1").Hash; $report.source_hashes['export_presets.cfg'] = (Get-FileHash -LiteralPath "$runtimeProject/export_presets.cfg").Hash }
     if ($SaveCheckpoint) { $report.source_hashes['tools/save_export_checkpoint.ps1'] = (Get-FileHash -LiteralPath "$PSScriptRoot/save_export_checkpoint.ps1").Hash; $report.source_hashes['export_presets.cfg'] = (Get-FileHash -LiteralPath "$runtimeProject/export_presets.cfg").Hash }
+    if ($NativeRestoreCheckpoint) { $report.source_hashes['tools/native_restore_export_checkpoint.ps1'] = (Get-FileHash -LiteralPath "$PSScriptRoot/native_restore_export_checkpoint.ps1").Hash; $report.source_hashes['export_presets.cfg'] = (Get-FileHash -LiteralPath "$runtimeProject/export_presets.cfg").Hash; $report.source_hashes['project.godot'] = (Get-FileHash -LiteralPath "$runtimeProject/project.godot").Hash }
 }
 $report.pck_sha256 = (Get-FileHash -LiteralPath "$build/Startup.pck" -Algorithm SHA256).Hash
 if ($LayoutInputs) {
@@ -201,7 +210,10 @@ Copy-Item -LiteralPath "$project/native/media/provenance" -Destination "$license
 Copy-Item -LiteralPath "$project/native/media/dependencies.lock.json","$project/native/media/README.md" -Destination $licenseRoot
 Copy-Item -LiteralPath "$project/content/media/banks/GENERALUSER_LICENSE.txt" -Destination $licenseRoot
 $report.native_media_sha256 = (Get-FileHash "$project/native/media/bin/media_windows.dll").Hash
-if ($SaveCheckpoint) {
+if ($NativeRestoreCheckpoint) {
+    . "$PSScriptRoot/native_restore_export_checkpoint.ps1"
+    $checks = @(Invoke-NativeRestoreExportCheckpoint -Build $build -Run $run -RuntimeProject $runtimeProject -ClassicSource $ClassicSource -Report $report)
+} elseif ($SaveCheckpoint) {
     . "$PSScriptRoot/save_export_checkpoint.ps1"
     $checks = @(Invoke-SaveExportCheckpoint -Build $build -Run $run -RuntimeProject $runtimeProject -ClassicSource $ClassicSource -Report $report)
 } elseif ($LootCheckpoint) {
@@ -408,7 +420,7 @@ $report.ok = $true
 $report.status = 'passed'
 $report.native_sha256 = (Get-FileHash "$project/native/storage/bin/storage_windows.dll").Hash
 $report.executable_sha256 = (Get-FileHash "$build/Startup.exe").Hash
-if (!$SaveCheckpoint -and !$EnemyCheckpoint -and !$LootCheckpoint) { $report.engine = $result.engine }
+if (!$NativeRestoreCheckpoint -and !$SaveCheckpoint -and !$EnemyCheckpoint -and !$LootCheckpoint) { $report.engine = $result.engine }
 Write-Output "Windows $Configuration export PASS: headless and rendered startup; evidence: $run"
 } catch {
     $report.error = $_.Exception.Message
