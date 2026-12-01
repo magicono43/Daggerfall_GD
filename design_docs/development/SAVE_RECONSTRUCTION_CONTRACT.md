@@ -1,5 +1,13 @@
 # Native reconstruction — IMP-023 Increment 2
 
+**Increment-3 integration, 2026-12-01:** Ordinary stock native loads now require
+the [completion contract](SAVE_COMPLETION_CONTRACT.md) before teardown and usable
+entry. This phase coordinator still retains its separate gated review course;
+hydration alone never publishes ready. Runtime, protection, UI, input and existing
+presentation now complete for the bounded no-effects static local profile. See
+[current evidence](evidence/IMP-023-INCREMENT-3-2026-12-01.md). Earlier descriptions
+of Increment 3 as future work record the original Increment-2 delivery boundary.
+
 The phase coordinator composes the concrete real owners in the
 [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md). The focused local-room
 course captures a committed generation, reconstructs actual LOC collision,

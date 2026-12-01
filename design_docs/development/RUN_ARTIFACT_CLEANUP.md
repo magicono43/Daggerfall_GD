@@ -1,3 +1,25 @@
+## 2026-12-01 IMP-023 Increment 3 native completion
+
+Compacted **35 exact owned inactive runs**, removing **756 files /69,942,858
+logical bytes** (292 files /28,929,090 bytes in closed-root cleanup; 464 files
+/41,013,768 bytes in successful direct launchers). Verified input/source archives,
+reports, source hashes, failure logs and reviewed captures remain. Zero copied
+builds/exports were created or retained. Owned jobs returned, non-elevated Godot
+inactivity was verified, and absolute containment, no-reparse and archive/evidence
+hash checks passed. External inputs, unique sources and unrelated history were
+protected. The metadata-only retention inventory records protected older consumers;
+allocated storage/free-space savings are unmeasured. See the
+[completion evidence](evidence/IMP-023-INCREMENT-3-2026-12-01.md) and
+`main_project/tests/.runs/imp023-completion-audit/cleanup-summary.json`,
+`cleanup-totals.json`, `final-receipts.json` and `retention.json`. The separate
+302-file editor-generated metadata cleanup receipt preserves exact hashes and the
+three new implementation UIDs. No comprehensive check, export or parent/M2
+acceptance was inferred from this maintenance.
+
+Metadata-only retention at closure: **19,347,328,459 logical bytes /157,492
+files**, including regular root files; eight largest older consumers remain
+protected, with no uncertain/reparse deferrals. Allocated storage is unmeasured.
+
 ## 2026-12-01 IMP-023 Increment 2 resumed native delivery
 
 Compacted **35 exact owned inactive runs**, removing **607 files /19,771,544

@@ -1,5 +1,12 @@
 # Native local reconstruction owner records
 
+**Increment-3 integration, 2026-12-01:** The [completion contract](SAVE_COMPLETION_CONTRACT.md)
+now composes these retained owners into usable stock entry for the qualified
+no-effects static local profile. Derived protection and runtime/UI/input/view
+readiness are separately checked before one Session Restored. See the
+[targeted evidence](evidence/IMP-023-INCREMENT-3-2026-12-01.md). The Increment-2-only
+limitations below are historical; required unsupported extensions still reject.
+
 **IMP-023 Increment 2 implemented / targeted-verified, 2026-12-01.** These concrete owner
 records extend the existing generation bundle and checked phase coordinator.
 They do not enable stock playable loads, publish Session Restored, or qualify

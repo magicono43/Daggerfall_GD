@@ -147,7 +147,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	await settle_phases(shell)
 	core.confirm(core.ticket(),true)
 	await settle_phases(shell)
-	check("ordinary load still rejects reconstruction","reconstruction_unavailable",core._receipts[core.last_intent.id].result.get("failure_kind"))
+	# The trusted phase provider has reconstruction, but no usable-entry contract.
+	check("ordinary load still rejects reconstruction","completion_unavailable",core._receipts[core.last_intent.id].result.get("failure_kind"))
 	check("ordinary load retains live facts",original,before())
 	var unsupported := phase_entry()
 	var absent := RestoreOwner.new()

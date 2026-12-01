@@ -29,7 +29,7 @@ func prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not _plan.is_empty() or not _work.is_empty(): return failure("busy","A reconstruction course is already retained.")
-	if core == null or core.provider != owner or core.ticket() != ticket or core.last_intent.get("reconstruction_course") != "phase-only-v1": return failure("reconstruction_unavailable","Native playable entry is unavailable; the current session is unchanged.")
+	if core == null or core.provider != owner or core.ticket() != ticket: return failure("reconstruction_unavailable","Native entry context changed; the current session is unchanged.")
 	var input: Dictionary = core.saves.restore.prepared(owner,ticket,token)
 	if not input.ok: return input
 	var profile: Dictionary = core.saves.restore.reconstruction_profile(owner,ticket,token)
@@ -52,6 +52,9 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 	if not Interfaces.signature(owner,"save_restore_services",1,TYPE_DICTIONARY) or not Interfaces.signature(owner,"item_restore_links",1,TYPE_DICTIONARY): return failure("missing_reconstruction_owner","Actual ITEM requester and link composition is required.")
 	var attested: Dictionary = core.saves.restore.attest(owner,ticket,token)
 	if not attested.ok: return attested
+	if core.last_intent.get("reconstruction_course") != "phase-only-v1":
+		var completion: Dictionary = core.completion.prepare(owner,ticket,token)
+		if not completion.ok: return completion
 	_plan = {"ticket":ticket.duplicate(true),"owner":weakref(owner),"steps":steps,"token":token}
 	return {"ok":true}
 

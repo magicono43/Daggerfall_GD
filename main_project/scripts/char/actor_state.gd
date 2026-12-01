@@ -659,6 +659,19 @@ func equipment_projection(scope: String, actor: String) -> Dictionary:
 		restrictions = decoded.restrictions
 	return {"ok":true,"session":scope,"actor":actor,"revision":view.revision,"content":view.content,"restrictions":restrictions,"career":record.career}
 
+func native_ground_traits(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok: return view
+	var record: Dictionary = _actors[actor].record
+	if not record.required_sources.is_empty(): return fail("Qualified effective trait source required.")
+	var athletic := false
+	if not record.choices.custom_career.is_empty(): athletic = "athleticism" in record.choices.custom_career.traits
+	else:
+		var career := _career(record.career)
+		if not career.ok: return career
+		athletic = (int(career.record.value.data.flags.ability_spell_points)&2) != 0
+	return {"ok":true,"revision":view.revision,"athleticism":athletic,"improved_athleticism":false,"argonian":record.identity.race == "argonian"}
+
 func projection(scope: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or core.snapshot().session != scope or not _actors.has(actor) or _actors[actor].record.session != scope: return fail("Unknown or retired actor.","stale")

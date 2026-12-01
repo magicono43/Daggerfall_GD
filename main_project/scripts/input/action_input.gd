@@ -16,6 +16,19 @@ var last_device := ""
 var movement_deadzone := 0.15
 var look_deadzone := 0.10
 var _analog := {"movement_pair":0,"look_pair":1,"movement_invert":false,"look_invert":false}
+var _native_directions := {}
+var _native_sticks := {}
+
+## Native entry requires fresh neutral input, including continuous directions.
+## Ordinary pause/window invalidation keeps its existing resume policy.
+func native_handoff() -> void:
+	invalidate("native final input handoff")
+	_native_directions.clear()
+	for identity in _physical: _native_directions[identity] = true
+	for pair in [0,1]:
+		var x := JOY_AXIS_LEFT_X if pair == 0 else JOY_AXIS_RIGHT_X
+		var y := JOY_AXIS_LEFT_Y if pair == 0 else JOY_AXIS_RIGHT_Y
+		if Vector2(_axes.get(x,0.0),_axes.get(y,0.0)).length() > minf(movement_deadzone,look_deadzone): _native_sticks[pair] = true
 
 func can_configure(candidate: Dictionary) -> bool:
 	return preload("res://scripts/input/binding_configuration.gd").valid(candidate)
@@ -119,6 +132,10 @@ func observe(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion:
 		if event.device != selected_controller or not _connected.has(event.device): return
 		_axes[event.axis] = event.axis_value
+		for pair in _native_sticks.keys():
+			var x := JOY_AXIS_LEFT_X if pair == 0 else JOY_AXIS_RIGHT_X
+			var y := JOY_AXIS_LEFT_Y if pair == 0 else JOY_AXIS_RIGHT_Y
+			if Vector2(_axes.get(x,0.0),_axes.get(y,0.0)).length() <= minf(movement_deadzone,look_deadzone): _native_sticks.erase(pair)
 		if event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 			var down: bool = _trigger_down.get(event.axis,false)
 			if (not down and event.axis_value >= 0.55) or (down and event.axis_value <= 0.45):
@@ -195,6 +212,7 @@ func _accept_value(value: Dictionary) -> bool:
 	return true
 
 func _release(id: String) -> void:
+	_native_directions.erase(id)
 	if not _physical.has(id): return
 	var physical: Dictionary = _physical[id]
 	_physical.erase(id)
@@ -268,6 +286,7 @@ static func radial(value: Vector2, deadzone: float) -> Vector2:
 func stick(look: bool) -> Vector2:
 	if not core.gates.gameplay_input(): return Vector2.ZERO
 	var pair: int = _analog.look_pair if look else _analog.movement_pair
+	if _native_sticks.has(pair): return Vector2.ZERO
 	var x := JOY_AXIS_LEFT_X if pair == 0 else JOY_AXIS_RIGHT_X
 	var y := JOY_AXIS_LEFT_Y if pair == 0 else JOY_AXIS_RIGHT_Y
 	var value := Vector2(_axes.get(x,0.0) if _accepted_axes.get(x,false) else 0.0,_axes.get(y,0.0) if _accepted_axes.get(y,false) else 0.0)
@@ -279,7 +298,9 @@ func movement() -> Vector2:
 	# Continuous movement can resume from still-held physical directions without
 	# regenerating a discrete started edge in the replacement context.
 	var directions: Dictionary = {}
-	for value: Dictionary in _physical.values():
+	for identity in _physical:
+		if _native_directions.has(identity): continue
+		var value: Dictionary = _physical[identity]
 		if value.device == -1 and value.action in ["forward","backward","strafe_left","strafe_right"]:
 			directions[value.action] = true
 	if not directions.is_empty():

@@ -7,6 +7,7 @@ const FALLBACKS := {
 	"committed":"Save committed.", "rename":"Save renamed.", "delete":"Save permanently deleted.",
 	"unchanged":"The name is unchanged.", "Cancelled":"Load cancelled.", "Failed":"Load unavailable.",
 	"Succeeded":"Session operation complete.", "pending":"Preparing the selected save…",
+	"loaded":"Saved session restored.",
 	"stale_target":"The selected generation changed. Refresh and select again.",
 	"stale_selection":"The selected generation changed or disappeared. Select a save again.",
 	"stale_confirmation":"The catalog changed. Select again before confirming.",
@@ -23,7 +24,8 @@ const FALLBACKS := {
 	"registration_failed":"A required saved identity could not be registered. Gameplay remains unavailable. Follow the recovery controls.",
 	"required_link_failed":"A required saved reference could not be linked. Gameplay remains unavailable. Follow the recovery controls.",
 	"placement_failed":"Saved placement could not be committed safely. Gameplay remains unavailable. Follow the recovery controls.",
-	"completion_unavailable":"Reconstruction review ended. Playable load completion remains unavailable.",
+	"completion_unavailable":"Required native runtime or presentation is unavailable. Follow the available recovery controls.",
+	"completion_failed":"Required restored readiness failed. Follow the recovery controls; Retry validates the save again.",
 	"cleanup_failed":"Cleanup incomplete. Use Retry Cleanup or Quit. New entry remains blocked.",
 	"generation_mismatch":"The committed save file changed. Restore the exact file or choose another save.",
 	"unsupported_version":"This save needs a supported native format version. Update the game or choose another save.",
@@ -74,6 +76,7 @@ static func text(definitions: RefCounted, locale: String, key: String, fallback:
 
 static func outcome(value: Dictionary, definitions: RefCounted, locale: String, action := "") -> String:
 	var kind: String = str(value.get("kind","unavailable" if value.get("ok") == false else "finished"))
+	if value.get("kind") == "Succeeded" and value.get("loaded") == true: kind = "loaded"
 	if kind == "Failed" and value.get("failure_kind") is String: kind = value.failure_kind
 	if value.get("kind") == "Failed" and not FALLBACKS.has(kind): kind = "invalid_save"
 	if value.get("pending",false): kind = "recovery_required" if kind != "pending" else kind

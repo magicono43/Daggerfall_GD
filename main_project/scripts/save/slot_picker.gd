@@ -16,6 +16,8 @@ var feedback := ""
 var feedback_diagnostic := ""
 var focus_id := ""
 var pending := false
+var _native_load_ticket := {}
+var _native_load_selection := {}
 
 func _init(shell: RefCounted) -> void:
 	_shell = weakref(shell)
@@ -167,9 +169,27 @@ func load_selected(origin := "manual") -> Dictionary:
 		refresh()
 		return prepared
 	var result: Dictionary = shell.request("load",prepared.selection)
+	if result.get("kind") == "pending" and shell.core.busy() and shell.core.last_intent.get("selection") == prepared.selection:
+		_native_load_ticket = shell.core.ticket().duplicate(true)
+		_native_load_selection = prepared.selection.duplicate(true)
 	set_feedback(result)
 	shell.schedule_render()
 	return result
+
+## The title picker has application scope and therefore survives retirement of
+## an empty outgoing session. Consume only the picker that issued this load.
+func prepare_native(owner: Object, packet: Dictionary) -> Dictionary:
+	var shell: RefCounted = _shell.get_ref()
+	if not shell.core.completion.participant_current(owner,packet,"ui"): return {"ok":false}
+	# active() intentionally requires the originating session and is false in
+	# the replacement. Layer identity, rather than active(), owns retirement.
+	if not shell.windows.layers().any(func(layer): return layer.id == window_id): return {"ok":true}
+	if mode != "load" or _native_load_ticket != shell.core._operation.get("native_original") or _native_load_selection != packet.selection: return {"ok":false,"reason":"An unrelated picker still owns the interface."}
+	var closed: Dictionary = shell.windows.retire_layer(window_id,session)
+	if closed.kind != "applied": return {"ok":false,"reason":"The load-owned picker could not retire."}
+	window_id = ""; pending = false; prompt.clear()
+	_native_load_ticket.clear(); _native_load_selection.clear()
+	return {"ok":true}
 
 func operation_finished(result: Dictionary = {}) -> void:
 	if not active(): return

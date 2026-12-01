@@ -8,6 +8,7 @@ var restored_count := 0
 var native_events: Array = []
 var native_trace: Array = []
 var uncovered_frames := 0
+var completion_source := {}
 
 func create_participant() -> RefCounted:
 	var original: RefCounted = super.create_participant()
@@ -352,6 +353,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	var original_scope: String = scope
 	var original_clock: int = core.calendar.query().timestamp
 	var original_bytes := FileAccess.get_file_as_bytes(catalog.root.path_join(selected.reference.file))
+	completion_source = {"selection":selection.duplicate(true),"character":final_char.payload.duplicate(true),"item":final_item.payload.duplicate(true),"npc":final_npc.payload.duplicate(true),"world":world_capture.payload.duplicate(true),"movement":movement_capture.payload.duplicate(true),"rules":combat_capture.payload.duplicate(true),"clock":original_clock,"bytes":NativeBundle.digest(original_bytes)}
 	var native_evidence := FileAccess.open(str(fixture.sandbox).path_join("native-source.generation.zip"),FileAccess.WRITE)
 	if native_evidence != null: native_evidence.store_buffer(original_bytes); native_evidence.close()
 	observations.native_generation = {"reference":selected.reference.duplicate(true),"source":"native-source.generation.zip","owners":corpse_links.keys(),"actors":final_char.payload.records.size(),"possessions":final_item.payload.possessions.size(),"containers":final_item.payload.containers.size()}

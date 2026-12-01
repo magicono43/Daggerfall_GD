@@ -1,5 +1,11 @@
 # SAVE exact-generation preflight v1
 
+**Increment-3 integration, 2026-12-01:** Stock native requests qualify the actual
+[completion composition](SAVE_COMPLETION_CONTRACT.md) before outgoing teardown.
+Required unsupported runtime/effect obligations reject at admission. The retained
+generation, content ticket and lease continue through hydration and checked usable
+entry without rereading source bytes. See [current evidence](evidence/IMP-023-INCREMENT-3-2026-12-01.md).
+
 **Increment-2 integration, 2026-12-01:** The [reconstruction phase contract](SAVE_RECONSTRUCTION_CONTRACT.md)
 adds sealed, checked one-time transfer into CORE's replacement scope and actual
 ITEM candidate transfer. Ordinary stock loads retain the pre-cleanup guard;

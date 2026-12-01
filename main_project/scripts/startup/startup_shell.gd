@@ -617,6 +617,7 @@ func run_fixture() -> void:
 	elif fixture.get("mode") == "physical-settlement":
 		script_path = "res://tests/physical_settlement_cases.gd"
 		if fixture.get("fixture") == "native-room-v1": script_path = "res://tests/native_room_cases.gd"
+		if fixture.get("fixture") == "native-completion-v1": script_path = "res://tests/native_completion_cases.gd"
 	elif fixture.get("mode") == "combat-feedback":
 		script_path = "res://tests/combat_mod_support_cases.gd" if fixture.get("fixture") == "combat-mod-support-v1" else "res://tests/combat_feedback_cases.gd"
 	elif fixture.get("mode") == "enemy-catalog":

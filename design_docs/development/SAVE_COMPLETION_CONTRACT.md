@@ -1,0 +1,90 @@
+# Native local completion — IMP-023 Increment 3
+
+Implemented and targeted-verified for the bounded static local profile; see the
+[execution ledger](evidence/IMP-023-INCREMENT-3-2026-12-01.md). This contract does
+not close parent IMP-023, IMP-024, settled-preview, real MOD or M2 gates.
+
+## Admission and required work
+
+SAVE retains the same preflight input, content lock and original storage lease
+through reconstruction and completion. Ordinary native title/pause/quick requests
+must qualify both reconstruction and completion before outgoing teardown.
+`phase-only-v1` remains a separate trusted review course and cannot reveal gameplay.
+
+`native-completion-v1` has ordered runtime, derived, UI, input and presentation
+steps. Each exact packet binds operation ID/generation, replacement scope, selected
+reference, content ticket, provider identity, serial and actual layout/visit plus
+geometry/context versions. Godot's full-width instance ID is transient text, not
+a JSON-bounded integer or a durable identity. No source bytes are reread to hydrate.
+
+CORE, ITEM and the composed SessionShell separately attest the work they perform.
+A matching provider acknowledgment cannot replace those participants. Pending
+work retains full loading coverage and simulation/input suspension. Reentrant,
+duplicate, stale or wrong-provider results cannot consume another step or release
+its gates. A retired provider/content/layout/lease fails the active completion.
+
+Runtime binding compares actual owners' portable records before and after bind;
+it cannot clear retained clocks, preparation, assignments or performed operations.
+MOVE restores its own performed sequence/outcomes and binds real suppliers while
+checking that physical pose and velocity are unchanged. ITEM rebuilds disposable
+CHAR protection from the saved arrangement and current locked policy, without
+replaying equip, powers, condition, resource consumption or timing receipts.
+
+## Bounded runtime and presentation
+
+The stock local provider supports the existing static authored exterior profile
+and real CHAR/ITEM/NPC/corpse/COMBAT/WORLD/MOVE owners. Required external CHAR
+sources, quest/effect/legal/mod obligations, unsupported collection/capacity/money
+providers, active AI and unqualified equipment power/property/removal participants
+reject. Completed legacy course equipment IDs remain provenance only; accepting
+their settled histories does not replay callbacks. New ordinary player equipment
+changes use COMBAT's actual selected per-hand preparation plan and ITEM's retained
+delivery. No fixture timing becomes a gameplay default. Required power/property/
+removal and nonphysical condition operations still need qualified participants.
+
+CHAR supplies real permanent Athleticism/race facts and effective voluntary state
+for the qualified no-effects profile. The local motion bridge consumes already
+settled ordinary TIME packets; it does not advance calendar time again. It retains
+performed proof for CHAR and a high-water operation serial. The optional
+`native-local-clock-v1` component in MOVE's ground record retains game/simulation
+activity endpoints, sub-microsecond remainder and serial. The bridge uses TIME's
+exact integer eligible nanoseconds. This bounded profile admits integer calendar
+rates; fractional rates reject before teardown until a fractional CHAR activity
+bridge is qualified, rather than delaying accounting to a coarse tick.
+Saved CHAR endpoints must agree; a native motion interval owner without its clock rejects. Existing
+pre-bridge native records remain compatible when they have no such requirement.
+
+Stock inventory uses a narrow native read-only binding, never a general ready or
+mutation bypass. The actual HUD prepares from authoritative CHAR projections.
+The application-scoped title picker retires by its exact load request/layer,
+not its old session-dependent `active()` predicate or a blanket window clear.
+Existing first-person, NPC and corpse presentation prepares behind the cover;
+required failures are entry failures. This composes existing presentation and
+does not implement IMP-024's new world rendering or a settled preview producer.
+
+Native input handoff invalidates old discrete actions, gestures and view deltas.
+Physical held directions remain quarantined until release; nonneutral movement
+and look sticks require neutral before reuse. Held triggers/buttons retain their
+existing release quarantine. Ordinary pause/window continuous-movement policy is
+unchanged. Existing legitimate window/owner holds are not globally cleared.
+
+CORE commits ready state only after all required attestations. Session Restored
+is distinct from baseline/new-game events. Optional observer errors receive a
+diagnostic, leave committed success intact and do not block later subscribers.
+The terminal result and load-owned hold release occur once; independent holds
+survive. RNG activation uses fresh load sources under the existing randomness
+contract; assigned results and generator state are never rerolled/serialized.
+
+## Failure and recovery
+
+Preflight rejects unsupported completion compositions without outgoing teardown.
+Late failures use CORE's independent cleanup/recovery. The actual provider that
+owns each live scope is retained separately from a newly configured provider;
+cleanup retries keep that retiring provider. Unsafe cleanup blocks admission and
+offers Retry Cleanup/Quit. A load retry uses a new request and fresh preflight over
+the selected source generation, not a partial runtime checkpoint.
+
+No completion rule deletes quest items, clamps legal facts, abandons obligations,
+changes selection/consent, rewrites the source generation or clears application
+preferences. Comprehensive checks and Windows exports remain deferred until the
+user explicitly authorizes the named scope.

@@ -84,6 +84,10 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		if not pose.ok: return pose
 		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
 	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"jump_result":ground._jump_result.duplicate(true),"landing_request":ground._landing_request.duplicate(true)}}
+	if ground.time_owner != null and ground.time_owner.has_method("native_capture"):
+		var clock: Dictionary = ground.time_owner.native_capture(scope)
+		if not clock.ok: return clock
+		payload.ground.clock = clock.state
 	payload = Plain.normalize(Context.rebind(payload,scope,Context.SCOPE,core.actors.definitions.content_ticket(),0))
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
@@ -130,7 +134,10 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if not pose is Dictionary or pose.size() != 4 or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") != "ground" or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
 		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
 	var g: Dictionary = payload.ground
-	if g.size() != 4 or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("jump_result") is Dictionary or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.size() != 4+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("jump_result") is Dictionary or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.has("clock"):
+		var clock: Variant = g.clock
+		if not clock is Dictionary or clock.size() != 5 or clock.get("schema") != "native-local-clock-v1" or not N.integer(clock.get("game"),0,9007199254740991) or not N.integer(clock.get("simulation"),0,9007199254740991) or not N.integer(clock.get("remainder_ns"),0,999999999) or not N.integer(clock.get("serial"),0,1000000000): return fail("Invalid retained native movement clock.")
 	return {"ok":true}
 
 func save_validate_links(payloads: Dictionary) -> Dictionary:
@@ -139,6 +146,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var chars: Dictionary = payloads.get("base/character",{})
 	var npc: Dictionary = payloads.get("base/npc",{})
 	if p.get("schema") != VERSION or p.layout != world.get("layout") or p.visit != world.get("visit",{}).get("id") or p.player.actor != chars.get("player"): return fail("Required native WORLD/CHAR pose context differs.")
+	var activity: Dictionary = chars.records[p.player.actor].record.get("activity",{})
+	if p.ground.has("clock") and (activity.get("interval_owner","") not in ["","native-local-motion"] or p.ground.clock.game != activity.get("game",chars.records[p.player.actor].record.progression.activity_baseline.instant*1000) or p.ground.clock.simulation != activity.get("simulation",0)): return fail("Saved movement clock differs from CHAR's performed activity.")
+	if activity.get("interval_owner","") == "native-local-motion" and not p.ground.has("clock"): return fail("Required native movement clock is missing.")
 	for actor in npc.get("actors",{}):
 		if npc.get("defeated",{}).has(actor):
 			if p.npcs.has(actor): return fail("Defeated NPC cannot have a live physical body.")
@@ -267,3 +277,19 @@ func _place(packet: Dictionary) -> void:
 func placement_ready(ticket: Dictionary, scope: String) -> bool:
 	var a: Node = _owner.get_ref()
 	return _placement.get("scope") == scope and a._actor_scope == scope and a._state.get("ticket") == ticket and is_instance_valid(a._actor) and a.assembly.readiness(ticket).get("collision_ready",false)
+
+func bind_runtime(owner: Object, packet: Dictionary, clock: RefCounted, traits: RefCounted, restrictions: RefCounted) -> Dictionary:
+	var a: Node = _owner.get_ref()
+	var core: RefCounted = a.core
+	if not core.completion.participant_current(owner,packet,"runtime") or _published != packet.ticket or _placement != packet.ticket or _ground == null or _ground.get_ref() == null: return fail("Exact placed native runtime required.")
+	var ground: RefCounted = _ground.get_ref()
+	var before: Dictionary = a.ground_context(packet.ticket.scope)
+	var result: Dictionary = ground.bind(packet.ticket.scope,_payload.player.actor,clock,traits,restrictions)
+	if not result.ok: return result
+	ground._sequence = int(_payload.ground.sequence)
+	ground._jump_sequence = int(_payload.ground.jump_sequence)
+	ground._jump_result = Context.rebind(_payload.ground.jump_result,Context.SCOPE,packet.ticket.scope,0,packet.content)
+	ground._landing_request = Context.rebind(_payload.ground.landing_request,Context.SCOPE,packet.ticket.scope,0,packet.content)
+	result = ground.reset_after_load(packet.ticket.scope)
+	if not result.ok or not N.equal_input(before,a.ground_context(packet.ticket.scope)): return fail("Native runtime binding changed physical pose or failed input reset.")
+	return {"ok":true}

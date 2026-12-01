@@ -45,6 +45,13 @@ func attach(shell: RefCounted) -> void:
 	shell.action_input.controller_changed.connect(cancel_hold)
 func cancel_hold(_reason := "") -> void: _hold = -1
 func bind_services(scope: String, services: Array) -> Dictionary:
+	var retained_mode := mode
+	var native: bool = _core.get_ref()._operation.has("native_runtime_permit")
+	var result := _bind_services(scope,services)
+	if native: mode = retained_mode
+	return result
+
+func _bind_services(scope: String, services: Array) -> Dictionary:
 	_provider = null; _declaration.clear(); _scope = scope; mode = "grab"; _routes.clear(); diagnostics.clear()
 	for service: Dictionary in services:
 		if not service.has("world_interaction"): continue

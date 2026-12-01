@@ -60,6 +60,14 @@ func bind(owner: Object, value: Dictionary) -> Dictionary:
 	if not layer.is_empty() and shell.windows.layers().any(func(entry: Dictionary): return entry.id == layer): return {"ok":false,"kind":"inventory_context_busy","reason":"Close the current inventory before binding a different context."}
 	var checked: Dictionary = shell.core.items.equipment.projection(owner,value)
 	if not checked.ok: return checked
+	return _bind_model(owner,value)
+
+func bind_native(owner: Object, value: Dictionary, packet: Dictionary) -> Dictionary:
+	var checked: Dictionary = shell.core.items.equipment.native_view(owner,value,packet)
+	if not checked.ok: return checked
+	return _bind_model(owner,value)
+
+func _bind_model(owner: Object, value: Dictionary) -> Dictionary:
 	var presentation: Dictionary = shell.core.items.definitions.query("item.equipment","profiles","stock-view")
 	if not presentation.ok: return presentation
 	requester = weakref(owner)

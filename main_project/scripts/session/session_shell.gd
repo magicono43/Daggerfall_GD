@@ -48,6 +48,23 @@ var creation_view: RefCounted
 var inventory_view: RefCounted
 var save_picker: RefCounted
 var _disclosure_request := {}
+var _native_reveal_scope := ""
+var _native_notice_ticket := {}
+var native_notice: Label
+
+func native_gameplay_view() -> bool:
+	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+
+func show_native_loaded(result: Dictionary) -> void:
+	var notice := {"scope":result.session,"request":result.id}
+	_native_notice_ticket = notice
+	native_notice.text = save_text("result.loaded","Saved session restored.")
+	native_notice.visible = native_gameplay_view()
+	# UI feedback lifetime only; no readiness, simulation or input delay.
+	await host.get_tree().create_timer(4.0).timeout
+	if _native_notice_ticket == notice:
+		_native_notice_ticket.clear()
+		native_notice.hide()
 
 func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
 	if _disclosure_request == ticket: return
@@ -98,8 +115,56 @@ func open_inventory() -> Dictionary:
 	if inventory_view == null: return {"ok":false,"kind":"unavailable","reason":"An admitted actor inventory is unavailable."}
 	var result: Variant = inventory_view.open()
 	return result if result is Dictionary and typeof(result.get("ok")) == TYPE_BOOL else {"ok":false,"kind":"inventory_view_failure"}
+
+func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -> Dictionary:
+	if not core.completion.participant_current(owner,packet,"ui"): return {"ok":false}
+	if save_picker != null:
+		var retired: Dictionary = save_picker.prepare_native(owner,packet)
+		if not retired.ok: return retired
+	var read: Dictionary = core.items.definitions.query("item.equipment","profiles","stock-view")
+	if not read.ok: return read
+	var made: Dictionary = host.controller.providers.inventory_views.create(read.record.value.provider,self)
+	if not made.ok: return made
+	var candidate: RefCounted = made.view
+	if not candidate.has_method("bind_native"):
+		candidate.dispose(); return {"ok":false,"reason":"Selected inventory view lacks native readiness."}
+	var bound: Dictionary = candidate.bind_native(owner,context,packet)
+	if not bound.ok or not core.completion.participant_current(owner,packet,"ui"):
+		candidate.dispose(); return {"ok":false,"reason":"Native inventory preparation failed."}
+	if inventory_view != null: inventory_view.dispose()
+	inventory_view = candidate
+	core.interactions.bind_player(owner,context)
+	if not vitals_view.bind(packet.ticket.scope,context.actor): return {"ok":false,"reason":"Required restored HUD unavailable."}
+	vitals_view.visible = false
+	interaction_targets.synchronize()
+	return {"ok":core.completion.attest(self,packet)}
+
+func prepare_native_input(owner: Object, packet: Dictionary) -> Dictionary:
+	if not core.completion.participant_current(owner,packet,"input"): return {"ok":false}
+	action_input.native_handoff()
+	player_combat_input.reset()
+	view.clear_pending()
+	if windows.top().is_empty(): host.get_viewport().gui_release_focus()
+	for identity in _ui_controller_down: _ui_controller_down[identity].consumed = true
+	return {"ok":core.completion.attest(self,packet)}
+
+func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionary:
+	if not core.completion.participant_current(owner,packet,"presentation"): return {"ok":false}
+	var layout: Dictionary = core.world.native_layout_ticket(packet.geometry.layout)
+	if not placement.persistence.placement_ready(layout,packet.ticket.scope): return {"ok":false,"reason":"Saved placement is no longer ready."}
+	view.place_origin(ground.placement_view_position(placement.snapshot()))
+	view_camera.reset_physics_interpolation()
+	if is_instance_valid(enemy_visuals):
+		enemy_visuals.synchronize(packet); enemy_visuals.render()
+		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required restored enemy art is unavailable."}
+	if is_instance_valid(corpse_visuals): corpse_visuals.synchronize()
+	var art: Dictionary = first_person_visuals.prepare_native(owner,packet)
+	if not art.ok: return art
+	_native_reveal_scope = packet.ticket.scope
+	return {"ok":core.completion.attest(self,packet)}
 var death_view: ColorRect
 var _death_movie_ticket: Dictionary = {}
+var _stock_provider_composed := false
 
 func advance_calendar(delta: float) -> bool:
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
@@ -359,6 +424,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	windows = Windows.new(core)
 	action_input = Actions.new(core,windows)
 	host = shell
+	core.completion.presentation_owner = weakref(self)
 	view_camera = Camera3D.new()
 	view_camera.name = "ResolvedLookCamera"
 	host.add_child(view_camera)
@@ -392,6 +458,15 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	vitals_view.core = core
 	vitals_view.windows = windows
 	host.add_child(vitals_view)
+	native_notice = Label.new()
+	native_notice.name = "NativeLoadedNotice"
+	native_notice.position = Vector2(18,16)
+	native_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	native_notice.add_theme_color_override("font_shadow_color",Color.BLACK)
+	native_notice.add_theme_constant_override("shadow_offset_x",1)
+	native_notice.add_theme_constant_override("shadow_offset_y",1)
+	native_notice.hide()
+	host.add_child(native_notice)
 	death_view = preload("res://scripts/char/death_presentation.gd").new()
 	death_view.shell = self
 	host.add_child(death_view)
@@ -414,6 +489,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.state_changed.connect(_session_state_changed)
 	core.terminal.connect(func(result: Dictionary):
 		message = save_outcome(result) if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1" else str(result.reason) if result.kind == "Failed" else ""
+		if result.get("loaded") == true: show_native_loaded(result)
 		if save_picker != null: save_picker.operation_finished(result)
 		schedule_render()
 		if not quit_phase.is_empty():
@@ -532,6 +608,10 @@ func synchronize_startup() -> void:
 				_death_movie_ticket = {}
 				core.complete_presentation(original,result))
 		creation_cinematics.bind(core,video_playback,host.controller.settings)
+	if not _stock_provider_composed:
+		_stock_provider_composed = true
+		if core.provider.get_script() == preload("res://scripts/session/session_provider.gd"):
+			core.provider = preload("res://scripts/session/native_local_provider.gd").new(self)
 	core.provider.death_video = death_movie
 	core.provider.creation_video = creation_cinematics.start
 	core.provider.cancel_creation_video = creation_cinematics.cancel
@@ -558,6 +638,7 @@ func save_outcome(value: Dictionary) -> String:
 	var presentation: RefCounted = host.controller.providers.get("presentation")
 	_save_feedback_text = preload("res://scripts/save/presentation.gd").outcome(value,host.controller.providers.get("definitions"),presentation.locale if presentation != null else "en")
 	_save_diagnostic = str(value.get("reason",""))
+	if value.get("completion_failure") is Dictionary: _save_diagnostic += " "+str(value.completion_failure.get("reason",""))
 	return _save_feedback_text
 
 func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: String) -> void:
@@ -786,11 +867,18 @@ func render() -> void:
 	if backdrop != null: backdrop.visible = not core.snapshot().ready or core.busy() or core.gates.session.is_empty() or not windows.top().is_empty()
 	_render_pending = false
 	host.clear()
+	var native_view := native_gameplay_view()
+	var margin: MarginContainer = host.panel.get_parent().get_parent()
+	margin.visible = not native_view
+	native_notice.visible = native_view and _native_notice_ticket.get("scope") == core.snapshot().session
+	if native_view:
+		host.logging_status = null
+		host.get_viewport().gui_release_focus()
+		return
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
 	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
 	var showing_picker: bool = windows.top().get("window") == "save-picker" and not core.busy()
 	host.panel.add_theme_constant_override("separation",0 if showing_inventory else 14)
-	var margin: MarginContainer = host.panel.get_parent().get_parent()
 	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else (16 if showing_creation else 36)))
 	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else 36))
 	if not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
@@ -840,7 +928,10 @@ func render() -> void:
 		host.label(save_text("load.operation","Session operation: {phase:string:plain}",{"phase":save_text("load.phase."+state.phase,state.phase)}))
 		var operation_details := core.operation_details()
 		var reconstruction_phase: String = operation_details.reconstruction.get("phase","")
-		if not reconstruction_phase.is_empty() and state.phase != "reconstruction":
+		var completion_phase: String = operation_details.get("completion","")
+		if not completion_phase.is_empty():
+			host.label(save_text("load.complete."+completion_phase,"Preparing restored runtime and interface. Gameplay remains suspended."))
+		elif not reconstruction_phase.is_empty() and state.phase != "reconstruction":
 			host.label(save_text("load.reconstruct."+reconstruction_phase,"Restoring saved owner state. Gameplay remains unavailable."))
 		if operation_details.selection.get("schema") == "native-load-selection-v1":
 			var presentation: RefCounted = host.controller.providers.get("presentation")

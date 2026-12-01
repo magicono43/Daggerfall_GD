@@ -248,6 +248,17 @@ func presentation() -> Dictionary:
 	if not art.ok: return art
 	var source: Dictionary = art.source
 	return {"ok":true,"session":_scope,"visible":visible,"hand":_active.hand if _unfinished() else _hand,"source":source.duplicate(true),"attack":attack}
+
+func native_presentation(owner: Object, packet: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.completion.participant_current(owner,packet,"presentation") or _scope != packet.ticket.scope or _unfinished(): return failure("unready_native_presentation")
+	var selected: Dictionary = core.items.equipment.player_hand_source(_scope,_actor,_hand)
+	if not selected.ok: return selected
+	var art: Dictionary = core.items.equipment.presentation_source(_scope,_actor,selected.source)
+	if not art.ok: return art
+	var facts: Dictionary = core.actors.ground_capabilities(_scope,_actor)
+	if not facts.ok: return facts
+	return {"ok":true,"session":_scope,"visible":_drawn and _delay[_hand] == 0 and facts.voluntary_allowed,"hand":_hand,"source":art.source,"attack":{}}
 func cancel(reason: String) -> void:
 	if not _unfinished(): return
 	_active.cancelled = true; _active["cancellation"] = reason

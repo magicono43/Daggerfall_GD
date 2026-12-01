@@ -9,6 +9,7 @@ param(
     [switch]$ModSupport,
     [switch]$DefeatSmokeTest,
     [switch]$NativeRoom,
+    [switch]$NativeCompletion,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
@@ -16,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/run_artifacts.ps1"
 if($DefeatSmokeTest){$SmokeTest=$true}
 if($ModSupport){$Check=$true;$Feedback=$true}
+if($NativeCompletion){$NativeRoom=$true}
 if($NativeRoom){$Check=$true}
 function Get-CombatReviewIdentity {
     $repository=[IO.Path]::GetFullPath("$PSScriptRoot/../..")
@@ -36,6 +38,7 @@ $fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'comb
 $fixturePath = Join-Path $run 'fixture.json'
 if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
 if($NativeRoom){$fixture.mode='physical-settlement';$fixture.fixture='native-room-v1'}
+if($NativeCompletion){$fixture.fixture='native-completion-v1'}
 $fixture.review_defeat=[bool]$DefeatSmokeTest
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
@@ -87,12 +90,27 @@ $afterIdentity=Get-CombatReviewIdentity
 $afterIdentity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity-after.json')
 if(($identity | ConvertTo-Json -Depth 8 -Compress) -cne ($afterIdentity | ConvertTo-Json -Depth 8 -Compress)){throw "Review source changed while running: $run"}
 if ($process.ExitCode -ne 0) { throw "Physical encounter exited $($process.ExitCode): $run" }
-if ($stderrText -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)') { throw "Physical encounter reported an engine error: $run" }
+$checkedErrors=$stderrText
+if($NativeCompletion){
+    $expectedObserverErrors=[regex]::Matches($stderrText,'(?m)^ERROR: Injected optional observer failure\r?$').Count
+    $expectedObserverFrames=[regex]::Matches($stderrText,'(?m)^\s+\[0\] failing_observer \(res://tests/native_completion_cases.gd:\d+\)\r?$').Count
+    if($expectedObserverErrors -ne 5 -or $expectedObserverFrames -ne 5){throw "Incomplete controlled observer-failure evidence: $run"}
+    $checkedErrors=$checkedErrors.Replace('ERROR: Injected optional observer failure','EXPECTED: Injected optional observer failure')
+}
+if ($checkedErrors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)') { throw "Physical encounter reported an engine error: $run" }
 $resultPath = Join-Path $run 'result.json'
 if (Test-Path -LiteralPath $resultPath) {
     $result = Get-Content -LiteralPath $resultPath -Raw | ConvertFrom-Json
     if (!$result.ok) { throw "Physical encounter checks failed: $run" }
-    if($NativeRoom){
+    if($NativeCompletion -and $result.observations.optional_observer_failures -ne 5){throw "Observer errors were not independently diagnosed: $run"}
+    if($NativeCompletion){
+        $inventory=Get-Content -Raw -LiteralPath "$project/tests/native_completion_inventory.json" | ConvertFrom-Json
+        $selection=if($Headless){'headless'}else{'rendered'}
+        $expected=@($inventory.$selection);$actual=@($result.checks.scenario)
+        if($inventory.schema -cne 'native-completion-inventory-v1' -or $result.fixture -cne $inventory.fixture -or $actual.Count -ne $expected.Count -or @($actual|Select-Object -Unique).Count -ne $actual.Count -or @(Compare-Object $expected $actual -CaseSensitive).Count){throw "Incomplete native completion inventory: $run"}
+        if($result.engine.major -ne 4 -or $result.engine.minor -ne 7 -or $result.engine.patch -ne 2 -or $result.engine.status -cne 'stable' -or ($Headless -and $result.display -cne 'headless') -or (!$Headless -and $result.display -ceq 'headless')){throw "Wrong native completion engine/display: $run"}
+    }
+    if($NativeRoom -and !$NativeCompletion){
         $inventory=Get-Content -Raw -LiteralPath "$project/tests/native_room_inventory.json" | ConvertFrom-Json
         $selection=if($Headless){'headless'}else{'rendered'}
         $expected=@($inventory.$selection);$actual=@($result.checks.scenario)

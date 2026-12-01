@@ -61,6 +61,16 @@ func _process(seconds: float) -> void:
 	if is_instance_valid(_model): _model.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if core == null or providers == null or not core.player_combat.current(): queue_redraw(); return
 	var state: Dictionary = core.player_combat.presentation()
+	_sample(state,seconds)
+
+func prepare_native(owner: Object, packet: Dictionary) -> Dictionary:
+	if not core.completion.participant_current(owner,packet,"presentation"): return {"ok":false}
+	var state: Dictionary = core.player_combat.native_presentation(owner,packet)
+	if not state.ok: return state
+	_sample(state,0.0)
+	return {"ok":not state.visible or diagnostic.get("ok",false) or diagnostic.get("required") == false,"reason":"Required restored first-person presentation is unavailable."}
+
+func _sample(state: Dictionary, seconds: float) -> void:
 	if not state.ok or not state.visible: queue_redraw(); return
 	var ticket: int = providers.definitions.content_ticket()
 	if _scope != state.session or ticket != _ticket:

@@ -40,6 +40,7 @@ func bind(scope: String, services: Array) -> Dictionary:
 	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
 	if providers.size() > 1: return failure("ambiguous_perception_provider")
 	_scope = scope
+	_provider = null # Hydrated idle history is not a live perception provider.
 	if providers.is_empty(): return {"ok":true,"available":false} # No fabricated MAGIC/relationship defaults.
 	var service: Dictionary = providers[0]
 	if service.owner != "NPC" or service.lifetime != "session" or not service.get("ready",false) or not is_instance_valid(service.provider): return failure("invalid_perception_provider")

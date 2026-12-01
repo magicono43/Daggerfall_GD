@@ -20,7 +20,8 @@ func native_actor_current(scope: String, operation: String, actor: String) -> bo
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	var state: Dictionary = a._operations.get(operation,{})
-	return _published == core.ticket() and core.snapshot().phase in ["initializing","reconstruction"] and core.snapshot().session == scope and not state.is_empty() and state.request.session == scope and state.actor == actor and state.phase == "committed" and a._instances.get(actor) == operation and a._actors.get(actor) == operation
+	var admitted: bool = (_published == core.ticket() and core.snapshot().phase in ["initializing","reconstruction"]) or (core.snapshot().ready and _published.get("scope") == scope)
+	return admitted and core.snapshot().session == scope and not state.is_empty() and state.request.session == scope and state.actor == actor and state.phase == "committed" and a._instances.get(actor) == operation and a._actors.get(actor) == operation
 
 func _portable(value: Variant, scope: String, content: int) -> Variant:
 	return Context.geometry_records(value,scope,content)

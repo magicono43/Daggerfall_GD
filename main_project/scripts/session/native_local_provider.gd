@@ -1,0 +1,161 @@
+extends "res://scripts/session/session_provider.gd"
+## Bounded static local native composition. No effect, quest, legal, AI or mod
+## defaults are supplied. Those required payloads/providers remain unsupported.
+const Plain = preload("res://scripts/save/bounded_json.gd")
+var _shell: WeakRef
+var _contexts := {}
+var _player := ""
+var _rules := {}
+var _inventory := {}
+var _selection := {}
+var motion: RefCounted
+
+func _init(shell: RefCounted) -> void: _shell = weakref(shell)
+func lifecycle() -> RefCounted: return _shell.get_ref().core
+func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
+func save_restore_profile(_ticket: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var owners := {"base/character":[core.actors.persistence,"char-native-v1"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v1"],"base/rules":[core.physical.persistence,"combat-native-v1"]}
+	var profile := {}
+	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
+	return profile
+
+func save_completion_validate(request: Dictionary) -> Dictionary:
+	var p: Dictionary = request.payloads
+	if not p.has_all(["base/item","base/character","base/movement","base/world","base/rules"]): return unavailable("Complete native local owner records required.")
+	if int(p.get("base/time",{}).get("rate_units",0))%preload("res://scripts/data/calendar_policy.gd").RATE_SCALE != 0: return unavailable("Fractional calendar rates require a qualified fractional physical-activity bridge.")
+	var item: Dictionary = p["base/item"]
+	var character: Dictionary = p["base/character"]
+	var models: Array = [p["base/rules"].owners.physical.configuration.player_model]
+	for operation: Dictionary in p.get("base/npc",{}).get("operations",{}).values():
+		var model: String = operation.archetype.get("physical","")
+		if not model.is_empty() and model not in models: models.append(model)
+	for model: String in models:
+		var read: Dictionary = lifecycle().actors.definitions.query("combat.physical","profiles",model)
+		if not read.ok or read.record.value.get("kind") != "model": return unavailable("Actual physical model definitions are required.")
+		for phase in ["payload","strike","reaction"]:
+			if read.record.value.get(phase,"missing") != "none": return unavailable("Required physical effect phases need their qualified native MAGIC owner.")
+	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
+	for possession: Dictionary in item.possessions:
+		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty() or possession.state.expiry != 0: return unavailable("Required item quest, effect, binding or expiry owner is unsupported.")
+	for entry: Dictionary in character.records.values():
+		if not entry.record.required_sources.is_empty() or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
+		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
+	for context: Dictionary in item.contexts.values():
+		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money") or context.has("capacity"): return unavailable("Required collection, settlement or capacity provider is unsupported.")
+		if context.has("equipment"):
+			var e: Dictionary = context.equipment
+			# Completed historical transitions need no callback replay. The legacy
+			# course identity remains provenance; it confers no new equip authority.
+			if e.provider not in ["builtin.native-local-v1","controlled.equipment-v1","npc.initial-loadout-v1"] or not e.get("power_providers",[]).is_empty() or not e.get("removal_providers",[]).is_empty() or e.has("property_provider") or not e.get("condition_participants",[]).is_empty(): return unavailable("Required equipment provider is unsupported.")
+	_contexts = item.contexts.duplicate(true)
+	_player = character.player
+	var rules: Dictionary = p["base/rules"].owners
+	_rules = {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
+	_inventory = item.native.equipment.actors.get(_player,{}).duplicate(true)
+	if _inventory.is_empty(): return unavailable("A supported player inventory binding is required.")
+	return {"ok":true,"request":request,"phases":preload("res://scripts/save/completion.gd").PHASES}
+
+func initialize_baseline(ticket: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	return {"ok":core.world.projection(ticket.scope).get("ok",false) and core.calendar.query().get("ok",false),"services":[{"role":"native-local-context","owner":"WORLD","lifetime":"session","ready":core.world.projection(ticket.scope).get("ok",false),"required":true,"provider":core.world}]}
+
+func save_restore_services(ticket: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var retained: Dictionary = core.saves.restore.reconstruction_input(self,ticket)
+	if not retained.ok: return retained
+	var item: Dictionary = retained.payloads["base/item"]
+	var groups := {"entry":[],"npc":[]}
+	for key in item.contexts: groups[item.native.requesters[key]].append(item.contexts[key].duplicate(true))
+	var services := [core.items.service_binding()]
+	for role in groups:
+		if groups[role].is_empty(): continue
+		services.append({"role":"native-item-"+role,"owner":"LOC" if role == "entry" else "NPC","lifetime":"session","required":true,"ready":true,"provider":self if role == "entry" else core.enemies,"item_contexts":groups[role]})
+	return {"ok":true,"services":services}
+func item_restore_links(packet: Dictionary) -> Dictionary: return lifecycle().items.persistence.native_restore_links(self,packet)
+func native_layout_ticket(layout: String) -> Dictionary: return lifecycle().world.native_layout_ticket(layout)
+func save_target_context() -> Dictionary:
+	var core := lifecycle()
+	return {"identity":{"character":_selection.get("reference",{}).get("identity",{}).get("character","") if core.snapshot().ready and core.provider == self else ""}}
+func save_capture_profile(_scope: String) -> Dictionary:
+	var profile := save_restore_profile({})
+	for id in profile:
+		profile[id].erase("consequence")
+		profile[id].metadata = id in ["base/character","base/world"]
+	return profile
+func save_capture_boundary(scope: String) -> Dictionary:
+	var core := lifecycle()
+	return {"ok":core.snapshot().ready and scope == core.snapshot().session and not core.world.projection(scope).get("state",{}).is_empty(),"phase":"settled-owner-boundary-v1"}
+
+func save_complete(packet: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var shell: RefCounted = _shell.get_ref()
+	if not core.completion.participant_current(self,packet,packet.phase): return unavailable("Exact native completion packet required.")
+	var result := {"ok":false}
+	match packet.phase:
+		"runtime":
+			var stage := "motion proof binding"
+			motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
+			result = motion.bind(packet.ticket.scope,_player)
+			if result.ok:
+				stage = "ground supplier binding"
+				result = core.placement.persistence.bind_runtime(self,packet,motion,motion.traits,motion)
+			if result.ok:
+				stage = "CORE runtime service installation"
+				var services: Array = core._operation.item_restore_services.duplicate()
+				var actor: Dictionary = core.actors.service_binding(packet.ticket.scope); actor.player_actor = _player
+				services.append(actor)
+				var policy_id := ""
+				for id in _rules.physical.definitions:
+					if _rules.physical.definitions[id] == _rules.physical.configuration.policy: policy_id = id
+				services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
+				services.append(core.world.interaction_service())
+				services.append(shell.ground.service_binding(packet.ticket.scope))
+				services.append(motion.time_binding())
+				services.append(motion.trait_binding())
+				result = core.install_native_runtime(self,packet,services)
+				if result.ok: _selection = packet.selection.duplicate(true)
+			if not result.ok: result.reason = "Native "+stage+": "+str(result.get("reason",result.get("kind","required owner rejected readiness")))
+		"derived": result = core.items.equipment.restore_protection(self,packet)
+		"ui": result = shell.prepare_native_ui(self,packet,{"session":packet.ticket.scope,"context":_inventory.context,"actor":_player,"layout":_inventory.layout,"inventory":_inventory.inventory})
+		"input": result = shell.prepare_native_input(self,packet)
+		"presentation": result = shell.prepare_native_presentation(self,packet)
+	return result.merged({"request":packet},true)
+
+func cleanup(_ticket: Dictionary, _scope: String) -> Dictionary:
+	if motion != null: motion.retire(); motion = null
+	return {"ok":true}
+
+func collection_now() -> int: return int(lifecycle().calendar.query().get("timestamp",-1))
+func collection_revision() -> int: return lifecycle().items.definitions.content_ticket()+1
+func collection_admit(_request: Dictionary) -> Dictionary: return {"ok":true} # ITEM enforces ordinary custody/stack rules.
+func collection_state(_request: Dictionary) -> Dictionary: return unavailable("Custom item state requires its owner.")
+func collection_intake(_request: Dictionary) -> Dictionary: return unavailable("New intake is not a native restoration operation.")
+func equipment_prepare(request: Dictionary) -> Dictionary:
+	# COMBAT already owns per-hand timing from the selected weapon profiles.
+	# Revalidate its pure plan; never substitute historical fixture durations.
+	var plan: Dictionary = lifecycle().player_combat.equipment_prepare(request)
+	if not plan.ok or not preload("res://scripts/data/actor_input_formats.gd").equal_input(plan,request.get("player_preparation",{})): return unavailable("Current COMBAT equipment timing is required.")
+	return {"ok":true,"contract":"equipment-transition-v1","timing":plan.timing,"provenance":"Actual selected COMBAT per-hand equipment preparation"}
+func equipment_complete(request: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var retained: Dictionary = core.items.equipment._receipts.get(request.get("operation"),{})
+	return {"ok":true} if request.get("session") == core.snapshot().session and request.get("phase") == "complete" and retained.get("transition") == request else unavailable("An actual retained ITEM transition is required.")
+func condition_prepare(_request: Dictionary) -> Dictionary: return unavailable("Condition changes require their qualified participant.")
+func condition_phase(_request: Dictionary) -> Dictionary: return unavailable("No condition change was admitted.")
+
+func _actor(request: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	if request.get("session") != core.snapshot().session or not core.snapshot().ready or core.busy(): return unavailable("Current ready native actor required.")
+	return core.actors.ground_capabilities(request.session,request.get("actor",""))
+func physical_restrictions(request: Dictionary) -> Dictionary:
+	var actor := _actor(request)
+	if not actor.ok: return actor
+	return {"ok":true,"paralyzed":false,"disabled":not actor.voluntary_allowed,"interrupt":false,"provenance":"Qualified native local profile has no effect/required-source payload; actual CHAR voluntary state"}
+func player_attack_restrictions(request: Dictionary) -> Dictionary:
+	var actor := _actor(request)
+	if not actor.ok: return actor
+	return {"ok":true,"paralyzed":false,"climbing":false,"casting":false,"ready_spell":false,"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR state"}
+func player_abort_ready_spell(_request: Dictionary) -> Dictionary: return unavailable("No spell owner is composed.")
+func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")
+func player_attack_contact(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

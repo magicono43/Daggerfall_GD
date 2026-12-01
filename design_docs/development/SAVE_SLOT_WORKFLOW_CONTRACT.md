@@ -1,5 +1,12 @@
 # SAVE committed slots and player workflows
 
+**IMP-023 Increment 3, 2026-12-01:** Stock title/pause pickers and quickload now
+reach [checked usable entry](SAVE_COMPLETION_CONTRACT.md) for the bounded native
+local profile. The exact issuing title layer retires; unrelated windows/holds
+survive. A localized loaded notice follows committed success only. Required
+completion failure remains covered with cleanup/recovery, never a false loaded
+notice. See [targeted evidence](evidence/IMP-023-INCREMENT-3-2026-12-01.md).
+
 **IMP-023 Increment 1:** [Authoritative preflight](SAVE_PREFLIGHT_CONTRACT.md)
 now replaces generic controlled-provider native success. CORE defers the exact
 request to SAVE and requires its matching retained handle, clock and recovery

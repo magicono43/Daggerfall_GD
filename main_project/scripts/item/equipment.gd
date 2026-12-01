@@ -23,6 +23,33 @@ func retire() -> void:
 	_protection_permit.clear()
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
+
+## Rebuild only the disposable CHAR protection projection. Do not replay equip,
+## powers, condition, callbacks, receipts or preparation clocks.
+func restore_protection(owner: Object, packet: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if not core.completion.participant_current(owner,packet,"derived") or not a.persistence.restore_ready(packet.ticket): return failure("unauthorized_restore")
+	for actor in _actors:
+		var state: Dictionary = _actors[actor]
+		var r := {"session":packet.ticket.scope,"actor":actor,"layout":state.layout}
+		if _has_powers(r,state): return failure("required_native_magic")
+		var plan := _protection_plan(r,state,{},{})
+		if not plan.ok: return plan
+		_protection_permit = {"session":r.session,"actor":actor,"revision":state.revision,"sources":plan.sources,"policy":plan.policy}
+		var committed: Dictionary = core.actors.protection.commit(r.session,actor,int(state.revision),plan.sources,plan.policy)
+		_protection_permit.clear()
+		if not committed.ok: return committed
+	return {"ok":core.completion.attest(self,packet)}
+
+func native_view(owner: Object, value: Dictionary, packet: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if not core.completion.participant_current(owner,packet,"ui") or value.get("session") != packet.ticket.scope: return failure("unauthorized_restore_view")
+	var binding: Dictionary = a._contexts.get(owner.get_instance_id(),{}).get("contexts",{}).get(value.get("context"),{})
+	var state: Dictionary = _actors.get(value.get("actor"),{})
+	if binding.get("equipment",{}).get("actor") != value.get("actor") or state.get("inventory") != value.get("inventory") or state.get("layout") != value.get("layout") or state.get("context") != value.get("context"): return failure("invalid_restore_inventory")
+	return {"ok":true}
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 

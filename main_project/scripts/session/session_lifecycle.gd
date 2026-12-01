@@ -19,6 +19,7 @@ var interactions: RefCounted
 var physical: RefCounted
 var saves: RefCounted
 var reconstruction: RefCounted
+var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 var _save_capture := false
 var _enemy_requesters := {}
@@ -73,6 +74,7 @@ var _operation_hold := 0
 var last_intent: Dictionary = {}
 var _death_authority: RefCounted
 var _cleanup_serial := 0
+var _scope_provider: RefCounted
 var _startup_ready := false
 var _finishing := false
 var _formula_bindings: Dictionary = {}
@@ -102,6 +104,7 @@ func combat_continuation_interval(owner: Object, attack: String, ns: int) -> Dic
 func _init(material_provider: Callable = Callable()) -> void:
 	saves = preload("res://scripts/save/capture_coordinator.gd").new(self)
 	reconstruction = preload("res://scripts/save/reconstruction.gd").new(self)
+	completion = preload("res://scripts/save/completion.gd").new(self)
 	world = preload("res://scripts/world/local_session.gd").new(self)
 	retiring.connect(world.retire_scope)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
@@ -348,7 +351,7 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 
 func operation_details() -> Dictionary:
 	if not busy(): return {}
-	return {"ticket":ticket(),"selection":_operation.intent.get("selection",{}).duplicate(true),"consequences":_operation.get("prepared",{}).get("recovery_consequences",[]).duplicate(true),"reconstruction":_operation.get("reconstruction_progress",{}).duplicate(true)}
+	return {"ticket":ticket(),"selection":_operation.intent.get("selection",{}).duplicate(true),"consequences":_operation.get("prepared",{}).get("recovery_consequences",[]).duplicate(true),"reconstruction":_operation.get("reconstruction_progress",{}).duplicate(true),"completion":_operation.get("completion_phase","")}
 
 func continue_disclosure(value: Dictionary) -> bool:
 	if _publishing:
@@ -414,7 +417,7 @@ func _cleanup_scope(scope: String, purpose: String) -> void:
 	_cleanup_serial += 1
 	var cleanup_ticket := ticket()
 	cleanup_ticket.cleanup_generation = _cleanup_serial
-	var cleanup_provider: RefCounted = _operation.get("native_cleanup_provider",provider)
+	var cleanup_provider: RefCounted = _scope_provider if not scope.is_empty() and _scope_provider != null else _operation.get("native_cleanup_provider",provider)
 	_cleanup = {"scope": scope, "purpose": purpose, "ticket": cleanup_ticket.duplicate(true), "awaiting": true,"provider":cleanup_provider}
 	if not scope.is_empty():
 		_commit({"status": "ending", "ready": false}, "scope retiring")
@@ -453,6 +456,7 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 	_blocked = false
 	gates.safe = true
 	var old: String = _state.session
+	_scope_provider = null
 	_death_authority = null
 	gates.hud_bound = false
 	_commit({"session": "", "status": "absent", "ready": false, "baseline_ready": false}, "scope safely ended", "session_ended" if not old.is_empty() else "", {"session": old, "reason": last_intent.get("mode", "failure")})
@@ -466,6 +470,8 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 	else:
 		_serial += 1
 		_operation.scope = "session-%d" % _serial
+		_scope_provider = provider
+		if _operation.has("native_original"): _operation.native_cleanup_provider = provider
 		_commit({"session": _operation.scope, "status": "initializing", "application": "session", "phase": "baseline"}, "clean replacement scope")
 		if not busy() or _state.phase != "baseline":
 			return true
@@ -522,7 +528,40 @@ func complete_reconstruction(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	_operation.reconstruction_result = result.duplicate(true)
+	if _operation.intent.get("reconstruction_course") != "phase-only-v1":
+		_commit({"ready":false,"phase":"initializing"},"Required native completion remains covered.")
+		completion.begin(value,result)
+		return true
 	_commit({"ready":false,"phase":"reconstruction"},"Reconstruction complete; derived/UI/input readiness remains pending.")
+	return true
+
+func native_completion_progress(packet: Dictionary) -> void:
+	if completion.participant_current(provider,packet,packet.phase):
+		_operation.completion_phase = packet.phase
+		_commit({},"native completion: "+packet.phase)
+
+func install_native_runtime(owner: Object, packet: Dictionary, services: Array) -> Dictionary:
+	if not completion.participant_current(owner,packet,"runtime"): return {"ok":false,"reason":"Exact runtime completion permit required."}
+	_operation.native_runtime_permit = packet.duplicate(true)
+	var accepted := complete_readiness(packet.ticket,{"ok":true,"services":services})
+	if not busy() or ticket() != packet.ticket: return {"ok":false,"reason":"Runtime binding failed or retired."}
+	_operation.erase("native_runtime_permit")
+	var ready: bool = accepted and _operation.get("native_runtime_ready",false)
+	return {"ok":ready and completion.attest(self,packet)}
+
+func complete_native_entry(value: Dictionary, result: Dictionary) -> bool:
+	if _defer_completion("complete_native_entry",value,result): return true
+	if not busy() or ticket() != value or not _operation.has("native_original") or completion.result(value) != result or result.is_empty(): return false
+	if not result.get("ok",false) or not _operation.get("native_runtime_ready",false):
+		_operation.failure_kind = result.get("kind","completion_failed")
+		_operation.completion_failure = result.duplicate(true)
+		_commit({"ready":false,"phase":"replacement"},result.get("reason","Required native readiness failed."))
+		_cleanup_scope(_state.session,"failure")
+		return true
+	if not completion.current(): return false
+	randomness.suspend_operation(false)
+	_commit({"status":"alive","ready":true,"phase":"ready"},"native session ready","session_restored")
+	_finish("Succeeded","Required native readiness completed.")
 	return true
 
 ## Phase-course review ends by cleaning the incomplete scope, never by revealing
@@ -591,9 +630,8 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if not _matches(value, "initializing"):
 		return false
 	if _operation.has("native_original"):
-		diagnostic.emit("Native reconstruction cannot bypass the pending completion increment.")
-		return false
-	if result.get("ok",false) and _operation.has("item_restore_services") and (_operation.item_restore_services != result.get("services") or not items.persistence.restore_ready(value)):
+		if not completion.participant_current(provider,_operation.get("native_runtime_permit",{}),"runtime"): return false
+	if result.get("ok",false) and _operation.has("item_restore_services") and ((not _operation.has("native_original") and _operation.item_restore_services != result.get("services")) or not items.persistence.restore_ready(value)):
 		diagnostic.emit("Required ITEM restore participant is unresolved; initialization remains gated.")
 		return false
 	if result.get("ok",false) and _operation.has("placement_ticket"):
@@ -605,31 +643,31 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready": false, "phase": "replacement"}, result.get("reason", checked.get("reason", "Required readiness failed.")))
 		_cleanup_scope(_state.session, "failure")
 		return true
-	var sensory_binding: Dictionary = sensing.bind(_state.session,result.services)
+	var sensory_binding: Dictionary = _bind_runtime_owner(sensing,result.services)
 	if not sensory_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},sensory_binding.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var bound_services: Array = result.services.duplicate()
-	var physical_binding: Dictionary = physical.bind(_state.session,result.services)
+	var physical_binding: Dictionary = _bind_runtime_owner(physical,result.services)
 	if not physical_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if physical_binding.available: bound_services.append(physical.service_binding())
-	var player_binding: Dictionary = player_combat.bind(_state.session,result.services)
+	var player_binding: Dictionary = _bind_runtime_owner(player_combat,result.services)
 	if not player_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},player_binding.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if player_binding.available: bound_services.append(player_combat.service_binding())
-	var attack_binding: Dictionary = combat.bind(_state.session,result.services)
+	var attack_binding: Dictionary = _bind_runtime_owner(combat,result.services)
 	if not attack_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},attack_binding.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if attack_binding.available: bound_services.append(combat.service_binding())
-	var movement_binding: Dictionary = movement.bind(_state.session,result.services)
+	var movement_binding: Dictionary = _bind_runtime_owner(movement,result.services)
 	if not movement_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},movement_binding.kind)
 		_cleanup_scope(_state.session,"failure")
@@ -728,9 +766,20 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},save_policy.get("reason","Save policy activation failed."))
 		_cleanup_scope(_state.session,"failure")
 		return true
+	if _operation.has("native_original"):
+		_operation.native_runtime_ready = true
+		return true
 	_commit({"status": "alive", "ready": true, "phase": "ready"}, "session ready", "session_restored" if _operation.intent.mode == "load" else "new_session_ready")
 	_finish("Succeeded", "Required readiness completed.")
 	return true
+
+func _bind_runtime_owner(owner: RefCounted, services: Array) -> Dictionary:
+	var native: bool = _operation.has("native_original")
+	var before: Dictionary = owner.native_capture() if native else {}
+	if native and not before.get("ok",false): return {"ok":false,"kind":"unsettled_native_runtime"}
+	var bound: Dictionary = owner.bind(_state.session,services)
+	if native and (not completion.current() or not preload("res://scripts/data/actor_input_formats.gd").equal_input(before,owner.native_capture())): return {"ok":false,"kind":"native_runtime_changed_history"}
+	return bound
 
 func validate_bindings(services: Array) -> Dictionary:
 	# Inventory is declared by the mode owner, not inferred from object names.
@@ -955,12 +1004,17 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 	var id: String = _operation.intent.id
 	saves.restore.retire(ticket())
 	reconstruction.retire(ticket())
-	if _operation.has("native_original"): reconstruction.retire(_operation.native_original)
+	completion.retire(ticket())
+	if _operation.has("native_original"):
+		reconstruction.retire(_operation.native_original)
+		completion.retire(_operation.native_original)
 	randomness.discard(_operation.get("random_ticket", {}))
 	var result := {"kind": kind, "id": id, "reason": reason, "session": _state.session}
+	if kind == "Succeeded" and _operation.has("native_original"): result.loaded = true
 	if _operation.has("failure_kind"): result["failure_kind"] = _operation.failure_kind
 	if _operation.has("failure_cause"): result["failure_cause"] = _operation.failure_cause
 	if _operation.has("reconstruction_failure"): result["reconstruction_failure"] = _operation.reconstruction_failure.duplicate(true)
+	if _operation.has("completion_failure"): result["completion_failure"] = _operation.completion_failure.duplicate(true)
 	_receipts[id].result = result.duplicate(true)
 	_operation.clear()
 	randomness.suspend_operation(false)
@@ -972,12 +1026,14 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 func dispose() -> void:
 	if not saves.dispose(): return
 	reconstruction.dispose()
+	completion.dispose()
 	creation.dispose()
 	# Application/test owner invokes after scopes end; break owned subscriptions.
 	calendar.dispose()
 	_calendar_owner = null
 	_calendar_current.clear()
 	provider = null
+	_scope_provider = null
 	_death_authority = null
 	actors.dispose()
 	items.dispose()
@@ -1014,7 +1070,12 @@ func _commit(fields: Dictionary, reason: String, event := "", context: Dictionar
 	_publishing = true
 	state_changed.emit(previous, snapshot(), reason)
 	if not event.is_empty():
+		var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+		if event == "session_restored": OS.add_logger(monitor)
 		milestone.emit(event, context.duplicate(true) if not context.is_empty() else snapshot())
+		if event == "session_restored":
+			OS.remove_logger(monitor)
+			if not monitor.errors.is_empty(): diagnostic.emit("An optional Session Restored observer failed; committed success is retained.")
 	gates.changed.emit()
 	_publishing = false
 	while not _deferred.is_empty():

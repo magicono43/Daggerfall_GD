@@ -84,7 +84,7 @@ func operation_current(scope: String, operation: String, actor: String) -> bool:
 	var state: Dictionary = _operations.get(operation,{})
 	if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"]: return false
 	var core: RefCounted = _core.get_ref()
-	return core != null and core.actors.definitions != null and core.enemy_requester_current(state.owner.get_ref(),scope,state.request.context,state.request.slot) and core.actors.definitions.content_ticket() == state.content
+	return core != null and core.actors.definitions != null and (core.enemy_requester_current(state.owner.get_ref(),scope,state.request.context,state.request.slot) or persistence.native_actor_current(scope,operation,actor)) and core.actors.definitions.content_ticket() == state.content
 
 func construction_current(scope: String, actor: String) -> bool:
 	return item_actor_current(scope,actor) and _operations[_instances[actor]].phase != "committed" and not _operations[_instances[actor]].has("closing")

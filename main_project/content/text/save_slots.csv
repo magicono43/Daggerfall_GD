@@ -116,5 +116,12 @@ text-catalog-v1,text-token-v1,save-slots,en,result.geometry_failed,add,en,false,
 text-catalog-v1,text-token-v1,save-slots,en,result.registration_failed,add,en,false,false,,false,A required saved identity could not be registered. Gameplay remains unavailable. Follow the recovery controls.
 text-catalog-v1,text-token-v1,save-slots,en,result.required_link_failed,add,en,false,false,,false,A required saved reference could not be linked. Gameplay remains unavailable. Follow the recovery controls.
 text-catalog-v1,text-token-v1,save-slots,en,result.placement_failed,add,en,false,false,,false,Saved placement could not be committed safely. Gameplay remains unavailable. Follow the recovery controls.
-text-catalog-v1,text-token-v1,save-slots,en,result.completion_unavailable,add,en,false,false,,false,Reconstruction review ended. Playable load completion remains unavailable.
+text-catalog-v1,text-token-v1,save-slots,en,result.completion_unavailable,add,en,false,false,,false,Required native runtime or presentation is unavailable. Follow the available recovery controls.
+text-catalog-v1,text-token-v1,save-slots,en,result.loaded,add,en,false,false,,false,Saved session restored.
+text-catalog-v1,text-token-v1,save-slots,en,result.completion_failed,add,en,false,false,,false,Required restored readiness failed. Follow the recovery controls; Retry validates the save again.
+text-catalog-v1,text-token-v1,save-slots,en,load.complete.runtime,add,en,false,false,,false,Connecting restored runtime services. Gameplay remains suspended.
+text-catalog-v1,text-token-v1,save-slots,en,load.complete.derived,add,en,false,false,,false,Rebuilding protection from saved equipment. Gameplay remains suspended.
+text-catalog-v1,text-token-v1,save-slots,en,load.complete.ui,add,en,false,false,,false,Preparing restored inventory and HUD. Gameplay remains suspended.
+text-catalog-v1,text-token-v1,save-slots,en,load.complete.input,add,en,false,false,,false,Preparing a fresh input handoff. Gameplay remains suspended.
+text-catalog-v1,text-token-v1,save-slots,en,load.complete.presentation,add,en,false,false,,false,Preparing the restored view. Gameplay remains suspended.
 text-catalog-v1,text-token-v1,save-slots,en,result.cleanup_failed,add,en,false,false,,false,Cleanup incomplete. Use Retry Cleanup or Quit. New entry remains blocked.

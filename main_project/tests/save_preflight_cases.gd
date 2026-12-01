@@ -113,7 +113,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	package.capabilities = ["text-catalog-v1"]
 	package.content = ["preflight.csv"]
 	write(mods.root.path_join("Mods/preflight-review/mod.json"),JSON.stringify(package))
-	write(mods.root.path_join("Mods/preflight-review/preflight.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,save-slots,fr,result.reconstruction_unavailable,add,en,false,false,,false,Restauration indisponible : session conservée.\n")
+	write(mods.root.path_join("Mods/preflight-review/preflight.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,save-slots,fr,result.missing_reconstruction_owner,add,en,false,false,,false,Restauration indisponible : session conservée.\n")
 	mods.rescan()
 	mods.edit("save.preflight.review","toggle")
 	if not initialize(shell,fixture): return terminal(fixture)
@@ -193,7 +193,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("entry guard keeps original scope",scope,core.snapshot().session)
 	check("entry guard performs no cleanup",0,restore_entry.cleanups)
 	check("entry guard retires prepared input",true,core.saves.restore._candidate.is_empty())
-	check("entry guard failure classified","reconstruction_unavailable",core._receipts[core.last_intent.id].result.failure_kind)
+	check("entry guard failure classified","missing_reconstruction_owner",core._receipts[core.last_intent.id].result.failure_kind)
 	for pair in [["version","unsupported_version"],["content","unavailable_content"],["missing","missing_required"],["payload","invalid_payload"],["integrity","corrupt_required"],["participant","unsupported_participant_version"],["truncated","malformed_archive"],["item-duplicate","duplicate_identity"]]:
 		var invalid := mutated(pair[0])
 		check(pair[0]+" adversarial catalog commitment",true,invalid.ok)
@@ -342,7 +342,7 @@ func policy_and_recovery_cases(shell: Control, fixture: Dictionary, identity: Di
 				var prompt: bool = manual_prompt if origin == "manual" else quick_prompt
 				check(prefix,"confirmation" if prompt else "idle",core.snapshot().phase)
 				if prompt: core.cancel(core.ticket())
-				else: check(prefix+" entry unavailable","reconstruction_unavailable",core._receipts[core.last_intent.id].result.get("failure_kind"))
+				else: check(prefix+" entry unavailable","missing_reconstruction_owner",core._receipts[core.last_intent.id].result.get("failure_kind"))
 				check(prefix+" outgoing preserved",old,before())
 				core.gates.release(hold,"policy-independent")
 	# A supported optional record can be omitted only under the current owner policy.
@@ -389,7 +389,7 @@ func policy_and_recovery_cases(shell: Control, fixture: Dictionary, identity: Di
 	await settle(shell)
 	await shell.get_tree().create_timer(4.2).timeout
 	check("stock automatic disclosure stops before replacement",false,core.busy())
-	check("stock automatic disclosure reports unavailable entry","reconstruction_unavailable",core._receipts[core.last_intent.id].result.get("failure_kind"))
+	check("stock automatic disclosure reports unavailable entry","missing_reconstruction_owner",core._receipts[core.last_intent.id].result.get("failure_kind"))
 	var hold: int = core.gates.acquire("optional-independent",scope,["simulation"])
 	restore_entry.profile[id].recovery = "different-policy"
 	await reject(shell,select(target.identity),"missing_required","optional policy mismatch")
@@ -405,5 +405,7 @@ func policy_and_recovery_cases(shell: Control, fixture: Dictionary, identity: Di
 	await settle(shell)
 	check("title cannot initialize from preparation",false,core.busy())
 	check("title remains without a session","",core.snapshot().session)
-	check("title native guard classified","reconstruction_unavailable",core._receipts[core.last_intent.id].result.get("failure_kind"))
+	# Stock entry now supplies the real local owner profile. This controlled
+	# preflight-only archive lacks those records and must still fail before entry.
+	check("title native guard classified","missing_reconstruction_owner",core._receipts[core.last_intent.id].result.get("failure_kind"))
 	check("all policy/recovery scenarios emit zero restoration",0,loaded)
