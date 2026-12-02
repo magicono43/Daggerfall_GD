@@ -393,6 +393,9 @@ func render_settings(panel: VBoxContainer, feedback: Callable, current := Callab
 			if ui_current(generation,current): feedback.call(preference_message(select(key,choices[selected]))))
 	for key in ["integer","hud_pixelated","sky","dithering","bloom","vignette","depth_of_field","motion_blur"]:
 		var toggle := CheckButton.new(); toggle.name = "View"+key.to_pascal_case(); toggle.text = key.replace("_"," ").capitalize(); toggle.button_pressed = configuration[key]
+		if key == "sky":
+			toggle.text = "Include sky in color effects"
+			toggle.tooltip_text = "Applies palette/posterization/dithering to sky pixels. Does not create a sky; indoor backgrounds may remain dark."
 		toggle.set_meta("focus_id",PREFIX+key)
 		panel.add_child(toggle)
 		toggle.toggled.connect(func(enabled: bool):

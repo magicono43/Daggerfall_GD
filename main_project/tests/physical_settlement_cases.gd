@@ -686,13 +686,14 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	# The shell may redraw after a preference/owner change. Keep this fixture's
 	# placeholder chrome hidden during play without claiming native reveal authority.
 	var sync_chrome := func():
-		var playing: bool = shell_owner.windows.top().is_empty() and not core.busy() and shell_owner.quit_phase.is_empty()
+		var playing: bool = shell_owner.windows.top().is_empty() and not core.busy() and core.gates.gameplay_input() and shell_owner.quit_phase.is_empty()
 		tools.visible = playing
 		panel.visible = playing and tools.button_pressed
 		if playing: chrome.hide()
 	tools.toggled.connect(func(_enabled: bool): sync_chrome.call())
 	chrome.visibility_changed.connect(sync_chrome)
 	shell_owner.windows.changed.connect(sync_chrome)
+	core.gates.changed.connect(sync_chrome)
 	sync_chrome.call()
 	for index in 3: await shell.get_tree().process_frame
 	check("physical preview panel stays in viewport",true,shell.get_viewport_rect().encloses(panel.get_global_rect()))
@@ -753,6 +754,8 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 			check("physical preview lethal owner reaches player death","dead",core.snapshot().status)
 			# Exercise the same terminal owner and session exit used by human defeat.
 			for index in 3: await shell.get_tree().process_frame
+			shell_owner.render()
+			check("physical preview defeat retains shell recovery controls",true,chrome.visible)
 	else:
 		core.gates.release(clock_hold,"player-course"); clock_hold = 0
 		while is_instance_valid(shell) and shell.is_inside_tree() and core.snapshot().session == scope and not finished.done:
@@ -761,6 +764,7 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 			await shell.get_tree().process_frame
 	chrome.visibility_changed.disconnect(sync_chrome)
 	shell_owner.windows.changed.disconnect(sync_chrome)
+	core.gates.changed.disconnect(sync_chrome)
 	panel.free()
 	tools.free()
 	shell.fixture.interactive_review = previous_interactive

@@ -1,5 +1,14 @@
 # Increment-4 extension
 
+IMP-024's direct source-dungeon review now composes this coordinator with the
+existing local ordinary-TIME bridge and real CHAR traits at fresh entry. That
+bridge accepts absent restored MOVE clocks, explicitly projects its no-required-
+effect profile for ordinary air motion, and revisions trait/restriction facts
+independently from unrelated CHAR record changes. Interval identities and actual
+CHAR revisions still fence performed work/custody. This removes a per-frame
+settlement cascade without discarding history. See [the view/review contract](../av/VIEW_COMPOSITION.md);
+full specialized traversal, effect providers and native dungeon SAVE remain open.
+
 The same coordinator/capsule now has coordinated mechanism motion, separate
 passive attribution, retained crush delivery and committed feedback. See
 [PLATFORMS_FEEDBACK.md](PLATFORMS_FEEDBACK.md) for the current contract and
@@ -223,3 +232,10 @@ CHAR controlled interval proofs. Stock pending/final continuation frames stop
 before physical work; scheduler profiles declaring real MOVE activity reject
 activation until native partial-interval reconciliation is qualified. No MOVE,
 AV or cadence rate change is introduced. Native SAVE and real-owner gates remain.
+
+Player melee integration (2026-12-01): the stock session shell flushes performed
+MOVE activity through retry_activity() when real player COMBAT reaches its actor
+write boundary (strike cost/contact practice), before COMBAT captures CHAR's
+write revision. Ordinary retries use the same ordering. Failure retains MOVE's
+proof and uses the existing recovery path; CHAR custody checks are unchanged.
+Idle/windup frames before the strike continue normal batching.

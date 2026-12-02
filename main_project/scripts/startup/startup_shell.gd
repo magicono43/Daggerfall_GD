@@ -93,6 +93,12 @@ func _ready() -> void:
 				for source_block: Dictionary in source_contexts.fixture_blocks.values():
 					for archive: int in source_block.texture_archives: resource_sources.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 		var registered: Dictionary = controller.providers.enable_layout_inputs(resource_sources)
+		if fixture.get("fixture") == "room-review-v1":
+			# Explicit bounded review inventory; never enable arbitrary classic readers.
+			var room_sources: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/room_review_resources.json"))
+			if not controller.providers.classic.register_adapter("room-review-resources-v1",room_sources.resource_sources) or not controller.providers.classic.enable_capability("room-review-resources-v1"):
+				label("Required room review sources could not register.")
+				return
 		if not registered.ok:
 			label("Layout registration failed: " + registered.reason)
 			return
@@ -635,6 +641,7 @@ func run_fixture() -> void:
 		script_path = "res://tests/physical_settlement_cases.gd"
 		if fixture.get("fixture") == "native-room-v1": script_path = "res://tests/native_room_cases.gd"
 		if fixture.get("fixture") == "native-completion-v1": script_path = "res://tests/native_completion_cases.gd"
+		if fixture.get("fixture") == "room-review-v1": script_path = "res://tests/room_review_cases.gd"
 	elif fixture.get("mode") == "combat-feedback":
 		script_path = "res://tests/combat_mod_support_cases.gd" if fixture.get("fixture") == "combat-mod-support-v1" else "res://tests/combat_feedback_cases.gd"
 	elif fixture.get("mode") == "enemy-catalog":

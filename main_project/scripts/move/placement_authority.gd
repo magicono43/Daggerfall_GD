@@ -926,6 +926,7 @@ func _support(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector
 	return {"ok":true,"normal":contact.normal,"distance":p.support_depth*fractions[0]}
 
 func _side(value: Dictionary, position: Vector3, radius: float) -> bool:
+	if value.get("desired_context",{}).get("doorway_side") == "marker": return true
 	# Preserve the entire shape on the declared side of the bound door plane.
 	var door: Dictionary = value.exit if value.desired_context.doorway_side == "interior" else value.entrance
 	var normal: Vector3 = door.normal
@@ -944,12 +945,14 @@ func validate(value: Dictionary, physical: Dictionary, policy: Dictionary = {}) 
 	var failed := _result(value,"stale")
 	if not _current(value): return failed
 	if not value.ticket.request.core_ticket.is_empty() and not core.require_placement(value.ticket.request.core_ticket,value.ticket): return _result(value,"placement_operation_conflict")
-	if value.get("frame") != Frame.FRAME or not value.has("desired_context") or not value.has("exit"): return _result(value,"unsupported_context")
+	var marker: bool = value.get("route_kind") in ["opening","general","named"] and value.get("pose_kind") == "source-marker-anchor" and value.get("desired_context",{}).get("doorway_side") == "marker"
+	if value.get("frame") != Frame.FRAME or not value.has("desired_context") or (not marker and not value.has("exit")): return _result(value,"unsupported_context")
 	if not value.forward.is_finite() or absf(value.forward.length()-1.0) > 0.000001 or absf(value.forward.y) > 0.000001: return _result(value,"unsupported_facing")
 	# Missing advanced owners never turn saved/falling/effect state into standing.
 	if physical != {"intent":"doorway","mode":"standing","transport":"foot","effects":[],"fall_history":{},"velocity":Vector3.ZERO,"posture":"standing"}: return _result(value,"physical_owner_unavailable")
 	var p: Dictionary = Policy.resolved(value.get("placement_policy",{}) if policy.is_empty() else policy)
 	if not policy_valid(p): return _result(value,"invalid_policy")
+	if marker and p.anchor_mode != "sole": return _result(value,"marker_sole_policy_required")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(value.ticket)
 	if space == null: return _result(value,"physics_unavailable")
 	var shape := _capsule(p)
@@ -960,7 +963,7 @@ func validate(value: Dictionary, physical: Dictionary, policy: Dictionary = {}) 
 		var floor_height := INF
 		for point: Vector3 in value.entrance.points: floor_height = minf(floor_height,point.y)
 		sole.y = floor_height
-	var normal: Vector3 = value.exit.normal if value.desired_context.doorway_side == "interior" else value.entrance.normal
+	var normal: Vector3 = value.forward if marker else (value.exit.normal if value.desired_context.doorway_side == "interior" else value.entrance.normal)
 	if absf(normal.y) > 0.000001: return _result(value,"unsupported_door_orientation")
 	var right := normal.cross(Vector3.UP).normalized()
 	if right.length() < 0.99: return _result(value,"unsupported_door_orientation")
@@ -1049,7 +1052,7 @@ func _commit(value: Dictionary, checked: Dictionary, access: Callable) -> Dictio
 	air = preload("res://scripts/move/air_history.gd").new()
 	_takeoff_sequence = 0
 	_takeoff_receipt.clear()
-	_state = {"serial":_serial,"session":value.activation_session,"ticket":value.ticket.duplicate(true),"handoff_id":key,"position":fresh.position,"forward":fresh.forward,"shape":{"radius":fresh.policy.radius,"height":fresh.policy.height},"physical":fresh.physical.duplicate(true),"desired_context":value.desired_context.duplicate(true),"entrance":value.entrance.duplicate(true),"exit":value.exit.duplicate(true),"return":value["return"].duplicate(true),"marker":value.marker.duplicate(true),"camera_reset_serial":_serial,"placement_committed":true,"destination_ready":false}
+	_state = {"serial":_serial,"session":value.activation_session,"ticket":value.ticket.duplicate(true),"handoff_id":key,"position":fresh.position,"forward":fresh.forward,"shape":{"radius":fresh.policy.radius,"height":fresh.policy.height},"physical":fresh.physical.duplicate(true),"desired_context":value.desired_context.duplicate(true),"entrance":value.get("entrance",{}).duplicate(true),"exit":value.get("exit",{}).duplicate(true),"return":value["return"].duplicate(true),"marker":value.marker.duplicate(true),"camera_reset_serial":_serial,"placement_committed":true,"destination_ready":false}
 	_state.route = value.route
 	fresh.placement_committed = true
 	fresh.commit_serial = _serial

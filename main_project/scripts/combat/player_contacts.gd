@@ -142,7 +142,7 @@ func _ray(aim: Dictionary, p: Dictionary, to: Vector3, central := false) -> Dict
 				# A central origin inside a solid cannot tunnel through it or
 				# authorize a behind-origin environmental handoff.
 				return {"ok":true,"found":false,"blocked":blocks}
-			return {"ok":true,"found":true,"blocked":blocks,"target":c.id,"kind":c.kind,"point":hit.position,"distance":distance,"binding":c.get("record",{}).duplicate(true)}
+			return {"ok":true,"found":true,"blocked":blocks,"target":c.id,"kind":c.kind,"point":hit.position,"distance":distance,"handling":c.get("handling","owner-required"),"binding":c.get("record",{}).duplicate(true)}
 		if blocks: return {"ok":true,"found":true,"blocked":true,"target":c.id,"kind":c.kind,"point":hit.position}
 		if hit.rid in excluded: return failure("contact_ray_no_progress")
 		excluded.append(hit.rid)

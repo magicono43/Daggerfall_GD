@@ -1,5 +1,13 @@
 # Dungeon marker handoff — IMP-061 increment 3
 
+IMP-024's bounded opening-block walking review now consumes a real source-marker
+handoff through MOVE during gated CORE entry. It adds a marker context and the
+declared sole-anchor placement policy, with actual capsule/floor/access checks.
+Earlier doorway-only consumer statements describe their original scope. This
+does not qualify complete Privateer's Hold connections/actions, ordinary story
+entry, WORLD residency or native SAVE; source and unknown-action metadata remain
+unchanged. See [the view/review contract](../av/VIEW_COMPOSITION.md).
+
 IMP-013 increment 3 now composes a real [MOVE placement authority](../move/PLACEMENT.md)
 using this consumer boundary for qualified RMB doorway handoffs. RDB marker
 selection is unchanged; this slice requires doorway aperture/physical context,
@@ -161,3 +169,10 @@ required graph edges, with `action_axis_metadata` documenting the raw parameters
 and DFU interpretation. LOC exposes `pending_action_axis_bindings` and
 `action_axis_owner_ready`; marker handoffs carry the corresponding readiness and
 count. Structural/geometry preparation does not execute or qualify these actions.
+
+Attack-surface handoff, 2026-12-01: RDB assembly publishes explicit attack
+handling on its indexed bindings. Plain imported geometry permits static-impact;
+door candidates, known/unknown action-bearing records and required action targets
+remain owner-required. This classification does not execute action metadata or
+claim door state/readiness. Colliders remain solid under their existing policy.
+Original resource identity and unknown-action retention are unchanged.

@@ -1,0 +1,198 @@
+{
+  "schema": "room-review-resources-v1",
+  "block": "S0000999.RDB",
+  "block_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+  "models": 102,
+  "texture_archives": [
+    0,
+    1,
+    41,
+    46,
+    67,
+    71,
+    74,
+    90,
+    92,
+    93,
+    95,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    141,
+    146,
+    147,
+    168,
+    199,
+    203,
+    206,
+    210,
+    213,
+    321,
+    341,
+    449,
+    450
+  ],
+  "resource_sources": [
+    {
+      "file": "TEXTURE.000",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.001",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.041",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.046",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.067",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.071",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.074",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.090",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.092",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.093",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.095",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.119",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.120",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.121",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.122",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.123",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.124",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.141",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.146",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.147",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.168",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.199",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.203",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.206",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.210",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.213",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.321",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.341",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.449",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.450",
+      "format": "classic-texture-v1"
+    }
+  ],
+  "sources": {
+    "ARCH3D.BSA": "a51a9e149168814c4a14dc80bb93d38f153be18dc9754be44bc9c7b25dd46a85",
+    "BLOCKS.BSA": "6f5a4c8d9401c1b00ef83eaac9b0c6c32f53cef6eaa4c7d7027deb739bde4795",
+    "MAPS.BSA": "8b5550bfcac03b6f605842568fdbfb7cc6bbed7ace5999c33c900ad286fc24be",
+    "PAL.PAL": "42b8da761c310cfd7f4949e95bbe7dbda19b490dc5e11746857a89808b826f99",
+    "ART_PAL.COL": "8744e48e64017a94ee72ec27045a07384b82f45b7dec2041123c0697730a499a",
+    "TEXTURE.000": "b6adacc9b6a7f604bb82d82136c593c9d23b59d9c3576a041ecc01951afae680",
+    "TEXTURE.001": "cca317a742d13a6aa1ba323ba45d12c2e716f089cbd86e1d2b1e7c3262d66bfb",
+    "TEXTURE.041": "7e060eedb3331ee07365fe0f982d7824233ba58358991b20d7bb4a83d17eaa18",
+    "TEXTURE.046": "501b94b3e7eee4266236e2dcf7645b8547a54bd3eec89d0d4de80c2f244b1c51",
+    "TEXTURE.067": "0f627b0b9a1437f8e0abb761c111c208dd5ec64b27803aa842a4a204b0c22789",
+    "TEXTURE.071": "b570bb8496cce91bbb1e3cf28b34b253c2a70ab5a4b9cead40faaa23cf50ad38",
+    "TEXTURE.074": "13fcbefcc6409e4551aa4eaa48c5f60361f688b98d6fda32a5846094c56e911e",
+    "TEXTURE.090": "16fca391e4a5139e4fe372eb256b21d36f8f8b57b266535244ec6d69bb494564",
+    "TEXTURE.092": "ca3412ff0a4d2ac91908d7220643a937908534d3167d5f2ea7035f5981ed4786",
+    "TEXTURE.093": "a5307deec96a477eb7cb88226c701d6c9d319e0e9f030055661517db7442b07e",
+    "TEXTURE.095": "0ec26f535aa8e2b0078c040eb544ad6d8dd31284a066f04fa83a0b1347730193",
+    "TEXTURE.119": "005d4a05a7bc72dbb4bbc9915f6d022afcebbe294a2c7a40822d04e3c9c63dc3",
+    "TEXTURE.120": "6d0450088ebc46f23c4c1de82338d68d96e348d5cfb8ecbe8296a49ef7a601b4",
+    "TEXTURE.121": "d8cfd2170ce0868c9c1ca36e59f2bdc2882ebdbcad29863fc4bbc29cce9b336f",
+    "TEXTURE.122": "6989496f5162c172b4f75b049ac3df62b1e4a61d7480888dec41cbf4429c3191",
+    "TEXTURE.123": "e3b1349eb5703c61af13a6af111612acc3800d2c87d881e8d3bc017895e0a37b",
+    "TEXTURE.124": "b1ede1a3563406c92212e67c4224ddfe12fd961d3209bb87cab225c594235663",
+    "TEXTURE.141": "111607517b805ec8f6186d284a0f3d03a965201a4056a00356250758cf009bbc",
+    "TEXTURE.146": "3f150e5532b9813e0d8c234e6943f89be3ac4b1b7acf2f6e0d82a5a23979147e",
+    "TEXTURE.147": "e76599a7b182b1897eacf5ebdac415b72e7479f7ada4446b3bd6c89f6938df79",
+    "TEXTURE.168": "8912f85a072ef7e781d8db50872401a1fb031b81a890af436f5ee8c71be42bfe",
+    "TEXTURE.199": "2cff83352dc79e742622b4f289b09d18e8df4cdd8e7b24ca5162d0cb1773d1a3",
+    "TEXTURE.203": "34dd389fc0f309d44dab224b7424cdc3c102d00731a0228509dc57cf486844ce",
+    "TEXTURE.206": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+    "TEXTURE.210": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+    "TEXTURE.213": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+    "TEXTURE.321": "fcfd29797d7315df5ffda4152a852713f653d87239772af08301704e260db4ee",
+    "TEXTURE.341": "abc9efe5414456ca2f45e5315018b598c211243cc0f14957698f2afcdab8d01e",
+    "TEXTURE.449": "110af74fe800cde8f96ec480648c03c9f6200d4c7a08068dc3c7e7ce93e6834e",
+    "TEXTURE.450": "f6074ea1758936c3bb2bee73517ade298ba674dccdb0c527db317e241a6b6a6c"
+  },
+  "scope": "Only the opening block's referenced models/flats plus the fixed dungeon palette; no corpus qualification. Original bytes remain external."
+}

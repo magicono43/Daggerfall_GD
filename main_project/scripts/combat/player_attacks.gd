@@ -229,6 +229,10 @@ func result(scope: String, id: String) -> Dictionary:
 	return {"ok":true,"receipt":_receipts[id].duplicate(true)} if scope == _scope and _receipts.has(id) else failure("obsolete_player_attack")
 func projection() -> Dictionary:
 	return {"session":_scope,"actor":_actor,"drawn":_drawn,"hand":_hand,"preparation_ns":_delay.duplicate(),"attack":_active.duplicate(true),"bow_recovery":_bow.projection()}
+func requires_actor_boundary(packet: Dictionary) -> bool:
+	# Costs and contact practice write CHAR. Settle prior performed MOVE work
+	# before capturing those writes' revisions, including retained deliveries.
+	return _real_settlement and packet.get("session") == _scope and _unfinished() and (_active.marker or not _active.pending.is_empty() or _active.elapsed_ns + int(packet.get("elapsed_ns",0)) >= _active.marker_ns)
 ## AV samples only captured scalar timing/source facts. Contact histories,
 ## callbacks and retained settlement records never cross this per-frame boundary.
 func presentation() -> Dictionary:
@@ -353,6 +357,11 @@ func _progress_contacts() -> Dictionary:
 			var id: String = target.actor if work.purpose == "enemy" else target.target
 			if not value.found:
 				work.completed.append({"target":id,"status":"skipped","reason":value.get("reason","central-changed")}); work.next += 1; _retain(); continue
+			if _real_settlement and work.purpose == "central" and (value.contact.get("kind") != "solid" or value.contact.get("handling") != "static-impact"):
+				# No owner operation has been issued. Keep committed swing cost,
+				# but never invent door/action/civilian execution or pending debt.
+				work.completed.append({"target":id,"status":"not-issued","reason":"environment-owner-required","contact":value.contact.duplicate(true)})
+				work.next += 1; _retain(); continue
 			_active.contact_pending = {"session":_scope,"operation":_active.id+"-target-"+str(work.next),"attack":_active.id,"actor":_actor,"target":id,"index":work.next,"purpose":work.purpose,"source":_active.source.duplicate(true),"direction":_active.direction,"aim":_active.aim.duplicate(true),"contact":value.contact.duplicate(true),"contract":"player-contact-v1"}
 			if _real_settlement: _active.contact_pending["elapsed_ms"] = Timing.elapsed_milliseconds(_active.elapsed_ns).value
 			_retain()

@@ -10,6 +10,7 @@ param(
     [switch]$DefeatSmokeTest,
     [switch]$NativeRoom,
     [switch]$NativeCompletion,
+    [switch]$WalkingRoom,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
@@ -39,6 +40,10 @@ $fixturePath = Join-Path $run 'fixture.json'
 if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
 if($NativeRoom){$fixture.mode='physical-settlement';$fixture.fixture='native-room-v1'}
 if($NativeCompletion){$fixture.fixture='native-completion-v1'}
+if($WalkingRoom){
+    $fixture.fixture='room-review-v1'
+    $fixture.classic_pins=(Get-Content -LiteralPath "$PSScriptRoot/../tests/room_review_resources.json" -Raw|ConvertFrom-Json).sources
+}
 $fixture.review_defeat=[bool]$DefeatSmokeTest
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $executable = $Godot
@@ -53,6 +58,7 @@ $start.CreateNoWindow = [bool]$Headless
 $start.WindowStyle = if ($Headless) { [Diagnostics.ProcessWindowStyle]::Hidden } else { [Diagnostics.ProcessWindowStyle]::Normal }
 $start.RedirectStandardOutput = $true; $start.RedirectStandardError = $true
 foreach ($argument in @('--path',$project,'--max-fps','60')) { $start.ArgumentList.Add($argument) }
+if($WalkingRoom){$start.ArgumentList.Add('--log-file');$start.ArgumentList.Add((Join-Path $run 'engine.log'))}
 if ($Headless) { $start.ArgumentList.Add('--headless') }
 if ($VerboseEngine) { $start.ArgumentList.Add('--verbose') }
 if ($Check -or $SmokeTest) { $start.ArgumentList.Add('--quit-after'); $start.ArgumentList.Add('18000') }

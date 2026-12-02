@@ -270,7 +270,9 @@ func _hit_region_exists(id: String) -> bool:
 	return _link_door({"placement":p.id,"record":r.id,"plane":int(parts[2].trim_prefix("plane-")),"guard":guard},r.get("building_id",""),r.get("record_context","exterior"),placements).ok
 
 func _candidate_extension(candidate: Dictionary) -> void:
-	if not _rmb(): return
+	if not _rmb():
+		super._candidate_extension(candidate)
+		return
 	candidate.actor_environment = _stage.input.data.location_assembly.get("actor_environment",{}).duplicate(true)
 	candidate.schema = "location-assembly-v1"
 	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(_stage.input.data.location_assembly.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))

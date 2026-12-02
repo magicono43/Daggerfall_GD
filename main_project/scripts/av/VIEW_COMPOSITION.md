@@ -104,3 +104,53 @@ are absent from native gameplay snapshots.
 Later environment media, additional placement/attack providers, spatial audio,
 formal settled SAVE-preview and M2 joint gates remain open. Comprehensive checks,
 broad matrices and Windows exports await specific explicit user authorization.
+
+## Direct textured walking review
+
+`tools/review_room.ps1` opens a disposable, bounded Privateer's Hold opening-block
+review directly; it does not run the old combat or full qualification courses
+first. `-SmokeTest` exercises the same entry and exits; `-Headless -SmokeTest`
+is its independent logical/physics check. Normal source preparation still loads
+the complete current adapter composition.
+
+The review prepares and activates real LOC geometry during CORE's gated
+initialization, before real MOVE capsule validation/commit and readiness. It uses
+the source-matched opening marker and adopted DFU north-facing baseline; original
+executable opening/facing parity is not claimed. A declared sole-anchor policy
+tries exact placement then bounded downward candidates against actual floor
+support. Dungeon markers have no fabricated doorway plane. Generic doorway
+placement retains its side/aperture checks. Explicit actor-environment and
+placement-policy declarations now project through the shared LOC owner for RDB
+as well as RMB layouts; they are not inferred from a visible mesh.
+
+`tests/room_review_resources.json` pins the one source block, 102 referenced
+models and 30 texture archives. Its read-only generator observes only that
+block's resource references. The launcher verifies and holds read-only handles
+to those exact external sources; no classic asset bytes are bundled. The fixed
+six-slot material baseline reuses the delivered dungeon context contract rather
+than claiming exact original Privateer's Hold palette parity. Inspection ambient
+and carried light are review presentation, not a torch/stealth/weather mechanic.
+
+Walking uses production input, view, MOVE, Jolt, CHAR and ordinary TIME. The
+existing local motion bridge accepts a new entry without a restored MOVE clock,
+projects the explicitly no-required-effect profile's ordinary air traits, and
+uses scoped fact revisions independent of CHAR's broad record revision. Actual
+interval IDs and performed clocks still fence consumption. This permits batching
+unchanged work without discarding receipts, retrying performed motion or erasing
+fall history. Source/callback/content fencing and data override ownership remain.
+
+The entry participant and no-effects scenario are controlled review inputs;
+camera motion and collision are real. This is a visual/walking contribution,
+not full M2 acceptance or an ordinary full-game New Game path. Dynamic dungeon
+actions/doors, water/special traversal, opponent/loot/native-save agreement for
+this dungeon, later environment media and audio remain pending. The older combat
+preview remains a separate maintained course. See the task's execution ledger.
+
+Walking-review contact repair, 2026-12-01: real COMBAT accepts LOC-classified
+static impacts as terminal non-mutating receipts. No damage, melee practice,
+wear, action, door transition or impact audio is fabricated. Unsupported central
+contacts are recorded as not-issued/environment-owner-required before creating
+a pending owner operation; committed swing fatigue remains payable. Enemy-first
+purpose and normal enemy settlement remain unchanged. This scoped fallback must
+be replaced by the actual approved COMBAT-006 owner handoff as it is delivered;
+it is not door/action or full native-save qualification.

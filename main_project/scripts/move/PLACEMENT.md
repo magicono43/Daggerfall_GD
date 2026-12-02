@@ -1,5 +1,14 @@
 # Native saved placement — IMP-023 Increment 2
 
+IMP-024's bounded dungeon walking review also qualifies fresh source-marker
+placement during an original CORE initialization operation. LOC supplies the
+source-matched route, sole anchor, forward and declared `placement_policy`.
+Opening/general/named dungeon markers require `anchor_mode: sole`; they have no
+invented doorway plane. Existing full-capsule volume, floor/slope, conservative
+correction-route, access, activation and repeated-commit checks remain. Doorway
+side/aperture checks remain mandatory on actual doorway candidates. The review
+does not qualify general RDB action execution or this dungeon's native SAVE.
+
 `native_persistence.gd` restores the saved capsule centre, active posture, view
 facing, velocity and air history against real activated LOC geometry. Exact pose
 precedes declared bounded corrections with route/volume/support checks and retained

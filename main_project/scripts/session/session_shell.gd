@@ -237,7 +237,7 @@ func advance_calendar(delta: float) -> bool:
 	# Player timing joins after enemy COMBAT and before NPC MOVE. Existing enemy
 	# sensing/cadence order stays intact; each owner sees the same settled packet.
 	if core.player_combat.available() and core.gates.simulation():
-		var player: Dictionary = core.player_combat.advance(core._calendar_current.duplicate(true))
+		var player: Dictionary = _advance_player_attack(core._calendar_current.duplicate(true))
 		if core.snapshot().session != original_scope: return false
 		if not player.ok:
 			_player_recovery_packet = core._calendar_current.duplicate(true)
@@ -255,10 +255,16 @@ func advance_calendar(delta: float) -> bool:
 	if is_instance_valid(combat_feedback): combat_feedback.advance(core._calendar_current.duplicate(true))
 	return true
 
+func _advance_player_attack(packet: Dictionary) -> Dictionary:
+	if ground != null and core.player_combat.requires_actor_boundary(packet):
+		var settled: Dictionary = ground.retry_activity()
+		if not settled.get("ok",false): return {"ok":false,"kind":"player_motion_unsettled","reason":settled.get("reason","")}
+	return core.player_combat.advance(packet)
+
 func retry_player_attacks() -> Dictionary:
 	if _player_recovery_packet.is_empty() or _player_recovery_packet.session != core.snapshot().session: return {"ok":false,"kind":"obsolete_player_recovery"}
 	core.gates.release(_player_recovery_hold,"player-attack-recovery"); _player_recovery_hold = 0
-	var result: Dictionary = core.player_combat.advance_continuation(_player_recovery_packet) if _player_recovery_packet.get("contract") == "combat-continuation-v1" else core.player_combat.advance(_player_recovery_packet)
+	var result: Dictionary = core.player_combat.advance_continuation(_player_recovery_packet) if _player_recovery_packet.get("contract") == "combat-continuation-v1" else _advance_player_attack(_player_recovery_packet)
 	if _player_recovery_packet.get("session") != core.snapshot().session: return result
 	if result.ok: _player_recovery_packet.clear(); message = ""
 	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
@@ -281,7 +287,7 @@ func retry_enemy_attacks() -> Dictionary:
 		# settled TIME interval. Recover that later owner once; do not lose eligible
 		# preparation/attack time or turn recovery into fresh input recognition.
 		if core.player_combat.available():
-			var player: Dictionary = core.player_combat.advance(settled_packet)
+			var player: Dictionary = _advance_player_attack(settled_packet)
 			if core.snapshot().session != original_scope: return player
 			if not player.ok:
 				_player_recovery_packet = settled_packet

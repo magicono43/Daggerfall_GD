@@ -1,5 +1,11 @@
 # Location assembly — IMP-013 increments 1–3
 
+IMP-024's bounded walking entry projects the existing validated
+`location_assembly.actor_environment` and `placement_policy` declarations for
+RDB layouts too, delegating from the shared owner to dungeon preparation. No
+default dry-water context is inferred from collision. Marker placement remains
+MOVE-owned and uses the original CORE operation; see [the review contract](../av/VIEW_COMPOSITION.md).
+
 Increment 3 composes the real [MOVE placement authority](../move/PLACEMENT.md).
 LOC exposes the scoped prepared/active `placement_space` query surface and
 captures optional DATA `placement_policy` in each RMB handoff. Binding and

@@ -85,8 +85,10 @@ func _after_record(_binding: Dictionary, _resource: Dictionary, _p: Dictionary) 
 func _after_block(_block: Dictionary, _p: Dictionary, _placed: Node3D) -> Dictionary:
 	return {"ok":true}
 
-func _candidate_extension(_candidate: Dictionary) -> void:
-	pass
+func _candidate_extension(candidate: Dictionary) -> void:
+	var declarations: Dictionary = _stage.input.data.get("location_assembly",{})
+	candidate.actor_environment = declarations.get("actor_environment",{}).duplicate(true)
+	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(declarations.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))
 
 func _current(request: Dictionary) -> bool:
 	return _content_current(request) and core != null and core.layout_request_current(request.get("session",""),request.get("core_ticket",{}))
@@ -292,6 +294,7 @@ func step(ticket: Dictionary) -> Dictionary:
 	for record: Dictionary in _records(block,p):
 		var key := record_key(p.id,record.id)
 		var binding := {"identity":_binding_identity(p,record),"definition":block.identity.duplicate(true),"record":record.duplicate(true),"transform":placed.transform * _record_pose(record,block,p),"instance":"loc-transient:%d:%d:%s" % [get_instance_id(),_serial,key]}
+		binding.attack_handling = "owner-required" if protected_targets.has(record.id) or record.get("door_metadata",{}).get("candidate",false) or record.get("action",{}).get("kind",0) != 0 or record.has("unused_action") else "static-impact"
 		if record.has("unused_action"):
 			_stage.pending_unknown_action_bindings.append({"identity":binding.identity.duplicate(true),"metadata":record.unused_action.duplicate(true)})
 		if record.has("action_axis_metadata"):
@@ -669,6 +672,8 @@ func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictiona
 	selected.route_intent_bound = ticket.request.has("arrival")
 	selected.events = []
 	if selected.ok:
+		selected.desired_context = {"space":{"kind":"dungeon","layout":view.layout.duplicate(true)},"doorway_side":"marker"}
+		selected.placement_policy = view.get("placement_policy",{}).duplicate(true)
 		selected.marker.layout_version = view.layout_version
 		selected.marker.marker_version = view.marker_version
 	selected.handoff_id = Hash.digest({"ticket":ticket,"activation_session":selected.activation_session,"route":route,"index":index,"marker":selected.get("marker",{}),"return":selected.get("return",{})})
@@ -754,7 +759,7 @@ func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var key := _hit_record(hit.collider,int(hit.get("shape",-1)))
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
 	if root == null or not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_attack_geometry")
-	return {"ok":true,"id":"surface-"+Hash.digest([view.layout_version,key]),"kind":"solid","targetable":true,"record":view.bindings[key].identity.duplicate(true)}
+	return {"ok":true,"id":"surface-"+Hash.digest([view.layout_version,key]),"kind":"solid","targetable":true,"handling":view.bindings[key].get("attack_handling","owner-required"),"record":view.bindings[key].identity.duplicate(true)}
 
 ## Narrow synchronous physical-surface projection. No catalog copies or actor writes.
 func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:

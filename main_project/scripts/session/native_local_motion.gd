@@ -14,10 +14,16 @@ var _proposal := {}
 var _proofs := {}
 var _last_interval := -1
 var traits: RefCounted
+var _inactive_fall_speed := 0.0
+var _trait_facts := {}
+var _trait_revision := 0
+var _restriction_facts := {}
+var _restriction_revision := 0
 class Traits extends RefCounted:
 	var id := "native-local-traits"
 	var owner: WeakRef
 	func ground_traits(context: Dictionary) -> Dictionary: return owner.get_ref().ground_traits(context)
+	func air_traits(context: Dictionary) -> Dictionary: return owner.get_ref().air_traits(context)
 	func activity_current(request: Dictionary) -> bool: return owner.get_ref().activity_current(request)
 
 func _init(core: RefCounted, shell: RefCounted) -> void: _core = weakref(core); _shell = weakref(shell)
@@ -25,11 +31,15 @@ func bind(session: String, player: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var read: Dictionary = core.actors.projection(session,player)
 	if not read.ok: return read
+	var air: Dictionary = core.actors.definitions.query("move.air","policy","player")
+	if not air.ok: return air
+	_inactive_fall_speed = air.record.value.maximum_downward_speed
 	scope = session; actor = player
 	traits = Traits.new(); traits.owner = weakref(self)
 	var state: Dictionary = read.record.get("activity",core.actors.activity.empty(read.record))
 	game = int(state.game); simulated = int(state.simulation)
-	var retained: Dictionary = core.placement.persistence._payload.ground.get("clock",{})
+	# New local entry has no restored MOVE payload; start from actual CHAR clocks.
+	var retained: Dictionary = core.placement.persistence._payload.get("ground",{}).get("clock",{})
 	if not retained.is_empty():
 		if retained.game != game or retained.simulation != simulated: return {"ok":false,"reason":"Saved performed clock differs from CHAR."}
 		remainder_ns = int(retained.remainder_ns); serial = int(retained.serial)
@@ -48,11 +58,30 @@ func _current() -> bool:
 	return core != null and not scope.is_empty() and core.snapshot().session == scope
 func ground_traits(context: Dictionary) -> Dictionary:
 	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
-	return _core.get_ref().actors.native_ground_traits(scope,actor)
+	var facts: Dictionary = _core.get_ref().actors.native_ground_traits(scope,actor)
+	if not facts.get("ok",false): return facts
+	# These are narrow projection revisions, not CHAR's whole-record revision.
+	# Fatigue settlement must not invalidate an unchanged athleticism/race fact.
+	var current: Dictionary = facts.duplicate(); current.erase("revision")
+	if current != _trait_facts:
+		_trait_facts = current; _trait_revision += 1
+	facts.revision = _trait_revision
+	return facts
 func ground_restrictions(context: Dictionary) -> Dictionary:
 	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
 	var facts: Dictionary = _core.get_ref().actors.ground_capabilities(scope,actor)
-	return {"ok":true,"revision":facts.revision,"voluntary":facts.voluntary_allowed,"run":"allow"} if facts.ok else facts
+	if not facts.ok: return facts
+	var current := {"ok":true,"voluntary":facts.voluntary_allowed,"run":"allow"}
+	if current != _restriction_facts:
+		_restriction_facts = current.duplicate(); _restriction_revision += 1
+	current.revision = _restriction_revision
+	return current
+func air_traits(context: Dictionary) -> Dictionary:
+	# This bounded profile explicitly has no required effect sources. CHAR's
+	# checked trait projection rejects any actor needing an actual effect owner.
+	var facts := ground_traits(context)
+	if not facts.get("ok",false): return facts
+	return {"ok":true,"revision":facts.revision,"enhanced":false,"slow_fall":false,"slow_fall_speed":_inactive_fall_speed}
 func ground_interval(context: Dictionary, delta: float) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var packet: Dictionary = core._calendar_current
@@ -72,7 +101,9 @@ func ground_interval(context: Dictionary, delta: float) -> Dictionary:
 	var ticks := (elapsed+remainder_ns)/quantum
 	_proposal = {"packet":packet.duplicate(true),"remainder":(elapsed+remainder_ns)%quantum,"game":game+ticks*numerator,"sim":simulated+ticks*denominator}
 	var operation := "native-ground-"+str(serial+1)
-	return {"ok":true,"provider":{"id":id,"revision":packet.interval},"clock":{"domain":"eligible-activity","interval":operation,"start_game":game,"end_game":_proposal.game,"start_sim":simulated,"end_sim":_proposal.sim,"game_unit":"game-microsecond","simulation_unit":"simulated-microsecond","numerator":numerator,"denominator":denominator,"ownership":"ordinary"}}
+	# Provider facts are stable for this scoped binding. The packet interval below
+	# fences consumption; changing this revision per frame prevents MOVE batching.
+	return {"ok":true,"provider":{"id":id,"revision":1},"clock":{"domain":"eligible-activity","interval":operation,"start_game":game,"end_game":_proposal.game,"start_sim":simulated,"end_sim":_proposal.sim,"game_unit":"game-microsecond","simulation_unit":"simulated-microsecond","numerator":numerator,"denominator":denominator,"ownership":"ordinary"}}
 func capture_ground(request: Dictionary) -> bool:
 	if not _current() or _proposal.is_empty() or request.session != scope or request.actor != actor or request.clock.end_game != _proposal.game or request.clock.end_sim != _proposal.sim: return false
 	if _proofs.size() >= 4096 and not _proofs.has(request.operation): return false

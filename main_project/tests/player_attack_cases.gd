@@ -118,6 +118,15 @@ func configure_combat_content(_controller: RefCounted, _root: String, _package: 
 func extra_publication_checks(_controller: RefCounted, _root: String) -> void: pass
 func expected_profile() -> Dictionary: return {"frames":7,"fatigue":12}
 func configure_capture(_capture: Dictionary) -> void: pass
+func publication_probe_enabled() -> bool: return true
+
+func prepare_player_geometry(shell: Control) -> bool:
+	contact_checks = preload("res://tests/player_contact_cases.gd").new()
+	await contact_checks.prepare(self,shell)
+	return true
+
+func complete_player_entry(_shell: Control) -> bool:
+	return core.complete_baseline(core.ticket(),{"ok":true,"services":controlled.bindings()}) and core.snapshot().ready
 
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	sandbox = fixture.sandbox
@@ -149,11 +158,13 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	write(controller.mods.root.path_join("Overrides/player.json"),JSON.stringify({"domain":PlayerData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"frames":7,"contact":loose_contact}}]}))
 	configure_combat_content(controller,root,package)
 	controller.mods.rescan(); controller.mods.edit("player.course","toggle")
-	var invalid := contribution.duplicate(true); invalid.entries[0].value.contact.profiles.stock.cap = -1
-	write(root.path_join("player.json"),JSON.stringify(invalid)); controller.mods.rescan()
-	controller.select_folder(fixture.classic_source)
-	check("player invalid publication atomic",[false,-1],[controller.prepared_content.ok,controller.providers.definitions.content_ticket()])
-	write(root.path_join("player.json"),JSON.stringify(contribution)); controller.mods.rescan()
+	if publication_probe_enabled():
+		var invalid := contribution.duplicate(true); invalid.entries[0].value.contact.profiles.stock.cap = -1
+		write(root.path_join("player.json"),JSON.stringify(invalid)); controller.mods.rescan()
+		controller.select_folder(fixture.classic_source)
+		check("player invalid publication atomic",[false,-1],[controller.prepared_content.ok,controller.providers.definitions.content_ticket()])
+		write(root.path_join("player.json"),JSON.stringify(contribution)); controller.mods.rescan()
+	else: controller.select_folder(fixture.classic_source)
 	extra_publication_checks(controller,root)
 	# Captured loose frame override wins over the repaired package replace/patch.
 	var started := Time.get_ticks_usec()
@@ -175,10 +186,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	capture_data.skills.erase("added-skill"); capture_data.choices.custom_career = {"traits":[]}
 	configure_capture(capture_data)
 	check("player real CHAR initialized",true,core.actors.fresh(scope,core.ticket(),capture_data,{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0},initial_actor_sources()).ok)
-	contact_checks = preload("res://tests/player_contact_cases.gd").new()
-	await contact_checks.prepare(self,shell)
+	if not await prepare_player_geometry(shell): return terminal(fixture)
 	controlled.contact_world = contact_world
-	check("player normal CORE readiness",true,core.complete_baseline(core.ticket(),{"ok":true,"services":controlled.bindings()}) and core.snapshot().ready)
+	check("player normal CORE readiness",true,await complete_player_entry(shell))
 	if not core.snapshot().ready: observations.state = core.snapshot(); return terminal(fixture)
 	storage.player = item_owner.collections.execute(controlled,request().merged({"action":"create","name":"inventory"})).collection.id
 	clock_hold = core.gates.acquire("player-course","",["simulation"])

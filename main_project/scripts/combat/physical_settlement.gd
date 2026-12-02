@@ -241,7 +241,16 @@ func _award(s: Dictionary) -> Dictionary:
 	s.practice_done = true; s["practice_result"] = result
 	return {"ok":true}
 func player_contact(owner: Object, r: Dictionary) -> Dictionary:
-	if owner != _core.get_ref().player_combat or not owner.settlement_request_current(self,r) or not _attacks.has(r.get("attack")) or r.get("purpose") != "enemy": return fail("physical_environment_owner_unavailable")
+	if owner != _core.get_ref().player_combat or not current(true) or not owner.settlement_request_current(self,r) or not _attacks.has(r.get("attack")): return fail("invalid_physical_contact")
+	if r.get("purpose") == "central":
+		if r.contact.get("kind") != "solid" or r.contact.get("handling") != "static-impact" or r.contact.get("target") != r.target: return fail("physical_environment_owner_unavailable")
+		# A static surface has no mutable actor/door outcome, practice or RNG.
+		# The retained player contact request owns acknowledgment/retry identity;
+		# reconstructing this receipt cannot repeat effects. Audio is separate.
+		var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"kind":"static-impact","components":[],"actual_loss":0,"stop_attack":false,"contact":r.contact.duplicate(true)}
+		if faults.get("after_static_impact",false): faults.erase("after_static_impact"); return fail("static_impact_ack_lost")
+		return {"ok":true,"contract":CONTRACT,"operation":r.operation,"target":r.target,"kind":"physical-contact-v1","controlled":false,"settlement":receipt,"provenance":"LOC classified static impact; no mutable environmental effect"}
+	if r.get("purpose") != "enemy": return fail("physical_environment_owner_unavailable")
 	var result := resolve({"session":r.session,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"source":r.source,"direction":r.direction,"elapsed_ms":r.elapsed_ms,"layout":r.aim.context.ticket,"origin":"player","contact":r.contact,"aim":r.aim})
 	if not result.ok: return result
 	return {"ok":true,"contract":CONTRACT,"operation":r.operation,"target":r.target,"kind":"physical-contact-v1","controlled":false,"settlement":result.receipt,"provenance":"COMBAT ordered settlement with actual CHAR/ITEM owner receipts"}

@@ -1,3 +1,20 @@
+## 2026-12-01 IMP-024 textured walking review
+
+IMP-024 textured walking follow-up: ten owned successful direct room jobs
+automatically compacted 189 files /5,555,210 logical bytes. Fourteen understood
+inactive development roots were compacted after a non-elevated no-engine check:
+228 files /1,907,580 logical bytes. The two affected legacy jobs compacted
+42 /1,387,223 bytes. All retained archive entries were verified before deletion;
+reports, source receipts, failed outcomes, unique inputs and captures remain.
+No copied project/export/build was created. Older/uncertain roots are protected.
+The earlier 19.5 GB logical sample is historical; bounded metadata checks confirm
+the seven largest prior directory totals unchanged and protect the loose-root
+group too. No new whole-history scan or allocated/free-space claim. See
+[the task record](evidence/IMP-024-INCREMENT-2-2026-12-01.md#textured-dungeon-walking-review-2026-12-01)
+and `.runs/room-review-cleanup.json`, `room-review-automatic-cleanup.json` and
+`room-review-retention-protected.json`. This maintenance starts no qualification
+checkpoint, export or acceptance gate.
+
 ## 2026-12-01 IMP-024 Increment 1 world presentation
 
 Ten exact owned direct runs were compacted after their application jobs and
