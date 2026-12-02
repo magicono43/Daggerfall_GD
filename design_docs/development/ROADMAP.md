@@ -12,7 +12,16 @@ The proposed build order targets Godot 4.7.2. Gameplay authority comes from the 
 
 ## Critical path
 
-All 12 architecture policies are approved. The next planning handoff is the concrete storage and startup contract for IMP-001, followed by session lifecycle and verification contract design in parallel. For the first gameplay gate, place an actor and a supported opponent in an assembled room, verify physical combat and loot, then exercise coherent native restore. Prepare publication and preflight with synthetic snapshots in parallel with encounter work. The M2 restore gate also requires room presentation and the generation-matched preview check. Settlement and quest work adds time, site identities, reward settlement and restore relinking. The full new-character gate also requires validated starting grants, opening quest behavior and required regional state.
+All 12 architecture policies are approved. Current integration follows the
+[persistent playable-build plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md): P1 connects
+ordinary launch/title to the bounded textured walking room; P2 adds dungeon native
+save/load, P3 an active opponent and retained histories, P4 corpse retrieval, and
+P5 spatial audio/settled preview. P1's [delivery ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md)
+distinguishes implementation, focused checks and pending human review. Later
+increments are not started by that delivery. Component acceptances retain their
+scopes; M2 joint acceptance remains open. The full new-character gate still needs
+M3's starting grants, opening quests and regional state. Comprehensive checkpoints
+and Windows exports await explicit user instruction and authorization.
 
 M2 is a development checkpoint. Use a bounded authored fixture with controlled actor, time and content through production entry points under DEV-014. Its first pass needs one entry route, one melee exchange, one loot transfer and one native save/restore path. Settle the fixture entry seam and certify the enabled consumers at M2. M3 supplies fresh-character startup. CORE-009 and DEV-007 remain deferred under their recorded scope. Expand content families after their smallest production path has passed integration.
 

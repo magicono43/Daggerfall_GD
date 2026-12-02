@@ -16,6 +16,7 @@ var world_materials := preload("res://scripts/av/world_materials.gd").new()
 var view_composition := preload("res://scripts/av/view_composition.gd").new()
 var _preference_stores: Dictionary = {}
 var layouts: RefCounted
+var production_m2 := false
 var variants: RefCounted
 var geography: RefCounted
 var creation_art: RefCounted
@@ -95,6 +96,7 @@ func enable_creation() -> Dictionary:
 
 func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
 	var candidate := preload("res://scripts/data/layout_inputs.gd").new()
+	if production_m2: candidate = preload("res://scripts/data/m2_layout_inputs.gd").new()
 	candidate.classic = classic
 	candidate.resource_sources = required_resource_sources.duplicate(true)
 	candidate.media = media

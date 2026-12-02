@@ -534,6 +534,28 @@ recovery/service-loss obligations.
 
 ## M2
 
+### Current maintained loop — P1, 2026-12-02
+
+The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) connects the normal project
+and title to the authored M2 Explorer in the textured Privateer's Hold opening
+block. It consumes the accepted component contributions without accepting
+IMP-024 or M2. Human ordinary-play review remains separate and pending.
+
+| Loop connection | Current production path / readiness | Remaining gate |
+| --- | --- | --- |
+| Launch/setup → title | Existing full adapter publication and persistent development storage; discoverable Start M2 Encounter | Ordinary-play human review |
+| Title → bounded room | Captured DATA scenario; real CORE/TIME/CHAR/WORLD/LOC/MOVE; covered preparation, capsule commitment and checked HUD/view reveal | Human review; full dungeon actions/connections outside P1 |
+| Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures in the ledger | Physical-device human checklist |
+| Room → save/quit/load | Dungeon snapshots explicitly unsupported; qualified existing exterior native loads retain their path | P2 dungeon context/dispatch and character allocation |
+| Living opponent → combat → defeat | No opponent or combat binding enabled in P1 | P3 real fact composition, autonomous runtime and native histories |
+| Corpse → retrieve → retain custody | No loot enabled in P1 | P4 corpse/ITEM integration and persistence |
+| Spatial audio / matching preview | Pending | P5 and formal IMP-024/SAVE agreement |
+
+P2–P5 and M3 full creation/opening are not advanced here. Comprehensive checks,
+broad matrices/corpus sweeps and all exports are deferred awaiting explicit user
+instruction and authorization for their scope. The original M2 acceptance target
+below remains in force.
+
 **Playable room and native save.** Use the approved DEV-014 fixture approach with an interior or dungeon room, a controllable actor, one supported opponent, a loot outcome and a native save. Drive setup through production scene, placement, attack and persistence requests. Verify input handoff at pause, movement/collision, attack commitment, loot conservation, successful restore and rejected load preserving the active session. Run enemy placement/combat and restore preservation through the headless gate where applicable. Run rendered checks for reach, timing, scene transitions and thumbnail agreement where required. Keep content and test state isolated.
 
 ## M3

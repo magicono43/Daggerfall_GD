@@ -1,5 +1,12 @@
 # One progressively playable build — inspection and proposed integration plan
 
+**P1 execution, 2026-12-02:** The user issued the prepared P1 assignment. See the
+[delivery ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md), [production contract](../../main_project/scripts/session/M2_ENTRY.md)
+and current loop in [M2](MILESTONES.md#m2). P2–P5 remain future increments; human
+acceptance, full IMP-024/M2 and separately authorized comprehensive/export checks
+remain pending. The proposal/inspection statements below retain their historical
+preparation scope.
+
 Status: **proposal for review; no implementation or milestone acceptance**.
 Inspected 2026-12-01 from clean HEAD `0cbb11d`. Scope: repository instructions,
 roadmap/M2, relevant task deliveries/contracts, and current production callers.

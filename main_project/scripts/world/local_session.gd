@@ -3,6 +3,7 @@ extends RefCounted
 ## settled access/ownership and no quest claims, live mechanisms or map records.
 ## Those extensions must supply their real owners before becoming supported.
 const VERSION := "world-local-native-v1"
+const FRESH_DUNGEON := "world-dungeon-visit-v1"
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -30,6 +31,26 @@ func initialize_local(owner: Object, scope: String, state: Dictionary, geometry_
 	_state = state.duplicate(true)
 	_ticket = geometry_ticket.duplicate(true)
 	return {"ok":true}
+
+## Fresh entry is operation-scoped and remains gated. This is deliberately not
+## native support: capture/restore still accept only the qualified exterior schema.
+func initialize_fresh(owner: Object, ticket: Dictionary, state: Dictionary, geometry_ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.fresh_entry_current(owner,ticket) or not _state.is_empty() or not is_instance_valid(_assembly()): return fail("Exact gated fresh-entry boundary required.")
+	var checked := validate_fresh(state)
+	if not checked.ok: return checked
+	var ready: Dictionary = _assembly().readiness(geometry_ticket)
+	if not ready.get("collision_ready",false) or geometry_ticket.request.layout != state.layout or not core.layout_operation_owns(geometry_ticket.request.core_ticket): return fail("Matching operation-owned LOC geometry required.")
+	_scope = ticket.scope
+	_state = state.duplicate(true)
+	_ticket = geometry_ticket.duplicate(true)
+	return {"ok":true}
+
+func entry_access(candidate: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var request: Dictionary = candidate.get("ticket",{}).get("request",{})
+	var allowed: bool = not _state.is_empty() and _scope == core.snapshot().session and core.layout_operation_owns(request.get("core_ticket",{})) and request.get("layout") == _state.layout and not geometry(_scope).is_empty() and _state.access.permitted
+	return {"ok":allowed,"handoff_id":candidate.get("handoff_id","")}
 
 func projection(scope: String) -> Dictionary:
 	return {"ok":true,"state":_state.duplicate(true),"geometry":geometry(scope)} if scope == _scope and not _state.is_empty() else fail("Local WORLD context unavailable.")
@@ -69,13 +90,19 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	return {"ok":true,"payload":_state.duplicate(true),"labels":{"known_location":_state.knowledge.label}} if checked.ok else checked
 
 func save_validate(payload: Dictionary) -> Dictionary:
-	if not Plain.plain(payload) or payload.size() != 12 or payload.get("schema") != VERSION: return fail("Complete bounded local WORLD profile required.")
+	return _validate_context(payload,false)
+
+func validate_fresh(payload: Dictionary) -> Dictionary:
+	return _validate_context(payload,true)
+
+func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
+	if not Plain.plain(payload) or payload.size() != 12 or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION): return fail("Complete bounded local WORLD profile required.")
 	for field in ["layout","location","definition"]:
 		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)
 	for field in ["area","visit","weather","access","ownership","knowledge"]:
 		if not payload.get(field) is Dictionary: return fail("Missing saved early context: "+field)
 	if payload.get("variants") != [] or payload.get("claims") != []: return fail("Variants and quest claims need their qualified native providers.")
-	if payload.area != {"kind":"exterior"}: return fail("This local profile supports explicit exterior areas only.")
+	if payload.area != {"kind":"dungeon" if fresh_dungeon else "exterior"}: return fail("Unsupported local WORLD area for this entry/native profile.")
 	var visit: Dictionary = payload.visit
 	if visit.size() != 4 or not visit.get("id") is String or visit.id.is_empty() or not N.integer(visit.get("entered_ms"),0,9007199254740991) or typeof(visit.get("reset_due_after_departure")) != TYPE_BOOL or not N.integer(visit.get("reset_eligible_ms"),0,9007199254740991): return fail("Original visit and reset eligibility required.")
 	var weather: Dictionary = payload.weather

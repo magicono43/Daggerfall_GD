@@ -1,5 +1,14 @@
 # Calendar and clock — IMP-014
 
+P1 normal M2 entry adds `fresh_actor_clock(ticket)`: exact gated fresh-baseline
+requests receive TIME-owned elapsed milliseconds since the initialized calendar
+origin. CHAR's activity microseconds stay within their existing exact-integer
+domain, while the actual year-405 calendar and ordinary settled interval custody
+remain unchanged. Absolute calendar epoch microseconds exceeded that activity
+domain in the first real-entry reproduction. Native restore keeps its saved
+CHAR/MOVE cursors and cannot use this fresh projection. See
+[the entry contract](../session/M2_ENTRY.md) and [focused evidence](../../../design_docs/development/evidence/M2-PLAYABLE-P1-2026-12-02.md).
+
 IMP-020 Increment 2 adds read-only `ordinary_interval_settled(packet)` proof for
 the exact accounted CORE ordinary interval. Sensing consumes it only after TIME
 commits; interval minting alone authorizes no perception. The existing calendar

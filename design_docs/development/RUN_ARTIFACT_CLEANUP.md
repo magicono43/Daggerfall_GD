@@ -1,3 +1,18 @@
+## 2026-12-02 M2 P1 production entry
+
+Compacted 13 exact owned inactive isolated entry-check roots after all jobs
+returned and a non-elevated no-engine check. Removed 82 disposable storage/cache
+files /1,792,657 logical bytes, preserving hash-verified input ZIPs, result/log/
+source receipts and reviewed captures. A failed probe's redundant full-catalog
+report was separately reduced by 138,708,455 logical bytes with unchanged failed
+assertions and explicit old/new hashes. Workspace containment, no-reparse and
+retained-evidence checks passed. No copied build/export was made or retained.
+External sources, ordinary persistent development storage and unrelated history
+were protected; allocated/free-space savings are unmeasured. See the
+[P1 ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md), `.runs/m2-cleanup.json`,
+`.runs/m2-report-compaction.json` and `.runs/m2-final-audit.json`. This cleanup
+does not run or authorize another gameplay/checkpoint/export scope.
+
 ## 2026-12-01 IMP-024 textured walking review
 
 IMP-024 textured walking follow-up: ten owned successful direct room jobs

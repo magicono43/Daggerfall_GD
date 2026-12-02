@@ -25,6 +25,7 @@ var _scheduled_receipts: Dictionary = {}
 var _content_ticket := -1
 var _definitions_id := 0
 var _restored := false
+var _fresh_origin := 0 # Absolute calendar ms; fresh activity uses elapsed ms.
 
 static func compatibility(policy: Dictionary) -> String:
 	var weekday: Dictionary = policy.weekday
@@ -81,6 +82,7 @@ func initialize(ticket: Dictionary, mode: String, restored: Variant = null) -> D
 	_definitions_id = definitions.get_instance_id()
 	_restored = mode == "load"
 	_timestamp = timestamp
+	_fresh_origin = timestamp
 	_fraction = fraction
 	_receipts.clear()
 	_ordinary_receipts.clear()
@@ -89,6 +91,15 @@ func initialize(ticket: Dictionary, mode: String, restored: Variant = null) -> D
 	_scheduled_receipts.clear()
 	_required_work = false
 	return {"ok":true,"timestamp":_timestamp,"elapsed_origin":_timestamp,"fraction":_fraction,"scheduler_ready":false}
+
+## CHAR activity is an elapsed microsecond domain, separate from the absolute
+## year-based calendar. Supplying calendar-epoch ms here would overflow its
+## bounded exact-integer activity representation at the stock opening date.
+## Native restore retains the saved CHAR/MOVE clocks and never uses this route.
+func fresh_actor_clock(ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core == null or _restored or _scope != ticket.get("scope") or core.ticket() != ticket or core.snapshot().phase != "baseline" or core.last_intent.get("mode") != "new" or core.gates.simulation(): return _failure("Exact fresh baseline TIME clock required.")
+	return {"ok":true,"clock":{"unit":"game-millisecond","provider":"time-session-elapsed-v1","instant":_timestamp-_fresh_origin}}
 
 func bind_ordinary(owner: RefCounted) -> bool:
 	if _ordinary != null and is_instance_valid(_ordinary.get_ref()) and _ordinary.get_ref() != owner: return false

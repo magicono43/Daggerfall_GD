@@ -52,6 +52,44 @@ var _native_reveal_scope := ""
 var _native_notice_ticket := {}
 var native_notice: Label
 
+func m2_walking() -> bool:
+	return core.provider.has_method("fresh_active") and core.provider.fresh_active()
+
+func start_m2() -> Dictionary:
+	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
+	var selected: Dictionary = core.provider.selection()
+	if selected.is_empty():
+		message = "Required M2 scenario content is unavailable. Repair content and restart."
+		schedule_render()
+		return {"kind":"unavailable","reason":message}
+	message = ""
+	return request("new",selected)
+
+func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layout: Dictionary) -> Dictionary:
+	if not core.fresh_entry_current(owner,ticket) or not core.world.projection(ticket.scope).get("ok",false) or not placement.placement_ready(layout,ticket.scope) or not ground.reason.is_empty(): return {"ok":false,"reason":"Actual fresh WORLD, MOVE and runtime readiness required."}
+	if not vitals_view.bind(ticket.scope,actor): return {"ok":false,"reason":"Required fresh HUD unavailable."}
+	vitals_view.visible = false
+	action_input.native_handoff()
+	player_combat_input.reset()
+	view.clear_pending()
+	host.get_viewport().gui_release_focus()
+	for identity in _ui_controller_down: _ui_controller_down[identity].consumed = true
+	var result := _prepare_gameplay_view()
+	if not result.ok or not core.fresh_entry_current(owner,ticket): return {"ok":false,"reason":"Required fresh presentation unavailable."}
+	_native_reveal_scope = ticket.scope
+	return {"ok":true}
+
+func _prepare_gameplay_view() -> Dictionary:
+	view.place_origin(ground.placement_view_position(placement.snapshot()))
+	view_camera.reset_physics_interpolation()
+	var composition: Node = host.controller.providers.get("view_composition")
+	if is_instance_valid(composition):
+		if composition.world == null:
+			var composed: Dictionary = composition.recover_saved()
+			if not composed.ok: return {"ok":false,"reason":"Required view target is unavailable."}
+		composition.reset_temporal()
+	return {"ok":true}
+
 func native_gameplay_view() -> bool:
 	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
@@ -159,14 +197,8 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if not core.completion.participant_current(owner,packet,"presentation"): return {"ok":false}
 	var layout: Dictionary = core.world.native_layout_ticket(packet.geometry.layout)
 	if not placement.persistence.placement_ready(layout,packet.ticket.scope): return {"ok":false,"reason":"Saved placement is no longer ready."}
-	view.place_origin(ground.placement_view_position(placement.snapshot()))
-	view_camera.reset_physics_interpolation()
-	var composition: Node = host.controller.providers.get("view_composition")
-	if is_instance_valid(composition):
-		if composition.world == null:
-			var composed: Dictionary = composition.recover_saved()
-			if not composed.ok: return {"ok":false,"reason":"Required restored view target is unavailable."}
-		composition.reset_temporal()
+	var prepared_view := _prepare_gameplay_view()
+	if not prepared_view.ok: return prepared_view
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(packet); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required restored enemy art is unavailable."}
@@ -648,7 +680,7 @@ func synchronize_startup() -> void:
 	if not _stock_provider_composed:
 		_stock_provider_composed = true
 		if core.provider.get_script() == preload("res://scripts/session/session_provider.gd"):
-			core.provider = preload("res://scripts/session/native_local_provider.gd").new(self)
+			core.provider = preload("res://scripts/session/m2_entry_provider.gd").new(self)
 	core.provider.death_video = death_movie
 	core.provider.creation_video = creation_cinematics.start
 	core.provider.cancel_creation_video = creation_cinematics.cancel
@@ -688,12 +720,20 @@ func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: Stri
 	schedule_render()
 
 func open_save_picker(mode: String) -> Dictionary:
+	if mode == "save" and m2_walking():
+		message = "M2 walking sessions gain save/load in P2."
+		schedule_render()
+		return {"ok":false,"kind":"unavailable","reason":message}
 	if save_picker == null: save_picker = preload("res://scripts/save/slot_picker.gd").new(self)
 	var checked: Dictionary = save_picker.open(mode)
 	if not checked.ok: message = save_outcome(checked); schedule_render()
 	return checked
 
 func quicksave() -> void:
+	if m2_walking():
+		message = "M2 walking sessions gain save/load in P2."
+		schedule_render()
+		return
 	var origin: String = core.snapshot().session
 	var checked: Dictionary = await core.saves.quicksave()
 	if core.snapshot().session != origin: return
@@ -1014,6 +1054,10 @@ func render() -> void:
 			host.essential_button("quit",request_quit)
 			return
 		host.label("Main menu ready.")
+		host.button("Start M2 Encounter",start_m2)
+		if core.provider.has_method("scenario"):
+			var scenario: Dictionary = core.provider.scenario()
+			if scenario.ok: host.label(scenario.record.value.description,15)
 		host.button("New Game", open_creation)
 		host.button("Load Game",func(): open_save_picker("load"))
 		host.button("Settings / Setup", func(): host.controller.open_setup(); host.render())
@@ -1051,7 +1095,8 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			host.button("Save",func(): open_save_picker("save"))
+			if m2_walking(): host.label("M2 walking: save/load, combat, opponents and loot are pending.",15)
+			else: host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and music controls are unavailable in this build.", 15)
 			host.button("Settings", func(): windows.open("settings", state.session))

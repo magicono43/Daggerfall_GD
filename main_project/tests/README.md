@@ -1,3 +1,27 @@
+# Ordinary M2 play and focused P1 verification
+
+Open `main_project/project.godot` normally in Godot 4.7.2, complete setup with the
+classic source and choose **Start M2 Encounter**. The authored Explorer can walk
+and look in the textured opening block, pause/settings/resume and return/re-enter.
+Combat, opponents, loot and dungeon save/load remain pending. New Game still
+opens the creator. Ordinary storage follows the existing development policy.
+
+Focused independent production-entry checks (no historical course or exports):
+
+```powershell
+& ./main_project/tools/verify_m2_entry.ps1 -Mode headless
+& ./main_project/tools/verify_m2_entry.ps1 -Mode rendered
+& ./main_project/tools/verify_m2_entry.ps1 -Mode headless -InvalidReference
+```
+
+The launcher uses isolated roots/fixed inputs, selects the real title/provider,
+guards classic sources and records source identities/results/captures. The
+invalid-reference process separately verifies captured loose publication rejection.
+Ordinary play needs no fixture flag or `.runs` content. See the
+[production contract](../scripts/session/M2_ENTRY.md), [delivery ledger](../../design_docs/development/evidence/M2-PLAYABLE-P1-2026-12-02.md)
+and [human checklist](../../design_docs/development/evidence/M2-PLAYABLE-P1-REVIEW-2026-12-02.md).
+Comprehensive checks/exports require their own explicit scope authorization.
+
 # IMP-023 — scoped Windows native restore export
 
 `verify_startup_export.ps1 -Configuration debug -NativeRestoreCheckpoint

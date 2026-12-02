@@ -1,5 +1,12 @@
 # View composition — IMP-024 Increment 2
 
+P1 normal title entry now shares the actual gameplay view-target preparation with
+native reveal through `SessionShell._prepare_gameplay_view`. Fresh readiness checks
+actual WORLD/placement/runtime/HUD/input before setting its reveal scope; it never
+forges native completion. Existing recovery/chrome policy remains shared. The
+production [entry contract](../session/M2_ENTRY.md) documents authored lighting,
+pending combat/audio/SAVE and focused evidence. This does not accept IMP-024/M2.
+
 Increment 2 is implemented; targeted evidence is recorded in the task ledger. This does not
 establish user acceptance, parent completion, settled SAVE-preview agreement or M2.
 

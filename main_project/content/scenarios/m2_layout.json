@@ -1,0 +1,222 @@
+{
+  "domain": "layout.inputs",
+  "path": "packs/m2",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "opening-room",
+      "value": {
+        "schema": "layout-inputs-v1",
+        "kind": "layout",
+        "data": {
+          "mode": "authored",
+          "location": "packs/classic#place-04310",
+          "placements": [
+            {
+              "id": "placement-00001",
+              "context": "dungeon",
+              "block": "packs/classic#block-1094",
+              "transform": {
+                "frame": "classic-block-local-v1",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "position_unit": "classic-layout-integer",
+                "rotation": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation_unit": "classic-angle-2048",
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "assembly": {
+            "schema": "dungeon-assembly-declarations-v1",
+            "connections": [],
+            "door_relationships": [],
+            "required_bindings": []
+          },
+          "arrivals": {
+            "schema": "dungeon-arrivals-v1",
+            "landings": [
+              {
+                "id": "opening",
+                "placement": "placement-00001",
+                "record": "record-00216",
+                "purpose": "dungeon-entrance",
+                "frame": "classic-block-local-v1",
+                "forward": [
+                  0,
+                  0,
+                  1
+                ],
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [
+                      510,
+                      -25,
+                      1672
+                    ],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ]
+                  },
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+                },
+                "provenance": {
+                  "policy": "dfu-north-baseline-v1",
+                  "source_record": 32814,
+                  "source_role": 8,
+                  "original_facing_verified": false,
+                  "opening_original_role_verified": false,
+                  "qualification": "explicit-source-matched-binding-v1"
+                }
+              }
+            ],
+            "routes": [
+              {
+                "id": "new-game-opening",
+                "kind": "opening",
+                "doorway": "",
+                "default": "opening",
+                "backups": [],
+                "selection": "authored-order",
+                "return": {
+                  "id": "exterior-new-game-opening",
+                  "location": "packs/classic#place-04310",
+                  "layout": "packs/classic#place-04310",
+                  "placement": "placement-00000",
+                  "record": "",
+                  "provenance": {
+                    "policy": "verified-MAPS-exterior-placement-v1",
+                    "doorway_geometry": "IMP-025-pending"
+                  }
+                }
+              }
+            ]
+          },
+          "location_assembly": {
+            "schema": "location-assembly-declarations-v1",
+            "ground_archive": 2,
+            "required_bindings": [],
+            "hit_rules": [],
+            "placement_policy": {
+              "id": "standing-dungeon-marker-v1",
+              "anchor_mode": "sole",
+              "radius": 0.3,
+              "height": 1.8,
+              "margin": 0.005,
+              "support_depth": 0.08,
+              "max_slope_degrees": 45.0,
+              "max_distance": 0.65,
+              "offsets": [
+                [
+                  0,
+                  0,
+                  -0.025
+                ],
+                [
+                  0,
+                  0,
+                  -0.05
+                ],
+                [
+                  0,
+                  0,
+                  -0.1
+                ],
+                [
+                  0,
+                  0,
+                  -0.2
+                ],
+                [
+                  0,
+                  0,
+                  -0.3
+                ],
+                [
+                  0,
+                  0,
+                  -0.4
+                ],
+                [
+                  0,
+                  0,
+                  -0.5
+                ],
+                [
+                  0,
+                  0,
+                  -0.6
+                ]
+              ],
+              "provenance": {
+                "source": "Project M2 opening; delivered capsule dimensions and explicit source-marker sole interpretation"
+              }
+            },
+            "actor_environment": {
+              "schema": "authored-actor-environment-v1",
+              "water": "dry",
+              "bounds": {
+                "minimum": [
+                  -10,
+                  -4,
+                  -75
+                ],
+                "maximum": [
+                  65,
+                  60,
+                  15
+                ]
+              },
+              "provenance": {
+                "source": "Explicit bounded M2 opening-block dry environment; dynamic water unavailable"
+              }
+            }
+          },
+          "context": {
+            "schema": "dungeon-context-v1",
+            "baseline": {
+              "119": 119,
+              "120": 120,
+              "122": 122,
+              "123": 123,
+              "124": 124,
+              "168": 168
+            },
+            "fixed": true,
+            "eligible": false,
+            "climates": {},
+            "override": {},
+            "water": [],
+            "areas": []
+          }
+        },
+        "compatibility": {
+          "status": "unverified",
+          "remap": {}
+        }
+      }
+    }
+  ]
+}

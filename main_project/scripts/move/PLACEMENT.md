@@ -1,5 +1,12 @@
 # Native saved placement — IMP-023 Increment 2
 
+P1's normal [M2 entry](../session/M2_ENTRY.md) consumes the existing real source
+marker/capsule path during covered CORE initialization, with WORLD's checked
+bounded fresh visit/access. It uses the same ground coordinator and real CHAR /
+already-settled TIME bridge. No alternate controller or dungeon-native placement
+dispatch is added. Existing native exterior support and P2 dungeon obligations
+remain distinct.
+
 IMP-024's bounded dungeon walking review also qualifies fresh source-marker
 placement during an original CORE initialization operation. LOC supplies the
 source-matched route, sole anchor, forward and declared `placement_policy`.

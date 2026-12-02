@@ -1,0 +1,96 @@
+# Maintained M2 entry — P1
+
+Normal `project.godot` startup publishes `session.scenarios:catalog#m2-walking-room`
+and `layout.inputs:packs/m2#opening-room`. The title's **Start M2 Encounter**
+submits a captured `new` selection through the existing CORE lifecycle and
+`m2_entry_provider.gd`. New Game still opens the creator; full opening/grants and
+quests remain IMP-036/M3. Ordinary play uses the existing persistent development
+storage policy. No fixture flag, test scripts, generated package or `.runs` input
+is needed to play.
+
+## Content and supported scope
+
+The scenario explicitly supplies the level-one M2 Explorer, supported requirements,
+layout/location/arrival references and bounded presentation lighting. There are
+no possessions, required effects or live opponents. Combat, loot and dungeon
+save/load are pending. Save/Quicksave are unavailable for this session. Existing
+qualified native exterior loads retain their provider path.
+
+DATA validates the actor's assignment bounds/career and required layout/location/
+opening references before publication. CHAR validates and derives the actual
+actor through its fresh interface. JSON assignment integers are explicitly
+normalized at that typed boundary. Unsupported required collaborators reject.
+The coordinator supplies no permissive combat/effect/property substitutes.
+
+`content/scenarios/m2_layout.json` reuses source `packs/classic#block-1094`
+(S0000999.RDB), location `packs/classic#place-04310`, placement-00001 and the
+guarded record-00216 cave marker. It preserves the existing sole-anchor capsule
+policy, fixed six-slot texture baseline and explicit dry actor environment.
+DFU north-facing is the user-authorized documented baseline; original executable
+facing and full Privateer's Hold are not qualified. All original block records,
+unknown actions and exceptional-axis metadata remain imported and pending their
+gameplay owners. No corpus sweep or action execution is implied.
+
+`m2_resources.json` promotes the bounded review's observed inventory (102 models,
+30 texture archives) into normal source registration. Original bytes remain in
+the user's read-only classic installation; no classic assets are shipped here.
+Source hashes, marker guards and original provenance are retained. Authored actor,
+lighting and orchestration are project content. Lighting supplies presentation
+visibility, with no torch custody, stealth or weather semantics. Existing classic
+asset licensing and DFU conversion notices continue to apply.
+
+The scenario and layout use ordinary shipped → MOD → captured loose precedence,
+stable identity, field attribution and run-long content locking. For example a
+loose JSON contribution can change presentation without replacing the actor:
+
+```json
+{"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"m2-walking-room","value":{"lighting":{"ambient":0.6,"energy":0.9,"range":14}}}]}
+```
+
+This is a whole lighting-field patch; values outside the declared bounds reject.
+Missing required references reject publication. Changes after content capture
+require restart under the existing DATA policy.
+
+## Covered ordering and retirement
+
+CORE admits/captures the request and holds simulation/input/save. The coordinator
+prepares real LOC geometry/resources during cancellable preflight, keeping an
+outgoing session intact on rejection. Only that original operation can activate
+the preparation after replacement. CORE initializes TIME; CHAR then constructs
+the authored actor during the real clean baseline.
+
+TIME's `fresh_actor_clock` supplies milliseconds elapsed since its initialized
+fresh calendar origin. The stock year-405 absolute calendar remains unchanged.
+CHAR converts this bounded elapsed baseline to its microsecond activity domain;
+feeding absolute calendar-epoch microseconds would exceed that domain's existing
+exact-integer limit. Walking uses `native_local_motion.gd` and consumes only
+already-settled ordinary TIME intervals, with actual CHAR traits/voluntary state,
+unchanged custody, batching and proof identities. Native restore uses its saved
+CHAR/MOVE cursors and never calls this fresh-clock projection.
+
+WORLD's checked `initialize_fresh` requires the current provider, exact CORE new
+initialization and ready matching LOC collision. It publishes an explicit bounded
+`world-dungeon-visit-v1` context while gameplay remains gated. `validate_fresh`
+is distinct from native `save_validate`; the latter continues to reject dungeon
+visits. This does not add dungeon restoration/serialization dispatch (P2).
+
+MOVE validates and commits the actual standing capsule against the named marker
+and WORLD access. Ground runtime, HUD, input reset and actual view target must
+prepare before CORE publishes readiness. Fresh reveal shares the native view
+target preparation and existing chrome/recovery policy, without manufacturing a
+native completion packet. Pause/settings preserve pose and hide HUD through the
+stock gates. Recovery controls remain independent. Session retirement releases
+geometry, capsule, actor, motion proofs, lighting and scoped callbacks. Retry
+starts a new request. No alternate controller or second owner store exists.
+
+## Verification boundary
+
+`tools/verify_m2_entry.ps1 -Mode headless` and `-Mode rendered` independently select
+the real title action/provider using isolated storage and fixed RNG material.
+`-InvalidReference -Mode headless` checks invalid loose references in a separate
+process because loose inputs are captured for the application. Controlled failures
+remove a reader binding or block the actual landing with a physics body; classic
+bytes remain unchanged. See the P1 delivery ledger for actual results and captures.
+Human ordinary-play review is separate from simulated inputs. P2–P5, M3, formal
+IMP-024/M2 acceptance, comprehensive checks and Windows exports remain pending;
+the latter checks await explicit scope authorization.

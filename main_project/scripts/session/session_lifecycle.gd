@@ -55,6 +55,9 @@ func require_placement(original: Dictionary, layout_ticket: Dictionary) -> bool:
 
 func preferences_boundary_current(value: Dictionary) -> bool:
 	return not _operation.is_empty() and _matches(value, "initializing") and _state.phase == "initializing"
+
+func fresh_entry_current(owner: Object, value: Dictionary) -> bool:
+	return owner == provider and preferences_boundary_current(value) and _operation.intent.mode == "new" and not _state.ready and not gates.simulation()
 signal diagnostic(reason: String)
 const Gates = preload("res://scripts/session/session_gates.gd")
 var gates := Gates.new()
@@ -581,7 +584,7 @@ func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
 	if result.get("ok",false) and _operation.has("native_original") and (not _operation.get("native_baseline_started",false) or not reconstruction.early_ready(value)): return false
 	var checked := validate_bindings(result.get("services", []))
 	if not result.get("ok", false) or not checked.ok:
-		_commit({"ready": false, "phase": "replacement"}, "Required baseline initialization failed.")
+		_commit({"ready": false, "phase": "replacement"}, result.get("reason",checked.get("reason","Required baseline initialization failed.")))
 		_cleanup_scope(_state.session, "failure")
 		return true
 	_commit({"baseline_ready": true}, "required baseline owners initialized", "baseline_ready")

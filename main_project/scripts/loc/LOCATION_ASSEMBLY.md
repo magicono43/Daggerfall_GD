@@ -1,5 +1,14 @@
 # Location assembly — IMP-013 increments 1–3
 
+P1 now consumes these interfaces from the normal title through the production
+[M2 entry coordinator](../session/M2_ENTRY.md). A DATA-published authored layout
+prepares the original opening block during cancellable CORE preflight and activates
+only during gated initialization. WORLD supplies explicit bounded dungeon context
+and access; MOVE commits the actual marker/capsule. Unknown actions and exceptional
+axes retain their original pending metadata. Full dungeon actions/connections,
+native dungeon restore and M2 acceptance remain open. Older review-only statements
+below retain their delivery-time scopes.
+
 IMP-024's bounded walking entry projects the existing validated
 `location_assembly.actor_environment` and `placement_policy` declarations for
 RDB layouts too, delegating from the shared owner to dungeon preparation. No

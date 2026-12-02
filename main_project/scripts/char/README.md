@@ -1,5 +1,11 @@
 # CHAR actor owner — IMP-016 increments 1–4
 
+P1 normal [M2 entry](../session/M2_ENTRY.md) supplies an explicit DATA-published
+level-one actor to `fresh`, normalizing only validated JSON assignment integers.
+TIME supplies its real fresh elapsed baseline; CHAR still owns all pools, derived
+traits, voluntary state and performed activity. This is an authored scenario,
+without M3 creator completion/grants/opening quests or fabricated possessions.
+
 IMP-020 Increment 2 adds the narrow live `perception_capabilities` projection and
 `perception_practice` intake. Only the composed NPC sensing owner can attest a
 retained actual player Stealth roll. CHAR opens its normal operation, applies
