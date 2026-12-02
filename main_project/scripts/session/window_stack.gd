@@ -33,7 +33,7 @@ func open(window_id: String, scope: String, data: Dictionary = {}, pause := true
 	_serial += 1
 	var owner := "window-%d" % _serial
 	var channels: Array = ["input"]
-	if window_id in ["inventory","inventory-quantity"] or data.get("hide_hud",false): channels.append("hud")
+	if window_id in ["pause","settings","inventory","inventory-quantity"] or data.get("hide_hud",false): channels.append("hud")
 	if pause and not no_ui_pause:
 		channels.append("simulation")
 	var layer := {"id": owner, "window": window_id, "scope": scope, "data": data.duplicate(true), "focus": "", "token": core.gates.acquire(owner, scope, channels)}

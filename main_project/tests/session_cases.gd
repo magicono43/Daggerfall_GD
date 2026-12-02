@@ -166,7 +166,7 @@ func window_cases(core: SessionLifecycle, provider: RefCounted) -> void:
 	var pause := windows.open("pause", scope)
 	windows.remember_focus(pause.id, "Resume")
 	var modal := windows.open("choice", scope, {"required_choice": true, "responses": ["cancel", "accept"]})
-	check("covered pause retains own gate and HUD", not core.gates.simulation() and core.gates.hud_visible())
+	check("covered pause retains suspension and hides HUD", not core.gates.simulation() and not core.gates.hud_visible())
 	check("close identifies target rather than next layer", windows.close(pause.id).kind == "stale")
 	check("required choice blocks back", windows.close(modal.id).kind == "blocked")
 	check("return to game honors required decisions", windows.return_to_game(scope).kind == "blocked" and windows.layers().size() == 2)
@@ -180,7 +180,7 @@ func window_cases(core: SessionLifecycle, provider: RefCounted) -> void:
 	check("failed replacement preserves prior view and focus", windows.replace(pause.id, "replacement", func(_opening: Dictionary) -> Dictionary: return {"ok": false}).get("ok") == false and windows.top().focus == "Resume" and not core.gates.simulation())
 	check("successful replacement retains suspension without handoff gap", windows.replace(pause.id, "pause", func(_opening: Dictionary) -> Dictionary: return {"ok": true, "data": {}}).kind == "applied" and not core.gates.simulation())
 	windows.close(pause.id)
-	check("pause close returns eligible gameplay without HUD anchor", core.gates.gameplay_input())
+	check("pause close returns eligible gameplay and HUD", core.gates.gameplay_input() and core.gates.hud_visible())
 	core.gates.hud_bound = false
 	windows.open("pause", scope)
 	windows.open("child", scope)

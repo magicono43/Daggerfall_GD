@@ -5,6 +5,10 @@ composition through [the view contract](../av/VIEW_COMPOSITION.md). The gameplay
 rows scroll within their available area, while details stay native resolution.
 Sampling preserves focus identity and coherent GUI coordinate transforms;
 covered HUD controls and their embedded viewport reject input.
+Pause and settings windows acquire CORE's existing HUD-hide channel (user polish
+request, 2026-12-01). Nested windows retain independent tokens: returning from
+settings to pause keeps both native and sampled gameplay HUD hidden; resuming
+releases the last menu token without overriding the user's HUD preference.
 
 The normal shell composes `vitals_view.gd`. CHAR supplies the detached narrow
 `presentation_projection(session,actor)` containing coherent current/max pools,
