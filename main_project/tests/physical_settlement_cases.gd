@@ -648,11 +648,18 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	check("physical preview stock inventory bound",true,shell_owner.bind_inventory(controlled,view_context()).ok)
 	var original_facing: Dictionary = shell_owner.view.capture_facing(scope)
 	shell_owner.view.place_facing(scope,{"version":1,"yaw":original_facing.yaw,"pitch":25.0})
-	shell.panel.get_parent().get_parent().hide()
+	var chrome: Control = shell.panel.get_parent().get_parent()
+	var tools := Button.new()
+	tools.text = "Review tools · stationary scene"
+	tools.tooltip_text = "This melee fixture has no player walking provider. Enter toggles cursor; Esc opens the menu."
+	tools.add_theme_font_size_override("font_size",13)
+	tools.position = Vector2(12,12)
+	tools.toggle_mode = true
+	shell.add_child(tools)
 	motion_facts.medium.bounds = contact_course.actor_environment(contact_course.candidate.ticket).bounds
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0; panel.anchor_right = 0; panel.anchor_bottom = 0
-	panel.offset_left = 12; panel.offset_right = 370; panel.offset_top = 12; panel.offset_bottom = 430
+	panel.offset_left = 12; panel.offset_right = 370; panel.offset_top = 52; panel.offset_bottom = 470
 	var style := StyleBoxFlat.new(); style.bg_color = Color(0.025,0.035,0.055,0.96)
 	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]: style.set_content_margin(side,16)
 	panel.add_theme_stylebox_override("panel",style)
@@ -676,10 +683,36 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	var finished := {"done":false}
 	var close := Button.new(); close.text = "Finish encounter"; close.pressed.connect(func(): finished.done = true); column.add_child(close)
 	shell.add_child(panel)
+	# The shell may redraw after a preference/owner change. Keep this fixture's
+	# placeholder chrome hidden during play without claiming native reveal authority.
+	var sync_chrome := func():
+		var playing: bool = shell_owner.windows.top().is_empty() and not core.busy() and shell_owner.quit_phase.is_empty()
+		tools.visible = playing
+		panel.visible = playing and tools.button_pressed
+		if playing: chrome.hide()
+	tools.toggled.connect(func(_enabled: bool): sync_chrome.call())
+	chrome.visibility_changed.connect(sync_chrome)
+	shell_owner.windows.changed.connect(sync_chrome)
+	sync_chrome.call()
 	for index in 3: await shell.get_tree().process_frame
 	check("physical preview panel stays in viewport",true,shell.get_viewport_rect().encloses(panel.get_global_rect()))
 	await capture(shell,"physical-encounter-ready")
 	if fixture.get("review_smoke",false):
+		check("review tools start collapsed",false,panel.visible)
+		check("review fixture declares stationary player",true,shell_owner.ground == null or shell_owner.ground.scope.is_empty())
+		shell_owner.render()
+		check("review redraw keeps live shell chrome hidden",false,chrome.visible)
+		tools.button_pressed = true
+		check("review tools toggle opens panel",true,panel.visible)
+		tools.button_pressed = false
+		shell_owner.pause()
+		shell_owner.render()
+		check("review pause exposes stock menu",[true,false],[chrome.visible,tools.visible])
+		var paused: Dictionary = shell_owner.windows.top()
+		shell_owner.windows.close(paused.id)
+		shell_owner.render()
+		check("review resume clears chrome and restores collapsed tools",[false,true,false],[chrome.visible,tools.visible,panel.visible])
+		await capture(shell,"physical-live-view-polish")
 		var before := health(core.enemies.sensory_roster(scope)[0]); var cost := fatigue()
 		press("attack"); update(1000000000); update(1000000000)
 		label.text = _preview_text()
@@ -704,10 +737,13 @@ func human_preview(shell: Control, fixture: Dictionary) -> void:
 	else:
 		core.gates.release(clock_hold,"player-course"); clock_hold = 0
 		while is_instance_valid(shell) and shell.is_inside_tree() and core.snapshot().session == scope and not finished.done:
-			panel.visible = shell_owner.windows.top().is_empty()
+			sync_chrome.call()
 			label.text = _preview_text()
 			await shell.get_tree().process_frame
+	chrome.visibility_changed.disconnect(sync_chrome)
+	shell_owner.windows.changed.disconnect(sync_chrome)
 	panel.free()
+	tools.free()
 	shell.fixture.interactive_review = previous_interactive
 	shell_owner.view.place_facing(scope,original_facing)
 	shell.panel.get_parent().get_parent().show()
