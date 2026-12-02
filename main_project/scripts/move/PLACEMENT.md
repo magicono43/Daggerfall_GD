@@ -1,5 +1,11 @@
 # Native saved placement — IMP-023 Increment 2
 
+**M2 P2 integration, 2026-12-02:** P2 restores the same bounded RDB room through real WORLD/LOC geometry and the existing saved-pose validation/commitment path, without selecting an entrance. The original physical intent and retained air/gait history survive transport. MOVE's scoped restored-clock projection cannot leak a previous load into fresh entry; already-performed activity/consequences settle through the actual owner before capture's fence. See the
+[P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 P1's normal [M2 entry](../session/M2_ENTRY.md) consumes the existing real source
 marker/capsule path during covered CORE initialization, with WORLD's checked
 bounded fresh visit/access. It uses the same ground coordinator and real CHAR /

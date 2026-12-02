@@ -39,7 +39,7 @@ func bind(session: String, player: String) -> Dictionary:
 	var state: Dictionary = read.record.get("activity",core.actors.activity.empty(read.record))
 	game = int(state.game); simulated = int(state.simulation)
 	# New local entry has no restored MOVE payload; start from actual CHAR clocks.
-	var retained: Dictionary = core.placement.persistence._payload.get("ground",{}).get("clock",{})
+	var retained: Dictionary = core.placement.persistence.restored_clock(session)
 	if not retained.is_empty():
 		if retained.game != game or retained.simulation != simulated: return {"ok":false,"reason":"Saved performed clock differs from CHAR."}
 		remainder_ns = int(retained.remainder_ns); serial = int(retained.serial)

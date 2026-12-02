@@ -1,0 +1,62 @@
+param(
+    [ValidateSet('headless','rendered')][string]$Mode='headless',
+    [string]$ClassicSource='C:/Games/Daggerfall/arena2',
+    [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
+    [switch]$ExteriorCompatibility,
+    [switch]$BoundaryFailures,
+    [switch]$SaveRegression,
+    [int]$TimeoutSeconds=300
+)
+# Independent writer -> normal exit -> cold reader, same isolated leased root.
+$ErrorActionPreference='Stop'
+$project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
+$run=Join-Path $project ('tests/.runs/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $run | Out-Null
+$identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);files=[ordered]@{}}
+foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json')}) + @(Get-ChildItem "$project/tests" -File -Filter '*.gd') + @(Get-Item "$project/tools/verify_m2_persistence.ps1"))){
+    $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+$identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
+$manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/m2_resources.json" | ConvertFrom-Json
+$guards=@()
+try {
+    foreach($entry in $manifest.sources.psobject.Properties){
+        $source=Join-Path $ClassicSource $entry.Name
+        $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+        if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "M2 source changed: $($entry.Name)"}
+    }
+    $stages=if($SaveRegression){@('save-regression','save-regression-reader')}elseif($ExteriorCompatibility){@('exterior')}elseif($BoundaryFailures){@('boundaries')}else{@('writer','reader')}
+    foreach($stage in $stages){
+        if($stage -eq 'reader'){
+            # Allowed presentation change is made before cold startup locks DATA.
+            $presentation=@{domain='session.scenarios';path='catalog';operation='patch';entries=@(@{id='m2-walking-room';value=@{description='P2 walking persistence presentation override.';lighting=@{ambient=0.6;energy=1.1;range=14}}})}
+            $presentation | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$run/user/Overrides/p2-presentation.json"
+        }
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-persistence';fixture='m2-persistence-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='stock M2, walking/look, Save, process exit, Load, walking, save again'}}
+        $fixturePath=Join-Path $run "$stage-fixture.json"
+        $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
+        $start=[Diagnostics.ProcessStartInfo]::new()
+        $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true
+        $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+        $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
+        foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$stage-engine.log")){$start.ArgumentList.Add($argument)}
+        if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
+        $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
+        $start.Environment['APPDATA']=Join-Path $run 'roaming'
+        $start.Environment['LOCALAPPDATA']=Join-Path $run 'local'
+        $process=[Diagnostics.Process]::new();$process.StartInfo=$start
+        if(!$process.Start()){throw "Could not start M2 $stage check."}
+        Write-Output "M2 $Mode $stage process $($process.Id): $run"
+        $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
+        if(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "M2 $stage timed out: $run"}
+        $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$stage-stdout.log"
+        $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
+        if(!(Test-Path -LiteralPath "$run/$stage-result.json")){throw "Missing M2 $stage result: $run"}
+        $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable
+        if(!$result.ok -or $process.ExitCode -ne 0 -or $result.count -lt 15 -or $result.fixture -ne 'm2-persistence-v1' -or $result.stage -ne $stage -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "M2 $stage failed: $run"}
+        foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
+        Write-Output "PASS: $($result.count) $Mode $stage assertions."
+        $process.Dispose()
+    }
+    Write-Output "PASS: selected M2 persistence scope ($($stages -join ', ')). Reports: $run"
+} finally {foreach($guard in $guards){$guard.Dispose()}}

@@ -66,7 +66,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var items: Dictionary = payloads.get("base/item",{})
 	for key in items.get("contexts",{}):
 		var context: Dictionary = items.contexts[key]
-		if context.pool.is_empty() and not payload.contexts.has(context.id): return fail("No-grant ITEM context has no retained corpse association.")
+		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
+		if context.pool.is_empty() and not empty_inventory and not payload.contexts.has(context.id): return fail("No-grant ITEM context has no retained corpse association or qualified walking inventory.")
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
 		var npc_payload: Dictionary = payloads.get("base/npc",{})

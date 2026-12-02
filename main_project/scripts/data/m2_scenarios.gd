@@ -6,6 +6,12 @@ const KEY := "m2-walking-room"
 const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
+static func native_identity(record: Dictionary) -> Dictionary:
+	var values := {}; var sources := {}
+	for field in ["schema","layout","location","route","actor","requirements"]:
+		values[field] = record.value[field]
+		sources[field] = record.get("fields",{}).get(field,{})
+	return {"capability":"m2-walking-native-v1","key":KEY,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -25,7 +31,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10 or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
 	for field in ["label","description","layout","location","route"]:
 		if not v.get(field) is String or v[field].is_empty() or v[field].length() > 1024: return "Explicit bounded scenario field required: "+field
-	if v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":false}: return "P1 supports walking without required effects, possessions, opponents or SAVE."
+	if v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "P2 supports persisted walking without required effects, possessions or opponents."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Scenario provenance required."
 	var a: Variant = v.get("actor")
 	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or a.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return "Explicit level-one authored actor required; full creation/grants remain pending."

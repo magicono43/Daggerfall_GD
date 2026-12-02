@@ -1,4 +1,38 @@
-# Ordinary M2 play and focused P1 verification
+# Ordinary M2 play and focused P1/P2 verification
+
+P2 extends the same normal path with stock Save/Quicksave and native dungeon
+Load Game. CHAR allocates durable characters; ITEM starts with a real empty
+inventory; saved pose/actor/pools/custody/visit/calendar/activity clocks continue
+through actual owners. See the [P2 contract](../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md),
+[delivery ledger](../../design_docs/development/evidence/M2-PLAYABLE-P2-2026-12-02.md)
+and [ordinary-play checklist](../../design_docs/development/evidence/M2-PLAYABLE-P2-REVIEW-2026-12-02.md).
+No `.runs` content or fixture flag is required for ordinary play. Historical P1
+save-unavailable wording below describes its earlier accepted delivery.
+
+Focused, independently callable P2 commands (no export/comprehensive scope):
+
+```powershell
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode headless
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode rendered
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode headless -BoundaryFailures
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode rendered -BoundaryFailures
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode headless -ExteriorCompatibility
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode headless -SaveRegression
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode rendered -SaveRegression
+```
+
+The normal course uses separate writer/normal-exit/cold-reader processes, stock
+controls/providers/views, isolated roots and fixed gameplay inputs. The failure
+selection labels its controlled factory and integrity-valid invalid source;
+the exterior selection uses one historical controlled source setup and actual
+production native restoration/walking/re-save, skipping the historical matrices.
+The focused save-regression selection uses ordinary fresh entry, jumps/crouch,
+wall/obstacle traversal and an actual retained walk-off, then stock Save/Load,
+normal process exit, a cold reader and continuation. It checks bounded inherited-velocity transport and the performed
+pose's real motion clearance; no live pose/history is fabricated to make it pass.
+Its cold reader also tests the first standing Jump with a low new-process input
+serial, unique charged jump identity, another standing jump and held-Space
+quarantine across replacement followed by a fresh press.
 
 Open `main_project/project.godot` normally in Godot 4.7.2, complete setup with the
 classic source and choose **Start M2 Encounter**. The authored Explorer can walk

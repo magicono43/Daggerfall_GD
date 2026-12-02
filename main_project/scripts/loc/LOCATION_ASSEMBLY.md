@@ -1,5 +1,11 @@
 # Location assembly — IMP-013 increments 1–3
 
+**M2 P2 integration, 2026-12-02:** P2 WORLD native dungeon reconstruction deliberately omits the optional `area` field, selecting the existing RDB path. Existing exterior requests retain their RMB `area` context. It rebuilds the saved layout/content/visit before MOVE's saved-pose placement; no opening marker/discovery/grant is replayed and unknown-action/exceptional-axis metadata remains non-executing. See the
+[P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 P1 now consumes these interfaces from the normal title through the production
 [M2 entry coordinator](../session/M2_ENTRY.md). A DATA-published authored layout
 prepares the original opening block during cancellable CORE preflight and activates

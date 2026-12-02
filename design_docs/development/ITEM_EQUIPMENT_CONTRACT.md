@@ -2,6 +2,12 @@
 
 # ITEM equipment admission and stock inventory v1
 
+**M2 P2 integration, 2026-12-02:** P2 binds the ordinary stock view to an ITEM-owned empty collection and revision-one stock arrangement before fresh reveal; native completion restores that same saved arrangement and derives protection through the existing owner. The authored actor now selects existing `classic-00` portrait art so both paths compose a real paper doll. No starting gear or fake combat preparation is introduced. See the
+[P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 **IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
 adds exact settled equipment arrangements and completed delivery receipts through
 actual CHAR/NPC requester binding. Hydration cannot run acquisition, grants or

@@ -13,6 +13,7 @@ var _contexts: Dictionary = {}
 var _operation: Dictionary = {}
 var _scope := ""
 var _serial := 0
+var _fresh_inventory := {}
 var collections: RefCounted
 var capacity: RefCounted
 var money: RefCounted
@@ -44,6 +45,29 @@ func operation_key(owner: Object, request: Dictionary) -> String:
 func service_binding() -> Dictionary:
 	return {"role":"item-construction","owner":"ITEM","lifetime":"session","required":true,"ready":true,"provider":self,"formula_hooks":Formula.HOOKS.duplicate(),"random_purposes":["loot"]}
 
+static func empty_inventory_context(v: Dictionary) -> bool:
+	return v.size() == 7 and v.get("pool") == [] and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and Data.Paths.valid_id(v.get("custody",""))
+
+## No possessions or grants. ITEM creates the actual collection and equipment
+## arrangement once while CORE still covers the fresh replacement.
+func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.fresh_entry_current(owner,ticket) or not empty_inventory_context(declaration): return fail("Exact fresh empty-inventory declaration required.")
+	if not _fresh_inventory.is_empty():
+		return _fresh_inventory.result.duplicate(true) if _fresh_inventory.ticket == ticket and _fresh_inventory.declaration == declaration else fail("Fresh inventory already initialized.")
+	if not _possessions.is_empty() or not collections._containers.is_empty() or not equipment._actors.is_empty(): return fail("Fresh inventory requires an empty ITEM scope.")
+	var services := [service_binding(),{"role":"walking-inventory","owner":"LOC","lifetime":"session","required":true,"ready":true,"provider":owner,"item_contexts":[declaration.duplicate(true)]}]
+	var bound := bind_services(ticket.scope,services)
+	if not bound.ok: return bound
+	_fresh_inventory = {"ticket":ticket.duplicate(true),"declaration":declaration.duplicate(true),"result":fail("Fresh inventory initialization incomplete.")}
+	var made: Dictionary = collections.execute(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
+	if not made.ok: return made
+	var view := {"session":ticket.scope,"context":declaration.id,"actor":declaration.id,"layout":"stock","inventory":made.collection.id.duplicate(true)}
+	var arranged: Dictionary = equipment.initialize_empty(owner,ticket,view)
+	if not arranged.ok: return arranged
+	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
+	return _fresh_inventory.result.duplicate(true)
+
 func bind_services(scope: String, services: Array) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	var pending := {}
@@ -61,7 +85,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 		for raw: Variant in service.item_contexts:
 			if not raw is Dictionary: return fail("Complete requester declaration required.")
 			var retained_corpse: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.get("custody") == raw.get("id") and not raw.has("equipment") and not raw.has("capacity") and not raw.has("loot") and core != null and owner == core.enemies and core.corpses.read_context(scope,raw.get("id",""))
-			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
+			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
 				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment","loot"]: return fail("Unknown requester field.")
 			if raw.has("loot") and (not raw.has("collections") or raw.has("capacity") or not loot.binding_valid(owner,raw.loot)): return fail("Explicit world loot source profiles and completion participant required.")
@@ -140,7 +164,8 @@ func definition(id: String) -> Dictionary:
 func context(owner: Object, request: Dictionary) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core != null and not core._plain_data(request,true): return fail("Plain detached request values required.")
-	if core == null or not is_instance_valid(owner) or request.get("session") != _scope or _scope.is_empty() or not core.formula_owner_valid(_scope,self,"item.value"): return fail("Current ready ITEM session required.","stale_session")
+	var fresh: bool = not _fresh_inventory.is_empty() and core.fresh_entry_current(owner,_fresh_inventory.ticket) and request.get("context") == _fresh_inventory.declaration.id
+	if core == null or not is_instance_valid(owner) or request.get("session") != _scope or _scope.is_empty() or (not fresh and not core.formula_owner_valid(_scope,self,"item.value")): return fail("Current ready ITEM session required.","stale_session")
 	var binding: Dictionary = _contexts.get(owner.get_instance_id(),{})
 	if not core.interactions.guard(owner,request): return fail("Original world target is no longer accessible.","stale_world_access")
 	if binding.is_empty() or binding.owner.get_ref() != owner or not binding.contexts.has(request.get("context")):
@@ -355,6 +380,7 @@ func recalculate(owner: Object, request: Dictionary, id: Dictionary) -> Dictiona
 
 func retire_scope(scope: String) -> void:
 	if _scope != scope: return
+	_fresh_inventory.clear()
 	persistence.retire_publication(scope)
 	_scope = ""
 	_possessions.clear()

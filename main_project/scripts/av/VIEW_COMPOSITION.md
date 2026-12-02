@@ -1,5 +1,11 @@
 # View composition — IMP-024 Increment 2
 
+**M2 P2 integration, 2026-12-02:** P2 uses the existing checked native view/HUD/input preparation and adds a session-scoped lifetime for the source-published walking lighting on cold load. No rendered mesh or current menu choice selects capability. Required failures stay covered, and recovery precedes stale picker presentation. Matching settled-world SAVE preview and local spatial audio remain P5/formal joint gates. See the
+[P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 P1 normal title entry now shares the actual gameplay view-target preparation with
 native reveal through `SessionShell._prepare_gameplay_view`. Fresh readiness checks
 actual WORLD/placement/runtime/HUD/input before setting its reveal scope; it never

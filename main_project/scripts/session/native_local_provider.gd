@@ -26,7 +26,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	if int(p.get("base/time",{}).get("rate_units",0))%preload("res://scripts/data/calendar_policy.gd").RATE_SCALE != 0: return unavailable("Fractional calendar rates require a qualified fractional physical-activity bridge.")
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]
-	var models: Array = [p["base/rules"].owners.physical.configuration.player_model]
+	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
+	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
+	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
 	for operation: Dictionary in p.get("base/npc",{}).get("operations",{}).values():
 		var model: String = operation.archetype.get("physical","")
 		if not model.is_empty() and model not in models: models.append(model)
@@ -47,11 +49,11 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 			var e: Dictionary = context.equipment
 			# Completed historical transitions need no callback replay. The legacy
 			# course identity remains provenance; it confers no new equip authority.
-			if e.provider not in ["builtin.native-local-v1","controlled.equipment-v1","npc.initial-loadout-v1"] or not e.get("power_providers",[]).is_empty() or not e.get("removal_providers",[]).is_empty() or e.has("property_provider") or not e.get("condition_participants",[]).is_empty(): return unavailable("Required equipment provider is unsupported.")
+			if e.provider not in ["builtin.native-local-v1","builtin.walking-inventory-v1","controlled.equipment-v1","npc.initial-loadout-v1"] or not e.get("power_providers",[]).is_empty() or not e.get("removal_providers",[]).is_empty() or e.has("property_provider") or not e.get("condition_participants",[]).is_empty(): return unavailable("Required equipment provider is unsupported.")
 	_contexts = item.contexts.duplicate(true)
 	_player = character.player
 	var rules: Dictionary = p["base/rules"].owners
-	_rules = {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
+	_rules = {} if disabled else {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
 	_inventory = item.native.equipment.actors.get(_player,{}).duplicate(true)
 	if _inventory.is_empty(): return unavailable("A supported player inventory binding is required.")
 	var ui: Dictionary = _shell.get_ref().validate_native_ui()
@@ -108,8 +110,9 @@ func save_complete(packet: Dictionary) -> Dictionary:
 				var actor: Dictionary = core.actors.service_binding(packet.ticket.scope); actor.player_actor = _player
 				services.append(actor)
 				# COMBAT preflight validated this stable origin and its exact policy.
-				var policy_id: String = _rules.physical.configuration.origin.identity.record
-				services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
+				if not _rules.is_empty():
+					var policy_id: String = _rules.physical.configuration.origin.identity.record
+					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
 				services.append(core.world.interaction_service())
 				services.append(shell.ground.service_binding(packet.ticket.scope))
 				services.append(motion.time_binding())

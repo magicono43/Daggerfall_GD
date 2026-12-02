@@ -720,20 +720,12 @@ func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: Stri
 	schedule_render()
 
 func open_save_picker(mode: String) -> Dictionary:
-	if mode == "save" and m2_walking():
-		message = "M2 walking sessions gain save/load in P2."
-		schedule_render()
-		return {"ok":false,"kind":"unavailable","reason":message}
 	if save_picker == null: save_picker = preload("res://scripts/save/slot_picker.gd").new(self)
 	var checked: Dictionary = save_picker.open(mode)
 	if not checked.ok: message = save_outcome(checked); schedule_render()
 	return checked
 
 func quicksave() -> void:
-	if m2_walking():
-		message = "M2 walking sessions gain save/load in P2."
-		schedule_render()
-		return
 	var origin: String = core.snapshot().session
 	var checked: Dictionary = await core.saves.quicksave()
 	if core.snapshot().session != origin: return
@@ -1037,7 +1029,7 @@ func render() -> void:
 		host.essential_button("quit", request_quit)
 		restore_focus()
 		return
-	if windows.top().get("window") == "save-picker" and save_picker != null:
+	if state.application != "recovery" and windows.top().get("window") == "save-picker" and save_picker != null:
 		var picker_view := preload("res://scripts/save/slot_picker_view.gd").new()
 		host.panel.add_child(picker_view)
 		picker_view.bind(save_picker,self)
@@ -1095,8 +1087,8 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			if m2_walking(): host.label("M2 walking: save/load, combat, opponents and loot are pending.",15)
-			else: host.button("Save",func(): open_save_picker("save"))
+			if m2_walking(): host.label("M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and music controls are unavailable in this build.", 15)
 			host.button("Settings", func(): windows.open("settings", state.session))

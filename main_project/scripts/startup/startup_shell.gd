@@ -62,7 +62,7 @@ func _ready() -> void:
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
-	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry"]: ordinary_composition = true
+	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry","m2-persistence"]: ordinary_composition = true
 	controller.providers.production_m2 = ordinary_composition
 	if ordinary_composition:
 		var registered: Dictionary = controller.providers.register_content_adapter(preload("res://scripts/data/m2_scenarios.gd").new(),"",[])
@@ -566,7 +566,7 @@ func _process(_delta: float) -> void:
 func fixture_actor_material(_ticket: Dictionary, _mode: String) -> Dictionary:
 	# Pass through the existing CORE constructor seam; no second lifecycle/RNG.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
-	if fixture.get("mode") == "m2-entry":
+	if fixture.get("mode") in ["m2-entry","m2-persistence"]:
 		var material := PackedByteArray(); material.resize(32)
 		return seeds.validate_material(material)
 	if fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
@@ -590,6 +590,15 @@ func update_logging_warning() -> void:
 		logging_status.visible = not logging_status.text.is_empty()
 
 func run_fixture() -> void:
+	if fixture.get("mode") == "m2-persistence":
+		var script: String = "res://tests/m2_exterior_compatibility_cases.gd" if fixture.get("stage") == "exterior" else "res://tests/m2_persistence_boundary_cases.gd" if fixture.get("stage") == "boundaries" else "res://tests/m2_persistence_cases.gd"
+		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
+		var returned: Variant = await load(script).new().run(self,fixture)
+		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
+		var output := FileAccess.open(str(fixture.sandbox).path_join(str(fixture.stage)+"-result.json"),FileAccess.WRITE)
+		output.store_string(JSON.stringify(result,"\t")); output.close()
+		if not result.ok or session_shell.quit_phase.is_empty(): get_tree().quit(0 if result.ok else 1)
+		return
 	if fixture.get("mode") == "m2-entry":
 		var returned: Variant = await load("res://tests/m2_entry_cases.gd").new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}

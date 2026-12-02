@@ -18,6 +18,7 @@ var focus_id := ""
 var pending := false
 var _native_load_ticket := {}
 var _native_load_selection := {}
+var _native_load_layer := {}
 
 func _init(shell: RefCounted) -> void:
 	_shell = weakref(shell)
@@ -172,6 +173,7 @@ func load_selected(origin := "manual") -> Dictionary:
 	if result.get("kind") == "pending" and shell.core.busy() and shell.core.last_intent.get("selection") == prepared.selection:
 		_native_load_ticket = shell.core.ticket().duplicate(true)
 		_native_load_selection = prepared.selection.duplicate(true)
+		_native_load_layer = {"id":window_id,"session":session}
 	set_feedback(result)
 	shell.schedule_render()
 	return result
@@ -189,9 +191,26 @@ func prepare_native(owner: Object, packet: Dictionary) -> Dictionary:
 	if closed.kind != "applied": return {"ok":false,"reason":"The load-owned picker could not retire."}
 	window_id = ""; pending = false; prompt.clear()
 	_native_load_ticket.clear(); _native_load_selection.clear()
+	_native_load_layer.clear()
 	return {"ok":true}
 
 func operation_finished(result: Dictionary = {}) -> void:
+	var shell: RefCounted = _shell.get_ref()
+	# A title picker has application scope and can outlive failed replacement
+	# before UI completion. Retire only the exact issuing load's layer so it
+	# cannot cover independent recovery or consume the next recovery request.
+	if not _native_load_ticket.is_empty() and result.get("id") == _native_load_ticket.id and result.get("kind") == "Failed" and shell.core.snapshot().application == "recovery" and shell.core.snapshot().session.is_empty():
+		var issuing_id: String = _native_load_layer.get("id","")
+		var issuing_scope: String = _native_load_layer.get("session","")
+		if issuing_id.is_empty(): return
+		if shell.windows.layers().any(func(layer): return layer.id == issuing_id):
+			var closed: Dictionary = shell.windows.retire_layer(issuing_id,issuing_scope)
+			if closed.kind != "applied": return
+		if window_id == issuing_id:
+			window_id = ""; pending = false; prompt.clear()
+		_native_load_ticket.clear(); _native_load_selection.clear()
+		_native_load_layer.clear()
+		return
 	if not active(): return
 	pending = false
 	if not result.is_empty(): set_feedback(result,str(prompt.get("action","")))

@@ -1,5 +1,11 @@
 # Calendar and clock — IMP-014
 
+**M2 P2 integration, 2026-12-02:** P2 native continuation preserves the complete saved absolute calendar/fraction and CHAR/MOVE activity endpoints, sub-microsecond remainder and operation serial. Runtime binds to already-restored TIME; it never calls `fresh_actor_clock`, rebases the calendar or advances time to make a save ready. CHAR continued-activity policy comparison now uses the same exact numeric semantics as canonical native preflight. See the
+[P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 P1 normal M2 entry adds `fresh_actor_clock(ticket)`: exact gated fresh-baseline
 requests receive TIME-owned elapsed milliseconds since the initialized calendar
 origin. CHAR's activity microseconds stay within their existing exact-integer

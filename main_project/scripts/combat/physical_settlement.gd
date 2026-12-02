@@ -602,6 +602,10 @@ func retire_scope(scope: String) -> void:
 const NATIVE_DICTS := ["attacks","targets","issued","costs","practice","wear","frequency","cues","impulses","definitions","configuration"]
 func native_capture() -> Dictionary:
 	if _busy or not _formula.is_empty(): return fail("unsettled_native_physical")
+	if _provider == null and _effects.is_empty() and _player_model.is_empty() and _policy.is_empty() and _policy_origin.is_empty() and _elapsed_ns == 0:
+		for records in [_attacks,_targets,_issued,_costs,_practice,_wear_issued,_frequency,_cue_results,_impulse_issued]:
+			if not records.is_empty(): return fail("disabled_physical_has_history")
+		return {"ok":true,"payload":{"schema":"physical-native-v1","disabled":true}}
 	var selected := {}
 	for key in _native_definition_keys(_attacks,_targets,{"player_model":_player_model,"origin":_policy_origin}):
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
@@ -644,6 +648,7 @@ func _native_policy(configuration: Dictionary, selected: Dictionary) -> Dictiona
 	return {"ok":true}
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload == {"schema":"physical-native-v1","disabled":true}: return {"ok":true}
 	var records = preload("res://scripts/save/native_records.gd")
 	var vectors = preload("res://scripts/save/native_vectors.gd")
 	var n = preload("res://scripts/data/actor_input_formats.gd")
@@ -690,6 +695,8 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	if owner != persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate" or not _attacks.is_empty() or not _targets.is_empty(): return fail("unauthorized_native_physical_hydration")
 	var checked := native_validate(payload)
 	if not checked.ok: return checked
+	if payload.get("disabled",false):
+		return {"ok":native_capture() == {"ok":true,"payload":payload}}
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_scope = packet.ticket.scope; _provider = weakref(core.provider)
 	_player_model = state.configuration.player_model; _policy = state.configuration.policy; _policy_origin = state.configuration.origin
@@ -699,6 +706,7 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 
 func native_early(owner: Object, packet: Dictionary, payload: Dictionary) -> Dictionary:
 	if owner != persistence or not _core.get_ref().reconstruction.participant_current(owner,packet) or packet.phase != "early": return fail("unauthorized_native_physical_early")
+	if payload == {"schema":"physical-native-v1","disabled":true}: return {"ok":native_capture() == {"ok":true,"payload":payload}}
 	var checked := _native_policy(payload.configuration,payload.definitions)
 	if not checked.ok: return checked
 	_elapsed_ns = int(payload.elapsed_ns)

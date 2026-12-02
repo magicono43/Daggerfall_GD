@@ -32,8 +32,7 @@ func initialize_local(owner: Object, scope: String, state: Dictionary, geometry_
 	_ticket = geometry_ticket.duplicate(true)
 	return {"ok":true}
 
-## Fresh entry is operation-scoped and remains gated. This is deliberately not
-## native support: capture/restore still accept only the qualified exterior schema.
+## Fresh entry is operation-scoped and remains gated until actual owner readiness.
 func initialize_fresh(owner: Object, ticket: Dictionary, state: Dictionary, geometry_ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core.fresh_entry_current(owner,ticket) or not _state.is_empty() or not is_instance_valid(_assembly()): return fail("Exact gated fresh-entry boundary required.")
@@ -86,8 +85,10 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
-	var checked := save_validate(_state)
-	return {"ok":true,"payload":_state.duplicate(true),"labels":{"known_location":_state.knowledge.label}} if checked.ok else checked
+	var payload := _state.duplicate(true)
+	if payload.schema == FRESH_DUNGEON: payload.schema = VERSION
+	var checked := save_validate(payload)
+	return {"ok":true,"payload":payload,"labels":{"known_location":payload.knowledge.label}} if checked.ok else checked
 
 func save_validate(payload: Dictionary) -> Dictionary:
 	return _validate_context(payload,false)
@@ -96,13 +97,19 @@ func validate_fresh(payload: Dictionary) -> Dictionary:
 	return _validate_context(payload,true)
 
 func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
-	if not Plain.plain(payload) or payload.size() != 12 or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION): return fail("Complete bounded local WORLD profile required.")
+	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
+	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	if dungeon:
+		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
+		var core: RefCounted = _core.get_ref()
+		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.KEY)
+		if not selected.ok or payload.get("scenario") != scenarios.native_identity(selected.record) or payload.get("layout") != selected.record.value.layout or payload.get("location") != selected.record.value.location: return fail("Required saved walking scenario identity/capability or content changed.")
 	for field in ["layout","location","definition"]:
 		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)
 	for field in ["area","visit","weather","access","ownership","knowledge"]:
 		if not payload.get(field) is Dictionary: return fail("Missing saved early context: "+field)
 	if payload.get("variants") != [] or payload.get("claims") != []: return fail("Variants and quest claims need their qualified native providers.")
-	if payload.area != {"kind":"dungeon" if fresh_dungeon else "exterior"}: return fail("Unsupported local WORLD area for this entry/native profile.")
+	if not dungeon and payload.area != {"kind":"exterior"}: return fail("Unsupported local WORLD area for this entry/native profile.")
 	var visit: Dictionary = payload.visit
 	if visit.size() != 4 or not visit.get("id") is String or visit.id.is_empty() or not N.integer(visit.get("entered_ms"),0,9007199254740991) or typeof(visit.get("reset_due_after_departure")) != TYPE_BOOL or not N.integer(visit.get("reset_eligible_ms"),0,9007199254740991): return fail("Original visit and reset eligibility required.")
 	var weather: Dictionary = payload.weather
@@ -121,6 +128,14 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	return {"ok":true,"identities":[{"scope":"world","kind":"visit","id":payload.visit.id}],"references":[],"later":[]}
+
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var world: Dictionary = payloads.get("base/world",{})
+	if not world.has("scenario"): return {"ok":true}
+	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
+	if rules.get("physical") != {"schema":"physical-native-v1","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v1","disabled":true}: return fail("Walking-only capability cannot enable combat.")
+	if not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")
+	return {"ok":true}
 
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["early","geometry","hydrate","link"]}
@@ -154,6 +169,8 @@ func _build_geometry(packet: Dictionary) -> void:
 	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
 	var assembly := _assembly()
 	var request := {"id":"native-"+packet.ticket.id,"requester":"WORLD-native-local","session":packet.ticket.scope,"core_ticket":packet.ticket.duplicate(true),"content_ticket":packet.content,"preparation":"native-local","layout":_state.layout,"area":_state.area.duplicate(true)}
+	# LOC chooses RDB by the absence of area. A dungeon kind is not an RMB area.
+	if _state.area.kind == "dungeon": request.erase("area")
 	var result: Dictionary = assembly.begin(request)
 	var build_ticket: Dictionary = result.get("ticket",{})
 	while result.get("kind") == "staging":

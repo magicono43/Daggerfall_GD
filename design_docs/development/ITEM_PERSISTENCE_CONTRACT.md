@@ -6,6 +6,12 @@
 
 # ITEM persistence participant v1
 
+**M2 P2 integration, 2026-12-02:** P2 supports a real empty entry inventory under the narrow `builtin.walking-inventory-v1` requester declaration. Its ITEM-allocated collection, revision-one empty arrangement, counters and custody restore normally. Native/corpse cross-owner checks distinguish this qualified entry context from retained no-grant corpse custody. No possessions, grants, equipment callbacks or owner obligations are fabricated or omitted. See the
+[P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 **IMP-023 Increment-2 native integration:** `prepared_current` attests the original
 owner/ticket/token/content without copying possessions. SAVE alone can call
 `transfer_preparation` at CORE's clean replacement baseline; it checks exact original

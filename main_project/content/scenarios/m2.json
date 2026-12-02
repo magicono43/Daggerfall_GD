@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Start M2 Encounter",
-        "description": "Walk and look around the textured Privateer's Hold opening block as the authored M2 Explorer. Save/load, combat, opponents and loot are pending. New Game remains the full character creator.",
+        "description": "Walk, save and continue in the textured Privateer's Hold opening block as the authored M2 Explorer. Combat, opponents and loot are pending. New Game remains the full character creator.",
         "layout": "packs/m2#opening-room",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
@@ -21,7 +21,7 @@
             "name": "M2 Explorer",
             "race": "breton",
             "gender": "female",
-            "portrait": "m2-authored-explorer",
+            "portrait": "classic-00",
             "reflexes": "average",
             "biography": "m2-authored",
             "creation_receipt": "m2-authored-actor-v1"
@@ -92,7 +92,7 @@
           "effects": [],
           "possessions": [],
           "opponents": [],
-          "save": false
+          "save": true
         },
         "lighting": {
           "ambient": 0.6,

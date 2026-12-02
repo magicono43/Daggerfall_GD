@@ -7,6 +7,8 @@ var _entry := {}
 var _m2_scope := ""
 var _lighting: Node3D
 var _light: OmniLight3D
+var _fresh_character := ""
+var _inventory_services := []
 var timings := {}
 
 func scenario() -> Dictionary:
@@ -27,6 +29,8 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	if not _current(ticket,"preflight") or _entry.get("ticket") != ticket: return
 	var shell: RefCounted = _shell.get_ref()
 	var v: Dictionary = _entry.scenario
+	var ui: Dictionary = shell.validate_native_ui()
+	if not ui.ok: lifecycle().complete_preflight(ticket,ui); return
 	var request := {"id":ticket.id,"requester":"CORE-m2-entry","session":ticket.scope,"core_ticket":ticket.duplicate(true),"content_ticket":lifecycle().actors.definitions.content_ticket(),"preparation":"m2-opening-v1","layout":v.layout,"arrival":{"route":v.route,"kind":"opening","doorway":""}}
 	var result: Dictionary = shell.dungeon_assembly.begin(request)
 	var layout: Dictionary = result.get("ticket",{})
@@ -72,6 +76,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		await shell.host.get_tree().physics_frame
 		if not _current(ticket,"initializing"): return
 		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
+		state["scenario"] = Scenario.native_identity(scenario().record)
 		result = core.world.initialize_fresh(self,ticket,state,_entry.layout)
 	if result.ok:
 		var candidate: Dictionary = shell.dungeon_assembly.marker_candidate(_entry.layout,v.route)
@@ -82,13 +87,22 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
 		result = motion.bind(ticket.scope,v.actor.actor)
 		if result.ok: result = shell.ground.bind(ticket.scope,v.actor.actor,motion,motion.traits,motion)
+		if result.ok:
+			result = core.actors.save_characters.allocate(self,ticket)
+			if result.ok: _fresh_character = result.character
+		if result.ok:
+			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
+			result = core.items.initialize_fresh_inventory(self,ticket,declaration)
+			if result.ok:
+				_inventory_services = result.services
+				result = shell.bind_inventory(self,result.view)
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout)
 		if result.ok:
 			_m2_scope = ticket.scope
 			_prepare_lighting(v.lighting)
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
-			core.complete_readiness(ticket,{"ok":true,"services":[actor,shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
+			core.complete_readiness(ticket,{"ok":true,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
 			return
 	if _current(ticket,"initializing"): core.complete_readiness(ticket,{"ok":false,"reason":result.get("reason","Required fresh readiness failed.")})
 
@@ -113,6 +127,28 @@ func cleanup(ticket: Dictionary, scope: String) -> Dictionary:
 		if is_instance_valid(_lighting): _lighting.free()
 		if is_instance_valid(_light): _light.free()
 		_m2_scope = ""
+	_fresh_character = ""; _inventory_services.clear()
 	return super.cleanup(ticket,scope)
 func save_capture_boundary(scope: String) -> Dictionary:
-	return unavailable("M2 walking sessions gain dungeon save/load in P2.") if fresh_active() else super.save_capture_boundary(scope)
+	if not fresh_active(): return super.save_capture_boundary(scope)
+	var shell: RefCounted = _shell.get_ref()
+	if not lifecycle()._save_capture or shell.ground.scope != scope: return unavailable("Actual capture fence and scoped MOVE owner required.")
+	return super.save_capture_boundary(scope)
+
+func save_prepare_capture(request: Dictionary) -> Dictionary:
+	if not fresh_active(): return {"ok":true}
+	return _shell.get_ref().ground.prepare_save_capture(request.get("session",""))
+
+func save_target_context() -> Dictionary:
+	if fresh_active() and not _fresh_character.is_empty(): return {"identity":{"character":_fresh_character}}
+	return super.save_target_context()
+
+func save_complete(packet: Dictionary) -> Dictionary:
+	if not lifecycle().completion.participant_current(self,packet,packet.phase): return unavailable("Exact walking completion required.")
+	var state: Dictionary = lifecycle().world.projection(packet.ticket.scope).get("state",{})
+	if state.has("scenario") and packet.phase == "presentation":
+		var checked: Dictionary = lifecycle().world.save_validate(state)
+		if not checked.ok: return checked
+		_prepare_lighting(scenario().record.value.lighting)
+		_m2_scope = packet.ticket.scope
+	return super.save_complete(packet)

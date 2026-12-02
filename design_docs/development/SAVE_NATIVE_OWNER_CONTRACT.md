@@ -1,5 +1,11 @@
 # Native local reconstruction owner records
 
+**M2 P2 integration, 2026-12-02:** P2 adds the bounded dungeon/scenario variant of `world-local-native-v1`, explicit exact disabled physical/player records within the existing rules schemas, and a bounded retained MOVE gait-direction codec. Existing exterior enabled-combat policy/origin validation stays intact. Saved walking capability, required scenario/content and no-opponent/no-grant constraints are checked before teardown; restore uses the saved pose/history/visit rather than fresh entry. See the
+[P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 **Increment-3 integration, 2026-12-01:** The [completion contract](SAVE_COMPLETION_CONTRACT.md)
 now composes these retained owners into usable stock entry for the qualified
 no-effects static local profile. Derived protection and runtime/UI/input/view

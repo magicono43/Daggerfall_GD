@@ -1,4 +1,12 @@
+**P2 walking persistence integration, 2026-12-02:** The user issued the [P2 assignment](handoffs/M2-PLAYABLE-INTEGRATION-2-PROMPT.md). The same ordinary M2 path now connects CHAR save-character allocation, real empty ITEM inventory, settled capture/publication and bounded dungeon native completion. See the [P2 delivery ledger](evidence/M2-PLAYABLE-P2-2026-12-02.md), [owner/compatibility contract](M2_WALKING_PERSISTENCE_CONTRACT.md) and [ordinary-play checklist](evidence/M2-PLAYABLE-P2-REVIEW-2026-12-02.md) for actual focused results and remaining review. P1 and IMP-017/018/022/023 remain accepted; P2 user acceptance, P3–P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checkpoints, corpus sweeps and all Windows exports remain deferred awaiting explicit scope authorization. Earlier prepared/not-started statements below are historical.
+
 # One progressively playable build — inspection and proposed integration plan
+
+**P1 accepted / P2 handoff prepared, 2026-12-02:** The user explicitly accepts P1
+and requests the next prompt for another chat. See [acceptance](evidence/M2-PLAYABLE-P1-ACCEPTANCE-2026-12-02.md)
+and the [P2 assignment](handoffs/M2-PLAYABLE-INTEGRATION-2-PROMPT.md).
+P2 is not started by preparation; P3–P5, M3 and IMP-024/M2 joint acceptance remain
+open. Prior P1 acceptance-pending statements retain their historical scope.
 
 **P1 execution, 2026-12-02:** The user issued the prepared P1 assignment. See the
 [delivery ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md), [production contract](../../main_project/scripts/session/M2_ENTRY.md)

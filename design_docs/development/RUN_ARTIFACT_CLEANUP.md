@@ -1735,3 +1735,38 @@ export or acceptance gate.
 Final metadata-only retention: 19,508,727,165 logical bytes /158,061 files,
 including loose-root files. Eight largest older consumers remain protected;
 no reparse target was followed and allocated/free-space savings are unmeasured.
+
+## 2026-12-02 M2 P2 walking persistence
+
+After all owned jobs returned, strict exact-root/descendant/no-reparse checks and
+an empty non-elevated engine/decoder inventory allowed compaction of 31 task-owned
+development/final roots: 367 disposable files /7,647,839 logical bytes. Terminal
+reports, failure logs, fixtures, source identities, reviewed captures and verified
+recovery ZIPs of unique saves/allocation/override inputs remain. No copied project,
+export or full build was created or retained; unrelated history and ordinary
+persistent development storage were protected. No allocated/free-space savings
+claim. See [P2 evidence](evidence/M2-PLAYABLE-P2-2026-12-02.md),
+`main_project/tests/.runs/m2-p2-audit/cleanup-summary.json` and per-root receipts.
+Metadata-only retention sample: 19,530,867,853 logical bytes /159,051 files, no
+reparse traversal; eight largest older consumers protected. Cleanup and inventory
+did not start comprehensive checks, exports or parent acceptance.
+
+M2 P2 ordinary-save repair follow-up: ten additional exact closed GUID roots
+compacted after owned process exit, no-engine/no-decoder inventory, strict
+descendant/no-reparse checks and recovery ZIP verification. Removed 159 isolated
+payload files /5,285,118 logical bytes. Reports, original failures, source/input
+identities, expected saved generations and reviewed captures remain; unique
+storage inputs have verified archives. No copied full build/export or claimed
+allocated savings. Earlier historical retention consumers and ordinary storage
+remain protected. See the [save repair ledger](evidence/M2-PLAYABLE-P2-2026-12-02.md#ordinary-play-save-failure-follow-up-2026-12-02)
+and `main_project/tests/.runs/m2-save-repair-audit/cleanup-summary.json`.
+
+M2 P2 cold-load Jump follow-up: three exact owned roots compacted after owned
+process exit, an empty non-elevated engine/decoder inventory, strict path/no-reparse
+checks and verified recovery archives. Removed 56 isolated payload files /
+2,440,496 logical bytes. Original failure and final reports, source/fixture inputs,
+expected saved records and captures remain. Unique saves/allocation inputs have
+verified ZIPs; no full build/export, ordinary storage or unrelated history was
+touched and no allocated-savings claim is made. See the
+[jump repair ledger](evidence/M2-PLAYABLE-P2-2026-12-02.md#first-jump-after-cold-load-follow-up-2026-12-02)
+and `main_project/tests/.runs/m2-jump-repair-audit/cleanup-summary.json`.

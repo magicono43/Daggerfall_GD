@@ -133,7 +133,9 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if state.is_empty():
 		if record.progression.activity_baseline.instant > INSTANT/1000: return fail("Legacy activity clock requires migration.","unavailable")
 		state = empty(record)
-	if state.policy != _policy: return fail("Locked policy migration required.","unavailable")
+	# Native JSON normalizes integral numbers. Use the same exact semantic
+	# comparison as native validation, rather than rejecting int/float spelling.
+	if not preload("res://scripts/data/actor_input_formats.gd").equal_input(state.policy,_policy): return fail("Locked policy migration required.","unavailable")
 	if not clock_valid(r.clock,state,r.kind != "segment"): return fail("Stale, overlapping or incompatible owned clocks.","stale")
 	if r.providers.interval.id != r.caller or (not state.interval_owner.is_empty() and state.interval_owner != r.caller): return fail("One authoritative interval owner required.","stale")
 	var c: Dictionary = r.context

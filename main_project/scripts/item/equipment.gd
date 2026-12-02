@@ -24,6 +24,15 @@ func retire() -> void:
 func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 
+func initialize_empty(owner: Object, ticket: Dictionary, view: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if not core.fresh_entry_current(owner,ticket) or a._fresh_inventory.get("ticket") != ticket or not _actors.is_empty(): return failure("invalid_fresh_inventory")
+	var checked := _context(owner,view)
+	if not checked.ok: return checked
+	_actors[view.actor] = {"revision":1,"items":{},"inventory":view.inventory.duplicate(true),"context":view.context,"layout":view.layout}
+	return {"ok":true}
+
 ## Rebuild only the disposable CHAR protection projection. Do not replay equip,
 ## powers, condition, callbacks, receipts or preparation clocks.
 func restore_protection(owner: Object, packet: Dictionary) -> Dictionary:

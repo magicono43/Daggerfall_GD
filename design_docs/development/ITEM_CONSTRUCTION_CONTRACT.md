@@ -2,6 +2,12 @@
 
 # ITEM construction and identity v1
 
+**M2 P2 integration, 2026-12-02:** P2's gated `initialize_fresh_inventory` composes the actual ITEM service/requester, creates one empty collection through existing collection allocation/commitment and initializes an empty equipment arrangement. Only the exact fresh CORE operation/context can read that initialized inventory for stock view preparation before reveal. The declared empty generation pool grants no construction, worn or copy authority. See the
+[P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 **2026-11-28 IMP-018 Increment 3:** Increment 3 condition/profile changes use their separately authorized owner interface, not generic appearance edits or identity retirement. Explicit profile selections live in per-unit state, so generic special-state copy grants remain gated. Checked equipment material refresh clamps to a supported lower positive maximum without refill. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
 
 **2026-11-28 paper-doll consumer:** [IMP-018's compositor](ITEM_PAPERDOLL_CONTRACT.md)

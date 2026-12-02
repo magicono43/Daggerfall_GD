@@ -39,7 +39,8 @@ var _physical_base_y := NAN
 var reason := "Ground interval/traits/restriction providers unavailable."
 var air_policy: Dictionary = {}
 var _jump_edge: Dictionary = {}
-var _jump_sequence := 0
+var _jump_sequence := 0 # Durable jump operation high-water, independent of input.
+var _jump_input_sequence := 0 # Current binding's transient input replay fence.
 var _jump_debt: Dictionary = {}
 var _jump_proof: Dictionary = {}
 var _jump_result: Dictionary = {}
@@ -184,9 +185,11 @@ func can_configure(candidate: Dictionary) -> bool: return gait.can_configure(can
 func configure(candidate: Dictionary) -> bool: return gait.configure(candidate)
 func edge(value: Dictionary) -> bool:
 	if value.get("action") == "jump":
-		if not _busy and input.context_current(value) and value.get("session") == scope and typeof(value.get("sequence")) == TYPE_INT and value.sequence > _jump_sequence:
-			_jump_sequence = value.sequence
-			if value.get("kind") == "started": _jump_edge = value.duplicate(true)
+		if not _busy and input.context_current(value) and value.get("session") == scope and typeof(value.get("sequence")) == TYPE_INT and value.sequence > _jump_input_sequence:
+			_jump_input_sequence = value.sequence
+			if value.get("kind") == "started" and _jump_sequence < 1000000000:
+				_jump_sequence += 1
+				_jump_edge = value.duplicate(true)
 		return true
 	if _busy: return value.get("action") in ["run","sneak","autorun","crouch"]
 	return gait.edge(value,input)
@@ -195,6 +198,7 @@ func _interrupt_jump(_reason: String) -> void:
 func reset_after_load(session: String) -> Dictionary:
 	if _busy or not _pending.is_empty() or not _after_pending.is_empty() or session != scope or core.snapshot().session != session or core.snapshot().phase != "initializing": return {"ok":false,"reason":"Gated current load initialization with settled activity required."}
 	input.invalidate("ground load boundary")
+	_jump_input_sequence = 0
 	var desired: String = placement.snapshot().get("desired_posture","standing")
 	gait.reset(session)
 	gait.crouch_selected = desired == "crouched"
@@ -236,6 +240,7 @@ func bind(session: String, player: String, clock: RefCounted, traits: RefCounted
 	time_owner = clock
 	traits_owner = traits
 	restriction_owner = restrictions
+	_jump_input_sequence = 0
 	_trait_identity = trait_identity
 	_restriction_identity = restriction_identity
 	_trait_snapshot = {}
@@ -295,6 +300,17 @@ func retry_activity() -> Dictionary:
 	if (result.is_empty() or result.get("ok",false)) and _pending.is_empty() and not _jump_debt.is_empty(): result = _settle_jump()
 	_busy = false
 	return result
+
+## Deliver only actual performed custody/consequences while the shell is paused.
+## No physics, TIME interval, input, history reset or manufactured elapsed time.
+func prepare_save_capture(session: String) -> Dictionary:
+	if _busy or scope != session or core.snapshot().session != session or not core.snapshot().ready or core.busy(): return {"ok":false,"reason":"Current nonreentrant MOVE save preparation required."}
+	var settled := retry_activity()
+	if settled.get("ok",false): settled = retry_landing()
+	if settled.get("ok",false): settled = retry_crush()
+	if not settled.get("ok",false): return settled
+	var ready: bool = _pending.is_empty() and _after_pending.is_empty() and _jump_debt.is_empty() and placement.air.pending.is_empty() and crush_pending.is_empty()
+	return {"ok":ready,"reason":"" if ready else "Retained MOVE activity/landing/crush work remains unresolved."}
 
 func _settle_jump() -> Dictionary:
 	if _jump_debt.is_empty(): return {"ok":true}
@@ -1022,6 +1038,7 @@ func retire(session: String) -> void:
 	_proof.clear()
 	_jump_edge.clear()
 	_jump_sequence = 0
+	_jump_input_sequence = 0
 	_jump_proof.clear()
 	_jump_result.clear()
 	_jump_debt.clear()

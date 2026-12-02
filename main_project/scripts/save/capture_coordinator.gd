@@ -362,6 +362,16 @@ func capture(request: Dictionary) -> Dictionary:
 	if _used.size() >= 65536: return fail("operation_limit","Capture request retention is full for this session.")
 	_busy = true
 	_used[key] = true
+	# A real entry may deliver already-performed owner work before capture's
+	# settled fence. It cannot admit new simulation or release another hold.
+	if provider.has_method("save_prepare_capture"):
+		if not preload("res://scripts/item/accounting.gd").signature(provider,"save_prepare_capture",1,TYPE_DICTIONARY):
+			_busy = false
+			return fail("invalid_participant","Typed owner capture preparation required.")
+		var prepared: Variant = provider.save_prepare_capture({"session":request.session})
+		if not prepared is Dictionary or prepared.get("ok") != true or core.provider != provider or core.snapshot() != origin or storage.adapter.root != storage.context.get("root"):
+			_busy = false
+			return fail("unsettled",("Required performed owner work could not settle before capture: "+str(prepared.get("reason","context retired") if prepared is Dictionary else "invalid provider result")).left(2048))
 	var hold: Dictionary = core.begin_save_capture(self,request.session)
 	if not hold.ok: _busy = false; return hold
 	var result := _capture(core,origin,provider,request)
@@ -408,7 +418,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 		var d: Dictionary = profile[id]
 		var captured: Variant = d.owner.save_capture({"session":request.session,"identity":target.identity.duplicate(true)})
 		if not captured is Dictionary or typeof(captured.get("ok")) != TYPE_BOOL or not captured.ok or not captured.get("payload") is Dictionary or not Plain.plain(captured.payload):
-			if d.required or d.recovery.is_empty(): return fail("required_capture_failed","Participant capture rejected: "+id)
+			if d.required or d.recovery.is_empty(): return fail("required_capture_failed",("Participant capture rejected: "+id+". "+str(captured.get("reason","") if captured is Dictionary else "Invalid owner result.")).left(2048))
 			records[id] = {"schema":d.schema,"required":false,"recovery":d.recovery,"payload":null}
 			disclosures.append({"participant":id,"policy":d.recovery,"reason":"capture_unavailable"})
 			continue

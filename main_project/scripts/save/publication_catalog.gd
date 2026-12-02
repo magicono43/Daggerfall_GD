@@ -17,6 +17,7 @@ var _warnings: Array = []
 var _generation_ids := {}
 var _availability := {}
 var _allocated := "0" # Burned reservations in this lifetime; durable on commitment.
+var _character_high_water := "0"
 var _authority_digest := ""
 var catalog: Dictionary:
 	get: return _catalog.duplicate(true) if _ready else {}
@@ -41,6 +42,7 @@ func index_generations() -> void:
 	_generation_ids.clear()
 	_allocated = maximum(_allocated,maximum(_catalog.revision,_catalog.get("sequence","0")))
 	for r in _catalog.slots.values():
+		_character_high_water = maximum(_character_high_water,r.identity.character)
 		_generation_ids[r.identity.generation] = true
 		_allocated = maximum(_allocated,maximum(r.identity.slot,r.identity.generation))
 	# v1 compatibility: remember identities even when the last transition deleted
@@ -87,6 +89,9 @@ static func maximum(a: String, b: String) -> String:
 
 func revision() -> String:
 	return _catalog.get("revision","") if _ready else ""
+
+func character_high_water() -> String:
+	return _character_high_water if _ready and not busy else ""
 
 func authority_current() -> bool:
 	# External edits are not adopted by a point query. Hash the bounded authority

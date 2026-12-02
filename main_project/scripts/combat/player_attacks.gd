@@ -256,6 +256,8 @@ func presentation() -> Dictionary:
 func native_presentation(owner: Object, packet: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core.completion.participant_current(owner,packet,"presentation") or _scope != packet.ticket.scope or _unfinished(): return failure("unready_native_presentation")
+	if native_capture() == {"ok":true,"payload":{"schema":"player-attacks-native-v1","disabled":true}}:
+		return {"ok":true,"session":_scope,"visible":false}
 	var selected: Dictionary = core.items.equipment.player_hand_source(_scope,_actor,_hand)
 	if not selected.ok: return selected
 	var art: Dictionary = core.items.equipment.presentation_source(_scope,_actor,selected.source)
@@ -544,6 +546,8 @@ func retire_scope(scope: String) -> void:
 
 func native_capture() -> Dictionary:
 	if _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
+	if _provider == null and _actor.is_empty() and _profile.is_empty() and _profile_origin.is_empty() and not _contact_enabled and _receipts.is_empty() and _transitions.is_empty() and _active.is_empty() and _serial == 0 and not _drawn and _delay == {"left":0,"right":0}:
+		return {"ok":true,"payload":{"schema":"player-attacks-native-v1","disabled":true}}
 	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v1","receipts":_receipts,"transitions":_transitions,"delay":_delay,"active":_active,"serial":_serial,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
 	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("invalid_native_player_attack")
 
@@ -551,6 +555,7 @@ func native_revision() -> int:
 	return hash([_scope,_busy,_operation,_serial,_drawn,_hand,_delay,_active,_receipts,_transitions,_profile_id,_profile])
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload == {"schema":"player-attacks-native-v1","disabled":true}: return {"ok":true}
 	var n = preload("res://scripts/data/actor_input_formats.gd")
 	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v1",["receipts","transitions","delay","active","configuration"],["serial"]): return failure("invalid_native_player_schema")
 	var configuration: Dictionary = payload.configuration
@@ -570,6 +575,7 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate" or not _receipts.is_empty() or not _active.is_empty(): return failure("unauthorized_native_player_hydration")
 	var checked := native_validate(payload)
 	if not checked.ok: return checked
+	if payload.get("disabled",false): return {"ok":native_capture() == {"ok":true,"payload":payload}}
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_scope = packet.ticket.scope; _provider = weakref(core.provider); _actor = state.configuration.actor
 	_profile_id = state.configuration.profile_id; _profile = state.configuration.profile; _drawn = state.configuration.drawn; _hand = state.configuration.hand

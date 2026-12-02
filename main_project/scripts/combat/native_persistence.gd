@@ -43,12 +43,19 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	return {"ok":true}
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var ids := []
+	if payload.owners.physical.get("disabled",false): return {"ok":true,"identities":[],"references":[],"later":[]}
 	for id in payload.owners.physical.attacks: ids.append({"scope":"combat","kind":"player-attack","id":id})
 	for id in payload.owners.physical.targets: ids.append({"scope":"combat","kind":"settlement","id":id})
 	return {"ok":true,"identities":ids,"references":[],"later":[]}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/rules",{})
 	if p.get("schema") != VERSION: return fail("Native combat assignments required.")
+	if p.owners.physical.get("disabled",false) or p.owners.player.get("disabled",false):
+		var world: Dictionary = payloads.get("base/world",{})
+		if not p.owners.physical.get("disabled",false) or not p.owners.player.get("disabled",false) or not world.has("scenario") or not payloads.get("base/npc",{}).get("operations",{}).is_empty(): return fail("Disabled combat requires the qualified walking scenario and no NPCs.")
+		for record: Dictionary in payloads.get("base/character",{}).get("records",{}).values():
+			if record.record.has("combat"): return fail("Disabled combat cannot discard CHAR combat history.")
+		return {"ok":true}
 	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	for id in p.owners.physical.attacks:
 		var attack: Dictionary = p.owners.physical.attacks[id]

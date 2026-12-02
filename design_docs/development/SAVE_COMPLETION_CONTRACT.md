@@ -1,5 +1,11 @@
 # Native local completion — IMP-023 Increment 3
 
+**M2 P2 integration, 2026-12-02:** P2 composes an explicit walking-only native runtime from the actual saved WORLD scenario capability and disabled COMBAT owner records. Real motion/CHAR/TIME/ITEM/WORLD, stock inventory/HUD/input/view and current published lighting complete behind cover without enabling combat. A title picker that survives failure before UI completion retires only its captured issuing layer; independent recovery has presentation priority. Native factory checks and exterior policy/provenance protections remain required. See the
+[P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
+This extends the accepted component scope without accepting IMP-024/M2 or
+authorizing comprehensive checks/exports. Historical limitations below retain
+their original delivery scope.
+
 Implemented and targeted-verified for the bounded static local profile; see the
 [execution ledger](evidence/IMP-023-INCREMENT-3-2026-12-01.md). This contract does
 not close parent IMP-023, IMP-024, settled-preview, real MOD or M2 gates.

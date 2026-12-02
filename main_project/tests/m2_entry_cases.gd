@@ -42,7 +42,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("invalid candidate cannot publish",-1,controller.providers.definitions.content_ticket())
 		observations.rejection = {"ok":controller.prepared_content.ok,"reason":controller.prepared_content.get("reason",""),"issues":controller.prepared_content.get("issues",[])}
 		return result()
-	patch.entries[0].value = {"lighting":{"ambient":0.6,"energy":0.9,"range":14},"description":"M2 Explorer: authored walking area. Save/load, combat, opponents and loot pending. Lighting overridden through DATA."}
+	patch.entries[0].value = {"lighting":{"ambient":0.6,"energy":0.9,"range":14},"description":"M2 Explorer: authored walking area with save/load. Combat, opponents and loot pending. Lighting overridden through DATA."}
 	write(override_path,JSON.stringify(patch))
 	var started := Time.get_ticks_usec()
 	controller.select_folder(fixture.classic_source)
@@ -142,7 +142,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("independent recovery controls visible",true,host.panel.is_visible_in_tree())
 	shell.ground.reason = ""; core.gates.release(hold,"m2-test-recovery"); shell.render()
 	check("redraw retains live chrome policy",false,host.panel.is_visible_in_tree())
-	check("P1 save explicitly unavailable",false,shell.open_save_picker("save").ok)
+	check("P2 stock save picker available",true,shell.open_save_picker("save").ok)
+	shell.save_picker.back()
 	# Changed selection fails before replacing the current live session.
 	var invalid: Dictionary = core.provider.selection(); invalid.key = "absent"
 	shell.request("new",invalid)

@@ -1,4 +1,12 @@
-# Maintained M2 entry — P1
+# Maintained M2 entry — P1/P2
+
+P1 is [user-accepted, 2026-12-02](../../../design_docs/development/evidence/M2-PLAYABLE-P1-ACCEPTANCE-2026-12-02.md).
+The issued [P2 handoff](../../../design_docs/development/handoffs/M2-PLAYABLE-INTEGRATION-2-PROMPT.md)
+extends this same path with walking persistence. See the
+[P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md)
+and [execution ledger](../../../design_docs/development/evidence/M2-PLAYABLE-P2-2026-12-02.md).
+P1 acceptance remains preserved; no new physical-device result, P2 user acceptance
+or IMP-024/M2 acceptance is inferred.
 
 Normal `project.godot` startup publishes `session.scenarios:catalog#m2-walking-room`
 and `layout.inputs:packs/m2#opening-room`. The title's **Start M2 Encounter**
@@ -12,9 +20,12 @@ is needed to play.
 
 The scenario explicitly supplies the level-one M2 Explorer, supported requirements,
 layout/location/arrival references and bounded presentation lighting. There are
-no possessions, required effects or live opponents. Combat, loot and dungeon
-save/load are pending. Save/Quicksave are unavailable for this session. Existing
-qualified native exterior loads retain their provider path.
+no possessions, required effects or live opponents. Save/Quicksave and native
+dungeon load are connected through the existing owners. Combat and loot remain
+pending. Existing qualified native exterior loads retain their provider path.
+CHAR durably allocates the save-character number before fresh reveal; ITEM creates
+the actual empty inventory and stock arrangement without a starting grant. The
+actor uses existing `classic-00` portrait art for the stock inventory paper doll.
 
 DATA validates the actor's assignment bounds/career and required layout/location/
 opening references before publication. CHAR validates and derives the actual
@@ -70,9 +81,11 @@ CHAR/MOVE cursors and never calls this fresh-clock projection.
 
 WORLD's checked `initialize_fresh` requires the current provider, exact CORE new
 initialization and ready matching LOC collision. It publishes an explicit bounded
-`world-dungeon-visit-v1` context while gameplay remains gated. `validate_fresh`
-is distinct from native `save_validate`; the latter continues to reject dungeon
-visits. This does not add dungeon restoration/serialization dispatch (P2).
+`world-dungeon-visit-v1` context while gameplay remains gated. P2 capture emits the
+explicit dungeon/scenario variant of `world-local-native-v1`; native validation
+checks the saved walking capability and required current content. Reconstruction
+omits LOC's RMB `area` argument for RDB geometry and restores saved MOVE pose,
+facing/history/clocks without choosing an opening marker or repeating discovery.
 
 MOVE validates and commits the actual standing capsule against the named marker
 and WORLD access. Ground runtime, HUD, input reset and actual view target must
@@ -90,7 +103,12 @@ the real title action/provider using isolated storage and fixed RNG material.
 `-InvalidReference -Mode headless` checks invalid loose references in a separate
 process because loose inputs are captured for the application. Controlled failures
 remove a reader binding or block the actual landing with a physics body; classic
-bytes remain unchanged. See the P1 delivery ledger for actual results and captures.
-Human ordinary-play review is separate from simulated inputs. P2–P5, M3, formal
-IMP-024/M2 acceptance, comprehensive checks and Windows exports remain pending;
+bytes remain unchanged. Historical P1 results remain in its delivery ledger.
+`tools/verify_m2_persistence.ps1 -Mode headless|rendered` selects the real stock
+save/load path with a separate writer and cold reader. Its `-BoundaryFailures`
+selection qualifies required-data/factory rejection and late covered recovery;
+`-ExteriorCompatibility` is one narrow legacy exterior restore/walk/re-save route.
+See the P2 ledger for final results, controlled boundaries and reviewed captures.
+Human ordinary-play review is separate from simulated inputs. P3–P5, M3, formal
+IMP-024/M2 acceptance, comprehensive checks and all Windows exports remain pending;
 the latter checks await explicit scope authorization.

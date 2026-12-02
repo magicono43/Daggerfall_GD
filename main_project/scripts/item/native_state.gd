@@ -109,7 +109,8 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 	for key in p.contexts:
 		if component.requesters.get(key) not in ["entry","npc"]: return fail("Unknown native requester.")
 		var context: Dictionary = p.contexts[key]
-		if context.pool.is_empty() and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity") or context.has("loot")): return fail("Empty native requester pool requires retained no-grant corpse custody.")
+		var empty_inventory: bool = component.requesters[key] == "entry" and a.empty_inventory_context(context)
+		if context.pool.is_empty() and not empty_inventory and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity") or context.has("loot")): return fail("Empty native requester pool requires retained no-grant corpse custody or qualified empty inventory.")
 		if context.has("equipment"):
 			var core: RefCounted = a._core.get_ref()
 			var requester: Object = core.enemies if component.requesters[key] == "npc" else core.provider
