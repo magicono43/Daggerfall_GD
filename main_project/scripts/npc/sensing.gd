@@ -23,6 +23,7 @@ var _elapsed := 0
 var _last_interval := -1
 var _last_packet := {}
 var _last_result := {}
+var _retired_interval := {} # An actual settled interval invalidated by defeat.
 var _revision := 0
 var _relationship_revision := 0
 var _next_reassessment := {}
@@ -217,6 +218,9 @@ func practice_current(request: Dictionary) -> bool:
 func _recover_practice() -> Dictionary:
 	for key in _pending_practice.keys():
 		var state: Dictionary = _practice[key]
+		if _provider != null and _provider.get_ref() != null and _provider.get_ref().has_method("perception_prepare_practice"):
+			var prepared := _call("perception_prepare_practice",state.request)
+			if not prepared.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":prepared}
 		var result: Dictionary = _core.get_ref().actors.perception_practice(self,state.request)
 		if not result.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":result}
 		if faults.get("practice_ack",false): return failure("practice_ack_pending")
@@ -327,6 +331,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	var minute: int = int(clock.timestamp)/60000
 	if packet.elapsed_ns > 60000000000 or _elapsed > 9000000000000000-packet.elapsed_ns: return failure("interval_capacity")
 	_busy = true
+	_retired_interval.clear()
 	_last_packet = packet.duplicate(true)
 	_last_interval = packet.interval
 	_elapsed += packet.elapsed_ns
@@ -497,6 +502,7 @@ func geometry_changed(_ticket: Dictionary) -> void:
 func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
 	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
 	_geometry_generation += 1
+	if not _last_packet.is_empty() and _last_packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(_last_packet): _retired_interval = _last_packet.duplicate(true)
 	_last_packet.clear()
 	_last_result.clear()
 	_tracks.erase(actor)
@@ -512,22 +518,31 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	if reason != "retired":
 		for contributors in _alerts.values(): contributors.erase(actor)
 	return true
+func interval_retired(packet: Dictionary) -> bool:
+	return not packet.is_empty() and packet == _retired_interval and _last_packet.is_empty() and packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(packet)
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1
 	_relationship_revision = 0
 	_next_reassessment.clear()
 	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_operation,_last_packet,_last_result]: dictionary.clear()
+	_retired_interval.clear()
 
 func native_capture() -> Dictionary:
 	if _busy or not _pending_practice.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
 	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"sensing-native-idle-v1","tracks":_tracks,"targets":_targets,"retaliation":_retaliation,"outcomes":_outcomes,"alerts":_alerts,"practice":_practice,"reassessment":_next_reassessment,"elapsed":_elapsed,"revision":_revision,"relationship_revision":_relationship_revision},_scope,_core.get_ref().actors.definitions.content_ticket())
-	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_sensing_provider")
+	if not _tracks.is_empty() or not _targets.is_empty() or not _retaliation.is_empty() or not _outcomes.is_empty() or not _alerts.is_empty() or not _practice.is_empty() or not _next_reassessment.is_empty():
+		payload.schema = "sensing-native-live-v1"
+		payload["policies"] = _policies.duplicate(true)
+		payload["profiles"] = _profiles.duplicate(true)
+	var checked := native_validate(payload)
+	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
 	return hash([_scope,_busy,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_elapsed,_revision,_relationship_revision,_next_reassessment])
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload.get("schema") == "sensing-native-live-v1": return preload("res://scripts/npc/sensing_native.gd").validate(payload,_core.get_ref().actors.definitions)
 	if not preload("res://scripts/save/native_records.gd").shape(payload,"sensing-native-idle-v1",["tracks","targets","retaliation","outcomes","alerts","practice","reassessment"],["elapsed","revision","relationship_revision"]): return failure("invalid_native_sensing")
 	# This M2 profile proves absence instead of silently clearing active stealth,
 	# observation, relationship or alert work. Their extensions need owner schemas.
@@ -535,12 +550,18 @@ func native_validate(payload: Dictionary) -> Dictionary:
 		if not payload[field].is_empty(): return failure("required_native_active_sensing_provider")
 	return {"ok":true}
 
-func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, _layouts: Dictionary) -> Dictionary:
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate": return failure("unauthorized_native_sensing_hydration")
 	var checked := native_validate(payload)
 	if not checked.ok: return checked
 	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
 	_elapsed = int(payload.elapsed); _revision = int(payload.revision); _relationship_revision = int(payload.relationship_revision)
+	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
+	_tracks = state.tracks; _targets = state.targets; _retaliation = state.retaliation; _outcomes = state.outcomes
+	_alerts = state.alerts; _practice = state.practice; _next_reassessment = state.reassessment
+	_policies = state.get("policies",{}); _profiles = state.get("profiles",{})
+	_last_interval = -1; _last_packet.clear(); _last_result.clear(); _operation.clear(); _pending_practice.clear()
+	_retired_interval.clear()
 	# Application infighting/enhanced preferences remain current, never SAVE data.
 	return {"ok":true}

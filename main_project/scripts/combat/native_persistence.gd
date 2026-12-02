@@ -46,7 +46,21 @@ func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	if payload.owners.physical.get("disabled",false): return {"ok":true,"identities":[],"references":[],"later":[]}
 	for id in payload.owners.physical.attacks: ids.append({"scope":"combat","kind":"player-attack","id":id})
 	for id in payload.owners.physical.targets: ids.append({"scope":"combat","kind":"settlement","id":id})
-	return {"ok":true,"identities":ids,"references":[],"later":[]}
+	var selected := {}
+	for id in payload.owners.enemy.outcomes:
+		ids.append({"scope":"combat","kind":"enemy-attack","id":id})
+		var intent: Dictionary = payload.owners.enemy.outcomes[id].intent
+		selected["npc:"+intent.actor] = {"participant":"base/npc","scope":"npc","kind":"actor","id":intent.actor}
+		selected["char:"+intent.target] = {"participant":"base/character","scope":"character","kind":"actor","id":intent.target}
+	for observer in payload.owners.sensing.tracks:
+		selected["npc:"+observer] = {"participant":"base/npc","scope":"npc","kind":"actor","id":observer}
+		for target in payload.owners.sensing.tracks[observer]: selected["char:"+target] = {"participant":"base/character","scope":"character","kind":"actor","id":target}
+	for actor in payload.owners.motion.states:
+		selected["npc:"+actor] = {"participant":"base/npc","scope":"npc","kind":"actor","id":actor}
+		selected["body:"+actor] = {"participant":"base/movement","scope":"movement","kind":"body","id":actor}
+	var refs := []; var keys := selected.keys(); keys.sort()
+	for key in keys: refs.append(selected[key])
+	return {"ok":true,"identities":ids,"references":refs,"later":[]}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/rules",{})
 	if p.get("schema") != VERSION: return fail("Native combat assignments required.")
@@ -66,7 +80,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var request: Dictionary = p.owners.physical.issued[id]
 		var receipt: Dictionary = chars.get(request.actor,{}).get("record",{}).get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(id,{})
 		if not N.equal_input(receipt.get("request"),request) or receipt.get("acknowledged") != true: return fail("COMBAT/CHAR retained vital association differs.")
-	return {"ok":true}
+	return preload("res://scripts/combat/npc_native_links.gd").validate(payloads,_owner.get_ref()._core.get_ref().actors.definitions)
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["early","hydrate","link"]}
 func save_reconstruct(packet: Dictionary) -> Dictionary:

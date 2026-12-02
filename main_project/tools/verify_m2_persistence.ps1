@@ -5,6 +5,15 @@ param(
     [switch]$ExteriorCompatibility,
     [switch]$BoundaryFailures,
     [switch]$SaveRegression,
+    [switch]$EncounterEntry,
+    [switch]$Encounter,
+    [switch]$EncounterReader,
+    [switch]$EncounterDeaths,
+    [switch]$EncounterRetention,
+    [switch]$EncounterBoundaries,
+    [switch]$LegacyWalking,
+    [switch]$InvalidEncounterReferences,
+    [string]$SourceRun='',
     [int]$TimeoutSeconds=300
 )
 # Independent writer -> normal exit -> cold reader, same isolated leased root.
@@ -12,9 +21,22 @@ $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-$identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);files=[ordered]@{}}
+if($EncounterReader -or $LegacyWalking){
+    $sourceRoot=[IO.Path]::GetFullPath($SourceRun)
+    $allowedRoot=[IO.Path]::GetFullPath((Join-Path $project 'tests/.runs'))+[IO.Path]::DirectorySeparatorChar
+    $expectedFile=if($LegacyWalking){'legacy-expected.json'}else{'p3-expected.json'}
+    if(!$sourceRoot.StartsWith($allowedRoot,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath "$sourceRoot/$expectedFile")){throw 'A known task-owned actual writer root is required.'}
+    Copy-Item -LiteralPath "$sourceRoot/user" -Destination "$run/user" -Recurse
+    Copy-Item -LiteralPath "$sourceRoot/$expectedFile" -Destination "$run/$expectedFile"
+    if($LegacyWalking){Copy-Item -LiteralPath "$sourceRoot/input-source.json" -Destination "$run/legacy-input-source.json"}
+    @{source=$sourceRoot;expected_sha256=(Get-FileHash -LiteralPath "$sourceRoot/$expectedFile").Hash;purpose='Cold reader of an actual earlier play-produced generation; no native payload edits'} | ConvertTo-Json | Set-Content -LiteralPath "$run/input-source.json"
+}
+$identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json')}) + @(Get-ChildItem "$project/tests" -File -Filter '*.gd') + @(Get-Item "$project/tools/verify_m2_persistence.ps1"))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+foreach($relative in @('project.godot','scenes/startup.tscn','native/storage/storage.gdextension','native/media/media.gdextension','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll','native/media/bin/media-runtime.sha256')){
+    $identity.files[$relative]=(Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/m2_resources.json" | ConvertFrom-Json
@@ -25,8 +47,13 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "M2 source changed: $($entry.Name)"}
     }
-    $stages=if($SaveRegression){@('save-regression','save-regression-reader')}elseif($ExteriorCompatibility){@('exterior')}elseif($BoundaryFailures){@('boundaries')}else{@('writer','reader')}
+    $stages=if($InvalidEncounterReferences){@('encounter-invalid-slot','encounter-invalid-archetype','encounter-invalid-policy')}elseif($LegacyWalking){@('encounter-legacy')}elseif($EncounterBoundaries){@('encounter-boundaries')}elseif($EncounterDeaths){@('encounter-deaths')}elseif($EncounterReader){@('encounter-reader')}elseif($EncounterEntry){@('encounter-entry')}elseif($Encounter){@('encounter-writer','encounter-reader')}elseif($SaveRegression){@('save-regression','save-regression-reader')}elseif($ExteriorCompatibility){@('exterior')}elseif($BoundaryFailures){@('boundaries')}else{@('writer','reader')}
+    if($EncounterRetention){$stages=@('encounter-retention','encounter-retention-reader')}
     foreach($stage in $stages){
+        if($stage -eq 'encounter-reader'){
+            New-Item -ItemType Directory -Path "$run/user/Overrides" -Force | Out-Null
+            @{domain='av.enemy-visuals';path='catalog';operation='patch';entries=@(@{id='rat';value=@{scale=1.15}})} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$run/user/Overrides/p3-appearance.json"
+        }
         if($stage -eq 'reader'){
             # Allowed presentation change is made before cold startup locks DATA.
             $presentation=@{domain='session.scenarios';path='catalog';operation='patch';entries=@(@{id='m2-walking-room';value=@{description='P2 walking persistence presentation override.';lighting=@{ambient=0.6;energy=1.1;range=14}}})}
@@ -53,7 +80,8 @@ try {
         $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
         if(!(Test-Path -LiteralPath "$run/$stage-result.json")){throw "Missing M2 $stage result: $run"}
         $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable
-        if(!$result.ok -or $process.ExitCode -ne 0 -or $result.count -lt 15 -or $result.fixture -ne 'm2-persistence-v1' -or $result.stage -ne $stage -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "M2 $stage failed: $run"}
+        $minimumCount=if($stage.StartsWith('encounter-invalid-')){2}else{15}
+        if(!$result.ok -or $process.ExitCode -ne 0 -or $result.count -lt $minimumCount -or $result.fixture -ne 'm2-persistence-v1' -or $result.stage -ne $stage -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "M2 $stage failed: $run"}
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
         Write-Output "PASS: $($result.count) $Mode $stage assertions."
         $process.Dispose()

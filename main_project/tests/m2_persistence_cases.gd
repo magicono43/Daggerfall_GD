@@ -66,7 +66,7 @@ func snapshot() -> Dictionary:
 	item.erase("revision") # Transient transaction/freshness serial is not a durable owner fact.
 	return {"character":core.saves.current_character(),"actor":core.actors.persistence.capture_records(core.provider,scope),"world":core.world.capture_records(core.provider,scope),"movement":shell.placement.persistence.capture_records(core.provider,scope),"time":core.calendar.capture_payload(),"item":item}
 
-func save_named(label: String) -> Dictionary:
+func save_named(label: String, expected_commit := true) -> Dictionary:
 	if shell.windows.top().get("window") != "pause": shell.pause()
 	shell.render(); select_control("Save"); shell.render()
 	if shell.save_picker == null or not shell.save_picker.active(): return {}
@@ -79,11 +79,11 @@ func save_named(label: String) -> Dictionary:
 	for i in 18000:
 		await host.get_tree().process_frame
 		if not shell.save_picker.pending: break
-	check("stock publication committed",true,not terminals.is_empty() and terminals[-1].get("committed",false))
+	check("stock publication committed" if expected_commit else "stock unsupported phase rejects capture",expected_commit,not terminals.is_empty() and terminals[-1].get("committed",false))
 	if terminals.is_empty() or not terminals[-1].get("committed",false): observations.capture_failure = shell.placement.persistence.capture_records(core.provider,core.snapshot().session)
 	observations["save-"+label] = terminals[-1] if not terminals.is_empty() else {"feedback":shell.save_picker.feedback,"diagnostic":shell.save_picker.feedback_diagnostic}
 	shell.render()
-	return shell.save_picker.selection.get("identity",{}).duplicate(true)
+	return shell.save_picker.selection.get("identity",{}).duplicate(true) if not terminals.is_empty() and terminals[-1].get("committed",false) else {}
 
 func load_slot(identity: Dictionary, cancel := false) -> void:
 	_load_serial += 1

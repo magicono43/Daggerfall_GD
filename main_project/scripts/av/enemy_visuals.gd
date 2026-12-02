@@ -64,7 +64,7 @@ static func frame_index(direction: Dictionary, state: String, phase: float, atta
 		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/float(attack.recovery_ns),0,1)*(count-strike)))
 	return mini(count-1,int(clampf(phase,0,0.999999)*count))
 func synchronize(native_packet: Dictionary = {}) -> void:
-	if core == null or (not core.snapshot().ready and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
+	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
 	var scope: String = core.snapshot().session
 	if _scope != scope:
 		retire_scope(_scope); _scope = scope; _generation += 1

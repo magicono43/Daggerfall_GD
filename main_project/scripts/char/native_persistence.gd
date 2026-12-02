@@ -239,6 +239,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		for id: String in staged.entries:
 			var entry: Dictionary = staged.entries[id]
 			a._actors[id] = {"record":entry.record,"derived":entry.derived,"definition":entry.definition}
+			a.activity.seed_ground_hashes(entry.record)
 			a._bindings[id] = entry.bindings
 			if entry.kind == "enemy": a._enemy_candidates[id] = {"input":{"operation":entry.record.enemy.operation,"archetype":entry.record.career,"assignment":entry.record.enemy.assignment.duplicate(true),"content":packet.content},"entry":a._actors[id],"committed":true}
 		_published = packet.ticket.duplicate(true)

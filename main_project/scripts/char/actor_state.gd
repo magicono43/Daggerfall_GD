@@ -8,6 +8,30 @@ const MAXIMUM := 1000000000
 var definitions: RefCounted
 var _core: WeakRef
 var _actors: Dictionary = {}
+const ENCOUNTER_PREVENTION := "m2-no-effects-prevention-v1"
+
+## The bounded encounter has an actual checked CHAR prevention directory.
+## Missing collaborators never become a permissive default: any required source,
+## possession or external claim makes this proof unavailable.
+func lethal_sources(context: Dictionary) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	var r: Dictionary = context.get("event",{})
+	if core == null or context.get("step") != "catalog" or not core.lethal_resolution_current(r.get("session",""),self) or not _actors.has(r.get("actor")): return fail("Current encounter lethal event required.")
+	var record: Dictionary = _actors[r.actor].record
+	if record.get("lethal",{}).get("active") != {"caller":r.get("caller"),"operation":r.get("operation")} or record.lethal.events.get(r.get("caller"),{}).get(r.get("operation"),{}).get("request") != r: return fail("Exact retained lethal event required.")
+	if not record.required_sources.is_empty() or not record.obligations.is_empty() or core.items.counters().possessions != 0 or not core.world.encounter_context(r.session).ok: return fail("Required prevention source owner is unavailable for this encounter.")
+	return {"ok":true,"provider":ENCOUNTER_PREVENTION,"revision":record.revision,"sources":[]}
+func lethal_evaluate(_context: Dictionary) -> Dictionary: return fail("No prevention source was admitted by the bounded encounter directory.")
+func lethal_consume(_context: Dictionary) -> Dictionary: return fail("No prevention consumption was admitted.")
+
+## Narrow checked facts for the explicitly no-effects/no-external-obligations
+## encounter. Absence is proved from current owner state, not a MAGIC default.
+func encounter_capabilities(scope: String, actor: String) -> Dictionary:
+	var vital := vital_projection(scope,actor)
+	if not vital.ok: return vital
+	var record: Dictionary = _actors[actor].record
+	if not record.get("required_sources",[]).is_empty() or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
+	return {"ok":true,"living":not vital.zero_health,"voluntary":not vital.zero_health and not vital.zero_fatigue and vital.pending_outcomes == 0 and record.get("lethal",{}).get("active",{}).is_empty()}
 var _bindings: Dictionary = {}
 var _operation: Dictionary = {}
 var _serial := 0
@@ -152,7 +176,10 @@ func _perception_practice(request: Dictionary) -> Dictionary:
 func prepare_enemy(owner: RefCounted, scope: String, operation: String, actor: String, archetype: String, assignment: Dictionary) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.enemies or not core.enemy_operation_current(scope,operation,actor): return fail("Current NPC construction required.","stale")
-	var begun := _begin(scope,{},actor)
+	# A checked NPC operation may derive before fresh reveal under the existing
+	# exact CORE formula ticket; it does not acquire ready-session mutation rights.
+	var baseline: Dictionary = core.ticket() if core.fresh_entry_current(core.provider,core.ticket()) else {}
+	var begun := _begin(scope,baseline,actor)
 	if not begun.ok: return begun
 	var read: Dictionary = definitions.query("npc.archetypes","catalog",archetype)
 	if not read.ok: return _end(read)
@@ -275,6 +302,40 @@ func quote_jump(owner: RefCounted, capability: Dictionary, traits: Dictionary) -
 	if not quote.ok: return _end(quote)
 	return _end({"ok":true,"cost":quote.value,"eligible":capability.voluntary_allowed})
 signal activity_committed(outcome: Dictionary)
+
+func activity_receipt(scope: String, actor: String, caller: String, operation: String) -> Dictionary:
+	if scope != _core.get_ref().snapshot().session or not _actors.has(actor) or _actors[actor].record.session != scope: return {}
+	return _actors[actor].record.get("activity",{}).get("receipts",{}).get(caller,{}).get(operation,{}).duplicate(true)
+
+func checkpoint_ground_activity(owner: RefCounted, interval: RefCounted, request: Dictionary, result: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var policy := preload("res://scripts/char/ground_activity_checkpoint.gd")
+	if not activity_request_valid(request) or request.caller != policy.Caller or request.kind != "segment" or policy.serial(request.operation) < 1 or not core.activity_owner(request.session,owner,"ground-motion","motion") or not core.activity_owner(request.session,interval,request.caller,"interval"): return fail("Current ground checkpoint owners required.")
+	var retained := activity_receipt(request.session,request.actor,request.caller,request.operation)
+	if retained != {"request":request,"result":result}: return fail("Exact committed activity acknowledgement required.")
+	var custody: Dictionary = _motion_custody.get(request.actor,{})
+	if custody.is_empty():
+		var restored: Dictionary = activity.callback(interval,"restored_ground_acknowledged",retained)
+		if not restored.ok or restored.value != true: return fail("Checkpoint must close performed or restored settled work.")
+	elif custody.owner.get_ref() != owner or custody.session != request.session or custody.revision != request.revision: return fail("Checkpoint must close its own performed-work custody.")
+	var acknowledged: Dictionary = activity.callback(interval,"ground_acknowledged",retained)
+	if not acknowledged.ok or acknowledged.value != true: return fail("TIME acknowledgement required before CHAR retirement.")
+	if result.after == 0: return {"ok":true,"unchanged":true}
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	var record: Dictionary = _actors[request.actor].record
+	if record.activity.count < policy.Threshold: return _end({"ok":true,"unchanged":true})
+	# Runtime records were validated at admission/restore and committed by this
+	# owner. Replay validation belongs to native input, not every live checkpoint.
+	if record.revision >= 999999999 or not record.activity.active.is_empty(): return _end(fail("Settled valid CHAR checkpoint required."))
+	var key: String = request.session+"/"+request.actor
+	var hashes: Dictionary = activity.ground_hashes.get(key,{})
+	var checked: Dictionary = policy.compact(record,request,hashes)
+	if checked.has("record"):
+		_actors[request.actor].record = checked.record; checked.erase("record")
+		for operation: String in checked.operations: hashes.erase(operation)
+		checked.erase("operations")
+	return _end(checked)
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
@@ -730,6 +791,7 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
+	activity.retire_ground_hashes(scope)
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
 	for actor in _actors.keys():
@@ -742,6 +804,7 @@ func retire_scope(scope: String) -> void:
 			protection.retire(actor)
 
 func dispose() -> void:
+	activity.ground_hashes.clear()
 	_enemy_candidates.clear()
 	protection._actors.clear()
 	_motion_custody.clear()

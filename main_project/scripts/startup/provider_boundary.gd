@@ -27,6 +27,8 @@ var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
 var physical_data := preload("res://scripts/data/physical_combat.gd").new()
+var enemy_data := preload("res://scripts/data/enemy_archetypes.gd").new()
+var corpse_data := preload("res://scripts/data/corpses.gd").new()
 var _baseline_setup: Dictionary = {}
 
 func _init() -> void:
@@ -49,7 +51,7 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/npc_movement.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_attacks.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/actor_baseline.gd").new(),"",[])
-	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_archetypes.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(enemy_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/world_presentation.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/view_profiles.gd").new(),"",[])
@@ -58,7 +60,7 @@ func _init() -> void:
 	world_materials.definitions = definitions
 	world_materials.classic = classic
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/interactions.gd").new(),"",[])
-	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/corpses.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(corpse_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/first_person_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/combat_feedback.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/ground_policy.gd").new(),"",[])
@@ -95,6 +97,8 @@ func enable_creation() -> Dictionary:
 	return creation_art.declare(self)
 
 func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
+	enemy_data.include_m2 = production_m2
+	corpse_data.include_m2 = production_m2
 	var candidate := preload("res://scripts/data/layout_inputs.gd").new()
 	if production_m2: candidate = preload("res://scripts/data/m2_layout_inputs.gd").new()
 	candidate.classic = classic

@@ -44,6 +44,16 @@ func settlement_request_current(owner: Object, request: Dictionary) -> bool:
 	var a: Dictionary = _states.get(request.get("intent",{}).get("actor"),{}).get("attack",{})
 	return owner == _core.get_ref().physical and _real_settlement and _scope == request.get("session") and not a.is_empty() and a.pending == request
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
+func requires_actor_boundary(packet: Dictionary) -> bool:
+	if not _real_settlement or packet.get("session") != _scope: return false
+	for actor in _core.get_ref().enemies.sensory_roster(_scope):
+		var s: Dictionary = _states.get(actor,{})
+		if s.is_empty(): return true
+		var a: Dictionary = s.attack
+		if not a.is_empty() and a.phase not in ["finished","cancelled"]:
+			if a.marker or not a.pending.is_empty() or a.elapsed_ns+int(packet.get("elapsed_ns",0)) >= a.windup_ns: return true
+		elif s.remaining_ns <= int(packet.get("elapsed_ns",0)): return true
+	return false
 func current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return core != null and core.snapshot().session == _scope and core.snapshot().ready and not core.busy() and core.gates.simulation() and available()
@@ -339,25 +349,45 @@ func retire_scope(scope: String) -> void:
 
 func native_capture() -> Dictionary:
 	if _busy: return failure("unsettled_native_enemy_attack")
-	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"enemy-attacks-native-idle-v1","states":_states,"outcomes":_outcomes,"profiles":_profiles,"serial":_serial},_scope,_core.get_ref().actors.definitions.content_ticket())
-	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_enemy_attack_provider")
+	var states := {}
+	for actor in _states:
+		var s: Dictionary = _states[actor]
+		# An issued settlement or partial admission is recovered by ordinary COMBAT,
+		# never completed, cancelled or rerolled by capture. Finished history stays.
+		if s.has("admission") or not s.draws.is_empty() or (not s.attack.is_empty() and (not s.attack.pending.is_empty() or s.attack.phase not in ["finished","cancelled"])): return failure("unfinished_native_enemy_attack")
+		states[actor] = {"remaining_ns":s.remaining_ns,"phase_ns":s.phase_ns,"attack":s.attack.duplicate(true)}
+	var schema := "enemy-attacks-native-idle-v1" if states.is_empty() and _outcomes.is_empty() else "enemy-attacks-native-settled-v1"
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":schema,"states":states,"outcomes":_outcomes,"profiles":_profiles,"serial":_serial},_scope,_core.get_ref().actors.definitions.content_ticket())
+	var checked := native_validate(payload)
+	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
 	return hash([_scope,_busy,_states,_outcomes,_serial])
 
 func native_validate(payload: Dictionary) -> Dictionary:
 	var records = preload("res://scripts/save/native_records.gd")
-	if not records.shape(payload,"enemy-attacks-native-idle-v1",["states","outcomes","profiles"],["serial"]) or not payload.states.is_empty() or not payload.outcomes.is_empty(): return failure("required_native_active_enemy_attack_provider")
+	var schema: String = payload.get("schema","")
+	if schema not in ["enemy-attacks-native-idle-v1","enemy-attacks-native-settled-v1"] or not records.shape(payload,schema,["states","outcomes","profiles"],["serial"]): return failure("invalid_native_enemy_attack")
+	if schema == "enemy-attacks-native-idle-v1" and (not payload.states.is_empty() or not payload.outcomes.is_empty()): return failure("required_native_active_enemy_attack_provider")
 	if not records.definitions(_core.get_ref().actors.definitions,Data.DOMAIN,"profiles",payload.profiles): return failure("incompatible_native_enemy_attack_policy")
+	if schema == "enemy-attacks-native-settled-v1": return preload("res://scripts/combat/enemy_attack_native.gd").validate(payload)
 	return {"ok":true}
 
-func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, _layouts: Dictionary) -> Dictionary:
+func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.physical.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "hydrate": return failure("unauthorized_native_enemy_attack_hydration")
 	var checked := native_validate(payload)
 	if not checked.ok: return checked
 	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
 	_serial = int(payload.serial); _profiles = payload.profiles.duplicate(true); _real_settlement = true
+	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
+	_outcomes = state.outcomes
+	_states.clear(); _packet.clear(); _result.clear()
+	for actor in state.states:
+		var s: Dictionary = state.states[actor]
+		# TIME packet numbers are runtime capabilities, not durable attack IDs.
+		# Keep eligible opportunity phase and interval; no old packet is replayed.
+		_states[actor] = s.merged({"packet":-1,"progressed":-1,"draws":{}},true)
 	return {"ok":true}
 
 func actor_unavailable(owner: RefCounted, scope: String, actor: String) -> void:

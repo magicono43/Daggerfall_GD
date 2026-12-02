@@ -330,6 +330,10 @@ func _settle_jump() -> Dictionary:
 	var result: Dictionary = core.actors.activity_intake({"motion":self,"interval":time_owner,"traits":traits_owner},_jump_debt.request)
 	if not _scope_current(operation_scope): return _retired_result()
 	if not result.get("ok",false): return _stop("Jump activity remains unsettled: "+str(result.get("reason","owner failure")))
+	if time_owner.has_method("acknowledge_ground"):
+		var acknowledged: Dictionary = time_owner.acknowledge_ground(self,_jump_debt.request,result)
+		if not _scope_current(operation_scope): return _retired_result()
+		if not acknowledged.get("ok",false): return _stop("Jump activity acknowledgement remains pending.")
 	_jump_result = result.duplicate(true)
 	_jump_debt.clear()
 	if _pending.is_empty(): core.actors.release_motion_activity(self,scope,actor)
@@ -345,6 +349,16 @@ func _settle_one() -> Dictionary:
 	var result: Dictionary = core.actors.activity_intake({"motion":self,"interval":time_owner,"traits":traits_owner},_pending)
 	if not _scope_current(operation_scope): return _retired_result()
 	if not result.get("ok",false): return _stop("Committed ground interval remains unsettled: "+str(result.get("reason","provider failure")))
+	if time_owner.has_method("acknowledge_ground"):
+		var acknowledged: Dictionary = time_owner.acknowledge_ground(self,_pending,result)
+		if not _scope_current(operation_scope): return _retired_result()
+		if not acknowledged.get("ok",false): return _stop("Ground activity TIME acknowledgement remains pending.")
+		var checkpoint: Dictionary = core.actors.checkpoint_ground_activity(self,time_owner,_pending,result)
+		if not _scope_current(operation_scope): return _retired_result()
+		if not checkpoint.get("ok",false): return _stop("Ground activity CHAR checkpoint remains pending: "+str(checkpoint.get("reason","")))
+	# Immutable CHAR retry receipts now own completed acknowledgements. These
+	# MOVE-only revision observations are needed only by still-performed work.
+	_captured_revisions.erase(_pending.operation)
 	if not _after_pending.is_empty():
 		# The queued segment has never been admitted to CHAR. Its original physical
 		# capability revision remains in _captured_revisions and TIME's proof;
@@ -512,6 +526,11 @@ func _advance_coordinated(delta: float) -> Dictionary:
 
 func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
+	if time_owner.has_method("prepare_ground_retention"):
+		var retained_scope := scope
+		var retention: Dictionary = time_owner.prepare_ground_retention(self)
+		if not _scope_current(retained_scope): return _retired_result()
+		if not retention.get("ok",false): return retention
 	if placement.air.segment >= 1000000000 or placement.air.outcomes.size() >= 4096: return {"ok":false,"reason":"Air history retention requires an owner checkpoint/retirement boundary."}
 	for source: String in placement.air.protections:
 		if source == "@effect/slow-fall": continue

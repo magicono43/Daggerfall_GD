@@ -155,6 +155,18 @@
     {
       "file": "TEXTURE.450",
       "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.255",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "TEXTURE.401",
+      "format": "classic-texture-v1"
+    },
+    {
+      "file": "WEAPON10.CIF",
+      "format": "classic-cif-v1"
     }
   ],
   "sources": {
@@ -192,7 +204,16 @@
     "TEXTURE.321": "fcfd29797d7315df5ffda4152a852713f653d87239772af08301704e260db4ee",
     "TEXTURE.341": "abc9efe5414456ca2f45e5315018b598c211243cc0f14957698f2afcdab8d01e",
     "TEXTURE.449": "110af74fe800cde8f96ec480648c03c9f6200d4c7a08068dc3c7e7ce93e6834e",
-    "TEXTURE.450": "f6074ea1758936c3bb2bee73517ade298ba674dccdb0c527db317e241a6b6a6c"
+    "TEXTURE.450": "f6074ea1758936c3bb2bee73517ade298ba674dccdb0c527db317e241a6b6a6c",
+    "TEXTURE.255": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+    "TEXTURE.401": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+    "WEAPON10.CIF": "5ec3789a52f50c2848f7be434128183ae06c62b1909fed63a66082c91ee06964"
   },
-  "scope": "Production bounded M2 opening block; read-only external classic assets. Inventory observed from S0000999.RDB and fixed six-slot texture baseline; 102 models, 30 texture archives. No action execution or full dungeon qualification."
+  "scope": "Production bounded M2 opening block; read-only external classic assets. Inventory observed from S0000999.RDB and fixed six-slot texture baseline; 102 models, 30 texture archives. No action execution or full dungeon qualification.",
+  "encounter_sources": {
+    "TEXTURE.255": "ea0084dc4250f69d4ef63c9b6aab76365bc8a08ac654f6b23b0ab0eca33c1f0e",
+    "provenance": "Selected rat mobile art only, original external bytes; existing classic licensing and DFU converter MIT notices apply",
+    "TEXTURE.401": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+    "WEAPON10.CIF": "5ec3789a52f50c2848f7be434128183ae06c62b1909fed63a66082c91ee06964"
+  }
 }

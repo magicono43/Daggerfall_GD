@@ -1,3 +1,19 @@
+## 2026-12-02 M2 P3 live encounter
+
+Compacted 33 exact owned inactive roots after all selected jobs returned and a
+non-elevated engine/decoder inventory was empty: **357 isolated payload files /
+21,200,440 logical bytes** removed. Verified recovery archives preserve actual
+P3 and reused P2 generation inputs, mods/overrides and negative fixtures. Reports,
+source identities, logs and reviewed captures remain. Separately compacted the
+first failed-publication report by **138,716,799 logical bytes**, preserving the
+failure/issue/assertion and explicit original/new hashes. Absolute containment,
+no-reparse, archive recovery and evidence checks guard deletion. Zero copied full
+builds/exports were created or retained. Original accepted P2 artifacts, ordinary
+player storage, external/reference data and unlisted history remain protected.
+Allocated/free-space savings are unmeasured. See the [P3 ledger](evidence/M2-PLAYABLE-P3-2026-12-02.md)
+and `.runs/m2-p3-audit/cleanup-summary.json`, `report-compaction.json` and
+`final-verification.json`. This maintenance starts no comprehensive/export gate.
+
 ## 2026-12-02 M2 P1 production entry
 
 Compacted 13 exact owned inactive isolated entry-check roots after all jobs
@@ -1770,3 +1786,22 @@ verified ZIPs; no full build/export, ordinary storage or unrelated history was
 touched and no allocated-savings claim is made. See the
 [jump repair ledger](evidence/M2-PLAYABLE-P2-2026-12-02.md#first-jump-after-cold-load-follow-up-2026-12-02)
 and `main_project/tests/.runs/m2-jump-repair-audit/cleanup-summary.json`.
+
+Final P3 metadata-only sample: 19,571,727,244 logical bytes /159,573 files; eight
+largest older consumers remain protected and no reparse entries were followed.
+Independent verification checked 631 evidence/archive entries. Allocated storage
+is unmeasured; no historical contents or unrelated roots were changed.
+
+## 2026-12-02 M2 P3 activity-retention repair
+
+Compacted 13 exact owned inactive roots after all focused jobs returned and a
+non-elevated engine/decoder inventory was empty: **151 isolated payload files /
+8,453,314 logical bytes** removed. Strict containment/no-reparse, verified recovery
+archives and retained evidence hashes guard cleanup. Successful/failed generation
+inputs and the exact NPC support reproduction remain archived; reports, logs,
+source identities and reviewed captures remain at their paths. Original accepted
+P2/P3 artifacts, ordinary player storage, external data and unlisted history stay
+protected. No copied full build/export was created or retained; allocated savings
+are unmeasured. See the [repair ledger](evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md)
+and `.runs/m2-activity-audit/cleanup-summary.json` / `final-verification.json`.
+No comprehensive checkpoint or export was started by this maintenance.

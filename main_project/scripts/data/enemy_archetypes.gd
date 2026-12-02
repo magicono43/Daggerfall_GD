@@ -6,13 +6,18 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
+var include_m2 := false
 
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"archetypes.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/archetypes.json")}]
+	var result := []
+	var files := ["archetypes.json"]
+	if include_m2: files.append("m2_encounter.json")
+	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func keys(value: Variant, fields: Array) -> bool:
@@ -135,6 +140,10 @@ func validate_references(resources: Dictionary) -> Array:
 				var block_parts: PackedStringArray = placement.block.split("#")
 				if block_parts.size() == 2: block = resources.get("layout.inputs:"+block_parts[0],{}).get("records",{}).get(block_parts[1],{}).get("value",{})
 			var found: bool = v.record == "@ground" and block.get("data",{}).get("format") == "RMB" and block.get("data",{}).get("structure",{}).has("ground")
+			# Imported blocks publish guarded source mappings, not decoded record
+			# arrays. Their exact scoped record is checked against prepared LOC
+			# bindings during entry preflight and again before construction.
+			if block.get("kind") == "block" and block.get("data",{}).get("mode") == "classic-source" and block.data.get("format") in ["RDB","RMB"] and v.record != "@ground": found = true
 			for record in block.get("data",{}).get("records",[]):
 				found = found or record.id == v.record
 			if layout.get("kind") != "layout" or not found: issues.append({"source":id,"target":v.layout+"/"+v.placement+"/"+v.record,"reason":"Required stable layout/placed-slot binding absent."})

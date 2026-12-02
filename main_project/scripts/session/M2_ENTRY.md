@@ -1,12 +1,51 @@
-# Maintained M2 entry — P1/P2
+# Maintained M2 entry — P1/P2 and P3 integration
+
+P3 implementation under the issued assignment connects the live encounter. The title now
+selects `session.scenarios:catalog#m2-melee-room` / `m2-melee-native-v1` in the
+same room, with one actual ground rat, stock player movement/fists and real
+ordered physical settlement. Required no-effects, no-possession and unclaimed
+context facts come from CHAR/ITEM/WORLD/LOC/MOVE, with checked CHAR lethal-source
+and existing corpse acknowledgements. The authored Explorer is unchanged.
+See the [P3 contract](../../../design_docs/development/M2_ENCOUNTER_PERSISTENCE_CONTRACT.md),
+[execution ledger](../../../design_docs/development/evidence/M2-PLAYABLE-P3-2026-12-02.md)
+and [human review](../../../design_docs/development/evidence/M2-PLAYABLE-P3-REVIEW-2026-12-02.md).
+
+Existing `m2-walking-room` / `m2-walking-native-v1` saves retain their exact
+required definitions and disabled combat. Native completion selects the validated
+saved capability, not the new title default. An actual accepted P2 generation is
+used for cold-load compatibility; earlier P1/P2 descriptions below retain their
+delivery scopes. P3 preserves ground history, jump high-waters and held-input
+quarantine. New Game still opens the creator; full opening/grants remain M3.
+
+Living-enemy saves retain populated sensing, motion, cadence, assigned physical
+outcomes and actual body sequence receipts. Finish a swing or settle required
+recovery in ordinary play before pausing to save; capture never advances or
+clears work. Proximity/hostility alone do not block Save. Saving this encounter
+after opponent defeat remains explicitly unavailable pending P4; no corpse path
+or original component acceptance is weakened. P3 acceptance, P4/P5, M3 and formal
+IMP-024/M2 gates remain open. Comprehensive checks and exports remain deferred
+awaiting explicit user instruction and authorization.
+
+P3 selections extend `tools/verify_m2_persistence.ps1`: `-Encounter` (independent
+writer → normal exit → cold reader), `-EncounterEntry`, `-EncounterBoundaries`,
+`-EncounterDeaths`, `-InvalidEncounterReferences`, and `-LegacyWalking -SourceRun
+<actual-P2-input-root>`, each with `-Mode headless|rendered`. Diagnostic
+`-EncounterReader -SourceRun <actual-P3-writer-root>` reuses an unmodified actual
+generation, with source reuse recorded. These are narrow selections, not an
+inherited project/feature checkpoint or permission for exports.
 
 P1 is [user-accepted, 2026-12-02](../../../design_docs/development/evidence/M2-PLAYABLE-P1-ACCEPTANCE-2026-12-02.md).
 The issued [P2 handoff](../../../design_docs/development/handoffs/M2-PLAYABLE-INTEGRATION-2-PROMPT.md)
 extends this same path with walking persistence. See the
 [P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md)
 and [execution ledger](../../../design_docs/development/evidence/M2-PLAYABLE-P2-2026-12-02.md).
-P1 acceptance remains preserved; no new physical-device result, P2 user acceptance
-or IMP-024/M2 acceptance is inferred.
+P1 and [P2 are user-accepted](../../../design_docs/development/evidence/M2-PLAYABLE-P2-ACCEPTANCE-2026-12-02.md),
+including the save/walk-off and cold-jump repairs. No unreported individual
+physical-device PASS or IMP-024/M2 acceptance is inferred. The
+[P3 assignment](../../../design_docs/development/handoffs/M2-PLAYABLE-INTEGRATION-3-PROMPT.md)
+has now been implemented in the distinct capability described above. The following
+P1/P2 sections retain their original walking-only delivery scope; current new entry
+uses P3. Walking-only saves keep their validated capability.
 
 Normal `project.godot` startup publishes `session.scenarios:catalog#m2-walking-room`
 and `layout.inputs:packs/m2#opening-room`. The title's **Start M2 Encounter**
@@ -112,3 +151,10 @@ See the P2 ledger for final results, controlled boundaries and reviewed captures
 Human ordinary-play review is separate from simulated inputs. P3–P5, M3, formal
 IMP-024/M2 acceptance, comprehensive checks and all Windows exports remain pending;
 the latter checks await explicit scope authorization.
+
+P3 ordinary-play follow-up: [activity-retention repair](../../../design_docs/development/evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md)
+adds checked acknowledgement and bounded ordinary-ground checkpoints, retaining
+old v1 native records and preserving pending/event obligations. Independently
+callable `verify_m2_persistence.ps1 -Mode headless|rendered -EncounterRetention`
+exercises the former 4,096 boundary and a separate cold process. Exact scope and
+remaining gates belong to that ledger; no comprehensive/export gate is started.

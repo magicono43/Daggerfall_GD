@@ -82,10 +82,13 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	for actor in core.enemies._actors:
 		if core.enemies._defeated.has(actor): continue
 		var body: Dictionary = core.enemies.placement._bodies.get(actor,{})
-		if body.is_empty() or body.session != scope or body.sequence != 0 or not body.last.is_empty(): return fail("NPC motion histories require their qualified native continuation provider.")
+		if body.is_empty() or body.session != scope: return fail("Current NPC physical continuation required.")
 		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,actor,body.layout_ticket)
 		if not pose.ok: return pose
+		if pose.shape.height != float(Vector2(body.body.height,0).x): return fail("Temporary NPC clearance must settle before native capture.")
 		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
+		if body.sequence != 0 or not body.last.is_empty():
+			npcs[actor]["motion"] = preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-body-motion-v1","sequence":body.sequence,"last":body.last},scope,core.actors.definitions.content_ticket())
 	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"jump_result":ground._jump_result.duplicate(true),"landing_request":ground._landing_request.duplicate(true)}}
 	if ground.time_owner != null and ground.time_owner.has_method("native_capture"):
 		var clock: Dictionary = ground.time_owner.native_capture(scope)
@@ -140,8 +143,18 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if physical.velocity != p.air.velocity or not N.equal_input(physical.fall_history,{"segment":p.air.segment,"peak":p.air.peak,"origin_y":p.air.origin_y,"protected":[]}): return fail("Air velocity or fall history differs from actual MOVE state.")
 	elif not physical.fall_history.is_empty(): return fail("Grounded record carries unresolved fall history.")
 	for pose in payload.npcs.values():
-		if not pose is Dictionary or pose.size() != 4 or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") != "ground" or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
+		if not pose is Dictionary or pose.size() != 4+int(pose.has("motion")) or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") != "ground" or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
 		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
+		if pose.has("motion"):
+			var m: Variant = pose.motion
+			if not m is Dictionary or not preload("res://scripts/save/native_records.gd").shape(m,"npc-body-motion-v1",["last"],["sequence"]) or m.sequence < 1 or not E.keys(m.last,["request","result"]) or not m.last.request is Dictionary or not m.last.result is Dictionary: return fail("Invalid native NPC physical continuation.")
+			var r: Dictionary = m.last.request
+			var result: Dictionary = m.last.result
+			if not E.keys(r,["session","actor","layout_ticket","sequence","from","motion","forward","mode"]) or r.session != Context.SCOPE or r.sequence != m.sequence or r.mode != "ground" or result.get("ok") != true: return fail("Invalid native NPC motion receipt.")
+			for field in ["from","motion","forward"]:
+				if not preload("res://scripts/save/native_vectors.gd").valid(r[field]) or not preload("res://scripts/save/native_vectors.gd").decode(r[field],{}) is Vector3: return fail("Invalid native NPC motion vector.")
+			var observed_forward: Vector3 = preload("res://scripts/save/native_vectors.gd").decode(r.forward,{})
+			if not N.equal_input(result.get("position"),preload("res://scripts/save/native_vectors.gd").encode(Context.unpack(pose.position))) or observed_forward.distance_to(Context.unpack(pose.forward)) > 0.000001: return fail("NPC pose differs from retained physical result.")
 	var g: Dictionary = payload.ground
 	if g.size() != 4+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("jump_result") is Dictionary or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
 	if g.has("clock"):
@@ -159,6 +172,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if p.ground.has("clock") and (activity.get("interval_owner","") not in ["","native-local-motion"] or p.ground.clock.game != activity.get("game",chars.records[p.player.actor].record.progression.activity_baseline.instant*1000) or p.ground.clock.simulation != activity.get("simulation",0)): return fail("Saved movement clock differs from CHAR's performed activity.")
 	if activity.get("interval_owner","") == "native-local-motion" and not p.ground.has("clock"): return fail("Required native movement clock is missing.")
 	if p.ground.has("clock"):
+		if int(activity.get("checkpoint",{}).get("through",0)) > p.ground.clock.serial: return fail("Saved native motion serial would reuse acknowledged CHAR history.")
 		# The next proof must never collide with a retained operation after load.
 		# Batching can retain a segment's first serial, so this is a high-water
 		# bound rather than equality with CHAR's segment count or MOVE sequence.
@@ -173,6 +187,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not p.npcs.has(actor): return fail("Living NPC lacks its saved MOVE pose.")
 		var state: Dictionary = npc.operations[npc.actors[actor]]
 		if not N.equal_input(state.body,p.npcs[actor].body): return fail("NPC body shape differs from its saved construction.")
+		if p.npcs[actor].has("motion"):
+			var motion: Dictionary = p.npcs[actor].motion
+			if motion.last.request.actor != actor or motion.last.request.layout_ticket != {preload("res://scripts/save/native_vectors.gd").LAYOUT:p.layout} or payloads.get("base/rules",{}).get("owners",{}).get("motion",{}).get("states",{}).get(actor,{}).get("sequence") != motion.sequence: return fail("NPC AI/MOVE sequence or layout association differs.")
 	for actor in p.npcs:
 		if not npc.get("actors",{}).has(actor): return fail("Saved NPC pose has no registered actor.")
 	return {"ok":true}
@@ -287,10 +304,14 @@ func _place(packet: Dictionary) -> void:
 		var state: Dictionary = core.enemies._operations[core.enemies._actors[actor]]
 		var r := {"session":packet.ticket.scope,"operation":state.request.operation,"actor":actor,"content":packet.content,"layout_ticket":ticket.duplicate(true)}
 		var sole := Context.unpack(pose.position)-Vector3.UP*(float(pose.body.height)*0.5+0.01)
-		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward))
+		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward),pose.has("motion"))
 		if not committed.ok:
 			core.reconstruction.complete(self,packet,fail("Saved NPC pose failed actual MOVE collision commitment: "+str(committed.get("kind","invalid"))).merged({"request":packet})); return
 		core.enemies.placement._bodies[actor].node.velocity = Context.unpack(pose.velocity)
+		if pose.has("motion"):
+			var retained: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(pose.motion,packet.ticket.scope,packet.content,{_payload.layout:ticket})
+			core.enemies.placement._bodies[actor].sequence = int(retained.sequence)
+			core.enemies.placement._bodies[actor].last = retained.last
 	for actor in core.corpses._deaths:
 		var corpse: Dictionary = core.enemies.placement.native_validate_corpse(self,packet,core.corpses._deaths[actor])
 		if not corpse.ok:

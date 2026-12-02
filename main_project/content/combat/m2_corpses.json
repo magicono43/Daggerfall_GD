@@ -1,0 +1,29 @@
+{
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "m2-ground-rat",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-rat",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.2,
+        "height": 0.08,
+        "drop": 0.5,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "license": "Project-authored policy; existing external rat corpse art",
+          "source": "M2 ground-rat remains: bounded 0.5 m downward sweep matches the supported 0.5 m ground step/drop envelope; exact horizontal death position, actual volume and first static support still required"
+        },
+        "interaction": "ordinary"
+      }
+    }
+  ],
+  "domain": "combat.corpses"
+}

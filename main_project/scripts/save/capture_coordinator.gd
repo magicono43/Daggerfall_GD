@@ -390,7 +390,10 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	if not target is Dictionary or not Plain.plain(target) or target.size() != 5 or not Bundle.identity(target.get("identity")) or not target.get("slot_name") is String or target.slot_name.length() > 256 or not target.get("catalog_revision") is String or not Bundle.IDs.valid(target.catalog_revision,true) or not target.get("expected_generation") is String or not Bundle.IDs.valid(target.expected_generation,true) or target.get("root") != root or target != request.target: return fail("stale_target","The stable target/storage context changed or is invalid.")
 	target = target.duplicate(true)
 	var boundary: Variant = provider.save_capture_boundary(request.session)
-	if not boundary is Dictionary or boundary != {"ok":true,"phase":"settled-owner-boundary-v1"}: return fail("unsettled","Entry owner cannot attest a complete settled capture phase.")
+	if not boundary is Dictionary or boundary != {"ok":true,"phase":"settled-owner-boundary-v1"}:
+		var reason := "Entry owner cannot attest a complete settled capture phase."
+		if boundary is Dictionary and boundary.get("ok") == false and boundary.get("reason") is String and not boundary.reason.is_empty() and boundary.reason.length() <= 4096: reason += " "+boundary.reason
+		return fail("unsettled",reason)
 	if not current(core,origin,target,provider,root,ticket): return fail("stale_context","Capture context changed during admission.")
 	var profile: Variant = provider.save_capture_profile(request.session)
 	if not profile is Dictionary or profile.size() > 120: return fail("missing_required_owner","Explicit bounded owner capture profile required.")

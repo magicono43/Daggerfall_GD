@@ -23,12 +23,41 @@ var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 var _save_capture := false
 var _enemy_requesters := {}
+var _fresh_enemy_ticket := {}
+var _fresh_enemy_declaration := {}
+
+## Admit only authored slot grants from the current entry owner while covered.
+## This permits construction, not simulation, input, save or early readiness.
+func initialize_enemy_entry(owner: Object, value: Dictionary, services: Array, actor: String) -> Dictionary:
+	if not fresh_entry_current(owner,value) or not actors.vital_projection(value.scope,actor).get("ok",false): return {"ok":false,"kind":"stale_fresh_enemy_entry"}
+	var declaration := {"actor":actor,"services":[]}
+	for service: Dictionary in services:
+		if service.get("provider") != owner or not service.has("enemy_contexts"): return {"ok":false,"kind":"invalid_fresh_enemy_grant"}
+		var facts: Dictionary = service.duplicate(true); facts.erase("provider")
+		if not _plain_data(facts): return {"ok":false,"kind":"invalid_fresh_enemy_grant"}
+		declaration.services.append(facts)
+	if not _fresh_enemy_ticket.is_empty(): return {"ok":_fresh_enemy_ticket == value and _fresh_enemy_declaration == declaration}
+	var checked := validate_bindings(services)
+	if checked.ok: checked = _bind_enemy_requesters(services)
+	if not checked.ok: return checked
+	_fresh_enemy_ticket = value.duplicate(true)
+	_fresh_enemy_declaration = declaration
+	player_actor = actor
+	return {"ok":true}
+
+func enemy_random_source(owner: Object, scope: String) -> Dictionary:
+	if owner != enemies: return {"ok":false,"error":"unauthorized_generation_source"}
+	if fresh_entry_current(provider,_fresh_enemy_ticket) and scope == _fresh_enemy_ticket.scope:
+		return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return fresh_entry_current(provider,_fresh_enemy_ticket))
+	return randomness.source(scope,owner,"npc-generation")
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
 	return enemies != null and enemies.live_operation_current(scope,operation,actor)
 
 func enemy_requester_current(owner: Object, scope: String, context: String, slot: String) -> bool:
-	if not is_instance_valid(owner) or scope != _state.session or not _state.ready or not gates.safe or busy(): return false
+	if not is_instance_valid(owner) or scope != _state.session: return false
+	var initializing: bool = owner == provider and fresh_entry_current(owner,_fresh_enemy_ticket)
+	if not initializing and (not _state.ready or not gates.safe or busy()): return false
 	var binding: Dictionary = _enemy_requesters.get(owner.get_instance_id(),{})
 	return not binding.is_empty() and binding.owner.get_ref() == owner and slot in binding.contexts.get(context,[])
 
@@ -113,7 +142,7 @@ func _init(material_provider: Callable = Callable()) -> void:
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	gates.changed.connect(func(): _calendar_eligibility += 1)
-	randomness = preload("res://scripts/rule/session_randomness.gd").new(gates, material_provider)
+	randomness = preload("res://scripts/rule/session_randomness.gd").new(gates, material_provider, self)
 	actors = preload("res://scripts/char/actor_state.gd").new(self)
 	retiring.connect(actors.retire_scope)
 	items = preload("res://scripts/item/construction_owner.gd").new(self)
@@ -431,6 +460,9 @@ func _cleanup_scope(scope: String, purpose: String) -> void:
 		_prevention_binding.clear()
 		_effects_binding = null
 		player_actor = ""
+		_fresh_enemy_ticket.clear()
+		_fresh_enemy_declaration.clear()
+		_enemy_requesters.clear()
 		retiring.emit(scope) # UI disconnects and retires session-owned requests first.
 		gates.retire(scope)
 	var checked: Dictionary = cleanup_provider.cleanup(cleanup_ticket.duplicate(true), scope)

@@ -111,10 +111,15 @@ func _current(r: Dictionary) -> bool:
 	var ready: Dictionary = assembly.readiness(r.get("layout_ticket",{}))
 	return ready.get("ok",false) and ready.get("activated",false) and ready.get("collision_ready",false) and r.get("content") == r.get("layout_ticket",{}).get("request",{}).get("content_ticket") and get_world_3d().direct_space_state == assembly.placement_space(r.layout_ticket)
 
-func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3) -> Dictionary:
+func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, continued := false) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not _native_permit.is_empty() or owner != core.placement.persistence or packet.phase != "placement" or not core.reconstruction.participant_current(owner,packet): return failure("unauthorized_native_placement")
 	_native_permit = {"owner":owner,"packet":packet,"request":r.duplicate(true)}
+	if continued:
+		var selected: Dictionary = core.movement.profile(r.actor)
+		if not selected.ok: _native_permit.clear(); return selected
+		_native_permit["margin"] = selected.value.surface.motion_margin
+		_native_permit["surface"] = selected.value.surface.duplicate(true)
 	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
 	_native_permit.clear()
 	return result
@@ -146,16 +151,31 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var extent := Vector3(float(body.radius)+0.005,float(body.height)*0.5+0.005,float(body.radius)+0.005)
 	if not environment.bounds.has_point(centre-extent) or not environment.bounds.has_point(centre+extent): return failure("outside_declared_environment")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
-	if not space.intersect_shape(_query(shape,centre,excluded),1).is_empty(): return failure("blocked")
-	# Full capsule sweep establishes usable support; a floor ray alone is insufficient.
-	var query := _query(shape,centre,excluded)
-	query.motion = Vector3.DOWN*0.08
-	var travel := space.cast_motion(query)
-	if travel.size() != 2 or travel[0] >= 1.0: return failure("unsupported_support")
-	query.transform.origin += query.motion*travel[1]
-	query.motion = Vector3.ZERO
-	var contact := space.get_rest_info(query)
-	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure("unsupported_support")
+	var volume := _query(shape,centre,excluded)
+	if _native_permit.get("request") == r and _native_permit.has("margin"): volume.margin = _native_permit.margin
+	if not space.intersect_shape(volume,1).is_empty(): return failure("blocked")
+	if _native_permit.get("request") == r and _native_permit.has("surface"):
+		# Use the existing live MOVE kernel for continued poses, including Jolt's
+		# finite-triangle endpoint tolerance. The dormant capsule never joins the
+		# world, and this query cannot displace a saved actor or relax its volume.
+		var dormant := CharacterBody3D.new()
+		var collider := CollisionShape3D.new(); collider.shape = shape; dormant.add_child(collider)
+		var motor := preload("res://scripts/move/actor_motor.gd").new()
+		motor.configure(dormant,collider,assembly,r.layout_ticket)
+		var support: Dictionary = motor.certify_ground_support(space,centre,_native_permit.surface,0.08)
+		motor.free(); dormant.free()
+		if not support.get("ok",false): return failure("unsupported_support",str(support.get("reason","")))
+	else:
+		# Fresh authored placement keeps its existing support qualification.
+		var query := _query(shape,centre,excluded)
+		query.margin = volume.margin
+		query.motion = Vector3.DOWN*0.08
+		var travel := space.cast_motion(query)
+		if travel.size() != 2 or travel[0] >= 1.0: return failure("unsupported_support")
+		query.transform.origin += query.motion*travel[1]
+		query.motion = Vector3.ZERO
+		var contact := space.get_rest_info(query)
+		if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure("unsupported_support")
 	# Occupants can stand at the identical pose before the server registers a newly
 	# attached body. Check MOVE's committed registry as well as actual physics.
 	for actor in _bodies:

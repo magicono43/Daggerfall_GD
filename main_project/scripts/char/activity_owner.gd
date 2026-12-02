@@ -13,6 +13,18 @@ const RETENTION := 4096
 var _owner: WeakRef
 var _content := -1
 var _policy: Dictionary = {}
+var ground_hashes := {} # Derived immutable-receipt index, never authoritative/SAVE.
+
+func seed_ground_hashes(record: Dictionary) -> void:
+	var key: String = record.session+"/"+record.actor
+	var hashes := {}
+	for operation: String in record.get("activity",{}).get("receipts",{}).get("native-local-motion",{}):
+		var receipt: Dictionary = record.activity.receipts["native-local-motion"][operation]
+		if receipt.request.kind == "segment": hashes[operation] = JSON.stringify(receipt,"",true,true).sha256_text()
+	ground_hashes[key] = hashes
+func retire_ground_hashes(scope: String) -> void:
+	for key: String in ground_hashes.keys():
+		if key.begins_with(scope+"/"): ground_hashes.erase(key)
 
 func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
@@ -124,6 +136,7 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	var state: Dictionary = record.get("activity",{})
 	var old: Dictionary = state.get("receipts",{}).get(r.caller,{}).get(r.operation,{})
 	if not old.is_empty(): return old.result.duplicate(true) if old.request == r else fail("Activity identity reused with changed intent.","identity_conflict")
+	if preload("res://scripts/char/ground_activity_checkpoint.gd").obsolete(state,r): return fail("Activity interval already acknowledged and retired.","retired_activity")
 	if r.kind != "exhaustion" and not record.get("lethal",{}).get("active",{}).is_empty(): return fail("Lethal event requires resolution.","busy")
 	if r.revision != record.revision: return fail("Obsolete actor revision.","stale")
 	if record.revision > LIMIT-32 or state.get("count",0) >= RETENTION: return fail("Activity revision/retention exhausted.","overflow")
@@ -265,6 +278,10 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 func retain(state: Dictionary, request: Dictionary, result: Dictionary) -> void:
 	if not state.receipts.has(request.caller): state.receipts[request.caller] = {}
 	state.receipts[request.caller][request.operation] = {"request":request.duplicate(true),"result":result.duplicate(true)}
+	if request.caller == "native-local-motion" and request.kind == "segment":
+		var key: String = request.session+"/"+request.actor
+		if not ground_hashes.has(key): ground_hashes[key] = {}
+		ground_hashes[key][request.operation] = JSON.stringify(state.receipts[request.caller][request.operation],"",true,true).sha256_text()
 	state.count += 1
 
 func schedule_breath(state: Dictionary, breath: Dictionary, context: Dictionary, elapsed: int, maximum: int) -> Dictionary:
@@ -490,7 +507,7 @@ func valid(record: Dictionary) -> bool:
 	if not prepare().ok: return false
 	if not record.get("vitals") is Dictionary or not record.vitals.get("receipts") is Dictionary or not record.vitals.get("transitions") is Dictionary or not record.get("progression") is Dictionary or not record.progression.get("practice") is Dictionary or not record.progression.get("activity_baseline") is Dictionary or not F.integer(record.progression.activity_baseline.get("instant"),0,INSTANT/1000): return false
 	var s: Variant = record.get("activity")
-	if not s is Dictionary or s.size() != 19 or s.get("schema") != "activity-retention-v1" or not preload("res://scripts/data/actor_input_formats.gd").equal_input(s.get("policy"),_policy) or not F.integer(s.get("resolved_count"),0,RETENTION) or not s.get("settlements") is Dictionary: return false
+	if not s is Dictionary or s.size() != 19+int(s.has("checkpoint")) or s.get("schema") not in ["activity-retention-v1","activity-retention-v2"] or not preload("res://scripts/data/actor_input_formats.gd").equal_input(s.get("policy"),_policy) or not F.integer(s.get("resolved_count"),0,RETENTION) or not s.get("settlements") is Dictionary: return false
 	for key in ["game","simulation"]:
 		if not F.integer(s.get(key),0,INSTANT): return false
 	for key in ["checks","receipts","events","episodes"]:
@@ -505,8 +522,11 @@ func valid(record: Dictionary) -> bool:
 	var b: Variant = s.get("breath")
 	if not b is Dictionary or b.size() != 4 or typeof(b.get("holding")) != TYPE_BOOL or typeof(b.get("breathable")) != TYPE_BOOL or (b.holding and b.breathable) or not F.integer(b.get("delay"),0,int(_policy.recovery.breath.delay_usec)) or not F.integer(b.get("remainder"),0,999999): return false
 	var count := 0
-	var game := 0
-	var simulation := 0
+	# The checkpoint is CHAR-authored only after exact MOVE/TIME acknowledgement.
+	# Its prefix replaces closed plain-segment receipts, never pending events.
+	if not preload("res://scripts/char/ground_activity_checkpoint.gd").valid(record): return false
+	var game: int = s.get("checkpoint",{}).get("game",0)
+	var simulation: int = s.get("checkpoint",{}).get("simulation",0)
 	var revisions := {}
 	var depletions := {}
 	for ledger: Dictionary in record.vitals.receipts.values():
@@ -530,6 +550,8 @@ func valid(record: Dictionary) -> bool:
 					if (phase in ["sources","evaluation"] and result.phase != "lethal-pending") or (phase == "dead" and result.phase != "dead") or (phase == "prevented" and result.phase not in ["incapacitated","resolved"]): return false
 				continue
 			if result.size() != 18 or result.get("ok") != true or result.get("schema") != "applied-activity-v1" or result.get("phase") != "committed" or result.get("kind") != r.kind or result.get("session") != r.session or result.get("actor") != r.actor or result.get("caller") != caller or result.get("operation") != operation or not F.integer(result.get("revision"),r.revision+1,r.revision+1) or revisions.has(result.revision) or not result.get("rates") is Dictionary: return false
+			var prefix: Dictionary = s.get("checkpoint",{})
+			if not prefix.is_empty() and result.revision > prefix.revision and preload("res://scripts/char/ground_activity_checkpoint.gd").obsolete(s,r): return false
 			for value: Variant in result.rates.values():
 				if not F.integer(value,0,LIMIT): return false
 			revisions[result.revision] = true
@@ -646,12 +668,14 @@ func arithmetic_valid(state: Dictionary) -> bool:
 		for receipt: Dictionary in ledger.values():
 			if receipt.request.kind != "exhaustion": entries.append(receipt)
 	entries.sort_custom(func(a,b): return a.result.revision < b.result.revision)
-	var debt := 0
-	var cadence := 0
-	var swimming := 0
-	var tick := 0
-	var previous_practice := {}
+	var prefix: Dictionary = state.get("checkpoint",{})
+	var debt: int = prefix.get("fatigue_remainder",0)
+	var cadence: int = prefix.get("running_remainder",0)
+	var swimming: int = prefix.get("swimming_remainder",0)
+	var tick: int = prefix.get("swimming_tick",0)
+	var previous_practice: Dictionary = prefix.get("practice",{}).duplicate()
 	for receipt: Dictionary in entries:
+		if receipt.result.revision <= int(prefix.get("revision",0)): continue
 		var r: Dictionary = receipt.request
 		var out: Dictionary = receipt.result
 		var requested := 0

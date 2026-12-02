@@ -95,11 +95,16 @@ func resolve(input: RefCounted, capability: Dictionary, profile: Dictionary, for
 	if not (resolved.get("value") is float or resolved.get("value") is int): return {"ok":false,"reason":"Numeric gait RULE result required."}
 	var speed: float = resolved.value
 	if not is_finite(speed) or speed <= 0: return {"ok":false,"reason":"Selected gait formula is nonpositive or nonfinite."}
+	var reference: Dictionary = resolved
+	if gait != "walk" or posture != "standing":
+		reference = formula.call({"gait":"walk","posture":"standing","profile":profile.duplicate(true),"speed":capability.speed,"running":capability.running})
+	if not reference.get("ok",false) or not (reference.get("value") is float or reference.get("value") is int) or not is_finite(float(reference.value)) or reference.value <= 0: return {"ok":false,"reason":"Required standing walk reference formula unavailable."}
 	var ids := _sources.keys()
 	ids.sort()
 	# Log-domain multiplication keeps all 64 validated factors representable
 	# until the final cap, including opposing large/small contributions.
 	var log_speed := log(speed)+log(float(profile.metres_per_speed_unit))
+	var log_reference := log(float(reference.value))+log(float(profile.metres_per_speed_unit))
 	for id in ids:
 		if not _sources[id].factors.is_empty() and _source_owners[id].get_ref() == null: return {"ok":false,"reason":"Required speed source owner retired."}
 		if not _sources[id].factors.is_empty():
@@ -109,8 +114,9 @@ func resolve(input: RefCounted, capability: Dictionary, profile: Dictionary, for
 			_updating = false
 			if typeof(current) != TYPE_BOOL or not current or captured.session != _scope: return {"ok":false,"reason":"Required speed source no longer current."}
 		log_speed += log(float(_sources[id].factors.get(gait,1.0)))
+		log_reference += log(float(_sources[id].factors.get("walk",1.0)))
 	speed = exp(minf(log_speed,log(float(profile.maximum))))
 	if not is_finite(speed) or speed <= 0: return {"ok":false,"reason":"World-speed mapping exceeded supported domain."}
 	var revisions := {}
 	for id in ids: revisions[id] = _sources[id].revision
-	return {"ok":true,"gait":gait,"direction":direction,"target_metres_per_second":minf(speed,profile.maximum),"autorun":autorun,"source_revisions":revisions}
+	return {"ok":true,"gait":gait,"direction":direction,"target_metres_per_second":minf(speed,profile.maximum),"reference_metres_per_second":exp(minf(log_reference,log(float(profile.maximum)))),"autorun":autorun,"source_revisions":revisions}

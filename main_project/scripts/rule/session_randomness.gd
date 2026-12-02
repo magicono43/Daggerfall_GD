@@ -12,10 +12,23 @@ var _consumers: Dictionary = {}
 var _epoch := 0
 var _suspended := false
 var _disposed := false
+var _core: WeakRef
 
-func _init(gates: SessionGates, material_provider: Callable = Callable()) -> void:
+## Same candidate npc-generation stream, guarded on every draw by CORE's exact
+## initialization operation. Activation retains all draws; no reseeding occurs.
+func initialization_source(ticket: Dictionary, scope: String, consumer: Object, permit: Callable) -> Dictionary:
+	if _core == null or _core.get_ref() == null or consumer != _core.get_ref().enemies or _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or not is_instance_valid(consumer) or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
+	return {"ok":true,"source":preload("res://scripts/rule/initialization_random_source.gd").new(self,ticket,scope,permit)}
+
+func initialization_draw(ticket: Dictionary, scope: String, permit: Callable, bounded: bool, bound: Variant = 0) -> Dictionary:
+	if _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or scope != _gates.session or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
+	var generator: RefCounted = _candidate.sources["npc-generation"]
+	return generator.bounded(bound) if bounded else generator.raw()
+
+func _init(gates: SessionGates, material_provider: Callable = Callable(), core: RefCounted = null) -> void:
 	_gates = gates
 	_material_provider = material_provider
+	_core = weakref(core) if core != null else null
 
 func prepare(ticket: Dictionary, mode: String) -> Dictionary:
 	if _disposed or not _candidate.is_empty() or mode not in ["new", "load"]:

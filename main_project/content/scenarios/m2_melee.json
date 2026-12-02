@@ -1,0 +1,121 @@
+{
+  "domain": "session.scenarios",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "m2-melee-room",
+      "value": {
+        "schema": "m2-scenario-v1",
+        "label": "Start M2 Encounter",
+        "description": "A living hostile rat in the authored M2 opening room. Move, aim, fight, save at a settled attack boundary and cold-load the same encounter. Loot remains P4.",
+        "layout": "packs/m2#opening-room",
+        "location": "packs/classic#place-04310",
+        "route": "new-game-opening",
+        "actor": {
+          "schema": "captured-actor-v1",
+          "actor": "player",
+          "level": 1,
+          "career": "class-00",
+          "identity": {
+            "name": "M2 Explorer",
+            "race": "breton",
+            "gender": "female",
+            "portrait": "classic-00",
+            "reflexes": "average",
+            "biography": "m2-authored",
+            "creation_receipt": "m2-authored-actor-v1"
+          },
+          "choices": {
+            "template": "m2-explorer",
+            "answers": [],
+            "outcomes": [],
+            "custom_career": {}
+          },
+          "attributes": {
+            "strength": 50,
+            "intelligence": 50,
+            "willpower": 50,
+            "agility": 50,
+            "endurance": 50,
+            "personality": 50,
+            "speed": 50,
+            "luck": 50
+          },
+          "skills": {
+            "medical": 10,
+            "etiquette": 10,
+            "streetwise": 10,
+            "jumping": 10,
+            "orcish": 10,
+            "harpy": 10,
+            "giantish": 10,
+            "dragonish": 10,
+            "nymph": 10,
+            "daedric": 10,
+            "spriggan": 10,
+            "centaurian": 10,
+            "impish": 10,
+            "lockpicking": 10,
+            "mercantile": 10,
+            "pickpocket": 10,
+            "stealth": 10,
+            "swimming": 10,
+            "climbing": 10,
+            "backstabbing": 10,
+            "dodging": 10,
+            "running": 10,
+            "destruction": 10,
+            "restoration": 10,
+            "illusion": 10,
+            "alteration": 10,
+            "thaumaturgy": 10,
+            "mysticism": 10,
+            "short-blade": 10,
+            "long-blade": 10,
+            "hand-to-hand": 10,
+            "axe": 10,
+            "blunt-weapon": 10,
+            "archery": 10,
+            "critical-strike": 10
+          },
+          "policy": {
+            "schema": "captured-progression-policy-v1",
+            "mode": "vanilla-ranked-v1"
+          },
+          "initialization": {
+            "skills_finalized": true,
+            "grants": "external-owner-pending"
+          }
+        },
+        "requirements": {
+          "save": true,
+          "combat": {
+            "relationship": "explicit-hostile-no-external-claims-v1",
+            "policy": "stock",
+            "profile": "stock",
+            "player_model": "course-humanoid"
+          },
+          "opponents": [
+            {
+              "slot": "m2-opening-sentinel",
+              "archetype": "m2-rat"
+            }
+          ],
+          "possessions": [],
+          "effects": []
+        },
+        "lighting": {
+          "ambient": 0.6,
+          "energy": 1.8,
+          "range": 14
+        },
+        "provenance": {
+          "version": "m2-melee-native-v1",
+          "source": "Project-authored M2 encounter using the supported ground monster path and DFU rat ID 0 data; no guaranteed hit or player tuning",
+          "license": "Project-authored"
+        }
+      }
+    }
+  ]
+}

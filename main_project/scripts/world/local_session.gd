@@ -54,6 +54,10 @@ func entry_access(candidate: Dictionary) -> Dictionary:
 func projection(scope: String) -> Dictionary:
 	return {"ok":true,"state":_state.duplicate(true),"geometry":geometry(scope)} if scope == _scope and not _state.is_empty() else fail("Local WORLD context unavailable.")
 
+func encounter_context(scope: String) -> Dictionary:
+	if scope != _scope or _state.get("scenario",{}).get("capability") != "m2-melee-native-v1" or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
+	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}
+
 func native_layout_ticket(layout: String) -> Dictionary:
 	return _ticket.duplicate(true) if not _state.is_empty() and _state.layout == layout else {}
 
@@ -102,7 +106,9 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	if dungeon:
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var core: RefCounted = _core.get_ref()
-		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.KEY)
+		var key: Variant = payload.get("scenario",{}).get("key")
+		if key not in [scenarios.KEY,scenarios.ENTRY_KEY]: return fail("Unsupported saved scenario capability.")
+		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",key)
 		if not selected.ok or payload.get("scenario") != scenarios.native_identity(selected.record) or payload.get("layout") != selected.record.value.layout or payload.get("location") != selected.record.value.location: return fail("Required saved walking scenario identity/capability or content changed.")
 	for field in ["layout","location","definition"]:
 		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)
@@ -133,6 +139,16 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
+	if world.scenario.get("capability") == "m2-melee-native-v1":
+		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
+		var selected: Dictionary = _core.get_ref().actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.ENTRY_KEY)
+		if not selected.ok or rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false): return fail("Encounter requires enabled physical and player owners.")
+		var npc: Dictionary = payloads.get("base/npc",{})
+		if npc.get("operations",{}).size() != 1: return fail("Encounter requires its original single NPC construction.")
+		var operation: Dictionary = npc.operations.values()[0]
+		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
+		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Encounter slot/archetype or no-grants requirement differs.")
+		return {"ok":true}
 	if rules.get("physical") != {"schema":"physical-native-v1","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v1","disabled":true}: return fail("Walking-only capability cannot enable combat.")
 	if not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")
 	return {"ok":true}

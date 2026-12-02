@@ -3,11 +3,16 @@ extends RefCounted
 const DOMAIN := "combat.corpses"
 const VERSION := "corpse-preparation-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
+var include_m2 := false
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"av.enemy-visuals","move.interactions"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Corpse policies use profiles."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/combat","file":"corpses.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpses.json")}]
+	var result := []
+	var files := ["corpses.json"]
+	if include_m2: files.append("m2_corpses.json")
+	for file in files: result.append({"root":"res://content/combat","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	var fields := ["schema","kind","art","female","variants","fallback","radius","height","drop","slope","work","cleanup","provenance"]

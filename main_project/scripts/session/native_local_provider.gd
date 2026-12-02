@@ -9,6 +9,8 @@ var _rules := {}
 var _inventory := {}
 var _selection := {}
 var motion: RefCounted
+var encounter: RefCounted
+var _encounter_scenario := {}
 
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func lifecycle() -> RefCounted: return _shell.get_ref().core
@@ -27,6 +29,15 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
+	_encounter_scenario.clear()
+	var saved_scenario: Dictionary = p["base/world"].get("scenario",{})
+	if saved_scenario.get("capability") == "m2-melee-native-v1":
+		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
+		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
+		if not read.ok or scenarios.native_identity(read.record) != saved_scenario: return unavailable("Required encounter capability changed.")
+		_encounter_scenario = read.record.value.duplicate(true)
+		if p["base/npc"].defeated.size() > 0: return unavailable("P3 qualifies living-opponent saves; death-boundary round-trip remains P4.")
+	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
 	for operation: Dictionary in p.get("base/npc",{}).get("operations",{}).values():
@@ -89,6 +100,8 @@ func save_capture_profile(_scope: String) -> Dictionary:
 	return profile
 func save_capture_boundary(scope: String) -> Dictionary:
 	var core := lifecycle()
+	var context: Dictionary = core.world.projection(scope)
+	if context.get("state",{}).get("scenario",{}).get("capability") == "m2-melee-native-v1" and not core.enemies._defeated.is_empty(): return unavailable("Saving this encounter after opponent defeat is not supported yet. Living-opponent saves remain available; corpse persistence belongs to P4.")
 	return {"ok":core.snapshot().ready and scope == core.snapshot().session and not core.world.projection(scope).get("state",{}).is_empty(),"phase":"settled-owner-boundary-v1"}
 
 func save_complete(packet: Dictionary) -> Dictionary:
@@ -110,14 +123,19 @@ func save_complete(packet: Dictionary) -> Dictionary:
 				var actor: Dictionary = core.actors.service_binding(packet.ticket.scope); actor.player_actor = _player
 				services.append(actor)
 				# COMBAT preflight validated this stable origin and its exact policy.
-				if not _rules.is_empty():
+				if not _encounter_scenario.is_empty():
+					stage = "encounter fact/runtime binding"
+					encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
+					result = encounter.bind(packet.ticket.scope,_encounter_scenario)
+					if result.ok: services.append_array(encounter.services())
+				elif not _rules.is_empty():
 					var policy_id: String = _rules.physical.configuration.origin.identity.record
 					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
 				services.append(core.world.interaction_service())
 				services.append(shell.ground.service_binding(packet.ticket.scope))
 				services.append(motion.time_binding())
 				services.append(motion.trait_binding())
-				result = core.install_native_runtime(self,packet,services)
+				if result.ok: result = core.install_native_runtime(self,packet,services)
 				if result.ok: _selection = packet.selection.duplicate(true)
 			if not result.ok: result.reason = "Native "+stage+": "+str(result.get("reason",result.get("kind","required owner rejected readiness")))
 		"derived": result = core.items.equipment.restore_protection(self,packet)
@@ -127,6 +145,9 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	return result.merged({"request":packet},true)
 
 func cleanup(_ticket: Dictionary, _scope: String) -> Dictionary:
+	if encounter != null: encounter.retire(); encounter = null
+	# Validated candidate definitions survive outgoing teardown, like _rules and
+	# _inventory. Runtime handles retire here; preflight facts belong to the load.
 	if motion != null: motion.retire(); motion = null
 	return {"ok":true}
 

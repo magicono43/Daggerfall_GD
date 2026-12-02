@@ -1,0 +1,111 @@
+extends RefCounted
+## Real, deliberately bounded fact composition for the authored encounter.
+## Unsupported effects, possessions, claims, hazards and door work reject.
+var _core: WeakRef
+var _shell: WeakRef
+var _scope := ""
+var _scenario := {}
+var _contact: RefCounted
+func _init(core: RefCounted, shell: RefCounted) -> void: _core = weakref(core); _shell = weakref(shell)
+func fail(reason := "Required encounter collaborator unavailable.") -> Dictionary: return {"ok":false,"kind":"unsupported_encounter_fact","reason":reason}
+func bind(scope: String, scenario: Dictionary) -> Dictionary:
+	_scope = scope; _scenario = scenario.duplicate(true)
+	if not _context(scope).ok: return fail()
+	var shell: RefCounted = _shell.get_ref()
+	_contact = preload("res://scripts/combat/player_contact_world.gd").new(_core.get_ref(),shell.view,shell.placement,shell.dungeon_assembly)
+	if not _core.get_ref().physical.component_settled.is_connected(_settled): _core.get_ref().physical.component_settled.connect(_settled)
+	return {"ok":true}
+func retire() -> void:
+	var core: RefCounted = _core.get_ref()
+	if core != null and core.physical.component_settled.is_connected(_settled): core.physical.component_settled.disconnect(_settled)
+	_scope = ""; _scenario.clear(); _contact = null
+func services() -> Array:
+	var combat: Dictionary = _scenario.requirements.combat
+	var slots := []
+	for opponent: Dictionary in _scenario.requirements.opponents: slots.append(opponent.slot)
+	return [
+		{"role":"m2-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().actors,"death_prevention":_core.get_ref().actors.ENCOUNTER_PREVENTION},
+		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_movement":true},
+		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact}
+	]
+func _context(scope: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if scope.is_empty() or scope != _scope or core.snapshot().session != scope or core.items.counters().possessions != 0: return fail("Current empty-possession encounter required.")
+	return core.world.encounter_context(scope)
+func _actor(r: Dictionary, key := "actor") -> Dictionary:
+	if not _context(r.get("session","")).ok: return fail()
+	return _core.get_ref().actors.encounter_capabilities(_scope,r.get(key,""))
+func physical_restrictions(r: Dictionary) -> Dictionary:
+	var a := _actor(r)
+	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"interrupt":false,"provenance":"Actual CHAR voluntary state; validated no-effects encounter"} if a.ok else a
+func player_attack_restrictions(r: Dictionary) -> Dictionary:
+	var a := _actor(r)
+	return {"ok":true,"paralyzed":false,"climbing":false,"casting":false,"ready_spell":false,"disabled":not a.voluntary,"provenance":"Actual CHAR state and explicitly unsupported spell/climb owners"} if a.ok else a
+func player_abort_ready_spell(_r: Dictionary) -> Dictionary: return fail("No spell owner composed.")
+func player_attack_marker(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
+func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
+func attack_restrictions(r: Dictionary) -> Dictionary:
+	var a := _actor(r)
+	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":false,"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse; validated no-effects encounter"} if a.ok else a
+func attack_resolve(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
+func attack_door(_r: Dictionary) -> Dictionary: return fail("Door mutation is not composed.")
+func perception_relation(r: Dictionary) -> Dictionary:
+	var a := _actor(r,"observer"); var b := _actor(r,"target")
+	if not a.ok or not b.ok or r.observer == r.target: return fail()
+	var core: RefCounted = _core.get_ref()
+	var npc: Dictionary = core.enemies.sensory_actor(_scope,r.observer)
+	if not npc.ok or npc.reaction != "hostile" or r.target != core.player_actor: return fail("Only declared scenario hostility is supported.")
+	return {"ok":true,"allowed":a.living and b.living,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"Published explicit hostile scenario; actual unclaimed WORLD context and no-effects CHAR records"}
+func perception_context(r: Dictionary) -> Dictionary:
+	var a := _actor(r,"observer"); var b := _actor(r,"target")
+	if not a.ok or not b.ok: return fail()
+	var core: RefCounted = _core.get_ref()
+	if r.target != core.player_actor: return fail("Unsupported perception target.")
+	var shell: RefCounted = _shell.get_ref()
+	var gait: Dictionary = shell.ground.last.get("gait",{})
+	var velocity: Vector3 = shell.placement._actor.velocity
+	var fraction := 0.0
+	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
+		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)
+	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":core.world.encounter_context(_scope).visit,"provenance":"Actual MOVE velocity relative to its RULE-resolved standing walk reference; CHAR no-effects proof; authored dry dungeon"}
+func perception_prepare_practice(r: Dictionary) -> Dictionary:
+	if not _actor(r).ok or r.actor != _core.get_ref().player_actor: return fail()
+	return _shell.get_ref().ground.retry_activity()
+func perception_outcome(r: Dictionary) -> Dictionary:
+	if not _context(r.get("session","")).ok: return fail()
+	return _core.get_ref().physical.perception_outcome(_scope,r.get("id",""))
+func _settled(event: Dictionary) -> void:
+	var core: RefCounted = _core.get_ref()
+	if event.session != _scope or event.target == core.player_actor or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return
+	core.sensing.hostile_outcome(self,event.operation)
+func movement_context(r: Dictionary) -> Dictionary:
+	var a := _actor(r); var b := _actor(r,"target")
+	if not a.ok: return a
+	var core: RefCounted = _core.get_ref()
+	var observed := {}
+	var seen: Dictionary = r.observation
+	if not r.target.is_empty() and not b.ok: return b
+	if seen.get("sense") == "sight" and seen.get("simulation_ns") == core.sensing._elapsed:
+		var target: Dictionary = core.sensing._pose(r.target,seen.layout_ticket)
+		var observer: Dictionary = core.sensing._pose(r.actor,seen.layout_ticket)
+		var level: Dictionary = core.actors.enemy_generation_context(_scope,r.target)
+		if not target.ok or not observer.ok or not level.ok: return fail("Observed owner facts unavailable.")
+		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":false,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
+	return {"ok":true,"paralyzed":not a.voluntary,"knockback":core.movement.knocked_back(r.actor),"mode":"ground","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; no required effects"}
+func movement_media(r: Dictionary) -> Dictionary:
+	var context := _context(r.get("session",""))
+	if not context.ok or r.layout_ticket != _core.get_ref().world.native_layout_ticket(context.layout): return fail()
+	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment(r.layout_ticket)
+	if not env.get("ok",false) or env.get("water") != "dry": return fail("Declared dry LOC media required.")
+	return {"ok":true,"revision":context.revision,"bounds":env.bounds,"water":[],"hazards":[],"provenance":"Actual ready LOC authored dry actor environment; no executing action/hazard owner"}
+func movement_door(r: Dictionary) -> Dictionary:
+	return {"ok":true,"found":false} if _context(r.get("session","")).ok else fail()
+func movement_open(_r: Dictionary) -> Dictionary: return fail("Door opening unavailable.")
+func movement_bash(_r: Dictionary) -> Dictionary: return fail("Door bashing unavailable.")
+func movement_contact(_r: Dictionary) -> Dictionary: return fail("Required hazard contact owner unavailable.")
+func movement_attack_source(r: Dictionary) -> Dictionary:
+	if not _actor(r).ok: return fail()
+	# Actual ITEM projection; COMBAT applies its published source preference.
+	for source: Dictionary in r.sources:
+		if source.get("kind") == "natural": return {"ok":true,"source":source.duplicate(true)}
+	return fail("No actual ordinary natural source.")

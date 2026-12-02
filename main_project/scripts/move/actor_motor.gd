@@ -9,6 +9,14 @@ func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Nod
 	assembly = locations
 	_state = {"ticket":ticket.duplicate(true)}
 
+func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	# The same full-capsule/finite-edge/floor-witness kernel as live movement.
+	# Query only: native restoration may certify a performed pose, never snap it.
+	var p := {"radius":_shape.shape.radius,"height":_shape.shape.height,"margin":tuning.motion_margin}
+	var support := _ground_support(space,position,p,tuning,depth)
+	if support.get("ok",false) and support.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and not support.get("connector",false): return {"ok":false,"reason":"slope"}
+	return support
+
 func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
 	var space := _actor.get_world_3d().direct_space_state
 	var p := {"radius":_shape.shape.radius,"height":_shape.shape.height,"margin":tuning.motion_margin}

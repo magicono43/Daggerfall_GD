@@ -1,7 +1,9 @@
 # M2 P2 ordinary-play review
 
-Human results **not reported**. Automated controls and reviewed captures are
-recorded separately in the [delivery ledger](M2-PLAYABLE-P2-2026-12-02.md).
+**P2 is user-accepted, including its repairs**; see the
+[acceptance record](M2-PLAYABLE-P2-ACCEPTANCE-2026-12-02.md). Individual numbered
+checklist outcomes were not separately reported. Automated controls and reviewed
+captures remain in the [delivery ledger](M2-PLAYABLE-P2-2026-12-02.md).
 Run the maintained `main_project/project.godot` normally with ordinary persistent
 development storage and configured classic data. No fixture/review command or
 `.runs` content is needed. New Game remains the creator; use **Start M2 Encounter**.

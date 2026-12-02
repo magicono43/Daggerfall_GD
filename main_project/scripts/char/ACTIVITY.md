@@ -1,5 +1,22 @@
 # Activity and exhaustion — IMP-016 increment 3
 
+## P3 ordinary-ground receipt checkpoint, 2026-12-02
+
+The real local-time bridge now acknowledges exact performed activity after CHAR
+commit, before MOVE releases/renews custody. CHAR's checked ground checkpoint
+closes older acknowledged plain-segment operations while preserving the latest
+exact retry, event/depletion receipts and all unresolved work. At 256 retained
+receipts it publishes `activity-retention-v2` with `ground-activity-checkpoint-v1`:
+closed operation high-water, count/digest, elapsed totals and arithmetic/practice
+seed. Retired retries fail without effects; they do not re-charge or re-award.
+Native v1 remains readable, and v2 validates remaining arithmetic plus saved TIME
+serial linkage. Capturing/loading does not itself advance gameplay or erase AI.
+An actual settled restored clock supplies a one-use resume checkpoint boundary.
+The derived per-scope hash index is rebuilt under native cover and is not SAVE
+authority. See [repair evidence](../../../design_docs/development/evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md).
+Older long-session-retirement-pending statements below retain their original scope;
+this repair qualifies ordinary local ground activity only, not every owner ledger.
+
 IMP-012 increment 3 adds live Jumping to the fixed-size capability projection,
 the pure checked `quote_jump` rate preflight, and real once-only jump intake.
 Actual zero-time takeoff commits before billing; flight time follows the settled

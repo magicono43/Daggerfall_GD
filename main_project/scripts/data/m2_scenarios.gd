@@ -3,6 +3,7 @@ extends RefCounted
 const DOMAIN := "session.scenarios"
 const VERSION := "m2-scenario-v1"
 const KEY := "m2-walking-room"
+const ENTRY_KEY := "m2-melee-room"
 const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
@@ -11,7 +12,8 @@ static func native_identity(record: Dictionary) -> Dictionary:
 	for field in ["schema","layout","location","route","actor","requirements"]:
 		values[field] = record.value[field]
 		sources[field] = record.get("fields",{}).get(field,{})
-	return {"capability":"m2-walking-native-v1","key":KEY,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+	var key: String = record.identity.record
+	return {"capability":"m2-melee-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -21,17 +23,24 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
-	return [{"root":ROOT,"file":"m2.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"m2.json")}]
+	var result := []
+	for file in ["m2.json","m2_melee.json"]: result.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
-func validate_record(_id: String, v: Dictionary) -> String:
+func validate_record(id: String, v: Dictionary) -> String:
 	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10 or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
 	for field in ["label","description","layout","location","route"]:
 		if not v.get(field) is String or v[field].is_empty() or v[field].length() > 1024: return "Explicit bounded scenario field required: "+field
-	if v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "P2 supports persisted walking without required effects, possessions or opponents."
+	if id == ENTRY_KEY:
+		var r: Variant = v.get("requirements")
+		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.save != true or not r.opponents is Array or r.opponents.size() != 1: return "Explicit one-opponent no-effects encounter required."
+		if not r.opponents[0] is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.opponents[0],["slot","archetype"]) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].slot) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].archetype): return "Typed authored opponent required."
+		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
+	elif id != KEY or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Legacy walking capability has no opponents, effects or grants."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Scenario provenance required."
 	var a: Variant = v.get("actor")
 	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or a.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return "Explicit level-one authored actor required; full creation/grants remain pending."
@@ -53,6 +62,22 @@ func validate_references(resources: Dictionary) -> Array:
 		var career: Dictionary = resources.get("actor.inputs:catalog",{}).get("records",{}).get(v.actor.get("career",""),{}).get("value",{})
 		var policy: Dictionary = resources.get("actor.baseline:policy",{}).get("records",{}).get("player",{}).get("value",{})
 		var reason := ""
+		if id == ENTRY_KEY:
+			var opponent: Dictionary = v.requirements.opponents[0]
+			var catalog: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
+			var slot: Dictionary = catalog.get(opponent.slot,{}).get("value",{})
+			var archetype: Dictionary = catalog.get(opponent.archetype,{}).get("value",{})
+			var body: Dictionary = catalog.get(archetype.get("body",""),{}).get("value",{})
+			var loadout: Dictionary = catalog.get(archetype.get("loadout",""),{}).get("value",{})
+			var motion: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(archetype.get("movement","stock"),{}).get("value",{})
+			var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(archetype.get("corpse",""),{}).get("value",{})
+			if motion.get("mode") != "ground" or motion.get("open_doors") != false or motion.get("bash_doors") != false or corpse.get("work") != []: reason = "Encounter requires supported ground movement without door/quest-death collaborators."
+			if slot.get("kind") != "slot" or slot.get("layout") != v.layout or opponent.archetype not in slot.get("archetypes",[]) or archetype.get("kind") != "archetype" or archetype.get("reaction") != "hostile" or archetype.get("spells") != {"mode":"explicit","tiers":[],"entries":[]} or body.get("locomotion") != "ground" or body.get("water") != "dry" or loadout.get("entries") != [] or loadout.has("loot"): reason = "Encounter requires real hostile ground actor, explicit empty spell/loadout facts and matching slot."
+			for model in [v.requirements.combat.player_model,archetype.get("physical","")]:
+				var definition: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(model,{}).get("value",{})
+				if definition.get("kind") != "model" or definition.get("payload") != "none" or definition.get("strike") != "none" or definition.get("reaction") != "none": reason = "Required no-effects physical model is unavailable."
+			if resources.get("combat.physical:profiles",{}).get("records",{}).get(v.requirements.combat.policy,{}).get("value",{}).get("kind") != "policy": reason = "Required encounter physical policy unavailable."
+			if resources.get("combat.player-attacks:profiles",{}).get("records",{}).get(v.requirements.combat.profile,{}).get("value",{}).get("schema") != "player-attacks-v2": reason = "Required encounter player attack profile unavailable."
 		if parts.size() != 2 or layout.get("kind") != "layout" or layout.get("data",{}).get("location") != v.location: reason = "Required scenario layout/location absent or changed."
 		elif career.get("kind") != "class": reason = "Required playable career absent."
 		else:

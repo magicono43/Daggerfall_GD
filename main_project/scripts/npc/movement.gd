@@ -487,17 +487,43 @@ func _retire_actor_state(actor: String) -> void:
 
 func native_capture() -> Dictionary:
 	if _busy or not retired_contacts.is_empty(): return failure("unsettled_native_npc_motion")
-	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-motion-native-idle-v1","states":_states,"bash":_bash_intents,"impulses":_impulses,"impulse_receipts":_impulse_receipts,"profiles":_profiles,"elapsed":_elapsed},_scope,_core.get_ref().actors.definitions.content_ticket())
-	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("required_native_active_npc_motion_provider")
+	for state: Dictionary in _states.values():
+		if not state.get("complete",false) or not state.pending.is_empty() or not state.pending_media.is_empty(): return failure("unfinished_native_npc_motion")
+	var schema := "npc-motion-native-idle-v1" if _states.is_empty() and _bash_intents.is_empty() else "npc-motion-native-settled-v1"
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":schema,"states":_states,"bash":_bash_intents,"impulses":_impulses,"impulse_receipts":_impulse_receipts,"profiles":_profiles,"elapsed":_elapsed},_scope,_core.get_ref().actors.definitions.content_ticket())
+	if schema == "npc-motion-native-settled-v1":
+		# Completed packet handles cannot authorize work in a new TIME runtime.
+		# Preserve results, maneuvers and clocks; force is eligible next real tick.
+		for state: Dictionary in payload.states.values(): state.interval = -1
+		for impulse: Dictionary in payload.impulses.values(): impulse.interval = -1
+	var checked := native_validate(payload)
+	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
 	return hash([_scope,_busy,_states,_bash_intents,_impulses,_impulse_receipts,_elapsed,retired_contacts])
 
 func native_validate(payload: Dictionary) -> Dictionary:
 	var records = preload("res://scripts/save/native_records.gd")
-	if not records.shape(payload,"npc-motion-native-idle-v1",["states","bash","impulses","impulse_receipts","profiles"],["elapsed"]) or not payload.states.is_empty() or not payload.bash.is_empty(): return failure("required_native_active_npc_motion_provider")
+	var schema: String = payload.get("schema","")
+	if schema not in ["npc-motion-native-idle-v1","npc-motion-native-settled-v1"] or not records.shape(payload,schema,["states","bash","impulses","impulse_receipts","profiles"],["elapsed"]): return failure("invalid_native_npc_motion")
+	if not payload.bash.is_empty() or (schema == "npc-motion-native-idle-v1" and not payload.states.is_empty()): return failure("required_native_active_npc_motion_provider")
 	if not records.definitions(_core.get_ref().actors.definitions,Data.DOMAIN,"profiles",payload.profiles): return failure("incompatible_native_npc_motion_policy")
 	var decoded: Dictionary = preload("res://scripts/save/native_vectors.gd").decode(payload,{})
+	for actor in decoded.states:
+		var s: Variant = decoded.states[actor]
+		if not E.IDs.valid_id(actor) or not s is Dictionary or not E.keys(s,["target","ticket","mode","enhanced","choice","draws","until","retry","sequence","interval","done","forward","doors","pending_media","pending","route","has_route","complete","result"]): return failure("invalid_native_npc_motion_state")
+		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
+		for field in ["choice","draws","doors","pending_media","pending","result"]:
+			if not s[field] is Dictionary: return failure("invalid_native_npc_motion_state")
+		if not s.pending.is_empty() or not s.pending_media.is_empty() or not s.doors.is_empty() or s.result.get("ok") != true: return failure("unfinished_native_npc_motion")
+		for field in ["until","retry","sequence","done"]:
+			if not E.N.integer(s[field],0,9007199254740991): return failure("invalid_native_npc_motion_clock")
+		if not E.N.integer(s.interval,-1,9007199254740991) or not s.forward is Vector3 or not s.forward.is_finite() or absf(s.forward.length()-1) > 0.000001 or absf(s.forward.y) > 0.000001 or not s.route is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(s.route): return failure("invalid_native_npc_motion_pose")
+		if not s.choice.is_empty() and (not E.keys(s.choice,["kind","side","retreat"]) or s.choice.kind not in ["approach","retreat","strafe"] or s.choice.side not in [-1,1] or not E.number(s.choice.retreat,1,16)): return failure("invalid_native_npc_motion_choice")
+		for key in s.draws:
+			if key not in ["strafe","interval","side","level"] or not E.N.integer(s.draws[key],0,10000000000): return failure("invalid_native_npc_motion_draw")
+		var ticket: Dictionary = payload.states[actor].ticket
+		if ticket.size() != 1 or not ticket.has(preload("res://scripts/save/native_vectors.gd").LAYOUT): return failure("invalid_native_npc_motion_layout")
 	for impulse in decoded.impulses.values():
 		if not impulse is Dictionary or impulse.size() != 5 or not E.number(impulse.get("strength"),0,1000000) or not impulse.get("direction") is Vector3 or not impulse.direction.is_finite() or not impulse.get("policy") is Dictionary or not E.N.integer(impulse.get("interval"),-1,9007199254740991): return failure("invalid_native_npc_impulse")
 	for key in payload.impulse_receipts:
@@ -513,4 +539,8 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_scope = packet.ticket.scope; _content = packet.content; _provider = weakref(core.provider)
 	_elapsed = int(state.elapsed); _impulses = state.impulses; _impulse_receipts = state.impulse_receipts; _profiles = state.profiles
+	_states = state.states; _bash_intents = state.bash; _packet.clear(); _result.clear()
+	for s: Dictionary in _states.values(): s.interval = -1
+	# Saved eligible force starts on the next real packet, with no offline time.
+	for impulse: Dictionary in _impulses.values(): impulse.interval = -1
 	return {"ok":true}

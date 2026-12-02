@@ -12,6 +12,8 @@ var remainder_ns := 0
 var serial := 0
 var _proposal := {}
 var _proofs := {}
+var _acknowledged := {}
+var _restored_acknowledged := {}
 var _last_interval := -1
 var traits: RefCounted
 var _inactive_fall_speed := 0.0
@@ -43,6 +45,15 @@ func bind(session: String, player: String) -> Dictionary:
 	if not retained.is_empty():
 		if retained.game != game or retained.simulation != simulated: return {"ok":false,"reason":"Saved performed clock differs from CHAR."}
 		remainder_ns = int(retained.remainder_ns); serial = int(retained.serial)
+		# Native reconstruction already proved that all saved physical activity is
+		# settled and that this exact clock belongs to CHAR. Keep a one-use resume
+		# boundary, so an older full v1 ledger can retire before the next step.
+		var latest := -1
+		for operation: String in state.get("receipts",{}).get(id,{}):
+			var number: int = preload("res://scripts/char/ground_activity_checkpoint.gd").serial(operation)
+			var receipt: Dictionary = state.receipts[id][operation]
+			if number > latest and receipt.request.kind == "segment" and receipt.request.clock.end_game == game and receipt.request.clock.end_sim == simulated: latest = number; _restored_acknowledged = receipt.duplicate(true)
+		_acknowledged = _restored_acknowledged.duplicate(true)
 	return {"ok":true}
 
 func native_capture(session: String) -> Dictionary:
@@ -124,4 +135,21 @@ func activity_current(request: Dictionary) -> bool:
 	if retained.is_empty(): return false
 	retained.revision = request.revision
 	return retained == request
-func retire() -> void: scope = ""; _proofs.clear(); _proposal.clear()
+func acknowledge_ground(owner: RefCounted, request: Dictionary, result: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not _current() or request.session != scope or request.actor != actor or request.caller != id or not core.activity_owner(scope,owner,"ground-motion","motion"): return {"ok":false,"reason":"Current performed-ground owner required."}
+	var receipt := {"request":request,"result":result}
+	if _acknowledged == receipt: return {"ok":true,"unchanged":true}
+	if not activity_current(request) or core.actors.activity_receipt(scope,actor,id,request.operation) != receipt: return {"ok":false,"reason":"Exact CHAR applied activity receipt required."}
+	_acknowledged = receipt.duplicate(true)
+	_proofs.erase(request.operation)
+	return {"ok":true}
+func ground_acknowledged(receipt: Dictionary) -> bool: return _current() and _acknowledged == receipt
+func restored_ground_acknowledged(receipt: Dictionary) -> bool:
+	return _current() and not _restored_acknowledged.is_empty() and _restored_acknowledged == receipt and _proposal.is_empty() and _proofs.is_empty() and receipt.request.clock.end_game == game and receipt.request.clock.end_sim == simulated
+func prepare_ground_retention(owner: RefCounted) -> Dictionary:
+	if _restored_acknowledged.is_empty(): return {"ok":true,"unchanged":true}
+	var result: Dictionary = _core.get_ref().actors.checkpoint_ground_activity(owner,self,_restored_acknowledged.request,_restored_acknowledged.result)
+	if result.get("ok",false): _restored_acknowledged.clear()
+	return result
+func retire() -> void: scope = ""; _proofs.clear(); _proposal.clear(); _acknowledged.clear(); _restored_acknowledged.clear()

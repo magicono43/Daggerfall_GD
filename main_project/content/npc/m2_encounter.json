@@ -1,0 +1,154 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "m2-opening-sentinel",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "slot",
+        "layout": "packs/m2#opening-room",
+        "placement": "placement-00001",
+        "record": "record-00216",
+        "archetypes": [
+          "m2-rat"
+        ],
+        "poses": [
+          {
+            "sole": [
+              12.75,
+              0,
+              -43.8
+            ],
+            "forward": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "sole": [
+              12.75,
+              0,
+              -38.8
+            ],
+            "forward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          {
+            "sole": [
+              9.75,
+              0,
+              -41.8
+            ],
+            "forward": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "sole": [
+              15.75,
+              0,
+              -41.8
+            ],
+            "forward": [
+              -1,
+              0,
+              0
+            ]
+          }
+        ],
+        "required": true,
+        "provenance": {
+          "source": "Project-authored metre offset from the guarded opening marker; ordinary NPC owner performs actual geometry/support/occupancy qualification",
+          "license": "Project-authored",
+          "version": "m2-melee-native-v1"
+        }
+      }
+    },
+    {
+      "id": "m2-ground-rat",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "animals",
+        "height": 0.85,
+        "radius": 0.3,
+        "locomotion": "ground",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "license": "DFU data MIT; project-authored capsule",
+          "source": "DFU EnemyBasics rat ID 0: animal/weight 2; project-authored dry capsule 0.85 m tall / 0.30 m radius, independently qualified through MOVE",
+          "version": "m2-melee-native-v1"
+        },
+        "base_weight_classic": 2
+      }
+    },
+    {
+      "id": "m2-rat",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "m2-vermin",
+        "policy": "monster",
+        "loadout": "empty",
+        "health": {
+          "minimum": 9,
+          "mode": "monster",
+          "maximum": 16
+        },
+        "provenance": {
+          "license": "DFU data MIT, scripts/rule/DFU_LICENSE.txt; project-authored composition",
+          "source": "DFU Utility/EnemyBasics.cs rat ID 0: level 1, health 9..16, armor 6, damage 1..4 via the existing course-monster physical model; existing RULE-019 attributes/setup baseline; no spells",
+          "version": "m2-melee-native-v1"
+        },
+        "body": "m2-ground-rat",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "minimum": 1,
+          "mode": "authored",
+          "maximum": 1
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 50,
+          "willpower": 50,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "stock",
+        "visual": "rat",
+        "physical": "course-monster",
+        "corpse": "m2-ground-rat"
+      }
+    }
+  ]
+}

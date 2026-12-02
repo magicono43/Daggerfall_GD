@@ -168,7 +168,7 @@ func _advance(s: Dictionary) -> Dictionary:
 	var r: Dictionary = s.request
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	var v: Dictionary = s.archetype
-	var lease: Dictionary = core.randomness.source(r.session,self,"npc-generation")
+	var lease: Dictionary = core.enemy_random_source(self,r.session)
 	if not lease.ok: return failure("generation_source_unavailable")
 	if not s.assignment.has("level"):
 		var level: int = s.player_level if v.level.mode == "player" else int(v.level.minimum)

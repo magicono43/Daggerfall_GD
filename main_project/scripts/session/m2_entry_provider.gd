@@ -12,10 +12,10 @@ var _inventory_services := []
 var timings := {}
 
 func scenario() -> Dictionary:
-	return lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.KEY)
+	return lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.ENTRY_KEY)
 func selection() -> Dictionary:
 	var read := scenario()
-	return {"schema":"m2-scenario-selection-v1","key":Scenario.KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record)} if read.ok else {}
+	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record)} if read.ok else {}
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
@@ -43,6 +43,14 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	if not result.get("collision_ready",false):
 		lifecycle().complete_preflight(ticket,result); return
 	_entry.layout = result.ticket.duplicate(true)
+	for opponent: Dictionary in v.requirements.opponents:
+		var slot: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.slot)
+		var archetype: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.archetype)
+		if not slot.ok or not archetype.ok or not shell.dungeon_assembly.binding(_entry.layout,slot.record.value.placement,slot.record.value.record).get("ok",false):
+			lifecycle().complete_preflight(ticket,unavailable("Required authored opponent slot binding unavailable.")); return
+		var art: Dictionary = shell.enemy_visuals.resources.profile(archetype.record.value.get("visual","none"))
+		if not art.ok:
+			lifecycle().complete_preflight(ticket,unavailable("Required opponent appearance unavailable.")); return
 	# Required early context comes from declared inputs, never a rendered mesh.
 	var input: Dictionary = shell.dungeon_assembly.layouts.location_inputs(shell.dungeon_assembly.registry,v.layout)
 	if not input.ok:
@@ -96,6 +104,20 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
+		if result.ok:
+			var slots := []
+			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
+			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"m2-opening":slots}}
+			result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
+			if result.ok:
+				for opponent: Dictionary in v.requirements.opponents:
+					result = core.enemies.request(self,{"session":ticket.scope,"operation":"m2-opening-opponent","context":"m2-opening","slot":opponent.slot,"archetype":opponent.archetype,"layout_ticket":_entry.layout.duplicate(true)})
+					if not result.get("activated",false): break
+			if result.ok:
+				_inventory_services.append(requester)
+				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
+				result = encounter.bind(ticket.scope,v)
+				if result.ok: _inventory_services.append_array(encounter.services())
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout)
 		if result.ok:
 			_m2_scope = ticket.scope
@@ -104,7 +126,9 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
 			core.complete_readiness(ticket,{"ok":true,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
 			return
-	if _current(ticket,"initializing"): core.complete_readiness(ticket,{"ok":false,"reason":result.get("reason","Required fresh readiness failed.")})
+	if _current(ticket,"initializing"):
+		timings.initialization_failure = result.duplicate(true)
+		core.complete_readiness(ticket,{"ok":false,"reason":str(result.get("kind","Required fresh readiness failed."))+": "+str(result.get("reason",""))})
 
 func _prepare_lighting(policy: Dictionary) -> void:
 	var shell: RefCounted = _shell.get_ref()
@@ -149,6 +173,8 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	if state.has("scenario") and packet.phase == "presentation":
 		var checked: Dictionary = lifecycle().world.save_validate(state)
 		if not checked.ok: return checked
-		_prepare_lighting(scenario().record.value.lighting)
+		var saved: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",state.scenario.key)
+		if not saved.ok: return unavailable("Saved scenario presentation unavailable.")
+		_prepare_lighting(saved.record.value.lighting)
 		_m2_scope = packet.ticket.scope
 	return super.save_complete(packet)

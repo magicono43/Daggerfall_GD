@@ -76,6 +76,9 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 	for identity in _ui_controller_down: _ui_controller_down[identity].consumed = true
 	var result := _prepare_gameplay_view()
 	if not result.ok or not core.fresh_entry_current(owner,ticket): return {"ok":false,"reason":"Required fresh presentation unavailable."}
+	if is_instance_valid(enemy_visuals):
+		enemy_visuals.synchronize(ticket); enemy_visuals.render()
+		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required fresh enemy art unavailable."}
 	_native_reveal_scope = ticket.scope
 	return {"ok":true}
 
@@ -258,7 +261,7 @@ func advance_calendar(delta: float) -> bool:
 			core.required_service_lost(original_scope,"npc-sensing")
 			return false
 	if core.combat.available() and core.gates.simulation():
-		var attacks: Dictionary = core.combat.advance(core._calendar_current.duplicate(true))
+		var attacks: Dictionary = _advance_enemy_attack(core._calendar_current.duplicate(true))
 		if core.gates.session != original_scope: return false
 		if not attacks.ok:
 			message = "Enemy attack requires recovery: "+str(attacks.get("kind","unavailable"))
@@ -278,7 +281,10 @@ func advance_calendar(delta: float) -> bool:
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	if core.movement._provider != null and core.gates.simulation():
-		var motion: Dictionary = core.movement.advance(core._calendar_current.duplicate(true))
+		# A confirmed defeat during COMBAT can retire this exact sensing packet.
+		# No NPC MOVE work has run yet. Reassess on the next real interval instead
+		# of moving on stale intent or treating that known retirement as a failure.
+		var motion: Dictionary = {"ok":true,"kind":"sensing-interval-retired"} if core.sensing.interval_retired(core._calendar_current) else core.movement.advance(core._calendar_current.duplicate(true))
 		if not motion.ok:
 			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-movement")
@@ -286,6 +292,14 @@ func advance_calendar(delta: float) -> bool:
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(core._calendar_current.duplicate(true))
 	if is_instance_valid(combat_feedback): combat_feedback.advance(core._calendar_current.duplicate(true))
 	return true
+
+func _advance_enemy_attack(packet: Dictionary) -> Dictionary:
+	# Incoming hits also write the player's CHAR record. Retire performed MOVE
+	# custody before commitment, preserving batching while cadence is waiting.
+	if ground != null and core.combat.requires_actor_boundary(packet):
+		var settled: Dictionary = ground.retry_activity()
+		if not settled.get("ok",false): return {"ok":false,"kind":"enemy_target_motion_unsettled","reason":settled.get("reason","")}
+	return core.combat.advance(packet)
 
 func _advance_player_attack(packet: Dictionary) -> Dictionary:
 	if ground != null and core.player_combat.requires_actor_boundary(packet):
@@ -308,7 +322,7 @@ func retry_enemy_attacks() -> Dictionary:
 	var original_scope: String = core.snapshot().session
 	core.gates.release(_attack_recovery_hold,"enemy-attack-recovery")
 	_attack_recovery_hold = 0
-	var result: Dictionary = core.combat.advance(_attack_recovery_packet)
+	var result: Dictionary = _advance_enemy_attack(_attack_recovery_packet)
 	if core.snapshot().session != original_scope: return result
 	if result.ok:
 		# No voluntary motion occurred in the interrupted packet. Reassess from
@@ -1040,6 +1054,9 @@ func render() -> void:
 		host.essential_button("retry", func(): request(str(core.last_intent.get("mode", "new")), core.last_intent.get("selection", {})))
 		host.button(save_text("load.main_menu","Return to Main Menu"), func(): core.recover_menu())
 		host.essential_button("return_setup", return_to_setup)
+	elif state.status == "dead":
+		host.label("You have died.",24)
+		host.button("Return to Title",func(): request("return"))
 	elif state.session.is_empty():
 		if windows.top().get("window") == "creation" and creation_view != null and creation_view.active():
 			creation_view.render()
@@ -1087,7 +1104,7 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			if m2_walking(): host.label("M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			if m2_walking(): host.label("M2 encounter: save after an attack settles; resume and retry if needed. Loot remains pending." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and music controls are unavailable in this build.", 15)

@@ -34,6 +34,13 @@ var faults := {} # Failure-only fixture seam; no player setting or alternate mat
 signal component_settled(outcome: Dictionary)
 signal attack_settled(outcome: Dictionary)
 
+## Existing retained component facts establish hostility without inventing an
+## exact observation of the attacker. NPC owns any retained retaliation/memory.
+func perception_outcome(scope: String, id: String) -> Dictionary:
+	var state: Dictionary = _targets.get(id,{})
+	if scope != _scope or state.is_empty() or state.get("components",[]).is_empty(): return fail("settled_hostile_outcome_unavailable")
+	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":state.request.target,"attacker":state.request.actor,"clue":{},"provenance":"Actual retained COMBAT physical component; no additional positional observation"}
+
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	persistence = preload("res://scripts/combat/native_persistence.gd").new(self)
@@ -613,7 +620,8 @@ func native_capture() -> Dictionary:
 		selected[key] = Data.runtime(read.record.value)
 	var value := {"schema":"physical-native-v1","attacks":_attacks,"targets":_targets,"issued":_issued,"costs":_costs,"practice":_practice,"wear":_wear_issued,"frequency":_frequency,"cues":_cue_results,"impulses":_impulse_issued,"definitions":selected,"elapsed_ns":_elapsed_ns,"configuration":{"player_model":_player_model,"policy":_policy,"origin":_policy_origin}}
 	var payload := preload("res://scripts/save/native_vectors.gd").portable(value,_scope,_core.get_ref().actors.definitions.content_ticket())
-	return {"ok":true,"payload":payload} if native_validate(payload).ok else fail("invalid_native_physical")
+	var checked := native_validate(payload)
+	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func _native_definition_keys(attacks: Dictionary, targets: Dictionary, configuration: Dictionary) -> Dictionary:
 	var keys := {}
