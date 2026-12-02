@@ -4,6 +4,7 @@ const Configuration = preload("res://scripts/input/binding_configuration.gd")
 var input: RefCounted
 var viewport: Viewport
 var camera: Camera3D
+var composition: Node # Checked display-to-actual-camera geometry, when composed.
 var cursor_mode := false
 var requested_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var cursor := Vector2.ZERO
@@ -86,12 +87,15 @@ func _init(actions: RefCounted, target: Viewport, presentation: Camera3D) -> voi
 	camera = presentation
 	input.invalidated.connect(_invalidated)
 	input.mouse_motion.connect(_mouse)
+	input.pointer_observed.connect(_pointer_observed)
 	input.core.retiring.connect(_retire)
 	_sync()
 
 func dispose() -> void:
 	input.invalidated.disconnect(_invalidated)
 	input.mouse_motion.disconnect(_mouse)
+	input.pointer_observed.disconnect(_pointer_observed)
+	if input.pointer_guard == Callable(self,"_pointer_allowed"): input.pointer_guard = Callable()
 	input.core.retiring.disconnect(_retire)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -146,7 +150,7 @@ func _sync() -> void:
 	if Input.mouse_mode != mode: Input.mouse_mode = mode
 
 func _center_cursor() -> void:
-	cursor = viewport.get_visible_rect().get_center()
+	cursor = composition.world_center() if is_instance_valid(composition) else viewport.get_visible_rect().get_center()
 	if DisplayServer.get_name() != "headless": viewport.warp_mouse(cursor)
 
 func _mouse(event: InputEventMouseMotion) -> void:
@@ -157,6 +161,15 @@ func _mouse(event: InputEventMouseMotion) -> void:
 	elif _gestures.is_empty():
 		_motion += event.relative
 		_mouse_received = not event.relative.is_zero_approx() or _mouse_received
+
+func _pointer_observed(point: Vector2) -> void:
+	_sync()
+	if _eligible and cursor_mode: cursor = _clamp_cursor(point)
+
+func _pointer_allowed(point: Vector2) -> bool:
+	if not cursor_mode: return true
+	if not is_instance_valid(composition) or not composition.geometry.get("ok",false): return viewport.get_visible_rect().has_point(point)
+	return composition.world_point(point).ok
 
 func toggle() -> bool:
 	_sync()
@@ -183,6 +196,7 @@ func place_facing(scope: String, value: Dictionary, native_load := false) -> boo
 		if typeof(value.get(field)) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(value[field])): return false
 	if absf(value.pitch) > 89.0: return false
 	facing = Vector2(wrapf(value.yaw,-180.0,180.0),value.pitch)
+	if is_instance_valid(composition): composition.reset_temporal()
 	input.invalidate("explicit facing changed")
 	clear_pending()
 	_gestures.clear(); _stick_reservations.clear()
@@ -299,18 +313,28 @@ func origin_clearance_radius() -> float:
 func ray_context(scope: String) -> Dictionary:
 	_sync()
 	if scope != _scope or scope.is_empty() or not _eligible or not is_instance_valid(camera) or not camera.is_inside_tree(): return {"ok":false}
-	var point := cursor if cursor_mode else viewport.get_visible_rect().get_center()
+	var mapped := _camera_point(cursor_mode)
+	if not mapped.ok: return {"ok":false}
+	var point: Vector2 = mapped.point
 	return {"ok":true,"scope":scope,"ticket":input.context_ticket(),"cursor_mode":cursor_mode,"point":point,"origin":camera.project_ray_origin(point)-cosmetic_offset,"displayed_origin":camera.project_ray_origin(point),"cosmetic_offset":cosmetic_offset,"direction":camera.project_ray_normal(point),"yaw":facing.x,"pitch":facing.y}
 
 ## Combat uses resolved camera-forward even in cursor mode. This projection is
 ## valid during a scoped recovery hold; input eligibility is an admission gate.
 func combat_aim(scope: String, policy := "camera-forward") -> Dictionary:
 	if scope.is_empty() or scope != input.core.snapshot().session or not is_instance_valid(camera) or not camera.is_inside_tree() or policy not in ["camera-forward","cursor"]: return {"ok":false}
-	var point := cursor if policy == "cursor" and cursor_mode else viewport.get_visible_rect().get_center()
+	var mapped := _camera_point(policy == "cursor" and cursor_mode)
+	if not mapped.ok: return {"ok":false}
+	var point: Vector2 = mapped.point
 	var parent_basis := Basis.IDENTITY
 	if camera.get_parent() is Node3D: parent_basis = camera.get_parent().global_basis
 	return {"ok":true,"origin":camera.project_ray_origin(point)-parent_basis*cosmetic_offset,"forward":camera.project_ray_normal(point).normalized()}
 
 func ray_context_current(value: Dictionary) -> bool:
-	var point := cursor if cursor_mode else viewport.get_visible_rect().get_center()
+	var mapped := _camera_point(cursor_mode)
+	if not mapped.ok: return false
+	var point: Vector2 = mapped.point
 	return is_instance_valid(camera) and camera.is_inside_tree() and value.get("origin") == camera.project_ray_origin(point)-cosmetic_offset and value.get("displayed_origin") == camera.project_ray_origin(point) and value.get("cosmetic_offset") == cosmetic_offset and value.get("direction") == camera.project_ray_normal(point) and value.get("ok",false) and input.context_current(value.get("ticket",{})) and value.get("yaw") == facing.x and value.get("pitch") == facing.y and value.get("point") == point and value.get("cursor_mode") == cursor_mode
+
+func _camera_point(use_cursor: bool) -> Dictionary:
+	if is_instance_valid(composition) and composition.geometry.get("ok",false): return composition.world_point(cursor if use_cursor else composition.world_center())
+	return {"ok":true,"point":cursor if use_cursor else viewport.get_visible_rect().get_center()}

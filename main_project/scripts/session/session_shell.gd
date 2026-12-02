@@ -161,6 +161,12 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if not placement.persistence.placement_ready(layout,packet.ticket.scope): return {"ok":false,"reason":"Saved placement is no longer ready."}
 	view.place_origin(ground.placement_view_position(placement.snapshot()))
 	view_camera.reset_physics_interpolation()
+	var composition: Node = host.controller.providers.get("view_composition")
+	if is_instance_valid(composition):
+		if composition.world == null:
+			var composed: Dictionary = composition.recover_saved()
+			if not composed.ok: return {"ok":false,"reason":"Required restored view target is unavailable."}
+		composition.reset_temporal()
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(packet); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required restored enemy art is unavailable."}
@@ -452,6 +458,13 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
 		schedule_render())
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
+	action_input.pointer_guard = Callable(view,"_pointer_allowed")
+	var composition: Node = host.controller.providers.get("view_composition")
+	if is_instance_valid(composition):
+		host.add_child(composition)
+		composition.bind(host,view_camera,first_person_visuals)
+		view.composition = composition
+		core.retiring.connect(composition.reset_temporal)
 	core.interactions.attach(self)
 	core.interactions.changed.connect(schedule_render)
 	interaction_targets = preload("res://scripts/move/interaction_targets.gd").new()
@@ -465,6 +478,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	vitals_view.core = core
 	vitals_view.windows = windows
 	host.add_child(vitals_view)
+	if is_instance_valid(composition): composition.hud = vitals_view
 	native_notice = Label.new()
 	native_notice.name = "NativeLoadedNotice"
 	native_notice.position = Vector2(18,16)
@@ -891,11 +905,13 @@ func render() -> void:
 	if native_view:
 		host.logging_status = null
 		host.get_viewport().gui_release_focus()
+		vitals_view.release_navigation_focus()
 		return
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
 	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
 	var showing_picker: bool = windows.top().get("window") == "save-picker" and not core.busy()
-	host.panel.add_theme_constant_override("separation",0 if showing_inventory else 14)
+	var view_scale: float = host.controller.providers.view_composition.effective_ui_scale() if host.controller.providers.get("view_composition") != null else 1.0
+	host.panel.add_theme_constant_override("separation",0 if showing_inventory else roundi(14*view_scale))
 	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else (16 if showing_creation else 36)))
 	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else 36))
 	if not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
@@ -1080,22 +1096,25 @@ func restore_focus() -> void:
 		# Returning to gameplay must not leave Space/Enter or controller Confirm
 		# armed on the placeholder shell's Pause button. Menus retain UI focus.
 		host.get_viewport().gui_release_focus()
+		vitals_view.release_navigation_focus()
 		return
 	# Stock safe initial focus; restored identity is independent of the old Control.
 	if windows.top().get("window") == "prompt":
 		return # Prompt owns its safe choice, unarmed choice or active text field.
 	var focus_id := str(windows.top().get("focus", ""))
 	var layer_id := str(windows.top().get("id", ""))
-	var fallback: Button
-	for child in host.panel.get_children():
-		if child is Button:
+	var fallback: Control
+	var candidates: Array = host.panel.get_children()
+	for parameter: SpinBox in host.panel.find_children("ViewParameter*","SpinBox",true,false): candidates.append(parameter.get_line_edit())
+	for child in candidates:
+		if child is Button or (child is LineEdit and child.has_meta("focus_id")):
 			if fallback == null:
 				fallback = child
-			if child.text == focus_id:
+			if str(child.get_meta("focus_id",child.text)) == focus_id:
 				fallback = child
 			if not child.has_meta("focus_bound"):
 				child.set_meta("focus_bound", true)
-				child.focus_entered.connect(func(): windows.remember_focus(layer_id, child.text))
+				child.focus_entered.connect(func(): windows.remember_focus(layer_id, str(child.get_meta("focus_id",child.text))))
 	if fallback != null:
 		fallback.grab_focus()
 
@@ -1107,6 +1126,9 @@ func unavailable(text: String, reason: String) -> void:
 	host.panel.add_child(button)
 
 func render_settings(top: Dictionary) -> void:
+	var composition: Node = host.controller.providers.get("view_composition")
+	var window_id: String = top.get("id","")
+	if is_instance_valid(composition): composition.render_settings(host.panel,func(text: String): message = text; schedule_render(),func(): return windows.top().get("id","") == window_id)
 	var world_materials: RefCounted = host.controller.providers.get("world_materials")
 	if world_materials != null:
 		var preset := OptionButton.new()

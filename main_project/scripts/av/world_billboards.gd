@@ -190,7 +190,7 @@ func _process(delta: float) -> void:
 	# One service clock per CORE session, shared even by blocks loaded later.
 	elapsed = resources.presentation_time(delta,gates)
 	if resources.selected != _last_preset: rebatch(false)
-	var camera := get_viewport().get_camera_3d()
+	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera != null: render(to_local(camera.global_position),global_basis.inverse()*camera.global_basis)
 func projection(id: String) -> Dictionary:
 	if not _instances.has(id): return {"ok":false,"kind":"missing_billboard"}

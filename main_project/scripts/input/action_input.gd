@@ -5,6 +5,8 @@ signal failure(report: Dictionary)
 signal controller_changed
 signal invalidated(reason: String)
 signal mouse_motion(event: InputEventMouseMotion)
+signal pointer_observed(position: Vector2)
+var pointer_guard := Callable() # Actual displayed world geometry; GUI retains first refusal.
 const Bindings = preload("res://scripts/input/action_bindings.gd")
 const CAPACITY := 256 # Ordered logical edges, not physical events or physics frames.
 const DISCONNECT_OWNER := "action-input-disconnect"
@@ -129,6 +131,7 @@ func _id(value: Dictionary) -> String:
 
 func observe(event: InputEvent) -> void:
 	_synchronize()
+	if event is InputEventMouseMotion or event is InputEventMouseButton: pointer_observed.emit(event.position)
 	if event is InputEventJoypadMotion:
 		if event.device != selected_controller or not _connected.has(event.device): return
 		_axes[event.axis] = event.axis_value
@@ -184,6 +187,11 @@ func accept(event: InputEvent) -> bool:
 		return _accept_value({"kind":"trigger","code":event.axis,"location":0,"device":event.device})
 	var value := _identity(event)
 	if value.is_empty() or not value.pressed or value.echo: return false
+	if event is InputEventMouseButton and pointer_guard.is_valid() and not pointer_guard.call(event.position):
+		var identity := _id(value)
+		if _physical.has(identity): _physical[identity].accepted = true
+		finish_consumed(event)
+		return true # Require release/new press; a resize cannot arm this held source.
 	var accepted := _accept_value(value)
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]:
 		_release(_id(value)) # Wheel steps are complete taps; no platform up required.

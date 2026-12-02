@@ -1,5 +1,11 @@
 # UI-006 vitals and disclosed effects
 
+IMP-024 Increment 2 adds independent gameplay-HUD sampling and overlay/docked
+composition through [the view contract](../av/VIEW_COMPOSITION.md). The gameplay
+rows scroll within their available area, while details stay native resolution.
+Sampling preserves focus identity and coherent GUI coordinate transforms;
+covered HUD controls and their embedded viewport reject input.
+
 The normal shell composes `vitals_view.gd`. CHAR supplies the detached narrow
 `presentation_projection(session,actor)` containing coherent current/max pools,
 units and owner breath visibility; it does not copy receipts, sources or the

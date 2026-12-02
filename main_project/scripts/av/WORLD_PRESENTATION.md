@@ -1,5 +1,10 @@
 # World presentation — IMP-024 Increment 1
 
+Increment 2 composes these world consumers through the shared actual camera and
+view targets; see [view composition](VIEW_COMPOSITION.md) for raster, color,
+effect and HUD ordering. The explicit weak camera binding preserves billboard,
+enemy and corpse facing when the camera renders from a child viewport.
+
 `data/world_presentation.gd` owns `av.world-presentation:catalog` under normal
 locked DATA package/loose add, replace and patch precedence. No package shader,
 script, scene or new executable provider is admitted. `world-presentation-v1`

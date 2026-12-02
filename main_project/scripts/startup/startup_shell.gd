@@ -25,17 +25,20 @@ func _ready() -> void:
 	# Actual controls still consume their own clicks.
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	get_tree().auto_accept_quit = false
+	get_window().min_size = Vector2i(640,480)
 	var fixture_material := Callable()
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--startup-fixture="): fixture_material = Callable(self,"fixture_actor_material")
 	session_shell = preload("res://scripts/session/session_shell.gd").new(self,fixture_material)
 	var background := ColorRect.new()
 	background.name = "StartupBackdrop"
+	background.z_index = -5 # Covered world, below HUD and display-resolution menus.
 	background.color = Color("17212a")
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	var margin := MarginContainer.new()
+	margin.z_index = 30 # Display-resolution active menus compose above gameplay HUD.
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 36)
@@ -49,6 +52,7 @@ func _ready() -> void:
 	panel = VBoxContainer.new()
 	panel.add_theme_constant_override("separation", 14)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -58,7 +62,7 @@ func _ready() -> void:
 		return
 	# Combined verification retains every ordinary registration; only roots differ.
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
-	if fixture.get("mode") == "world-presentation": ordinary_composition = true
+	if fixture.get("mode") in ["world-presentation","view-composition"]: ordinary_composition = true
 	if ordinary_composition:
 		var scenery_sources := preload("res://scripts/data/world_presentation.gd").sources()
 		if not controller.providers.classic.register_adapter("world-scenery-v1",scenery_sources) or not controller.providers.classic.enable_capability("world-scenery-v1"):
@@ -229,7 +233,8 @@ func label(text: String, size := 18) -> void:
 	var item := Label.new()
 	item.text = text
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.add_theme_font_size_override("font_size", size)
+	var view_scale: float = controller.providers.view_composition.effective_ui_scale() if controller.providers.get("view_composition") != null else 1.0
+	item.add_theme_font_size_override("font_size", ceili(size*view_scale))
 	item.autowrap_trim_flags = 0
 	if controller.providers.get("presentation") != null:
 		var role := "title" if size >= 24 else "small-ui" if size <= 15 else "body"
@@ -247,7 +252,8 @@ func button(text: String, action: Callable, container: Node = null) -> void:
 		# Wrapped controls have no text-derived minimum width. Share the row's
 		# available width instead of collapsing MOD/profile actions to padding.
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.custom_minimum_size.y = 40
+	var view_scale: float = controller.providers.view_composition.effective_ui_scale() if controller.providers.get("view_composition") != null else 1.0
+	item.custom_minimum_size.y = 40*view_scale
 	var generation := render_generation
 	item.pressed.connect(func():
 		if generation == render_generation:
@@ -461,6 +467,7 @@ func _notification(what: int) -> void:
 	# This disposable course accounts explicit eligible intervals and supplies
 	# its own Pause control. Desktop focus must not invalidate setup mid-await.
 	# Ordinary gameplay and all non-review fixtures retain normal focus gates.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") == "view-composition" and fixture.get("controlled_focus",false): return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN] and fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","enemy-visuals","enemy-attacks","npc-movement"] and fixture.get("interactive_review",false):
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -592,6 +599,8 @@ func run_fixture() -> void:
 		script_path = "res://tests/action_input_cases.gd"
 	elif fixture.get("mode") == "qualification":
 		script_path = "res://tests/verification_cases.gd"
+	elif fixture.get("mode") == "view-composition":
+		script_path = "res://tests/view_composition_cases.gd"
 	elif fixture.get("mode") == "world-presentation":
 		script_path = "res://tests/world_preference_relaunch_cases.gd" if fixture.get("relaunch",false) else "res://tests/world_presentation_cases.gd"
 	elif fixture.get("mode") == "classic":
@@ -764,7 +773,7 @@ func run_fixture() -> void:
 		checks.native_cleanup = {"ok":video_cleanup.ok and music_cleanup.ok,"video":video_cleanup,"music":music_cleanup}
 		checks.ok = checks.ok and checks.native_cleanup.ok
 	var target := str(fixture.sandbox).path_join("reload-result.json" if fixture.get("mode") in ["player-attacks_reload","npc-movement_reload","npc-sensing_reload","item-persistence_reload","creation-draft_reload","ground-movement_reload","actor-state_reload","dungeon-assembly_reload", "view-cursor_reload", "binding-config_reload", "m1-composition_reload", "variant-inputs_reload", "layout-inputs_reload", "mods_reload", "planning_reload", "publication_reload", "randomness-session_reload", "locale-fonts_reload", "translation-preferences_reload", "replacements_reload","native_reload"] else "result.json")
-	if fixture.get("mode") == "world-presentation" and fixture.get("relaunch",false): target = str(fixture.sandbox).path_join("relaunch-result.json")
+	if fixture.get("mode") in ["world-presentation","view-composition"] and fixture.get("relaunch",false): target = str(fixture.sandbox).path_join("relaunch-result.json")
 	var file := FileAccess.open(target, FileAccess.WRITE)
 	file.store_string(JSON.stringify(checks, "\t"))
 	file.close()

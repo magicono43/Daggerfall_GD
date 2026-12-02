@@ -126,7 +126,7 @@ func advance(packet: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	synchronize(); render()
 func render() -> void:
-	var camera := get_viewport().get_camera_3d()
+	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera == null: return
 	for actor in instances:
 		var instance: Dictionary = instances[actor]

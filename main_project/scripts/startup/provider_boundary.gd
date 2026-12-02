@@ -13,6 +13,7 @@ var media: RefCounted
 var media_preferences: RefCounted
 var combat_preferences := preload("res://scripts/av/combat_preferences.gd").new()
 var world_materials := preload("res://scripts/av/world_materials.gd").new()
+var view_composition := preload("res://scripts/av/view_composition.gd").new()
 var _preference_stores: Dictionary = {}
 var layouts: RefCounted
 var variants: RefCounted
@@ -50,6 +51,9 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_archetypes.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/world_presentation.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/view_profiles.gd").new(),"",[])
+	view_composition.definitions = definitions
+	view_composition.classic = classic
 	world_materials.definitions = definitions
 	world_materials.classic = classic
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/interactions.gd").new(),"",[])
@@ -269,6 +273,7 @@ func discard_classic_candidate() -> void:
 
 func dispose() -> void:
 	world_materials.dispose()
+	if is_instance_valid(view_composition) and not view_composition.is_inside_tree(): view_composition.free()
 	before_menu = Callable()
 	if creation_art != null: creation_art.dispose()
 	if inventory_art != null: inventory_art.dispose()

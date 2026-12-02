@@ -1686,3 +1686,20 @@ sample: 18,646,264,505 logical bytes / 152,375 files; largest unrelated roots re
 protected. No net allocated/free-space claim. See
 [delivery/audit](evidence/ENEMY-VISUAL-CATALOG-2026-11-30.md) and
 `main_project/tests/.runs/enemy-catalog-audit-2026-11-30/`.
+## 2026-12-01 IMP-024 Increment 2
+
+Final focused view/HUD children compacted their isolated storage automatically
+(23 files /24,349 logical bytes headless; 37 /6,241,305 rendered). After all jobs
+returned and a non-elevated no-engine check, 18 exact owned development/input/
+diagnostic roots were compacted: 6,748 files /689,282,219 logical bytes removed.
+Verified source/input archives, terminal reports, corrected failure evidence and
+reviewed captures remain. Identical copied native dependencies have canonical
+hash bindings; no task-owned full copied review build remains. External data,
+active/uncertain roots and unrelated history are protected. No allocated/free-space
+claim is made. See [delivery evidence](evidence/IMP-024-INCREMENT-2-2026-12-01.md),
+`main_project/tests/.runs/imp024-cleanup.json`, per-root compaction receipts and
+the metadata-only `imp024-retention.json`. Cleanup starts no comprehensive check,
+export or acceptance gate.
+Final metadata-only retention: 19,508,727,165 logical bytes /158,061 files,
+including loose-root files. Eight largest older consumers remain protected;
+no reparse target was followed and allocated/free-space savings are unmeasured.

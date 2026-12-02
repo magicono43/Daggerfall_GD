@@ -303,6 +303,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# This asset-independent input fixture has no published DATA/TIME provider.
 	# Match action_input_cases; the calendar suite qualifies real composition.
 	stock.core.calendar.definitions = null
+	# This input-only fixture also has no published SAVE policy. Native SAVE
+	# activation remains required in real compositions and its own qualification.
+	stock.core.saves.definitions = null
 	check("stock session admits controlled provider",stock.request("new").kind == "Succeeded")
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame

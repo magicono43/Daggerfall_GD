@@ -38,6 +38,7 @@ func start(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
 		controls.declare_settings(settings)
 		if providers.get("combat_preferences") != null: providers.combat_preferences.declare_settings(settings)
 		if providers.get("world_materials") != null: providers.world_materials.declare_settings(settings)
+		if providers.get("view_composition") != null: providers.view_composition.declare_settings(settings)
 		settings.declare("npc/infighting",false,TYPE_BOOL,"live")
 		settings.declare("npc/enhanced_combat_ai",true,TYPE_BOOL,"live")
 		if providers.get("presentation") != null:

@@ -1,0 +1,261 @@
+{
+  "path": "catalog",
+  "entries": [
+    {
+      "value": {
+        "kind": "resolution",
+        "label": "320 × 200",
+        "integer": true,
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "width": 320,
+        "schema": "view-profiles-v1",
+        "height": 200
+      },
+      "id": "retro-320"
+    },
+    {
+      "value": {
+        "kind": "resolution",
+        "label": "640 × 400",
+        "integer": true,
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "width": 640,
+        "schema": "view-profiles-v1",
+        "height": 400
+      },
+      "id": "retro-640"
+    },
+    {
+      "value": {
+        "kind": "framing",
+        "label": "4:3 corrected",
+        "aspect": 1.3333333333333333,
+        "integer": true,
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "schema": "view-profiles-v1"
+      },
+      "id": "classic-frame"
+    },
+    {
+      "value": {
+        "kind": "framing",
+        "label": "16:10 square pixels",
+        "aspect": 1.6,
+        "integer": true,
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "schema": "view-profiles-v1"
+      },
+      "id": "square-frame"
+    },
+    {
+      "value": {
+        "kind": "palette",
+        "colors": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "label": "Project color palette",
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "metric": "srgb-squared",
+        "schema": "view-profiles-v1",
+        "tie": "first"
+      },
+      "id": "review-colors"
+    },
+    {
+      "value": {
+        "kind": "effect",
+        "inputs": [
+          "color",
+          "depth"
+        ],
+        "after": [],
+        "stage": 0,
+        "scope": "world",
+        "modes": [
+          "display",
+          "retro"
+        ],
+        "label": "depth-of-field",
+        "requires": [],
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "implementation": "depth-of-field",
+        "schema": "view-profiles-v1"
+      },
+      "id": "depth-of-field"
+    },
+    {
+      "value": {
+        "kind": "effect",
+        "inputs": [
+          "color",
+          "depth",
+          "motion"
+        ],
+        "after": [],
+        "stage": 10,
+        "scope": "world",
+        "modes": [
+          "display",
+          "retro"
+        ],
+        "label": "motion-blur",
+        "requires": [],
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "implementation": "motion-blur",
+        "schema": "view-profiles-v1"
+      },
+      "id": "motion-blur"
+    },
+    {
+      "value": {
+        "kind": "effect",
+        "inputs": [
+          "color"
+        ],
+        "after": [],
+        "stage": 20,
+        "scope": "world",
+        "modes": [
+          "display",
+          "retro"
+        ],
+        "label": "bloom",
+        "requires": [],
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "implementation": "bloom",
+        "schema": "view-profiles-v1"
+      },
+      "id": "bloom"
+    },
+    {
+      "value": {
+        "kind": "effect",
+        "inputs": [
+          "color"
+        ],
+        "after": [],
+        "stage": 30,
+        "scope": "world",
+        "modes": [
+          "display",
+          "retro"
+        ],
+        "label": "vignette",
+        "requires": [],
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "implementation": "vignette",
+        "schema": "view-profiles-v1"
+      },
+      "id": "vignette"
+    },
+    {
+      "value": {
+        "kind": "effect",
+        "inputs": [
+          "color",
+          "sky"
+        ],
+        "after": [],
+        "stage": 40,
+        "scope": "world",
+        "modes": [
+          "display",
+          "retro"
+        ],
+        "label": "quantization",
+        "requires": [],
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "implementation": "quantization",
+        "schema": "view-profiles-v1"
+      },
+      "id": "quantization"
+    },
+    {
+      "value": {
+        "effects": [
+          "depth-of-field",
+          "motion-blur",
+          "bloom",
+          "vignette",
+          "quantization"
+        ],
+        "motion_strength": 0.6,
+        "kind": "preset",
+        "bloom_threshold": 0.7,
+        "label": "Stock effects",
+        "schema": "view-profiles-v1",
+        "bloom_strength": 0.2,
+        "provenance": {
+          "source": "Project-authored AV-005/006 stock profile"
+        },
+        "vignette_strength": 0.25,
+        "levels": 8,
+        "dither_strength": 0.5,
+        "blur_pixels": 3,
+        "focus_metres": 4,
+        "focus_range": 3
+      },
+      "id": "stock"
+    },
+    {
+      "id": "classic-art",
+      "value": {
+        "schema": "view-profiles-v1",
+        "kind": "palette",
+        "source": "classic-art",
+        "tie": "first",
+        "provenance": {
+          "source": "Read-only ART_PAL.COL; separate post-color policy; DFU DFPalette header convention"
+        },
+        "metric": "srgb-squared",
+        "label": "Classic art palette"
+      }
+    }
+  ],
+  "operation": "add",
+  "domain": "av.view"
+}

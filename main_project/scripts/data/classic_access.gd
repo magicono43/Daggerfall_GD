@@ -434,6 +434,18 @@ func creation_source(file: String) -> Dictionary:
 	if bytes.size() != length: return {"ok":false,"reason":"Incomplete creation source read: "+file}
 	return {"ok":true,"bytes":bytes,"source":_active_source.path_join(file),"sha256":ActorFormats.sha256(bytes)}
 
+func presentation_palette() -> Dictionary:
+	# Separate post-color capability; never changes an image's decode palette.
+	if not ready(): return {"ok":false,"kind":"classic_not_ready"}
+	var stream := FileAccess.open(_active_source.path_join("ART_PAL.COL"),FileAccess.READ)
+	if stream == null: return {"ok":false,"kind":"post_palette_unavailable"}
+	var length := stream.get_length()
+	if length not in [768,776]: stream.close(); return {"ok":false,"kind":"invalid_post_palette_length"}
+	var bytes := stream.get_buffer(length); stream.close()
+	var decoded: Dictionary = preload("res://scripts/data/classic_image.gd").new().palette(bytes)
+	if not decoded.ok: return decoded
+	return decoded.merged({"provenance":{"source":"ART_PAL.COL","sha256":ActorFormats.sha256(bytes)}})
+
 func creation_book(id: int) -> Dictionary:
 	# Narrow read-only qualification for retained biography book intent. Rendering,
 	# book UI, possession construction and SAVE stay with their later owners.

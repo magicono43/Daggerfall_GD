@@ -26,6 +26,57 @@ var _rendered_effects_revision := -2
 var _rendered_capacity := -1
 var effect_rebuilds := 0
 var _effects_available := false
+var _hud_container: SubViewportContainer
+var _hud_viewport: SubViewport
+var _pixelated := false
+var _hud_raster := Vector2i(320,200)
+var _ui_scale := 1.0
+var hud_effective_shrink := 1
+var _hud_scroll: ScrollContainer
+var _dock_rect := Rect2()
+
+func configure_composition(pixelated: bool, raster: Vector2i, ui_scale: float, dock_rect := Rect2()) -> void:
+	_pixelated = pixelated; _hud_raster = raster; _ui_scale = ui_scale
+	_dock_rect = dock_rect
+	if not is_instance_valid(_rows): return
+	var focused := _hud_scroll.get_viewport().gui_get_focus_owner()
+	var retain_focus: bool = focused != null and (_hud_scroll == focused or _hud_scroll.is_ancestor_of(focused))
+	if pixelated and _hud_container == null:
+		_hud_container = SubViewportContainer.new(); _hud_container.name = "GameplayHUDTarget"
+		_hud_container.stretch = true; _hud_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_hud_container.mouse_filter = Control.MOUSE_FILTER_PASS
+		add_child(_hud_container)
+		_hud_viewport = SubViewport.new(); _hud_viewport.disable_3d = true; _hud_viewport.transparent_bg = true
+		_hud_viewport.use_hdr_2d = false
+		_hud_container.add_child(_hud_viewport)
+		_hud_scroll.reparent(_hud_viewport,false)
+	elif not pixelated and _hud_container != null:
+		_hud_scroll.reparent(self,false); _hud_container.queue_free(); _hud_container = null; _hud_viewport = null
+	var source_theme := theme
+	var ancestor := get_parent_control()
+	while source_theme == null and ancestor != null:
+		source_theme = ancestor.theme; ancestor = ancestor.get_parent_control()
+	_rows.theme = source_theme
+	_hud_scroll.theme = source_theme
+	_rows.add_theme_constant_override("separation",roundi(4*ui_scale))
+	for id in _bars:
+		if _configuration.has("targets"): _bars[id].custom_minimum_size.y = _configuration.targets[id].height*ui_scale
+	_update_hud_target()
+	if retain_focus and is_instance_valid(focused) and focused.is_visible_in_tree() and not (focused is BaseButton and focused.disabled): focused.grab_focus()
+
+func _update_hud_target() -> void:
+	if _hud_container == null: return
+	_hud_container.size = size
+	var area := get_viewport_rect().size
+	# Keep at least eight raster pixels per default glyph. HUD sampling is
+	# independent of the world target; details remain at display resolution.
+	hud_effective_shrink = mini(maxi(1,floori(18*_ui_scale/8)),maxi(1,roundi(maxf(area.x/_hud_raster.x,area.y/_hud_raster.y))))
+	_hud_container.stretch_shrink = hud_effective_shrink
+	_hud_viewport.size_2d_override = Vector2i(size)
+	_hud_viewport.size_2d_override_stretch = true
+
+func release_navigation_focus() -> void:
+	if _hud_viewport != null: _hud_viewport.gui_release_focus()
 
 func toggle_details() -> void:
 	if _details_window.is_empty(): open_details()
@@ -55,9 +106,14 @@ func _ready() -> void:
 	position = Vector2(18,0)
 	custom_minimum_size = Vector2(280,0)
 	size = custom_minimum_size
+	_hud_scroll = ScrollContainer.new(); _hud_scroll.name = "GameplayHUDScroll"
+	_hud_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hud_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hud_scroll.follow_focus = true
+	add_child(_hud_scroll)
 	_rows = VBoxContainer.new()
-	_rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_rows)
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hud_scroll.add_child(_rows)
 	for id in ["health","fatigue","magicka","breath"]:
 		var label := Label.new()
 		label.name = id+"-label"
@@ -124,7 +180,7 @@ func bind(session: String, identity: String) -> bool:
 		var target: Dictionary = _configuration.targets[id]
 		var color: Array = target.color
 		_bars[id].get_theme_stylebox("fill").bg_color = Color(color[0],color[1],color[2],color[3])
-		_bars[id].custom_minimum_size.y = target.height
+		_bars[id].custom_minimum_size.y = target.height*_ui_scale
 		_rows.move_child(_labels[id],_rows.get_child_count()-1)
 		_rows.move_child(_bars[id],_rows.get_child_count()-1)
 	_rows.move_child(_effects,_rows.get_child_count()-1)
@@ -188,12 +244,21 @@ func refresh() -> void:
 		_details_scroll.visible = not _details_window.is_empty() and top.get("id") == _details_window
 		visible = visible or _details_scroll.visible
 		_status.disabled = not core.snapshot().ready or (not top.is_empty() and top.get("id") != _details_window)
+		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if _status.disabled else Control.MOUSE_BEHAVIOR_ENABLED
+		focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if _status.disabled else Control.FOCUS_BEHAVIOR_ENABLED
+		if not _status.disabled and get_index() != get_parent().get_child_count()-1: get_parent().move_child(self,get_parent().get_child_count()-1)
+		_hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE if _status.disabled else Control.MOUSE_FILTER_STOP
+		if _hud_viewport != null: _hud_viewport.gui_disable_input = _status.disabled
 		for button: Button in _effects.get_children(): button.disabled = _status.disabled
 	var area := get_viewport_rect().size
-	var height := minf(area.y-36,maxf(180,_rows.get_combined_minimum_size().y))
+	var margin := 18*_ui_scale
+	size.x = minf(float(_configuration.get("width",280))*_ui_scale,maxf(64,area.x-margin*2))
+	var available_height := minf(area.y-margin*2,_dock_rect.size.y-margin*2) if _dock_rect.has_area() else area.y-margin*2
+	var height := minf(maxf(64,available_height),maxf(180*_ui_scale,_rows.get_combined_minimum_size().y))
 	size.y = height
-	position.y = area.y-height-18
-	position.x = area.x-size.x-18 if _configuration.get("anchor") == "right" else 18.0
+	_update_hud_target()
+	position.y = area.y-height-margin
+	position.x = area.x-size.x-margin if _configuration.get("anchor") == "right" else margin
 	_details_scroll.size = Vector2(minf(360,area.x-36),minf(400,area.y-36))
 	_details_scroll.global_position = Vector2(clampf(global_position.x+size.x+18,18,maxf(18,area.x-_details_scroll.size.x-18)),maxf(18,area.y-_details_scroll.size.y-18))
 	var revision := core.disclosed_effects_revision(scope,actor)
@@ -273,7 +338,7 @@ func refresh() -> void:
 		button.text = ("! " if warned(group) else "")+group.label
 		button.clip_text = true
 		button.expand_icon = true
-		button.custom_minimum_size = Vector2(minf(140,size.x),28)
+		button.custom_minimum_size = Vector2(minf(140*_ui_scale,size.x),28*_ui_scale)
 		button.tooltip_text = group.label
 		# Missing cosmetic artwork has a generated generic marker, no asset load.
 		button.text = "◆ "+button.text

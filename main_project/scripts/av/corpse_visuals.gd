@@ -36,7 +36,7 @@ func synchronize() -> void:
 			# when disabled/offscreen; scene reconstruction cannot replay it.
 			notices[s.corpse] = true
 			if core.corpses.claim_finalized_text(self,scope,s.actor) and preferences.value(preferences.DEATH_TEXT) and instance.root.is_visible_in_tree():
-				var camera := get_viewport().get_camera_3d()
+				var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 				if camera != null and camera.is_position_in_frustum(instance.root.global_position):
 					var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(s.source.layout_ticket)
 					if space != null and space.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position,instance.root.global_position+Vector3.UP*0.05)).is_empty(): finalized_text.emit("Remains are ready.")
