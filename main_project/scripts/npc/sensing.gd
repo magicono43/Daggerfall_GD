@@ -16,8 +16,9 @@ var _targets := {}
 var _retaliation := {}
 var _outcomes := {}
 var _alerts := {}
-var _practice := {} # Legacy completed minute dedup; lifetime follow-up recorded in STATE_LIFETIME_GUIDANCE_AUDIT.md. Do not copy this history pattern.
-var _pending_practice := {} # Recovery visits outstanding acknowledgements only.
+var _practice_cursor := 0 # Last reported game minute + 1; no per-minute collection.
+var _practice_pending := {} # Only the current unacknowledged request.
+var _practice_delivering := false # A provider callback cannot recursively deliver.
 var _operation := {}
 var _elapsed := 0
 var _last_interval := -1
@@ -41,7 +42,7 @@ func bind(scope: String, services: Array) -> Dictionary:
 	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
 	if providers.size() > 1: return failure("ambiguous_perception_provider")
 	_scope = scope
-	_provider = null # Hydrated idle history is not a live perception provider.
+	_provider = null # Hydrated idle state is not a live perception provider.
 	if providers.is_empty(): return {"ok":true,"available":false} # No fabricated MAGIC/relationship defaults.
 	var service: Dictionary = providers[0]
 	if service.owner != "NPC" or service.lifetime != "session" or not service.get("ready",false) or not is_instance_valid(service.provider): return failure("invalid_perception_provider")
@@ -214,18 +215,27 @@ func _illusion(track: Dictionary, context: Dictionary) -> Dictionary:
 	return {"ok":true,"passes":int(track.illusion.roll.roll) <= chance,"kind":family}
 
 func practice_current(request: Dictionary) -> bool:
-	return _current() and _practice.get(str(request.get("minute",-1)),{}).get("request") == request
+	return _current() and not _practice_pending.is_empty() and _practice_pending.get("request") == request
 func _recover_practice() -> Dictionary:
-	for key in _pending_practice.keys():
-		var state: Dictionary = _practice[key]
-		if _provider != null and _provider.get_ref() != null and _provider.get_ref().has_method("perception_prepare_practice"):
-			var prepared := _call("perception_prepare_practice",state.request)
-			if not prepared.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":prepared}
-		var result: Dictionary = _core.get_ref().actors.perception_practice(self,state.request)
-		if not result.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":result}
-		if faults.get("practice_ack",false): return failure("practice_ack_pending")
-		state.ack = result
-		_pending_practice.erase(key)
+	if _practice_pending.is_empty(): return {"ok":true}
+	if _practice_delivering: return failure("practice_ack_pending")
+	_practice_delivering = true
+	var result := _deliver_practice()
+	_practice_delivering = false
+	return result
+func _deliver_practice() -> Dictionary:
+	var request: Dictionary = _practice_pending.request.duplicate(true)
+	if _provider != null and _provider.get_ref() != null and _provider.get_ref().has_method("perception_prepare_practice"):
+		var prepared := _call("perception_prepare_practice",request)
+		if not prepared.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":prepared}
+	var core: RefCounted = _core.get_ref()
+	var result: Dictionary = core.actors.perception_practice(self,request)
+	if not result.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":result}
+	if not practice_current(request): return failure("practice_scope_retired")
+	if faults.get("practice_ack",false) or faults.get("practice_release",false): return failure("practice_ack_pending")
+	var released: Dictionary = core.actors.release_perception_practice(self,request)
+	if not released.ok: return {"ok":false,"kind":"practice_ack_pending","provider_result":released}
+	_practice_pending.clear()
 	return {"ok":true}
 func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> Dictionary:
 	if not _fallback_usable(track,target,geometry,context,minute): return {"ok":true,"detected":false,"kind":"no_stealth_clue"}
@@ -242,9 +252,9 @@ func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: 
 	var roll := _roll(chance.value)
 	if not roll.ok: return roll
 	track.stealth = {"meaning":"remaining hidden for this check","minute":minute,"window":window,"roll":roll.duplicate(true),"inputs":{"distance":geometry.distance,"skill":capability.stealth}}
-	if target == core.player_actor and not _practice.has(str(minute)):
-		_practice[str(minute)] = {"request":{"session":_scope,"actor":target,"minute":minute,"amount":int(_policy.practice_amount),"source":"npc-stealth-roll-v1"}}
-		_pending_practice[str(minute)] = true
+	if target == core.player_actor and minute >= _practice_cursor:
+		_practice_cursor = minute+1
+		_practice_pending = {"request":{"session":_scope,"actor":target,"minute":minute,"amount":int(_policy.practice_amount),"source":"npc-stealth-roll-v1"}}
 	return {"ok":true,"detected":roll.failure,"kind":"stealth_roll"}
 
 func _fallback_usable(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> bool:
@@ -312,12 +322,16 @@ func advance(packet: Dictionary) -> Dictionary:
 	if _busy or not _current() or not _core.get_ref().gates.simulation(): return failure("ineligible_or_stale")
 	if not _core.get_ref().calendar.ordinary_interval_settled(packet): return failure("clock_interval_unsettled")
 	if packet == _last_packet:
-		if _last_result.get("kind") == "practice_ack_pending":
+		if not _practice_pending.is_empty():
 			var recovered := _recover_practice()
-			if recovered.ok: _last_result = recovered
+			if not recovered.ok: return recovered
+			if _last_result.get("kind") == "practice_ack_pending": _last_result = recovered
 		return _last_result.duplicate(true)
 	if not _core.get_ref().calendar_interval_current(packet): return failure("ineligible_or_stale")
 	if packet.interval <= _last_interval or packet.elapsed_ns <= 0: return failure("obsolete_interval")
+	# Do not accumulate reports or advance clocks past unfinished practice.
+	var recovered := _recover_practice()
+	if not recovered.ok: return recovered
 	var core: RefCounted = _core.get_ref()
 	var roster: Array = core.enemies.sensory_roster(_scope)
 	# Validate each real binding before clocks/memory change. A complete replacement
@@ -526,29 +540,31 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1
 	_relationship_revision = 0
+	_practice_cursor = 0
 	_next_reassessment.clear()
-	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_operation,_last_packet,_last_result]: dictionary.clear()
+	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
 	_retired_interval.clear()
 
 func native_capture() -> Dictionary:
-	if _busy or not _pending_practice.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
-	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"sensing-native-idle-v1","tracks":_tracks,"targets":_targets,"retaliation":_retaliation,"outcomes":_outcomes,"alerts":_alerts,"practice":_practice,"reassessment":_next_reassessment,"elapsed":_elapsed,"revision":_revision,"relationship_revision":_relationship_revision},_scope,_core.get_ref().actors.definitions.content_ticket())
-	if not _tracks.is_empty() or not _targets.is_empty() or not _retaliation.is_empty() or not _outcomes.is_empty() or not _alerts.is_empty() or not _practice.is_empty() or not _next_reassessment.is_empty():
-		payload.schema = "sensing-native-live-v1"
+	if _busy or _practice_delivering or not _practice_pending.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"sensing-native-idle-v2","tracks":_tracks,"targets":_targets,"retaliation":_retaliation,"outcomes":_outcomes,"alerts":_alerts,"practice_cursor":_practice_cursor,"reassessment":_next_reassessment,"elapsed":_elapsed,"revision":_revision,"relationship_revision":_relationship_revision},_scope,_core.get_ref().actors.definitions.content_ticket())
+	if not _tracks.is_empty() or not _targets.is_empty() or not _retaliation.is_empty() or not _outcomes.is_empty() or not _alerts.is_empty() or _practice_cursor > 0 or not _next_reassessment.is_empty():
+		payload.schema = "sensing-native-live-v2"
 		payload["policies"] = _policies.duplicate(true)
 		payload["profiles"] = _profiles.duplicate(true)
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice,_pending_practice,_elapsed,_revision,_relationship_revision,_next_reassessment])
+	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment])
 
 func native_validate(payload: Dictionary) -> Dictionary:
-	if payload.get("schema") == "sensing-native-live-v1": return preload("res://scripts/npc/sensing_native.gd").validate(payload,_core.get_ref().actors.definitions)
-	if not preload("res://scripts/save/native_records.gd").shape(payload,"sensing-native-idle-v1",["tracks","targets","retaliation","outcomes","alerts","practice","reassessment"],["elapsed","revision","relationship_revision"]): return failure("invalid_native_sensing")
+	if payload.get("schema") == "sensing-native-live-v2": return preload("res://scripts/npc/sensing_native.gd").validate(payload,_core.get_ref().actors.definitions)
+	if not preload("res://scripts/save/native_records.gd").shape(payload,"sensing-native-idle-v2",["tracks","targets","retaliation","outcomes","alerts","reassessment"],["elapsed","revision","relationship_revision","practice_cursor"]): return failure("invalid_native_sensing")
+	if payload.practice_cursor != 0: return failure("invalid_native_sensing_cursor")
 	# This M2 profile proves absence instead of silently clearing active stealth,
 	# observation, relationship or alert work. Their extensions need owner schemas.
-	for field in ["tracks","targets","retaliation","outcomes","alerts","practice","reassessment"]:
+	for field in ["tracks","targets","retaliation","outcomes","alerts","reassessment"]:
 		if not payload[field].is_empty(): return failure("required_native_active_sensing_provider")
 	return {"ok":true}
 
@@ -561,9 +577,9 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_elapsed = int(payload.elapsed); _revision = int(payload.revision); _relationship_revision = int(payload.relationship_revision)
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_tracks = state.tracks; _targets = state.targets; _retaliation = state.retaliation; _outcomes = state.outcomes
-	_alerts = state.alerts; _practice = state.practice; _next_reassessment = state.reassessment
+	_alerts = state.alerts; _practice_cursor = int(state.practice_cursor); _next_reassessment = state.reassessment
 	_policies = state.get("policies",{}); _profiles = state.get("profiles",{})
-	_last_interval = -1; _last_packet.clear(); _last_result.clear(); _operation.clear(); _pending_practice.clear()
+	_last_interval = -1; _last_packet.clear(); _last_result.clear(); _operation.clear(); _practice_pending.clear()
 	_retired_interval.clear()
 	# Application infighting/enhanced preferences remain current, never SAVE data.
 	return {"ok":true}

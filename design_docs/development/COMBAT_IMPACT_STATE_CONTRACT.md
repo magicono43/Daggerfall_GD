@@ -1,3 +1,5 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 # Combat and impacts — current work and resulting state
 
 **User authorization, 2026-12-02:** Replace accumulating combat/impact histories
@@ -73,7 +75,7 @@ actual condition/equipment state, without the processing episode.
 
 ## Persistence and verification
 
-Current native envelopes are **`char-native-v3`**, **`movement-native-v3`** and
+Current native envelopes are **`char-native-v4`**, **`movement-native-v3`** and
 **`combat-native-v2`**. `move-air-state-v2` has no completed `outcomes` collection.
 `physical-native-v2` stores current configuration/definitions and applicable
 cadence; `player-attacks-native-v2` stores current hand/preparation/configuration

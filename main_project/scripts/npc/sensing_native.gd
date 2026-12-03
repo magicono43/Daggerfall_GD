@@ -1,5 +1,5 @@
 extends RefCounted
-## NPC observation memory, eligible clocks and acknowledged practice, without
+## NPC observation memory, eligible clocks and current practice cursor, without
 ## executable handles. Cross-owner actor/practice links are checked by aggregate.
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -8,7 +8,7 @@ const V = preload("res://scripts/save/native_vectors.gd")
 const C = preload("res://scripts/save/native_context.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Limit := 9007199254740991
-static func fail() -> Dictionary: return {"ok":false,"kind":"invalid_native_sensing_history"}
+static func fail() -> Dictionary: return {"ok":false,"kind":"invalid_native_sensing_state"}
 static func roll(v: Variant) -> bool:
 	return v is Dictionary and E.keys(v,["ok","chance","effective_chance","roll","success","failure"]) and v.ok == true and N.integer(v.chance,-Limit,Limit) and v.effective_chance == clampi(int(v.chance),0,100) and N.integer(v.roll,1,100) and typeof(v.success) == TYPE_BOOL and typeof(v.failure) == TYPE_BOOL and v.success == (v.roll <= v.effective_chance) and v.failure != v.success
 
@@ -28,7 +28,7 @@ static func observation(v: Variant, observer: String, target: String, elapsed: i
 	return true
 
 static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
-	if not R.shape(p,"sensing-native-live-v1",["tracks","targets","retaliation","outcomes","alerts","practice","reassessment","policies","profiles"],["elapsed","revision","relationship_revision"]): return fail()
+	if not R.shape(p,"sensing-native-live-v2",["tracks","targets","retaliation","outcomes","alerts","reassessment","policies","profiles"],["elapsed","revision","relationship_revision","practice_cursor"]): return fail()
 	if not R.definitions(definitions,"npc.sensing","policies",p.policies): return fail()
 	# Decode only vectors. Layout tokens remain stable identifiers for validation.
 	var d: Dictionary = V.decode(p,{})
@@ -73,9 +73,4 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 		for actor in p.alerts[dungeon]:
 			var a: Variant = p.alerts[dungeon][actor]
 			if not E.IDs.valid_id(actor) or not a is Dictionary or not E.keys(a,["minute","decay"]) or not N.integer(a.minute,0,Limit) or not N.integer(a.decay,0,Limit): return fail()
-	for minute in p.practice:
-		var state: Variant = p.practice[minute]
-		if not state is Dictionary or not E.keys(state,["request","ack"]) or not state.request is Dictionary or not state.ack is Dictionary: return fail()
-		var r: Dictionary = state.request
-		if not E.keys(r,["session","actor","minute","amount","source"]) or r.session != C.SCOPE or str(r.minute) != minute or not N.integer(r.minute,0,Limit) or not N.integer(r.amount,0,1000000) or r.source != "npc-stealth-roll-v1" or state.ack.get("ok") != true or state.ack.get("session") != r.session or state.ack.get("actor") != r.actor or state.ack.get("minute") != r.minute: return fail()
 	return {"ok":true}

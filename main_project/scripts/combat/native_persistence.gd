@@ -57,6 +57,8 @@ func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/rules",{})
 	if p.get("schema") != VERSION: return fail("Native combat assignments required.")
+	var practice := preload("res://scripts/combat/npc_native_links.gd").practice_links(payloads)
+	if not practice.ok: return practice
 	if p.owners.physical.get("disabled",false) or p.owners.player.get("disabled",false):
 		var world: Dictionary = payloads.get("base/world",{})
 		if not p.owners.physical.get("disabled",false) or not p.owners.player.get("disabled",false) or not world.has("scenario") or not payloads.get("base/npc",{}).get("operations",{}).is_empty(): return fail("Disabled combat requires the qualified walking scenario and no NPCs.")

@@ -11,6 +11,7 @@ param(
     [switch]$EncounterDeaths,
     [switch]$Activity,
     [switch]$Consequences,
+    [switch]$Stealth,
     [switch]$EncounterBoundaries,
     [switch]$LegacyWalking,
     [switch]$InvalidEncounterReferences,
@@ -22,9 +23,10 @@ $ErrorActionPreference='Stop'
 if($ExteriorCompatibility -or $LegacyWalking -or $Encounter -or $EncounterReader -or $EncounterDeaths -or $EncounterBoundaries -or $EncounterEntry){
     throw 'This selection asserts superseded compatibility/history behavior. Use -Activity or -Consequences with fresh saves. Historical courses must be rebuilt when needed; do not restore old receipts, checkpoints or save formats to satisfy them.'
 }
-if($Activity -and $Consequences){throw 'Select one current lifetime scope.'}
+if(@($Activity,$Consequences,$Stealth).Where({$_}).Count -gt 1){throw 'Select one current lifetime scope.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
-$run=Join-Path $project ('tests/.runs/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
+$artifactBase=if($Stealth){'tests/.checks'}else{'tests/.runs'}
+$run=Join-Path $project ($artifactBase+'/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 if($EncounterReader -or $LegacyWalking){
     $sourceRoot=[IO.Path]::GetFullPath($SourceRun)
@@ -55,6 +57,7 @@ try {
     $stages=if($InvalidEncounterReferences){@('encounter-invalid-slot','encounter-invalid-archetype','encounter-invalid-policy')}elseif($LegacyWalking){@('encounter-legacy')}elseif($EncounterBoundaries){@('encounter-boundaries')}elseif($EncounterDeaths){@('encounter-deaths')}elseif($EncounterReader){@('encounter-reader')}elseif($EncounterEntry){@('encounter-entry')}elseif($Encounter){@('encounter-writer','encounter-reader')}elseif($SaveRegression){@('save-regression','save-regression-reader')}elseif($ExteriorCompatibility){@('exterior')}elseif($BoundaryFailures){@('boundaries')}else{@('writer','reader')}
     if($Activity){$stages=@('activity-writer','activity-reader')}
     if($Consequences){$stages=@('consequences-writer','consequences-reader')}
+    if($Stealth){$stages=@('stealth-writer','stealth-reader')}
     foreach($stage in $stages){
         if($stage -eq 'encounter-reader'){
             New-Item -ItemType Directory -Path "$run/user/Overrides" -Force | Out-Null

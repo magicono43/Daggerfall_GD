@@ -38,6 +38,7 @@ var _serial := 0
 var _policy: Dictionary = {}
 var _content := -1
 var _fresh_receipts: Dictionary = {}
+var _perception_pending := {} # One unfinished Stealth award, released by NPC acknowledgement.
 signal vital_committed(outcome: Dictionary)
 signal vital_transition(transition: Dictionary)
 var _vital_busy := false
@@ -141,11 +142,8 @@ func perception_capabilities(scope: String, actor: String) -> Dictionary:
 	if not entry.derived.skills.has("stealth"): return fail("Live Stealth unavailable.","unavailable")
 	return {"ok":true,"living":not vital.zero_health,"stealth":entry.derived.skills.stealth.live,"revision":vital.revision,"content":vital.content}
 
-## NPC reports a genuine roll, never a UI estimate or illusion-only check.
-## LEGACY LIFETIME GAP: per-minute perception_practice still accumulates completed
-## reports. Coordinate its release with NPC sensing in the separately scoped
-## follow-up; do not use this storage pattern for new activity/combat owners.
-## Uses the accepted CHAR practice arithmetic/cap; native SAVE remains unavailable.
+## NPC reports a genuine roll. The scalar cursor prevents duplicate minute awards;
+## the exact result lives only until the bound NPC consumer releases delivery.
 func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.sensing or not owner.practice_current(request) or request.get("session") != core.snapshot().session or request.get("actor") != core.player_actor or not _actors.has(core.player_actor): return fail("Current NPC roll required.","stale")
@@ -154,23 +152,29 @@ func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return _end(_perception_practice(request))
 
 func _perception_practice(request: Dictionary) -> Dictionary:
-	var core: SessionLifecycle = _core.get_ref()
-	var record: Dictionary = _actors[core.player_actor].record
+	if request.size() != 5 or request.get("source") != "npc-stealth-roll-v1" or not _number(request.get("minute"),0,9000000000000000) or not _number(request.get("amount")): return fail("Typed Stealth practice required.")
+	if not _perception_pending.is_empty(): return _perception_pending.result.duplicate(true) if _perception_pending.request == request else fail("Previous practice still needs release.","busy")
+	var record: Dictionary = _actors[request.actor].record
+	if request.minute < record.get("stealth_practice_cursor",0): return fail("Stealth minute already awarded or obsolete.","stale")
 	if record.current.health <= 0: return fail("Living actor required.","unavailable")
-	if not record.has("perception_practice"): record.perception_practice = {}
-	var ledger: Dictionary = record.perception_practice
-	var key: String = str(request.minute)
-	if ledger.has(key): return ledger[key].result.duplicate(true) if ledger[key].request == request else fail("Changed practice identity.","identity_conflict")
-	if ledger.size() >= 4096: return fail("Practice retention capacity.","unavailable")
 	var prepared: Dictionary = activity.prepare()
 	if not prepared.ok: return prepared
 	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.stealth,request.amount,int(activity._policy.activity.practice_cap))
 	if not award.ok: return award
 	record.progression.practice.stealth = award.after
+	record.stealth_practice_cursor = request.minute+1 # Zero means no awarded minute.
 	record.revision += 1
 	var result := {"ok":true,"session":request.session,"actor":request.actor,"minute":request.minute,"award":award}
-	ledger[key] = {"request":request.duplicate(true),"result":result.duplicate(true)}
+	_perception_pending = {"request":request.duplicate(true),"result":result.duplicate(true)}
 	return result
+
+func release_perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	if core == null or owner != core.sensing or not owner.practice_current(request) or request.get("session") != core.snapshot().session: return fail("Current NPC practice consumer required.","stale")
+	if _perception_pending.is_empty(): return {"ok":true}
+	if _perception_pending.request != request: return fail("Changed practice delivery.","identity_conflict")
+	_perception_pending.clear()
+	return {"ok":true}
 
 ## Typed NPC preparation, separate from captured player creation and progression.
 ## Preparation is private CHAR state. NPC supplies retained RULE results, never
@@ -775,6 +779,7 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
+	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
 	for actor in _actors.keys():
@@ -788,6 +793,7 @@ func retire_scope(scope: String) -> void:
 			activity.retire_actor(actor)
 
 func dispose() -> void:
+	_perception_pending.clear()
 	activity.pending.clear(); activity.episodes.clear()
 	_enemy_candidates.clear()
 	protection._actors.clear()

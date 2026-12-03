@@ -1,12 +1,12 @@
 extends RefCounted
 ## CHAR owns durable actor records and their validation/hydration. SAVE receives
 ## portable records, never permission to write the actor store or replay creation.
-const VERSION := "char-native-v3"
+const VERSION := "char-native-v4"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const BASE := ["schema","actor","session","content","career","identity","choices","attributes","skills","base_health","current","breath","progression","obligations","required_sources","revision"]
-const OPTIONAL := ["vitals","lethal","activity","combat","perception_practice"]
+const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor"]
 var _owner: WeakRef
 var _validating := false
 var _validation := {}
@@ -61,7 +61,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
-	if not a.activity.pending.is_empty() or not a.activity.episodes.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
+	if not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._vital_busy or _validating or not a._operation.is_empty() or not a._motion_custody.is_empty() or not a._actors.has(core.player_actor): return fail("Current settled gated CHAR owner boundary required.","unsettled_character")
 	var records := {}
 	for id: String in a._actors:
@@ -84,7 +84,7 @@ func _stage(payload: Dictionary) -> Dictionary:
 	var core: RefCounted = a._core.get_ref()
 	if payload.get("schema") != VERSION: return fail("Unsupported character/activity save format. Start a new session.","unsupported_character_format")
 	if not Thread.is_main_thread() or _validating or not a._operation.is_empty() or a.definitions == null or core == null: return fail("CHAR validation is unavailable or reentrant.","busy")
-	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v3 required.")
+	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v4 required.")
 	for id in payload.records:
 		var entry: Variant = payload.records[id]
 		if not a.Paths.valid_id(id) or not entry is Dictionary or entry.size() != 2 or entry.get("kind") not in ["player","enemy"] or not entry.get("record") is Dictionary or entry.record.get("actor") != id or entry.record.get("session") != Context.SCOPE or entry.record.get("content") != 0 or not entry.record.get("career") is String: return fail("Invalid native actor identity/context.")
@@ -172,7 +172,7 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 		if record.breath.state == "uninitialized":
 			if record.breath != {"state":"uninitialized","reserve":null,"policy":"activity-owner-pending"}: return fail("Invalid initial breath record.")
 		elif record.breath.state != "owner-pending" or not a._number(record.breath.reserve,0,derived.limits.breath) or not record.breath.policy is Dictionary: return fail("Unsupported breath record.")
-	if record.has("perception_practice") and not _practice(record): return fail("Invalid retained perception practice.")
+	if record.has("stealth_practice_cursor") and (enemy or not a._number(record.stealth_practice_cursor,1,9000000000000001)): return fail("Invalid current Stealth practice cursor.")
 	return {"ok":true,"record":record,"derived":derived,"definition":career.record.identity.duplicate(true),"bindings":sources,"kind":kind}
 
 func _sources(record: Dictionary) -> Dictionary:
@@ -203,18 +203,6 @@ func _enemy(record: Dictionary) -> Dictionary:
 		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
 	if e.assignment.health.profile != profile or record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or record.required_sources != [] or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
 	return {"ok":true,"career":{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}},"magicka":0 if spells.is_empty() else int(v.setup.magicka_per_level)*level+int(v.setup.magicka_offset)}
-
-func _practice(record: Dictionary) -> bool:
-	var a: RefCounted = _owner.get_ref()
-	if not record.perception_practice is Dictionary or record.perception_practice.size() > 4096: return false
-	for key in record.perception_practice:
-		var entry: Variant = record.perception_practice[key]
-		if not key is String or not key.is_valid_int() or not entry is Dictionary or entry.size() != 2 or not entry.get("request") is Dictionary or not entry.get("result") is Dictionary: return false
-		var r: Dictionary = entry.request; var out: Dictionary = entry.result
-		if r.size() != 5 or r.get("source") != "npc-stealth-roll-v1" or r.get("session") != record.session or r.get("actor") != record.actor or str(r.get("minute")) != key or not a._number(r.get("minute"),0,9000000000000000) or not a._number(r.get("amount"),0,1000000000) or out.size() != 5 or out.get("ok") != true or out.get("session") != record.session or out.get("actor") != record.actor or out.get("minute") != r.minute or not out.get("award") is Dictionary: return false
-		var award: Dictionary = out.award
-		if award.size() != 6 or award.get("ok") != true or not a._number(award.get("before")) or not a._number(award.get("after")) or not a._number(award.get("applied")) or award.get("requested") != r.amount or award.get("after") != award.before+award.applied or award.applied > r.amount or award.get("remainder") != r.amount-award.applied: return false
-	return true
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var identities := []

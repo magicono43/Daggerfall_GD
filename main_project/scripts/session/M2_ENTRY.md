@@ -1,7 +1,9 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](../../../design_docs/development/STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 **Combat/impact simplification, user-authorized 2026-12-02:** Current-state and temporary delivery work replace completed combat/landing/crush histories. Miss feedback is preserved; completed processing records are released after their purposes finish. Native formats intentionally advance to CHAR v3 /MOVE v3 /combat v2, without migration. See [current contract](../../../design_docs/development/COMBAT_IMPACT_STATE_CONTRACT.md) and [targeted evidence](../../../design_docs/development/evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md). Current user review, P3/M2 acceptance and comprehensive/export gates remain open; no comprehensive checks/exports are authorized. Earlier history/compatibility statements describe their recorded versions.
 
 **Ordinary activity simplification, 2026-12-02:** Current CHAR saves use
-`char-native-v3` /`activity-state-v1` and `movement-native-v3`. The user explicitly declined save
+`char-native-v4` /`activity-state-v1` and `movement-native-v3`. The user explicitly declined save
 compatibility; start a fresh session. Earlier P2/P3 compatibility statements
 below are historical. Ordinary costs/practice now keep fixed current state and
 only unfinished runtime work, with no receipt history or checkpoint/hash system.

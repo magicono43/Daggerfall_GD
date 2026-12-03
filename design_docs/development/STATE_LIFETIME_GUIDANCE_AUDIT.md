@@ -1,3 +1,5 @@
+**Follow-up implemented later on 2026-12-02:** The user subsequently authorized the separate Stealth-practice rewrite. See [current implementation and targeted results](STEALTH_PRACTICE_STATE_CONTRACT.md). The deferred decision below records the earlier audit scope.
+
 # State lifetime guidance and dependency audit
 
 Date: 2026-12-02. Start: **21:20:48 EST (UTC−05:00)**.

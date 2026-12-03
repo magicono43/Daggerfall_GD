@@ -29,13 +29,17 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 			var op: Dictionary = npc.operations[npc.actors[observer]]
 			var policy: Dictionary = definitions.query("npc.sensing","policies",op.archetype.get("sensing","stock"))
 			if not policy.ok or not N.equal_input(sensing.profiles.get(observer),policy.record.value): return fail("Sensing policy differs from actual NPC archetype.")
-	for minute in sensing.practice:
-		var state: Dictionary = sensing.practice[minute]
-		var retained: Dictionary = chars.get(state.request.actor,{}).get("record",{}).get("perception_practice",{}).get(minute,{})
-		if not N.equal_input(retained.get("request"),state.request) or not N.equal_input(retained.get("result"),state.ack): return fail("Sensing/CHAR practice acknowledgement differs.")
 	for actor in motion.states:
 		var state: Dictionary = motion.states[actor]
 		if not npc.get("actors",{}).has(actor) or (not state.target.is_empty() and not chars.has(state.target)) or state.ticket != layout_ref: return fail("NPC motion actor, target or layout association differs.")
 		var pose: Dictionary = payloads.get("base/movement",{}).get("npcs",{}).get(actor,{})
 		if pose.is_empty() or state.sequence != pose.get("motion",{}).get("sequence",0): return fail("NPC tactical and physical operation sequence differs.")
+	return {"ok":true}
+
+## Settled SAVE links current scalar state, never completed minute receipts.
+static func practice_links(payloads: Dictionary) -> Dictionary:
+	var sensing: Dictionary = payloads.get("base/rules",{}).get("owners",{}).get("sensing",{})
+	var player: String = payloads.get("base/character",{}).get("player","")
+	var record: Dictionary = payloads.get("base/character",{}).get("records",{}).get(player,{}).get("record",{})
+	if player.is_empty() or record.is_empty() or sensing.get("practice_cursor",-1) != record.get("stealth_practice_cursor",0): return fail("Sensing/CHAR current Stealth practice cursor differs.")
 	return {"ok":true}

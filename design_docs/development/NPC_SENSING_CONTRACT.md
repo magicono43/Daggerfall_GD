@@ -1,4 +1,4 @@
-**Known separate runtime lifetime gap:** NPC sensing `_practice` and CHAR `perception_practice` still retain completed per-minute Stealth reports. They were outside the activity/combat/impact changes. This legacy implementation is not policy or a template: a focused owner-coordinated release/current-minute dedup change is required before claiming that path follows the new lifetime rule. Preserve one-per-minute practice and assigned-roll retry semantics; do not silently delete live reports. See [audit/follow-up](STATE_LIFETIME_GUIDANCE_AUDIT.md).
+**Stealth lifetime simplification, 2026-12-02:** Completed per-minute report histories are replaced by one current minute cursor and one temporary delivery. See [current contract and verification ledger](STEALTH_PRACTICE_STATE_CONTRACT.md). Old receipt/save expectations must not be restored.
 
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
 
@@ -134,10 +134,12 @@ minutes can reuse a retained outcome only with fresh clue eligibility.
 Only genuine player Stealth rolls enqueue CHAR reports. Across observers there
 is one report per game minute. The first qualifying observer in stable update
 order supplies that minute's configured amount. CHAR uses its accepted practice arithmetic and
-published cap through `perception_practice`, retaining the exact request/outcome
-in the actor record. It opens/closes a normal CHAR operation. Failed/lost
-acknowledgements retain the report, indexed as pending work, and recover without rerolling or awarding
-again. Illusion-only checks, reused rolls and movement bypasses award none.
+published cap through `perception_practice`. The actor record stores only
+`stealth_practice_cursor` (last awarded game minute + 1). One temporary exact
+request/result remains outside the record until NPC accepts it and calls
+`release_perception_practice`; both owners then release delivery work. Failed/lost
+acknowledgements retry the assigned result without rerolling or awarding again.
+A later sensing interval first settles this work; it cannot grow a report queue. Illusion-only checks, reused rolls and movement bypasses award none.
 
 ## Memory, prediction, retaliation and alert
 
@@ -183,8 +185,10 @@ owner removal/expiry; the bounded course qualifies this retention seam, not WORL
 streaming or durable branch identities. Complete session retirement clears all
 retention. The course's `course-dungeon` label is a controlled scope mapping over
 ready dry RMB geometry, not a real WORLD dungeon residency/RDB population provider.
-Native restore remains unavailable (IMP-023); no memory dictionary or
-practice acknowledgement is claimed as native SAVE.
+The later M2 profile supports settled current observation/AI state through its
+owner-native SAVE schemas. Current sensing v2 saves the practice cursor, not
+completed acknowledgements. Unsupported pending work and broader residency/owner
+compositions remain unqualified; see the current Stealth and M2 contracts.
 
 ## Preferences and qualification
 

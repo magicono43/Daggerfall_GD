@@ -262,7 +262,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core.request({"id":"retire-sensing","mode":"return","origin":scope})
 	core.confirm(core.ticket(),true)
 	check("sensing old scope retires",false,sensing.projection(scope,observer).ok)
-	check("sensing retention clears",true,sensing._tracks.is_empty() and sensing._alerts.is_empty() and sensing._practice.is_empty() and sensing._pending_practice.is_empty())
+	check("sensing retention clears",true,sensing._tracks.is_empty() and sensing._alerts.is_empty() and sensing._practice_cursor == 0 and sensing._practice_pending.is_empty())
 	return result(fixture)
 
 func blocker(position: Vector3, dimensions: Vector3) -> StaticBody3D:

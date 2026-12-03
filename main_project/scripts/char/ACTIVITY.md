@@ -1,3 +1,5 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](../../../design_docs/development/STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 # Current activity and exhaustion interfaces
 
 Use the [state lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md),
@@ -48,7 +50,7 @@ pre-depletion ordering and mod precedence are unchanged; consult CHAR-020/022/02
 and the current contracts for rules. Do not use old serialized roll/episode tables
 as required proof of current totals.
 
-Current native envelope: `char-native-v3`. Save requires settled activity; generic
+Current native envelope: `char-native-v4`. Save requires settled activity; generic
 actor reconstruction rejects unresolved runtime activity. Supporting a new pending
 SAVE boundary needs its own owner contract, not a restored completed journal.
 Fresh save/load sets current state without recharging fatigue, awarding practice

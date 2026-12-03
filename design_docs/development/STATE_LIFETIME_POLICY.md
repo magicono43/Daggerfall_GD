@@ -1,3 +1,5 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 # State lifetime policy
 
 User direction, 2026-12-02: tracking exists only while it has a practical purpose.
@@ -45,7 +47,8 @@ snapshot are not accumulating action-history machinery.
 
 Activity/combat/impact currently use `activity-state-v1`, `move-air-state-v2`,
 `physical-native-v2`, `player-attacks-native-v2`, compact `lethal-state-v2`, and native
-envelopes CHAR v3 /MOVE v3 /combat v2. Their older saves/history-course expectations
+envelopes CHAR v4 /MOVE v3 /combat v2. Stealth sensing uses native v2
+and a single current minute cursor. Their older saves/history-course expectations
 are intentionally unsupported; do not restore them to make an old fixture pass.
 No general backwards-compatibility or old-test-preservation requirement follows
 from historical component acceptance. A specifically assigned compatibility task

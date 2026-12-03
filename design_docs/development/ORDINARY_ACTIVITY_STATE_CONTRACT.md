@@ -1,3 +1,5 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 # Ordinary activity — compact current state
 
 **User-authorized simplification, 2026-12-02.** This replaces ordinary activity's
@@ -57,8 +59,9 @@ DATA/save integrity fingerprints elsewhere remain outside this activity change.
 
 ## Native persistence and intentional break
 
-The follow-up [combat/impact simplification](COMBAT_IMPACT_STATE_CONTRACT.md) advances
-the CHAR envelope to **`char-native-v3`** and MOVE to **`movement-native-v3`**.
+The follow-up [combat/impact simplification](COMBAT_IMPACT_STATE_CONTRACT.md) advanced
+CHAR to v3 and MOVE to **`movement-native-v3`**. The later Stealth extension advances
+current CHAR to **`char-native-v4`**, without changing ordinary activity state.
 Native owner/profile consumers use those explicit versions. Prior formats are unsupported; no reader
 migration or compatibility qualification is part of this increment. Start a new
 session. Historical P2/P3 compatibility claims describe their previous versions.

@@ -219,8 +219,12 @@ func launch_inputs() -> Dictionary:
 			# Fixture roots must be children of the task's disposable workspace.
 			var fixture_base := ProjectSettings.globalize_path("res://tests/.runs/") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("tests/.runs")
 			var allowed := fixture_base.replace("\\", "/").simplify_path().trim_suffix("/") + "/"
+			# Small current checks can stay isolated from historical run artifacts.
+			# Both roots remain confined to this project's disposable test workspace.
+			var checks_base := ProjectSettings.globalize_path("res://tests/.checks/") if development else executable.path_join("tests/.checks")
+			var current_checks := checks_base.replace("\\", "/").simplify_path().trim_suffix("/") + "/"
 			var sandbox := str(fixture.sandbox).replace("\\", "/").simplify_path().trim_suffix("/") + "/"
-			if not sandbox.to_lower().begins_with(allowed.to_lower()):
+			if not sandbox.to_lower().begins_with(allowed.to_lower()) and not sandbox.to_lower().begins_with(current_checks.to_lower()):
 				get_tree().quit(2)
 				return {}
 			launch_context = {"executable_dir": sandbox.path_join("executable"), "per_user_dir": sandbox.path_join("user"), "development": true}
@@ -597,6 +601,7 @@ func run_fixture() -> void:
 		if fixture.get("stage") == "encounter-legacy": script = "res://tests/m2_encounter_legacy_cases.gd"
 		if fixture.get("stage") in ["activity-writer","activity-reader"]: script = "res://tests/m2_activity_cases.gd"
 		if fixture.get("stage") in ["consequences-writer","consequences-reader"]: script = "res://tests/m2_consequence_cases.gd"
+		if fixture.get("stage") in ["stealth-writer","stealth-reader"]: script = "res://tests/m2_stealth_cases.gd"
 		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}

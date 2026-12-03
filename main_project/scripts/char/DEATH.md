@@ -1,3 +1,5 @@
+**Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](../../../design_docs/development/STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
+
 # Current lethal resolution and death facts
 
 Use the [state lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md)
@@ -41,7 +43,7 @@ The fact lasts while its actor/corpse/quest consumer still needs it; owning-stat
 removal ends that lifetime. Death blocks player saves and does not modify existing
 save files. Corpses/loot remain real gameplay state, not disposable receipts.
 
-Current `char-native-v3` requires settled lethal delivery. Runtime pending event
+Current `char-native-v4` requires settled lethal delivery. Runtime pending event
 formats are not a supported native history format. Restore validates current
 facts/definitions and never re-evaluates prevention, consumes a charge, emits death
 again or repeats corpse grants. Older v1/v2/v3/v4 actor-ledger compatibility claims
