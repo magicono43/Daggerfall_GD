@@ -1,0 +1,3394 @@
+{
+  "schema": "privateers-hold-source-inventory-v1",
+  "observer_sha256": "655fbaf4d0699982164e2ac9b2e48c3daf14902aae95fb378f56c02b00536538",
+  "source_hashes": {
+    "MAPS.BSA": "8b5550bfcac03b6f605842568fdbfb7cc6bbed7ace5999c33c900ad286fc24be",
+    "BLOCKS.BSA": "6f5a4c8d9401c1b00ef83eaac9b0c6c32f53cef6eaa4c7d7027deb739bde4795"
+  },
+  "scope": "one location, source observations only; no geometry/execution/spawn/route qualification",
+  "location": {
+    "count": 1331,
+    "id": "place-04310",
+    "location_id": 50049,
+    "ordinal": 179,
+    "pitem_offset": 280567,
+    "placements": {
+      "dungeon/0": "placement-00001",
+      "dungeon/1": "placement-00002",
+      "dungeon/2": "placement-00003",
+      "dungeon/3": "placement-00004",
+      "dungeon/4": "placement-00005",
+      "exterior/0": "placement-00000"
+    },
+    "region": 17
+  },
+  "name": "Privateer's Hold",
+  "map_id": 187853213,
+  "dungeon_type_raw": 2,
+  "profile_sha256": "1856fd83d96f96505091b540e9c3d78ffb9e5be8b9fa96a670860770f1f86b23",
+  "maps_entries": [
+    {
+      "name": "MAPNAMES.017",
+      "ordinal": 71,
+      "offset": 7294968,
+      "size": 42596,
+      "sha256": "a2281dc5560201b5f3f3fd17a869baf0b1f480bc361ca5c7a04f4634a345ae24"
+    },
+    {
+      "name": "MAPDITEM.017",
+      "ordinal": 69,
+      "offset": 7193159,
+      "size": 79182,
+      "sha256": "8b2c7e5318977b8bbfcd994d34585ec106d25646ab361dba78b41ab7e9baaf8f"
+    },
+    {
+      "name": "MAPTABLE.017",
+      "ordinal": 70,
+      "offset": 7272341,
+      "size": 22627,
+      "sha256": "c666e825f3460d32c0f30c765b77fe0a5f83729fb83d957246da02a524c95f16"
+    }
+  ],
+  "placements": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "block_id": "block-1094",
+      "grid": [
+        0,
+        0
+      ],
+      "sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+      "record_counts": {
+        "3": 133,
+        "2": 39,
+        "1": 209
+      },
+      "models": [
+        41017,
+        41018,
+        41020,
+        41042,
+        41109,
+        41110,
+        41112,
+        41123,
+        41302,
+        41303,
+        41305,
+        41308,
+        41311,
+        41312,
+        41313,
+        41322,
+        41327,
+        41735,
+        41822,
+        41823,
+        41824,
+        41825,
+        41826,
+        41827,
+        41828,
+        41829,
+        41830,
+        41831,
+        41832,
+        41834,
+        42509,
+        42510,
+        42533,
+        42534,
+        42545,
+        42557,
+        42558,
+        42569,
+        42570,
+        55000,
+        55001,
+        55002,
+        55003,
+        55004,
+        55005,
+        55012,
+        58006,
+        58008,
+        58009,
+        58048,
+        58049,
+        58050,
+        59007,
+        60200,
+        61020,
+        61026,
+        61027,
+        61202,
+        61203,
+        61204,
+        61211,
+        61218,
+        61219,
+        61220,
+        62010,
+        62323,
+        62325,
+        62328,
+        63000,
+        63004,
+        63007,
+        63023,
+        63033,
+        63047,
+        63058,
+        63200,
+        63203,
+        63204,
+        63207,
+        63229,
+        63230,
+        63233,
+        63235,
+        63240,
+        63251,
+        63256,
+        70014,
+        70114,
+        70122,
+        70300,
+        70503,
+        71002,
+        71011,
+        71012,
+        72001,
+        72002,
+        72006,
+        72007,
+        72008,
+        72011,
+        72019,
+        74009
+      ],
+      "flats": {
+        "210/13": 3,
+        "199/16": 25,
+        "199/19": 8,
+        "210/16": 3,
+        "210/17": 10,
+        "210/20": 5,
+        "199/20": 2,
+        "206/8": 2,
+        "206/6": 1,
+        "206/5": 2,
+        "206/4": 1,
+        "206/3": 1,
+        "206/1": 1,
+        "206/0": 2,
+        "213/9": 3,
+        "213/7": 5,
+        "210/9": 1,
+        "210/18": 2,
+        "210/12": 1,
+        "210/3": 6,
+        "210/11": 2,
+        "210/6": 13,
+        "199/10": 1,
+        "203/5": 2,
+        "210/4": 2,
+        "210/8": 1,
+        "210/0": 3,
+        "210/1": 3,
+        "199/11": 1,
+        "199/8": 1,
+        "213/8": 3,
+        "210/2": 8,
+        "199/18": 1,
+        "213/10": 1,
+        "203/6": 2,
+        "210/19": 2,
+        "206/17": 1,
+        "206/14": 1,
+        "206/2": 1
+      }
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "block_id": "block-0917",
+      "grid": [
+        -1,
+        0
+      ],
+      "sha256": "c3acc53a584480a42d7b7c2d5feacc9d42d4a07f37e85c2499d3a6eeaf1c1c53",
+      "record_counts": {
+        "3": 8,
+        "1": 21,
+        "2": 5
+      },
+      "models": [
+        55000,
+        55001,
+        67014,
+        67017,
+        67018,
+        67025,
+        67027,
+        68000,
+        70007,
+        70503
+      ],
+      "flats": {
+        "199/15": 3,
+        "210/11": 3,
+        "210/13": 2
+      }
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "block_id": "block-0914",
+      "grid": [
+        0,
+        -1
+      ],
+      "sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+      "record_counts": {
+        "3": 12,
+        "1": 42,
+        "2": 7
+      },
+      "models": [
+        55000,
+        55001,
+        55005,
+        62009,
+        67005,
+        67008,
+        67011,
+        67014,
+        67015,
+        67017,
+        67018,
+        67020,
+        67023,
+        67024,
+        67025,
+        67027,
+        68000,
+        70000,
+        70007,
+        70503
+      ],
+      "flats": {
+        "199/15": 5,
+        "210/11": 5,
+        "210/13": 2
+      }
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "block_id": "block-0911",
+      "grid": [
+        1,
+        0
+      ],
+      "sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+      "record_counts": {
+        "3": 16,
+        "1": 49,
+        "2": 11
+      },
+      "models": [
+        55000,
+        55001,
+        62009,
+        67005,
+        67008,
+        67010,
+        67011,
+        67014,
+        67015,
+        67017,
+        67018,
+        67020,
+        67023,
+        67024,
+        67025,
+        68000,
+        70000,
+        70007,
+        70503
+      ],
+      "flats": {
+        "199/15": 5,
+        "210/11": 6,
+        "210/13": 5
+      }
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "block_id": "block-0920",
+      "grid": [
+        0,
+        1
+      ],
+      "sha256": "467608670d4188fd9833839daf2f7b02a4e8e52e130c9f2c1d4f48946e891cb4",
+      "record_counts": {
+        "3": 17,
+        "1": 44,
+        "2": 9
+      },
+      "models": [
+        55000,
+        55003,
+        55005,
+        60500,
+        61003,
+        61004,
+        61005,
+        61006,
+        61011,
+        61014,
+        61018,
+        61019,
+        61020,
+        61024,
+        61030,
+        62008,
+        70007,
+        70008,
+        70113,
+        70703,
+        70801,
+        70806,
+        71106
+      ],
+      "flats": {
+        "199/15": 4,
+        "210/18": 8,
+        "210/19": 4,
+        "210/22": 1
+      }
+    }
+  ],
+  "doors": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00039",
+      "address": 28014,
+      "kind": 1,
+      "position": [
+        616,
+        -1280,
+        2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00054",
+      "address": 23911,
+      "kind": 1,
+      "position": [
+        256,
+        -512,
+        104
+      ],
+      "rotation": [
+        0,
+        512,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00072",
+      "address": 10254,
+      "kind": 1,
+      "position": [
+        0,
+        -1280,
+        616
+      ],
+      "rotation": [
+        0,
+        512,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00091",
+      "address": 11579,
+      "kind": 1,
+      "position": [
+        904,
+        0,
+        792
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55012,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00092",
+      "address": 11663,
+      "kind": 1,
+      "position": [
+        768,
+        -1792,
+        664
+      ],
+      "rotation": [
+        0,
+        -529,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00093",
+      "address": 11759,
+      "kind": 1,
+      "position": [
+        768,
+        -1280,
+        152
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00094",
+      "address": 11807,
+      "kind": 1,
+      "position": [
+        104,
+        -1280,
+        512
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00096",
+      "address": 11903,
+      "kind": 1,
+      "position": [
+        360,
+        -512,
+        512
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55004,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00173",
+      "address": 22543,
+      "kind": 1,
+      "position": [
+        1026,
+        -512,
+        408
+      ],
+      "rotation": [
+        0,
+        1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00183",
+      "address": 13329,
+      "kind": 1,
+      "position": [
+        1432,
+        -512,
+        0
+      ],
+      "rotation": [
+        0,
+        1024,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00199",
+      "address": 14283,
+      "kind": 1,
+      "position": [
+        1024,
+        -1024,
+        152
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55002,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00205",
+      "address": 14880,
+      "kind": 1,
+      "position": [
+        1792,
+        -256,
+        664
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55002,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00263",
+      "address": 15982,
+      "kind": 1,
+      "position": [
+        256,
+        -1280,
+        1640
+      ],
+      "rotation": [
+        0,
+        512,
+        0
+      ],
+      "model": 55002,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00284",
+      "address": 17128,
+      "kind": 1,
+      "position": [
+        512,
+        -768,
+        1688
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 16,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00285",
+      "address": 17176,
+      "kind": 1,
+      "position": [
+        256,
+        -512,
+        1176
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55004,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00354",
+      "address": 18576,
+      "kind": 1,
+      "position": [
+        1065,
+        -1536,
+        1035
+      ],
+      "rotation": [
+        0,
+        -768,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00363",
+      "address": 19199,
+      "kind": 1,
+      "position": [
+        1176,
+        -1792,
+        1528
+      ],
+      "rotation": [
+        0,
+        1024,
+        0
+      ],
+      "model": 55012,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00364",
+      "address": 19247,
+      "kind": 1,
+      "position": [
+        1024,
+        -1024,
+        1944
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55002,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00368",
+      "address": 19449,
+      "kind": 1,
+      "position": [
+        1528,
+        -512,
+        1384
+      ],
+      "rotation": [
+        0,
+        512,
+        0
+      ],
+      "model": 55012,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00374",
+      "address": 19748,
+      "kind": 1,
+      "position": [
+        1024,
+        -1280,
+        1688
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00375",
+      "address": 19796,
+      "kind": 1,
+      "position": [
+        1688,
+        -256,
+        1528
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55002,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00001",
+      "address": 9596,
+      "kind": 1,
+      "position": [
+        664,
+        -1280,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00004",
+      "address": 9740,
+      "kind": 1,
+      "position": [
+        872,
+        -1280,
+        256
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00010",
+      "address": 9978,
+      "kind": 1,
+      "position": [
+        0,
+        -1280,
+        616
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00013",
+      "address": 10122,
+      "kind": 1,
+      "position": [
+        1432,
+        -512,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00024",
+      "address": 10552,
+      "kind": 1,
+      "position": [
+        0,
+        -512,
+        1384
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00032",
+      "address": 10863,
+      "kind": 1,
+      "position": [
+        1784,
+        -512,
+        1128
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00001",
+      "address": 9596,
+      "kind": 1,
+      "position": [
+        664,
+        -1280,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00005",
+      "address": 9763,
+      "kind": 1,
+      "position": [
+        0,
+        -1280,
+        616
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00006",
+      "address": 9811,
+      "kind": 1,
+      "position": [
+        512,
+        -512,
+        872
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00007",
+      "address": 9859,
+      "kind": 1,
+      "position": [
+        360,
+        -512,
+        768
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00015",
+      "address": 10195,
+      "kind": 1,
+      "position": [
+        1432,
+        -512,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00018",
+      "address": 10314,
+      "kind": 1,
+      "position": [
+        1384,
+        -1536,
+        256
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00026",
+      "address": 10602,
+      "kind": 1,
+      "position": [
+        256,
+        -768,
+        1128
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00043",
+      "address": 11318,
+      "kind": 1,
+      "position": [
+        0,
+        -512,
+        1384
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00051",
+      "address": 11702,
+      "kind": 1,
+      "position": [
+        360,
+        -1280,
+        1792
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00059",
+      "address": 12013,
+      "kind": 1,
+      "position": [
+        1784,
+        -512,
+        1128
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00002",
+      "address": 9596,
+      "kind": 1,
+      "position": [
+        664,
+        -1280,
+        0
+      ],
+      "rotation": [
+        0,
+        -3072,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00005",
+      "address": 9715,
+      "kind": 1,
+      "position": [
+        0,
+        -1280,
+        616
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00006",
+      "address": 9763,
+      "kind": 1,
+      "position": [
+        512,
+        -512,
+        872
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00007",
+      "address": 9811,
+      "kind": 1,
+      "position": [
+        360,
+        -512,
+        768
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00019",
+      "address": 10314,
+      "kind": 1,
+      "position": [
+        1432,
+        -512,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00022",
+      "address": 10433,
+      "kind": 1,
+      "position": [
+        1384,
+        -1536,
+        256
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00042",
+      "address": 11147,
+      "kind": 1,
+      "position": [
+        0,
+        -512,
+        1384
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55001,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00043",
+      "address": 11195,
+      "kind": 1,
+      "position": [
+        872,
+        -896,
+        1024
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00057",
+      "address": 11867,
+      "kind": 1,
+      "position": [
+        360,
+        -1280,
+        1792
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00072",
+      "address": 12537,
+      "kind": 1,
+      "position": [
+        1784,
+        -512,
+        1128
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00073",
+      "address": 12585,
+      "kind": 1,
+      "position": [
+        1024,
+        -1152,
+        1640
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00001",
+      "address": 9596,
+      "kind": 1,
+      "position": [
+        664,
+        -1280,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00011",
+      "address": 9977,
+      "kind": 1,
+      "position": [
+        0,
+        -1280,
+        616
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00014",
+      "address": 10121,
+      "kind": 1,
+      "position": [
+        1432,
+        -512,
+        0
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00020",
+      "address": 10384,
+      "kind": 1,
+      "position": [
+        1128,
+        -512,
+        264
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00039",
+      "address": 11124,
+      "kind": 1,
+      "position": [
+        256,
+        -768,
+        1640
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55003,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00040",
+      "address": 11172,
+      "kind": 1,
+      "position": [
+        0,
+        -512,
+        1384
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55005,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00051",
+      "address": 11700,
+      "kind": 1,
+      "position": [
+        256,
+        -512,
+        1128
+      ],
+      "rotation": [
+        0,
+        -1536,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00052",
+      "address": 11748,
+      "kind": 1,
+      "position": [
+        512,
+        -512,
+        1048
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00063",
+      "address": 12155,
+      "kind": 1,
+      "position": [
+        1688,
+        -512,
+        1024
+      ],
+      "rotation": [
+        0,
+        -1024,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00064",
+      "address": 12203,
+      "kind": 1,
+      "position": [
+        1128,
+        -512,
+        1792
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 55000,
+      "description": "DOR",
+      "trigger_or_lock": 0,
+      "sound": 0
+    }
+  ],
+  "actions": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00102",
+      "address": 12767,
+      "kind": 1,
+      "position": [
+        896,
+        0,
+        640
+      ],
+      "rotation": [
+        0,
+        -512,
+        0
+      ],
+      "model": 58008,
+      "description": "R1X",
+      "trigger_or_lock": 0,
+      "sound": 0,
+      "action": {
+        "axis": 0,
+        "duration": 0,
+        "magnitude": 0,
+        "target": -2,
+        "code": 0,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00230",
+      "address": 27861,
+      "kind": 1,
+      "position": [
+        382,
+        -1317,
+        1891
+      ],
+      "rotation": [
+        0,
+        504,
+        0
+      ],
+      "model": 41042,
+      "description": "XXX",
+      "trigger_or_lock": 0,
+      "sound": 70,
+      "action": {
+        "axis": 4,
+        "duration": 34,
+        "magnitude": 472,
+        "target": -2,
+        "code": 8,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00231",
+      "address": 27790,
+      "kind": 1,
+      "position": [
+        736,
+        -1301,
+        1808
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 41020,
+      "description": "XXX",
+      "trigger_or_lock": 2,
+      "sound": 0,
+      "action": {
+        "axis": 0,
+        "duration": 0,
+        "magnitude": 0,
+        "target": 27861,
+        "code": 30,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00301",
+      "address": 32273,
+      "kind": 1,
+      "position": [
+        1759,
+        -1024,
+        1096
+      ],
+      "rotation": [
+        0,
+        1024,
+        72
+      ],
+      "model": 61027,
+      "description": "C0Z",
+      "trigger_or_lock": 2,
+      "sound": 72,
+      "action": {
+        "axis": 5,
+        "duration": 18,
+        "magnitude": 144,
+        "target": 32083,
+        "code": 8,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00303",
+      "address": 32131,
+      "kind": 1,
+      "position": [
+        1743,
+        -1090,
+        1024
+      ],
+      "rotation": [
+        0,
+        512,
+        0
+      ],
+      "model": 41123,
+      "description": "XXX",
+      "trigger_or_lock": 0,
+      "sound": 0,
+      "action": {
+        "axis": 4,
+        "duration": 104,
+        "magnitude": 224,
+        "target": -2,
+        "code": 1,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00304",
+      "address": 32083,
+      "kind": 1,
+      "position": [
+        1721,
+        -1044,
+        1025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "model": 72019,
+      "description": "LXG",
+      "trigger_or_lock": 0,
+      "sound": 42,
+      "action": {
+        "axis": 4,
+        "duration": 104,
+        "magnitude": 224,
+        "target": 32131,
+        "code": 1,
+        "non_executing": false
+      }
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00371",
+      "address": 19568,
+      "kind": 3,
+      "position": [
+        1264,
+        -32,
+        1504
+      ],
+      "archive": 206,
+      "texture_record": 2,
+      "flags": 3,
+      "magnitude": 4,
+      "sound": 31,
+      "action": {
+        "target": -2,
+        "code": 27,
+        "non_executing": true
+      }
+    }
+  ],
+  "fixed_enemy_markers": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00001",
+      "address": 33750,
+      "kind": 3,
+      "position": [
+        540,
+        -1833,
+        700
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 1,
+      "mobile_id": 15,
+      "mobile_name": "SkeletalWarrior"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00002",
+      "address": 33534,
+      "kind": 3,
+      "position": [
+        443,
+        -1321,
+        275
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 2,
+      "mobile_id": 138,
+      "mobile_name": "Thief"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00003",
+      "address": 33498,
+      "kind": 3,
+      "position": [
+        129,
+        -1353,
+        761
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00004",
+      "address": 33354,
+      "kind": 3,
+      "position": [
+        817,
+        -1069,
+        203
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 7,
+      "sound": 2,
+      "mobile_id": 7,
+      "mobile_name": "Orc"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00005",
+      "address": 33066,
+      "kind": 3,
+      "position": [
+        769,
+        -553,
+        227
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 141,
+      "sound": 2,
+      "mobile_id": 141,
+      "mobile_name": "Archer"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00006",
+      "address": 33030,
+      "kind": 3,
+      "position": [
+        141,
+        -329,
+        771
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00103",
+      "address": 33678,
+      "kind": 3,
+      "position": [
+        1267,
+        -1577,
+        1019
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00107",
+      "address": 33714,
+      "kind": 3,
+      "position": [
+        1910,
+        -1705,
+        450
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 6,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00108",
+      "address": 33642,
+      "kind": 3,
+      "position": [
+        1513,
+        -1577,
+        612
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00109",
+      "address": 33606,
+      "kind": 3,
+      "position": [
+        1669,
+        -1583,
+        514
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 0,
+      "mobile_id": 1,
+      "mobile_name": "Imp"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00110",
+      "address": 33570,
+      "kind": 3,
+      "position": [
+        1354,
+        -1577,
+        127
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 6,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00111",
+      "address": 33390,
+      "kind": 3,
+      "position": [
+        1661,
+        -553,
+        673
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00112",
+      "address": 33246,
+      "kind": 3,
+      "position": [
+        1609,
+        -1047,
+        763
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 3,
+      "mobile_id": 15,
+      "mobile_name": "SkeletalWarrior"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00113",
+      "address": 33138,
+      "kind": 3,
+      "position": [
+        1307,
+        -553,
+        151
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00114",
+      "address": 33102,
+      "kind": 3,
+      "position": [
+        1435,
+        -553,
+        407
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00115",
+      "address": 32922,
+      "kind": 3,
+      "position": [
+        1649,
+        -297,
+        864
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 1,
+      "mobile_id": 1,
+      "mobile_name": "Imp"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00116",
+      "address": 32886,
+      "kind": 3,
+      "position": [
+        1937,
+        -315,
+        509
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00117",
+      "address": 32850,
+      "kind": 3,
+      "position": [
+        1040,
+        -24,
+        511
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 1,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00213",
+      "address": 33462,
+      "kind": 3,
+      "position": [
+        751,
+        -1321,
+        1893
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 2,
+      "mobile_id": 1,
+      "mobile_name": "Imp"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00214",
+      "address": 33426,
+      "kind": 3,
+      "position": [
+        611,
+        -809,
+        1723
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00296",
+      "address": 33822,
+      "kind": 3,
+      "position": [
+        1323,
+        -1833,
+        1810
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 2,
+      "mobile_id": 15,
+      "mobile_name": "SkeletalWarrior"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00297",
+      "address": 33786,
+      "kind": 3,
+      "position": [
+        1269,
+        -1833,
+        1336
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 5,
+      "mobile_id": 138,
+      "mobile_name": "Thief"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00298",
+      "address": 33210,
+      "kind": 3,
+      "position": [
+        1135,
+        -585,
+        1399
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0,
+      "mobile_id": 3,
+      "mobile_name": "GiantBat"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00299",
+      "address": 32994,
+      "kind": 3,
+      "position": [
+        1389,
+        -41,
+        1539
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 1,
+      "mobile_id": 138,
+      "mobile_name": "Thief"
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00300",
+      "address": 32958,
+      "kind": 3,
+      "position": [
+        1485,
+        -297,
+        1347
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 1,
+      "mobile_id": 0,
+      "mobile_name": "Rat"
+    }
+  ],
+  "treasure_markers": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00007",
+      "address": 32047,
+      "kind": 3,
+      "position": [
+        331,
+        -1311,
+        78
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00105",
+      "address": 34074,
+      "kind": 3,
+      "position": [
+        1298,
+        -296,
+        989
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00119",
+      "address": 32671,
+      "kind": 3,
+      "position": [
+        1285,
+        -63,
+        528
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00215",
+      "address": 33318,
+      "kind": 3,
+      "position": [
+        455,
+        -1073,
+        1680
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00218",
+      "address": 31903,
+      "kind": 3,
+      "position": [
+        448,
+        -800,
+        1664
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00228",
+      "address": 27978,
+      "kind": 3,
+      "position": [
+        318,
+        -1302,
+        1965
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00229",
+      "address": 27942,
+      "kind": 3,
+      "position": [
+        316,
+        -1302,
+        2007
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00294",
+      "address": 34002,
+      "kind": 3,
+      "position": [
+        1479,
+        -22,
+        1519
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    }
+  ],
+  "editor_markers": [
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00001",
+      "address": 33750,
+      "kind": 3,
+      "position": [
+        540,
+        -1833,
+        700
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00002",
+      "address": 33534,
+      "kind": 3,
+      "position": [
+        443,
+        -1321,
+        275
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00003",
+      "address": 33498,
+      "kind": 3,
+      "position": [
+        129,
+        -1353,
+        761
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00004",
+      "address": 33354,
+      "kind": 3,
+      "position": [
+        817,
+        -1069,
+        203
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 7,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00005",
+      "address": 33066,
+      "kind": 3,
+      "position": [
+        769,
+        -553,
+        227
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 141,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00006",
+      "address": 33030,
+      "kind": 3,
+      "position": [
+        141,
+        -329,
+        771
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00007",
+      "address": 32047,
+      "kind": 3,
+      "position": [
+        331,
+        -1311,
+        78
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00019",
+      "address": 30872,
+      "kind": 3,
+      "position": [
+        678,
+        -1816,
+        746
+      ],
+      "archive": 199,
+      "texture_record": 20,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00103",
+      "address": 33678,
+      "kind": 3,
+      "position": [
+        1267,
+        -1577,
+        1019
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00105",
+      "address": 34074,
+      "kind": 3,
+      "position": [
+        1298,
+        -296,
+        989
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00107",
+      "address": 33714,
+      "kind": 3,
+      "position": [
+        1910,
+        -1705,
+        450
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 6
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00108",
+      "address": 33642,
+      "kind": 3,
+      "position": [
+        1513,
+        -1577,
+        612
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00109",
+      "address": 33606,
+      "kind": 3,
+      "position": [
+        1669,
+        -1583,
+        514
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00110",
+      "address": 33570,
+      "kind": 3,
+      "position": [
+        1354,
+        -1577,
+        127
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 6
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00111",
+      "address": 33390,
+      "kind": 3,
+      "position": [
+        1661,
+        -553,
+        673
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00112",
+      "address": 33246,
+      "kind": 3,
+      "position": [
+        1609,
+        -1047,
+        763
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 3
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00113",
+      "address": 33138,
+      "kind": 3,
+      "position": [
+        1307,
+        -553,
+        151
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00114",
+      "address": 33102,
+      "kind": 3,
+      "position": [
+        1435,
+        -553,
+        407
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00115",
+      "address": 32922,
+      "kind": 3,
+      "position": [
+        1649,
+        -297,
+        864
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00116",
+      "address": 32886,
+      "kind": 3,
+      "position": [
+        1937,
+        -315,
+        509
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00117",
+      "address": 32850,
+      "kind": 3,
+      "position": [
+        1040,
+        -24,
+        511
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00118",
+      "address": 32778,
+      "kind": 3,
+      "position": [
+        1135,
+        -1559,
+        496
+      ],
+      "archive": 199,
+      "texture_record": 10,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00119",
+      "address": 32671,
+      "kind": 3,
+      "position": [
+        1285,
+        -63,
+        528
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00212",
+      "address": 33894,
+      "kind": 3,
+      "position": [
+        645,
+        -41,
+        1585
+      ],
+      "archive": 199,
+      "texture_record": 11,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00213",
+      "address": 33462,
+      "kind": 3,
+      "position": [
+        751,
+        -1321,
+        1893
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 1,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00214",
+      "address": 33426,
+      "kind": 3,
+      "position": [
+        611,
+        -809,
+        1723
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00215",
+      "address": 33318,
+      "kind": 3,
+      "position": [
+        455,
+        -1073,
+        1680
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00216",
+      "address": 32814,
+      "kind": 3,
+      "position": [
+        510,
+        -25,
+        1672
+      ],
+      "archive": 199,
+      "texture_record": 8,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00218",
+      "address": 31903,
+      "kind": 3,
+      "position": [
+        448,
+        -800,
+        1664
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00228",
+      "address": 27978,
+      "kind": 3,
+      "position": [
+        318,
+        -1302,
+        1965
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00229",
+      "address": 27942,
+      "kind": 3,
+      "position": [
+        316,
+        -1302,
+        2007
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00240",
+      "address": 27347,
+      "kind": 3,
+      "position": [
+        512,
+        -808,
+        1881
+      ],
+      "archive": 199,
+      "texture_record": 20,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00294",
+      "address": 34002,
+      "kind": 3,
+      "position": [
+        1479,
+        -22,
+        1519
+      ],
+      "archive": 199,
+      "texture_record": 19,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00295",
+      "address": 33858,
+      "kind": 3,
+      "position": [
+        1428,
+        -1824,
+        1699
+      ],
+      "archive": 199,
+      "texture_record": 18,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00296",
+      "address": 33822,
+      "kind": 3,
+      "position": [
+        1323,
+        -1833,
+        1810
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 15,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00297",
+      "address": 33786,
+      "kind": 3,
+      "position": [
+        1269,
+        -1833,
+        1336
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 5
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00298",
+      "address": 33210,
+      "kind": 3,
+      "position": [
+        1135,
+        -585,
+        1399
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 3,
+      "sound": 0
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00299",
+      "address": 32994,
+      "kind": 3,
+      "position": [
+        1389,
+        -41,
+        1539
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 138,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00001",
+      "block": "S0000999.RDB",
+      "record": "record-00300",
+      "address": 32958,
+      "kind": 3,
+      "position": [
+        1485,
+        -297,
+        1347
+      ],
+      "archive": 199,
+      "texture_record": 16,
+      "flags": 0,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00000",
+      "address": 11468,
+      "kind": 3,
+      "position": [
+        857,
+        -1303,
+        429
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 2,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00017",
+      "address": 11396,
+      "kind": 3,
+      "position": [
+        926,
+        -1160,
+        1918
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 4,
+      "magnitude": 0,
+      "sound": 6
+    },
+    {
+      "placement": "placement-00002",
+      "block": "B0000009.RDB",
+      "record": "record-00027",
+      "address": 11432,
+      "kind": 3,
+      "position": [
+        1975,
+        -534,
+        1173
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 6,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00000",
+      "address": 12605,
+      "kind": 3,
+      "position": [
+        387,
+        -534,
+        700
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 1,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00014",
+      "address": 12677,
+      "kind": 3,
+      "position": [
+        1922,
+        -1303,
+        314
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 5,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00024",
+      "address": 12641,
+      "kind": 3,
+      "position": [
+        317,
+        -790,
+        1152
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 2,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00025",
+      "address": 12569,
+      "kind": 3,
+      "position": [
+        448,
+        -1303,
+        1719
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 6,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00003",
+      "block": "B0000006.RDB",
+      "record": "record-00054",
+      "address": 12713,
+      "kind": 3,
+      "position": [
+        1759,
+        -536,
+        1401
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 3,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00000",
+      "address": 13310,
+      "kind": 3,
+      "position": [
+        385,
+        -533,
+        708
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 4,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00001",
+      "address": 13274,
+      "kind": 3,
+      "position": [
+        947,
+        -534,
+        900
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 4,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00016",
+      "address": 13166,
+      "kind": 3,
+      "position": [
+        1419,
+        -535,
+        81
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 1,
+      "magnitude": 0,
+      "sound": 1
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00028",
+      "address": 13238,
+      "kind": 3,
+      "position": [
+        308,
+        -1302,
+        1611
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 4,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00004",
+      "block": "B0000003.RDB",
+      "record": "record-00029",
+      "address": 13202,
+      "kind": 3,
+      "position": [
+        691,
+        -665,
+        1916
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 2,
+      "magnitude": 0,
+      "sound": 6
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00000",
+      "address": 13138,
+      "kind": 3,
+      "position": [
+        913,
+        -533,
+        973
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 5,
+      "magnitude": 0,
+      "sound": 3
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00024",
+      "address": 13102,
+      "kind": 3,
+      "position": [
+        330,
+        -534,
+        1034
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 5,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00056",
+      "address": 13174,
+      "kind": 3,
+      "position": [
+        1771,
+        -534,
+        1297
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 4,
+      "magnitude": 0,
+      "sound": 2
+    },
+    {
+      "placement": "placement-00005",
+      "block": "B0000012.RDB",
+      "record": "record-00057",
+      "address": 13066,
+      "kind": 3,
+      "position": [
+        1136,
+        -535,
+        1638
+      ],
+      "archive": 199,
+      "texture_record": 15,
+      "flags": 1,
+      "magnitude": 0,
+      "sound": 2
+    }
+  ],
+  "summary": {
+    "enemies": {
+      "SkeletalWarrior": 3,
+      "Thief": 3,
+      "GiantBat": 6,
+      "Orc": 1,
+      "Archer": 1,
+      "Rat": 8,
+      "Imp": 3
+    },
+    "action_codes": {
+      "0": 1,
+      "8": 2,
+      "30": 1,
+      "1": 2,
+      "27": 1
+    },
+    "door_tags": {
+      "DOR": 58
+    },
+    "treasure": 8,
+    "editor_markers": {
+      "16": 25,
+      "19": 8,
+      "20": 2,
+      "10": 1,
+      "11": 1,
+      "8": 1,
+      "18": 1,
+      "15": 17
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "schema": "privateers-hold-assessment-v1",
+  "status": "source-and-document-checks-passed",
+  "head": "7e8ca2fa028361f2a875500750dbd81da2637d6b",
+  "inventory_sha256": "a51ca4a7393a8dcfb05c04af377ca55196af408cc7609059763e214d7ca1c5f0",
+  "observer_sha256": "655fbaf4d0699982164e2ac9b2e48c3daf14902aae95fb378f56c02b00536538",
+  "source_observation_scope": "three MAPS entries and five RDB payloads; file identity hashes before/after; no corpus qualification",
+  "checks": {
+    "observer_syntax": true,
+    "profile_source_and_record_counts": true,
+    "source_summary": true,
+    "action_links_and_axes": true,
+    "task_graph_edges": true,
+    "review_ids": 30,
+    "markdown_links": 87,
+    "git_diff_check": true,
+    "production_gameplay_unchanged": true
+  },
+  "unfinished_implementations": {
+    "IMP-025": {
+      "title": "IMP-025 \u2014 World coordinates, residency and exterior activation",
+      "unfinished_direct_prerequisites": [],
+      "task_sha256": "f3b74e3011ff1d3e0013a67d1f2b8b76d7a874364090bf3e1347d1b271e59ecd"
+    },
+    "IMP-026": {
+      "title": "IMP-026 \u2014 Discovery, maps and world state",
+      "unfinished_direct_prerequisites": [
+        "IMP-025",
+        "IMP-057"
+      ],
+      "task_sha256": "4a424bd0e80a42dc8298cd7409d7bcabb2f862835e961ec6b2114c35d3b0385d"
+    },
+    "IMP-027": {
+      "title": "IMP-027 \u2014 Civilian and service population",
+      "unfinished_direct_prerequisites": [
+        "IMP-025"
+      ],
+      "task_sha256": "dd1dd3d67fc4e62d39533672b169dd524c27954029dec53fa9f256e9cc7854f1"
+    },
+    "IMP-028": {
+      "title": "IMP-028 \u2014 Quest source parsing and ordered execution",
+      "unfinished_direct_prerequisites": [],
+      "task_sha256": "e2863b9f12be5fade720856224949161ef8cb496a1c21c4ce816639170bebd67"
+    },
+    "IMP-029": {
+      "title": "IMP-029 \u2014 Quest world resource binding and death handoff",
+      "unfinished_direct_prerequisites": [
+        "IMP-026",
+        "IMP-027",
+        "IMP-028"
+      ],
+      "task_sha256": "081d68f2aae2b0860d9ff750e6b2cd1a82bd3b852ea0b0fe15890a14bab08950"
+    },
+    "IMP-030": {
+      "title": "IMP-030 \u2014 Dialogue, journal and social offers",
+      "unfinished_direct_prerequisites": [
+        "IMP-027",
+        "IMP-029",
+        "IMP-032"
+      ],
+      "task_sha256": "8d5a913d01f5c876346fa0f0adb4ecefb1d47fdcd610173e53ca2c1dc10063a4"
+    },
+    "IMP-031": {
+      "title": "IMP-031 \u2014 Quest rewards and cross-owner actions",
+      "unfinished_direct_prerequisites": [
+        "IMP-029",
+        "IMP-030",
+        "IMP-032",
+        "IMP-037"
+      ],
+      "task_sha256": "2551145802470fbab93e647fac865d052219bc8761b06d92b5f18b71b225e90c"
+    },
+    "IMP-032": {
+      "title": "IMP-032 \u2014 Faction identity, standing and guild membership",
+      "unfinished_direct_prerequisites": [],
+      "task_sha256": "a34e574720322d62fa35192577e2b9eb8e2c68046c1729280304009290ff2fd5"
+    },
+    "IMP-033": {
+      "title": "IMP-033 \u2014 Spell definitions, readying, casting and delivery",
+      "unfinished_direct_prerequisites": [],
+      "task_sha256": "1944a998c6d3815d5caf19cb6b069ad41215678f57d76ca24f5ad4774fed91b5"
+    },
+    "IMP-034": {
+      "title": "IMP-034 \u2014 Core effect families and held/passive sources",
+      "unfinished_direct_prerequisites": [
+        "IMP-033",
+        "IMP-058"
+      ],
+      "task_sha256": "f9bc80c8532ca247a1bc0552d1775b335e5370b48e42777ebeff4fc1742d3659"
+    },
+    "IMP-035": {
+      "title": "IMP-035 \u2014 Climate, light and ambient presentation",
+      "unfinished_direct_prerequisites": [
+        "IMP-025"
+      ],
+      "task_sha256": "81392019574c758026e81f22b8ebf9cdb12f30e8ce77d50985c154247e5e302a"
+    },
+    "IMP-036": {
+      "title": "IMP-036 \u2014 Fresh-character start and opening content",
+      "unfinished_direct_prerequisites": [
+        "IMP-029",
+        "IMP-030",
+        "IMP-032",
+        "IMP-033",
+        "IMP-035",
+        "IMP-037",
+        "IMP-038",
+        "IMP-058",
+        "IMP-062"
+      ],
+      "task_sha256": "450353292f96a5ff1f883d0b52f74e5051e6f522db94ba16c4db6c99a5a4e713"
+    },
+    "IMP-037": {
+      "title": "IMP-037 \u2014 Quest-slice trade and money settlement",
+      "unfinished_direct_prerequisites": [
+        "IMP-027",
+        "IMP-032",
+        "IMP-062"
+      ],
+      "task_sha256": "8e715a6cfdc3587ac1f26086c39d2ca8612fbb32fec3211274acd11d6b2796fb"
+    },
+    "IMP-038": {
+      "title": "IMP-038 \u2014 Quest and world restore integration",
+      "unfinished_direct_prerequisites": [
+        "IMP-026",
+        "IMP-029",
+        "IMP-030",
+        "IMP-031",
+        "IMP-032"
+      ],
+      "task_sha256": "48bbd831cedbeb012384711d5c7874282b01d51f3c8ee3ccdcb52fb8c031922e"
+    },
+    "IMP-039": {
+      "title": "IMP-039 \u2014 Progression and rest",
+      "unfinished_direct_prerequisites": [
+        "IMP-033",
+        "IMP-058"
+      ],
+      "task_sha256": "4fe841c61b2fec46a4217d9a04753e83bded6911152906ab4e64abd00d2d660a"
+    },
+    "IMP-040": {
+      "title": "IMP-040 \u2014 Alternate locomotion and magical travel",
+      "unfinished_direct_prerequisites": [
+        "IMP-025",
+        "IMP-033",
+        "IMP-060"
+      ],
+      "task_sha256": "9754e8ff892a96ba3f8d68b57eadf44d86c46f00d80eb225f1ba563e7931e0f0"
+    },
+    "IMP-041": {
+      "title": "IMP-041 \u2014 Physical ranged delivery and enemy casting",
+      "unfinished_direct_prerequisites": [
+        "IMP-033",
+        "IMP-058"
+      ],
+      "task_sha256": "dca7b912aa8460cb5dbb1c6e865944427f0ba49fef6355aff772192b4b70655b"
+    },
+    "IMP-042": {
+      "title": "IMP-042 \u2014 World mechanisms and lock interaction",
+      "unfinished_direct_prerequisites": [
+        "IMP-033",
+        "IMP-058"
+      ],
+      "task_sha256": "e3d3015a09673c45bc536371f1f50e1af023cf3d288739242c69a64067df974b"
+    },
+    "IMP-043": {
+      "title": "IMP-043 \u2014 Crime detection and charge ownership",
+      "unfinished_direct_prerequisites": [
+        "IMP-027",
+        "IMP-032",
+        "IMP-037",
+        "IMP-042"
+      ],
+      "task_sha256": "2593f2f18f340dd05b4d9bb87ad495de132447115f3a941a5a516da2f9b12533"
+    },
+    "IMP-045": {
+      "title": "IMP-045 \u2014 Banking, credit and loan deadlines",
+      "unfinished_direct_prerequisites": [
+        "IMP-037",
+        "IMP-043",
+        "IMP-063"
+      ],
+      "task_sha256": "db68b9420467feb74e478289bc877f3f85b7ddbf2239108c1a732fd12d600208"
+    },
+    "IMP-049": {
+      "title": "IMP-049 \u2014 Ambient encounters and travel threat hooks",
+      "unfinished_direct_prerequisites": [
+        "IMP-025",
+        "IMP-039"
+      ],
+      "task_sha256": "4efbc2f7e7a14ff13d7615b8e26417c46a6d2cca140ac6555bb134ddfdf9089a"
+    },
+    "IMP-057": {
+      "title": "IMP-057 \u2014 Terrain generation and seam publication",
+      "unfinished_direct_prerequisites": [
+        "IMP-025"
+      ],
+      "task_sha256": "2fe6796a43d7dc2366f9b734f6b5372f412a692ae52b4f06ee3a739aa7087721"
+    },
+    "IMP-058": {
+      "title": "IMP-058 \u2014 Effect defense, lifetime and restoration",
+      "unfinished_direct_prerequisites": [
+        "IMP-033"
+      ],
+      "task_sha256": "2ca0f76852e977b3116eb1d2b0e731cc65d6403ab9ba475928755083a2cf651b"
+    },
+    "IMP-060": {
+      "title": "IMP-060 \u2014 Property and lodging",
+      "unfinished_direct_prerequisites": [
+        "IMP-026",
+        "IMP-037",
+        "IMP-039",
+        "IMP-045"
+      ],
+      "task_sha256": "af39daba06ac86f86fefb2a563033fd44282972fae82f99ccf58657f2aa92e16"
+    },
+    "IMP-062": {
+      "title": "IMP-062 \u2014 Regional politics and faction propagation",
+      "unfinished_direct_prerequisites": [
+        "IMP-032"
+      ],
+      "task_sha256": "555a54f39a3f051fff3b35d8454aa9b43ccb75af274a78d767cbe58e89d7236c"
+    },
+    "IMP-063": {
+      "title": "IMP-063 \u2014 Guard dispatch, pursuit and arrest",
+      "unfinished_direct_prerequisites": [
+        "IMP-043"
+      ],
+      "task_sha256": "48197887661bb56219735aaabdf2902fc87760b8de2da58be91640f96f312697"
+    },
+    "IMP-064": {
+      "title": "IMP-064 \u2014 Object utility, detection and item actions",
+      "unfinished_direct_prerequisites": [
+        "IMP-033",
+        "IMP-034",
+        "IMP-042"
+      ],
+      "task_sha256": "c2fa735b6a3c862b3588ca35fbcd95e4c9a31660a69678077d7d0cb58ece8b8b"
+    }
+  },
+  "documents": {
+    "design_docs/development/PRIVATEERS_HOLD_RECREATION_REVIEW.md": "3b99757c1837678eed18ba9a9f38defb0dcb2100ce4e55241c65e7f5519c4528",
+    "design_docs/development/PRIVATEERS_HOLD_IMPLEMENTATION_DEPENDENCIES.md": "08c03d5504c722904fc6459c654f5a8e6c3c6537d349bab1be6603bf58933185",
+    "design_docs/development/evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md": "43256a3d9acc3cd9eeef703738f9e74146f1ade56d4f262b15fc39e8d95554bf",
+    "design_docs/development/evidence/PRIVATEERS-HOLD-ASSESSMENT-2026-12-03.md": "067add7be2df934908ba232e5856f64972a5d4ba9deadeb884af8f5fac01b65d"
+  },
+  "source_files": {
+    "main_project/scripts/session/m2_entry_provider.gd": "1d7ac718d959cf0a384ccdc2406af1af1d0c1d3483779ba5c07496ca6231a632",
+    "main_project/scripts/session/native_local_provider.gd": "49409b090f37af4d6cae97050f107593dc41b32b9dc24a8e7ce0d8a38bb600e9",
+    "main_project/scripts/session/m2_encounter_facts.gd": "bc9e2dad39237bcb2b4a3d7fbe6ebe593ad6f21256a223ce4cfce27fdf888558",
+    "main_project/scripts/loc/dungeon_assembly.gd": "e841d82b74003cad6fc8d86b65778194cab03401ad1d0336fc19b71648055d41",
+    "main_project/scripts/loc/dungeon_markers.gd": "57e37a1ab3750ebfceb96df7626ca1a4503947efaefb08579846905219947b7c",
+    "main_project/scripts/move/actor_placement.gd": "cf8024c42531a27da74b339b23a79f3a2bd9c4fab0159800be5a04bd8c08da80",
+    "main_project/scripts/npc/enemy_construction.gd": "2f342435f48ae4534992ba83b7c38e9ca7c789cebed1b5a2a345423b6cff908f",
+    "main_project/scripts/npc/movement.gd": "42f49772ba46eb3112da458c30e1366fefe96cf326570e35ad1190f47abb7e1d",
+    "main_project/content/scenarios/m2_layout.json": "6b1cab2f4e6c943810c8770fc61d290854e28f1a84c4287e9b4d1d35f43bf027",
+    "main_project/content/scenarios/m2_melee.json": "426c41ba093d6a5abf0dd603c060ba22811200f02fafeb0cad84d1bef83c24b3",
+    "main_project/content/npc/m2_encounter.json": "3b5ee58d6e37c0b75e00eb23af3da8b3c04301001787dd4be90a0926a9ca6aeb",
+    "main_project/content/npc/classic_visuals.json": "13a26d4a4a1b45e44f1b246777c3a37949868b2fa4055d4f2f7751a536f84fe6",
+    "main_project/content/npc/movement.json": "61e374b99628ba131e9eab3b2a46c0e0e36a56f72033a19e7e42cfe1a9a1b750",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/API/DFBlock.cs": "c3ad02358113b989f21a28e3381dd42bf60b9fcb970929fb7817ceced55ac0e5",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/API/DFRegion.cs": "c12f97ef62eb06f3c81fe69d5feaf3aa3bf81322a44d505d5bd909158d685f73",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/API/MapsFile.cs": "a3c7d44d56bb5bbc756832434fbcdc16891d476f439d458a71a37bfdd71824da",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/DaggerfallUnityEnums.cs": "f93a8e85ec4455175f7c772cb9322e5e0451d5775d7619ceabb6e5ea08edfa9d",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Internal/DaggerfallDungeon.cs": "6b8dbd7f0b9ddd8533f8371895f1f37d0d7f1ffc9dbd3b48fac669dba54dcbcc",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Internal/DaggerfallAction.cs": "e3474715209a78338ff8c2dd196443dfaff126504478ba392ce944f0b301ae0d",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Utility/RDBLayout.cs": "fee3f44076acee9e62fb64546351b060b9ec67d4cbbda67e31214795b9eecd76",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Utility/GameObjectHelper.cs": "9d360e14bd5b297eb49ccae31a3f020e27a12e8e847e48ffec898a958df2a57d",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Utility/EnemyBasics.cs": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Utility/RandomEncounters.cs": "cfe1f7aa17dd136bd963464bd08358ba8548c560d55f4eba9313dba25f9c8862",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Entities/EnemyEntity.cs": "6472c74fa7565567d128fea5ea237641a73f22be194a7fa09684d7dc99489d17",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Formulas/FormulaHelper.cs": "b559a3b665070a7808fe3de0849ab860ecf64c486e0aeab8eaf3e5767ee419dc",
+    "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/StreamingAssets/Quests/_TUTOR__.txt": "fae5eda739a6c5a827b5c67c38ba4a9454a110d07fc772bdb662b265e458bbc5"
+  },
+  "task_card_files": {
+    "IMP-001": "2da5488ae44b2d53c0a29e7e0913b23e51bd2cfacbd845a036cd698af16d31b3",
+    "IMP-002": "facb5506b39b5cf01e68cc3ded598bafc19cb333215f9e1ba3957b8a77944a07",
+    "IMP-003": "fd879cf01551c7a28f104ed76c784e759366b5ac15d17ea6770560b08ac5dbe8",
+    "IMP-004": "85532237337a559f3c5fb72f3d2eb3955c723a7322cd26d8050485ab727f7d32",
+    "IMP-005": "4461f7f730f4507779a737340f2e0e7e6fd8baead5e179de586e93cb767c4047",
+    "IMP-006": "217c54d6b6d08b6ef14005084db21b7c5fe3feb8dc1b3646bafcff25ac570d59",
+    "IMP-007": "3645e6bc699ea1aa6943f6f8617c051ba61877fe9b0376b94cc286dbc0ec7569",
+    "IMP-008": "d52488e1f12d884fc59e34c155641744c213468c70b35fe1cf1cd9c6d6da8f77",
+    "IMP-009": "e4a953ac6038be98c40d78aedf2f3d4daa7e66f36086dc215a906a91688402f0",
+    "IMP-010": "e01a2488e1807ec29934ff5d9ed46ed56a1cfec77fa98db6e9e79e519edbf46f",
+    "IMP-011": "fb6b6f95886a87b312bd21d218e054f6a6ebceee2341e10a2733f63045fb6ae5",
+    "IMP-012": "eccc6dabb01c54a207f83ee6453dccf22d68806b9452884f11bd27e77b06a330",
+    "IMP-013": "758b803832ed0efe71cabe7faf49ee075c97e94425d554529b7c6c5576a6434e",
+    "IMP-014": "4dab55bf6d1f207205ed1145a20ada4c977dddf56ef6b60dcffb0aab85b8d752",
+    "IMP-015": "749ff8895b3ecf4a841553fb5d1be5271311c7e3c507d35ff830cf0e1f30f23d",
+    "IMP-016": "89c04a888407e70737e9080b15f787f10fb344b80a69ebd3669866a67667fd91",
+    "IMP-017": "cecd92c58bbeddb7482c5fad12f568130481398f28a295a7059200f798919fae",
+    "IMP-018": "9d53353b3baad698941324f5cb77da3726e13ff9c9e51ebbec79ede439fe0bda",
+    "IMP-019": "c34df7f4a167ef6a968eac0abc260f2b996804abcef40cdae8ecb707acf769d5",
+    "IMP-020": "fca6344daf6940b1e75e9f3556fe4d6a0447a6aa7e3fc200506f4c26cc23ebea",
+    "IMP-021": "0f0f35b61e3b8230459deda4a1aec3078130543f93ff9f67e7f5571399651ead",
+    "IMP-022": "11205c75b0f5046e866c5ce6db6f14b965c17b5d444a3af40aea2b8600051d0f",
+    "IMP-023": "873db886a2ac9d7f1329e79762dce828e46e8ddb9d62fb9c387d0101a4071403",
+    "IMP-024": "14487fdab667c91d3513ce1563db23cad67eae926d89f855192ddb4ac7cb74f0",
+    "IMP-025": "f3b74e3011ff1d3e0013a67d1f2b8b76d7a874364090bf3e1347d1b271e59ecd",
+    "IMP-026": "4a424bd0e80a42dc8298cd7409d7bcabb2f862835e961ec6b2114c35d3b0385d",
+    "IMP-027": "dd1dd3d67fc4e62d39533672b169dd524c27954029dec53fa9f256e9cc7854f1",
+    "IMP-028": "e2863b9f12be5fade720856224949161ef8cb496a1c21c4ce816639170bebd67",
+    "IMP-029": "081d68f2aae2b0860d9ff750e6b2cd1a82bd3b852ea0b0fe15890a14bab08950",
+    "IMP-030": "8d5a913d01f5c876346fa0f0adb4ecefb1d47fdcd610173e53ca2c1dc10063a4",
+    "IMP-031": "2551145802470fbab93e647fac865d052219bc8761b06d92b5f18b71b225e90c",
+    "IMP-032": "a34e574720322d62fa35192577e2b9eb8e2c68046c1729280304009290ff2fd5",
+    "IMP-033": "1944a998c6d3815d5caf19cb6b069ad41215678f57d76ca24f5ad4774fed91b5",
+    "IMP-034": "f9bc80c8532ca247a1bc0552d1775b335e5370b48e42777ebeff4fc1742d3659",
+    "IMP-035": "81392019574c758026e81f22b8ebf9cdb12f30e8ce77d50985c154247e5e302a",
+    "IMP-036": "450353292f96a5ff1f883d0b52f74e5051e6f522db94ba16c4db6c99a5a4e713",
+    "IMP-037": "8e715a6cfdc3587ac1f26086c39d2ca8612fbb32fec3211274acd11d6b2796fb",
+    "IMP-038": "48bbd831cedbeb012384711d5c7874282b01d51f3c8ee3ccdcb52fb8c031922e",
+    "IMP-039": "4fe841c61b2fec46a4217d9a04753e83bded6911152906ab4e64abd00d2d660a",
+    "IMP-040": "9754e8ff892a96ba3f8d68b57eadf44d86c46f00d80eb225f1ba563e7931e0f0",
+    "IMP-041": "dca7b912aa8460cb5dbb1c6e865944427f0ba49fef6355aff772192b4b70655b",
+    "IMP-042": "e3d3015a09673c45bc536371f1f50e1af023cf3d288739242c69a64067df974b",
+    "IMP-043": "2593f2f18f340dd05b4d9bb87ad495de132447115f3a941a5a516da2f9b12533",
+    "IMP-045": "db68b9420467feb74e478289bc877f3f85b7ddbf2239108c1a732fd12d600208",
+    "IMP-049": "4efbc2f7e7a14ff13d7615b8e26417c46a6d2cca140ac6555bb134ddfdf9089a",
+    "IMP-057": "2fe6796a43d7dc2366f9b734f6b5372f412a692ae52b4f06ee3a739aa7087721",
+    "IMP-058": "2ca0f76852e977b3116eb1d2b0e731cc65d6403ab9ba475928755083a2cf651b",
+    "IMP-060": "af39daba06ac86f86fefb2a563033fd44282972fae82f99ccf58657f2aa92e16",
+    "IMP-061": "6d62a413c2c8a3015d1c2aa78b09ef46c1b98c08c9bb728791c3a5633a9f505b",
+    "IMP-062": "555a54f39a3f051fff3b35d8454aa9b43ccb75af274a78d767cbe58e89d7236c",
+    "IMP-063": "48197887661bb56219735aaabdf2902fc87760b8de2da58be91640f96f312697",
+    "IMP-064": "c2fa735b6a3c862b3588ca35fbcd95e4c9a31660a69678077d7d0cb58ece8b8b"
+  },
+  "dependency_graph_sha256": "b1516aabe656493dea67aab7ebad54077fe486631b73ae866eeb8e7052b21176",
+  "engine_or_gameplay_checks_run": false,
+  "comprehensive_checkpoint": false,
+  "exports": false,
+  "original_executable_observed": false,
+  "agents_dispatched": false,
+  "commits_created": false,
+  "historical_runs_inspected": false,
+  "source_payloads_redistributed": false
+}

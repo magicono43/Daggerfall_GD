@@ -1,3 +1,5 @@
+**User acceptance, 2026-12-03:** Delivered P5 and the Persistent Playable Build Plan are accepted/complete; see the [acceptance record](M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md). Individual unreported checklist/device results are not inferred. The historical pending-acceptance statements below describe delivery time.
+
 # P5 ordinary-play review
 
 P5 human review and acceptance are pending. Automated input, explicit mixer/audio

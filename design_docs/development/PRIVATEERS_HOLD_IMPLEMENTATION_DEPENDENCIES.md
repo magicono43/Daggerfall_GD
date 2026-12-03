@@ -1,0 +1,143 @@
+# Privateer's Hold — unfinished implementation dependencies
+
+**2026-12-03 review.** This companion to the
+[recreation work list](PRIVATEERS_HOLD_RECREATION_REVIEW.md) shows **unfinished
+implementation only**. Designs are already approved. Completed component
+contributions and acceptance paperwork are omitted from the blocker columns;
+an unfinished PH integration is not evidence that its completed foundation must
+be implemented again.
+
+“None” below means no **unfinished implementation prerequisite on the current
+full IMP card**. It does not mean its actual scene/content/provider integrations
+or tests already pass. A narrow PH contribution can be smaller than the full
+task; its required real interfaces still have to exist. This list starts no work.
+
+## Best places to jump next
+
+1. **Full-dungeon layout/route and existing-system integration** can start
+   directly as PH-01/02, then source definitions/ground population, basic kit and
+   presentation work where their consumers exist. These do not need a quest,
+   settlement, banking or new-character implementation first.
+2. **IMP-033 → IMP-058** is the most useful later-task branch. Spell delivery,
+   then effect defense/lifetime/restore, unlock the current full-task dependency
+   paths for doors/mechanisms, archery/enemy casting and rest. Add the needed
+   **IMP-034** families for imp spells, healing/disease and enabled item effects.
+3. **IMP-025** is an independent useful branch for a real dungeon exit/exterior
+   landing. It unlocks terrain **057**, then the full maps/world-state task **026**,
+   and environment **035**. Interior automap and dungeon lighting can be proposed
+   as smaller contributions instead of taking all exterior/weather work at once.
+4. **IMP-042** and **041** have very high PH value once **033/058** are available:
+   working doors/secrets/lift and ranged/caster enemies are major missing pieces.
+   A nonmagical doors-only or physical-bow-only contribution may be useful earlier,
+   but cannot claim the whole task's magic integration complete.
+5. **Avoid taking whole 040, 037 or 036 just to obtain climbing, coins or an
+   entrance tutorial.** Their full scopes bring large property/economy/campaign
+   chains. Prefer the specific PH contribution, or defer that optional breadth.
+
+## Unfinished IMP prerequisites relevant to this dungeon
+
+All rows below are unimplemented later-task scope according to their current
+cards; existing partial interfaces/data do not finish those tasks. The third
+column lists only other **unfinished** direct prerequisites. Transitive chains
+follow through the same table or the detour notes below.
+
+| Unfinished implementation | PH benefit | Other unfinished direct IMP prerequisites | Jump assessment |
+| --- | --- | --- | --- |
+| [IMP-025 — World coordinates/residency/exterior activation](tasks/IMP-025.md) | Real exit landing and return context, PH-21 | **None** | Good independent early branch; bound the exterior needed for the dungeon. |
+| [IMP-033 — Spell readying/casting/delivery](tasks/IMP-033.md) | Imp/caster delivery, player magic, foundation for several missing systems | **None** | Highest shared unlock value. |
+| [IMP-058 — Effect defense/lifetime/restore](tasks/IMP-058.md) | Real resistance, active-effect state, expiration and native continuation | **033** | Do immediately after usable 033 interfaces. |
+| [IMP-034 — Core effect families](tasks/IMP-034.md) | Actual effects selected by imp spells, disease/healing and enabled magic items | **033, 058** | High value; implement selected families and their consumers, not an empty dispatcher. |
+| [IMP-042 — Mechanisms and locks](tasks/IMP-042.md) | Ordinary/secret/locked doors, linked levers, throne/lift; PH-03–06 | **033, 058** | Essential PH work. An earlier nonmagical subset must clearly retain the missing magic integration. |
+| [IMP-041 — Physical ranged/enemy casting](tasks/IMP-041.md) | Source archer and casters; PH-11/12 | **033, 058** | Essential for complete selected enemy behavior; bow-only and casting can be bounded contributions. |
+| [IMP-039 — Progression/rest](tasks/IMP-039.md) | Recovery, rest UI and interruption; optional full level progression | **033, 058** | Rest is valuable; full advancement is separately sizeable. **049 is a later real-integration check, not a hard prerequisite to start 039.** |
+| [IMP-057 — Terrain/seam publication](tasks/IMP-057.md) | Real exterior terrain provider; prerequisite of full 026 | **025** | Worth doing when pursuing the real outside landing/full exterior-map branch; not needed to render indoor rooms. |
+| [IMP-026 — Discovery/maps/world state](tasks/IMP-026.md) | Dungeon automap/discovery/notes, PH-17 | **025, 057** | Dungeon map is high value; full task also includes exterior/discovery/loose-world state. A dungeon-only contribution is smaller. |
+| [IMP-035 — Climate/light/ambient/music](tasks/IMP-035.md) | Dungeon lighting, soundscape and music, PH-18/19 | **025** | Useful scoped indoor contribution; full weather/climate/cinematic work is a detour. |
+| [IMP-064 — Utility/item actions](tasks/IMP-064.md) | Fuelled lights, readable/useable special loot, utility effects | **033, 034, 042** | Select actual needed item/light families. Full social/object magic is unnecessary for a basic dungeon clear. |
+| [IMP-049 — Ambient encounters/threat hooks](tasks/IMP-049.md) | Real new encounters while resting, if included | **025, 039** | Follow rest; not a reason to block basic rest on a circular 039↔049 assumption. Current-enemy threat checks still need real NPC facts. |
+| [IMP-040 — Alternate locomotion/travel](tasks/IMP-040.md) | Optional climbing/rappel/levitation, PH-28 | **025, 033, 060** | Whole task is a poor early jump because of property/transport dependencies. A climb-only contribution avoids unrelated mounts/ships/Recall scope. |
+| [IMP-037 — Trade/money settlement](tasks/IMP-037.md) | Any needed real currency settlement for treasure | **027, 032, 062** | Whole trade/services scope is a detour. Identify the actual coin/custody contract needed by PH-14 first. |
+| [IMP-038 — Quest/world restore integration](tasks/IMP-038.md) | Restore of quest/social/world state if those systems are enabled | **026, 029, 030, 031, 032** | Not a prerequisite for plain dungeon owner snapshots in PH-20. Each new enabled dungeon owner still needs its own real native participant. |
+| [IMP-036 — Full fresh-character opening](tasks/IMP-036.md) | Full creator grants, opening quests/story, PH-30 | **029, 030, 032, 033, 035, 037, 038, 058, 062** | Defer for this objective; the authored dungeon character does not need the entire M3 opening chain. |
+
+The current [dependency graph](DEPENDENCY_GRAPH.md) agrees with these direct
+edges. Task prose also names later integration providers; those are not silently
+promoted into extra hard prerequisite edges. Example: 039's live encounter
+integration names 049, while the hard edge is **039 → 049**, not both directions.
+
+```mermaid
+flowchart LR
+    W[025: exterior/residency] --> T[057: terrain]
+    T --> M[026: maps/world discovery]
+    W --> M
+    W --> E[035: environment]
+    S[033: spell delivery] --> F[058: effects lifetime/defense]
+    F --> C[034: effect families]
+    F --> D[042: doors/mechanisms]
+    F --> R[041: ranged/casters]
+    F --> H[039: rest/progression]
+    C --> U[064: utility/item actions]
+    D --> U
+    H --> A[049: ambient encounters]
+    W --> A
+```
+
+Only unfinished nodes are shown; redundant direct edges from 033 are omitted
+from the picture but retained in the table. The picture is a reading aid, not a
+replacement for the full dependency graph.
+
+## What is unfinished integration rather than a new later IMP
+
+| PH work still missing | Real unfinished prerequisite | Useful approach |
+| --- | --- | --- |
+| PH-01/02 full five-block assembly and route/resource/connection qualification | Actual dungeon content/connector/door relationship declarations and their checks | Use existing DATA/LOC/MOVE/AV owners now; no later whole IMP is inherently needed for static layout assembly. |
+| PH-07/08 source population and per-type definitions | Full-layout slots/resources, suitable bodies and the capability of each chosen enemy | Start ground/noncasting definitions and visit assignment now; flying, archer and caster readiness remain separate unfinished paths. |
+| PH-09 airborne bodies/navigation | Real MOVE/NPC airborne provider and qualified dimensions/geometry/contact | This is an unfinished provider/integration contribution under the existing movement/NPC feature scope, not something delivered by swapping artwork or automatically by all of IMP-040. |
+| PH-10 real door-aware NPC pursuit/hearing | PH-03 doors plus actual NPC/MOVE facts | Existing door-capable policy flags are not operating door providers. Compose this when PH-03 exists. |
+| PH-14 ordinary ground/corpse treasure integration | Actual source treasure containers and selected loadouts; money/special item handlers only where selected | Implement current ordinary item families first; explicitly track enabled money/magic/readable outcomes. |
+| PH-15 authored starting kit/equipment/combat integration | Real owned gear definitions and selected foe/material/capability facts | Does not require full 036. A caster kit adds 033/034/058; a bow adds the relevant 041 contribution. |
+| PH-18/19 existing AV-service integration | Full layout/source fixtures and current door/actor/light projections | Bind real local sources/visuals without pretending the whole 035/064 has been delivered. |
+| PH-20 full-dungeon native continuation | Each newly enabled feature's current-state native participant and restore order | Work alongside every stateful feature. Do not wait for unrelated full quest restore 038, or accept saves that omit required owners. |
+| PH-21 visit reset and exit association | Real exit/exterior placement (025 and actual selected geometry), source owner reset hooks | Current return annotations are context only. Native load inside preserves the visit; successful applicable reentry resets it. |
+| PH-22/23 controls, readability and feel | Actual implemented feature being polished | Many improvements can start now; avoid polishing a fake door/spell/rest result as if its missing owner were complete. |
+
+## Why some tempting whole-task jumps are expensive
+
+All implementations named here remain unfinished; completed foundations are omitted.
+
+- **Full 040** requires **060 (property/lodging)**. That requires **026, 037, 039,
+  045 (banking)**; 045 requires **037, 043 (crime), 063 (guards)**, and those branch
+  into population/factions/economy/mechanisms. Doing all that just to climb a wall
+  is poor PH sequencing. Choose the specific locomotion contribution instead.
+- **Full 037** requires **027 (civilian/services), 032 (factions), 062 (politics)**.
+  A dungeon coin-collection requirement should not automatically start all shops,
+  guilds, reputation and regional propagation.
+- **Full 036** includes the quest/civilian/dialogue/reward/native-world chain:
+  **028 → 029 → 030/031 → 038**, plus maps, population, factions, politics,
+  money, magic and environment. Among those, **028 (quest parsing)** and
+  **032 (faction identity)** have no unfinished hard prerequisites, but they offer
+  little immediate PH value unless opening-story content is intentionally added.
+- **Full 026** is blocked by **025 → 057**, even though an indoor automap uses a
+  much smaller set of real LOC/UI/SAVE consumers. Decide whether to do the full
+  branch or specify the bounded map contribution; do not accidentally add a debug
+  full-map reveal and call discovery implemented.
+
+For this dungeon, the recommended priority is therefore **layout/integration in
+parallel with 033 and 025**, then **058**, then the needed **042/041/034/039**
+contributions. Choose the interior-map/environment/utility/climbing scope based
+on direct dungeon value. Defer the large campaign/economy/property chains unless
+the user chooses that wider objective.
+
+## Evidence and limits
+
+The prerequisite list is read from the current task cards and cross-checked with
+the current dependency graph, at HEAD `7e8ca2fa028361f2a875500750dbd81da2637d6b`
+plus this chat's documentation changes. The source assessment/audit records exact
+files. Later-task “not dispatchable” records are treated here as unfinished
+implementation, not unapproved design. Open parent acceptance or comprehensive
+checks alone are not listed as missing feature implementation.
+
+No later task is implemented or started by this matrix. No comprehensive
+checkpoint/export is run or authorized. Recheck current interfaces and source
+before issuing a particular PH/IMP assignment; this is a planning snapshot, not
+permission to skip real prerequisites or replace missing providers.

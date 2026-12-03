@@ -1,0 +1,225 @@
+# Privateer's Hold — recreation and vertical-slice review list
+
+**Review draft, 2026-12-03.** The user accepts P5 and considers the
+[Persistent Playable Build Plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md) complete;
+see the [acceptance record](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md).
+The user does **not** consider the current vertical slice satisfactory and asks
+what a complete Privateer's Hold needs before proceeding toward M3.
+
+This is a proposed assignment list, not implementation authorization, milestone
+acceptance or a comprehensive-test authorization. `PH-01`–`PH-30` are review IDs,
+not new IMP tasks or replacements for approved feature IDs. No agents or chats
+were dispatched. Existing accepted component work remains accepted.
+
+## Assessment
+
+We have a useful playable foundation, but not a complete dungeon experience.
+The ordinary encounter imports the central **S0000999.RDB** block, not merely a
+single room mesh; that block contains much of the recognizable dungeon. However,
+the maintained scenario supplies **one authored rat**, static geometry, bounded
+ordinary loot and the P1–P5 continuation. It does not connect the complete
+five-block layout, source population, working dungeon doors/mechanisms, archery,
+enemy spells, rest or automap into ordinary play. Finishing this requires both
+integration and missing owner functionality, followed by actual feel/UX work.
+
+My recommendation is to keep evolving the **same ordinary project/title/session
+path** into an explorable, finishable dungeon with an explicit authored starting
+character. Complete the dungeon experience before full New Game/campaign entry.
+Do not rebuild the accepted foundations or make a separate feature-demo launcher
+for every item. Several required subsets currently belong to M3/M4 tasks; bringing
+them forward needs an explicitly scoped assignment and prerequisite check, not a
+claim that those entire later tasks are ready or complete.
+
+## What the dungeon data actually contains
+
+Fresh, read-only observation of the pinned classic location
+`packs/classic#place-04310` (region 17 /ordinal 179 /location ID 50049 /
+map ID 187853213) found the following. These are **source observations**, not
+fresh gameplay, original-executable or full-route qualification. Details and
+reproducible selectors are in the [source assessment](evidence/PRIVATEERS-HOLD-ASSESSMENT-2026-12-03.md)
+and [inventory](evidence/PRIVATEERS-HOLD-ASSESSMENT-2026-12-03.inventory.json).
+
+| Placement | Source block | Native grid | Models /flats /lights |
+| --- | --- | --- | --- |
+| placement-00001 | S0000999.RDB | (0, 0) | 209 /133 /39 |
+| placement-00002 | B0000009.RDB | (−1, 0) | 21 /8 /5 |
+| placement-00003 | B0000006.RDB | (0, −1) | 42 /12 /7 |
+| placement-00004 | B0000003.RDB | (1, 0) | 49 /16 /11 |
+| placement-00005 | B0000012.RDB | (0, 1) | 44 /17 /9 |
+
+- **365 model instances /137 unique models, 186 flats and 71 light records.**
+  Current M2's source inventory covers the central block's 102 unique models.
+  Additional resource qualification is needed; this does not imply new decoders.
+- **25 fixed enemy markers:** 8 rats, 6 giant bats, 3 imps, 3 skeletal warriors,
+  3 thieves, 1 orc and 1 archer. The current authored sentinel is not a recreation
+  of this population or its placement.
+- **17 random-enemy markers** in the four border blocks. The MAPS dungeon type is
+  **HumanStronghold (2)**. Their selected types need the approved imported-random
+  policy, not an assumption that only the seven fixed species exist. The pinned
+  table includes additional human classes and creatures; candidate closure depends
+  on the supported entry level/policy. Do not blindly spawn every marker without
+  suitability/activation checks, or silently discard unsupported selected types.
+- **8 random-treasure markers**, plus source corpse/actor loot responsibilities.
+  Neither the current rat's scavenged dagger/arrows nor empty containers replace
+  the dungeon's treasure baseline.
+- **58 DOR-tagged model records**, including a central raw starting-lock field of 0x10 (DFU maps it to lock value 2).
+  This is not a certified count of distinct usable doors: connections, overlap/
+  exit associations, reachability and selected door semantics still need review.
+- **Five known nonzero model actions:** two rotations, two translations and one
+  chained activation. These include the lever/moving-geometry work required to
+  recreate the throne/upper-area experience described by the pinned tutorial.
+  One additional model action resource has code 0. One flat has **unknown code
+  27**, retained as non-executing metadata under standing policy.
+- The start metadata has **no water level** (DFU sentinel 10000). No known
+  hurt/poison-trap, teleport or cast-spell action code occurs in these inspected
+  action resources. Swimming and a generic trap engine are not established
+  dungeon requirements by this evidence. Rat/bat disease and imp casting are
+  separate actor-combat behaviors and **do** need consideration.
+
+The entrance cave, brick-like secret doorway, main hall/throne lever and final
+exit archway are explicitly described by DFU's shipped `_TUTOR__.txt`. A complete
+route/room annotation still needs a reference walkthrough and rendered traversal;
+this assessment does not invent a named-room count or certify hidden-area access.
+
+## Unfinished implementation dependencies
+
+The [dependency matrix](PRIVATEERS_HOLD_IMPLEMENTATION_DEPENDENCIES.md) shows only
+unfinished implementation and its unfinished prerequisites. The most useful
+independent later branches are **IMP-033 (spell delivery)** and **IMP-025
+(exterior/residency)**. **033 → 058** unlocks the current full-task paths to
+**042 doors/mechanisms, 041 ranged/casters and 039 rest**; **034** supplies the
+actual needed effect families. Full **026 maps** needs **025 → 057 terrain**.
+Full **040 climbing/travel, 037 economy and 036 opening** pull in much larger
+chains than their useful PH subsets. Completed foundations and design approval
+status are deliberately omitted from that matrix.
+
+## Reviewable work packages
+
+All items below are **proposed**, with no new runtime PASS implied. “Foundation”
+means existing code/accepted scoped evidence can be reused. Each future assignment
+must read its linked IMP's current specifications and prerequisites and state its
+own supported SAVE boundary. Dependencies below describe the proposed PH sequence;
+they do not waive approved IMP dependency edges.
+
+### Layout, doors and secrets
+
+| ID /work | Required result and review condition | Owners /existing task | PH dependencies |
+| --- | --- | --- | --- |
+| **PH-01 — Complete source and route register** | Map the five placements, actual room/branch connections, ordinary/secret/locked doors, exit surface and source encounter/treasure markers. Give every reachable branch a stable review label and every retained unused record an explicit role. Resolve candidate action-model meanings against reference views. Produce a cave-to-exit route and an all-branches route without inventing behavior for code 27. | DATA/LOC; [IMP-010](tasks/IMP-010.md), [IMP-061](tasks/IMP-061.md), [IMP-013](tasks/IMP-013.md) foundations | First |
+| **PH-02 — Assemble and traverse all five blocks** | Publish a replaceable full-dungeon layout and complete required resources/texture context; qualify source transforms, connectors, door relationships, collision, stairs, headroom and placement. Walk all reachable branches without missing seams, invisible walls, duplicate obstruction or falling out. Reuse current assembly/geometry owners. | DATA/LOC/MOVE; IMP-013/061/012/024 | PH-01 |
+| **PH-03 — Usable ordinary and secret doors** | Bind real door targets through stock Activate, with opening/closing, correct collision/targetability, visible/sound feedback and secret-wall appearance. Source walls must become the intended passages. Test occupied closure, repeated input, pause and retirement; no static mesh masquerading as an operating door. | LOC/MOVE/UI/AV; [IMP-042](tasks/IMP-042.md), MOVE-021, LOC-017 | PH-01/02 |
+| **PH-04 — Locks, picking and bashing** | Qualify the actual locked door and source lock interpretation. Connect skill/material/weapon/access checks, approved failed-pick retry rules and deliberate bashing through RULE/COMBAT. Locked feedback must explain the available action. Preserve current lock/failed-skill state; do not grant success from animation. | LOC/RULE/COMBAT/ITEM; IMP-042 with accepted IMP-019/018 foundations | PH-03/15 |
+| **PH-05 — Lever, secret mechanism and action chains** | Execute the actual source graph in the appendix: direct activation, two rotation records and linked translations, with declared timing, repeat/toggle and completion semantics. Confirm which model is lever, wall and moving throne/assembly in the reference. Preserve unknown 27 unchanged and non-executing. This is the dungeon-specific action subset, not every possible RDB trap/teleport. | LOC/MOVE/AV; IMP-042, LOC-015/016 | PH-01/03 |
+| **PH-06 — Rideable moving geometry** | Standing on/stepping off the throne/lift must carry the player through MOVE support, preserve relative pose and respect collision/headroom/fall rules. Qualify moving-part occupancy and supported interruption/restore. Reuse platform/consequence foundations rather than parenting the authoritative actor to an AV animation. | LOC/MOVE/CHAR/COMBAT; [IMP-012](tasks/IMP-012.md), IMP-042 | PH-02/05 |
+
+### Population and combat
+
+| ID /work | Required result and review condition | Owners /existing task | PH dependencies |
+| --- | --- | --- | --- |
+| **PH-07 — Real source population and visit assignment** | Replace the single sentinel with fixed slots and the applicable HumanStronghold random slots. Resolve types once for the authorized population using approved RNG/policy; qualify each actual body/slot and required versus optional failure. Preserve assigned types and deaths on native load, with no reroll from inspection/retry. Declare supported entry-level candidate closure, including extra random species/classes. | LOC/NPC/DATA/RNG; LOC-013, [IMP-020](tasks/IMP-020.md), IMP-061 | PH-01/02/08 |
+| **PH-08 — Proper enemy definitions, art and corpses** | Provide source-backed, replaceable stats, physical models, body dimensions, teams, loadouts, senses, attacks, visuals and remains for each selected type. Existing classic visual profiles already cover all seven fixed types; qualify and reuse them. Finish the additional random candidate set from PH-07. A skeleton/thief/orc must not merely be the course rat with different artwork. | DATA/NPC/CHAR/ITEM/COMBAT/AV; IMP-019/020/021/024 | PH-01; feeds PH-07 |
+| **PH-09 — Flying bats and imps** | Implement actual airborne placement/navigation/contact and target heights through MOVE/NPC. Current ordinary placement/facts explicitly support dry ground. Qualify ceilings, stairs, ledges, doors, melee reach, corpse landing and native continuation; do not give a flying sprite a ground-only capsule and claim the behavior complete. | MOVE/NPC/LOC/AV; NPC-014/015, IMP-020 integration | PH-02/08 |
+| **PH-10 — Dungeon pursuit, hearing and door AI** | Qualify several live enemies in connected rooms, current hearing/vision, blocked paths, door opening/bashing capabilities and loss/reacquisition. Honor actual door state rather than the current encounter's “no door found” projection. Bound updates with the whole selected population and preserve player desktop responsiveness. | NPC/MOVE/LOC; IMP-020 with real IMP-042 providers | PH-03/07/09 |
+| **PH-11 — Archer and physical ranged combat** | Connect actual bow readiness, release, projectile travel/collision, ammunition, damage and recovery; integrate the source archer's ranged intent and animations. Cover doors/walls, stale targets, friendly bodies where applicable and pause/load boundaries. Existing arrows in loot do not deliver archery. | COMBAT/ITEM/NPC/MOVE/AV; [IMP-041](tasks/IMP-041.md), COMBAT-007/008 | PH-07/08/10/15 |
+| **PH-12 — Imp and selected caster magic** | Supply actual selected spell definitions, casting/delivery, cost, defenses, damage/active effects and readable telegraphs. DFU assigns imps a spell list; selected random human casters also need their real capability. Reuse MAGIC ownership; qualify material immunity/resistance feedback and preserve effect/cooldown state. Do not silently turn casters into melee-only replacements. | MAGIC/COMBAT/NPC/CHAR/AV; [IMP-033](tasks/IMP-033.md), [IMP-034](tasks/IMP-034.md), [IMP-058](tasks/IMP-058.md), IMP-041 | PH-07/08; effect/provider prerequisites |
+| **PH-13 — Rat/bat on-hit disease and effect feedback** | Choose an explicit source-backed baseline for the disease-capable bites observed in DFU, then route chances/defenses/incubation/current infection through the actual effect/CHAR/TIME owners. Save the genuinely active or incubating condition and present understandable status. If excluded from the slice, record an explicit reviewed difference; no claim that full enemy behavior was delivered. | COMBAT/MAGIC/CHAR/TIME/UI; relevant IMP-034/058 and disease specs | PH-08/12 effect foundations |
+
+### Exploration, items and recovery
+
+| ID /work | Required result and review condition | Owners /existing task | PH dependencies |
+| --- | --- | --- | --- |
+| **PH-14 — Dungeon treasure and per-type loot** | Bind the eight ground-treasure markers and appropriate creature/human loadouts through the existing loot/custody owners. Support actual ground piles/containers, corpses, capacity, stack/money/gear handling, drop/pickup and empty state. Resolve the selected table's item families; magical/readable/useable outcomes cannot be silently filtered or replaced with the same dagger. Preserve current contents and unique identities without reroll/duplication. | LOC/ITEM/ECON/NPC/UI; [IMP-021](tasks/IMP-021.md), [IMP-018](tasks/IMP-018.md), relevant [IMP-037](tasks/IMP-037.md)/064 subsets | PH-07/08; PH-27 for enabled special items |
+| **PH-15 — Playable starting kit and equipment/combat integration** | Declare an explicit moddable pre-M3 actor/kit policy, not a fake completed New Game grant. Equip/use ordinary weapons, armor and any enabled bow/ammunition through current inventory. Check material eligibility against imps and actual selected foes, reach/hit/miss/wear feedback, handedness and repeated switching. Reuse accepted equipment/first-person combat. Review whether the kit makes the dungeon practical without weakening enemies to hide missing mechanics. | DATA/CHAR/ITEM/COMBAT/UI/AV; IMP-017/018/019; [IMP-036](tasks/IMP-036.md) remains full-creation owner | Can start early; final pass after PH-07/11/12/14 |
+| **PH-16 — Safe and interrupted rest** | Provide timed/until-healed rest with actual health/fatigue/magicka recovery, threat admission/interruption, clock advancement and Medical/practice effects under approved rules. Sleeping cannot ignore an adjacent enemy, advance behind a paused menu or loop forever on an unrecoverable pool. Do not pull in every progression feature solely to add recovery. | CORE/TIME/CHAR/NPC/UI; [IMP-039](tasks/IMP-039.md) scoped recovery contribution | PH-07/10/12 active effects |
+| **PH-17 — Usable dungeon automap** | Record discovered geometry through LOC, present a readable multi-level map with player position/facing, explored branches and notes. Opening the map must not reveal undiscovered secrets or count as another visit. Persist discovery/notes under the approved retention policy. A raw full-layout debug view is not the player automap. | LOC/UI/SAVE; [IMP-026](tasks/IMP-026.md), LOC-018/019, UI-019 | PH-02; can develop alongside gameplay |
+| **PH-18 — Authored dungeon lighting and light sources** | Replace the uniform inspection-light experience with the intended source fixtures, fires, dark areas and usable visibility. Qualify the 71 source light records rather than blindly creating 71 unrestricted dynamic lights. If a carried torch/lantern is enabled, ITEM/TIME own fuel/lifetime and MAGIC owns effects; presented light cannot fabricate stealth facts. Check whole-layout cost and visual readability. | AV/LOC/ITEM/TIME/MAGIC; [IMP-035](tasks/IMP-035.md), [IMP-064](tasks/IMP-064.md), IMP-024 | PH-02; relevant item/effect prerequisites |
+| **PH-19 — Dungeon soundscape and music** | Connect real ongoing fire/fixture sources, per-type movement/idle/attack/death cues, door/lift sounds and dungeon music through the existing media/local-audio service. Tune near/far/mix, listener orientation and optional actual-door muffling. Respect pause, mute, source/session retirement and gameplay hearing separation. P5's working service is the foundation; no new global audio pool or ambient gameplay simulation is needed. | AV/LOC/NPC; IMP-024/035/008 | PH-03/05/07/18 |
+
+### Continuation, usability and acceptance
+
+| ID /work | Required result and review condition | Owners /existing task | PH dependencies |
+| --- | --- | --- | --- |
+| **PH-20 — Full-dungeon native continuation** | Extend each enabled owner's capture/restore as it is introduced: source assignments, living/dead actors, ground/corpse/dropped items and money, door locks/poses, mechanism state, discovery, rest/effects and current player state. Support settled boundaries and only explicitly supported unfinished work. Cold load must reconstruct the same visit and matching preview without reroll, respawn or replay. This is shared work in every stateful package, followed by one composed course, not a last-minute SAVE patch. | SAVE plus each domain; [IMP-023](tasks/IMP-023.md) foundation and relevant later native contracts | Start contract work with PH-01; compose after enabled providers |
+| **PH-21 — Functional exit, return and visit reset** | Bind the actual exit arch's static doorway/arrival association and commit a real checked exterior landing through WORLD/LOC/MOVE/CORE. Preserve the dungeon on a failed exit; apply approved successful-reentry reset policy only at its actual boundary. Native load inside does not reset a visit. Reset ordinary population/loot/doors and abandoned drops coherently while honoring supported quest/mod exceptions. A Return to Title button is not the dungeon exit. | WORLD/LOC/CORE/MOVE/SAVE; LOC-013/014, [IMP-025](tasks/IMP-025.md), actual exterior geometry provider | PH-01/02/03/07/14/20; exterior dependency decision |
+| **PH-22 — Ordinary-play HUD, menus and interaction UX** | Ensure health/fatigue/magicka/status, enemy/contact feedback, interaction modes/prompts, inventory, map, rest, pause/settings, save/load and defeat/recovery form one readable workflow. Check focus, Back/cancel, scrolling, long/modded text, input release and window layering in the actual gameplay route. Remove course/internal wording where it misleads players. This is a review agenda, not an assertion that every current control is broken. | UI/INPUT/AV and owner projections; IMP-011/017/018/024 and feature-specific UI | Iterate with each feature; final pass after core loop |
+| **PH-23 — Movement and combat feel pass** | Review ordinary stairs/slopes, jump/crouch, edge behavior, camera/head feedback, weapon readiness/reach, hit/miss clarity, flying-enemy readability, door/lift timing and getting unstuck safely. Compare actual routes, not only tiny fixtures. Set reproducible tuning notes and editable definitions; distinguish gameplay/balance changes requiring approval from presentation tuning. | MOVE/COMBAT/NPC/UI/AV; IMP-012/019/020/024 | PH-02/06/09/11/12/15 |
+| **PH-24 — Modding and full-scene cost at affected boundaries** | In each package preserve stable source identities, shipped→mod→loose precedence, guarded corrections and validation. Qualify an appropriate changed door/spawn/loot/light/audio example through its real consumer. Measure affected startup/query/AI/light/map/capture paths using the complete five-block/selected-population composition; avoid repeated whole-catalog copies. This does not authorize an automatic broad mod audit or benchmark matrix. | DATA/MOD and actual domain owners | Cross-cutting; focused checks with each implementation |
+| **PH-25 — Complete-dungeon review and checkpoint** | After implementation, run a separately scoped, user-authorized dungeon checkpoint and human play review: cave → secret door → ordinary/optional branches → main hall/throne → upper areas → exit, plus full exploration, combat/loot, rest/map, failed/cold save/load, defeat and clean re-entry. Record branch/record coverage, original assumptions and remaining differences. Fix findings before requesting vertical-slice satisfaction/M3 progression. No automatic debug/release export or broad project suite is included. | Integration/user acceptance; source-route register drives the exact scope | Enabled PH work complete; explicit checkpoint authorization |
+
+## Additional scope choices to review
+
+These stay visible so “complete dungeon” does not silently become “every RPG
+system” or omit a playstyle the user expects. They are not dismissed work.
+
+| ID /choice | Recommendation and boundary |
+| --- | --- |
+| **PH-26 — Tutorial and in-dungeon onboarding** | Add skippable, project-appropriate help for the brick secret door, interaction modes, equipment, map/rest and the throne/exit if desired. The pinned tutorial is useful evidence, not a mandate to run the whole quest engine. Never gate dungeon operation on tutorial timers. Full opening quests remain IMP-028/029/036. |
+| **PH-27 — Player magic and special item use** | Include a bounded playable caster kit/spellbook, healing/offensive spells and the actual item families selected by PH-14 if “full recreation” includes spellcaster/item-use play. Use IMP-033/034/058/064, including costs, effects, use/reading UI and persistence. Enemy casting remains required under PH-12 even if player spellcaster review is deferred. Do not label all magical loot usable while its handler is absent. |
+| **PH-28 — Climbing and alternate access** | Consider a bounded climb/rappel/ledge contribution from [IMP-040](tasks/IMP-040.md) to support Daggerfall-style exploration/shortcuts. Verify actual routes first. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell are not established PH requirements. |
+| **PH-29 — Full skill/level progression during the slice** | Existing practice/current pools are real foundations. If the review should include increases, level eligibility/rewards and post-rest advancement, bring the bounded IMP-039 contribution forward explicitly. Do not silently apply a test-only level-up or include the entire economy/training system. Population already assigned for the current visit must not reroll because the player levels. |
+| **PH-30 — Full opening story and wider exterior** | Recommend deferring complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. PH-21 still needs a real exit/landing boundary. Decide whether a bounded exterior is acceptable before PH-21 implementation; a temporary completion screen would be an explicit scope difference, not a full authentic exit. |
+
+The main scope choices are the authored actor/kit, supported population/entry
+level, necessary later-system contributions, player casting/climbing/progression,
+and the real exit's bounded exterior. See the dependency matrix before selecting
+a whole later IMP. For example, rest has a later live-encounter integration with
+049, but **049 is not a hard prerequisite to start 039**. A bounded contribution
+must still use real required owners and disclose the remaining integration.
+
+## Suggested delivery order
+
+| Wave | Deliverable | Work that can be separated after interfaces are agreed |
+| --- | --- | --- |
+| 1 | Source/route register, full layout and native owner plan | PH-01 → PH-02; PH-20 contracts start here. PH-08 definitions and PH-17 map design can follow the stable layout/identity contract. |
+| 2 | An explorable dungeon: doors, secrets, lift, actual population | PH-03/04 and PH-05/06 are related LOC/MOVE work; PH-07/08 and PH-09/10 are related NPC/MOVE work. Coordinate shared geometry/fact interfaces before splitting agents. PH-15 basic kit can proceed independently. |
+| 3 | A complete gameplay loop: ranged/casters/effects, treasure, rest/map, exit | PH-11/12/13 need real combat/effect providers; PH-14/16/17 and PH-21 compose those outcomes and their SAVE boundaries. Include chosen PH-27/28/29 subsets explicitly. |
+| 4 | Coherent presentation and feel | PH-18/19/22/23 iterate on the completed routes/actors; apply PH-24 within each changed boundary. Finish PH-20's composed cold continuation. |
+| 5 | Review, fixes and user decision | Agree/authorize PH-25's exact checkpoint, perform ordinary-play review, resolve findings, then ask whether the vertical slice is satisfactory for milestone progression. |
+
+These are dependency waves, not instructions to implement by PH number or to run
+agents concurrently against the same mutable scene/input/storage. Each concrete
+assignment should name the chosen PH IDs, required existing IMP/specification
+reads, delivered prerequisites, production entry point, acceptance examples,
+state/SAVE boundaries and proportionate checks. Preparing this list starts none.
+
+## State lifetime and SAVE rules for every assignment
+
+Follow [STATE_LIFETIME_POLICY](STATE_LIFETIME_POLICY.md) and current contracts,
+not older passing history-based tests. These are proposed records only where the
+feature actually needs them; do not introduce a parallel owner for existing facts.
+
+| Owner /record purpose | Required consumers | Useful lifetime /release |
+| --- | --- | --- |
+| LOC/NPC population assignment and current live/dead association | CHAR, MOVE, ITEM/loot, AV, SAVE | Current authorized visit; preserve on native load, replace on a successful applicable reset/retirement. Release temporary construction work after delivery. |
+| LOC lock/door pose and mechanism phase/support context | MOVE collision/support, NPC access, UI/AV, SAVE | Current visit or genuinely unfinished motion; release transient trigger/delivery work once required consumers finish. No permanent activation receipt log. |
+| ITEM contents/custody, drops and corpse association | Inventory/interaction, NPC/LOC, SAVE | Until transferred, destroyed, cleaned up or reset by its owner. Retain useful empty/death facts as required; no reroll or duplicate grant on inspection/load. |
+| CHAR pools/practice; MAGIC active or incubating effects/cooldowns | Combat, rest, HUD, TIME, SAVE | Current gameplay fact through its expiry/removal/progression boundary; keep only unfinished effect delivery required to complete work. |
+| LOC discovery and player notes | Player map/UI and SAVE | Approved character/map-retention policy; notes retain their own supported lifetime. Session audio/scene retirement must not erase character map facts. |
+| WORLD visit/exterior/return context | LOC/MOVE/CORE, reset owners, SAVE | Current residency/visit and supported return association; commit only after checked placement. Failed departure does not reset source owners. |
+| AV source/player/visual jobs | Player presentation | Existing per-source/session lifetime; retire on finish/stop/reset/source retirement. No sound or animation history enters native SAVE. |
+
+Every enabled authoritative owner needs an actual native participant before its
+state is called saveable. Declare which moving/resting/projectile/effect phases
+are supported or require settling; reject unavailable required phases visibly.
+Capture current state and genuinely unfinished work, not completed action/roll/
+phase trees. Extend the matching preview agreement and reconstruction order as
+owners join. Do not add old-format migrations unless separately requested.
+
+## Limits of this review
+
+This assessment inspected current production source/content, current accepted
+P1–P5 contracts/evidence and the pinned DFU **1.1.1** source/tutorial, plus a
+bounded read-only observation of **this location's five blocks**. It ran no game
+playthrough, full-corpus sweep, comprehensive regression/checkpoint or export.
+It establishes the proposed gap list, not the quality of every room or physical
+device. The checkpoint, reference walk/room labels, resource/geometry qualification,
+unknown-code interpretation and actual play-feel results remain explicitly open.
+Reverse-engineering unknown27 is not proposed as a new critical-path prerequisite:
+standing policy already specifies retention and non-execution. Its diagnostic/
+readiness disclosure must remain honest, without claiming its behavior recreated.
+
+Source selection remains governed by the standing moddable-baseline policy:
+coherent classic/DFU data and sensible corrections are permitted, with explicit
+provenance and replaceability. Exact vanilla numbers and bug-for-bug parity are
+not goals. Do not bake fixed PH values into domain owners or quietly adopt DFU
+behavior where it conflicts with an approved project rule.
