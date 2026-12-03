@@ -1,3 +1,18 @@
+**Current vertical-slice direction, 2026-12-03:** The user is judging these
+increments by feel and instructs agents to mostly ignore the M2 requirements as
+written. The current increment prompt and user feedback define scope. Earlier
+implementations supply reusable methods; their old M2 room/rat checklists are not
+mandatory scope or completion gates. Keep focused technical checks and truthful
+limitations, without turning this into a formal M2 acceptance exercise.
+
+**Current PH-01 scope, 2026-12-03:** See the
+[PH-01 geometry implementation prompt](handoffs/PH-01-PRIVATEERS-HOLD-GEOMETRY-PROMPT.md).
+The existing title/session entry can host a fresh five-block composition using
+prior frameworks; the old room/rat may be removed. Initial geometry overlaps part
+of PH-02. Operating doors are deferred, and deliberate disconnected blocks are
+valid content. No later whole IMP is needed merely to assemble/inspect this scope.
+Preparation starts no implementation or dispatch.
+
 # Privateer's Hold — unfinished implementation dependencies
 
 **2026-12-03 review.** This companion to the

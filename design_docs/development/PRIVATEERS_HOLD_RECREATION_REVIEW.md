@@ -1,3 +1,20 @@
+**Current vertical-slice direction, 2026-12-03:** The user is judging these
+increments by feel and instructs agents to mostly ignore the M2 requirements as
+written. The current increment prompt and user feedback define scope. Earlier
+implementations supply reusable methods; their old M2 room/rat checklists are not
+mandatory scope or completion gates. Keep focused technical checks and truthful
+limitations, without turning this into a formal M2 acceptance exercise.
+
+**PH-01 handoff clarification, 2026-12-03:** The user requests the
+[PH-01 geometry-first assignment](handoffs/PH-01-PRIVATEERS-HOLD-GEOMETRY-PROMPT.md).
+It includes the source/route register plus initial five-block geometry review
+through the existing ordinary entry vehicle, reusing/extending prior frameworks.
+The old room/rat composition may be replaced or retired. Operating doors remain
+deferred. **Some source blocks/regions are deliberately disconnected; preserve
+that separation rather than treating it as a defect or forcing one connected
+map.** This overlaps PH-02's initial composition work without completing its full
+qualification. Preparing this prompt starts no implementation or agent/chat.
+
 # Privateer's Hold — recreation and vertical-slice review list
 
 **Review draft, 2026-12-03.** The user accepts P5 and considers the
@@ -95,7 +112,8 @@ status are deliberately omitted from that matrix.
 
 ## Reviewable work packages
 
-All items below are **proposed**, with no new runtime PASS implied. “Foundation”
+The PH-01 handoff above defines its refined scope when issued; other items
+below remain **proposed**, with no new runtime PASS implied. “Foundation”
 means existing code/accepted scoped evidence can be reused. Each future assignment
 must read its linked IMP's current specifications and prerequisites and state its
 own supported SAVE boundary. Dependencies below describe the proposed PH sequence;
@@ -105,8 +123,8 @@ they do not waive approved IMP dependency edges.
 
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |
-| **PH-01 — Complete source and route register** | Map the five placements, actual room/branch connections, ordinary/secret/locked doors, exit surface and source encounter/treasure markers. Give every reachable branch a stable review label and every retained unused record an explicit role. Resolve candidate action-model meanings against reference views. Produce a cave-to-exit route and an all-branches route without inventing behavior for code 27. | DATA/LOC; [IMP-010](tasks/IMP-010.md), [IMP-061](tasks/IMP-061.md), [IMP-013](tasks/IMP-013.md) foundations | First |
-| **PH-02 — Assemble and traverse all five blocks** | Publish a replaceable full-dungeon layout and complete required resources/texture context; qualify source transforms, connectors, door relationships, collision, stairs, headroom and placement. Walk all reachable branches without missing seams, invisible walls, duplicate obstruction or falling out. Reuse current assembly/geometry owners. | DATA/LOC/MOVE; IMP-013/061/012/024 | PH-01 |
+| **PH-01 — Source register and initial geometry entry** | Use the current handoff to register source regions/intended connections and compose the five blocks through the existing entry and established owners. Old room/rat scaffolding may be replaced. Label deliberate disconnected components and deferred door/mechanism routes without forcing connectivity. Preserve stable source identities; produce review routes/viewpoints and record blocked or survey-only areas honestly. Operating doors remain later work. | DATA/LOC; [IMP-010](tasks/IMP-010.md), [IMP-061](tasks/IMP-061.md), [IMP-013](tasks/IMP-013.md) foundations | First |
+| **PH-02 — Assemble and traverse all five blocks** | Publish a replaceable full-dungeon layout and complete required resources/texture context; qualify source transforms, connectors, door relationships, collision, stairs, headroom and placement. Qualify intended traversable branches without unintended seams, invisible walls, duplicate obstruction or falling out; preserve deliberate separation. Reuse current assembly/geometry owners. PH-01 consumes the initial composition portion, with remaining qualification tracked explicitly. | DATA/LOC/MOVE; IMP-013/061/012/024 | PH-01 |
 | **PH-03 — Usable ordinary and secret doors** | Bind real door targets through stock Activate, with opening/closing, correct collision/targetability, visible/sound feedback and secret-wall appearance. Source walls must become the intended passages. Test occupied closure, repeated input, pause and retirement; no static mesh masquerading as an operating door. | LOC/MOVE/UI/AV; [IMP-042](tasks/IMP-042.md), MOVE-021, LOC-017 | PH-01/02 |
 | **PH-04 — Locks, picking and bashing** | Qualify the actual locked door and source lock interpretation. Connect skill/material/weapon/access checks, approved failed-pick retry rules and deliberate bashing through RULE/COMBAT. Locked feedback must explain the available action. Preserve current lock/failed-skill state; do not grant success from animation. | LOC/RULE/COMBAT/ITEM; IMP-042 with accepted IMP-019/018 foundations | PH-03/15 |
 | **PH-05 — Lever, secret mechanism and action chains** | Execute the actual source graph in the appendix: direct activation, two rotation records and linked translations, with declared timing, repeat/toggle and completion semantics. Confirm which model is lever, wall and moving throne/assembly in the reference. Preserve unknown 27 unchanged and non-executing. This is the dungeon-specific action subset, not every possible RDB trap/teleport. | LOC/MOVE/AV; IMP-042, LOC-015/016 | PH-01/03 |
