@@ -301,34 +301,39 @@ func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, t
 
 ## A full capsule sweep establishes contact; a centre support ray additionally
 ## prevents the capsule rim from bridging a gap. Walkability is separate from support.
-func _connector(hit: Dictionary) -> bool:
-	return assembly != null and assembly.has_method("ground_surface") and assembly.ground_surface(_state.ticket,hit)
+func _connector(hit: Dictionary, ticket: Dictionary = {}) -> bool:
+	return assembly != null and assembly.has_method("ground_surface") and assembly.ground_surface(_state.get("ticket",{}) if ticket.is_empty() else ticket,hit)
 
-func _connector_contact(space: PhysicsDirectSpaceState3D, point: Vector3, normal: Vector3) -> bool:
+func _connector_contact(space: PhysicsDirectSpaceState3D, point: Vector3, normal: Vector3, ticket: Dictionary = {}, excluded: Array[RID] = []) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(point+normal*0.03,point-normal*0.03)
-	ray.exclude = [_actor.get_rid()]
+	ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 	var hit := space.intersect_ray(ray)
-	return not hit.is_empty() and _connector(hit)
+	return not hit.is_empty() and _connector(hit,ticket)
 
-func _wall_bounded_floor(space: PhysicsDirectSpaceState3D, position: Vector3, offset: Vector3, depth: float, p: Dictionary, tuning: Dictionary) -> Dictionary:
+func _wall_bounded_floor(space: PhysicsDirectSpaceState3D, position: Vector3, offset: Vector3, depth: float, p: Dictionary, tuning: Dictionary, capsule: CapsuleShape3D = null, excluded: Array[RID] = []) -> Dictionary:
+	if capsule == null: capsule = _shape.shape
 	# Some source treads end just short of their enclosing wall. A footprint
 	# ray in that seam is not an open ledge: require the actual blocking wall
 	# near the capsule boundary, then observe a real floor inside it. Full-body
 	# clearance and the centre/remaining footprint checks are unchanged.
-	var wall_reach: float = _shape.shape.radius+maxf(_shape.shape.radius*0.25,tuning.contact_gap+p.margin*2.0)
+	var wall_reach: float = capsule.radius+maxf(capsule.radius*0.25,tuning.contact_gap+p.margin*2.0)
 	var wall_ray := PhysicsRayQueryParameters3D.create(position,position+offset*wall_reach)
-	wall_ray.exclude = [_actor.get_rid()]
+	wall_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 	var wall := space.intersect_ray(wall_ray)
 	if wall.is_empty() or absf(wall.normal.y) > 0.01 or wall.normal.dot(offset) > -0.9: return {}
-	var inside: Vector3 = wall.position+wall.normal*_shape.shape.radius*0.5
+	var inside: Vector3 = wall.position+wall.normal*capsule.radius*0.5
 	inside.y = position.y
 	var floor_ray := PhysicsRayQueryParameters3D.create(inside,inside+Vector3.DOWN*depth)
-	floor_ray.exclude = [_actor.get_rid()]
+	floor_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 	var floor_hit := space.intersect_ray(floor_ray)
 	return floor_hit if not floor_hit.is_empty() and floor_hit.normal.y >= cos(deg_to_rad(tuning.support_degrees)) else {}
 
-func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dictionary, tuning: Dictionary, depth: float, support_hint_ny := 1.0) -> Dictionary:
-	var query := _query(_shape.shape,position,p.margin)
+func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dictionary, tuning: Dictionary, depth: float, support_hint_ny := 1.0, capsule: CapsuleShape3D = null, ticket: Dictionary = {}, excluded: Array[RID] = []) -> Dictionary:
+	# Native placement supplies a detached capsule and actual LOC ticket. Queries
+	# share ordinary stair/footprint rules without creating a temporary actor.
+	if capsule == null: capsule = _shape.shape
+	var query := _query(capsule,position,p.margin)
+	if not excluded.is_empty(): query.exclude = excluded
 	query.motion = Vector3.DOWN*depth
 	var fractions := space.cast_motion(query)
 	if fractions.size() != 2 or fractions[0] >= 1.0: return {"ok":false,"reason":"capsule_support_cast_missing"}
@@ -347,38 +352,38 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 	# has no upward component and cannot supply ground support this way.
 	var cap_contact_support := false
 	if not contact.is_empty() and contact.normal.y < cos(deg_to_rad(tuning.support_degrees)):
-		var cap_centre: Vector3 = query.transform.origin-Vector3.UP*(_shape.shape.height*0.5-_shape.shape.radius)
+		var cap_centre: Vector3 = query.transform.origin-Vector3.UP*(capsule.height*0.5-capsule.radius)
 		var cap_delta: Vector3 = cap_centre-contact.point
 		# The terrain angle is checked by the centre/footprint floor rays. A
 		# rounded cap can touch a valid stair edge almost horizontally; its
 		# contact-vector angle is not the terrain's slope. Require a genuine
 		# lower-hemisphere point outside the margin-sized equatorial band.
-		cap_contact_support = cap_delta.y > p.margin*2.0 and absf(cap_delta.length()-_shape.shape.radius) <= p.margin*3.0
+		cap_contact_support = cap_delta.y > p.margin*2.0 and absf(cap_delta.length()-capsule.radius) <= p.margin*3.0
 		if cap_contact_support:
 			# Confirm an upward tread at that finite edge. A near-tangent wall
 			# point alone cannot become support just because its contact is noisy.
 			var inward: Vector3 = Vector3(-cap_delta.x,0,-cap_delta.z).normalized()*p.margin*2.0
 			var witness := PhysicsRayQueryParameters3D.create(contact.point+inward+Vector3.UP*tuning.contact_gap,contact.point+inward+Vector3.DOWN*tuning.contact_gap)
-			witness.exclude = [_actor.get_rid()]
+			witness.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 			var floor_witness := space.intersect_ray(witness)
 			cap_contact_support = not floor_witness.is_empty() and floor_witness.normal.y >= cos(deg_to_rad(tuning.support_degrees))
 	var physical_contact: bool = not contact.is_empty() and contact.normal.y < 0.99999 and contact.normal.y >= cos(deg_to_rad(tuning.support_degrees))
-	var contact_connector: bool = physical_contact and _connector_contact(space,contact.point,contact.normal)
-	var ray_depth: float = _shape.shape.height+depth
+	var contact_connector: bool = physical_contact and _connector_contact(space,contact.point,contact.normal,ticket,excluded)
+	var ray_depth: float = capsule.height+depth
 	if support_hint_ny >= cos(deg_to_rad(tuning.support_degrees)) and support_hint_ny < 1.0:
-		ray_depth = maxf(ray_depth,_shape.shape.height*0.5-_shape.shape.radius+(_shape.shape.radius+p.margin)/support_hint_ny+_shape.shape.radius*sqrt(1.0/(support_hint_ny*support_hint_ny)-1.0)+depth)
+		ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/support_hint_ny+capsule.radius*sqrt(1.0/(support_hint_ny*support_hint_ny)-1.0)+depth)
 	if physical_contact:
 		# A vertical capsule on a steep plane can have its centre and rear
 		# footprint much farther above the floor than its own height. Extend
 		# observations only for actual upward contact; the full-shape cast and
 		# separate contact-depth limit still establish real nearby support.
 		var ny: float = contact.normal.y
-		ray_depth = maxf(ray_depth,_shape.shape.height*0.5-_shape.shape.radius+(_shape.shape.radius+p.margin)/ny+_shape.shape.radius*sqrt(1.0/(ny*ny)-1.0)+depth)
+		ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/ny+capsule.radius*sqrt(1.0/(ny*ny)-1.0)+depth)
 	var ray := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*ray_depth)
-	ray.exclude = [_actor.get_rid()]
+	ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 	var centre := space.intersect_ray(ray)
 	if centre.is_empty() or centre.normal.y < cos(deg_to_rad(tuning.support_degrees)): return {"ok":false,"reason":"centre_support_missing"}
-	var centre_connector: bool = centre.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and _connector(centre)
+	var centre_connector: bool = centre.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and _connector(centre,ticket)
 	# Beyond an incline's upper lip, a higher ordinary tread under the centre
 	# supplies footing even while the capsule's rear cap still touches the ramp.
 	# Do not extrapolate that finite incline upward through the staircase.
@@ -386,43 +391,43 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 		contact_connector = false
 	if centre.normal.y < 0.99999:
 		var ny: float = centre.normal.y
-		ray_depth = maxf(ray_depth,_shape.shape.height*0.5-_shape.shape.radius+(_shape.shape.radius+p.margin)/ny+_shape.shape.radius*sqrt(1.0/(ny*ny)-1.0)+depth)
+		ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/ny+capsule.radius*sqrt(1.0/(ny*ny)-1.0)+depth)
 	# Require a capsule-radius footprint, not a tiny rim contact at a ledge.
 	# Each ray is only a support observation; full-shape sweeps/clearance remain
 	# mandatory. Height following is still limited separately below.
 	var observed_support_ny: float = centre.normal.y
 	if physical_contact: observed_support_ny = minf(observed_support_ny,contact.normal.y)
 	for offset in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
-		var edge_position: Vector3 = position+offset*_shape.shape.radius
+		var edge_position: Vector3 = position+offset*capsule.radius
 		var edge_ray := PhysicsRayQueryParameters3D.create(edge_position,edge_position+Vector3.DOWN*ray_depth)
-		edge_ray.exclude = [_actor.get_rid()]
+		edge_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 		var edge := space.intersect_ray(edge_ray)
 		if edge.is_empty():
 			# Discovery does not depend on a cached hint (for example just after
 			# placement). A longer retry accepts only an upward floor and retains
 			# the floor-span bound below.
 			var ny: float = cos(deg_to_rad(tuning.support_degrees))
-			var discovery_depth: float = _shape.shape.height*0.5-_shape.shape.radius+(_shape.shape.radius+p.margin)/ny+_shape.shape.radius*sqrt(1.0/(ny*ny)-1.0)+depth
+			var discovery_depth: float = capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/ny+capsule.radius*sqrt(1.0/(ny*ny)-1.0)+depth
 			edge_ray.to = edge_position+Vector3.DOWN*discovery_depth
 			var discovered := space.intersect_ray(edge_ray)
 			if not discovered.is_empty() and discovered.normal.y >= ny: edge = discovered
 		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)):
-			var bounded_floor := _wall_bounded_floor(space,position,offset,ray_depth,p,tuning)
+			var bounded_floor := _wall_bounded_floor(space,position,offset,ray_depth,p,tuning,capsule,excluded)
 			if not bounded_floor.is_empty(): edge = bounded_floor
 		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)): return {"ok":false,"reason":"footprint_support_missing"}
 		if edge.normal.y < 0.99999:
 			observed_support_ny = minf(observed_support_ny,edge.normal.y)
 			var edge_ny: float = edge.normal.y
-			ray_depth = maxf(ray_depth,_shape.shape.height*0.5-_shape.shape.radius+(_shape.shape.radius+p.margin)/edge_ny+_shape.shape.radius*sqrt(1.0/(edge_ny*edge_ny)-1.0)+depth)
+			ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/edge_ny+capsule.radius*sqrt(1.0/(edge_ny*edge_ny)-1.0)+depth)
 		var span_ny: float = minf(observed_support_ny,support_hint_ny)
 		var floor_span: float = maxf(tuning.step_up,tuning.step_down)+tuning.contact_gap
-		if span_ny < 0.99999: floor_span += _shape.shape.radius*sqrt(1.0/(span_ny*span_ny)-1.0)
+		if span_ny < 0.99999: floor_span += capsule.radius*sqrt(1.0/(span_ny*span_ny)-1.0)
 		if centre.position.y-edge.position.y > floor_span: return {"ok":false,"reason":"footprint_floor_too_distant"}
 	# A wall can win get_rest_info at a floor/wall seam. The centre's measured
 	# upward plane distinguishes support from that wall; capsule sweep is still
 	# mandatory, and distance includes the spherical cap on an inclined plane.
-	var height: float = _shape.shape.height
-	var radius: float = _shape.shape.radius
+	var height: float = capsule.height
+	var radius: float = capsule.radius
 	var support_normal: Vector3 = centre.normal
 	var ground_y: float = centre.position.y
 	var connector := centre_connector

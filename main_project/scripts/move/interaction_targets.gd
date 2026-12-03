@@ -16,7 +16,8 @@ func synchronize() -> void:
 		var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0
 		area.monitoring = false; area.monitorable = false
 		var shape := CollisionShape3D.new(); var box := BoxShape3D.new()
-		box.size = Vector3(float(s.policy.radius)*2,maxf(float(s.policy.height),0.08),float(s.policy.radius)*2)
+		var radius: float = s.policy.get("target_radius",s.policy.radius)
+		box.size = Vector3(radius*2,maxf(float(s.policy.height),0.08),radius*2)
 		shape.shape = box; area.add_child(shape); add_child(area)
 		area.global_position = Vector3(s.placement.position[0],s.placement.position[1]+box.size.y/2,s.placement.position[2])
 		if core.interactions.register_corpse(area,s): instances[s.corpse] = area

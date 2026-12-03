@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Start M2 Encounter",
-        "description": "A living hostile rat in the authored M2 opening room. Move, aim, fight, save at a settled attack boundary and cold-load the same encounter. Loot remains P4.",
+        "description": "Fight the hostile rat in the authored M2 opening room, retrieve its scavenged ordinary loot, save, quit and load the same custody and encounter branch.",
         "layout": "packs/m2#opening-room",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",

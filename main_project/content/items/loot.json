@@ -1265,6 +1265,83 @@
           "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
+    },
+    {
+      "id": "m2-scavenged-blade",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-113"
+        ],
+        "provenance": {
+          "version": "m2-custody-v1",
+          "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
+          "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "m2-scavenged-arrows",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-131"
+        ],
+        "provenance": {
+          "version": "m2-custody-v1",
+          "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
+          "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "m2-scavenged-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-none",
+        "level_mode": "enemy",
+        "scaling": "fixed",
+        "probability": "count-v1",
+        "pools": {},
+        "gold": "",
+        "limit": 2,
+        "stages": [
+          {
+            "id": "blade",
+            "mode": "guaranteed",
+            "chance": 100,
+            "count": 1,
+            "pool": "m2-scavenged-blade",
+            "provenance": {
+              "version": "m2-custody-v1",
+              "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
+              "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+            }
+          },
+          {
+            "id": "arrows",
+            "mode": "guaranteed",
+            "chance": 100,
+            "count": 1,
+            "pool": "m2-scavenged-arrows",
+            "provenance": {
+              "version": "m2-custody-v1",
+              "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
+              "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+            }
+          }
+        ],
+        "provenance": {
+          "version": "m2-custody-v1",
+          "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
+          "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+        }
+      }
     }
   ]
 }

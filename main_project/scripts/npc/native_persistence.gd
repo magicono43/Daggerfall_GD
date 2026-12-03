@@ -1,7 +1,7 @@
 extends RefCounted
 ## NPC retains construction outcomes and branch identity; CHAR/ITEM/MOVE retain
 ## their own actor, custody and physical facts. No construction API runs on load.
-const VERSION := "npc-native-v1"
+const VERSION := "npc-native-v2"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -124,6 +124,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var record: Dictionary = entry.get("record",{})
 		if record.get("career") != state.request.archetype or record.get("enemy",{}).get("operation") != state.request.operation or not N.equal_input(record.enemy.get("assignment"),state.assignment): return fail("NPC and CHAR assigned generation facts differ.")
 		var dead: Dictionary = record.get("lethal",{}).get("dead",{})
+		if state.loadout.has("loot"):
+			var fact: Dictionary = payloads.get("base/item",{}).get("loot",{}).get(actor+":"+actor+":"+actor+":spawn",{})
+			if fact.is_empty() or not N.equal_input(state.get("loot_result"),fact) or fact.profile != state.loadout.loot.profile or fact.source != actor or fact.destination != state.get("inventory"): return fail("NPC lacks its exact once-assigned ITEM source fact.")
 		if payload.defeated.has(actor):
 			if payload.defeated[actor].event != dead or record.current.health != 0: return fail("NPC defeat differs from CHAR's retained death fact.")
 		elif not dead.is_empty(): return fail("CHAR death has no NPC defeat association.")

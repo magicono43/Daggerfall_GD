@@ -14,11 +14,13 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 	var layout: String = payloads.get("base/world",{}).get("layout","")
 	var layout_ref := {V.LAYOUT:layout}
 	for actor in rules.enemy.states:
+		if npc.get("defeated",{}).has(actor): return fail("Defeated actor cannot retain attack cadence.")
 		if not npc.get("actors",{}).has(actor) or not chars.has(actor): return fail("Enemy cadence has no registered CHAR/NPC actor.")
 		var op: Dictionary = npc.operations[npc.actors[actor]]
 		var read: Dictionary = definitions.query("combat.enemy-attacks","profiles",op.archetype.get("attack","stock"))
 		if not read.ok or not rules.enemy.profiles.has(op.archetype.get("attack","stock")) or rules.enemy.states[actor].phase_ns >= read.record.value.opportunity_ns: return fail("Enemy opportunity phase/profile association differs.")
 	for observer in sensing.tracks:
+		if npc.get("defeated",{}).has(observer): return fail("Defeated observer cannot retain sensing work.")
 		if not npc.get("actors",{}).has(observer): return fail("Sensing observer has no registered NPC.")
 		for target in sensing.tracks[observer]:
 			if not chars.has(target): return fail("Sensing target has no CHAR identity.")
@@ -30,6 +32,7 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 			var policy: Dictionary = definitions.query("npc.sensing","policies",op.archetype.get("sensing","stock"))
 			if not policy.ok or not N.equal_input(sensing.profiles.get(observer),policy.record.value): return fail("Sensing policy differs from actual NPC archetype.")
 	for actor in motion.states:
+		if npc.get("defeated",{}).has(actor): return fail("Defeated actor cannot retain tactical motion.")
 		var state: Dictionary = motion.states[actor]
 		if not npc.get("actors",{}).has(actor) or (not state.target.is_empty() and not chars.has(state.target)) or state.ticket != layout_ref: return fail("NPC motion actor, target or layout association differs.")
 		var pose: Dictionary = payloads.get("base/movement",{}).get("npcs",{}).get(actor,{})

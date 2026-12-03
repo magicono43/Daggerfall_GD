@@ -82,6 +82,20 @@ func resume(scope: String, actor: String) -> Dictionary:
 	var result := _advance(s)
 	_busy = false
 	return result
+
+func pending_preparations(scope: String) -> Array:
+	var pending: Array = []
+	for actor in _deaths:
+		if current(scope,actor) and not _deaths[actor].ready: pending.append(actor)
+	return pending
+
+func retry_preparations(scope: String) -> Dictionary:
+	if scope != _core.get_ref().snapshot().session or _busy: return failure("stale_or_busy")
+	for actor: String in pending_preparations(scope):
+		var retried := resume(scope,actor)
+		if not retried.get("ready",false): return retried.merged({"ok":false},true)
+	return {"ok":true}
+
 func _advance(s: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not s.has("policy"): return _pending(s,"required-death-policy")
@@ -108,6 +122,8 @@ func _advance(s: Dictionary) -> Dictionary:
 		var created := _item(s,"container",{"context":s.corpse,"action":"create","name":s.corpse})
 		if not created.ok: return _pending(s,created.kind)
 		s.container = created.collection.id.duplicate(true)
+		core.items.collections.release_delivery(core.enemies,s.requests.container)
+		s.requests.erase("container")
 	if not s.source.inventory.is_empty():
 		var context := {"session":s.session,"context":s.actor,"actor":s.actor,"layout":s.source.layout,"inventory":s.source.inventory}
 		if s.source.layout != "none":
@@ -135,6 +151,9 @@ func _advance(s: Dictionary) -> Dictionary:
 			var moved := _item(s,stage,{"action":"transfer","id":item.id,"quantity":item.quantity,"destination":s.container,"mode":"no_stack"})
 			if not moved.ok: return _pending(s,moved.kind)
 			s.transfers[stage] = moved.duplicate(true)
+			core.items.collections.release_delivery(core.enemies,s.requests[stage])
+			s.requests.erase(stage)
+			s.transfers.erase(stage)
 			if faults.get("after_transfer",false): return _pending(s,"controlled-after-transfer")
 	var final_placement: Dictionary = core.enemies.placement.place_corpse(self,s)
 	if not final_placement.ok: return _pending(s,final_placement.kind)
@@ -144,6 +163,12 @@ func _advance(s: Dictionary) -> Dictionary:
 	if not contents.ok: return _pending(s,contents.kind)
 	s.empty = contents.entries.is_empty()
 	s.ready = true; s.state = "ready"; s.reason = ""; s.revision += 1
+	# These were only continuation decisions. Actual current equipment/custody
+	# and the ready association now prove the resulting state.
+	for stage: String in s.cleanup:
+		core.items.equipment.release_delivery(core.enemies,s.requests[stage])
+		core.enemies._equipment_receipts.erase(core.items.operation_key(core.enemies,s.requests[stage]))
+	s.cleanup.clear(); s.transfers.clear(); s.requests.clear(); s.work.clear()
 	changed.emit(projection(s.session,s.actor))
 	return projection(s.session,s.actor)
 ## Only a composed explicitly labelled QUEST participant may submit work. No

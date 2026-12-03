@@ -602,6 +602,7 @@ func run_fixture() -> void:
 		if fixture.get("stage") in ["activity-writer","activity-reader"]: script = "res://tests/m2_activity_cases.gd"
 		if fixture.get("stage") in ["consequences-writer","consequences-reader"]: script = "res://tests/m2_consequence_cases.gd"
 		if fixture.get("stage") in ["stealth-writer","stealth-reader"]: script = "res://tests/m2_stealth_cases.gd"
+		if fixture.get("stage") in ["custody-writer","custody-reader"]: script = "res://tests/m2_custody_cases.gd"
 		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}

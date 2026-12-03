@@ -12,6 +12,8 @@ param(
     [switch]$Activity,
     [switch]$Consequences,
     [switch]$Stealth,
+    [switch]$Custody,
+    [switch]$CustodyReader,
     [switch]$EncounterBoundaries,
     [switch]$LegacyWalking,
     [switch]$InvalidEncounterReferences,
@@ -23,11 +25,19 @@ $ErrorActionPreference='Stop'
 if($ExteriorCompatibility -or $LegacyWalking -or $Encounter -or $EncounterReader -or $EncounterDeaths -or $EncounterBoundaries -or $EncounterEntry){
     throw 'This selection asserts superseded compatibility/history behavior. Use -Activity or -Consequences with fresh saves. Historical courses must be rebuilt when needed; do not restore old receipts, checkpoints or save formats to satisfy them.'
 }
-if(@($Activity,$Consequences,$Stealth).Where({$_}).Count -gt 1){throw 'Select one current lifetime scope.'}
+if(@($Activity,$Consequences,$Stealth,$Custody,$CustodyReader).Where({$_}).Count -gt 1){throw 'Select one current lifetime scope.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
-$artifactBase=if($Stealth){'tests/.checks'}else{'tests/.runs'}
+$artifactBase=if($Stealth -or $Custody -or $CustodyReader){'tests/.checks'}else{'tests/.runs'}
 $run=Join-Path $project ($artifactBase+'/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
+if($CustodyReader){
+    $sourceRoot=[IO.Path]::GetFullPath($SourceRun)
+    $allowedRoot=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
+    if(!$sourceRoot.StartsWith($allowedRoot,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath "$sourceRoot/custody-expected.json")){throw 'An actual P4 writer root inside .checks is required.'}
+    Copy-Item -LiteralPath "$sourceRoot/user" -Destination "$run/user" -Recurse
+    Copy-Item -LiteralPath "$sourceRoot/custody-expected.json" -Destination "$run/custody-expected.json"
+    @{source=$sourceRoot;expected_sha256=(Get-FileHash -LiteralPath "$sourceRoot/custody-expected.json").Hash;purpose='Diagnostic cold reader of actual P4 generations; no payload edits; source freshness must be recorded separately'} | ConvertTo-Json | Set-Content -LiteralPath "$run/input-source.json"
+}
 if($EncounterReader -or $LegacyWalking){
     $sourceRoot=[IO.Path]::GetFullPath($SourceRun)
     $allowedRoot=[IO.Path]::GetFullPath((Join-Path $project 'tests/.runs'))+[IO.Path]::DirectorySeparatorChar
@@ -58,6 +68,8 @@ try {
     if($Activity){$stages=@('activity-writer','activity-reader')}
     if($Consequences){$stages=@('consequences-writer','consequences-reader')}
     if($Stealth){$stages=@('stealth-writer','stealth-reader')}
+    if($Custody){$stages=@('custody-writer','custody-reader')}
+    if($CustodyReader){$stages=@('custody-reader')}
     foreach($stage in $stages){
         if($stage -eq 'encounter-reader'){
             New-Item -ItemType Directory -Path "$run/user/Overrides" -Force | Out-Null

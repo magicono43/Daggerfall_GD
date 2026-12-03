@@ -1,6 +1,6 @@
 extends RefCounted
 ## ITEM participant only. SAVE owns transport and multi-owner coordination.
-const VERSION := "item-state-v1"
+const VERSION := "item-state-v2"
 const IDs = preload("res://scripts/item/identity_allocator.gd")
 const A = preload("res://scripts/item/accounting.gd")
 const State = preload("res://scripts/data/item_collections.gd")
@@ -166,7 +166,8 @@ func _capture(owner: Object, scope: String, references: Array, component: Dictio
 	if not sources.ok: return sources
 	if not still_current: return failure("stale_session","Scope retired during capture context callbacks.")
 	var payload := {"schema":VERSION,"compatibility":_compatibility(),"units":{"weight":"nanokg","identity":"uint64-decimal"},"counters":authority._allocator.projection(),"contexts":_contexts(),"source_context":sources.value,"possessions":authority._possessions.values().duplicate(true),"containers":authority.collections._containers.values().duplicate(true),"construction":_scope_values(authority._receipts,""),"generation":_scope_values(authority._generation,""),"collections":_scope_values(authority.collections._receipts,""),"money":_money_records(),"quotes":authority.money._committed_quotes.duplicate(true),"collection_serial":authority.collections._serial,"references":references.duplicate(true)}
-	if not authority.loot._states.is_empty(): payload.loot = _scope_values(authority.loot._states,"")
+	if not authority.loot._states.is_empty(): return failure("pending_loot","Assignment must finish before native capture.")
+	if not authority.loot._assigned.is_empty(): payload.loot = authority.loot._assigned.duplicate(true)
 	if not component.is_empty(): payload.native = component.duplicate(true)
 	payload = _encoded(payload)
 	var checked := _validate(payload)
@@ -324,7 +325,7 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:
-	if not _plain(p,0,[],[0]) or not p is Dictionary or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v1 required; no legacy migration is registered.")
+	if not _plain(p,0,[],[0]) or not p is Dictionary or p.get("schema") != VERSION: return failure("unsupported_schema","Bounded complete item-state-v2 required; no legacy migration is registered.")
 	if p.size() != 15+int(p.has("loot"))+int(p.has("native")): return failure("unsupported_schema","Only declared loot/native components are supported.")
 	var authority: RefCounted = _authority.get_ref()
 	if p.get("compatibility") != _compatibility(): return failure("incompatible_content","Required ITEM definitions/providers differ; an explicit migration is required.")
@@ -585,7 +586,8 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	authority._allocator = IDs.new(p.counters)
 	authority._receipts = _scope_values(p.construction,ticket.scope)
 	authority._generation = _scope_values(p.generation,ticket.scope)
-	authority.loot._states = _scope_values(p.get("loot",{}),ticket.scope)
+	authority.loot._states.clear()
+	authority.loot._assigned = p.get("loot",{}).duplicate(true)
 	authority.loot.rebuild_index()
 	authority.collections._containers = containers
 	authority.collections._members = members

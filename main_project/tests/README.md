@@ -1,3 +1,18 @@
+# Current P4 ordinary encounter and focused checks
+
+Start the normal project and choose **Start M2 Encounter**. Defeat the rat, aim at its remains in Grab, retrieve through stock inventory, close, Save, quit normally and cold Load Game. The scavenged loot is this encounter's explicit DATA profile. New Game/full character entry remains M3. See the [P4 contract](../../design_docs/development/M2_CUSTODY_PERSISTENCE_CONTRACT.md), [execution/deferred ledger](../../design_docs/development/evidence/M2-PLAYABLE-P4-2026-12-02.md) and [human review](../../design_docs/development/evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md).
+
+Current narrow commands (isolated `.checks`; no comprehensive/export scope):
+
+```powershell
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode headless -Custody
+& ./main_project/tools/verify_m2_persistence.ps1 -Mode rendered -Custody
+```
+
+Each runs a stock writer → normal exit → separate cold reader, testing living/untouched/partial/empty branches, ordinary continuation and labelled boundary failures. `-CustodyReader -SourceRun <actual .checks writer>` is diagnostic source reuse requiring recorded freshness; native payloads are not edited. `custody_delivery_cases.gd` separately checks actual delivery/capacity/source code against explicitly controlled inputs. Historical `-Encounter`, `-EncounterDeaths`, `-EncounterEntry`, `-EncounterBoundaries`, `-EncounterReader`, `-LegacyWalking` and exterior compatibility selections remain rejected; old commands below are dated evidence, not current recommendations. Old save formats/history-based courses are unsupported.
+
+P4 physical-device review/user acceptance, P5, formal M2/IMP-024 gates, broad matrices/corpus sweeps and Windows exports remain separate. Comprehensive checks/exports are deferred awaiting explicit user instruction and scope authorization.
+
 # Ordinary M2 play and focused P1/P2 verification
 
 P2 extends the same normal path with stock Save/Quicksave and native dungeon

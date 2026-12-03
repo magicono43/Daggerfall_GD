@@ -1083,6 +1083,7 @@ func render() -> void:
 				host.button("Retry item handoff",func():
 					var checked: Dictionary = core.interactions.retry_followups()
 					message = "Item handoff settled." if checked.ok else checked.get("reason","Item handoff remains pending."); schedule_render())
+			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
 				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
 				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
@@ -1104,7 +1105,8 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			if m2_walking(): host.label("M2 encounter: save after an attack settles; resume and retry if needed. Loot remains pending." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			if m2_walking(): host.label("M2 encounter: fight, take loot and save. Finish your swing and close inventory before saving." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and music controls are unavailable in this build.", 15)
@@ -1184,6 +1186,13 @@ func unavailable(text: String, reason: String) -> void:
 	button.disabled = true
 	button.tooltip_text = reason
 	host.panel.add_child(button)
+
+func render_remains_recovery(scope: String) -> void:
+	host.label("Some remains are not ready to inspect.")
+	host.button("Retry remains preparation",func():
+		var checked: Dictionary = core.corpses.retry_preparations(scope)
+		message = "Remains are ready." if checked.ok else "Remains are still unavailable."
+		schedule_render())
 
 func render_settings(top: Dictionary) -> void:
 	var composition: Node = host.controller.providers.get("view_composition")

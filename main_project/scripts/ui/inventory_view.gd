@@ -3,6 +3,7 @@ extends RefCounted
 ## Context is an explicit composition binding, never a global player lookup.
 var shell: RefCounted
 var requester: WeakRef
+var _quantity_overlay: Control
 var context := {}
 var layer := ""
 var mode := "info"
@@ -178,6 +179,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 			r.merge({"request":target.request,"action":"unequip" if not target.remote and not target.slot.is_empty() and sound_read.record.state.equipped else "equip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
 			if target.remote: r.source = {"context":target.context,"inventory":target.inventory.duplicate(true)}
 			result = shell.core.items.equipment.execute(owner,r)
+			if result.ok: shell.core.items.equipment.release_delivery(owner,r)
 			if r.action == "equip" and sound_read.ok and result.ok and result.get("committed",false) and result.get("kind") != "unchanged" and result.get("equipment_revision",-1) > target.equipment_revision:
 				var sound_id: String = context.session+"/"+context.actor
 				if result.equipment_revision > _sounded.get(sound_id,0):
@@ -389,6 +391,7 @@ func _matches_category(record: Dictionary) -> bool:
 	return true
 
 func render() -> void:
+	if is_instance_valid(_quantity_overlay): _quantity_overlay.free(); _quantity_overlay = null
 	var art: RefCounted = shell.host.controller.providers.inventory_art
 	# The fixed classic skin is a stock layout. Customized view definitions and
 	# other layouts retain the data-driven, accessible native presentation.
@@ -529,7 +532,10 @@ func render_quantity() -> void:
 	for control: Button in buttons.values(): control.disabled = true
 	var overlay := Control.new(); overlay.size = shell.host.get_viewport_rect().size
 	overlay.set_as_top_level(true); overlay.position = Vector2.ZERO
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP; shell.host.panel.add_child(overlay)
+	# A VBox still lays out top-level children. Attach the modal to the display
+	# root so the full-height stock inventory cannot push it below the viewport.
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP; overlay.z_index = 50
+	shell.host.add_child(overlay); _quantity_overlay = overlay
 	var page := Control.new(); page.size = Vector2(320,200)
 	var fit := minf(overlay.size.x/320.0,overlay.size.y/240.0)
 	page.scale = Vector2(fit,fit*1.2); page.position = (overlay.size-Vector2(320,240)*fit)/2
@@ -571,6 +577,7 @@ func render_quantity() -> void:
 	call_deferred("_focus_if_current",_generation,weakref(editor),prompt)
 	editor.call_deferred("select_all")
 func dispose() -> void:
+	if is_instance_valid(_quantity_overlay): _quantity_overlay.free(); _quantity_overlay = null
 	if shell != null and shell.core.items.condition.notice_ready.is_connected(_condition_notice): shell.core.items.condition.notice_ready.disconnect(_condition_notice)
 	_condition_notices.clear()
 	quantity_draft.clear(); _quantity_surface.clear(); _quantity = null

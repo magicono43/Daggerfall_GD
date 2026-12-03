@@ -221,13 +221,15 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	var p: Dictionary = payload.player
 	var policy: Dictionary = Policy.resolved(payload.policy)
 	policy.height = p.shape.height
+	var tuning := {}
 	# A performed native-motion pose uses MOVE's published surface clearance,
 	# not the larger doorway-entry clearance. Keep the saved placement policy
 	# and its provenance intact; these are only collision/support query values.
 	if payload.ground.has("clock"):
 		var ground_policy: Dictionary = a.core.actors.definitions.query("move.ground","policy","player")
 		if not ground_policy.ok: return fail("Required native surface policy unavailable.")
-		policy.margin = ground_policy.record.value.surface.motion_margin
+		tuning = ground_policy.record.value.surface.duplicate(true)
+		policy.margin = tuning.motion_margin
 		policy.max_slope_degrees = ground_policy.record.value.surface.support_degrees
 	var shape: CapsuleShape3D = a._capsule(policy)
 	var space: PhysicsDirectSpaceState3D = a.assembly.placement_space(ticket)
@@ -249,10 +251,12 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 		if not environment.bounds.encloses(AABB(position-extent,extent*2)): reason = "outside_saved_area"
 		elif not a._volume(space,shape,position,policy): reason = "shape_overlap"
 		elif index > 0 and not a._route(space,shape,exact,position,policy): reason = "blocked_correction_route"
-		elif not p.air.airborne and not a._support(space,shape,position,policy).ok: reason = "missing_ground"
+		elif not p.air.airborne:
+			var support: Dictionary = a._support(space,shape,position,policy) if tuning.is_empty() else a._ground_support(space,position,policy,tuning,maxf(float(policy.support_depth),float(tuning.contact_gap)*3.0),1.0,shape,ticket)
+			if not support.ok: reason = "missing_ground:"+str(support.get("reason","unsupported"))
 		attempts.append({"index":index,"position":Context.vector(position),"reason":reason})
 		if reason.is_empty(): return {"ok":true,"kind":"exact" if index == 0 else "corrected","position":Context.vector(position),"attempts":attempts,"displacement":Context.vector(position-exact)}
-	return fail("Saved pose and declared local corrections exhausted.").merged({"attempts":attempts})
+	return fail("Saved pose and declared local corrections exhausted. Exact pose: "+str(attempts[0].reason)+"; final candidate: "+str(attempts[-1].reason)+".").merged({"attempts":attempts})
 
 func _place(packet: Dictionary) -> void:
 	var a: Node = _owner.get_ref()

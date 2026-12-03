@@ -19,7 +19,7 @@ func lethal_sources(context: Dictionary) -> Dictionary:
 	if core == null or context.get("step") != "catalog" or not core.lethal_resolution_current(r.get("session",""),self) or not _actors.has(r.get("actor")): return fail("Current encounter lethal event required.")
 	var record: Dictionary = _actors[r.actor].record
 	if record.get("lethal",{}).get("active") != {"caller":r.get("caller"),"operation":r.get("operation")} or record.lethal.events.get(r.get("caller"),{}).get(r.get("operation"),{}).get("request") != r: return fail("Exact retained lethal event required.")
-	if not record.required_sources.is_empty() or not record.obligations.is_empty() or core.items.counters().possessions != 0 or not core.world.encounter_context(r.session).ok: return fail("Required prevention source owner is unavailable for this encounter.")
+	if not record.required_sources.is_empty() or not record.obligations.is_empty() or not core.items.ordinary_encounter_state(r.session).ok or not core.world.encounter_context(r.session).ok: return fail("Required prevention source owner is unavailable for this encounter.")
 	return {"ok":true,"provider":ENCOUNTER_PREVENTION,"revision":record.revision,"sources":[]}
 func lethal_evaluate(_context: Dictionary) -> Dictionary: return fail("No prevention source was admitted by the bounded encounter directory.")
 func lethal_consume(_context: Dictionary) -> Dictionary: return fail("No prevention consumption was admitted.")

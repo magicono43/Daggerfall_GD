@@ -337,7 +337,7 @@ func current(core: RefCounted, origin: Dictionary, target: Dictionary, provider:
 
 func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dictionary:
 	var compatible: String = clock.get("compatibility","")
-	var result := {"base/item":{"schema":"item-state-v1","required":true,"validate":core.items.persistence.validate_payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"validate":func(payload: Dictionary): return core.calendar.validate_payload(payload,compatible)}}
+	var result := {"base/item":{"schema":"item-state-v2","required":true,"validate":core.items.persistence.validate_payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"validate":func(payload: Dictionary): return core.calendar.validate_payload(payload,compatible)}}
 	for id in profile:
 		var declaration: Dictionary = profile[id]
 		result[id] = {"schema":declaration.schema,"required":declaration.required,"recovery":declaration.recovery,"validate":Callable(declaration.owner,"save_validate")}
@@ -414,7 +414,7 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	if not clock.ok: return fail("unsupported_time_capture",clock.get("reason","Clock is unsettled."))
 	var item: Dictionary = core.items.persistence.capture(provider,request.session,[],profile)
 	if not item.ok: return item
-	var records := {"base/item":{"schema":"item-state-v1","required":true,"recovery":"","payload":item.payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"recovery":"","payload":clock.payload}}
+	var records := {"base/item":{"schema":"item-state-v2","required":true,"recovery":"","payload":item.payload},"base/time":{"schema":"calendar-clock-json-v1","required":true,"recovery":"","payload":clock.payload}}
 	var labels := {"slot_name":target.slot_name}
 	var disclosures := []
 	for id in profile:

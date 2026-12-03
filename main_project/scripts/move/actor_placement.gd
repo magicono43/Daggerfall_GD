@@ -75,10 +75,10 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	if not space.intersect_shape(query,1).is_empty(): return failure("corpse_obstructed")
 	query.motion = Vector3.DOWN*float(policy.drop)
 	var cast := space.cast_motion(query)
-	if cast.size() != 2 or cast[0] >= 1.0: return failure("corpse_unsupported")
+	if cast.size() != 2 or cast[0] >= 1.0: return failure("corpse_unsupported","No full-volume support in bounded downward sweep: "+str(cast))
 	query.transform.origin += query.motion*cast[1]; query.motion = Vector3.ZERO
 	var contact := space.get_rest_info(query)
-	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(float(policy.slope))): return failure("corpse_unsupported")
+	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(float(policy.slope))): return failure("corpse_unsupported","First-contact support normal unavailable or too steep: "+str(contact.get("normal")))
 	if not contact.get("collider_id",0): return failure("corpse_support_identity_unavailable")
 	var support: Object = instance_from_id(contact.collider_id)
 	if not support is StaticBody3D: return failure("corpse_moving_support_unavailable")

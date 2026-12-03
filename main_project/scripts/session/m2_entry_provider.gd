@@ -100,6 +100,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok: _fresh_character = result.character
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
+			declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
 			result = core.items.initialize_fresh_inventory(self,ticket,declaration)
 			if result.ok:
 				_inventory_services = result.services
@@ -115,6 +116,8 @@ func _initialize_m2(ticket: Dictionary) -> void:
 					if not result.get("activated",false): break
 			if result.ok:
 				_inventory_services.append(requester)
+				var inventory_service: Dictionary = core.items.fresh_enemy_service(self,ticket)
+				if inventory_service.ok: _inventory_services.append(inventory_service.service)
 				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
 				result = encounter.bind(ticket.scope,v)
 				if result.ok: _inventory_services.append_array(encounter.services())

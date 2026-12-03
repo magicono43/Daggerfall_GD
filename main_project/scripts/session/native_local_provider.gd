@@ -17,7 +17,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v3"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v3"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	return profile
@@ -36,7 +36,6 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
 		if not read.ok or scenarios.native_identity(read.record) != saved_scenario: return unavailable("Required encounter capability changed.")
 		_encounter_scenario = read.record.value.duplicate(true)
-		if p["base/npc"].defeated.size() > 0: return unavailable("P3 qualifies living-opponent saves; death-boundary round-trip remains P4.")
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
@@ -55,7 +54,8 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not entry.record.required_sources.is_empty() or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
 	for context: Dictionary in item.contexts.values():
-		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money") or context.has("capacity"): return unavailable("Required collection, settlement or capacity provider is unsupported.")
+		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money"): return unavailable("Required collection or settlement provider is unsupported.")
+		if context.has("capacity") and (_encounter_scenario.is_empty() or not lifecycle().items.empty_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
 		if context.has("equipment"):
 			var e: Dictionary = context.equipment
 			# Completed historical transitions need no callback replay. The legacy
@@ -100,8 +100,6 @@ func save_capture_profile(_scope: String) -> Dictionary:
 	return profile
 func save_capture_boundary(scope: String) -> Dictionary:
 	var core := lifecycle()
-	var context: Dictionary = core.world.projection(scope)
-	if context.get("state",{}).get("scenario",{}).get("capability") == "m2-melee-native-v1" and not core.enemies._defeated.is_empty(): return unavailable("Saving this encounter after opponent defeat is not supported yet. Living-opponent saves remain available; corpse persistence belongs to P4.")
 	return {"ok":core.snapshot().ready and scope == core.snapshot().session and not core.world.projection(scope).get("state",{}).is_empty(),"phase":"settled-owner-boundary-v1"}
 
 func save_complete(packet: Dictionary) -> Dictionary:
@@ -156,6 +154,10 @@ func collection_revision() -> int: return lifecycle().items.definitions.content_
 func collection_admit(_request: Dictionary) -> Dictionary: return {"ok":true} # ITEM enforces ordinary custody/stack rules.
 func collection_state(_request: Dictionary) -> Dictionary: return unavailable("Custom item state requires its owner.")
 func collection_intake(_request: Dictionary) -> Dictionary: return unavailable("New intake is not a native restoration operation.")
+func item_capacity_context(request: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	if request.get("session") != core.snapshot().session or request.get("context") != core.player_actor or request.get("binding") != core.items.carried_encounter_binding(core.player_actor) or not core.world.encounter_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,core.player_actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
+	return {"ok":true,"revision":core.items.definitions.content_ticket(),"modifiers":[],"wagon":{}}
 func equipment_prepare(request: Dictionary) -> Dictionary:
 	# COMBAT already owns per-hand timing from the selected weapon profiles.
 	# Revalidate its pure plan; never substitute historical fixture durations.

@@ -30,7 +30,7 @@ func services() -> Array:
 	]
 func _context(scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if scope.is_empty() or scope != _scope or core.snapshot().session != scope or core.items.counters().possessions != 0: return fail("Current empty-possession encounter required.")
+	if scope.is_empty() or scope != _scope or core.snapshot().session != scope or not core.items.ordinary_encounter_state(scope).ok: return fail("Current ordinary-possession encounter required.")
 	return core.world.encounter_context(scope)
 func _actor(r: Dictionary, key := "actor") -> Dictionary:
 	if not _context(r.get("session","")).ok: return fail()

@@ -70,7 +70,8 @@ func interaction_revision() -> int:
 func interaction_access(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var target: Dictionary = request.get("target",{})
-	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or target.get("category") != "corpse" or not core.corpses.target_status(_scope,target.get("actor","")).get("ready",false): return fail("Actual local corpse access context required.")
+	var corpse: Dictionary = core.corpses.target_status(_scope,target.get("actor",""))
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or target.get("category") != "corpse" or not corpse.get("ready",false) or corpse.get("corpse") != target.get("id"): return fail("Actual local corpse access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
 
@@ -147,7 +148,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if npc.get("operations",{}).size() != 1: return fail("Encounter requires its original single NPC construction.")
 		var operation: Dictionary = npc.operations.values()[0]
 		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
-		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Encounter slot/archetype or no-grants requirement differs.")
+		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype: return fail("Encounter slot/archetype differs.")
+		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
+			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported encounter possession requires its real native owner.")
 		return {"ok":true}
 	if rules.get("physical") != {"schema":"physical-native-v2","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v2","disabled":true}: return fail("Walking-only capability requires current disabled combat owners.")
 	if not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")

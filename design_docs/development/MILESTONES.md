@@ -1,3 +1,5 @@
+**P4 implementation, 2026-12-02:** The issued assignment connects the same ordinary encounter through once-assigned mundane loot, real death/remains, stock retrieval and settled native custody. See the [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md), [current contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [human review](evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md) for actual targeted results and limits. P1–P3/component acceptance remains intact. P4 user acceptance, P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks/corpus sweeps and Windows exports are deferred awaiting explicit user instruction and scope authorization. Earlier prepared/not-implemented wording records its dated scope. No old-save migration is supplied.
+
 **P3 user-accepted / P4 handoff prepared, 2026-12-02:** The user accepts delivered P3 and its subsequent lifetime simplifications. See [acceptance](evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). P4 extends the same ordinary encounter through defeat, corpse retrieval and persisted ITEM custody, using current state and temporary unfinished work only. Preparation starts no implementation, new chat/agent or runtime checks. P4/P5, M3 and IMP-024/M2 joint gates remain open; comprehensive checks and exports await explicit scope authorization. Older pending-acceptance and history/compatibility wording records its original version.
 
 **P3 live encounter implementation, 2026-12-02:** The issued assignment now connects one authored ground rat to the unchanged M2 Explorer, real sensing/movement/physical melee, and owner-defined populated native continuation. See [P3 execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md), [compatibility contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [human review](evidence/M2-PLAYABLE-P3-REVIEW-2026-12-02.md) for actual focused checks and limits. Legacy P2 generations remain walking-only. Living settled combat supports Save; this encounter's post-defeat custody round-trip remains P4. P3 human review/user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks, corpus sweeps and all exports remain deferred awaiting explicit scope authorization. Earlier preparation-only statements are historical.
@@ -538,7 +540,7 @@ recovery/service-loss obligations.
 
 ## M2
 
-### Current maintained loop — P1/P2/P3 accepted, P4 handoff prepared, 2026-12-02
+### Current maintained loop — P1/P2/P3 accepted, P4 implementation, 2026-12-02
 
 The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) connects the normal project
 and title to the authored M2 Explorer in the textured Privateer's Hold opening
@@ -560,11 +562,11 @@ Parent IMP-024/M2 joint gates remain open.
 | Title → bounded room | Captured DATA scenario; real CORE/TIME/CHAR/WORLD/LOC/MOVE; covered preparation, capsule commitment and checked HUD/view reveal; P1 accepted | Full dungeon actions/connections outside P1 |
 | Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures; P1 accepted | Unreported physical-device results are not inferred |
 | Room → save/quit/load | P2 user-accepted, including walk-off capture/motion-clearance and first-cold-jump repairs; real CHAR allocation/empty ITEM, stock save/quick operations and dungeon continuation; exterior route retained | Matching preview and later enabled owners remain separate; no unreported device PASS inferred |
-| Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4 post-defeat save/custody; no old-save migration requirement |
-| Corpse → retrieve → retain custody | P3 real defeat/remains; ordinary loot retrieval not yet enabled | P4 corpse/ITEM integration and post-defeat persistence, assignment prepared |
+| Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4 focused custody evidence/user acceptance; no old-save migration requirement |
+| Corpse → retrieve → retain custody | P4 normal assignment/death/stock retrieval and native branch continuation; actual focused results in current ledger | P4 human review/user acceptance; P5 and formal M2 joint gates |
 | Spatial audio / matching preview | Pending | P5 and formal IMP-024/SAVE agreement |
 
-P3 is user-accepted; the P4 assignment is prepared, not implemented. P5 and M3 full creation/opening remain future work. Comprehensive checks,
+P3 is user-accepted; P4 implementation/evidence is recorded in its current ledger and awaits user acceptance. P5 and M3 full creation/opening remain future work. Comprehensive checks,
 broad matrices/corpus sweeps and all exports are deferred awaiting explicit user
 instruction and authorization for their scope. The original M2 acceptance target
 below remains in force.

@@ -6,14 +6,13 @@ const Rule = preload("res://scripts/rule/loot_formulas.gd")
 const State = preload("res://scripts/data/item_collections.gd")
 var _authority: WeakRef
 var _states := {}
-var _source_keys := {} # Durable custody/context/source/generation -> operation.
-class RetainedDrawsOnly:
-	extends RefCounted
-	func bounded(_bound: int) -> Dictionary: return {"ok":false,"kind":"missing_retained_draw"}
+var _source_keys := {} # In-flight source -> operation only.
+var _assigned := {} # Current source fact, retained even after its contents leave.
 func _init(authority: RefCounted) -> void: _authority = weakref(authority)
 func retire() -> void:
 	_states.clear()
 	_source_keys.clear()
+	_assigned.clear()
 func rebuild_index() -> void:
 	_source_keys.clear()
 	for key in _states:
@@ -53,7 +52,11 @@ func projection(owner: Object, request: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var auth: Dictionary = a.context(owner,request)
 	if not auth.ok: return auth
-	return {"ok":true,"assignment":_states.get(a.operation_key(owner,request),{}).duplicate(true)}
+	var key: String = a.operation_key(owner,request)
+	if request.has("source") and request.has("generation"):
+		var source_key := _source_key(key,request)
+		if _assigned.has(source_key): return {"ok":true,"assignment":_assigned[source_key].duplicate(true)}
+	return {"ok":true,"assignment":_states.get(key,{}).duplicate(true)}
 func assign(owner: Object, request: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var auth: Dictionary = a.context(owner,request)
@@ -64,11 +67,14 @@ func assign(owner: Object, request: Dictionary) -> Dictionary:
 	if _states.has(key) and _states[key].input != request: return failure("request_conflict")
 	# Source/generation identity is unique within the durable requester claim.
 	var source_key := _source_key(key,request)
+	if _assigned.has(source_key):
+		var fact: Dictionary = _assigned[source_key]
+		if fact.profile != request.profile or fact.destination != request.destination: return failure("source_already_assigned")
+		return {"ok":true,"kind":"empty" if fact.empty else "ready","assignment":fact.duplicate(true)}
 	if _source_keys.has(source_key) and _source_keys[source_key] != key: return failure("request_conflict")
 	if a._receipts.has(key) or a._generation.has(key) or a.collections._receipts.has(key) or a.money.request_claimed(key) or a.equipment.request_claimed(key) or a.condition.request_claimed(key): return failure("request_conflict")
 	if not a._begin(request): return failure("busy")
 	if not _states.has(key):
-		if _states.size() >= 4096: return a._end(failure("loot_retention_capacity"))
 		var appearance: Dictionary = a.definition("policy")
 		if not appearance.ok or request.body not in appearance.record.value.bodies: return a._end(failure("invalid_loot_appearance"))
 		var profile := definition(request.profile,"profile")
@@ -145,7 +151,7 @@ func _pick(s: Dictionary, key: String, pool_id: String, source: RefCounted) -> D
 func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	if not s.publication.is_empty(): return _acknowledge(owner,request,s)
-	var lease: Dictionary = a._core.get_ref().randomness.source(request.session,a,"loot")
+	var lease: Dictionary = a._core.get_ref().item_random_source(a,request.session)
 	if not lease.ok: return lease
 	if not s.resolved:
 		var resolved := _resolve(s,request,lease.source)
@@ -206,7 +212,13 @@ func _acknowledge(owner: Object, request: Dictionary, s: Dictionary) -> Dictiona
 		s.acknowledged = true
 	s.status = "empty" if s.selected.is_empty() else "ready"
 	s.failure = {}
-	return {"ok":true,"kind":s.status,"publication":s.publication.duplicate(true),"source":request.source,"generation":request.generation}
+	var fact := {"context":request.context,"source":request.source,"generation":request.generation,"profile":request.profile,"destination":request.destination.duplicate(true),"empty":s.selected.is_empty()}
+	var key: String = a.operation_key(owner,request)
+	var source_key := _source_key(key,request)
+	_assigned[source_key] = fact
+	_states.erase(key)
+	_source_keys.erase(source_key)
+	return {"ok":true,"kind":s.status,"assignment":fact.duplicate(true)}
 
 ## Explicit isolated diagnostic traversal: no ITEM operation, constructors,
 ## callbacks, live source, identity allocation or custody mutation.
@@ -228,64 +240,18 @@ func diagnose(owner: Object, request: Dictionary, seed: int) -> Dictionary:
 
 ## Participant validation does not draw or resolve a reward. Changed DATA requires
 ## migration at ITEM's existing compatibility fence, never generation on restore.
-func validate_saved(states: Variant, payload: Dictionary) -> Dictionary:
-	if not states is Dictionary or states.size() > 4096: return failure("invalid_loot_state")
+func validate_saved(facts: Variant, payload: Dictionary) -> Dictionary:
+	if not facts is Dictionary: return failure("invalid_loot_fact")
 	var a: RefCounted = _authority.get_ref()
-	var claims := {}
-	for key in states:
-		var s: Variant = states[key]
-		if not s is Dictionary or not Data.fields(s,["input","profile","table","draws","selected","items","resolved","publication","acknowledged","status","failure"]): return failure("invalid_loot_state")
-		if not s.input is Dictionary or not Data.fields(s.input,["session","context","request","source","generation","profile","level_mode","level","body","destination"]): return failure("invalid_loot_state")
-		var r: Dictionary = s.input
-		var appearance: Dictionary = a.definition("policy")
-		if not appearance.ok or r.get("body") not in appearance.record.value.bodies or not Data.Paths.valid_id(r.get("source","")) or not Data.Paths.valid_id(r.get("generation","")): return failure("invalid_loot_state")
+	for key in facts:
+		var f: Variant = facts[key]
+		if not f is Dictionary or not Data.fields(f,["context","source","generation","profile","destination","empty"]) or typeof(f.empty) != TYPE_BOOL: return failure("invalid_loot_fact")
 		var claim: String = key.get_slice(":",0)+":"+key.get_slice(":",1)
-		if not payload.contexts.has(claim) or key != claim+":"+str(r.request) or r.context != key.get_slice(":",1) or r.session != "" or r.profile not in payload.contexts[claim].get("loot",[]) or not Data.N.integer(r.level,1,1000): return failure("invalid_loot_state")
-		var identity: String = claim+":"+str(r.source)+":"+str(r.generation)
-		if claims.has(identity): return failure("invalid_loot_state")
-		claims[identity] = true
-		for field in ["construction","generation","collections","money"]:
-			if payload[field].has(key): return failure("invalid_loot_state")
-		var profile := definition(r.profile,"profile")
-		if not profile.ok or not s.profile is Dictionary or s.profile.get("value") != profile.record.value: return failure("incompatible_loot_state")
-		var table := definition(profile.record.value.table,"table")
-		if not table.ok or not s.table is Dictionary or s.table.get("value") != table.record.value or r.level_mode != profile.record.value.level_mode: return failure("incompatible_loot_state")
-		if not s.draws is Dictionary or s.draws.size() > 20000 or not s.selected is Array or s.selected.size() > profile.record.value.limit or not s.items is Array or s.items.size() > s.selected.size() or typeof(s.resolved) != TYPE_BOOL or typeof(s.acknowledged) != TYPE_BOOL or not s.publication is Dictionary or not s.failure is Dictionary or s.status not in ["pending","published-pending-acknowledgment","ready","empty"]: return failure("invalid_loot_state")
-		for draw in s.draws.values():
-			if not Data.N.integer(draw,0,1000000000): return failure("invalid_loot_state")
-		for selection in s.selected:
-			if not selection is Dictionary or not selection.get("stage") is String or not selection.get("provider") is String or not selection.get("profile") is String: return failure("invalid_loot_state")
-			if selection.provider == "item.coin-v1":
-				if selection.profile != profile.record.value.gold or not Data.N.integer(selection.get("quantity"),1,2147483647): return failure("invalid_loot_state")
-			else:
-				var pool := definition(selection.get("pool",""),"pool")
-				if not pool.ok or selection.profile not in pool.record.value.candidates or selection.provider != pool.record.value.provider: return failure("invalid_loot_state")
-		if s.resolved:
-			var replay := {"profile":profile.record,"table":table.record,"draws":s.draws.duplicate(true),"selected":[],"resolved":false}
-			var replayed := _resolve(replay,r,RetainedDrawsOnly.new())
-			if not replayed.ok or not Data.N.equal_input(replay.selected,s.selected): return failure("invalid_loot_state","Selected contents disagree with retained draws.")
-		for index in s.items.size():
-			var item: Variant = s.items[index]
-			if not item is Dictionary or not Data.fields(item,["decisions","draws","record"]) or not item.decisions is Dictionary or not item.draws is Dictionary or not item.record is Dictionary: return failure("invalid_loot_state")
-			if not item.record.is_empty():
-				if item.record.get("profile") != s.selected[index].profile or item.record.get("state") != State.ordinary_state(): return failure("invalid_loot_state")
-				if s.selected[index].provider not in ["item.generated-v1","item.coin-v1"]: return failure("invalid_loot_state")
-				if item.record.get("custody") != {"owner":payload.contexts[claim].custody,"context":r.context,"container":r.destination}: return failure("invalid_loot_state")
-				var record: Dictionary = item.record.duplicate(true)
-				record.id = {"category":record.get("identity_category",""),"number":"1"}
-				var probe: Dictionary = payload.duplicate()
-				probe.counters = payload.counters.duplicate()
-				if probe.counters.get(record.id.category) == "0": probe.counters[record.id.category] = "1"
-				var valid: Dictionary = a.persistence._record(record,probe)
-				if not valid.ok: return valid
-		if not s.publication.is_empty():
-			if not s.resolved or s.items.size() != s.selected.size() or s.publication.get("committed") != true or not s.publication.get("changes") is Array or s.publication.changes.size() != s.selected.size(): return failure("invalid_loot_state")
-			var committed_ids := {}
-			for index in s.publication.changes.size():
-				var change: Variant = s.publication.changes[index]
-				if not change is Dictionary or not a.persistence._id(change.get("id"),"",payload.counters) or change.get("before") != 0 or change.get("after") != s.items[index].record.get("quantity") or change.get("status") != "new" or change.get("custody") != s.items[index].record.get("custody"): return failure("invalid_loot_state")
-				var id: String = a._id_key(change.id)
-				if committed_ids.has(id): return failure("invalid_loot_state")
-				committed_ids[id] = true
-		elif s.acknowledged or s.status in ["ready","empty"]: return failure("invalid_loot_state")
+		var context: Dictionary = payload.contexts.get(claim,{})
+		if context.is_empty() or f.context != context.id or key != claim+":"+str(f.source)+":"+str(f.generation) or f.profile not in context.get("loot",[]) or not Data.Paths.valid_id(f.source) or not Data.Paths.valid_id(f.generation): return failure("invalid_loot_fact")
+		if not definition(f.profile,"profile").ok: return failure("incompatible_loot_fact")
+		var found := false
+		for c: Dictionary in payload.containers:
+			if c.id == f.destination and c.context == f.context and c.owner == context.custody: found = true
+		if not found: return failure("invalid_loot_destination")
 	return {"ok":true}

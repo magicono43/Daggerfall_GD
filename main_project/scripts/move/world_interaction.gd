@@ -384,6 +384,9 @@ func transfer(owner: Object, r: Dictionary, expected_revision := -1) -> Dictiona
 	if _moves.has(key):
 		if _moves[key].request != r: return {"ok":false,"kind":"request_conflict"}
 		return _followup(key)
+	# The UI/shortcut carries the current unit revision. Once delivery closes,
+	# stale callbacks fail against current state without retaining action IDs.
+	if expected_revision < 0: return {"ok":false,"kind":"required_item_revision"}
 	if _busy or not lease_current(owner): return {"ok":false,"kind":"stale_world_access"}
 	if r.get("action") not in ["transfer","transfer_fitting"] or not requires_guard(owner,r): return {"ok":false,"kind":"unauthorized_world_request"}
 	_busy = true; _permit = r.duplicate(true)
@@ -405,22 +408,31 @@ func _followup(key: String) -> Dictionary:
 	if _following: return {"ok":false,"kind":"followup_busy"}
 	_following = true
 	var s: Dictionary = _moves[key]
+	var scope: String = _scope
 	for phase: String in s.intent.facts.required:
 		if s.acks.has(phase): continue
 		if _provider == null or _provider.get_ref() == null:
 			_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending","reason":"Items moved. Required follow-up is pending."},true)
 		var packet: Dictionary = s.fact.merged({"phase":phase},true)
 		var ack: Variant = _provider.get_ref().interaction_complete(packet.duplicate(true))
+		if _scope != scope or not _moves.has(key) or not is_same(_moves[key],s):
+			_following = false; return {"ok":false,"kind":"stale_followup"}
 		if not ack is Dictionary or not _core.get_ref()._plain_data(ack,true) or ack.get("ok") != true or ack.get("request") != packet or not ack.get("receipt") is Dictionary or ack.receipt.is_empty():
 			_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending","reason":"Items moved. Required follow-up is pending."},true)
 		s.acks[phase] = ack.duplicate(true)
+	var owner: Object = _player.get_ref() if _player != null else null
+	if owner == null:
+		_following = false; return {"ok":false,"kind":"required_followup_pending"}
+	var released: Dictionary = _core.get_ref().items.collections.release_delivery(owner,s.request)
 	_following = false
-	return s.result.duplicate(true)
+	if not released.ok: return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
+	var completed: Dictionary = s.result.duplicate(true)
+	_moves.erase(key)
+	return completed
 func pending_followups() -> Array:
-	var outstanding: Array = []
-	for key in _moves:
-		if _moves[key].acks.size() < _moves[key].intent.facts.required.size(): outstanding.append(key)
-	return outstanding
+	# A failed final delivery release is still unfinished work even when all
+	# gameplay acknowledgements have arrived; keep the same Retry entry visible.
+	return _moves.keys()
 func retry_followups() -> Dictionary:
 	if _following or _busy: return {"ok":false,"kind":"busy"}
 	for key: String in pending_followups():
@@ -435,7 +447,7 @@ func shortcut(entries: Array) -> Dictionary:
 	for r: Dictionary in entries:
 		_serial += 1
 		var request := {"session":_scope,"context":_lease.remote.context,"request":"arrows-"+str(_serial),"action":"transfer_fitting","id":r.id,"quantity":r.quantity,"destination":_context.inventory,"mode":"automatic"}
-		var moved := transfer(_player.get_ref(),request)
+		var moved := transfer(_player.get_ref(),request,int(r.revision))
 		if moved.get("committed",false): count += int(moved.get("fitting",{}).get("quantity",0))
 		remaining += int(r.quantity)-int(moved.get("fitting",{}).get("quantity",0))
 		if not moved.ok and moved.get("committed",false): return result("deferred",v.feedback.unavailable)

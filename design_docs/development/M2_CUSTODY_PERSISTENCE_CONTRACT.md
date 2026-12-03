@@ -1,0 +1,136 @@
+# M2 P4 — ordinary loot and current custody
+
+Implementation under the [issued P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md).
+Results and limits belong to the [execution ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md).
+P1–P3/component acceptance remains intact. P4 user acceptance, P5, M3 and
+IMP-024/M2 joint gates remain separate. No comprehensive checkpoint or export
+is authorized by this contract.
+
+## Ordinary production composition
+
+The same Start M2 Encounter, Explorer, room, rat attributes/health/accuracy,
+natural attacks and combat owners remain. `m2-rat` selects the authored
+`m2-scavenged-loot` NPC loadout and ITEM loot profile. Two guaranteed authored
+stages use existing `dfu-item-113` dagger and `dfu-item-131` ordinary arrow
+constructors. Arrow quantity and dagger material use their existing locked
+construction/RULE policies. This is this encounter's scavenged selection, not a
+vanilla/general rat drop table. Profiles, pools, quantities and NPC selection
+remain replaceable through shipped → MOD → captured loose publication.
+
+Composition is project-authored; underlying DFU-derived ITEM templates and
+conversion data retain their existing MIT provenance/licenses. Classic art stays
+external/read-only. No new classic resources or redistributed pixels are added.
+
+CORE's exact covered NPC initialization now admits ITEM's declared formulas and
+separate candidate `loot` stream. Candidate handles recheck their original entry
+and construction permit and expire at reveal/retirement. No early simulation,
+player grants or shared NPC/loot stream is introduced. Before reveal, the actual
+NPC ITEM contexts join normal service composition rather than being lost when
+the final services bind. The fresh inventory initialization result is released
+after its sole CORE consumer finishes.
+
+ITEM proves that actual possessions are ordinary supported weapon/armor/clothing/
+ammo state, without quest/effect/summon/expiry/binding/content/resource owners.
+That checked proof is cached only between ITEM operations, invalidated on operation
+completion and retirement. CHAR still proves its own required-source/obligation
+absence. WORLD still proves the actual unclaimed visit, permitted access and
+absence of barriers. MAGIC/QUEST/LAW are not replaced with generic success.
+The same proof serves sensing, movement, combat and CHAR's lethal directory.
+
+The player's no-construction-grant context now declares real carried capacity.
+CHAR supplies selected capacity; the provider proves the bounded no-effects
+modifier context. ITEM independently compares weight and capacity before
+commitment. Unsupported capacity, effects, money and property providers reject.
+
+## Current facts and temporary work
+
+| Owner / record | Purpose and required consumer | Release condition |
+| --- | --- | --- |
+| ITEM loot `_states` and `_source_keys` | Assigned draws, construction decisions and publication while NPC/source acknowledgement is unfinished | Source accepts publication; both processing records/index entries are removed |
+| ITEM loot `_assigned` | Minimal current source/generation/profile/destination and original empty/nonempty assignment fact; consumed by NPC and native linking | Owning source/visit is permanently retired; ordinary emptying/reopening keeps it |
+| NPC `loot_result` | Same compact assigned source fact, tying actual construction/inventory to ITEM | Actor/source retirement; it contains no draws or item publication receipt |
+| COMBAT corpse work/requests/cleanup/transfers | Finish required death phases and exact ITEM custody/equipment delivery | Each fulfilled transfer/container receipt is released; remaining preparation work clears before ready publication |
+| ITEM collections delivery receipt and weak requester index | Return an already committed move to its actual requester, including required follow-up recovery | Checked requester accepts delivery; closed leases do not prevent release |
+| MOVE interaction `_moves` | Committed quantity/custody fact and only outstanding required acknowledgements/release | All required work and ITEM release succeed; remove the complete entry |
+| CHAR/NPC/corpse/ITEM current state | Confirmed death, one remains/container identity, support, actual units/condition/equipment/custody | Their actual entity/visit lifetime; retained empty remains have no invented despawn timer |
+
+No completed roll, transfer, acquisition or cleanup history is added. A failed
+handoff preserves committed custody and only unfinished continuation. Retry runs
+that continuation, not the transfer. A failed final release remains visible in
+Retry item handoff even after gameplay acknowledgements arrive. Callback retirement
+cannot complete work in a replacement scope. Stale stock selections fail current
+unit revisions, target incarnation, geometry, reach, access and lease checks.
+
+## Corpse support and stock interaction
+
+CHAR confirms death; NPC captures its original physical/source identity and stops
+AI/attacks/blocking. Existing corpse preparation transfers actual eligible inventory
+without assignment or RNG. Pending remains are inaccessible. The authored rat
+profile uses a compact **0.05 m support radius**, **0.08 m height** and existing
+**0.5 m bounded downward sweep from the captured sole**. A separate **0.2 m
+query-only target radius** keeps the small nonblocking remains target usable.
+These are explicit project technical dimensions. Full-volume clearance, first
+static support, slope and exact horizontal death position remain mandatory.
+There is no lateral safe-point search, upward relocation or skipped obstruction.
+Pending preparation exposes **Retry remains preparation** in ordinary gameplay
+recovery and Pause. Each press attempts only actual unfinished owner work once;
+it does not poll, assign loot or replay completed transfers. Save keeps rejecting
+until that real preparation succeeds.
+
+MOVE's nearest-solid/Area ray, actual WORLD access and existing player ITEM
+requester open the stock remote inventory. Exact and explicit Fit requests use
+canonical ITEM plans/capacity. Pure Info/refresh never generate items. Inventory
+and quantity layers hold simulation/HUD through existing scoped windows; closure
+releases their lease/holds. The quantity overlay attaches to the display root,
+with explicit view lifetime cleanup: a full-height inventory VBox cannot lay it
+out below the screen. Stock acquired equip/unequip releases its completed ITEM
+delivery after owner acknowledgement. No pickup sound is added. Empty remains retain their
+identity and supported empty feedback; arrow-only shortcut policy remains intact.
+
+## Native settled boundary
+
+Current registrations explicitly advance **`item-state-v2`**, **`npc-native-v2`**,
+**`corpse-native-v2`**, and **`interaction-native-v2`**. The additive equipment
+component stays `item-native-v1`; CHAR v4, MOVE v3 and combat v2 remain current.
+No old-save migration is supplied or required.
+
+Save supports settled living, untouched corpse, partial retrieval and empty/closed
+corpse branches. Unsupported pending assignment/preparation/equipment/follow-up,
+open leases and transient UI work reject explicitly. Capture never clears debt
+or finishes death work to manufacture eligibility. Native records contain actual
+current items, source assignment, death, remains, support and mode/serial/player
+context. Corpse/interaction payloads omit completed processing trees.
+
+Before teardown, owner validators require matching CHAR/NPC death, original
+construction and assigned source, exact ITEM source/corpse containers and current
+custody. A ready corpse cannot leave eligible units in its dead actor's source
+inventory. Saved placement must preserve horizontal death position and bounded
+support dimensions. Dead AI cadence/motion/sensing and live dead-actor bodies
+are invalid. Required definitions/provenance and ordinary-owner restrictions stay
+in force. Reconstruction restores facts without death, equip, grant or loot replay;
+transient rays/leases/inputs are recreated or cleared.
+
+Native player placement uses the same MOVE capsule/floor/footprint support rules
+as ordinary walking for its performed ground poses, with an explicit detached
+capsule/actual LOC ticket. The declared native support-depth bound also accommodates
+the initial doorway clearance. Overlap, gaps, slope, source-qualified connectors
+and bounded corrections remain checked. Corpse support is independently checked
+against actual reconstructed static geometry. Independent input/recovery holds
+retain their owners.
+
+## Verification limits
+
+`verify_m2_persistence.ps1 -Mode headless|rendered -Custody` is the narrow maintained
+writer/normal-exit/cold-reader course with fixed seed/time/input and isolated
+`.checks` storage. `-CustodyReader -SourceRun <actual .checks writer>` is diagnostic
+reuse of unedited real generations; record its freshness and original source.
+Historical rejected selectors are not re-enabled.
+
+`custody_delivery_cases.gd` separately labels controlled CORE admission, CHAR
+capacity, possession and committed-fact inputs while using actual capacity
+arithmetic, delivery release, once-assigned admission and follow-up code. These
+checks establish consumer/recovery boundaries, not real QUEST/LAW/MAGIC providers.
+Physical-device observations and user acceptance are separate from automated
+input. Broader matrices/corpus sweeps, Windows debug/release exports, P5 audio/
+matching previews and formal M2 qualification remain deferred awaiting explicit
+user instruction and authorization.

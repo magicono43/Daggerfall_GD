@@ -51,6 +51,17 @@ func enemy_random_source(owner: Object, scope: String) -> Dictionary:
 		return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return fresh_entry_current(provider,_fresh_enemy_ticket))
 	return randomness.source(scope,owner,"npc-generation")
 
+## Only ITEM's real construction work for the currently admitted fresh NPC may
+## calculate/assign loot behind cover. This grants no early gameplay readiness.
+func item_initialization_current(scope: String) -> bool:
+	return scope == _state.session and fresh_entry_current(provider,_fresh_enemy_ticket) and enemies._busy and not enemies._operations.is_empty() and items._scope == scope
+
+func item_random_source(owner: Object, scope: String) -> Dictionary:
+	if owner != items: return {"ok":false,"error":"unauthorized_loot_source"}
+	if item_initialization_current(scope):
+		return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return item_initialization_current(scope),"loot")
+	return randomness.source(scope,owner,"loot")
+
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
 	return enemies != null and enemies.live_operation_current(scope,operation,actor)
 
@@ -804,6 +815,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if _operation.has("native_original"):
 		_operation.native_runtime_ready = true
 		return true
+	items._fresh_inventory.clear() # Its only consumer was this covered initialization.
 	_commit({"status": "alive", "ready": true, "phase": "ready"}, "session ready", "session_restored" if _operation.intent.mode == "load" else "new_session_ready")
 	_finish("Succeeded", "Required readiness completed.")
 	return true
@@ -859,6 +871,7 @@ func _validate_formula_bindings(services: Array) -> Dictionary:
 	return {"ok":true,"bindings":bindings}
 
 func formula_owner_valid(scope: String, owner: Object, hook: String) -> bool:
+	if owner == items and hook in preload("res://scripts/rule/item_formulas.gd").HOOKS and item_initialization_current(scope): return true
 	if not is_instance_valid(owner) or scope.is_empty() or scope != _state.session or not _state.ready or not gates.safe or busy() or _publishing or _finishing:
 		return false
 	var binding: Dictionary = _formula_bindings.get(owner.get_instance_id(),{})

@@ -592,6 +592,16 @@ func _noop(key: String, r: Dictionary, state: Dictionary) -> Dictionary:
 	var outcome := {"ok":true,"committed":true,"kind":"unchanged","items":state.items.duplicate(true),"equipment_revision":state.revision,"changes":[]}
 	_receipts[key] = {"input":r.duplicate(true),"outcome":outcome.duplicate(true),"delivered":true}
 	return outcome
+
+func release_delivery(owner: Object, request: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var key: String = a.operation_key(owner,request)
+	if not _receipts.has(key): return {"ok":true}
+	var receipt: Dictionary = _receipts[key]
+	if receipt.input != request or not receipt.delivered: return failure("pending_equipment_delivery")
+	_receipts.erase(key)
+	return {"ok":true}
+
 func _deliver(owner: Object, key: String) -> Dictionary:
 	var receipt: Dictionary = _receipts[key]
 	if receipt.delivered: return receipt.outcome.duplicate(true)

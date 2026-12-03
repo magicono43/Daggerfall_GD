@@ -219,6 +219,7 @@ func _advance(s: Dictionary) -> Dictionary:
 			var created: Dictionary = core.items.collections.execute(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"inventory"),"action":"create","name":"inventory"})
 			if not created.ok: return created
 			s.inventory = created.collection.id.duplicate(true)
+			core.items.collections.release_delivery(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"inventory"),"action":"create","name":"inventory"})
 	if s.loadout.has("loot") and not s.has("loot_result"):
 		var policy: Dictionary = core.items.loot.definition(s.loadout.loot.profile,"profile")
 		if not policy.ok: return policy
@@ -227,7 +228,7 @@ func _advance(s: Dictionary) -> Dictionary:
 		var quality: int = s.player_level if level_mode == "player" else (s.assignment.level if level_mode == "enemy" else s.loadout.loot.level)
 		var assigned: Dictionary = core.items.loot.assign(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"loot"),"source":s.actor,"generation":"spawn","profile":s.loadout.loot.profile,"level_mode":level_mode,"level":quality,"body":s.loadout.loot.body,"destination":s.inventory})
 		if not assigned.ok: return assigned
-		s.loot_result = assigned.duplicate(true)
+		s.loot_result = assigned.assignment.duplicate(true)
 
 	for entry in s.loadout.entries:
 		if not s.gear.has(entry.id):

@@ -103,7 +103,7 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	if not error.is_empty(): return fail("unavailable_content",error)
 	var clock_compatibility: String = core.calendar.compatibility(policy.normalized(resolved.record.value))
 	contracts["base/time"] = {"schema":"calendar-clock-json-v1","required":true,"validate":func(p: Dictionary): return core.calendar.validate_payload(p,clock_compatibility)}
-	contracts["base/item"] = {"schema":"item-state-v1","required":true,"validate":core.items.persistence.validate_payload}
+	contracts["base/item"] = {"schema":"item-state-v2","required":true,"validate":core.items.persistence.validate_payload}
 	var reference: Dictionary = selection.reference
 	var file := FileAccess.open(saves.publication_catalog().root.path_join(reference.file),FileAccess.READ)
 	if file == null: return fail("read_failed","The exact committed generation could not be opened. Restore it or choose another save.")

@@ -1,11 +1,11 @@
 extends RefCounted
 ## Durable death association and performed work. ITEM owns contents; MOVE/LOC
 ## own physical support. Loading never confirms death or performs cleanup again.
-const VERSION := "corpse-native-v1"
+const VERSION := "corpse-native-v2"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
-const FIELDS := ["session","actor","event","corpse","source","state","reason","container","placement","work","cleanup","transfers","requests","ready","empty","revision","presentation","late","policy","policy_identity"]
+const FIELDS := ["session","actor","event","corpse","source","state","reason","container","placement","ready","empty","revision","presentation","policy","policy_identity"]
 var _owner: WeakRef
 var _published := {}
 
@@ -22,7 +22,13 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._busy or not a._permit.is_empty(): return fail("Current gated settled corpse boundary required.")
-	var payload := {"schema":VERSION,"deaths":Context.geometry_records(a._deaths,scope,core.items.definitions.content_ticket()),"contexts":a._contexts.duplicate(true)}
+	var deaths := {}
+	for actor in a._deaths:
+		var state: Dictionary = a._deaths[actor]
+		if not state.ready or not state.requests.is_empty() or not state.work.is_empty() or not state.cleanup.is_empty() or not state.transfers.is_empty() or not state.late.is_empty(): return fail("Unfinished corpse owner work requires recovery before capture.")
+		deaths[actor] = {}
+		for field in FIELDS: deaths[actor][field] = state[field]
+	var payload := {"schema":VERSION,"deaths":Context.geometry_records(deaths,scope,core.items.definitions.content_ticket()),"contexts":a._contexts.duplicate(true)}
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
 
@@ -41,10 +47,10 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		ids[state.corpse] = true
 		contexts[actor] = actor
 		contexts[state.corpse] = actor
-		for field in ["event","source","container","placement","work","cleanup","transfers","requests","presentation","late","policy","policy_identity"]:
+		for field in ["event","source","container","placement","presentation","policy","policy_identity"]:
 			if not state[field] is Dictionary: return fail("Malformed corpse record: "+field)
 		if state.ready != true or typeof(state.empty) != TYPE_BOOL or state.state != "ready" or state.reason != "" or not N.integer(state.revision,1,9007199254740991): return fail("Unfinished corpse preparation requires recovery before capture.")
-		if not state.work.is_empty() or not state.policy.get("work",[]).is_empty() or not state.late.is_empty(): return fail("Required QUEST/grant work needs its real native provider.")
+		if not state.policy.get("work",[]).is_empty(): return fail("Required QUEST/grant work needs its real native provider.")
 		var source: Dictionary = state.source
 		if source.size() != 10 or not source.get("policy") is String or not source.get("pose") is Dictionary or not source.get("body") is Dictionary or not source.get("inventory") is Dictionary or not source.get("layout_ticket") is Dictionary or source.layout_ticket.size() != 1 or not source.layout_ticket.get("layout") is String or source.get("content") != 0: return fail("Complete retained death source required.")
 		if source.pose.get("ok") != true or not Context.finite_vector(source.pose.get("sole")) or not Context.finite_vector(source.pose.get("forward")) or absf(Context.unpack(source.pose.forward).length()-1.0) > 0.000001: return fail("Invalid saved death pose.")
@@ -52,9 +58,10 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if not read.ok or not N.equal_input(state.policy,read.record.value) or state.policy_identity != read.record.identity: return fail("Selected corpse policy differs.")
 		var placement: Dictionary = state.placement
 		if placement.get("ok") != true or placement.get("blocking") != false or not Context.finite_vector(placement.get("position")) or not Context.finite_vector(placement.get("sole")) or placement.get("layout_ticket") != source.layout_ticket or placement.get("content") != 0 or not placement.get("support") is Dictionary or placement.support.get("ok") != true: return fail("Invalid retained corpse placement/support.")
-		for field in ["cleanup","transfers"]:
-			for stage in state[field]:
-				if not state.requests.has(stage) or not state[field][stage] is Dictionary or state[field][stage].get("ok") != true: return fail("Unsettled corpse ITEM handoff.")
+		var point: Vector3 = Context.unpack(placement.position)
+		var origin: Vector3 = Context.unpack(source.pose.sole)+Vector3.UP*(float(state.policy.height)*0.5+0.01)
+		var drop: float = origin.y-point.y
+		if absf(point.x-origin.x) > 0.000001 or absf(point.z-origin.z) > 0.000001 or drop < -0.000001 or drop > float(state.policy.drop)+0.000001 or not N.equal_input(placement.get("shape"),{"radius":state.policy.radius,"height":state.policy.height}) or (Context.unpack(placement.sole)-(point-Vector3.UP*float(state.policy.height)*0.5)).length() > 0.000001: return fail("Corpse pose differs from its captured horizontal death position or bounded support policy.")
 	if contexts != payload.contexts: return fail("Corpse context index differs from retained associations.")
 	return {"ok":true}
 
@@ -79,8 +86,14 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		for candidate: Dictionary in items.get("containers",[]):
 			if candidate.id == state.container: container = candidate
 		if container.is_empty() or container.owner != state.corpse or container.context != state.corpse: return fail("Corpse lacks its exact ITEM contents container.")
+		if not state.source.inventory.is_empty():
+			var source_found := false
+			for candidate: Dictionary in items.get("containers",[]):
+				if candidate.id == state.source.inventory and candidate.owner == actor and candidate.context == actor: source_found = true
+			if not source_found: return fail("Original dead-actor inventory is missing.")
 		var empty := true
 		for item: Dictionary in items.get("possessions",[]):
+			if not state.source.inventory.is_empty() and item.custody.get("container") == state.source.inventory: return fail("Ready corpse still has outstanding source inventory custody.")
 			if item.custody.get("container") == state.container:
 				if item.custody.owner != state.corpse or item.custody.context != state.corpse or item.state.get("equipped",false): return fail("Corpse contents custody or cleanup differs.")
 				empty = false
@@ -117,6 +130,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		if not core.reconstruction.participant_current(self,packet): return fail("Corpse geometry query retired its request.")
 		# Hydrate associations before ITEM links. Never resume death work/cleanup.
 		a._deaths = Context.bind_geometry(packet.payload.deaths,packet.ticket.scope,packet.content,layouts)
+		for state: Dictionary in a._deaths.values():
+			for field in ["work","cleanup","transfers","requests","late"]: state[field] = {}
 		a._contexts = packet.payload.contexts.duplicate(true)
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}

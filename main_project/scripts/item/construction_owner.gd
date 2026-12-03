@@ -14,6 +14,22 @@ var _operation: Dictionary = {}
 var _scope := ""
 var _serial := 0
 var _fresh_inventory := {}
+var _ordinary_proof := {}
+
+## Cached by ITEM publication revision; sensing asks this point query frequently.
+## It proves absence of unsupported ITEM effect/quest sources, not MAGIC success.
+func ordinary_encounter_state(scope: String) -> Dictionary:
+	if scope != _scope or scope.is_empty(): return {"ok":false}
+	if _ordinary_proof.get("revision") == _serial: return _ordinary_proof.duplicate()
+	for key in _possessions:
+		var record: Dictionary = _possessions[key]
+		if not ordinary_encounter_record(record): return {"ok":false,"kind":"unsupported_encounter_possession"}
+	_ordinary_proof = {"ok":true,"revision":_serial}
+	return _ordinary_proof.duplicate()
+
+static func ordinary_encounter_record(record: Dictionary) -> bool:
+	var s: Dictionary = record.get("state",{})
+	return record.get("kind") in ["weapon","armor","clothing","ammo"] and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
 var collections: RefCounted
 var capacity: RefCounted
 var money: RefCounted
@@ -46,7 +62,16 @@ func service_binding() -> Dictionary:
 	return {"role":"item-construction","owner":"ITEM","lifetime":"session","required":true,"ready":true,"provider":self,"formula_hooks":Formula.HOOKS.duplicate(),"random_purposes":["loot"]}
 
 static func empty_inventory_context(v: Dictionary) -> bool:
-	return v.size() == 7 and v.get("pool") == [] and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and Data.Paths.valid_id(v.get("custody",""))
+	return v.size() == 7+int(v.has("capacity")) and v.get("pool") == [] and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
+
+static func carried_encounter_binding(actor: String) -> Dictionary:
+	return {"kind":"carried","actor":actor,"profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
+
+func fresh_enemy_service(owner: Object, ticket: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.fresh_entry_current(owner,ticket): return {"ok":false}
+	var binding: Dictionary = _contexts.get(core.enemies.get_instance_id(),{})
+	return {"ok":true,"service":{"role":"m2-npc-inventory","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":core.enemies,"item_contexts":binding.get("contexts",{}).values().duplicate(true)}}
 
 ## No possessions or grants. ITEM creates the actual collection and equipment
 ## arrangement once while CORE still covers the fresh replacement.
@@ -66,6 +91,7 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 	var arranged: Dictionary = equipment.initialize_empty(owner,ticket,view)
 	if not arranged.ok: return arranged
 	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
+	collections.release_delivery(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	return _fresh_inventory.result.duplicate(true)
 
 func bind_services(scope: String, services: Array) -> Dictionary:
@@ -184,6 +210,7 @@ func _begin(request: Dictionary) -> bool:
 	return true
 
 func _end(result: Dictionary) -> Dictionary:
+	_ordinary_proof.clear() # A commit can follow an admission-time proof in this operation.
 	_operation.clear()
 	return result
 
@@ -379,6 +406,7 @@ func recalculate(owner: Object, request: Dictionary, id: Dictionary) -> Dictiona
 	return _end({"ok":true,"record":record.duplicate(true)})
 
 func retire_scope(scope: String) -> void:
+	_ordinary_proof.clear()
 	if _scope != scope: return
 	_fresh_inventory.clear()
 	persistence.retire_publication(scope)
@@ -433,7 +461,7 @@ func generate(owner: Object, request: Dictionary) -> Dictionary:
 ## Caller owns the ITEM operation lock; this never allocates or publishes.
 func prepare_generated(request: Dictionary, authorization: Dictionary, state: Dictionary, calculate_result := true) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
-	var lease: Dictionary = core.randomness.source(_scope,self,"loot")
+	var lease: Dictionary = core.item_random_source(self,_scope)
 	if not lease.ok: return lease
 	var selected: Dictionary = state.decisions
 	if not selected.has("profile"):

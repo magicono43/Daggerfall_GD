@@ -12,6 +12,7 @@ var _members := {} # container key -> identity-key set; no second possession sto
 var _ordered := {} # Owner-maintained stable order for retrieval; UI cannot reorder.
 var _policies := {} # Run-locked DATA lookups, scoped to this session publication.
 var _receipts := {}
+var _delivery_owners := {} # Only until the actual requester accepts committed delivery.
 var _busy := false
 var _serial := 0
 
@@ -23,6 +24,17 @@ func retire() -> void:
 	_ordered.clear()
 	_policies.clear()
 	_receipts.clear()
+	_delivery_owners.clear()
+
+func release_delivery(owner: Object, request: Dictionary) -> Dictionary:
+	# Closing an access lease cannot strand already committed delivery. The exact
+	# weak requester and input authorize release, never another inventory mutation.
+	for key in _delivery_owners:
+		if _delivery_owners[key].get_ref() == owner and _receipts[key].input == request:
+			_receipts.erase(key)
+			_delivery_owners.erase(key)
+			return {"ok":true}
+	return {"ok":true}
 	_busy = false
 func request_claimed(key: String) -> bool:
 	return _authority.get_ref().loot.claimed(key) or _receipts.has(key) or _authority.get_ref().money.request_claimed(key) or _authority.get_ref().equipment.request_claimed(key) or _authority.get_ref().condition.request_claimed(key)
@@ -237,6 +249,7 @@ func execute(owner: Object, request: Dictionary) -> Dictionary:
 	# Terminal successful/partial results are retained before caller/observer reentry.
 	if result.get("committed",false) and authority.context(owner,request).ok:
 		_receipts[key] = {"input":request.duplicate(true),"outcome":result.duplicate(true)}
+		_delivery_owners[key] = weakref(owner)
 	_busy = false
 	return authority._end(result)
 func _execute(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:

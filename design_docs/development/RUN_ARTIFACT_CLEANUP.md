@@ -1,3 +1,18 @@
+## 2026-12-02 M2 P4 custody integration
+
+Compacted 20 exact owned inactive `.checks` roots after their launchers returned;
+final ordinary engine/decoder inventory was empty. Removed **250 isolated runtime/
+storage/cache files /6,578,332 logical bytes**, preserving and recovery-hash-verifying
+**223 unique input/archive entries**. **191 root evidence files** retained their
+hashes, including reports, source identities, fixtures/expectations and reviewed
+captures. Input archives total 781,588 bytes. No copied full build/export is
+retained. Absolute containment, no-reparse traversal and exact-root/activity
+checks guarded deletion. No `.runs` inspection/inventory, external/reference data,
+ordinary development storage or unrelated output was touched. Allocated/free-space
+savings are unmeasured. See the [P4 execution ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md)
+and [audit](evidence/M2-PLAYABLE-P4-2026-12-02.audit.json). This starts no
+comprehensive qualification or export.
+
 ## 2026-12-02 combat and physical-impact simplification
 
 Compacted 20 exact owned inactive roots after all jobs returned and ordinary
