@@ -24,7 +24,7 @@ This changes bookkeeping, not gameplay values, ownership or mod precedence.
 | `swimming_remainder`, `swimming_check` | Current swimming cadence and its assigned roll only |
 | `last_events` | Four fixed scalar cursors: jump, climb-check, rappel-complete, breath |
 | `breath` | Current breath schedule, without a history |
-| `resolved_count`, `resolved_transition` | Fixed bridge to existing exceptional vital/combat obligations, pending the separate combat simplification |
+| `resolved_count`, `resolved_transition` | Fixed current continuation counters/cursor; a generic fatigue producer's completed depletion remains accounted only until its acknowledgement and receipt release |
 
 There are no activity receipts, elapsed-interval collections, event/roll histories,
 completed recovery episodes, checkpoint prefixes, digest chains or hash caches.
@@ -57,7 +57,8 @@ DATA/save integrity fingerprints elsewhere remain outside this activity change.
 
 ## Native persistence and intentional break
 
-The CHAR envelope is now **`char-native-v2`** and MOVE is **`movement-native-v2`**.
+The follow-up [combat/impact simplification](COMBAT_IMPACT_STATE_CONTRACT.md) advances
+the CHAR envelope to **`char-native-v3`** and MOVE to **`movement-native-v3`**.
 Native owner/profile consumers use those explicit versions. Prior formats are unsupported; no reader
 migration or compatibility qualification is part of this increment. Start a new
 session. Historical P2/P3 compatibility claims describe their previous versions.

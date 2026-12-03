@@ -54,7 +54,6 @@ signal presentation_reset(session: String, serial: int, cue_sequence: int)
 var mechanisms := preload("res://scripts/move/mechanism_motion.gd").new()
 var crush_pending: Dictionary = {}
 var crush_outcomes: Dictionary = {}
-var crush_recoveries: Dictionary = {}
 var _crush_request: Dictionary = {}
 var _crush_hold := 0
 var _crush_sequence := 0
@@ -522,7 +521,7 @@ func _advance_coordinated(delta: float) -> Dictionary:
 
 func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
-	if placement.air.segment >= 1000000000 or placement.air.outcomes.size() >= 4096: return {"ok":false,"reason":"Air history retention requires an owner checkpoint/retirement boundary."}
+	if placement.air.segment >= 1000000000: return {"ok":false,"reason":"Air segment identity exhausted."}
 	for source: String in placement.air.protections:
 		if source == "@effect/slow-fall": continue
 		var retained: Dictionary = _air_sources.get(source,{})
@@ -765,7 +764,7 @@ func _advance(delta: float) -> Dictionary:
 	if not _scope_current(activity.session): return _retired_result()
 	if typeof(captured) != TYPE_BOOL or not captured: _stop("TIME failed to retain performed interval proof.")
 	if motion.get("mechanism",{}).get("lethal",false):
-		if crush_outcomes.size() >= 4096: return _stop("Crush outcome retention exhausted.")
+		if not crush_outcomes.is_empty(): return _stop("Current crush still needs collision recovery.")
 		_crush_sequence += 1
 		crush_pending = {"id":"crush-"+str(_crush_sequence),"session":scope,"actor":actor,"content":_content,"source":sample.source,"support":sample.support,"revision":sample.revision,"evidence":motion.mechanism.duplicate(true),"phase":"health"}
 		_crush_hold = core.gates.acquire("move-crush",scope,["simulation","input","save"])
@@ -815,7 +814,14 @@ func retry_crush() -> Dictionary:
 			_busy = false
 			return _stop("Crush acknowledgment pending.")
 	crush_pending.phase = "committed"
-	crush_outcomes[crush_pending.id] = crush_pending.duplicate(true)
+	var released: Dictionary = core.actors.release_vital(self,_crush_request)
+	if not _scope_current(origin):
+		_busy = false
+		return _retired_result()
+	if not released.ok:
+		_busy = false
+		return _stop("Crush result release remains pending.")
+	if not dead: crush_outcomes[crush_pending.id] = crush_pending.duplicate(true)
 	var outcome := crush_pending.duplicate(true)
 	crush_pending.clear()
 	_crush_request.clear()
@@ -835,7 +841,6 @@ func retry_crush() -> Dictionary:
 ## owner can qualify a new safe proposal while gated; no time or pose is replayed.
 func recover_crush(provider: RefCounted, outcome: String, delta: float) -> Dictionary:
 	if _busy or not crush_pending.is_empty() or not _pending.is_empty() or not crush_outcomes.has(outcome) or crush_outcomes[outcome].get("health",{}).get("phase") != "prevented" or mechanisms.provider == null or mechanisms.provider.get_ref() != provider or not core.activity_owner(scope,provider,mechanisms.source,"motion") or not is_finite(delta) or delta <= 0 or delta > 0.1: return {"ok":false,"reason":"Settled current prevented crush and original mechanism owner required."}
-	if crush_recoveries.has(outcome): return {"ok":true,"unchanged":true,"native_save_ready":false}
 	if _crush_hold == 0 or core.gates.simulation(): return {"ok":false,"reason":"Retained crush recovery gate required."}
 	var origin := scope
 	_busy = true
@@ -853,7 +858,7 @@ func recover_crush(provider: RefCounted, outcome: String, delta: float) -> Dicti
 	if not posture.ok or posture.get("mechanism",{}).get("lethal",true):
 		_busy = false
 		return {"ok":false,"reason":"New provider proposal still lacks full collision-valid body clearance."}
-	crush_recoveries[outcome] = {"source":packet.sample.source,"support":packet.sample.support,"revision":packet.sample.revision,"from":packet.sample.from,"to":packet.sample.to}
+	crush_outcomes.erase(outcome) # Collision recovery fulfilled this obligation.
 	core.gates.release(_crush_hold,"move-crush")
 	_crush_hold = 0
 	reason = ""
@@ -883,10 +888,10 @@ func capture_ground_state() -> Dictionary:
 	var state := _capture_air_checkpoint()
 	if not state.ok: return state
 	if not mechanisms.checkpoint_current(mechanism): return {"ok":false,"reason":"Mechanism state changed during checkpoint preparation."}
-	return {"ok":true,"air":state,"mechanism":mechanism,"crush_outcomes":crush_outcomes.duplicate(true),"crush_recoveries":crush_recoveries.duplicate(true),"crush_sequence":_crush_sequence,"desired":placement.snapshot().get("desired_posture"),"forced":placement.snapshot().get("forced_posture",{}),"native_save_ready":false}
+	return {"ok":true,"air":state,"mechanism":mechanism,"crush_outcomes":crush_outcomes.duplicate(true),"crush_sequence":_crush_sequence,"desired":placement.snapshot().get("desired_posture"),"forced":placement.snapshot().get("forced_posture",{}),"native_save_ready":false}
 
 func restore_ground_state(state: Dictionary) -> Dictionary:
-	if _busy or state.size() != 9 or state.get("native_save_ready") != false or not state.get("air") is Dictionary or not state.get("mechanism") is Dictionary or not mechanisms.checkpoint_current(state.mechanism) or state.get("crush_outcomes") != crush_outcomes or state.get("crush_recoveries") != crush_recoveries or state.get("crush_sequence") != _crush_sequence or state.get("desired") != placement.snapshot().get("desired_posture") or state.get("forced") != placement.snapshot().get("forced_posture",{}): return {"ok":false,"reason":"Current mechanism/geometry must precede exact owner reconstruction."}
+	if _busy or state.size() != 8 or state.get("native_save_ready") != false or not state.get("air") is Dictionary or not state.get("mechanism") is Dictionary or not mechanisms.checkpoint_current(state.mechanism) or state.get("crush_outcomes") != crush_outcomes or state.get("crush_sequence") != _crush_sequence or state.get("desired") != placement.snapshot().get("desired_posture") or state.get("forced") != placement.snapshot().get("forced_posture",{}): return {"ok":false,"reason":"Current mechanism/geometry must precede exact owner reconstruction."}
 	var restored := _restore_air_checkpoint(state.get("air",{}))
 	if restored.ok:
 		gait.crouch_selected = state.desired == "crouched"
@@ -972,8 +977,15 @@ func retry_landing() -> Dictionary:
 			_busy = false
 			return _stop("Landing acknowledgment remains pending.")
 	outcome.phase = "committed"
-	placement.air.outcomes[outcome.id] = outcome.duplicate(true)
+	var released: Dictionary = core.actors.release_vital(self,_landing_request)
+	if not _scope_current(operation_scope):
+		_busy = false
+		return _retired_result()
+	if not released.ok:
+		_busy = false
+		return _stop("Landing result release remains pending.")
 	placement.air.pending = {}
+	placement.air.takeoff = {}
 	_landing_request = {}
 	core.gates.release(_landing_hold,"move-landing")
 	_landing_hold = 0
@@ -1027,7 +1039,6 @@ func retire(session: String) -> void:
 	mechanisms.scope = ""
 	crush_pending.clear()
 	crush_outcomes.clear()
-	crush_recoveries.clear()
 	_crush_sequence = 0
 	_crush_request.clear()
 	_crush_hold = 0

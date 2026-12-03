@@ -1,3 +1,21 @@
+## 2026-12-02 combat and physical-impact simplification
+
+Compacted 20 exact owned inactive roots after all jobs returned and ordinary
+engine/decoder inventory was empty. Removed **270 files /4,223,475 logical bytes**
+in disjoint batches: launcher cleanup **168 /2,586,330 bytes**, final cleanup
+**102 /1,637,145 bytes**. Verified recovery archives preserve actual generations
+and mod/negative fixtures; reports, source identities, logs and reviewed captures
+remain. Independent checks verified **257 retained/manual archive entries** and
+**155 automatic-archive source entries**, with absolute containment/no-reparse
+checks. No full copied build or export was created/retained. See the
+[increment evidence](evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md) and
+`main_project/tests/.runs/combat-impact-audit/`.
+
+Metadata-only retention at cleanup: **19,592,739,574 logical bytes /160,058 files**.
+Eight largest older consumers remain protected; no historical content audit or
+unrelated deletion occurred. Allocated/free-space savings are unmeasured. This
+maintenance started no comprehensive verification or export.
+
 ## 2026-12-02 M2 P3 live encounter
 
 Compacted 33 exact owned inactive roots after all selected jobs returned and a

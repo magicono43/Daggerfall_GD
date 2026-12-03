@@ -1,7 +1,7 @@
 extends RefCounted
 ## MOVE's saved centre, active shape and fall history. Native pose validation is
 ## independent of doorway/marker selection and never invokes fresh arrival.
-const VERSION := "movement-native-v2"
+const VERSION := "movement-native-v3"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")

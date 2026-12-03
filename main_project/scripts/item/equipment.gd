@@ -617,6 +617,7 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 	if not a.context(owner,receipt.input).ok: return failure("stale_session")
 	if not result.ok: return {"ok":false,"committed":true,"kind":"recovery_required","outcome":receipt.outcome.duplicate(true),"obligations":["equipment-participant-acknowledgment"]}
 	receipt.delivered = true
+	player.release_equipment_transition(self,key)
 	_pending.erase(receipt.input.actor)
 	a._core.get_ref().gates.release(receipt.gate,receipt.gate_owner)
 	if not a.context(owner,receipt.input).ok: return failure("stale_session")

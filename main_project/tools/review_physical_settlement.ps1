@@ -11,6 +11,10 @@ param(
     [switch]$NativeRoom,
     [switch]$NativeCompletion,
     [switch]$WalkingRoom,
+    [switch]$Transient,
+    [switch]$ImpactTransient,
+    [switch]$ImpactDeath,
+    [switch]$PoolsOnly,
     [ValidateRange(30,600)][int]$TimeoutSeconds = 300
 )
 # Direct focused entry: does not run verification before opening the review.
@@ -37,6 +41,9 @@ $identity=Get-CombatReviewIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture = [ordered]@{sandbox=$run.Replace('\','/');mode=$(if ($Feedback) {'combat-feedback'} else {'physical-settlement'});fixture=$(if ($Feedback) {'combat-feedback-v1'} else {'physical-settlement-v1'});inputs=@{seed=$null;clock=$null;input_sequence=''};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check);review_smoke=[bool]$SmokeTest}
 $fixturePath = Join-Path $run 'fixture.json'
+if($Transient){$fixture.fixture='combat-transient-v1';$fixture.interactive_review=$false}
+$fixture.transient_pools=[bool]$PoolsOnly
+if($ImpactTransient){$fixture.mode='ground-review';$fixture.fixture='impact-transient-v1';$fixture.interactive_review=$false;$fixture.prevent_crush=(!$ImpactDeath)}
 if($ModSupport){$fixture.fixture='combat-mod-support-v1'}
 if($NativeRoom){$fixture.mode='physical-settlement';$fixture.fixture='native-room-v1'}
 if($NativeCompletion){$fixture.fixture='native-completion-v1'}

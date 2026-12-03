@@ -596,6 +596,7 @@ func run_fixture() -> void:
 		if fixture.get("stage") == "encounter-boundaries": script = "res://tests/m2_encounter_boundary_cases.gd"
 		if fixture.get("stage") == "encounter-legacy": script = "res://tests/m2_encounter_legacy_cases.gd"
 		if fixture.get("stage") in ["activity-writer","activity-reader"]: script = "res://tests/m2_activity_cases.gd"
+		if fixture.get("stage") in ["consequences-writer","consequences-reader"]: script = "res://tests/m2_consequence_cases.gd"
 		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
@@ -670,6 +671,7 @@ func run_fixture() -> void:
 		script_path = "res://tests/player_attack_cases.gd"
 	elif fixture.get("mode") == "physical-settlement":
 		script_path = "res://tests/physical_settlement_cases.gd"
+		if fixture.get("fixture") == "combat-transient-v1": script_path = "res://tests/combat_transient_cases.gd"
 		if fixture.get("fixture") == "native-room-v1": script_path = "res://tests/native_room_cases.gd"
 		if fixture.get("fixture") == "native-completion-v1": script_path = "res://tests/native_completion_cases.gd"
 		if fixture.get("fixture") == "room-review-v1": script_path = "res://tests/room_review_cases.gd"
@@ -701,6 +703,7 @@ func run_fixture() -> void:
 		script_path = "res://tests/ground_reload.gd"
 	elif fixture.get("mode") == "ground-review":
 		script_path = "res://tests/ground_review.gd"
+		if fixture.get("fixture") == "impact-transient-v1": script_path = "res://tests/impact_transient_cases.gd"
 	elif fixture.get("mode") == "calendar-clock":
 		script_path = "res://tests/calendar_cases.gd"
 	elif fixture.get("mode") == "creation-draft":

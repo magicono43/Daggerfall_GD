@@ -119,9 +119,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("P3 second living generation committed",true,not second.is_empty())
 		var second_state := melee_snapshot()
 		for ledger in ["attacks","targets","issued","costs","practice","wear","impulses"]:
-			var unchanged := true
-			for id in read.value.state.rules.payload.owners.physical[ledger]: unchanged = unchanged and preload("res://scripts/data/actor_input_formats.gd").equal_input(read.value.state.rules.payload.owners.physical[ledger][id],second_state.rules.payload.owners.physical[ledger].get(id))
-			check("P3 prior physical receipts immutable: "+ledger,true,unchanged)
+			check("completed physical history absent from save: "+ledger,false,second_state.rules.payload.owners.physical.has(ledger))
 		var old_packet: Dictionary = core._calendar_current.duplicate(true)
 		key(KEY_SPACE,true)
 		await load_slot(second)

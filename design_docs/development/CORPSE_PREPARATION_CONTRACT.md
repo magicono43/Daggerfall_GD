@@ -1,3 +1,12 @@
+**Death-fact representation refinement, 2026-12-02:** After required intake
+delivery, CHAR's `lethal-state-v2` retains the confirmed death identity and small
+attribution/revision fact. CORE/NPC/corpse consumers still validate that current
+fact; source evaluation/roll/receipt histories are no longer required. This changes
+bookkeeping, not corpse/loot commitment rules, and does not qualify P4 native
+post-defeat custody continuation. See the
+[current contract](COMBAT_IMPACT_STATE_CONTRACT.md) and
+[targeted evidence](evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md).
+
 **M2 P3 integration, 2026-12-02:** The issued encounter assignment extends the same owners with checked covered fresh construction, real bounded fact composition, populated native AI/body histories and runtime rebinding. Legacy P2 walking capability remains distinct. See [the encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) for supported phases, actual checks and limits. Prior component acceptances remain intact; P3 user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks and exports await explicit scope authorization. Earlier idle-only/native-pending descriptions retain their historical scope.
 
 # Corpse preparation — IMP-021 Increment 2

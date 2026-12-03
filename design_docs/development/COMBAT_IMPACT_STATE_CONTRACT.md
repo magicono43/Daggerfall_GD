@@ -1,0 +1,91 @@
+# Combat and impacts — current work and resulting state
+
+**User authorization, 2026-12-02:** Replace accumulating combat/impact histories
+with current state and temporary delivery work. A miss remains an actual outcome
+for feedback and reactions. Forget processing records once all their purposes are
+fulfilled. No old-save migration, history checkpoints or digest chains. See the
+[increment evidence](evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md).
+
+## Lifetime and ownership
+
+| Owner | Temporary work | Release boundary | Resulting state kept |
+| --- | --- | --- | --- |
+| Player COMBAT | Current timeline, captured source/contacts and pending delivery | Required settlement and animation/cancellation complete | Hand, preparation/cooldown and scalar sequence |
+| Enemy COMBAT | Current attack and assigned opportunity draws | Required contact delivery and recovery/cancellation complete | Actor's current cooldown/cadence and scalar sequence |
+| Physical COMBAT | Current target components, assigned numeric rolls, phase results and owner requests | Producer accepts result; required owners release delivery receipts | Current effect cadence where it still affects gameplay |
+| CHAR combat accounting | One current strike's cost/practice and depletion obligation | Strike complete; exhaustion complete if required | Current fatigue/practice totals |
+| CHAR vital intake | Committed change awaiting acknowledgement/release | Exact bound consumer accepts its settled result | Current pools and any unresolved depletion |
+| CHAR lethal intake | Current source decisions/consumption and continuation | Bound consumer completes continuation and provider releases its receipt | Compact confirmed death identity/attribution, or current surviving health |
+| ITEM condition | Wear delivery, break cleanup, equipment transition | All condition phases complete and COMBAT accepts result | Actual item condition, possessions and equipped arrangement |
+| NPC motion | Impulse delivery receipt | COMBAT accepts impulse result | Current impulse strength/direction until consumed by motion |
+| NPC sensing | Hostile-outcome delivery receipt | COMBAT's completed target delivery releases it | Current victim/attacker hostility and applicable observation |
+| MOVE landing | Current fall/landing and pending health request | Health settlement and owner release, then feedback dispatch | Current airborne state or standing pose; scalar landing cursor |
+| MOVE crush | Pending health consequence; prevented crush awaiting safe proposal | Death settles, or original mechanism provides safe collision recovery | Current body/geometry and scoped sequence |
+| AV | Delivery dedup while COMBAT can redeliver; active voices/animations | COMBAT releases operation; playback finishes independently | Bounded active playback and finite resource caches |
+
+These are purpose-based lifetimes, not periodic pruning. No finished swing,
+target, landing or crush needs an indefinite slot in an array/map. Current scalar
+counters may gain digits without creating a per-action collection. DATA provenance,
+content compatibility fingerprints and existing operation-ID construction are
+separate from action-history retention; no hash chain/checkpoint is introduced.
+
+## Retry and ordering
+
+Assigned gameplay draws and completed phases remain attached to the in-flight
+operation through technical retries. Health, wear, practice and effects are not
+reapplied just because a return value was lost. The producer accepts the result,
+then asks required consumers to release delivery data. Failed release leaves the
+operation recoverable. Erasure is idempotent while the original request remains
+authorized. After closure, an obsolete request fails current admission/revision or
+scope checks. Late callbacks cannot complete work in a replacement session.
+
+A final exhausting strike completes its contacts/practice before exhaustion is
+announced. Its depletion record remains only until that recovery resolves and is
+acknowledged. A prevented crush remains gated until actual safe body clearance;
+survival does not grant immunity. An already fulfilled crush recovery is obsolete,
+not a historical query returning its old result.
+
+## Feedback and provider contracts
+
+Existing AV handles swing playback from current player presentation and impact,
+parry, voice/blood and enemy cues from settled component events. Misses retain
+their outcome until these consumers can observe it. Sound resources/playback own
+their lifetimes and do not require a permanent gameplay receipt. Current playback
+is not cancelled when its delivery-dedup entry is removed.
+
+Required physical phase providers implement idempotent
+`release_physical_phase(original_request) -> {ok: true}` after successful phase
+delivery. They retain resulting active effects independently. Required prevention
+providers implement idempotent `release_lethal_event(original_vital_request)` after
+the event's continuation completes. Missing/failed release is an explicit pending
+obligation, not permission to drop the provider's work. Real MAGIC/prevention
+families remain separately unqualified; focused tests label controlled providers.
+
+Confirmed death retains a small `lethal-state-v2` fact for CORE/NPC/corpse identity
+checks. It does not retain evaluated source lists, rolls or provider receipt trees.
+Death still blocks player saves and preserves the existing return sequence.
+Permanent NPC cancellation/defeat also retires its effect cadence and local
+retaliation facts, after pending delivery closes. Existing geometry-residency
+memory/contribution rules remain distinct; this does not change their gameplay.
+Completed wear does not retain a second per-item selection index: current unit
+provenance and validated definitions own that selection. Broken items retain their
+actual condition/equipment state, without the processing episode.
+
+## Persistence and verification
+
+Current native envelopes are **`char-native-v3`**, **`movement-native-v3`** and
+**`combat-native-v2`**. `move-air-state-v2` has no completed `outcomes` collection.
+`physical-native-v2` stores current configuration/definitions and applicable
+cadence; `player-attacks-native-v2` stores current hand/preparation/configuration
+and the sequence counter. Neither has completed attack/target/request histories.
+Start a fresh session; no migration or legacy-save qualification is included.
+Native save requires settled owner work; restoration assigns current state rather
+than replaying old attacks, effects, damage, practice or wear.
+
+Focused selectors: `verify_m2_persistence.ps1 -Mode headless|rendered -Consequences`
+for real entry/play/fresh save/separate cold load;
+`review_physical_settlement.ps1 -Check [-Headless] -Transient` for the new combat
+owner course; and `-ImpactTransient`
+with optional `-ImpactDeath` for real jumps/compression and labelled assigned-distance
+landing boundary checks. Historical retention-course tests are not current passes.
+No comprehensive matrix, corpus sweep or export is authorized by this increment.

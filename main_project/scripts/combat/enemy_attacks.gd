@@ -92,6 +92,8 @@ func presentation(scope: String, actor: String) -> Dictionary:
 func result(scope: String, attack: String) -> Dictionary:
 	return {"ok":true,"receipt":_outcomes[attack].duplicate(true)} if scope == _scope and _outcomes.has(attack) else failure("obsolete_attack")
 func _retain(a: Dictionary) -> void:
+	if a.phase in ["finished","cancelled"] and a.pending.is_empty():
+		_outcomes.erase(a.id); return
 	_outcomes[a.id] = {"id":a.id,"intent":a.intent.duplicate(true),"phase":a.phase,"marker":a.marker,"outcome":a.outcome.duplicate(true),"cancelled":a.cancelled,"cancellation":a.get("cancellation",""),"windup_ns":a.windup_ns,"recovery_ns":a.recovery_ns,"draws":a.draws.duplicate(true)}
 func movement_permission(actor: String) -> Dictionary:
 	var attack: Dictionary = _states.get(actor,{}).get("attack",{})
@@ -163,7 +165,11 @@ func _deliver(a: Dictionary) -> Dictionary:
 	if _real_settlement: fields.append_array(["contract","settlement"])
 	if not E.keys(value,fields) or value.operation != a.id or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request","interrupted"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
 	if _real_settlement and (value.controlled or value.contract != "physical-settlement-v1" or value.settlement.get("schema") != "physical-settlement-v1" or value.settlement.get("operation") != a.id): return failure("invalid_real_enemy_receipt")
-	a.outcome = value.duplicate(true); a.pending.clear()
+	if _real_settlement:
+		var released: Dictionary = _core.get_ref().physical.release_target(self,a.id)
+		if not released.ok: return released
+	a.outcome = {"ok":true,"kind":value.kind} if _real_settlement else value.duplicate(true)
+	a.pending.clear()
 	a.phase = "cancelled" if a.cancelled else "recovery"
 	_retain(a)
 	return {"ok":true}
@@ -253,6 +259,8 @@ func _advance_actor(actor: String) -> Dictionary:
 		if not source.ok: return source
 		if not source.valid: _cancel(s,"source_changed")
 	var frozen: bool = restrictions.paralyzed or restrictions.disabled
+	if not s.attack.is_empty() and s.attack.phase in ["finished","cancelled"] and s.attack.pending.is_empty():
+		_outcomes.erase(s.attack.id); s.attack = {}
 	var had_attack: bool = not s.attack.is_empty() and s.attack.phase not in ["finished","cancelled"]
 	if s.progressed != _packet.interval:
 		s.eligible_offsets = []
@@ -282,6 +290,7 @@ func _advance_actor(actor: String) -> Dictionary:
 			if not committed.ok: return committed
 		if a.pending.is_empty() and a.elapsed_ns >= a.windup_ns+a.recovery_ns and not a.cancelled: a.phase = "finished"
 		_retain(a)
+		if a.phase in ["finished","cancelled"] and a.pending.is_empty(): s.attack = {}
 		s.packet = _packet.interval
 		return {"ok":true,"kind":a.phase}
 	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet:
@@ -328,9 +337,10 @@ func _advance_actor(actor: String) -> Dictionary:
 	if after_start >= s.attack.windup_ns:
 		var committed := _marker(actor,s)
 		if not committed.ok: return committed
-		if after_start >= s.attack.windup_ns+s.attack.recovery_ns: s.attack.phase = "finished"; _retain(s.attack)
+		if after_start >= s.attack.windup_ns+s.attack.recovery_ns:
+			s.attack.phase = "finished"; _retain(s.attack); s.attack = {}
 	s.packet = _packet.interval
-	return {"ok":true,"kind":"admitted","attack":s.attack.id}
+	return {"ok":true,"kind":"admitted","attack":"enemy-melee-"+str(_serial)}
 
 ## Controlled restore seam only. Native SAVE binding is deliberately absent.
 func cancel_unreleased_for_restore(scope: String) -> Dictionary:

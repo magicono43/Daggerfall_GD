@@ -417,3 +417,28 @@ func reconstruct(owner: Object, r: Dictionary, snapshot: Dictionary) -> Dictiona
 	_retired = snapshot.retired.duplicate(true)
 	_outcomes = snapshot.outcomes.duplicate(true)
 	return a._end({"ok":true,"kind":"condition_reconstructed"})
+
+func release_combat(owner: Object, intent: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if owner != a._core.get_ref().physical or not owner.wear_current(intent) or not _combat_active.is_empty(): return failure("unauthorized_combat_release")
+	var pending_request: Dictionary = _combat_requests.get(intent.operation,{})
+	if pending_request.is_empty(): return {"ok":true}
+	if pending_request.intent != intent: return failure("changed_combat_release")
+	var requester: Object = pending_request.requester.get_ref()
+	if requester == null: return failure("stale_combat_release")
+	var key: String = a.operation_key(requester,pending_request.request)
+	var receipt: Dictionary = _receipts.get(key,{})
+	if not receipt.is_empty():
+		if not receipt.complete: return failure("unfinished_combat_condition")
+		var item_key: String = a.collections._key(receipt.input.id)
+		_profiles.erase(item_key) # Current per-unit provenance/mapping owns selection.
+		if _episodes.get(item_key,{}).get("operation") == key: _episodes.erase(item_key)
+		if _retired.get(item_key,{}).get("episode") == key: _retired.erase(item_key)
+		_outcomes.erase(_outcome_key(receipt.input))
+		var cleanup: String = receipt.cleanup.get("operation","")
+		if not cleanup.is_empty():
+			a.equipment._receipts.erase(cleanup)
+			a._core.get_ref().player_combat.release_condition_transition(self,cleanup)
+		_receipts.erase(key)
+	_combat_requests.erase(intent.operation)
+	return {"ok":true}

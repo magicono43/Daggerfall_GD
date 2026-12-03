@@ -32,7 +32,7 @@ func commit_takeoff(owner: RefCounted, raw: Dictionary) -> Dictionary:
 	if typeof(event) != TYPE_INT or event < 1 or event > 1000000000: return {"ok":false,"reason":"Bounded takeoff identity required."}
 	if raw.takeoff.size() != 6 or raw.takeoff.get("id") != "jump-"+str(event) or raw.takeoff.get("kind") != "jump" or not raw.takeoff.get("gait") is Dictionary or not preload("res://scripts/rule/air_formulas.gd").valid_input("move.jump-impulse",raw.takeoff.get("snapshot")) or not raw.takeoff.get("impulse") is float or not is_finite(raw.takeoff.impulse) or raw.takeoff.impulse <= 0.0 or raw.takeoff.impulse > 100.0: return {"ok":false,"reason":"Complete bounded takeoff snapshot required."}
 	if event == _takeoff_sequence: return _takeoff_receipt.result.duplicate(true) if _takeoff_receipt.get("request") == raw else {"ok":false,"reason":"Changed takeoff identity."}
-	if event < _takeoff_sequence or air.airborne or not air.pending.is_empty() or not core.gates.simulation() or air.segment >= 1000000000 or air.outcomes.size() >= 4096: return {"ok":false,"reason":"Takeoff unavailable or already committed."}
+	if event < _takeoff_sequence or air.airborne or not air.pending.is_empty() or not core.gates.simulation() or air.segment >= 1000000000: return {"ok":false,"reason":"Takeoff unavailable or already committed."}
 	var checked := prepare_ground_posture(owner,raw.session,raw.posture.get("desired",""),raw.posture.get("tuning",{}))
 	if not checked.get("ok",false) or checked != raw.posture: return {"ok":false,"reason":"Takeoff posture changed."}
 	var context := air_context(owner,raw.session,checked.tuning)
@@ -147,7 +147,7 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 		var departure := air_context(owner,raw.session,checked.tuning)
 		if not departure.ok or departure.supported or departure.physical.transport != "foot" or raw.start.takeoff.get("kind") != "walk-off": return {"ok":false,"reason":"Actual unsupported foot departure required."}
 	elif not air.airborne: return {"ok":false,"reason":"No active air segment."}
-	if air.outcomes.size() >= 4096 or air.segment >= 1000000000: return {"ok":false,"reason":"Air outcome retention exhausted."}
+	if air.segment >= 1000000000: return {"ok":false,"reason":"Air outcome retention exhausted."}
 	_committing = true
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	p.margin = checked.tuning.motion_margin

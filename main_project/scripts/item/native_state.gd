@@ -14,7 +14,7 @@ func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_item
 func profile_current(profile: Dictionary) -> bool:
 	var core: RefCounted = _owner.get_ref()._core.get_ref()
 	if not is_instance_valid(core.placement): return false
-	var required := {"base/character":[core.actors.persistence,"char-native-v2"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v2"],"base/rules":[core.physical.persistence,"combat-native-v1"]}
+	var required := {"base/character":[core.actors.persistence,"char-native-v3"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v3"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	for id in required:
 		var declaration: Variant = profile.get(id)
 		if not declaration is Dictionary or declaration.get("owner") != required[id][0] or declaration.get("schema") != required[id][1] or declaration.get("required") != true: return false

@@ -544,3 +544,10 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	# Saved eligible force starts on the next real packet, with no offline time.
 	for impulse: Dictionary in _impulses.values(): impulse.interval = -1
 	return {"ok":true}
+
+func release_impulse(owner: Object, request: Dictionary) -> bool:
+	if owner != _core.get_ref().physical or request.get("session") != _scope or not owner.impulse_current(request): return false
+	var receipt: Dictionary = _impulse_receipts.get(request.operation,{})
+	if not receipt.is_empty() and receipt.request != request: return false
+	_impulse_receipts.erase(request.operation)
+	return true # Active impulse strength/direction remain until motion consumes them.

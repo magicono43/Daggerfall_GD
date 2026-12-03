@@ -86,6 +86,13 @@ Settlement interfaces, payload schemas and fault-injection fixtures remain contr
 
 ### GAD-09 — Combat ordering and cross-system events
 
+**User refinement, 2026-12-02 — combat/impact follow-up:** Retain only current
+state and work still needed to resolve/deliver consequences. This includes misses
+and their feedback. Completed attack, health, wear, knockback, landing and crush
+delivery histories are released; compact death/current hostility/effect/cooldown
+facts keep their actual gameplay lifetimes. No history checkpoints/digest chains
+or old-save migration. See the [current contract](../../development/COMBAT_IMPACT_STATE_CONTRACT.md).
+
 **Ordinary activity refinement authorized 2026-12-02:** Owner requests do not
 require permanent completed-action journals. The user directs current-state
 ordinary activity accounting, minimal temporary tracking until its purpose ends,

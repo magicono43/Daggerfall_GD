@@ -220,6 +220,8 @@ func admit(direction := "") -> Dictionary:
 	return {"ok":true,"kind":"admitted","attack":_active.id,"direction":direction}
 func _retain() -> void:
 	if not _active.is_empty():
+		if _active.phase in ["finished","cancelled"] and _active.pending.is_empty() and _active.get("contact_pending",{}).is_empty() and (not _real_settlement or not _active.marker or _active.obligations.settled):
+			_receipts.erase(_active.id); _active = {}; return
 		_active["elapsed_ms"] = Timing.elapsed_milliseconds(int(_active.elapsed_ns)).value
 		# One owner-held record. Public result/projection detach at their boundary;
 		# copying the whole uncapped initial/completed list after every target
@@ -256,7 +258,7 @@ func presentation() -> Dictionary:
 func native_presentation(owner: Object, packet: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core.completion.participant_current(owner,packet,"presentation") or _scope != packet.ticket.scope or _unfinished(): return failure("unready_native_presentation")
-	if native_capture() == {"ok":true,"payload":{"schema":"player-attacks-native-v1","disabled":true}}:
+	if native_capture() == {"ok":true,"payload":{"schema":"player-attacks-native-v2","disabled":true}}:
 		return {"ok":true,"session":_scope,"visible":false}
 	var selected: Dictionary = core.items.equipment.player_hand_source(_scope,_actor,_hand)
 	if not selected.ok: return selected
@@ -279,7 +281,8 @@ func _deliver() -> Dictionary:
 	if _real_settlement: fields.append_array(["contract","cost"])
 	if not E.keys(ack,fields) or ack.operation != _active.id or ack.kind != kind or ack.controlled != (not _real_settlement) or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_marker_receipt")
 	if _real_settlement and (ack.contract != "physical-settlement-v1" or not ack.cost is Dictionary or ack.cost.get("schema") != "combat-cost-outcome-v1"): return failure("invalid_physical_cost_receipt")
-	_active.outcome = ack.duplicate(true); _active.pending.clear()
+	_active.outcome = {"ok":true} if _real_settlement else ack.duplicate(true)
+	_active.pending.clear()
 	_active.phase = "cancelled" if _active.cancelled else "recovery"
 	_retain()
 	return {"ok":true}
@@ -312,14 +315,18 @@ func _contact_ack() -> Dictionary:
 	if _real_settlement: fields.append_array(["contract","settlement"])
 	if not E.keys(ack,fields) or ack.operation != request.operation or ack.target != request.target or ack.kind != ("physical-contact-v1" if _real_settlement else "contact-only-v1") or ack.controlled != (not _real_settlement) or not ack.provenance is String or ack.provenance.is_empty(): return failure("invalid_player_contact_receipt")
 	if _real_settlement and (ack.contract != "physical-settlement-v1" or ack.settlement.get("schema") != "physical-settlement-v1" or ack.settlement.get("operation") != request.operation): return failure("invalid_physical_contact_receipt")
-	_active.contacts.completed.append({"target":request.target,"status":"acknowledged","request":request,"outcome":ack.duplicate(true)})
+	if _real_settlement:
+		var released: Dictionary = _core.get_ref().physical.release_target(self,request.operation)
+		if not released.ok: return released
+	if request.session != _scope or _active.get("id") != request.attack: return failure("retired_contact_release")
+	if not _real_settlement: _active.contacts.completed.append({"target":request.target,"status":"acknowledged","request":request,"outcome":ack.duplicate(true)})
 	_active.contacts.next += 1; _active.contact_pending.clear(); _retain()
 	if _real_settlement and ack.settlement.stop_attack: cancel("physical_source_or_attacker_interrupted")
 	if _active.cancelled: _active.phase = "cancelled"; _retain()
 	return {"ok":true}
 
 func _progress_contacts() -> Dictionary:
-	if not _contact_enabled or not _active.marker: return {"ok":true}
+	if not _contact_enabled or not _active.marker or (_real_settlement and _active.obligations.settled): return {"ok":true}
 	var ack := _contact_ack()
 	if not ack.ok: return ack
 	if _active.cancelled: return {"ok":true}
@@ -393,11 +400,18 @@ func advance_continuation(packet: Dictionary) -> Dictionary:
 	_busy = false; _retain(); changed.emit()
 	return result
 func _finish_settlement() -> Dictionary:
-	if not _real_settlement or _active.is_empty() or not _active.marker or _active.outcome.is_empty() or not _active.pending.is_empty() or not _active.get("contact_pending",{}).is_empty(): return {"ok":true}
+	if not _real_settlement or _active.is_empty() or _active.obligations.settled or not _active.marker or _active.outcome.is_empty() or not _active.pending.is_empty() or not _active.get("contact_pending",{}).is_empty(): return {"ok":true}
 	var done: bool = _active.cancelled or (not _active.contacts.is_empty() and int(_active.contacts.sample_next) >= _active.contact_profile.value.samples.size())
 	if not done: return {"ok":true}
-	var finished: Dictionary = _core.get_ref().physical.finish_player(self,_active.id)
-	if finished.ok: _active.obligations.settled = true; _active["settlement_finish"] = finished
+	var original: String = _active.id
+	var original_scope := _scope
+	var finished: Dictionary = _core.get_ref().physical.finish_player(self,original)
+	if _scope != original_scope or _active.get("id") != original: return failure("retired_attack_finish")
+	if finished.ok:
+		var released: Dictionary = _core.get_ref().physical.release_player(self,_active.id)
+		if not released.ok: return released
+		_active.obligations.settled = true
+		_active.contacts = {}; _active.aim = {}; _active.preflight_aims = {}
 	return finished
 
 func _preflight_contacts() -> Dictionary:
@@ -545,29 +559,24 @@ func retire_scope(scope: String) -> void:
 	_real_settlement = false; _continuation_packet.clear(); _continuation_done = false
 
 func native_capture() -> Dictionary:
-	if _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
+	if not _active.is_empty() or not _receipts.is_empty() or not _transitions.is_empty() or _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
 	if _provider == null and _actor.is_empty() and _profile.is_empty() and _profile_origin.is_empty() and not _contact_enabled and _receipts.is_empty() and _transitions.is_empty() and _active.is_empty() and _serial == 0 and not _drawn and _delay == {"left":0,"right":0}:
-		return {"ok":true,"payload":{"schema":"player-attacks-native-v1","disabled":true}}
-	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v1","receipts":_receipts,"transitions":_transitions,"delay":_delay,"active":_active,"serial":_serial,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
+		return {"ok":true,"payload":{"schema":"player-attacks-native-v2","disabled":true}}
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v2","delay":_delay,"serial":_serial,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
 	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("invalid_native_player_attack")
 
 func native_revision() -> int:
 	return hash([_scope,_busy,_operation,_serial,_drawn,_hand,_delay,_active,_receipts,_transitions,_profile_id,_profile])
 
 func native_validate(payload: Dictionary) -> Dictionary:
-	if payload == {"schema":"player-attacks-native-v1","disabled":true}: return {"ok":true}
+	if payload == {"schema":"player-attacks-native-v2","disabled":true}: return {"ok":true}
 	var n = preload("res://scripts/data/actor_input_formats.gd")
-	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v1",["receipts","transitions","delay","active","configuration"],["serial"]): return failure("invalid_native_player_schema")
+	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v2",["delay","configuration"],["serial"]): return failure("invalid_native_player_schema")
 	var configuration: Dictionary = payload.configuration
 	if configuration.size() != 5 or not configuration.get("actor") is String or not configuration.get("profile_id") is String or not configuration.get("profile") is Dictionary or typeof(configuration.get("drawn")) != TYPE_BOOL or configuration.get("hand") not in ["left","right"]: return failure("invalid_native_player_configuration")
 	var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",configuration.profile_id)
 	if not read.ok or not n.equal_input(configuration.profile,read.record.value): return failure("incompatible_native_player_profile")
 	if payload.delay.size() != 2 or not n.integer(payload.delay.get("left"),0,1000000000000000) or not n.integer(payload.delay.get("right"),0,1000000000000000): return failure("invalid_native_preparation_delay")
-	for id in payload.receipts:
-		var receipt: Variant = payload.receipts[id]
-		if not receipt is Dictionary or receipt.get("id") != id or receipt.get("phase") not in ["finished","cancelled"] or not receipt.get("pending",{}).is_empty() or not receipt.get("contact_pending",{}).is_empty() or receipt.get("session") != "native-session" or receipt.get("actor") != configuration.actor: return failure("unfinished_native_player_receipt")
-		if not n.integer(receipt.get("frame_ns"),1,1000000000000000) or not receipt.get("profile") is Dictionary or receipt.get("duration_ns") != receipt.frame_ns*int(receipt.profile.get("frames",0)) or receipt.get("marker_ns") != receipt.frame_ns*int(receipt.profile.get("marker",0)): return failure("invalid_native_player_captured_timing")
-	if not payload.active.is_empty() and payload.receipts.get(payload.active.get("id")) != payload.active: return failure("invalid_native_active_player_receipt")
 	return {"ok":true}
 
 func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
@@ -579,6 +588,12 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_scope = packet.ticket.scope; _provider = weakref(core.provider); _actor = state.configuration.actor
 	_profile_id = state.configuration.profile_id; _profile = state.configuration.profile; _drawn = state.configuration.drawn; _hand = state.configuration.hand
-	_receipts = state.receipts; _transitions = state.transitions; _delay = state.delay; _active = state.active; _serial = int(state.serial)
+	_receipts.clear(); _transitions.clear(); _delay = state.delay; _active.clear(); _serial = int(state.serial)
 	_real_settlement = true
 	return {"ok":true}
+
+func release_condition_transition(owner: Object, id: String) -> void:
+	if owner == _core.get_ref().items.condition: _transitions.erase(id)
+
+func release_equipment_transition(owner: Object, id: String) -> void:
+	if owner == _core.get_ref().items.equipment: _transitions.erase(id)

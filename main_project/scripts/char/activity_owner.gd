@@ -340,8 +340,15 @@ func exhaustion(owners: Dictionary, r: Dictionary) -> Dictionary:
 	var result := continue_episode(owners,r,record,state,e)
 	if a._fresh() and a._actors.has(r.actor):
 		if e.phase == "resolved":
+			var event: Dictionary = record.get("lethal",{}).get("events",{}).get("char-exhaustion",{}).get(e.lethal.get("request",{}).get("operation"),{})
+			if not event.is_empty():
+				var released: Dictionary = a.lethal.release_completed(event.request,true)
+				if not released.ok: return released
 			state.resolved_transition = int(c.transition)
 			if transition.context.get("kind") == "activity":
+				record.vitals.transitions.erase(c.transition); record.vitals.pending_count -= 1
+			elif transition.context.get("kind") == "combat-cost":
+				record.get("combat",{}).get("attacks",{}).erase(transition.context.attack)
 				record.vitals.transitions.erase(c.transition); record.vitals.pending_count -= 1
 			else: state.resolved_count += 1
 			pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true)}
@@ -352,11 +359,11 @@ func exhaustion(owners: Dictionary, r: Dictionary) -> Dictionary:
 
 func episode_result(e: Dictionary, ok := false) -> Dictionary:
 	var result := {"ok":ok,"kind":"exhaustion","phase":e.phase,"episode":e.transition,"elapsed":e.elapsed,"reason":e.reason,"continuation_allowed":e.phase == "resolved"}
-	if e.lethal.has("v4"):
+	if e.lethal.has("outcome"):
 		result["schema"] = "exhaustion-outcome-v2"
-		result["lethal_phase"] = e.lethal.v4.phase
-		result["session"] = e.lethal.v4.session
-		result["actor"] = e.lethal.v4.actor
+		result["lethal_phase"] = e.lethal.outcome.phase
+		result["session"] = e.lethal.outcome.session
+		result["actor"] = e.lethal.outcome.actor
 	return result
 
 func query(owners: Dictionary, r: Dictionary, role: String, method := "activity_snapshot", payload: Dictionary = {}) -> Dictionary:
@@ -404,16 +411,15 @@ func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, sta
 		e.phase = "classified"
 	if e.classification == "lethal":
 		var owner: RefCounted = _owner.get_ref()
-		# Legacy v3 unavailable receipts remain immutable history. V4 continuation
-		# points to the same authoritative event rather than treating them as kills.
-		if e.lethal.is_empty(): e.lethal = {"request":{"session":r.session,"actor":r.actor,"operation":"exhaustion-"+e.transition,"attribution":r.source.duplicate(true)},"result":{"ok":false,"kind":"unavailable","reason":"CHAR-023 resolution pending."}}
+		# Only the current CHAR lethal continuation belongs to this live episode.
+		if e.lethal.is_empty(): e.lethal = {"request":{"session":r.session,"actor":r.actor,"operation":"exhaustion-"+e.transition,"attribution":r.source.duplicate(true)}}
 		var intent: Dictionary = e.lethal.request
 		var lethal_result: Dictionary = owner.lethal_boundary(r.session,r.actor,intent.operation,intent.attribution)
 		if lethal_result.get("schema") != "lethal-outcome-v1":
 			e.phase = "lethal-unavailable"
 			e.reason = "lethal-admission-"+str(lethal_result.get("kind","unavailable"))
 			return episode_result(e)
-		e.lethal["v4"] = lethal_result
+		e.lethal["outcome"] = lethal_result
 		match lethal_result.get("phase",""):
 			"prevented":
 				e.phase = "incapacitated" if record.current.fatigue == 0 else "resolved"

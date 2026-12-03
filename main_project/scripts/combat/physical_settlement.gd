@@ -23,6 +23,7 @@ var _wear_issued := {}
 var _formula := {}
 var _effects := {}
 var _frequency := {}
+var _frequency_retirement := {} # Only actors whose current delivery must close first.
 var _elapsed_ns := 0
 var _last_packet := {}
 var _busy := false
@@ -473,6 +474,8 @@ func _health(s: Dictionary, c: Dictionary) -> Dictionary:
 			c["intake_position"] = pose.position
 		var request := {"schema":"vital-intake-v1","session":_scope,"actor":s.request.target,"caller":"combat-physical","operation":child([s.id,c.id,"physical"]),"content":v.content,"revision":v.revision,"action":"damage","pool":"health","unit":"points","amount":c.Dp,"attribution":{"source":s.request.actor,"cause":"physical-melee","component":c.id}}
 		_issued[request.operation] = request; c.health_request = request
+		if not s.has("vital_requests"): s["vital_requests"] = []
+		s.vital_requests.append(request)
 	if not c.has("health_result"):
 		var result: Dictionary = core.actors.vital_intake(self,c.health_request)
 		if not result.ok: return result
@@ -496,6 +499,8 @@ func _settle_impulse(s: Dictionary, c: Dictionary) -> Dictionary:
 	if s.request.origin == "enemy": direction = s.request.contact.point-s.request.contact.origin
 	var request := {"session":_scope,"operation":child([s.id,c.id,"impulse"]),"actor":s.request.target,"layout":s.request.layout.duplicate(true),"position":c.intake_position,"direction":direction,"Dp":int(c.Dp)}
 	_impulse_issued[request.operation] = request
+	if not s.has("impulse_requests"): s["impulse_requests"] = []
+	if request not in s.impulse_requests: s.impulse_requests.append(request)
 	var result: Dictionary = core.movement.physical_impulse(self,request)
 	if not result.ok: return result
 	if _fault(s,"after_impulse_commit"): return fail("physical_impulse_ack_lost")
@@ -532,6 +537,8 @@ func _wear(s: Dictionary, c: Dictionary) -> Dictionary:
 		if target.amount > 0:
 			var request := {"session":_scope,"operation":child([s.id,c.id,"wear",target.id]),"actor":target.actor,"id":target.id,"revision":target.revision,"amount":target.amount,"outcome":child([s.id,c.id,"physical-wear"])}
 			_wear_issued[request.operation] = request
+			if not s.has("wear_requests"): s["wear_requests"] = []
+			if request not in s.wear_requests: s.wear_requests.append(request)
 			result = core.items.condition.combat_execute(self,request)
 			if not result.ok: return result
 			if _fault(s,"after_wear_commit"): return fail("physical_wear_ack_lost")
@@ -560,7 +567,7 @@ func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 	if binding == null or not is_instance_valid(binding.get_ref()): return fail("required_physical_phase_provider")
 	if not c.requests.has(phase):
 		var frequency_key: String = (s.request.target if phase == "reaction" else s.request.actor)+":"+id
-		var state: Dictionary = _frequency.get(frequency_key,{"count":0,"last_ms":-1000000000000})
+		var state: Dictionary = _frequency.get(frequency_key,{"actor":s.request.target if phase == "reaction" else s.request.actor,"count":0,"last_ms":-1000000000000})
 		if not c.has("frequency"): c["frequency"] = {}
 		if not c.frequency.has(phase):
 			if _frequency.size() >= MAX_OPERATIONS and not _frequency.has(frequency_key): return fail("physical_frequency_capacity")
@@ -578,6 +585,9 @@ func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 			if not Rule.percentile(f.chance,draw.value).success: reason = "frequency-chance"
 		c.requests[phase] = {"session":_scope,"operation":child([s.id,c.id,phase]),"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"component":c.id,"phase":phase,"source":s.request.source.duplicate(true),"D0":c.numeric.result.D0,"Dp":c.Dp,"elapsed_ms":now_ms,"origin":"primary","chain_depth":0,"definition":policy.identity,"frequency_key":frequency_key,"skip":reason}
 	var request: Dictionary = c.requests[phase]
+	if not s.has("effect_requests"): s["effect_requests"] = []
+	var entry := {"provider":policy.value.provider,"request":request}
+	if request.skip.is_empty() and entry not in s.effect_requests: s.effect_requests.append(entry)
 	if not request.skip.is_empty(): return {"ok":true,"kind":request.skip}
 	var result := _callback(binding.get_ref(),"physical_phase",request)
 	if not result.get("ok",false): return result
@@ -602,39 +612,32 @@ func retire_scope(scope: String) -> void:
 	for s: Dictionary in _targets.values():
 		if s.get("hold",0) != 0: _core.get_ref().gates.release(s.hold,"COMBAT:physical:"+s.id)
 	_scope = ""; _provider = null
-	for records in [_definitions,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_effects,_frequency,_cue_results]: records.clear()
+	for records in [_definitions,_attacks,_targets,_issued,_costs,_practice,_wear_issued,_effects,_frequency,_frequency_retirement,_cue_results]: records.clear()
 	_formula.clear(); _last_packet.clear(); _elapsed_ns = 0
 	_impulse_issued.clear()
 
-const NATIVE_DICTS := ["attacks","targets","issued","costs","practice","wear","frequency","cues","impulses","definitions","configuration"]
+const NATIVE_DICTS := ["frequency","definitions","configuration"]
 func native_capture() -> Dictionary:
-	if _busy or not _formula.is_empty(): return fail("unsettled_native_physical")
+	if _busy or not _formula.is_empty() or not _attacks.is_empty() or not _targets.is_empty() or not _issued.is_empty() or not _costs.is_empty() or not _practice.is_empty() or not _wear_issued.is_empty() or not _impulse_issued.is_empty(): return fail("unsettled_native_physical")
 	if _provider == null and _effects.is_empty() and _player_model.is_empty() and _policy.is_empty() and _policy_origin.is_empty() and _elapsed_ns == 0:
 		for records in [_attacks,_targets,_issued,_costs,_practice,_wear_issued,_frequency,_cue_results,_impulse_issued]:
 			if not records.is_empty(): return fail("disabled_physical_has_history")
-		return {"ok":true,"payload":{"schema":"physical-native-v1","disabled":true}}
+		return {"ok":true,"payload":{"schema":"physical-native-v2","disabled":true}}
 	var selected := {}
-	for key in _native_definition_keys(_attacks,_targets,{"player_model":_player_model,"origin":_policy_origin}):
+	for key in _native_definition_keys({"player_model":_player_model,"origin":_policy_origin}):
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
 		if not read.ok: return fail("missing_native_physical_definition")
 		selected[key] = Data.runtime(read.record.value)
-	var value := {"schema":"physical-native-v1","attacks":_attacks,"targets":_targets,"issued":_issued,"costs":_costs,"practice":_practice,"wear":_wear_issued,"frequency":_frequency,"cues":_cue_results,"impulses":_impulse_issued,"definitions":selected,"elapsed_ns":_elapsed_ns,"configuration":{"player_model":_player_model,"policy":_policy,"origin":_policy_origin}}
+	var value := {"schema":"physical-native-v2","frequency":_frequency,"definitions":selected,"elapsed_ns":_elapsed_ns,"configuration":{"player_model":_player_model,"policy":_policy,"origin":_policy_origin}}
 	var payload := preload("res://scripts/save/native_vectors.gd").portable(value,_scope,_core.get_ref().actors.definitions.content_ticket())
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 
-func _native_definition_keys(attacks: Dictionary, targets: Dictionary, configuration: Dictionary) -> Dictionary:
+func _native_definition_keys(configuration: Dictionary) -> Dictionary:
 	var keys := {}
 	keys[configuration.get("player_model","")] = true
 	var origin: Variant = configuration.get("origin",{})
 	if origin is Dictionary and origin.get("identity") is Dictionary: keys[origin.identity.get("record","")] = true
-	for state in targets.values():
-		if not state is Dictionary: continue
-		for field in ["attacker","defender"]:
-			if state.get(field) is Dictionary and state[field].get("identity") is Dictionary: keys[state[field].identity.get("record","")] = true
-	for state in attacks.values()+targets.values():
-		if not state is Dictionary or not state.get("request") is Dictionary or not state.request.get("source") is Dictionary: continue
-		if state.request.source.get("kind") == "weapon": keys[state.request.source.get("profile","")] = true
 	return keys
 
 func native_revision() -> int:
@@ -656,45 +659,23 @@ func _native_policy(configuration: Dictionary, selected: Dictionary) -> Dictiona
 	return {"ok":true}
 
 func native_validate(payload: Dictionary) -> Dictionary:
-	if payload == {"schema":"physical-native-v1","disabled":true}: return {"ok":true}
+	if payload == {"schema":"physical-native-v2","disabled":true}: return {"ok":true}
 	var records = preload("res://scripts/save/native_records.gd")
 	var vectors = preload("res://scripts/save/native_vectors.gd")
 	var n = preload("res://scripts/data/actor_input_formats.gd")
-	if not records.shape(payload,"physical-native-v1",NATIVE_DICTS,["elapsed_ns"]): return fail("invalid_native_physical_schema")
+	if not records.shape(payload,"physical-native-v2",NATIVE_DICTS,["elapsed_ns"]): return fail("invalid_native_physical_schema")
 	var configuration: Dictionary = payload.configuration
 	if configuration.size() != 3 or not payload.definitions.has(configuration.get("player_model")) or not configuration.get("policy") is Dictionary or not configuration.get("origin") is Dictionary: return fail("invalid_native_physical_configuration")
 	var policy := _native_policy(configuration,payload.definitions)
 	if not policy.ok: return policy
 	var supplied_keys := {}
 	for key in payload.definitions: supplied_keys[key] = true
-	if supplied_keys != _native_definition_keys(payload.attacks,payload.targets,configuration): return fail("incomplete_native_physical_definitions")
+	if supplied_keys != _native_definition_keys(configuration): return fail("incomplete_native_physical_definitions")
 	for key in payload.definitions:
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",key)
 		if not read.ok or not n.equal_input(payload.definitions[key],Data.runtime(read.record.value)): return fail("incompatible_native_physical_definition")
-	for id in payload.attacks:
-		var attack: Variant = payload.attacks[id]
-		if not attack is Dictionary or attack.get("finished") != true or not attack.get("request") is Dictionary or attack.request.get("operation") != id or not attack.get("cost_request") is Dictionary or not attack.get("cost") is Dictionary or not attack.get("finish") is Dictionary or attack.finish.get("ok") != true: return fail("unfinished_native_physical_attack")
-		if payload.costs.get(attack.cost_request.get("operation")) != attack.cost_request: return fail("invalid_native_physical_cost")
-	for id in payload.targets:
-		var state: Variant = payload.targets[id]
-		if not state is Dictionary or state.get("complete") != true or state.get("hold") != 0 or state.get("id") != id or not state.get("components") is Array or not state.get("receipt") is Dictionary: return fail("unfinished_native_physical_target")
-		for component in state.components:
-			if not component is Dictionary: return fail("invalid_native_physical_component")
-			if component.get("kind") == "inactive":
-				if component.get("D0") != 0 or component.get("Dp") != 0 or component.get("actual_loss") != 0: return fail("invalid_native_inactive_component")
-				continue
-			var numeric: Variant = component.get("numeric")
-			if not numeric is Dictionary or numeric.get("stage") != "complete" or not numeric.get("input") is Dictionary or not numeric.get("draws") is Dictionary or not numeric.get("hooks") is Dictionary: return fail("unfinished_native_numeric_component")
-			var replay := Numeric.begin(numeric.get("session",""),numeric.get("operation",""),numeric.input)
-			if not replay.ok: return fail("invalid_native_numeric_input")
-			var assigned := Numeric.advance(replay.state,numeric.draws,numeric.hooks)
-			if not assigned.ok or not assigned.get("complete",false) or not n.equal_input(replay.state,numeric): return fail("invalid_native_assigned_numeric_outcome")
-			if not n.integer(component.get("D0"),0,1000000000) or not n.integer(component.get("Dp"),0,1000000000) or not n.integer(component.get("actual_loss"),0,1000000000): return fail("invalid_native_component_damage")
-			for phase in ["payload","strike","reaction"]:
-				if component.get("requests",{}).has(phase): return fail("required_native_effect_phase_provider")
-		if not n.equal_input(state.receipt.get("components"),state.components): return fail("invalid_native_settlement_receipt")
 	for value in payload.frequency.values():
-		if not value is Dictionary or not n.integer(value.get("count"),0,9007199254740991) or not n.integer(value.get("last_ms"),-9007199254740991,9007199254740991): return fail("invalid_native_effect_cadence")
+		if not value is Dictionary or not E.IDs.valid_id(value.get("actor")) or not n.integer(value.get("count"),0,9007199254740991) or not n.integer(value.get("last_ms"),-9007199254740991,9007199254740991): return fail("invalid_native_effect_cadence")
 	if not vectors.valid(payload): return fail("invalid_native_physical_vectors")
 	return {"ok":true}
 
@@ -708,15 +689,80 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_scope = packet.ticket.scope; _provider = weakref(core.provider)
 	_player_model = state.configuration.player_model; _policy = state.configuration.policy; _policy_origin = state.configuration.origin
-	_attacks = state.attacks; _targets = state.targets; _issued = state.issued; _costs = state.costs; _practice = state.practice
-	_wear_issued = state.wear; _frequency = state.frequency; _cue_results = state.cues; _impulse_issued = state.impulses; _elapsed_ns = int(state.elapsed_ns)
+	_attacks.clear(); _targets.clear(); _issued.clear(); _costs.clear(); _practice.clear()
+	_wear_issued.clear(); _frequency = state.frequency; _cue_results.clear(); _impulse_issued.clear(); _elapsed_ns = int(state.elapsed_ns)
 	return {"ok":true}
 
 func native_early(owner: Object, packet: Dictionary, payload: Dictionary) -> Dictionary:
 	if owner != persistence or not _core.get_ref().reconstruction.participant_current(owner,packet) or packet.phase != "early": return fail("unauthorized_native_physical_early")
-	if payload == {"schema":"physical-native-v1","disabled":true}: return {"ok":native_capture() == {"ok":true,"payload":payload}}
+	if payload == {"schema":"physical-native-v2","disabled":true}: return {"ok":native_capture() == {"ok":true,"payload":payload}}
 	var checked := _native_policy(payload.configuration,payload.definitions)
 	if not checked.ok: return checked
 	_elapsed_ns = int(payload.elapsed_ns)
 	_policy = payload.configuration.policy.duplicate(true)
 	return {"ok":true}
+
+signal operation_released(operation: String)
+
+## Called after the attack producer has accepted this exact settled contact.
+func release_target(owner: Object, id: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner not in [core.player_combat,core.combat] or not current(true): return fail("stale_physical_release")
+	var s: Dictionary = _targets.get(id,{})
+	if s.is_empty(): return {"ok":true} # Static impacts have no mutable settlement.
+	if not s.complete or (s.request.origin == "player" and owner != core.player_combat) or (s.request.origin == "enemy" and owner != core.combat): return fail("unfinished_physical_release")
+	for request: Dictionary in s.get("vital_requests",[]):
+		var result: Dictionary = core.actors.release_vital(self,request)
+		if not result.ok: return result
+	for request: Dictionary in s.get("wear_requests",[]):
+		var result: Dictionary = core.items.condition.release_combat(self,request)
+		if not result.ok: return result
+	for request: Dictionary in s.get("impulse_requests",[]):
+		if not core.movement.release_impulse(self,request): return fail("unfinished_impulse_release")
+	# Effects own their current gameplay state; a phase provider must release its
+	# delivery receipt before COMBAT can discard the coordinating request.
+	for entry: Dictionary in s.get("effect_requests",[]):
+		var binding: WeakRef = _effects.get(entry.provider)
+		if binding == null or not is_instance_valid(binding.get_ref()): return fail("required_physical_phase_provider")
+		var result := _callback(binding.get_ref(),"release_physical_phase",entry.request)
+		if typeof(result.get("ok")) != TYPE_BOOL or not result.ok: return fail("physical_phase_release_pending")
+	for request: Dictionary in s.get("vital_requests",[]): _issued.erase(request.operation)
+	for request: Dictionary in s.get("wear_requests",[]): _wear_issued.erase(request.operation)
+	for request: Dictionary in s.get("impulse_requests",[]): _impulse_issued.erase(request.operation)
+	if s.has("practice_request"): _practice.erase(s.practice_request.operation)
+	for c: Dictionary in s.components:
+		var cue_id := child([id,c.id,"death" if c.get("death",false) else "hurt"])
+		_cue_results.erase(cue_id)
+		if _visuals != null and is_instance_valid(_visuals.get_ref()): _visuals.get_ref().release_cue(self,s.request.target,cue_id)
+	core.sensing.release_combat_outcome(self,id)
+	_targets.erase(id)
+	_retire_frequency()
+	operation_released.emit(id)
+	if s.request.session != _scope or not current(true): return fail("retired_physical_release")
+	return {"ok":true}
+
+func release_player(owner: Object, id: String) -> Dictionary:
+	if owner != _core.get_ref().player_combat or not current(true): return fail("stale_player_release")
+	var attack: Dictionary = _attacks.get(id,{})
+	if attack.is_empty(): return {"ok":true}
+	if not attack.finished: return fail("unfinished_player_release")
+	for s: Dictionary in _targets.values():
+		if s.request.origin == "player" and s.request.attack == id: return fail("unreleased_player_contact")
+	_costs.erase(attack.cost_request.operation); _attacks.erase(id)
+	return {"ok":true}
+
+func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.enemies or scope != _scope or core.enemies.sensory_actor(scope,actor).ok: return
+	_frequency_retirement[actor] = true
+	_retire_frequency()
+
+func _retire_frequency() -> void:
+	for actor: String in _frequency_retirement.keys():
+		var pending := false
+		for s: Dictionary in _targets.values():
+			if actor in [s.request.actor,s.request.target]: pending = true; break
+		if pending: continue
+		for key: String in _frequency.keys():
+			if _frequency[key].actor == actor: _frequency.erase(key)
+		_frequency_retirement.erase(actor)

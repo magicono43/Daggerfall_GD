@@ -1,3 +1,13 @@
+**Combat/impact simplification, 2026-12-02:** Current envelopes are CHAR v3,
+MOVE v3 and combat v2, with current state and temporary unfinished work instead
+of completed attack/health/wear/landing histories. New physical/player payloads
+omit historical associations and numeric replay. Start fresh; earlier compatibility
+statements below apply to their recorded versions. See the
+[current lifetime contract](COMBAT_IMPACT_STATE_CONTRACT.md) and
+[targeted evidence](evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md).
+P3/M2 acceptance, P4 post-defeat custody continuation and comprehensive/export
+gates remain separate and open.
+
 # M2 P3 encounter persistence
 
 Implementation contract for the [issued P3 assignment](handoffs/M2-PLAYABLE-INTEGRATION-3-PROMPT.md).

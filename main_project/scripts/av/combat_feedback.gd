@@ -5,6 +5,8 @@ var core: RefCounted
 var providers: RefCounted
 var preferences: RefCounted
 var decisions := {}
+var _operations := {}
+var _swing_id := ""
 var diagnostics := {}
 var explanation := ""
 var _scope := ""
@@ -22,7 +24,7 @@ var _required_hold := 0
 signal ineffective_material(message: String)
 signal recovery(result: Dictionary)
 func resource_failure(id: String, profile: Dictionary, result: Dictionary) -> void:
-	diagnostics[id] = result.duplicate(true)
+	diagnostics["required-recovery" if profile.required else id] = result.duplicate(true)
 	if profile.required and _required_hold == 0:
 		_required_hold = core.gates.acquire("combat-feedback-art",_scope,["simulation","input","save"])
 		recovery.emit(result.duplicate(true))
@@ -34,6 +36,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	if entropy.size() == 8: _rng.seed = int(entropy.decode_u64(0))
 	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
 	core.physical.component_settled.connect(present)
+	core.physical.operation_released.connect(release_operation)
 	core.retiring.connect(retire)
 	_flash = ColorRect.new(); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash.hide()
@@ -53,7 +56,7 @@ func retire(scope: String) -> void:
 	if _required_hold != 0: core.gates.release(_required_hold,"combat-feedback-art"); _required_hold = 0
 	for cue in _blood: cue.node.free()
 	for voice in _voices: voice.node.free()
-	_blood.clear(); _voices.clear(); _streams.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
+	_blood.clear(); _voices.clear(); _streams.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); _operations.clear(); _swing_id = ""; diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
 	_flash_remaining = 0
 	if is_instance_valid(_flash): _flash.hide()
 static func heavy(loss: int, maximum: int, numerator := 1, denominator := 4) -> bool: return maximum > 0 and loss > 0 and denominator*loss >= numerator*maximum
@@ -70,7 +73,9 @@ func present(event: Dictionary) -> void:
 	var player: bool = event.target == core.player_actor
 	var kind := classification(event.component)
 	var decision := {"kind":kind,"voice":null,"sound":null,"heavy":false,"blood":false}
-	decisions[id] = decision # Reserve before optional resources/callbacks.
+	decisions[id] = decision # Reserve through delivery, independently of playback.
+	if not _operations.has(event.operation): _operations[event.operation] = []
+	_operations[event.operation].append(id)
 	var model_id: String = event.get("model_id","")
 	var profile_id: String = _policy.get("models",{}).get(model_id,_policy.get("models",{}).get(event.model,""))
 	if profile_id.is_empty(): diagnostics[id] = {"kind":"unmapped-anatomy","model":event.model,"model_id":model_id}; return
@@ -166,8 +171,9 @@ func _process(_delta: float) -> void:
 			var projection: Dictionary = core.player_combat.presentation()
 			var attack: Dictionary = projection.get("attack",{})
 			var id: String = "swing:"+str(attack.get("id",""))
-			if attack.get("marker",false) and not decisions.has(id) and decisions.size() < 65536:
-				decisions[id] = true
+			if attack.get("marker",false) and _swing_id != id:
+				if not _swing_id.is_empty(): diagnostics.erase(_swing_id)
+				_swing_id = id
 				var swings: Array = _policy.get("swing_sources",{}).get(projection.get("source",{}).get("profile","natural"),_policy.swing)
 				if not swings.is_empty(): _sound(id,swings[_rng.randi_range(0,swings.size()-1)],int(_policy.priorities.swing))
 	# Fallback for a newly attached view. Normal composition calls advance after
@@ -179,6 +185,9 @@ func _process(_delta: float) -> void:
 		if frame >= cue.frames.size(): cue.node.free(); _blood.remove_at(index); continue
 		cue.node.texture = cue.frames[frame]
 		cue.node.visible = (not cue.profile.blood or preferences.value(preferences.BLOOD)) and (not cue.profile.flashing or preferences.value(preferences.FLASH) == "normal")
+	for index in range(_voices.size()-1,-1,-1):
+		if not _voices[index].node.playing:
+			_voices[index].node.free(); _voices.remove_at(index)
 	for voice in _voices:
 		voice.node.stream_paused = not core.gates.simulation()
 		if voice.voice and not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): voice.node.stop()
@@ -188,3 +197,10 @@ func _process(_delta: float) -> void:
 		if not flash.is_empty():
 			var alpha: float = flash.reduced_alpha if preferences.value(preferences.FLASH) == "reduced" else float(flash.normal_alpha)*_flash_remaining/float(flash.duration)
 			_flash.color = Color(0.7,0,0,alpha)
+
+func release_operation(operation: String) -> void:
+	for id: String in _operations.get(operation,[]):
+		decisions.erase(id)
+		for key: String in diagnostics.keys():
+			if key.begins_with(id): diagnostics.erase(key)
+	_operations.erase(operation)

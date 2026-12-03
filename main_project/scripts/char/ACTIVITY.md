@@ -1,3 +1,5 @@
+**Combat/impact simplification, user-authorized 2026-12-02:** Current-state and temporary delivery work replace completed combat/landing/crush histories. Miss feedback is preserved; completed processing records are released after their purposes finish. Native formats intentionally advance to CHAR v3 /MOVE v3 /combat v2, without migration. See [current contract](../../../design_docs/development/COMBAT_IMPACT_STATE_CONTRACT.md) and [targeted evidence](../../../design_docs/development/evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md). Current user review, P3/M2 acceptance and comprehensive/export gates remain open; no comprehensive checks/exports are authorized. Earlier history/compatibility statements describe their recorded versions.
+
 # Activity and exhaustion — IMP-016 increment 3
 
 ## Ordinary activity simplification, 2026-12-02

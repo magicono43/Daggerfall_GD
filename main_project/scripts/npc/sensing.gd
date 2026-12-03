@@ -467,7 +467,7 @@ func _hostile_outcome(id: String) -> Dictionary:
 		if clue.precision == "exact" and (not clue.get("position") is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(clue.position)): return failure("invalid_clue")
 		if clue.precision == "area" and (not clue.get("centre") is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(clue.centre) or not E.number(clue.get("radius"),0.01,64)): return failure("invalid_clue")
 	if not _retaliation.has(outcome.victim): _retaliation[outcome.victim] = {}
-	_retaliation[outcome.victim][outcome.attacker] = id
+	_retaliation[outcome.victim][outcome.attacker] = true
 	_targets[outcome.victim] = outcome.attacker
 	if not clue.is_empty():
 		clue = clue.duplicate(true)
@@ -517,6 +517,8 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	# retirement deliberately retains original dungeon contributions until expiry.
 	if reason != "retired":
 		for contributors in _alerts.values(): contributors.erase(actor)
+		_retaliation.erase(actor)
+		for observers in _retaliation.values(): observers.erase(actor)
 	return true
 func interval_retired(packet: Dictionary) -> bool:
 	return not packet.is_empty() and packet == _retired_interval and _last_packet.is_empty() and packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(packet)
@@ -565,3 +567,6 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_retired_interval.clear()
 	# Application infighting/enhanced preferences remain current, never SAVE data.
 	return {"ok":true}
+
+func release_combat_outcome(owner: Object, id: String) -> void:
+	if owner == _core.get_ref().physical: _outcomes.erase(id)

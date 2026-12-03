@@ -193,6 +193,10 @@ func _valid(record: Dictionary, policy: Dictionary, content: int) -> bool:
 	if not P.valid_id(record.get("actor")) or not P.valid_id(record.get("session")) or not F.integer(record.get("revision"),1,LIMIT) or not F.integer(record.get("content"),0,LIMIT) or not record.get("current") is Dictionary: return false
 	if record.content != content: return false
 	var s: Variant = record.get("lethal")
+	if s is Dictionary and s.get("schema") == "lethal-state-v2":
+		if s.size() != 6 or s.get("events") != {} or s.get("count") != 0 or s.get("active") != {} or not s.get("dead") is Dictionary or s.dead.size() != 2 or not P.valid_id(s.dead.get("caller")) or not P.valid_id(s.dead.get("operation")) or record.current.get("health") != 0 or not s.get("fact") is Dictionary or s.fact.size() != 2 or not F.integer(s.fact.get("revision"),1,record.revision): return false
+		var attribution: Variant = s.fact.get("attribution")
+		return attribution is Dictionary and attribution.size() == 3 and P.valid_id(attribution.get("source")) and P.valid_id(attribution.get("cause")) and P.valid_id(attribution.get("component"))
 	if not s is Dictionary or s.size() != 5 or s.get("schema") != "lethal-retention-v1" or not s.get("events") is Dictionary or not F.integer(s.get("count"),0,4096) or not s.get("active") is Dictionary or not s.get("dead") is Dictionary: return false
 	var count := 0
 	var active := {}
@@ -268,3 +272,27 @@ func _valid(record: Dictionary, policy: Dictionary, content: int) -> bool:
 		end = interval.end
 		ended = interval.dead
 	return count == s.count and active == s.active and dead == s.dead and (dead.is_empty() or record.current.health == 0)
+
+## Completed delivery is distinct from the resulting death/current pool state.
+func release_completed(request: Dictionary, exhaustion_done := false) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	if not current(request,true): return fail("Retired lethal release.")
+	var record: Dictionary = a._actors[request.actor].record
+	var state: Dictionary = record.get("lethal",{})
+	var event: Dictionary = state.get("events",{}).get(request.caller,{}).get(request.operation,{})
+	if event.is_empty(): return {"ok":true}
+	if event.request != request or event.phase not in ["dead","prevented"]: return fail("Exact completed lethal event required.")
+	if event.phase == "prevented" and not event.acknowledged and not (exhaustion_done and request.caller == "char-exhaustion"): return fail("Lethal continuation remains pending.")
+	if not event.sources.is_empty():
+		var binding: Dictionary = a._core.get_ref().prevention_release_provider(request.session,a)
+		if binding.is_empty(): return fail("Prevention receipt owner unavailable.")
+		var released := callback(binding.provider,"release_lethal_event",request)
+		if not current(request,true): return fail("Release callback retired context.")
+		if not released.ok or not released.value is Dictionary or typeof(released.value.get("ok")) != TYPE_BOOL or not released.value.ok: return fail("Prevention delivery release remains pending.")
+	if event.phase == "dead":
+		record.lethal = {"schema":"lethal-state-v2","events":{},"count":0,"active":{},"dead":state.dead.duplicate(),"fact":{"attribution":request.attribution.duplicate(true),"revision":int(event.result.revision)}}
+	else:
+		state.events[request.caller].erase(request.operation)
+		if state.events[request.caller].is_empty(): state.events.erase(request.caller)
+		state.count -= 1
+	return {"ok":true}

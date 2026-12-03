@@ -1,7 +1,7 @@
 extends RefCounted
 ## Native coordinator for owner-defined assigned combat/AI outcomes. Fresh RNG
 ## streams belong to CORE/RULE; no generator state is captured or restored here.
-const VERSION := "combat-native-v1"
+const VERSION := "combat-native-v2"
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -44,14 +44,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var ids := []
 	if payload.owners.physical.get("disabled",false): return {"ok":true,"identities":[],"references":[],"later":[]}
-	for id in payload.owners.physical.attacks: ids.append({"scope":"combat","kind":"player-attack","id":id})
-	for id in payload.owners.physical.targets: ids.append({"scope":"combat","kind":"settlement","id":id})
 	var selected := {}
-	for id in payload.owners.enemy.outcomes:
-		ids.append({"scope":"combat","kind":"enemy-attack","id":id})
-		var intent: Dictionary = payload.owners.enemy.outcomes[id].intent
-		selected["npc:"+intent.actor] = {"participant":"base/npc","scope":"npc","kind":"actor","id":intent.actor}
-		selected["char:"+intent.target] = {"participant":"base/character","scope":"character","kind":"actor","id":intent.target}
 	for observer in payload.owners.sensing.tracks:
 		selected["npc:"+observer] = {"participant":"base/npc","scope":"npc","kind":"actor","id":observer}
 		for target in payload.owners.sensing.tracks[observer]: selected["char:"+target] = {"participant":"base/character","scope":"character","kind":"actor","id":target}
@@ -70,16 +63,6 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		for record: Dictionary in payloads.get("base/character",{}).get("records",{}).values():
 			if record.record.has("combat"): return fail("Disabled combat cannot discard CHAR combat history.")
 		return {"ok":true}
-	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
-	for id in p.owners.physical.attacks:
-		var attack: Dictionary = p.owners.physical.attacks[id]
-		var record: Dictionary = chars.get(attack.request.actor,{}).get("record",{})
-		var retained: Dictionary = record.get("combat",{}).get("attacks",{}).get(id,{})
-		if not N.equal_input(retained.get("request"),attack.cost_request) or retained.get("finished") != true: return fail("COMBAT/CHAR retained cost association differs.")
-	for id in p.owners.physical.issued:
-		var request: Dictionary = p.owners.physical.issued[id]
-		var receipt: Dictionary = chars.get(request.actor,{}).get("record",{}).get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(id,{})
-		if not N.equal_input(receipt.get("request"),request) or receipt.get("acknowledged") != true: return fail("COMBAT/CHAR retained vital association differs.")
 	return preload("res://scripts/combat/npc_native_links.gd").validate(payloads,_owner.get_ref()._core.get_ref().actors.definitions)
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["early","hydrate","link"]}

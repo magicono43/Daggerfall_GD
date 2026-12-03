@@ -74,3 +74,9 @@ func activity_current(r: Dictionary) -> bool:
 		return original == r
 	var snapshot: Dictionary = trait_snapshots.get(r.providers.get("traits",{}).get("revision"),{})
 	return not snapshot.is_empty() and r.providers.traits.id == id and r.context.motion.athleticism == snapshot.athleticism and r.context.motion.improved_athleticism == snapshot.improved_athleticism and r.context.argonian == snapshot.argonian
+
+func release_activity(receipt: Dictionary) -> bool:
+	if not activity_current(receipt.request): return false
+	committed.erase(receipt.request.operation)
+	capture_revisions.erase(receipt.request.operation)
+	return true

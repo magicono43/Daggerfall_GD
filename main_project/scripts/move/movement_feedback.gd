@@ -12,7 +12,7 @@ var sequence := 0
 var phase := 0.0 # Fraction of the current gait stride, retained across seams/gaits.
 var steps := 0
 var cue_sequence := 0
-var _landings: Dictionary = {}
+var _landing_segment := 0
 var _water: Dictionary = {}
 var _water_contacts: Dictionary = {}
 var _solid_contacts: Dictionary = {}
@@ -27,7 +27,7 @@ func bind(session: String, definition: Dictionary, player := "player") -> bool:
 
 func reset(session: String, placement_serial: int, after_sequence := 0) -> void:
 	if scope != session:
-		_landings.clear()
+		_landing_segment = 0
 		_water.clear()
 		_water_contacts.clear()
 		_solid_contacts.clear()
@@ -73,10 +73,10 @@ func movement(m: Dictionary, category: String, eligible: bool) -> Dictionary:
 func landing(outcome: Dictionary, movement_sequence := -1) -> bool:
 	if _busy or scope.is_empty() or outcome.get("session") != scope or outcome.get("phase") != "committed" or not outcome.get("id") is String or typeof(outcome.get("hard")) != TYPE_BOOL: return false
 	if outcome.get("placement_serial",serial) != serial: return false
-	var key: String = str(serial)+"/"+outcome.id
-	if _landings.has(key): return _landings[key] == outcome
-	if _landings.size() >= 4096: return false
-	_landings[key] = outcome.duplicate(true)
+	var segment: int = outcome.get("segment",-1)
+	if segment <= _landing_segment or outcome.id != "landing-"+str(segment): return false
+	_landing_segment = segment
+	_solid_contacts.clear()
 	_solid_contacts[str(serial)+"/"+str(outcome.get("contact",outcome.id))] = true
 	if outcome.hard and not _water_contacts.has(str(serial)+"/"+str(outcome.get("contact",outcome.id))):
 		_busy = true
@@ -95,8 +95,10 @@ func water_entry(outcome: Dictionary) -> bool:
 	# A previously committed solid impact wins; the water owner must resolve
 	# solid/volume ordering before dispatching a new combined contact.
 	if not _water_contacts.has(contact) and _solid_contacts.has(contact): return false
+	_water.clear()
 	_water[key] = outcome.duplicate(true)
 	if _water_contacts.has(contact): return true
+	_water_contacts.clear()
 	_water_contacts[contact] = true
 	_busy = true
 	_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"splash-"+key,"kind":"splash","ordinal":int(policy.splash_clip),"sequence":outcome.sequence})

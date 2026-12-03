@@ -1116,3 +1116,9 @@ func _commit(fields: Dictionary, reason: String, event := "", context: Dictionar
 	while not _deferred.is_empty():
 		var action: Callable = _deferred.pop_front()
 		action.call()
+
+## Release terminal delivery data without reopening prevention admission.
+func prevention_release_provider(scope: String, authority: Object) -> Dictionary:
+	if authority != actors or scope != _state.session or _state.status not in ["alive","dead"] or _prevention_binding.is_empty(): return {}
+	var owner: Object = _prevention_binding.owner.get_ref()
+	return {} if owner == null else {"id":_prevention_binding.id,"provider":owner}

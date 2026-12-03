@@ -60,9 +60,7 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 	for observer in p.retaliation:
 		if not E.IDs.valid_id(observer) or not p.retaliation[observer] is Dictionary: return fail()
 		for attacker in p.retaliation[observer]:
-			var id: Variant = p.retaliation[observer][attacker]
-			var r: Variant = p.outcomes.get(id,{})
-			if not r is Dictionary or r.get("victim") != observer or r.get("attacker") != attacker: return fail()
+			if not E.IDs.valid_id(attacker) or p.retaliation[observer][attacker] != true: return fail()
 	for id in p.outcomes:
 		var r: Variant = p.outcomes[id]
 		if not r is Dictionary or not E.keys(r,["ok","kind","session","outcome","provenance","victim","attacker","clue"]) or r.ok != true or r.kind != "local_retaliation" or r.session != C.SCOPE or r.outcome != id or not r.provenance is String or r.provenance.is_empty(): return fail()

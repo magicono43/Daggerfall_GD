@@ -1,3 +1,11 @@
+**Delivery lifetime refinement, 2026-12-02:** Existing swing/miss/impact choices
+remain AV-owned. Deduplication lasts only through COMBAT's current delivery;
+finished voices/animations release themselves, without retaining old attack
+records. Required-art recovery keeps one useful diagnostic until recovery/retirement.
+No new clips or gameplay RNG draws are introduced. See the
+[current contract](COMBAT_IMPACT_STATE_CONTRACT.md) and
+[targeted evidence](evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md).
+
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
 Gameplay authority remains AV-007/008 and COMBAT-012/013, with GAD-02/06/09/11.

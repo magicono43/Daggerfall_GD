@@ -41,6 +41,8 @@ class Effects:
 	var phase_receipts := {}
 	var phase_mode := "pass"
 	var lose_ack := false
+	var lose_release := false
+	var malformed_release := false
 	func vital_operation_current(r: Dictionary) -> bool: return issued.get(r.get("operation"),{}) == r and r.session == core.snapshot().session
 	func apply(actor: String, action: String, pool: String, amount: int) -> Dictionary:
 		serial += 1
@@ -70,6 +72,14 @@ class Effects:
 			elif phase_mode == "interrupt": core.provider.restrictions.disabled = true
 			phase_receipts[r.operation] = {"ok":true,"session":r.session,"operation":r.operation,"phase":r.phase,"kind":"applied","pending_physical":0 if phase_mode == "zero-physical" and r.phase == "strike" else r.Dp,"receipt":receipt}
 		return {"ok":false,"kind":"controlled-effect-ack-lost"} if lose_ack else phase_receipts[r.operation].duplicate(true)
+	func release_physical_phase(r: Dictionary) -> Dictionary:
+		if lose_release: return {"ok":false,"kind":"controlled-release-pending"}
+		if malformed_release: return {"ok":1}
+		phase_requests.erase(r.operation); phase_receipts.erase(r.operation)
+		return {"ok":true}
+	func release_lethal_event(r: Dictionary) -> Dictionary:
+		evaluations.erase(r.operation); consumptions.erase(r.operation)
+		return {"ok":true}
 
 class Participant:
 	extends "res://tests/player_attack_cases.gd".PlayerParticipant

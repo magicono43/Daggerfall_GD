@@ -10,6 +10,7 @@ param(
     [switch]$EncounterReader,
     [switch]$EncounterDeaths,
     [switch]$Activity,
+    [switch]$Consequences,
     [switch]$EncounterBoundaries,
     [switch]$LegacyWalking,
     [switch]$InvalidEncounterReferences,
@@ -49,6 +50,7 @@ try {
     }
     $stages=if($InvalidEncounterReferences){@('encounter-invalid-slot','encounter-invalid-archetype','encounter-invalid-policy')}elseif($LegacyWalking){@('encounter-legacy')}elseif($EncounterBoundaries){@('encounter-boundaries')}elseif($EncounterDeaths){@('encounter-deaths')}elseif($EncounterReader){@('encounter-reader')}elseif($EncounterEntry){@('encounter-entry')}elseif($Encounter){@('encounter-writer','encounter-reader')}elseif($SaveRegression){@('save-regression','save-regression-reader')}elseif($ExteriorCompatibility){@('exterior')}elseif($BoundaryFailures){@('boundaries')}else{@('writer','reader')}
     if($Activity){$stages=@('activity-writer','activity-reader')}
+    if($Consequences){$stages=@('consequences-writer','consequences-reader')}
     foreach($stage in $stages){
         if($stage -eq 'encounter-reader'){
             New-Item -ItemType Directory -Path "$run/user/Overrides" -Force | Out-Null

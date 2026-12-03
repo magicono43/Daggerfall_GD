@@ -30,6 +30,7 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	core.sensing.actor_unavailable(self,scope,actor,"defeated")
 	core.movement.actor_unavailable(self,scope,actor)
 	core.combat.actor_unavailable(self,scope,actor)
+	core.physical.actor_unavailable(self,scope,actor)
 	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":state.archetype.get("corpse_form",{}).get("gender","unspecified"),"variant":state.archetype.get("corpse_form",{}).get("variant","default"),"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
 	actor_defeated.emit(fact.duplicate(true))
 	return true
@@ -336,6 +337,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
 	if was_available and core.movement != null: core.movement.actor_unavailable(self,s.request.session,s.actor)
 	if was_available and core.combat != null: core.combat.actor_unavailable(self,s.request.session,s.actor)
+	if was_available and phase != "retired" and core.physical != null: core.physical.actor_unavailable(self,s.request.session,s.actor)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before
 	# its required acknowledgment. Keep private CHAR preparation until that retained
 	# work settles; neither cancellation nor late delivery can publish an enemy.

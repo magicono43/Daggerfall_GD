@@ -161,3 +161,7 @@ func render() -> void:
 		if sequence.mirror: pivot.x = 1.0-pivot.x
 		sprite.offset = Vector2((0.5-pivot.x)*pixels.x,(pivot.y-0.5)*pixels.y)
 		instance.direction = direction; instance.image = id
+
+func release_cue(owner: Object, actor: String, id: String) -> void:
+	if _cue_provider != null and _cue_provider.get_ref() == owner and instances.has(actor):
+		instances[actor].cue_ids.erase(id) # Playback is independent of delivery dedup.

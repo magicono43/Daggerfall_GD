@@ -12,6 +12,12 @@ var callback: Callable
 var randomness: RefCounted
 var catalogs := 0
 
+func release_lethal_event(r: Dictionary) -> Dictionary:
+	var prefix: String = r.session+"/"+r.actor+"/"+r.caller+"/"+r.operation+"/"
+	for id: String in evaluations.keys():
+		if id.begins_with(prefix): evaluations.erase(id); costs.erase(id)
+	return {"ok":true}
+
 func binding() -> Dictionary:
 	return {"role":"controlled-prevention","owner":"FACT","lifetime":"session","required":true,"ready":true,"provider":self,"death_prevention":"controlled-prevention","random_purposes":["combat"]}
 

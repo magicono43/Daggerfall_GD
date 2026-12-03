@@ -1,7 +1,7 @@
 extends RefCounted
 ## CHAR owns durable actor records and their validation/hydration. SAVE receives
 ## portable records, never permission to write the actor store or replay creation.
-const VERSION := "char-native-v2"
+const VERSION := "char-native-v3"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -83,7 +83,7 @@ func _stage(payload: Dictionary) -> Dictionary:
 	var core: RefCounted = a._core.get_ref()
 	if payload.get("schema") != VERSION: return fail("Unsupported character/activity save format. Start a new session.","unsupported_character_format")
 	if not Thread.is_main_thread() or _validating or not a._operation.is_empty() or a.definitions == null or core == null: return fail("CHAR validation is unavailable or reentrant.","busy")
-	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v2 required.")
+	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v3 required.")
 	for id in payload.records:
 		var entry: Variant = payload.records[id]
 		if not a.Paths.valid_id(id) or not entry is Dictionary or entry.size() != 2 or entry.get("kind") not in ["player","enemy"] or not entry.get("record") is Dictionary or entry.record.get("actor") != id or entry.record.get("session") != Context.SCOPE or entry.record.get("content") != 0 or not entry.record.get("career") is String: return fail("Invalid native actor identity/context.")
@@ -159,14 +159,13 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 	for pool in ["health","fatigue","magicka"]:
 		if not a._number(record.current.get(pool),0,derived.limits[pool]): return fail("Saved pools exceed validated owner maxima.")
 	if record.has("vitals") and not a.Vital.valid(record): return fail("Invalid retained vital operations.")
+	if record.get("vitals",{}).get("receipt_count",0) != 0: return fail("Vital delivery still needs consumer release.")
 	if record.has("activity") and (enemy or not a.activity.valid(record)): return fail("Invalid retained activity operations.")
 	if a.Activity.unresolved(record) != 0: return fail("Unresolved physical activity needs its required native participant.","unsupported_character_pending")
 	if record.has("combat") and (enemy or not a.combat_activity.valid_native(record)): return fail("Invalid or unfinished combat cost/practice retention.")
 	if record.has("lethal"):
 		if not a.lethal.valid_native(record,"npc" if enemy else "player") or not record.lethal.active.is_empty(): return fail("Invalid or unfinished lethal history.")
-		for ledger: Dictionary in record.lethal.events.values():
-			for event: Dictionary in ledger.values():
-				if not event.sources.is_empty(): return fail("Required prevention history needs its real native provider.","missing_character_sources")
+		if not record.lethal.events.is_empty(): return fail("Lethal delivery still needs consumer release.")
 	if record.current.health == 0 and (not record.has("lethal") or record.lethal.dead.is_empty()): return fail("Dead pools require a retained confirmed-death fact.")
 	if not enemy:
 		if record.breath.state == "uninitialized":

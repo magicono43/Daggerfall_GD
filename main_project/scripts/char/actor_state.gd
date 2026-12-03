@@ -763,7 +763,7 @@ func death_fact_current(scope: String, actor: String, event: Dictionary) -> bool
 	if not _actors.has(actor): return false
 	var record: Dictionary = _actors[actor].record
 	var state: Dictionary = record.get("lethal",{})
-	return record.session == scope and record.current.health == 0 and not event.is_empty() and state.get("dead") == event and state.get("events",{}).get(event.get("caller"),{}).get(event.get("operation"),{}).get("phase") == "dead"
+	return record.session == scope and record.current.health == 0 and not event.is_empty() and state.get("dead") == event and (state.get("schema") == "lethal-state-v2" or state.get("events",{}).get(event.get("caller"),{}).get(event.get("operation"),{}).get("phase") == "dead")
 
 func terminal_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
@@ -992,7 +992,11 @@ func activity_intake(owners: Dictionary, raw: Variant) -> Dictionary:
 			_core.get_ref().confirm_actor_death(r.session,self,r.actor,dead)
 			if _actors.has(r.actor) and _actors[r.actor].record.session == r.session:
 				lethal_committed.emit(notice)
-				if _actors.has(r.actor) and _actors[r.actor].record.session == r.session: activity_committed.emit(result.duplicate(true))
+				if _actors.has(r.actor) and _actors[r.actor].record.session == r.session:
+					activity_committed.emit(result.duplicate(true))
+					if _actors.has(r.actor) and _actors[r.actor].record.session == r.session:
+						var event: Dictionary = _actors[r.actor].record.lethal.events[dead.caller][dead.operation]
+						if lethal.release_completed(event.request,true).ok: activity.retire_actor(r.actor)
 	_vital_busy = false
 	return _end(result)
 
@@ -1010,3 +1014,26 @@ func activity_projection(scope: String, actor: String, caller := "", operation :
 	var record: Dictionary = _actors[actor].record
 	var state: Dictionary = record.get("activity",{})
 	return {"ok":true,"actor":actor,"session":scope,"revision":record.revision,"content":record.content,"current":view.current,"unresolved":Activity.unresolved(record),"game":state.get("game",null),"simulation":state.get("simulation",null),"fatigue_remainder":state.get("fatigue_remainder",0),"running_remainder":state.get("running_remainder",0),"swimming_remainder":state.get("swimming_remainder",0),"breath":record.breath.duplicate(true),"practice":record.progression.practice.duplicate(),"receipt":activity.receipt(scope,actor,caller,operation),"episode":activity.episode(scope,actor,episode)}
+
+## Release only after the original consumer has retained the committed outcome.
+## Obsolete redelivery then fails ordinary admission/revision checks.
+func release_vital(owner: Object, request: Dictionary) -> Dictionary:
+	if not Vital.request_valid(request) or not _actors.has(request.get("actor")) or _actors[request.actor].record.session != request.session or _actors[request.actor].record.content != request.content or not _core.get_ref().lethal_consumer(request.session,owner,request.caller): return fail("Current vital consumer required.")
+	if _vital_busy or not _operation.is_empty(): return fail("CHAR publication active.","busy")
+	var record: Dictionary = _actors[request.actor].record
+	var state: Dictionary = record.get("vitals",{})
+	var receipt: Dictionary = state.get("receipts",{}).get(request.caller,{}).get(request.operation,{})
+	if not receipt.is_empty():
+		if receipt.request != request or not receipt.acknowledged: return fail("Acknowledged exact vital result required.")
+		for id: String in state.transitions.keys():
+			var t: Dictionary = state.transitions[id]
+			if t.context.get("caller") != request.caller or t.context.get("operation") != request.operation: continue
+			if t.pending:
+				if not Activity.settled(record,request.caller,request.operation): return fail("Vital consequence remains unresolved.")
+				state.pending_count -= 1
+				record.activity.resolved_count -= 1
+			state.transitions.erase(id)
+		state.receipts[request.caller].erase(request.operation)
+		if state.receipts[request.caller].is_empty(): state.receipts.erase(request.caller)
+		state.receipt_count -= 1
+	return lethal.release_completed(request)
