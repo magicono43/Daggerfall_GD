@@ -573,6 +573,8 @@ func fixture_actor_material(_ticket: Dictionary, _mode: String) -> Dictionary:
 	# Pass through the existing CORE constructor seam; no second lifecycle/RNG.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
 	if fixture.get("mode") in ["m2-entry","m2-persistence"]:
+		var material_hex: Variant = fixture.get("actor_material_hex","")
+		if fixture.get("fixture") == "ph-doors-v1" and material_hex is String and material_hex.length() == 64 and material_hex.is_valid_hex_number(false): return seeds.validate_material(material_hex.hex_decode())
 		var material := PackedByteArray(); material.resize(32)
 		return seeds.validate_material(material)
 	if fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]:
@@ -616,7 +618,7 @@ func run_fixture() -> void:
 		if not result.ok or session_shell.quit_phase.is_empty(): get_tree().quit(0 if result.ok else 1)
 		return
 	if fixture.get("mode") == "m2-entry":
-		var script := "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
+		var script := "res://tests/ph_door_cases.gd" if fixture.get("fixture") == "ph-doors-v1" else "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
 		var output := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)

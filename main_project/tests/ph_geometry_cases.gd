@@ -4,6 +4,14 @@ extends "res://tests/m2_persistence_cases.gd"
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Scenario = preload("res://scripts/data/m2_scenarios.gd")
 var _entry_order := []
+var _published_prepare_serial := -1
+func changed_boundary_checks() -> void: pass
+func restored_boundary_checks(_expected: Dictionary) -> void: pass
+func survey_boundary_checks(_review: Dictionary) -> void: pass
+func after_save_boundary_checks() -> void: pass
+func mechanism_probe() -> void: pass
+func content_profile_choice() -> String: return "run"
+func _record_save_terminal(value: Dictionary) -> void: terminals.append(value.duplicate(true))
 
 func result() -> Dictionary:
 	var r := super.result()
@@ -24,7 +32,9 @@ func geometry_checks() -> void:
 	check("all source models instantiated",365,assembly.measurements.geometry_instances)
 	check("shared builds for all selected models",137,assembly.measurements.unique_geometry_builds)
 	check("all declared source seams qualified",8,geometry.connections.size())
-	check("all door leaves remain solid bindings",58,geometry.pending_door_bindings.size())
+	check("all source door bindings retained",58,geometry.door_bindings.size())
+	check("all ordinary doors have their state owner",58,geometry.operating_door_bindings.size())
+	check("no ordinary door owner is pending",0,geometry.pending_door_bindings.size())
 	check("no review door suppression",{},geometry.suppressed)
 	var counts := {"model":0,"flat":0,"light":0,"fixed":0,"random":0,"treasure":0}
 	for binding: Dictionary in geometry.bindings.values():
@@ -38,7 +48,8 @@ func geometry_checks() -> void:
 		check("retained source "+field,{"model":365,"flat":186,"light":71,"fixed":25,"random":17,"treasure":8}[field],counts[field])
 	check("sole real actor; no rat instance",1,core.actors._actors.size())
 	check("no enemy construction retained",0,core.enemies._operations.size())
-	check("combat genuinely unavailable",false,core.physical.available())
+	check("real player physical combat available",true,core.physical.available())
+	check("all source doors owned",60,assembly.mechanism_owner()._states.size())
 	var unknown: Dictionary = geometry.bindings["placement-00001/record-00371"].record
 	check("unknown27 raw target retained",{"kind":27,"target_address":-2},unknown.unused_action.raw)
 	check("unknown27 parameters retained",[3,4,31,19568],[unknown.flags,unknown.magnitude,unknown.sound_index,unknown.address])
@@ -124,7 +135,7 @@ func boundary_checks() -> void:
 func labelled_capture(name: String, label: String) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var panel := PanelContainer.new(); panel.position = Vector2(12,12)
-	var text := Label.new(); text.text = label+"\n"+str(shell.placement.snapshot().position)+" m | geometry review; doors inactive"
+	var text := Label.new(); text.text = label+"\n"+str(shell.placement.snapshot().position)+" m | nonmagical door review"
 	panel.add_child(text); host.add_child(panel)
 	await capture(host,name)
 	panel.free()
@@ -145,7 +156,8 @@ func walk_checks(label: String, ticks := 50, direction: Key = KEY_W) -> void:
 	if label == "opening": check("source cave collision encountered",true,collided)
 
 func save_checks() -> void:
-	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
+	observations.mechanism_native = shell.dungeon_assembly.mechanism_native_owner().save_validate(shell.dungeon_assembly.mechanism_owner().snapshot())
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var identity: Dictionary = await save_named("PH geometry review")
 	check("geometry generation saved",true,not identity.is_empty())
 	if identity.is_empty(): return
@@ -187,10 +199,11 @@ func cold_reader() -> void:
 	check("native five placements",5,shell.dungeon_assembly._committed.occurrences.size())
 	check("native no rat recreated",1,core.actors._actors.size())
 	check("native lighting restored",true,is_instance_valid(core.provider._light))
-	check("native combat disabled",false,core.physical.available())
+	check("native player combat restored",true,core.physical.available())
+	await restored_boundary_checks(expected)
 	shell.render(); select_control("Resume"); await frames(4)
 	await walk_checks("cold-load",20,KEY_S) # Saved at the cave wall; back away from it.
-	await labelled_capture("ph-cold-load","Cold native restore — saved MOVE pose")
+	await labelled_capture("ph-cold-load","Cold native continuation — after resumed WALK")
 	await return_title()
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -199,16 +212,22 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	write(host.controller.mods.root.path_join("Overrides/ph-review.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":Scenario.ENTRY_KEY,"value":{"lighting":{"ambient":0.6,"energy":0.9,"range":14}}}]}))
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
+	_published_prepare_serial = host.controller.providers.definitions.timings.prepare_serial
 	check("full ordinary composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = {"reason":host.controller.prepared_content.get("reason"),"issues":host.controller.prepared_content.get("issues",[])}
 		return result()
-	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu(content_profile_choice()); host.render(); shell.synchronize_startup()
+	_published_prepare_serial = host.controller.providers.definitions.timings.prepare_serial
+	observations.prepare_usec = Time.get_ticks_usec()-started
 	check("normal title provider",true,core.provider.get_script() == preload("res://scripts/session/m2_entry_provider.gd"))
+	if stage == "mechanism-probe":
+		await mechanism_probe()
+		return result()
 	if stage == "reader":
 		await cold_reader()
 	else:
-		check("explicit geometry capability","dungeon-geometry-native-v1",Scenario.native_identity(core.provider.scenario().record).capability)
+		check("explicit door capability","dungeon-doors-native-v1",Scenario.native_identity(core.provider.scenario().record).capability)
 		check("loose presentation attribution","@loose",core.provider.scenario().record.fields.lighting.provider)
 		check("unlisted review route rejected",{},core.provider.selection("absent"))
 		core.state_changed.connect(record_order)
@@ -251,7 +270,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("settings freezes pose",held,shell.placement.snapshot().position)
 		check("settings freezes TIME",clock,core.calendar.query().timestamp)
 		shell.windows.close(shell.windows.top().id); shell.render(); select_control("Resume"); await frames(3)
+		await changed_boundary_checks()
 		await save_checks()
+		await after_save_boundary_checks()
 		var previous: String = core.snapshot().session
 		await return_title()
 		check("title retires geometry",true,shell.dungeon_assembly._committed.is_empty())
@@ -271,6 +292,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				check("survey facing follows published definition "+review.id,true,shell.placement.snapshot().forward.distance_to(Frame.normal(landing.forward)) < 0.0001)
 				check("one capsule after reentry "+review.id,1,shell.placement.find_children("*","CharacterBody3D",true,false).size())
 				check("one actor after reentry "+review.id,1,core.actors._actors.size())
+				await survey_boundary_checks(review)
 				await labelled_capture("ph-"+review.id,review.label+" — "+str(shell.placement.snapshot().marker.placement)+" / "+str(shell.placement.snapshot().marker.record))
 				await return_title()
 			else:
@@ -278,7 +300,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				core.recover_menu(); shell.render()
 		check("initialization stayed covered",true,not _entry_order.is_empty() and _entry_order.all(func(v: bool): return v))
 		core.state_changed.disconnect(record_order)
-		check("single publication reused",1,host.controller.providers.definitions.timings.prepare_serial)
+		check("selected publication reused",_published_prepare_serial,host.controller.providers.definitions.timings.prepare_serial)
 	shell.request_quit(); shell.render()
 	if shell.quit_phase == "confirmation": select_control("Discard and Quit")
 	return result()

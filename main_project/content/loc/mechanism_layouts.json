@@ -1,0 +1,51 @@
+{
+  "domain": "loc.mechanisms",
+  "path": "layouts",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "privateers-hold",
+      "value": {
+        "schema": "nonmagical-mechanisms-v1",
+        "kind": "layout",
+        "layout": "packs/ph#privateers-hold",
+        "profile": "ordinary",
+        "secrets": [
+          {
+            "key": "placement-00001/record-00231",
+            "model": 41020,
+            "action": 30,
+            "trigger": 2,
+            "link": "placement-00001/record-00230",
+            "sweep_contacts": []
+          },
+          {
+            "key": "placement-00001/record-00230",
+            "model": 41042,
+            "action": 8,
+            "trigger": 0,
+            "link": "",
+            "sweep_contacts": [
+              {
+                "key": "placement-00001/record-00232",
+                "resource_sha256": "14352f5c2d1af00d8f2f41f534ef0f3f3ec81ba4186d405e70e198afd933af3d",
+                "record_sha256": "f78f120659b0ea9db3f2829df14a1bad05eaa4751d59a3d1e016850a730ebc5f"
+              },
+              {
+                "key": "placement-00001/record-00233",
+                "resource_sha256": "14352f5c2d1af00d8f2f41f534ef0f3f3ec81ba4186d405e70e198afd933af3d",
+                "record_sha256": "05b186fbd022fc92c97e53689d7d98df3d0a5e76b3b52498640dc77f65eb1317"
+              }
+            ]
+          }
+        ],
+        "overrides": {},
+        "provenance": {
+          "source": "Pinned PH source inventory S0000999.RDB; 231 Direct Activate30 -> 230 linked Rotate8. Separate 301 -> 304 -> 303 lift/throne graph remains unavailable. Ordinary DOR candidates retain independent source identities and raw locks.",
+          "license": "Original classic resources remain external. DFU 1.1.1 MIT interpretation, no source modifications.",
+          "sweep_contacts": "Source 230 bookshelf rotates through fixed bookcases 232/233. Only these exact record and model payload hashes admit authored contact; retain all player collision and stop on other solids/actors."
+        }
+      }
+    }
+  ]
+}

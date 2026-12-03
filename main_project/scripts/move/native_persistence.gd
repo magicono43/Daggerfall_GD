@@ -131,7 +131,14 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if p.desired_posture not in ["standing","crouched"] or typeof(p.pending_stand) != TYPE_BOOL or (p.pending_stand and (p.desired_posture != "standing" or physical.posture != "crouched")): return fail("Invalid retained desired posture.")
 	var a: Node = _owner.get_ref()
 	var input: Dictionary = a.assembly.layouts.location_inputs(a.assembly.registry,payload.layout)
-	if not input.ok or not N.equal_input(_portable_policy(input.data.get("location_assembly",{}).get("placement_policy",Policy.baseline())),payload.policy): return fail("Saved physical placement policy differs from resolved DATA.")
+	if not input.ok: return fail("Saved physical layout policy is unavailable.")
+	var matched_policy: bool = N.equal_input(_portable_policy(input.data.get("location_assembly",{}).get("placement_policy",Policy.baseline())),payload.policy)
+	# A review landing may publish a distinct bounded correction policy. Native
+	# restore keeps that exact DATA policy and validates the saved pose; it never
+	# chooses the landing or uses its arrival anchor as a replacement pose.
+	for landing: Dictionary in input.data.get("arrivals",{}).get("landings",[]):
+		if landing.has("placement_policy") and N.equal_input(_portable_policy(landing.placement_policy),payload.policy): matched_policy = true
+	if not matched_policy: return fail("Saved physical placement policy differs from resolved DATA.")
 	var height: float = payload.policy.height
 	if physical.posture == "crouched":
 		var ground: Dictionary = a.core.actors.definitions.query("move.ground","policy","player")

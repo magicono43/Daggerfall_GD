@@ -122,6 +122,26 @@
           "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
         }
       }
+    },
+    {
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "world",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": true,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 2,
+        "provenance": {
+          "source": "Project-authored door feedback policy; source clips from pinned DFU SoundClips and external SOUND.BSA. Gameplay motion and bashing noise are independent of playback."
+        }
+      },
+      "id": "door"
     }
   ]
 }

@@ -39,6 +39,23 @@ var _policy: Dictionary = {}
 var _content := -1
 var _fresh_receipts: Dictionary = {}
 var _perception_pending := {} # One unfinished Stealth award, released by NPC acknowledgement.
+var _lockpick_pending := {} # Only the current LOC award awaiting consumption.
+func lockpick_practice(owner: Object, request: Dictionary, amount: int) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not is_instance_valid(core.placement) or owner != core.placement.assembly.mechanism_owner() or not owner.practice_current(request) or request.get("session") != core.snapshot().session or request.get("actor") != core.player_actor or amount < 0 or amount > 1000000: return fail("Current LOC pick result required.")
+	if not _lockpick_pending.is_empty(): return _lockpick_pending.result.duplicate(true) if _lockpick_pending.request == request else fail("Previous lockpick practice still requires delivery.")
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	if _motion_custody.has(request.actor): return _end(fail("Performed MOVE work must settle before lockpicking practice."))
+	var record: Dictionary = _actors[request.actor].record
+	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.lockpicking,amount,int(activity._policy.activity.practice_cap))
+	if not award.ok: return _end(award)
+	record.progression.practice.lockpicking = award.after; record.revision += 1
+	_lockpick_pending = {"request":request.duplicate(true),"result":{"ok":true,"amount":amount}}
+	return _end(_lockpick_pending.result.duplicate(true))
+func release_lockpick_practice(owner: Object, request: Dictionary) -> void:
+	var core: RefCounted = _core.get_ref()
+	if is_instance_valid(core.placement) and owner == core.placement.assembly.mechanism_owner() and owner.practice_current(request) and _lockpick_pending.get("request") == request: _lockpick_pending.clear()
 signal vital_committed(outcome: Dictionary)
 signal vital_transition(transition: Dictionary)
 var _vital_busy := false
@@ -779,6 +796,7 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
+	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)

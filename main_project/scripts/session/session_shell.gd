@@ -83,6 +83,8 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 	return {"ok":true}
 
 func _prepare_gameplay_view() -> Dictionary:
+	var mechanisms: Node = dungeon_assembly.mechanism_owner()
+	if mechanisms != null and not mechanisms.cue.is_connected(_mechanism_cue): mechanisms.cue.connect(_mechanism_cue)
 	view.place_origin(ground.placement_view_position(placement.snapshot()))
 	view_camera.reset_physics_interpolation()
 	var composition: Node = host.controller.providers.get("view_composition")
@@ -92,6 +94,12 @@ func _prepare_gameplay_view() -> Dictionary:
 			if not composed.ok: return {"ok":false,"reason":"Required view target is unavailable."}
 		composition.reset_temporal()
 	return {"ok":true}
+
+func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
+	var mechanisms: Node = dungeon_assembly.mechanism_owner()
+	if mechanisms == null: return
+	var cue: Dictionary = mechanisms.audio_projection(key,kind)
+	if cue.ok and cue.sound > 0: local_audio.play(core.snapshot().session,"mechanism-"+key+"-"+str(cue.revision)+"-"+kind,int(cue.sound),"door",point)
 
 func native_gameplay_view() -> bool:
 	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())

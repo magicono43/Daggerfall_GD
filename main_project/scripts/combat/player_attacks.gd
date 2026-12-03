@@ -366,7 +366,7 @@ func _progress_contacts() -> Dictionary:
 			var id: String = target.actor if work.purpose == "enemy" else target.target
 			if not value.found:
 				work.completed.append({"target":id,"status":"skipped","reason":value.get("reason","central-changed")}); work.next += 1; _retain(); continue
-			if _real_settlement and work.purpose == "central" and (value.contact.get("kind") != "solid" or value.contact.get("handling") != "static-impact"):
+			if _real_settlement and work.purpose == "central" and value.contact.get("handling") not in ["static-impact","mechanism"]:
 				# No owner operation has been issued. Keep committed swing cost,
 				# but never invent door/action/civilian execution or pending debt.
 				work.completed.append({"target":id,"status":"not-issued","reason":"environment-owner-required","contact":value.contact.duplicate(true)})

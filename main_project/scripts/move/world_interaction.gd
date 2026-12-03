@@ -23,6 +23,28 @@ var _containers := {} # registered LOC target -> exact collection/geometry
 var _bindings := {} # target identity -> weak collider / incarnation / position
 var _incarnation := 0
 var _following := false
+var _mechanism_request := {}
+func mechanism_request_current(target: Dictionary, selected: String) -> bool:
+	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,selected == "info")
+func register_mechanism(owner: Node, key: String) -> bool:
+	var assembly: Node = _core.get_ref().placement.assembly
+	if owner != assembly.mechanism_owner() or not owner.live(): return false
+	var s: Dictionary = owner.target_binding(self,key)
+	if not s.ok: return false
+	var target := {"session":_scope,"id":s.id,"key":key,"category":"door","ticket":owner.ticket.duplicate(true),"policy":"ordinary"}
+	_targets[s.area.get_instance_id()] = target
+	_targets[s.body.get_instance_id()] = target
+	_bind_target(s.area,s.id)
+	_targets[s.body.get_instance_id()].incarnation = _bindings[s.id].incarnation
+	return true
+func _mechanism(t: Dictionary, selected: String) -> Dictionary:
+	var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
+	if owner == null or not _current(t,selected == "info"): return result("blocked","The mechanism changed.")
+	if selected != "info" and not _access(t).ok: return result("blocked","Required door access is unavailable.")
+	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
+	var outcome: Dictionary = owner.activate(self,t,selected)
+	_mechanism_request.clear()
+	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""))
 var _routes: Array = []
 var diagnostics: Array = []
 var mode := "grab"
@@ -146,6 +168,13 @@ func target() -> Dictionary:
 		if not npc.ok or not npc.activated: return result("blocked")
 		s = {"session":_scope,"id":actor.actor,"actor":actor.actor,"category":"npc","ticket":npc.layout_ticket,"position":[hit.collider.global_position.x,hit.collider.global_position.y,hit.collider.global_position.z],"policy":"npc-visible","collider":hit.collider.get_instance_id()}
 	var resolved := s.duplicate(true)
+	if s.category == "door":
+		var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
+		if owner == null: return result("blocked")
+		var current: Dictionary = owner.projection(s.key)
+		if not current.ok: return result("blocked")
+		resolved.owner_revision = current.revision; resolved.definition = current.definition
+		resolved.visit = current.visit
 	resolved.geometry_serial = physics.serial
 	resolved.distance = ray.origin.distance_to(hit.position)
 	resolved.hit = [hit.position.x,hit.position.y,hit.position.z]
@@ -158,13 +187,18 @@ func _current(t: Dictionary, inspection := false) -> bool:
 		var binding: Dictionary = _bindings.get(t.id,{})
 		if binding.is_empty() or binding.incarnation != t.get("incarnation"): return false
 		var collider: Object = binding.collider.get_ref()
-		if not is_instance_valid(collider) or not collider.is_inside_tree() or collider.global_position != binding.position: return false
+		if not is_instance_valid(collider) or not collider.is_inside_tree(): return false
+		if t.category == "door":
+			var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
+			if owner == null or not owner.target_current(t) or not owner.owns_target(t.key,collider): return false
+		elif collider.global_position != binding.position: return false
 	var core: RefCounted = _core.get_ref()
 	if t.category == "corpse":
 		var s: Dictionary = core.corpses.target_status(_scope,t.actor)
 		if not s.ok or s.corpse != t.id or s.position != t.position: return false
 	elif t.category == "ordinary":
 		if not _containers.has(t.id): return false
+	elif t.category == "door": pass
 	else:
 		var body: Object = instance_from_id(t.collider)
 		if not is_instance_valid(body) or core.enemies.placement.combat_actor(_scope,body).get("actor") != t.actor: return false
@@ -232,12 +266,17 @@ func activate() -> Dictionary:
 		if spell.get("effect_free") != true: return result("blocked",v.feedback.unavailable)
 		if selected != "info" and not _current(t): return result("blocked",v.feedback.stale)
 	# Info cannot enter ordinary quest clicks, replacements or inventory routes.
+	if t.category == "door" and selected == "info": return _mechanism(t,selected)
 	if selected == "info": return result("handled",v.description[t.category])
-	if v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable)
+	if t.category != "door" and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable)
 	_serial += 1
 	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
 	var routed := dispatch_routes(packet)
 	if routed.kind != "not_applicable": return routed
+	if t.category == "door":
+		var operated := _mechanism(t,selected)
+		if operated.kind == "handled": observe_result(packet,operated)
+		return operated
 	if t.category not in ["ordinary","corpse"]: return result("blocked",v.feedback.unavailable)
 	var accessed := _access(t)
 	if not accessed.ok: return result("blocked",v.feedback.unavailable)

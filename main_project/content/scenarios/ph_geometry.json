@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Five-block geometry review. Source doors remain closed and mechanisms inactive. Population, treasure and exterior exit operation are deferred.",
+        "description": "Explore the five-block dungeon with nonmagical doors, physical locks and selected secret passages. Magic, population, treasure, lifts and exterior exit operation remain deferred.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
@@ -92,7 +92,13 @@
           "effects": [],
           "possessions": [],
           "opponents": [],
-          "save": true
+          "save": true,
+          "combat": {
+            "player_model": "course-humanoid",
+            "policy": "stock",
+            "profile": "stock",
+            "relationship": "unclaimed-nonmagical-no-population-v1"
+          }
         },
         "lighting": {
           "ambient": 0.6,
@@ -112,19 +118,23 @@
           },
           {
             "id": "survey-2",
-            "label": "West galleries \u2014 B0000009"
+            "label": "West galleries — B0000009"
           },
           {
             "id": "survey-3",
-            "label": "South galleries \u2014 B0000006"
+            "label": "South galleries — B0000006"
           },
           {
             "id": "survey-4",
-            "label": "East galleries \u2014 B0000003"
+            "label": "East galleries — B0000003"
           },
           {
             "id": "survey-5",
-            "label": "North galleries \u2014 B0000012"
+            "label": "North galleries — B0000012"
+          },
+          {
+            "id": "survey-lock",
+            "label": "Physical lock — review landing"
           }
         ]
       }

@@ -94,7 +94,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		var candidate: Dictionary = shell.dungeon_assembly.marker_candidate(_entry.layout,_entry.route)
 		var physical := {"intent":"doorway","mode":"standing","transport":"foot","effects":[],"fall_history":{},"velocity":Vector3.ZERO,"posture":"standing"}
 		var checked: Dictionary = shell.placement.validate(candidate,physical)
-		result = shell.placement.commit(candidate,checked,core.world.entry_access) if checked.kind in ["exact","corrected"] else {"ok":false,"reason":"M2 capsule placement failed: "+str(checked.get("reason",checked.kind))}
+		result = shell.placement.commit(candidate,checked,core.world.entry_access) if checked.kind in ["exact","corrected"] else {"ok":false,"reason":"M2 capsule placement failed: "+str(checked.get("reason",checked.kind)),"placement":checked.duplicate(true)}
 	if result.get("placement_committed",false):
 		motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
 		result = motion.bind(ticket.scope,v.actor.actor)
@@ -109,7 +109,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
-		if result.ok and v.requirements.has("combat"):
+		if result.ok and v.requirements.has("combat") and not v.requirements.opponents.is_empty():
 			var slots := []
 			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
 			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"m2-opening":slots}}
@@ -125,9 +125,12 @@ func _initialize_m2(ticket: Dictionary) -> void:
 				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
 				result = encounter.bind(ticket.scope,v)
 				if result.ok: _inventory_services.append_array(encounter.services())
+		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty(): _inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout)
 		if result.ok:
 			_m2_scope = ticket.scope
+			var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+			if mechanisms != null and not mechanisms.empty(): _inventory_services.append(mechanisms.service_binding())
 			_prepare_lighting(v.lighting)
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)

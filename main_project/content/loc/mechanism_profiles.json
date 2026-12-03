@@ -1,0 +1,93 @@
+{
+  "domain": "loc.mechanisms",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ordinary",
+      "value": {
+        "schema": "nonmagical-mechanisms-v1",
+        "kind": "profile",
+        "duration": 1.5,
+        "angle_degrees": 90,
+        "lock_lookup": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          25,
+          30,
+          50,
+          128,
+          255
+        ],
+        "pick": {
+          "skill": 1,
+          "level": 5,
+          "difficulty": -5,
+          "offset": 0,
+          "minimum": 5,
+          "maximum": 95,
+          "practice": 1
+        },
+        "bash": {
+          "offset": 20,
+          "difficulty": -1
+        },
+        "sounds": {
+          "unlock": 316,
+          "bash": 7,
+          "open": 25,
+          "close": 24
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT: DaggerfallActionDoor defaults and RDBLayout.AddActionDoor lock lookup; angle +90 in the Godot reflected frame corresponds to Unity -90. RULE-009 integer interior formula; COMBAT-006 interior bash. SoundClips selectors use external DAGGER.SND through the existing classic decoder.",
+          "collision": "MOVE-021 ordinary open/moving nonblocking; visually closed pending solid-occupant clearance; no timeout or pushing."
+        },
+        "show_exact": false,
+        "difficulty_labels": [
+          {
+            "text": "This lock is very difficult.",
+            "minimum": 0
+          },
+          {
+            "text": "This lock is difficult.",
+            "minimum": 30
+          },
+          {
+            "text": "This lock is moderately difficult.",
+            "minimum": 50
+          },
+          {
+            "text": "This lock seems easy.",
+            "minimum": 75
+          },
+          {
+            "text": "This lock seems very easy.",
+            "minimum": 95
+          }
+        ],
+        "modes": {
+          "info": "info",
+          "talk": "toggle",
+          "steal": "pick",
+          "grab": "toggle"
+        },
+        "collision": {
+          "motion": "nonblocking",
+          "open": "nonblocking",
+          "closed": "clear-solid-occupants",
+          "target_moving": true,
+          "target_open": true
+        }
+      }
+    }
+  ]
+}

@@ -2,21 +2,21 @@
   "domain": "move.interactions", "path": "profiles", "operation": "add",
   "entries": [{"id":"ordinary", "value":{
     "schema":"world-interaction-v1", "kind":"interaction",
-    "reach":{"ordinary":3.2,"corpse":3.75,"npc":6.4},
-    "info_reach":{"ordinary":3.2,"corpse":3.75,"npc":12.8},
+    "reach":{"ordinary":3.2,"corpse":3.75,"npc":6.4,"door":3.2},
+    "info_reach":{"ordinary":3.2,"corpse":3.75,"npc":12.8,"door":8.0},
     "modes":{"steal":"unavailable","grab":"inspect","info":"describe","talk":"unavailable"},
     "mode_labels":{"steal":"Steal","grab":"Grab","info":"Info","talk":"Talk"},
-    "description":{"ordinary":"A container.","corpse":"Remains.","npc":"A person or creature."}, "private_prompt":"Inspect this private container?",
+    "description":{"ordinary":"A container.","corpse":"Remains.","npc":"A person or creature.","door":"A door."}, "private_prompt":"Inspect this private container?",
     "feedback":{"unavailable":"This is temporarily unavailable.","far":"That is too far away.","empty":"There is nothing to take.","stale":"The original target is no longer accessible. Interact again.","full":"You cannot carry any more.","partial":"Took {quantity}; {remainder} remain.","taken":"Took {quantity}."},
     "arrow_shortcut":true, "access":"ordinary-nonprivate-nonquest",
     "provenance":{"source":"MOVE-018/019/022 approved baselines; metre mapping 0.025; explicit project Info policy; ordinary no-property/no-quest context only","license":"project-authored"}
   }}, {"id":"npc-visible", "value":{
     "schema":"world-interaction-v1", "kind":"interaction",
-    "reach":{"ordinary":3.2,"corpse":3.75,"npc":6.4},
-    "info_reach":{"ordinary":3.2,"corpse":3.75,"npc":12.8},
+    "reach":{"ordinary":3.2,"corpse":3.75,"npc":6.4,"door":3.2},
+    "info_reach":{"ordinary":3.2,"corpse":3.75,"npc":12.8,"door":8.0},
     "modes":{"steal":"unavailable","grab":"unavailable","info":"describe","talk":"unavailable"},
     "mode_labels":{"steal":"Steal","grab":"Grab","info":"Info","talk":"Talk"},
-    "description":{"ordinary":"An object.","corpse":"Remains.","npc":"A person or creature."}, "private_prompt":"Inspect this private container?",
+    "description":{"ordinary":"An object.","corpse":"Remains.","npc":"A person or creature.","door":"A door."}, "private_prompt":"Inspect this private container?",
     "feedback":{"unavailable":"This interaction is not available.","far":"That is too far away.","empty":"There is nothing to take.","stale":"The original target is no longer accessible. Interact again.","full":"You cannot carry any more.","partial":"Took {quantity}; {remainder} remain.","taken":"Took {quantity}."},
     "arrow_shortcut":false, "access":"participant",
     "provenance":{"source":"Explicit visible NPC descriptions only; dialogue and pickpocket owners remain unavailable","license":"project-authored"}

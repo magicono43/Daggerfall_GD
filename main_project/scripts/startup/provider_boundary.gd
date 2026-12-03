@@ -41,6 +41,8 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_air_hook("move.landing-damage",preload("res://scripts/rule/air_formulas.gd").new().damage)
 	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/item_formulas.gd").new().declare(formulas)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_stealth_hook(preload("res://scripts/rule/stealth_formula.gd").new().calculate)
+	if _baseline_setup.ok: _baseline_setup = formulas.declare_lockpick_hook("loc.lockpick-raw",preload("res://scripts/rule/lockpicking.gd").new().raw)
+	if _baseline_setup.ok: _baseline_setup = formulas.declare_lockpick_hook("loc.lockpick-chance",preload("res://scripts/rule/lockpicking.gd").new().chance)
 	var player_timing := preload("res://scripts/rule/player_timing.gd").new()
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_player_timing_hook("combat.melee-frame",player_timing.melee)
 	if _baseline_setup.ok: _baseline_setup = formulas.declare_player_timing_hook("combat.bow-cooldown",player_timing.bow)
@@ -62,6 +64,7 @@ func _init() -> void:
 	world_materials.definitions = definitions
 	world_materials.classic = classic
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/interactions.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/mechanisms.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(corpse_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/first_person_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/combat_feedback.gd").new(),"",[])

@@ -2,12 +2,19 @@ extends Node3D
 ## MOVE-only query Areas: never movement/projectile bodies or AV dependencies.
 var _core: WeakRef
 var instances := {}
+var _mechanisms: WeakRef
 func bind(core: RefCounted) -> void:
 	_core = weakref(core); core.retiring.connect(retire_scope)
 func _physics_process(_delta: float) -> void: synchronize()
 func synchronize() -> void:
 	if _core == null or _core.get_ref() == null: return
 	var core: RefCounted = _core.get_ref()
+	if is_instance_valid(core.placement):
+		var owner: Node = core.placement.assembly.mechanism_owner()
+		if owner != null and owner.live() and (_mechanisms == null or _mechanisms.get_ref() != owner):
+			var registered := true
+			for key: String in owner.registration_keys(): registered = core.interactions.register_mechanism(owner,key) and registered
+			if registered: _mechanisms = weakref(owner)
 	var seen := {}
 	for s: Dictionary in core.corpses.presentation_roster(core.snapshot().session):
 		if s.placement.is_empty() or not core.enemies.placement.assembly.readiness(s.source.layout_ticket).get("activated",false): continue
@@ -26,5 +33,6 @@ func synchronize() -> void:
 		if seen.has(id): continue
 		core.interactions.unregister(instances[id]); instances[id].queue_free(); instances.erase(id)
 func retire_scope(_scope: String) -> void:
+	_mechanisms = null
 	for area: Area3D in instances.values(): area.queue_free()
 	instances.clear()

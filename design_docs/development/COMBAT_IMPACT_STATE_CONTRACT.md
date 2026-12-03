@@ -1,3 +1,5 @@
+**Nonmagical door D1 extension, 2026-12-03:** An actual admitted player central contact can now settle through LOC. COMBAT retains `_environment_pending` only until the original player contact consumes its result, including lost-ack retry. CHAR pays the genuine swing cost first; no door health or environmental hand practice is added. LOC receives the exact contact and current WORLD unclaimed/nonmagical proof, owns the one bash roll and resulting lock/motion, and rejects missing required context. Native capture refuses unfinished delivery; scope retirement releases it. See [D1 contract](../../main_project/scripts/loc/MECHANISMS.md) and [execution evidence](evidence/IMP-042-D1-2026-12-03.md).
+
 **Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
 
 # Combat and impacts — current work and resulting state

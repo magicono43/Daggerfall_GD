@@ -14,7 +14,7 @@ static func native_identity(record: Dictionary) -> Dictionary:
 		values[field] = record.value[field]
 		sources[field] = record.get("fields",{}).get(field,{})
 	var key: String = record.identity.record
-	return {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-geometry-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+	return {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-doors-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -24,7 +24,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -47,7 +47,12 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.save != true or not r.opponents is Array or r.opponents.size() != 1: return "Explicit one-opponent no-effects encounter required."
 		if not r.opponents[0] is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.opponents[0],["slot","archetype"]) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].slot) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].archetype): return "Typed authored opponent required."
 		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
-	elif id not in [KEY,ENTRY_KEY] or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Walking/geometry capability has no opponents, effects or grants."
+	elif id == ENTRY_KEY:
+		var r: Variant = v.get("requirements")
+		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.opponents != [] or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "unclaimed-nonmagical-no-population-v1": return "Explicit nonmagical player-combat capability required."
+		for field in ["policy","player_model","profile"]:
+			if not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.combat[field]): return "Stable nonmagical combat definition required."
+	elif id != KEY or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Walking/geometry capability has no opponents, effects or grants."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Scenario provenance required."
 	var a: Variant = v.get("actor")
 	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or a.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return "Explicit level-one authored actor required; full creation/grants remain pending."
@@ -58,6 +63,13 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not a.get("attributes") is Dictionary or not a.get("skills") is Dictionary: return "Permanent actor assignments required."
 	var light: Variant = v.get("lighting")
 	if not light is Dictionary or light.size() != 3 or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("ambient"),0.05,1.0) or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("energy"),0,3) or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("range"),2,20): return "Bounded presentation lighting required."
+	return ""
+func _combat_reference_error(resources: Dictionary, combat: Dictionary, models: Array) -> String:
+	for model in models:
+		var definition: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(model,{}).get("value",{})
+		if definition.get("kind") != "model" or definition.get("payload") != "none" or definition.get("strike") != "none" or definition.get("reaction") != "none": return "Required no-effects physical model is unavailable."
+	if resources.get("combat.physical:profiles",{}).get("records",{}).get(combat.policy,{}).get("value",{}).get("kind") != "policy": return "Required physical policy unavailable."
+	if resources.get("combat.player-attacks:profiles",{}).get("records",{}).get(combat.profile,{}).get("value",{}).get("schema") != "player-attacks-v2": return "Required player attack profile unavailable."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var issues := []
@@ -80,11 +92,13 @@ func validate_references(resources: Dictionary) -> Array:
 			var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(archetype.get("corpse",""),{}).get("value",{})
 			if motion.get("mode") != "ground" or motion.get("open_doors") != false or motion.get("bash_doors") != false or corpse.get("work") != []: reason = "Encounter requires supported ground movement without door/quest-death collaborators."
 			if slot.get("kind") != "slot" or slot.get("layout") != v.layout or opponent.archetype not in slot.get("archetypes",[]) or archetype.get("kind") != "archetype" or archetype.get("reaction") != "hostile" or archetype.get("spells") != {"mode":"explicit","tiers":[],"entries":[]} or body.get("locomotion") != "ground" or body.get("water") != "dry" or loadout.get("entries") != [] or loadout.get("equipment_layout") != "none": reason = "Encounter requires real hostile ground actor, explicit empty spells and ordinary unequipped loadout facts and matching slot."
-			for model in [v.requirements.combat.player_model,archetype.get("physical","")]:
-				var definition: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(model,{}).get("value",{})
-				if definition.get("kind") != "model" or definition.get("payload") != "none" or definition.get("strike") != "none" or definition.get("reaction") != "none": reason = "Required no-effects physical model is unavailable."
-			if resources.get("combat.physical:profiles",{}).get("records",{}).get(v.requirements.combat.policy,{}).get("value",{}).get("kind") != "policy": reason = "Required encounter physical policy unavailable."
-			if resources.get("combat.player-attacks:profiles",{}).get("records",{}).get(v.requirements.combat.profile,{}).get("value",{}).get("schema") != "player-attacks-v2": reason = "Required encounter player attack profile unavailable."
+			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model,archetype.get("physical","")])
+			if not combat_error.is_empty(): reason = combat_error
+		if id == ENTRY_KEY:
+			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model])
+			if not combat_error.is_empty(): reason = combat_error
+			var mechanism: Dictionary = resources.get("loc.mechanisms:layouts",{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{}).get("value",{})
+			if mechanism.get("kind") != "layout" or mechanism.get("layout") != v.layout: reason = "Required nonmagical LOC admission unavailable."
 		if parts.size() != 2 or layout.get("kind") != "layout" or layout.get("data",{}).get("location") != v.location: reason = "Required scenario layout/location absent or changed."
 		elif career.get("kind") != "class": reason = "Required playable career absent."
 		else:

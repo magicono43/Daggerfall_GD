@@ -26,6 +26,13 @@ var _prepared_viewport: SubViewport
 var _prepared_root: Node3D
 var measurements := {}
 var _acoustic_doors := {} # Scope/ticket-qualified explicit LOC classification.
+var mechanism_persistence: RefCounted
+func mechanism_owner(ticket: Dictionary = {}) -> Node:
+	var root: Node3D = _prepared_root if not ticket.is_empty() and _prepared.get("ticket") == ticket else _live
+	return root.get_node_or_null("Mechanisms") if is_instance_valid(root) else null
+func mechanism_native_owner() -> RefCounted:
+	if mechanism_persistence == null: mechanism_persistence = preload("res://scripts/loc/mechanism_persistence.gd").new(self)
+	return mechanism_persistence
 
 ## Bounded authored geometry seam, not an IMP-042 open/close mutation provider.
 func register_acoustic_door(ticket: Dictionary, body: StaticBody3D) -> bool:
@@ -62,6 +69,10 @@ func audio_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Arra
 	var key := _hit_record(hit.collider,int(hit.shape))
 	if root == null or not root.is_ancestor_of(hit.collider) or not view.get("bindings",{}).has(key): return {"supported":false,"kind":"foreign-obstruction"}
 	var binding: Dictionary = view.bindings[key]
+	var mechanisms := mechanism_owner(ticket)
+	if mechanisms != null:
+		var dynamic: Dictionary = mechanisms.classification(hit)
+		if not dynamic.is_empty(): return {"supported":true,"blocked":true,"provider":"LOC-current-mechanism-audio-ray","record":dynamic.record}
 	if binding.record.get("door_metadata",{}).get("candidate",false) or binding.get("attack_handling") != "static-impact": return {"supported":false,"kind":"door-or-action-owner-unavailable"}
 	return {"supported":true,"blocked":true,"provider":"LOC-static-audio-ray","record":binding.identity.duplicate(true)}
 
@@ -576,6 +587,11 @@ func finish(ticket: Dictionary) -> Dictionary:
 			var route: Dictionary = _stage.markers.routes.get(intended.route,{})
 			if route.is_empty() or route.kind != intended.kind or route.doorway != intended.doorway: return _discard("invalid_route_intent","Original route kind/doorway does not match its effective binding.",intended)
 	var bindings := {}
+	var mechanisms := preload("res://scripts/loc/mechanisms.gd").new()
+	mechanisms.name = "Mechanisms"
+	_stage.root.add_child(mechanisms)
+	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket)
+	if not mechanism_result.ok: return _discard("invalid_mechanisms",mechanism_result.reason)
 	for key: String in _stage.bindings:
 		var binding: Dictionary = _stage.bindings[key].duplicate(true)
 		binding.erase("node")
@@ -590,7 +606,12 @@ func finish(ticket: Dictionary) -> Dictionary:
 	candidate.action_axis_owner_ready = _stage.pending_action_axis_bindings.is_empty()
 	candidate.marker_ready = _stage.markers != null
 	candidate.marker_version = _stage.markers.version if _stage.markers != null else ""
-	candidate.pending_door_bindings = _stage.doors.keys().duplicate()
+	candidate.door_bindings = _stage.doors.keys().duplicate()
+	candidate.operating_door_bindings = mechanisms.ordinary_keys()
+	candidate.pending_door_bindings = candidate.door_bindings.filter(func(key: String): return key not in candidate.operating_door_bindings)
+	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary): return record_key(identity.placement,identity.record) not in mechanisms.registration_keys())
+	candidate.door_state_owner_ready = candidate.pending_door_bindings.is_empty()
+	candidate.mechanism_definition = mechanisms.definition
 	var geometry_input: Dictionary = _stage.input.data.duplicate(true)
 	geometry_input.erase("context")
 	geometry_input.erase("arrivals")
@@ -691,7 +712,7 @@ func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictiona
 	selected.events = []
 	if selected.ok:
 		selected.desired_context = {"space":{"kind":"dungeon","layout":view.layout.duplicate(true)},"doorway_side":"marker"}
-		selected.placement_policy = view.get("placement_policy",{}).duplicate(true)
+		selected.placement_policy = selected.get("placement_policy",view.get("placement_policy",{})).duplicate(true)
 		selected.marker.layout_version = view.layout_version
 		selected.marker.marker_version = view.marker_version
 	selected.handoff_id = Hash.digest({"ticket":ticket,"activation_session":selected.activation_session,"route":route,"index":index,"marker":selected.get("marker",{}),"return":selected.get("return",{})})
@@ -772,6 +793,10 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
 ## are not guessed to be an operating MOVE-021 door. A qualified dynamic owner
 ## must supply its separate door/interaction classification when integrated.
 func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	var mechanisms := mechanism_owner(ticket)
+	if mechanisms != null:
+		var dynamic: Dictionary = mechanisms.classification(hit)
+		if not dynamic.is_empty(): return dynamic
 	var view := _view(ticket)
 	if view.is_empty() or not is_instance_valid(hit.get("collider")) or not hit.get("collider") is StaticBody3D: return _result("foreign_attack_geometry")
 	var key := _hit_record(hit.collider,int(hit.get("shape",-1)))
@@ -801,6 +826,7 @@ func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	if not body is StaticBody3D: return _result("corpse_moving_support_unavailable")
 	var surface := attack_surface(ticket,{"collider":body,"shape":int(contact.get("shape",-1))})
 	if not surface.ok: return _result("corpse_foreign_support")
+	if surface.get("handling") != "static-impact": return _result("corpse_moving_support_unavailable")
 	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
 
 func spatial_context(ticket: Dictionary, frame: String, position: Vector3) -> Dictionary:

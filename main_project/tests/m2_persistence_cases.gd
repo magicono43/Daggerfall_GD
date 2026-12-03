@@ -91,6 +91,14 @@ func load_slot(identity: Dictionary, cancel := false) -> void:
 	if core.snapshot().ready and shell.windows.top().get("window") != "pause": shell.pause()
 	shell.render(); select_control("Load" if core.snapshot().ready else "Load Game"); shell.render()
 	var picker: RefCounted = shell.save_picker
+	# A focused course can save several fresh visits/characters. Navigate the
+	# actual stock group controls before looking for the exact saved slot.
+	for group in picker.listing.get("groups",[]).size():
+		if picker.group == identity.character: break
+		var next := host.panel.find_child("next-character",true,false) as Button
+		if not is_instance_valid(next): break
+		next.pressed.emit(); shell.render()
+	check("stock saved character group",identity.character,picker.group)
 	var control := host.panel.find_child(("slot-"+identity.character+"/"+identity.slot).validate_node_name(),true,false) as Button
 	check("stock exact slot control",true,is_instance_valid(control))
 	if not is_instance_valid(control): return

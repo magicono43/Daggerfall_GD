@@ -1,3 +1,20 @@
+**Current bounded sequencing decision, 2026-12-03:** The user chooses the
+[IMP-042 D1 assignment](handoffs/IMP-042-NONMAGICAL-DOORS-PROMPT.md): production
+nonmagical doors, physical lock interaction and selected PH secret passages,
+explicitly deferring magic. Accepted IMP-013/019/023 and delivered PH-01 provide
+its foundations; real interaction/collision/native extensions are part of D1.
+This bounded contribution may proceed when the prompt is issued without first
+implementing IMP-033/058. The full-task prerequisites/table below remain valid;
+neither missing magic implementation nor full IMP-042 is marked complete. Current
+priority is D1, rather than a whole magic detour solely to open ordinary doors.
+The prompt has now been issued and the bounded D1 implementation is recorded in
+the [execution ledger](evidence/IMP-042-D1-2026-12-03.md). PH-03/04 and selected
+231→230 PH-05 motion now have actual player/LOC/RULE/COMBAT/native integrations;
+focused headless/rendered and independent cold-load checks pass. The 301→304→303
+throne/lift, MAGIC, real NPC
+door use, exit/reentry and composed full-dungeon continuation remain obligations.
+No comprehensive checkpoint or Windows export is authorized by that delivery.
+
 **PH-01 delivered contribution, 2026-12-03:** Initial ordinary five-block
 composition, source resource/scenery selection, guarded review landings and eight
 declared seam envelopes are implemented through existing owners. See the

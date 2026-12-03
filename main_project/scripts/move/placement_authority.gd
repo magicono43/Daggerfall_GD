@@ -13,6 +13,11 @@ var _receipts := {}
 var _serial := 0
 var _committing := false
 var _ground_owner: WeakRef
+## LOC may change CHAR practice only after MOVE delivers performed activity.
+## This never advances time, fabricates an interval or clears unfinished work.
+func prepare_mechanism_attempt(requester: Object, scope: String, actor: String) -> Dictionary:
+	if not is_instance_valid(assembly) or requester != assembly.mechanism_owner() or scope != _actor_scope or scope != core.snapshot().session or actor != core.player_actor or _committing or _ground_owner == null or _ground_owner.get_ref() == null: return {"ok":false,"reason":"Current LOC/MOVE actor boundary required."}
+	return _ground_owner.get_ref().retry_activity()
 var _ground_sequence := 0
 var _ground_last: Dictionary = {}
 var air := preload("res://scripts/move/air_history.gd").new()

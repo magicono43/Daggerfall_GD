@@ -1,0 +1,311 @@
+extends Node
+## LOC current facts only. This node belongs to one prepared layout incarnation.
+## No completed activation IDs survive delivery. MOVE/COMBAT own input cursors.
+const Data = preload("res://scripts/data/mechanisms.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+const TARGET_LAYER := 1 << 20
+var assembly: Node
+var profile := {}
+var _states := {}
+var colliders := {}
+var ticket := {}
+var definition := ""
+var revision := 0
+var _operation := {}
+var _pick_pending := {}
+signal cue(key: String, kind: String, point: Vector3)
+static func resource_identity(provenance: Dictionary) -> Dictionary:
+	return {"sha256":provenance.get("sha256",""),"converter":provenance.get("converter",""),"profile":provenance.get("profile","")}
+
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"mechanism_unavailable","reason":reason}
+func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticket: Dictionary) -> Dictionary:
+	assembly = owner; ticket = layout_ticket.duplicate(true)
+	var selection: Dictionary = owner.registry.query(Data.DOMAIN,"layouts",layout_ref.get_slice("#",1))
+	if not selection.ok: return {"ok":true} # No execution admission for undeclared layouts.
+	if selection.record.value.layout != layout_ref: return fail("Mechanism layout identity differs.")
+	var spec: Dictionary = selection.record.value
+	var read: Dictionary = owner.registry.query(Data.DOMAIN,"profiles",spec.profile)
+	if not read.ok: return fail("Required door profile missing.")
+	profile = read.record.value.duplicate(true)
+	var secrets := {}
+	for s: Dictionary in spec.secrets:
+		var b: Dictionary = bindings.get(s.key,{})
+		if b.is_empty() or b.record.get("model_id") != s.model or b.record.get("action",{}).get("kind") != s.action or b.record.get("trigger_starting_lock") != s.trigger or b.get("action_target","") != s.link: return fail("Required secret source binding changed: "+s.key)
+		if int(s.action) not in [8,30] or (int(s.action) == 8 and int(b.record.action.axis) != 4): return fail("Selected mechanism needs an unsupported motion owner: "+s.key+" / "+str(b.record.action))
+		for contact: Dictionary in s.sweep_contacts:
+			var peer: Dictionary = bindings.get(contact.key,{})
+			if peer.is_empty() or Hash.digest(peer.record) != contact.record_sha256 or peer.get("geometry_provenance",{}).get("sha256") != contact.resource_sha256: return fail("Authored sweep contact source changed: "+contact.key)
+		secrets[s.key] = s
+	var identities := {}
+	for key: String in bindings:
+		var b: Dictionary = bindings[key]
+		var ordinary: bool = b.record.get("door_metadata",{}).get("candidate",false)
+		if not ordinary and not secrets.has(key): continue
+		if not is_instance_valid(b.get("node")) or not is_instance_valid(b.get("body")): return fail("Required physical mechanism resource absent: "+key)
+		if ordinary and int(b.record.get("action",{}).get("kind",0)) != 0: return fail("Ordinary door attached action needs a qualified composition: "+key)
+		var lock := 0
+		if ordinary:
+			var raw: int = b.record.trigger_starting_lock
+			if raw > 255: return fail("Unsupported source lock bits: "+key)
+			lock = int(profile.lock_lookup[raw >> 4])
+			if spec.overrides.has(key):
+				var o: Dictionary = spec.overrides[key]
+				if o.model != b.record.model_id or o.raw_lock != raw: return fail("Lock correction input guard differs: "+key)
+				lock = int(o.lock)
+			if lock >= 20: return fail("Required magical lock owner unavailable: "+key)
+		var node: Node3D = b.node
+		var body: StaticBody3D = b.body
+		var collision: CollisionShape3D = body.get_child(0)
+		var area := Area3D.new(); area.collision_layer = TARGET_LAYER; area.collision_mask = 0
+		area.monitoring = false; area.monitorable = false
+		var target := CollisionShape3D.new(); target.shape = collision.shape; target.transform = collision.transform
+		area.add_child(target); node.add_child(area)
+		var box := BoxShape3D.new()
+		var local_bounds := AABB()
+		var first := true
+		var points: PackedVector3Array = collision.shape.get_faces() if collision.shape is ConcavePolygonShape3D else collision.shape.points if collision.shape is ConvexPolygonShape3D else PackedVector3Array()
+		if points.is_empty(): return fail("Required mechanism collision topology unavailable: "+key)
+		for point: Vector3 in points:
+			var p: Vector3 = collision.transform*point
+			if first: local_bounds = AABB(p,Vector3.ZERO); first = false
+			else: local_bounds = local_bounds.expand(p)
+		box.size = local_bounds.size.max(Vector3(0.02,0.02,0.02))
+		target.shape = box; target.transform = Transform3D(Basis.IDENTITY,local_bounds.get_center())
+		var guard := Hash.digest([b.identity,b.record,resource_identity(b.geometry_provenance),spec.overrides.get(key,{}),secrets.get(key,{}),profile,selection.record.identity,read.record.identity])
+		_states[key] = {"id":"mechanism-"+Hash.digest([layout_ref,key]),"key":key,"ordinary":ordinary,"node":node,"body":body,"area":area,"base":node.transform,"box":box,"centre":local_bounds.get_center(),"definition":guard,"lock":lock,"failed_skill":null,"open":false,"pending":false,"motion":{},"revision":0,"action":b.record.get("action",{}).duplicate(true),"link":b.get("action_target",""),"trigger":int(b.record.get("trigger_starting_lock",0)),"identity":b.identity.duplicate(true)}
+		_states[key].sound = int(b.record.get("sound_index",0))
+		_states[key].sweep_contacts = secrets.get(key,{}).get("sweep_contacts",[]).map(func(contact: Dictionary): return contact.key)
+		colliders[body.get_instance_id()] = key; colliders[area.get_instance_id()] = key
+		identities[key] = guard
+	for key: String in secrets:
+		var s: Dictionary = _states[key]
+		if s.action.kind == 8:
+			if not s.link.is_empty() or s.trigger != 0: return fail("Rotation requires the qualified linked-only terminal mapping: "+key)
+		else:
+			if s.trigger not in [2,6,7,9] or s.link.is_empty() or not _states.has(s.link) or _states[s.link].ordinary or _states[s.link].action.kind != 8: return fail("Required direct-to-rotation mapping unavailable: "+key)
+	for key: String in spec.overrides:
+		if not _states.has(key) or not _states[key].ordinary: return fail("Lock override requires its exact ordinary door binding: "+key)
+	definition = Hash.digest(identities)
+	return {"ok":true}
+
+func scope() -> String:
+	var ready: Dictionary = assembly.readiness(ticket)
+	return assembly._committed.get("activation_session","") if ready.get("activated",false) else ""
+func visit() -> String: return assembly.core.world.geometry(scope()).get("visit","")
+func live() -> bool:
+	return is_inside_tree() and not scope().is_empty() and scope() == assembly.core.snapshot().session
+func service_binding() -> Dictionary:
+	return {"role":"LOC-nonmagical-mechanisms","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"random_purposes":["combat"],"formula_hooks":["loc.lockpick-raw","loc.lockpick-chance"]}
+func key_for(collider: Object) -> String: return colliders.get(collider.get_instance_id(),"") if is_instance_valid(collider) else ""
+func empty() -> bool: return _states.is_empty()
+func registration_keys() -> Array: return _states.keys()
+func ordinary_keys() -> Array: return _states.keys().filter(func(key: String): return _states[key].ordinary)
+func target_binding(requester: Object, key: String) -> Dictionary:
+	if requester != assembly.core.interactions or not live() or not _states.has(key): return fail("Current MOVE registration owner required.")
+	var s: Dictionary = _states[key]
+	return {"ok":true,"id":s.id,"area":s.area,"body":s.body}
+func owns_target(key: String, collider: Object) -> bool:
+	return live() and _states.has(key) and _states[key].area == collider
+func audio_projection(key: String, kind: String) -> Dictionary:
+	if not live() or not _states.has(key) or not profile.sounds.has(kind): return {"ok":false}
+	var s: Dictionary = _states[key]
+	return {"ok":true,"sound":int(profile.sounds[kind]) if s.ordinary else int(s.sound),"revision":revision}
+func projection(key: String) -> Dictionary:
+	if not live() or not _states.has(key): return fail("Current scoped mechanism unavailable.")
+	var s: Dictionary = _states[key]
+	return {"ok":true,"id":s.id,"key":key,"session":scope(),"visit":visit(),"ticket":ticket.duplicate(true),"revision":s.revision,"definition":s.definition,"lock":s.lock,"failed_skill":s.failed_skill,"open":s.open,"moving":not s.motion.is_empty(),"pending":s.pending,"ordinary":s.ordinary,"transform":s.node.global_transform,"identity":s.identity.duplicate(true)}
+func target_current(t: Dictionary) -> bool:
+	var p := projection(t.get("key",""))
+	return p.ok and _targetable(_states[p.key]) and p.session == t.get("session") and p.visit == t.get("visit") and p.ticket == t.get("ticket") and p.revision == t.get("owner_revision") and p.definition == t.get("definition") and p.id == t.get("id")
+func _targetable(s: Dictionary) -> bool:
+	return not s.ordinary or (bool(profile.collision.target_moving) if not s.motion.is_empty() else bool(profile.collision.target_open) if s.open else true)
+func _target_layer(s: Dictionary) -> void: s.area.collision_layer = TARGET_LAYER if _targetable(s) else 0
+func classification(hit: Dictionary) -> Dictionary:
+	var key := key_for(hit.get("collider"))
+	if key.is_empty() or not live(): return {}
+	var s: Dictionary = _states[key]
+	return {"ok":true,"id":s.id,"kind":"door" if s.ordinary else "solid","state":"moving" if not s.motion.is_empty() else "open" if s.open else "closed","targetable":_targetable(s),"handling":"mechanism","record":s.identity.duplicate(true)}
+func _changed(s: Dictionary) -> void: revision += 1; s.revision += 1
+func _pose(s: Dictionary, progress: float) -> Transform3D:
+	var angle: float = deg_to_rad(float(profile.angle_degrees)) if s.ordinary else -float(s.action.magnitude)*TAU/2048.0
+	return s.base*Transform3D(Basis(Vector3.UP,angle*progress),Vector3.ZERO)
+func _begin(s: Dictionary) -> Dictionary:
+	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
+	if s.ordinary and s.lock > 0: return {"ok":true,"kind":"locked","reason":"The door is locked."}
+	var duration: float = float(profile.duration) if s.ordinary else float(s.action.duration)/20.0
+	if duration <= 0: return fail("Invalid motion duration.")
+	s.motion = {"from":1.0 if s.open else 0.0,"to":0.0 if s.open else 1.0,"elapsed":0.0,"duration":duration}
+	s.pending = false
+	if s.ordinary: s.body.collision_layer = 0
+	_target_layer(s)
+	_changed(s)
+	if not s.ordinary or not s.open: cue.emit(s.key,"open",s.node.global_position)
+	return {"ok":true,"kind":"moving","reason":""}
+func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
+	if owner != assembly.core.interactions or not owner.mechanism_request_current(target,mode) or not target_current(target): return fail("Stale mechanism request.")
+	var s: Dictionary = _states[target.key]
+	if mode == "info": return inspect(s)
+	if not _pick_pending.is_empty(): return fail("A lockpicking result is still being delivered.")
+	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
+	if s.ordinary:
+		var intent: String = profile.modes.get(mode,"unavailable")
+		if intent == "unavailable": return fail("This interaction is unavailable for this door.")
+		if intent == "pick" and s.lock > 0: return _pick(s)
+		if s.lock > 0: return inspect(s)
+		return _begin(s)
+	if mode not in ["grab","talk"] or s.trigger not in [2,6,7,9]: return fail("This mechanism does not accept that trigger.")
+	# Selected classic Activate30 links dispatch at activation. Preflight the whole
+	# admitted path before starting any effect. No recursive or deferred queues.
+	if s.action.kind != 30: return fail("This motion requires its authored linked trigger.")
+	var destination: Dictionary = _states.get(s.link,{})
+	if destination.is_empty(): return fail("Required linked motion unavailable.")
+	if not destination.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The linked mechanism is moving."}
+	var accepted := _begin(destination)
+	if accepted.ok: _changed(s)
+	return accepted
+func inspect(s: Dictionary) -> Dictionary:
+	if not s.ordinary: return {"ok":true,"kind":"described","reason":"A mechanism."}
+	if not s.motion.is_empty(): return {"ok":true,"kind":"described","reason":"The door is moving."}
+	if s.lock == 0: return {"ok":true,"kind":"described","reason":"An unlocked door."}
+	if not _pick_pending.is_empty(): return {"ok":true,"kind":"described","reason":"A lockpicking result is still being delivered."}
+	var core: RefCounted = assembly.core
+	var actor: Dictionary = core.actors.physical_projection(scope(),core.player_actor)
+	if not actor.ok: return actor
+	if s.failed_skill != null and int(actor.skills.lockpicking) <= int(s.failed_skill): return {"ok":true,"kind":"described","reason":"The door is locked. Your Lockpicking skill must improve before another attempt."}
+	var chance := _chance(s,actor)
+	_operation.clear()
+	if not chance.ok: return chance
+	var description := ""
+	for label: Dictionary in profile.difficulty_labels:
+		if chance.value >= int(label.minimum): description = label.text
+	return {"ok":true,"kind":"described","reason":"The door is locked. "+description+(" ("+str(chance.value)+"%)" if profile.show_exact else "")}
+func _chance(s: Dictionary, actor: Dictionary) -> Dictionary:
+	var core: RefCounted = assembly.core
+	_operation = {"key":s.key,"revision":s.revision,"actor":core.player_actor,"actor_revision":actor.revision,"session":scope()}
+	var input := {"skill":int(actor.skills.lockpicking),"level":int(actor.level),"difficulty":int(s.lock),"policy":profile.pick.duplicate(true)}
+	var raw: Dictionary = core.formulas.invoke("loc.lockpick-raw",input,core,self,scope(),_operation)
+	if not raw.ok: _operation.clear(); return raw
+	input["raw"] = raw.value
+	var chance: Dictionary = core.formulas.invoke("loc.lockpick-chance",input,core,self,scope(),_operation)
+	if not chance.ok or chance.value < 0 or chance.value > 100: _operation.clear(); return fail("Required lockpicking formula unavailable.")
+	return chance
+func _pick(s: Dictionary) -> Dictionary:
+	var core: RefCounted = assembly.core
+	var settled: Dictionary = core.placement.prepare_mechanism_attempt(self,scope(),core.player_actor)
+	if not settled.ok: return settled
+	var actor: Dictionary = core.actors.physical_projection(scope(),core.player_actor)
+	if not actor.ok or not core.actors.encounter_capabilities(scope(),core.player_actor).get("voluntary",false): return fail("Current CHAR lockpicking facts unavailable.")
+	var skill: int = actor.skills.lockpicking
+	if s.failed_skill != null and skill <= int(s.failed_skill): return {"ok":true,"kind":"retry_blocked","reason":"You need greater Lockpicking skill to try this lock again."}
+	var chance := _chance(s,actor)
+	if not chance.ok: return chance
+	var source: Dictionary = core.randomness.source(scope(),self,"combat")
+	var roll: Dictionary = preload("res://scripts/rule/random_mapping.gd").percentile(chance.value,source.source) if source.ok else source
+	if not roll.ok: _operation.clear(); return roll
+	# Preserve an assigned result only while the actual CHAR award is outstanding.
+	_pick_pending = {"request":_operation.duplicate(true),"amount":int(profile.pick.practice),"success":roll.success,"skill":skill}
+	return _finish_pick()
+
+func bash(owner: Object, request: Dictionary) -> Dictionary:
+	var core: RefCounted = assembly.core
+	if owner != core.physical or not owner.environment_request_current(self,request) or request.get("session") != scope() or not core.world.nonmagical_context(scope()).ok: return fail("Current admitted COMBAT environmental strike required.")
+	var identity: Dictionary = request.contact.get("binding",{})
+	var key: String = str(identity.get("placement",""))+"/"+str(identity.get("record",""))
+	if not _states.has(key) or request.target != _states[key].id: return fail("Original strike binding changed.")
+	var s: Dictionary = _states[key]
+	if not _pick_pending.is_empty() and _pick_pending.request.key == key: return {"ok":true,"kind":"busy"}
+	if not s.ordinary: return {"ok":true,"kind":"wrong_trigger"} # Direct-only source mechanism.
+	if not s.motion.is_empty(): return {"ok":true,"kind":"busy"}
+	cue.emit(key,"bash",s.node.global_position)
+	if s.open or s.lock == 0: return _begin(s)
+	var source: Dictionary = core.randomness.source(scope(),self,"combat")
+	if not source.ok: return source
+	var chance: int = clampi(int(profile.bash.offset)+int(profile.bash.difficulty)*int(s.lock),0,100)
+	var roll := preload("res://scripts/rule/random_mapping.gd").percentile(chance,source.source)
+	if not roll.ok: return roll
+	if not roll.success: return {"ok":true,"kind":"bash_failed"}
+	s.lock = 0; _changed(s)
+	_begin(s)
+	return {"ok":true,"kind":"bashed"}
+func practice_current(request: Dictionary) -> bool: return live() and not _pick_pending.is_empty() and _pick_pending.request == request
+func formula_operation_current(operation: Dictionary) -> bool:
+	if not live() or _operation.is_empty() or operation != _operation or not _states.has(operation.key) or _states[operation.key].revision != operation.revision: return false
+	return assembly.core.actors.physical_projection(scope(),operation.actor).get("revision") == operation.actor_revision
+func _finish_pick() -> Dictionary:
+	var work: Dictionary = _pick_pending
+	if work.is_empty(): return {"ok":true}
+	var result: Dictionary = assembly.core.actors.lockpick_practice(self,work.request,work.amount)
+	if not result.ok: return result
+	var s: Dictionary = _states[work.request.key]
+	if work.success: s.lock = 0
+	else: s.failed_skill = work.skill
+	_changed(s)
+	assembly.core.actors.release_lockpick_practice(self,work.request)
+	_pick_pending = {}; _operation.clear()
+	if work.success: cue.emit(s.key,"unlock",s.node.global_position); _begin(s)
+	return {"ok":true,"kind":"picked" if work.success else "pick_failed","reason":"You unlocked the door." if work.success else "You failed to pick the lock."}
+func _occupied(s: Dictionary, pose: Transform3D) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new(); query.shape = s.box
+	query.transform = s.node.get_parent().global_transform*pose*Transform3D(Basis.IDENTITY,s.centre)
+	query.collision_mask = 0xffffffff & ~TARGET_LAYER; query.exclude = [s.body.get_rid()]
+	# Actual complete solid actor/rigid shapes, never a centre-distance heuristic.
+	var hits: Array = s.node.get_world_3d().direct_space_state.intersect_shape(query,128)
+	if hits.size() == 128: return true # Saturation never licenses new blocking.
+	for hit: Dictionary in hits:
+		if hit.collider is CharacterBody3D or hit.collider is RigidBody3D: return true
+		if not s.ordinary and hit.collider is StaticBody3D:
+			# Only exact guarded authored peers can interpenetrate the mechanism.
+			# They retain their normal player collision. Never exclude a merged body.
+			if assembly._hit_record(hit.collider,int(hit.shape)) not in s.sweep_contacts: return true
+	return false
+func _physics_process(delta: float) -> void:
+	if not live() or not assembly.core.gates.simulation(): return
+	if not _pick_pending.is_empty(): _finish_pick()
+	var elapsed: float = delta*assembly.core.gates.intended_rate
+	for s: Dictionary in _states.values():
+		if not s.motion.is_empty():
+			var m: Dictionary = s.motion
+			var next: float = minf(m.duration,m.elapsed+elapsed)
+			var previous: float = m.elapsed
+			var slices := 1 if s.ordinary else maxi(1,int(ceil(absf(float(s.action.magnitude))*TAU/2048.0*(next-previous)/m.duration/deg_to_rad(1.0))))
+			for step in slices:
+				var at := lerpf(previous,next,float(step+1)/slices)
+				var pose := _pose(s,lerpf(m.from,m.to,at/m.duration))
+				if not s.ordinary and _occupied(s,pose): break
+				m.elapsed = at; s.node.transform = pose; _changed(s)
+			if m.elapsed == m.duration:
+				s.open = m.to == 1.0; s.motion = {}; s.pending = s.ordinary and not s.open
+				_target_layer(s)
+				if s.ordinary and not s.open: cue.emit(s.key,"close",s.node.global_position)
+		if s.pending and not _occupied(s,s.base):
+			s.body.collision_layer = 1; s.pending = false; _changed(s)
+
+func save_status() -> Dictionary:
+	for s: Dictionary in _states.values():
+		if not s.motion.is_empty(): return {"ok":false,"reason":"Wait for the door or mechanism to finish moving."}
+	return {"ok":_pick_pending.is_empty(),"reason":"Lockpicking settlement is unfinished." if not _pick_pending.is_empty() else ""}
+func snapshot() -> Dictionary:
+	var records := {}
+	for key: String in _states:
+		var s: Dictionary = _states[key]
+		records[key] = {"definition":s.definition,"lock":s.lock,"failed_skill":s.failed_skill,"open":s.open,"pending":s.pending}
+	return {"schema":"mechanisms-native-v1","layout":ticket.request.layout,"visit":visit(),"definition":definition,"records":records,"rules":assembly.core.formulas.persistence_compatibility(["loc."])}
+func hydrate(participant: Object, packet: Dictionary) -> Dictionary:
+	if participant != assembly.mechanism_native_owner() or not assembly.core.reconstruction.participant_current(participant,packet) or packet.phase != "hydrate": return fail("Exact current LOC native hydration required.")
+	var payload: Dictionary = packet.payload
+	if payload.visit != visit(): return fail("Required restored LOC visit differs.")
+	if payload.definition != definition or payload.records.size() != _states.size(): return fail("Required mechanism binding set changed.")
+	for key: String in _states:
+		if not payload.records.has(key): return fail("Required mechanism state absent: "+key)
+		var s: Dictionary = _states[key]; var r: Dictionary = payload.records[key]
+		if r.definition != s.definition: return fail("Required mechanism definition changed: "+key)
+	for key: String in _states:
+		var s: Dictionary = _states[key]; var r: Dictionary = payload.records[key]
+		s.lock = r.lock; s.failed_skill = r.failed_skill; s.open = r.open
+		s.pending = r.pending # Pending closure stays nonblocking until restored occupants exist.
+		s.node.transform = _pose(s,1.0 if s.open else 0.0)
+		if s.ordinary: s.body.collision_layer = 1 if not s.open and not s.pending else 0
+		_target_layer(s)
+		_changed(s)
+	return {"ok":true}

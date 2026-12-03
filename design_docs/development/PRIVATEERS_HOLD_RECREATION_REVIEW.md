@@ -1,3 +1,17 @@
+**Next user-selected contribution, 2026-12-03:** The user generally likes the
+visible PH-01 geometry but cannot explore much because closed doors confine the
+landings. The [IMP-042 D1 prompt](handoffs/IMP-042-NONMAGICAL-DOORS-PROMPT.md)
+assigns reusable production nonmagical doors, physical lock interaction and the
+secret passages needed for PH exploration through the ordinary game. Magic is
+explicitly deferred. This contributes PH-03, the bounded physical portions of
+PH-04 and necessary secret-passage trigger/motion from PH-05; it does not accept
+PH-01 or close those whole review items. The prompt has now been issued and
+implemented; see the [D1 execution ledger](evidence/IMP-042-D1-2026-12-03.md) for
+passing focused headless/rendered/cold-load results and current limits. PH-03 receives all 58 independent source
+DOR bindings and the selected bookshelf passage; PH-04 receives the physical
+lock/pick/unarmed-bash paths; PH-05 receives 231→230 only. The separate 301→304→303
+throne/lift, magic, population, exit and complete traversal remain deferred.
+
 **PH-01 implementation, 2026-12-03:** The ordinary title now composes all five
 source placements through the established owners, with guarded survey entries,
 real source scenery, static closed doors and no authored rat. See the
@@ -242,7 +256,7 @@ playthrough, full-corpus sweep, comprehensive regression/checkpoint or export.
 It establishes the proposed gap list, not the quality of every room or physical
 device. The checkpoint, reference walk/room labels, resource/geometry qualification,
 unknown-code interpretation and actual play-feel results remain explicitly open.
-Reverse-engineering unknown27 is not proposed as a new critical-path prerequisite:
+Reverse-engineering unknown 27 is not proposed as a new critical-path prerequisite:
 standing policy already specifies retention and non-execution. Its diagnostic/
 readiness disclosure must remain honest, without claiming its behavior recreated.
 

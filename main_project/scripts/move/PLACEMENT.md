@@ -1,5 +1,14 @@
 # Native saved placement — IMP-023 Increment 2
 
+**IMP-042 D1, 2026-12-03:** [LOC mechanisms](../loc/MECHANISMS.md) hydrate their
+settled pose and collision before saved-capsule validation. Open passages and
+occupied pending closure are restored directly; no fresh arrival or actor
+displacement is substituted. A saved policy must exactly match the same layout's
+published global policy or an explicit review-landing policy. The lower physical
+lock review landing is source-bound and fully validated; ordinary Explore keeps
+its existing arrival policy. MOVE also settles already-performed activity before
+a genuine lockpick changes CHAR revision/practice through its actual owner.
+
 **M2 P2 integration, 2026-12-02:** P2 restores the same bounded RDB room through real WORLD/LOC geometry and the existing saved-pose validation/commitment path, without selecting an entrance. The original physical intent and retained air/gait history survive transport. MOVE's scoped restored-clock projection cannot leak a previous load into fresh entry; already-performed activity/consequences settle through the actual owner before capture's fence. See the
 [P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

@@ -15,3 +15,6 @@ func domain() -> String:
 
 func identity() -> Dictionary:
 	return _value.get("identity", {}).duplicate(true)
+
+## Narrow compatibility query; callers need not copy model/image payloads.
+func provenance() -> Dictionary: return _value.get("provenance",{}).duplicate(true)

@@ -12,7 +12,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(id: String, v: Dictionary) -> String:
 	if not E.keys(v,["schema","kind","reach","info_reach","modes","mode_labels","description","private_prompt","feedback","arrow_shortcut","access","provenance"]) or v.schema != VERSION or v.kind != "interaction" or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete interaction policy required."
 	for field in ["reach","info_reach"]:
-		if not v[field] is Dictionary or not E.keys(v[field],["ordinary","corpse","npc"]): return "Explicit category distances required."
+		if not v[field] is Dictionary or not E.keys(v[field],["ordinary","corpse","npc","door"]): return "Explicit category distances required."
 		for distance in v[field].values():
 			if not E.number(distance,0.05,32): return "Finite reach in 0.05..32 metres required."
 	if not v.modes is Dictionary or not E.keys(v.modes,["steal","grab","info","talk"]) or v.modes.info != "describe": return "Four explicit mappings with pure Info required."
@@ -21,7 +21,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.modes.grab not in ["inspect","unavailable"] or typeof(v.arrow_shortcut) != TYPE_BOOL or v.access not in ["ordinary-nonprivate-nonquest","participant"]: return "Explicit access and shortcut policy required."
 	if id == "npc-visible" and v.modes.grab != "unavailable": return "Visible NPCs support descriptive Info only; NPC inventory access is unavailable."
 	if not v.feedback is Dictionary or not E.keys(v.feedback,["unavailable","far","empty","stale","full","partial","taken"]): return "Complete feedback required."
-	if not v.description is Dictionary or not E.keys(v.description,["ordinary","corpse","npc"]): return "Explicit permitted category descriptions required."
+	if not v.description is Dictionary or not E.keys(v.description,["ordinary","corpse","npc","door"]): return "Explicit permitted category descriptions required."
 	if not v.mode_labels is Dictionary or not E.keys(v.mode_labels,["steal","grab","info","talk"]): return "Four mode labels required."
 	for text in v.description.values()+v.mode_labels.values()+[v.private_prompt]+v.feedback.values():
 		if not text is String or text.is_empty() or text.length() > 512: return "Bounded disclosed presentation text required."

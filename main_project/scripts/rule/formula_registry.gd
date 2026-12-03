@@ -35,6 +35,12 @@ func signature(callback: Variant, contract: String = CONTRACT) -> bool:
 			return method.args.size() == 1 and method.args[0].type == (TYPE_INT if contract == CONTRACT else TYPE_DICTIONARY) and method["return"].type == (TYPE_FLOAT if contract in ["ground-speed-v1","air-formula-v1","player-timing-v1"] else TYPE_INT) and method.default_args.is_empty() and (int(method.flags) & METHOD_FLAG_VARARG) == 0
 	return false
 
+func declare_lockpick_hook(id: String, builtin: Callable) -> Dictionary:
+	var lockpick = preload("res://scripts/rule/lockpicking.gd")
+	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty() or id not in lockpick.HOOKS or _hooks.has(id) or not signature(builtin,lockpick.CONTRACT): return failure("invalid_declaration","Expected pure lockpicking (Dictionary) -> int hook.")
+	_hooks[id] = builtin; _contracts[id] = lockpick.CONTRACT; _builtin_owners[id] = builtin.get_object(); _revision += 1
+	return {"ok":true}
+
 func declare_integer_hook(id: String, builtin: Callable) -> Dictionary:
 	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty():
 		return failure("registration_closed","Declare hooks before staging contributions.")
@@ -292,6 +298,7 @@ func invoke(hook: String, value: Variant, core: SessionLifecycle, owner: Object,
 	var item_contract: bool = _contracts[hook] == "item-formula-v1"
 	if item_contract: valid = preload("res://scripts/rule/item_formulas.gd").valid_input(hook,value)
 	if _contracts[hook] == "stealth-formula-v1": valid = preload("res://scripts/rule/stealth_formula.gd").valid_input(value)
+	if _contracts[hook] == "lockpicking-formula-v1": valid = preload("res://scripts/rule/lockpicking.gd").valid_input(value)
 	if _contracts[hook] == "physical-adjustment-v1": valid = preload("res://scripts/rule/physical_adjustments.gd").valid_input(value)
 	if not valid:
 		return failure("invalid_input","Input violates the published " + _contracts[hook] + " domain.","",hook)

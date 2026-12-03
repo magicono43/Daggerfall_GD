@@ -1,5 +1,17 @@
 # Layout metadata provenance — IMP-010 increment 2
 
+**IMP-042 D1, 2026-12-03:** `content/loc/mechanism_profiles.json` and
+`mechanism_layouts.json` add replaceable DFU 1.1.1 MIT interpretations and project
+policy without changing classic/reference bytes. The [D1 ledger](../../../design_docs/development/evidence/IMP-042-D1-2026-12-03.md)
+pins source hashes, 58 independent DOR bindings, raw0x10→difficulty 2 at 284,
+Direct231→Rotate230 and deferred lift301→304→303. Exact record/model-payload
+guards admit 230's authored sweep through fixed bookcases 232/233; other solids
+still obstruct. Static peer/player collision is retained. `DAGGER.SND` source
+hash joins the selected PH resource manifest for actual door/control cues.
+The upper-hall survey now uses actual source decorative flat 274, outside the
+concealed closet; a separate guarded flat 218 lock-review landing uses explicit
+validated full-capsule offsets. Stock Explore's source arrival is unchanged.
+
 **PH-01, 2026-12-03:** The new authored composition in
 `content/scenarios/ph_geometry_layout.json` preserves the five pinned
 `place-04310` placement/block/record identities under a distinct review layout.
@@ -110,7 +122,7 @@ non-executing `unused_action` metadata, with pending gameplay-owner readiness.
 The full independent corpus observes 13 records: 27x6,32x4,100x2,50x1. No behavior
 is guessed and no source payload is changed. Known actions retain required-link
 validation; malformed extents, required axes and resource failures still reject.
-The DFU enum names these Unknown27/32/50/100 and its inspected dispatcher has no
+The DFU enum names these Unknown 27/32/50/100 and its inspected dispatcher has no
 handlers for them. Existing retained DFU MIT licensing applies to that read-only
 source evidence; implementation is separate GDScript.
 

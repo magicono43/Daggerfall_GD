@@ -58,6 +58,15 @@ func encounter_context(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("scenario",{}).get("capability") != "m2-melee-native-v1" or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
 	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}
 
+func nonmagical_context(scope: String) -> Dictionary:
+	if scope != _scope or _state.get("scenario",{}).get("capability") != "dungeon-doors-native-v1" or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Required unclaimed nonmagical WORLD context unavailable.")
+	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}
+
+## Shared absence proof for physical owners. It does not admit NPC hostility,
+## LAW/MAGIC effects or mechanisms to an unrelated scenario.
+func unclaimed_physical_context(scope: String) -> Dictionary:
+	return nonmagical_context(scope) if _state.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" else encounter_context(scope)
+
 func native_layout_ticket(layout: String) -> Dictionary:
 	return _ticket.duplicate(true) if not _state.is_empty() and _state.layout == layout else {}
 
@@ -71,7 +80,10 @@ func interaction_access(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var target: Dictionary = request.get("target",{})
 	var corpse: Dictionary = core.corpses.target_status(_scope,target.get("actor",""))
-	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or target.get("category") != "corpse" or not corpse.get("ready",false) or corpse.get("corpse") != target.get("id"): return fail("Actual local corpse access context required.")
+	var valid_corpse: bool = target.get("category") == "corpse" and corpse.get("ready",false) and corpse.get("corpse") == target.get("id")
+	var mechanisms: Node = _assembly().mechanism_owner() if is_instance_valid(_assembly()) else null
+	var valid_door: bool = target.get("category") == "door" and mechanisms != null and mechanisms.target_current(target)
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_door): return fail("Actual local scoped target access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
 
@@ -140,6 +152,13 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
+	if world.scenario.get("capability") == "dungeon-doors-native-v1":
+		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty() or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state, enabled player combat and no population/grants.")
+		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
+		if not selected.ok: return fail("Required saved door scenario unavailable.")
+		var combat: Dictionary = selected.record.value.requirements.combat
+		if rules.physical.configuration.player_model != combat.player_model or rules.physical.configuration.origin.identity.record != combat.policy or rules.player.configuration.profile_id != combat.profile: return fail("Saved physical/player configuration differs from the required scenario definitions.")
+		return {"ok":true}
 	if world.scenario.get("capability") == "m2-melee-native-v1":
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var selected: Dictionary = _core.get_ref().actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.MELEE_KEY)

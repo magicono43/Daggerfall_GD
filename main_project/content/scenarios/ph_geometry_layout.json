@@ -617,11 +617,11 @@
               {
                 "id": "survey-1",
                 "placement": "placement-00001",
-                "record": "record-00228",
+                "record": "record-00274",
                 "purpose": "geometry-review",
                 "frame": "classic-block-local-v1",
                 "forward": [
-                  1,
+                  -1,
                   0,
                   0
                 ],
@@ -630,9 +630,9 @@
                   "transform": {
                     "frame": "classic-block-local-v1",
                     "position": [
-                      318,
-                      -1302,
-                      1965
+                      796,
+                      -1296,
+                      1865
                     ],
                     "position_unit": "classic-layout-integer",
                     "rotation": [
@@ -651,9 +651,9 @@
                 },
                 "provenance": {
                   "policy": "source-flat-geometry-review-v1",
-                  "source_record": 27978,
-                  "source_role": 19,
-                  "qualification": "Survey anchor only; no source spawn, connectivity or original-facing claim. Requires full MOVE support and clearance."
+                  "source_record": 16757,
+                  "source_role": "decorative-210/2",
+                  "qualification": "D1 guarded hall review anchor outside the linked bookshelf alcove. No source spawn or full connectivity claim."
                 }
               },
               {
@@ -823,6 +823,127 @@
                   "source_role": 15,
                   "qualification": "Survey anchor only; no source spawn, connectivity or original-facing claim. Requires full MOVE support and clearance."
                 }
+              },
+              {
+                "id": "survey-lock",
+                "placement": "placement-00001",
+                "record": "record-00218",
+                "purpose": "geometry-review",
+                "frame": "classic-block-local-v1",
+                "forward": [
+                  1,
+                  0,
+                  0
+                ],
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [
+                      448,
+                      -800,
+                      1664
+                    ],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [
+                      1,
+                      1,
+                      1
+                    ]
+                  },
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+                },
+                "provenance": {
+                  "source_role": 19,
+                  "source_record": 31903,
+                  "qualification": "Review landing only, near actual source lock. No population, travel or gameplay entrance claim."
+                },
+                "placement_policy": {
+                  "id": "door-lock-source-review-v1",
+                  "anchor_mode": "sole",
+                  "radius": 0.3,
+                  "height": 1.8,
+                  "margin": 0.005,
+                  "support_depth": 0.08,
+                  "max_slope_degrees": 45.0,
+                  "max_distance": 0.9,
+                  "offsets": [
+                    [
+                      0,
+                      0,
+                      -0.8
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.801
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.802
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.803
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.804
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.805
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.806
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.807
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.808
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.809
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.81
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.815
+                    ],
+                    [
+                      0,
+                      0,
+                      -0.825
+                    ]
+                  ],
+                  "provenance": {
+                    "source": "D1 source flat 00218 is 0.8m above the candidate floor. Exact pose first, then explicit downward corrections; actual full capsule, swept correction route and support still required. Other routes retain their original correction envelope."
+                  }
+                }
               }
             ],
             "routes": [
@@ -926,6 +1047,25 @@
                 "kind": "general",
                 "doorway": "",
                 "default": "survey-5",
+                "backups": [],
+                "selection": "authored-order",
+                "return": {
+                  "id": "exterior-new-game-opening",
+                  "location": "packs/classic#place-04310",
+                  "layout": "packs/classic#place-04310",
+                  "placement": "placement-00000",
+                  "record": "",
+                  "provenance": {
+                    "policy": "verified-MAPS-exterior-placement-v1",
+                    "doorway_geometry": "IMP-025-pending"
+                  }
+                }
+              },
+              {
+                "id": "survey-lock",
+                "kind": "general",
+                "doorway": "",
+                "default": "survey-lock",
                 "backups": [],
                 "selection": "authored-order",
                 "return": {

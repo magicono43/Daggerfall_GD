@@ -11,6 +11,10 @@ var _selection := {}
 var motion: RefCounted
 var encounter: RefCounted
 var _encounter_scenario := {}
+var _door_scenario := {}
+func door_combat_service(actor: String, combat: Dictionary) -> Dictionary:
+	var shell: RefCounted = _shell.get_ref()
+	return {"role":"nonmagical-player-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(lifecycle(),shell.view,shell.placement,shell.dungeon_assembly)}
 
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func lifecycle() -> RefCounted: return _shell.get_ref().core
@@ -19,6 +23,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v3"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
+	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	return profile
 
@@ -30,12 +35,18 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var character: Dictionary = p["base/character"]
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
 	_encounter_scenario.clear()
+	_door_scenario.clear()
 	var saved_scenario: Dictionary = p["base/world"].get("scenario",{})
 	if saved_scenario.get("capability") == "m2-melee-native-v1":
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
 		if not read.ok or scenarios.native_identity(read.record) != saved_scenario: return unavailable("Required encounter capability changed.")
 		_encounter_scenario = read.record.value.duplicate(true)
+	elif saved_scenario.get("capability") == "dungeon-doors-native-v1":
+		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
+		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
+		if not read.ok or scenarios.native_identity(read.record) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability required.")
+		_door_scenario = read.record.value.duplicate(true)
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
@@ -55,7 +66,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
 	for context: Dictionary in item.contexts.values():
 		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money"): return unavailable("Required collection or settlement provider is unsupported.")
-		if context.has("capacity") and (_encounter_scenario.is_empty() or not lifecycle().items.empty_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
+		if context.has("capacity") and ((_encounter_scenario.is_empty() and _door_scenario.is_empty()) or not lifecycle().items.empty_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
 		if context.has("equipment"):
 			var e: Dictionary = context.equipment
 			# Completed historical transitions need no callback replay. The legacy
@@ -100,6 +111,8 @@ func save_capture_profile(_scope: String) -> Dictionary:
 	return profile
 func save_capture_boundary(scope: String) -> Dictionary:
 	var core := lifecycle()
+	var mechanisms: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()
+	if mechanisms != null and not mechanisms.save_status().ok: return unavailable(mechanisms.save_status().reason)
 	return {"ok":core.snapshot().ready and scope == core.snapshot().session and not core.world.projection(scope).get("state",{}).is_empty(),"phase":"settled-owner-boundary-v1"}
 
 func save_complete(packet: Dictionary) -> Dictionary:
@@ -130,6 +143,8 @@ func save_complete(packet: Dictionary) -> Dictionary:
 					var policy_id: String = _rules.physical.configuration.origin.identity.record
 					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
 				services.append(core.world.interaction_service())
+				var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+				if mechanisms != null and not mechanisms.empty(): services.append(mechanisms.service_binding())
 				services.append(shell.ground.service_binding(packet.ticket.scope))
 				services.append(motion.time_binding())
 				services.append(motion.trait_binding())
@@ -156,7 +171,7 @@ func collection_state(_request: Dictionary) -> Dictionary: return unavailable("C
 func collection_intake(_request: Dictionary) -> Dictionary: return unavailable("New intake is not a native restoration operation.")
 func item_capacity_context(request: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	if request.get("session") != core.snapshot().session or request.get("context") != core.player_actor or request.get("binding") != core.items.carried_encounter_binding(core.player_actor) or not core.world.encounter_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,core.player_actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
+	if request.get("session") != core.snapshot().session or request.get("context") != core.player_actor or request.get("binding") != core.items.carried_encounter_binding(core.player_actor) or not core.world.unclaimed_physical_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,core.player_actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
 	return {"ok":true,"revision":core.items.definitions.content_ticket(),"modifiers":[],"wagon":{}}
 func equipment_prepare(request: Dictionary) -> Dictionary:
 	# COMBAT already owns per-hand timing from the selected weapon profiles.
@@ -178,10 +193,14 @@ func _actor(request: Dictionary) -> Dictionary:
 func physical_restrictions(request: Dictionary) -> Dictionary:
 	var actor := _actor(request)
 	if not actor.ok: return actor
+	var proof: Dictionary = lifecycle().actors.encounter_capabilities(request.session,request.actor)
+	if not proof.ok: return proof
 	return {"ok":true,"paralyzed":false,"disabled":not actor.voluntary_allowed,"interrupt":false,"provenance":"Qualified native local profile has no effect/required-source payload; actual CHAR voluntary state"}
 func player_attack_restrictions(request: Dictionary) -> Dictionary:
 	var actor := _actor(request)
 	if not actor.ok: return actor
+	var proof: Dictionary = lifecycle().actors.encounter_capabilities(request.session,request.actor)
+	if not proof.ok: return proof
 	return {"ok":true,"paralyzed":false,"climbing":false,"casting":false,"ready_spell":false,"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR state"}
 func player_abort_ready_spell(_request: Dictionary) -> Dictionary: return unavailable("No spell owner is composed.")
 func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

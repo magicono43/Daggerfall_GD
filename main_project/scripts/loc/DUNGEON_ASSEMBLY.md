@@ -1,5 +1,13 @@
 # Dungeon assembly — IMP-061 increment 1
 
+IMP-042 D1 adds the per-incarnation [nonmagical mechanism owner](MECHANISMS.md).
+Preparation validates all admitted doors, exact selected source links and guarded
+authored sweep contacts before publication. Immutable resource/layout versions
+stay distinct from current pose/lock/target revisions. Dynamic interaction,
+attack and audio classification consult the current owner; moving geometry does
+not republish content or rebuild meshes. Door execution readiness does not mark
+pending general actions, population, connections or SAVE/milestones complete.
+
 IMP-024 Increment 1 adds the optional composed AV
 [world presentation owner](../av/WORLD_PRESENTATION.md). Model/ground materials
 use its current validated preset and actual LOC space/climate projection; declared

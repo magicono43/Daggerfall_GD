@@ -34,6 +34,7 @@ func prepare(definition: Dictionary, input: Dictionary, bindings: Dictionary, bl
 		if source.is_empty() and landing.guard.has("payload_sha256"): return failed("incompatible_marker","Classic source guard cannot qualify an authored replacement.",landing)
 		var forward: Vector3 = binding.transform.basis * (Frame.normal(landing.forward) if landing.frame != Frame.FRAME else Frame.vector(landing.forward))
 		landings[landing.id] = {"ok":true,"kind":"marker_anchor","marker_ready":true,"marker":{"layout":input.identity.duplicate(true),"placement":landing.placement,"record":landing.record},"landing":landing.id,"position":binding.transform.origin,"forward":forward.normalized(),"frame":Frame.FRAME,"pose_kind":"source-marker-anchor","purpose":landing.purpose,"provenance":landing.provenance.duplicate(true),"source":source.duplicate(true),"definition":binding.definition.duplicate(true),"destination_ready":false,"placement_validated":false,"placement_committed":false,"save_compatible":false}
+		if landing.has("placement_policy"): landings[landing.id].placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(landing.placement_policy)
 	var return_layouts := {}
 	var return_blocks := {}
 	for route: Dictionary in definition.routes:
