@@ -88,6 +88,8 @@ func _ready() -> void:
 		if ordinary_composition:
 			var m2_sources: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/m2_resources.json"))
 			resource_sources += m2_sources.resource_sources
+			var geometry_sources: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_resources.json"))
+			resource_sources += geometry_sources.resource_sources
 			var contexts: Dictionary = preload("res://scripts/data/layout_inputs.gd").context_annotations()
 			if not contexts.ok:
 				label("Dungeon context registration failed: "+contexts.reason)
@@ -614,7 +616,8 @@ func run_fixture() -> void:
 		if not result.ok or session_shell.quit_phase.is_empty(): get_tree().quit(0 if result.ok else 1)
 		return
 	if fixture.get("mode") == "m2-entry":
-		var returned: Variant = await load("res://tests/m2_entry_cases.gd").new().run(self,fixture)
+		var script := "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
+		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
 		var output := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)
 		output.store_string(JSON.stringify(result,"\t")); output.close()

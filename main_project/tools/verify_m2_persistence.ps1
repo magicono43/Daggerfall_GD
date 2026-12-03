@@ -25,6 +25,7 @@ param(
     [int]$TimeoutSeconds=300
 )
 # Independent writer -> normal exit -> cold reader, same isolated leased root.
+throw 'PH-01 replaced the ordinary M2 room/rat composition. Use verify_ph_geometry.ps1 -Mode headless|rendered for current geometry persistence. Historical P1-P5 integration selections are retired; their evidence and generic owner fixtures remain intact.'
 $ErrorActionPreference='Stop'
 if($ExteriorCompatibility -or $LegacyWalking -or $Encounter -or $EncounterReader -or $EncounterDeaths -or $EncounterBoundaries -or $EncounterEntry){
     throw 'This selection asserts superseded compatibility/history behavior. Use -Activity or -Consequences with fresh saves. Historical courses must be rebuilt when needed; do not restore old receipts, checkpoints or save formats to satisfy them.'

@@ -1,5 +1,18 @@
 # World presentation — IMP-024 Increment 1
 
+**PH-01 source scenery, 2026-12-03:**
+`content/av/ph_geometry_scenery.json` adds32 explicit source-sized profiles to the
+existing210/0 declaration. All130 non-editor flats in the five-block review use
+the same scenery index/billboard consumers. Archive199 remains data-only; source
+enemy/treasure markers never become decorative population. Header dimensions,
+signed scale fields, exact frames, file hashes and DFU MIT interpretation are
+recorded per profile. Centre pivots and truncated size×scale/256 adjustments use
+the existing0.025 m frame; archive210 animation uses12 fps, other animated flats5,
+single frames static. These are appearance-only declarations, including the flat
+whose unknown27 action remains non-executing. No dynamic light/hazard/interaction
+owner is inferred. Current bindings retain the existing content/scope lifetime.
+See the [register](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+
 Increment 2 composes these world consumers through the shared actual camera and
 view targets; see [view composition](VIEW_COMPOSITION.md) for raster, color,
 effect and HUD ordering. The explicit weak camera binding preserves billboard,

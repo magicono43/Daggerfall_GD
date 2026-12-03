@@ -108,7 +108,7 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var core: RefCounted = _core.get_ref()
 		var key: Variant = payload.get("scenario",{}).get("key")
-		if key not in [scenarios.KEY,scenarios.ENTRY_KEY]: return fail("Unsupported saved scenario capability.")
+		if key not in [scenarios.KEY,scenarios.MELEE_KEY,scenarios.ENTRY_KEY]: return fail("Unsupported saved scenario capability.")
 		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",key)
 		if not selected.ok or payload.get("scenario") != scenarios.native_identity(selected.record) or payload.get("layout") != selected.record.value.layout or payload.get("location") != selected.record.value.location: return fail("Required saved walking scenario identity/capability or content changed.")
 	for field in ["layout","location","definition"]:
@@ -142,7 +142,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "m2-melee-native-v1":
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
-		var selected: Dictionary = _core.get_ref().actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.ENTRY_KEY)
+		var selected: Dictionary = _core.get_ref().actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.MELEE_KEY)
 		if not selected.ok or rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false): return fail("Encounter requires enabled physical and player owners.")
 		var npc: Dictionary = payloads.get("base/npc",{})
 		if npc.get("operations",{}).size() != 1: return fail("Encounter requires its original single NPC construction.")

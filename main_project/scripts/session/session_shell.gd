@@ -55,9 +55,9 @@ var native_notice: Label
 func m2_walking() -> bool:
 	return core.provider.has_method("fresh_active") and core.provider.fresh_active()
 
-func start_m2() -> Dictionary:
+func start_m2(route := "") -> Dictionary:
 	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
-	var selected: Dictionary = core.provider.selection()
+	var selected: Dictionary = core.provider.selection(route)
 	if selected.is_empty():
 		message = "Required M2 scenario content is unavailable. Repair content and restart."
 		schedule_render()
@@ -1080,10 +1080,13 @@ func render() -> void:
 			host.essential_button("quit",request_quit)
 			return
 		host.label("Main menu ready.")
-		host.button("Start M2 Encounter",start_m2)
+		host.button("Explore Privateer's Hold",start_m2)
 		if core.provider.has_method("scenario"):
 			var scenario: Dictionary = core.provider.scenario()
-			if scenario.ok: host.label(scenario.record.value.description,15)
+			if scenario.ok:
+				host.label(scenario.record.value.description,15)
+				for review: Dictionary in scenario.record.value.get("review_routes",[]):
+					host.button("Survey: "+review.label,func(): start_m2(review.id))
 		host.button("New Game", open_creation)
 		host.button("Load Game",func(): open_save_picker("load"))
 		host.button("Settings / Setup", func(): host.controller.open_setup(); host.render())
@@ -1122,7 +1125,10 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
-			if m2_walking(): host.label("M2 encounter: fight, take loot and save. Finish your swing and close inventory before saving." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
+				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
+				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
+			elif m2_walking(): host.label("M2 encounter: fight, take loot and save. Finish your swing and close inventory before saving." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
 			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))

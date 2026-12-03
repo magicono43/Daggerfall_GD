@@ -57,9 +57,11 @@ from the original request identity. Cancellation/terminal failure drops unactiva
 preparation; session retirement disposes its activated geometry. `dispose` releases
 all remaining nodes and preparation data.
 
-Success is retained by requester/request identity without reconstructing instances.
-Reusing an ID with changed input rejects. A superseded success returns a compact
-retained outcome with no current geometry readiness. Receipts retain no scene
+Success for current/prepared geometry is retained by requester/request identity
+without reconstructing instances. Reusing a still-retained ID with changed input
+rejects. Supersession, prepared cancellation and geometry retirement release the
+matching receipt. Only current and genuinely prepared work remain; superseded
+successes are not a session-long outcome history. Receipts retain no scene
 objects. Layout, content, block revision, placed occurrence, scoped record and
 transient live instance identities remain separate. State slots are scoped
 structural reservations with `owner_state_ready=false`, not action/SAVE state.
@@ -73,6 +75,16 @@ placement commitment or SAVE compatibility. Future MOVE/CORE must require their
 real providers before entry; assembly success cannot release that gate.
 
 ## One geometry conversion
+
+PH-01's authored `packs/ph#privateers-hold` uses this same owner for all five
+source placements. Eight explicitly declared source sockets receive the existing
+continuous support and Jolt envelope checks. Detached regions stay separate;
+there is no all-placements-connected rule. All58 candidate door bindings remain
+solid/visible, with no suppression or execution. See the
+[source/region/route register](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+This is initial geometry integration, not full branch motor traversal or action/
+door/SAVE-owner readiness. The original classic layout's missing annotations are
+not silently promoted or bypassed.
 
 Implementation: DATA's `layout_geometry_frame.gd`, exposed by
 `layout_inputs.convert`. Named engine frame: **`dungeon-geometry-metres-v1`**.

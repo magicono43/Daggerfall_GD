@@ -1,3 +1,14 @@
+**PH-01 delivered contribution, 2026-12-03:** Initial ordinary five-block
+composition, source resource/scenery selection, guarded review landings and eight
+declared seam envelopes are implemented through existing owners. See the
+[ledger](evidence/PRIVATEERS-HOLD-PH01-2026-12-03.md) and
+[register](evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md). PH-02 still has full
+intended-branch motor/stair/headroom/route qualification and remaining region
+classification to perform; doors, population, mechanisms and full-dungeon native
+state remain later contributions. This does not reopen accepted foundations or
+require later whole IMP tasks for the delivered static contribution. Feel review
+and explicitly authorized comprehensive/export gates remain separate.
+
 **Current vertical-slice direction, 2026-12-03:** The user is judging these
 increments by feel and instructs agents to mostly ignore the M2 requirements as
 written. The current increment prompt and user feedback define scope. Earlier

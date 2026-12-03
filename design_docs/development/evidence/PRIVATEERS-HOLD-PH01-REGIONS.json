@@ -1,0 +1,730 @@
+{
+  "schema": "source-geometry-region-register-v1",
+  "source_sha256": "f22f3575ac02878a8baeb3d2726a4ebb8af7ba48f89e8d5ecb45358046d5edcd",
+  "layout_sha256": "4310498bf86deb23678dd3971a04f856a7cca60ba477b4ec09bf4887ea07f65b",
+  "source_files": {
+    "MAPS.BSA": "8b5550bfcac03b6f605842568fdbfb7cc6bbed7ace5999c33c900ad286fc24be",
+    "BLOCKS.BSA": "6f5a4c8d9401c1b00ef83eaac9b0c6c32f53cef6eaa4c7d7027deb739bde4795",
+    "ARCH3D.BSA": "a51a9e149168814c4a14dc80bb93d38f153be18dc9754be44bc9c7b25dd46a85"
+  },
+  "interpretation": "Separate source model-bounds groups at 1 mm tolerance. No contact between groups; overlap within one group is NOT evidence of traversable connectivity. Includes isolated decoration; group count is not a room count. Labels are non-authoritative review evidence; all source placements stay unchanged.",
+  "regions": [
+    {
+      "label": "bounds-group-placement-00001-record-00010",
+      "models": [
+        "placement-00001/record-00010",
+        "placement-00001/record-00011",
+        "placement-00001/record-00018",
+        "placement-00001/record-00020",
+        "placement-00001/record-00021",
+        "placement-00001/record-00022",
+        "placement-00001/record-00023",
+        "placement-00001/record-00024",
+        "placement-00001/record-00025",
+        "placement-00001/record-00026",
+        "placement-00001/record-00027",
+        "placement-00001/record-00028",
+        "placement-00001/record-00029",
+        "placement-00001/record-00037",
+        "placement-00001/record-00038",
+        "placement-00001/record-00039",
+        "placement-00001/record-00040",
+        "placement-00001/record-00041",
+        "placement-00001/record-00042",
+        "placement-00001/record-00043",
+        "placement-00001/record-00044",
+        "placement-00001/record-00045",
+        "placement-00001/record-00046",
+        "placement-00001/record-00047",
+        "placement-00001/record-00048",
+        "placement-00001/record-00049",
+        "placement-00001/record-00050",
+        "placement-00001/record-00051",
+        "placement-00001/record-00052",
+        "placement-00001/record-00053",
+        "placement-00001/record-00054",
+        "placement-00001/record-00055",
+        "placement-00001/record-00056",
+        "placement-00001/record-00057",
+        "placement-00001/record-00058",
+        "placement-00001/record-00059",
+        "placement-00001/record-00060",
+        "placement-00001/record-00061",
+        "placement-00001/record-00062",
+        "placement-00001/record-00063",
+        "placement-00001/record-00064",
+        "placement-00001/record-00065",
+        "placement-00001/record-00066",
+        "placement-00001/record-00071",
+        "placement-00001/record-00072",
+        "placement-00001/record-00086",
+        "placement-00001/record-00087",
+        "placement-00001/record-00091",
+        "placement-00001/record-00092",
+        "placement-00001/record-00093",
+        "placement-00001/record-00094",
+        "placement-00001/record-00095",
+        "placement-00001/record-00096",
+        "placement-00001/record-00097",
+        "placement-00001/record-00098",
+        "placement-00001/record-00099",
+        "placement-00001/record-00100",
+        "placement-00001/record-00101",
+        "placement-00001/record-00102",
+        "placement-00001/record-00120",
+        "placement-00001/record-00121",
+        "placement-00001/record-00123",
+        "placement-00001/record-00124",
+        "placement-00001/record-00127",
+        "placement-00001/record-00128",
+        "placement-00001/record-00129",
+        "placement-00001/record-00130",
+        "placement-00001/record-00131",
+        "placement-00001/record-00132",
+        "placement-00001/record-00133",
+        "placement-00001/record-00134",
+        "placement-00001/record-00135",
+        "placement-00001/record-00136",
+        "placement-00001/record-00137",
+        "placement-00001/record-00138",
+        "placement-00001/record-00139",
+        "placement-00001/record-00140",
+        "placement-00001/record-00141",
+        "placement-00001/record-00142",
+        "placement-00001/record-00143",
+        "placement-00001/record-00144",
+        "placement-00001/record-00145",
+        "placement-00001/record-00146",
+        "placement-00001/record-00147",
+        "placement-00001/record-00148",
+        "placement-00001/record-00149",
+        "placement-00001/record-00150",
+        "placement-00001/record-00151",
+        "placement-00001/record-00152",
+        "placement-00001/record-00153",
+        "placement-00001/record-00154",
+        "placement-00001/record-00155",
+        "placement-00001/record-00156",
+        "placement-00001/record-00157",
+        "placement-00001/record-00158",
+        "placement-00001/record-00159",
+        "placement-00001/record-00160",
+        "placement-00001/record-00161",
+        "placement-00001/record-00162",
+        "placement-00001/record-00163",
+        "placement-00001/record-00164",
+        "placement-00001/record-00165",
+        "placement-00001/record-00166",
+        "placement-00001/record-00167",
+        "placement-00001/record-00168",
+        "placement-00001/record-00169",
+        "placement-00001/record-00170",
+        "placement-00001/record-00171",
+        "placement-00001/record-00172",
+        "placement-00001/record-00173",
+        "placement-00001/record-00174",
+        "placement-00001/record-00183",
+        "placement-00001/record-00198",
+        "placement-00001/record-00199",
+        "placement-00001/record-00205",
+        "placement-00001/record-00206",
+        "placement-00001/record-00207",
+        "placement-00001/record-00208",
+        "placement-00001/record-00209",
+        "placement-00001/record-00210",
+        "placement-00001/record-00211",
+        "placement-00001/record-00217",
+        "placement-00001/record-00222",
+        "placement-00001/record-00223",
+        "placement-00001/record-00224",
+        "placement-00001/record-00225",
+        "placement-00001/record-00226",
+        "placement-00001/record-00227",
+        "placement-00001/record-00230",
+        "placement-00001/record-00231",
+        "placement-00001/record-00232",
+        "placement-00001/record-00233",
+        "placement-00001/record-00234",
+        "placement-00001/record-00235",
+        "placement-00001/record-00236",
+        "placement-00001/record-00237",
+        "placement-00001/record-00238",
+        "placement-00001/record-00239",
+        "placement-00001/record-00241",
+        "placement-00001/record-00242",
+        "placement-00001/record-00243",
+        "placement-00001/record-00244",
+        "placement-00001/record-00245",
+        "placement-00001/record-00246",
+        "placement-00001/record-00247",
+        "placement-00001/record-00248",
+        "placement-00001/record-00249",
+        "placement-00001/record-00250",
+        "placement-00001/record-00251",
+        "placement-00001/record-00254",
+        "placement-00001/record-00263",
+        "placement-00001/record-00271",
+        "placement-00001/record-00283",
+        "placement-00001/record-00284",
+        "placement-00001/record-00285",
+        "placement-00001/record-00286",
+        "placement-00001/record-00287",
+        "placement-00001/record-00288",
+        "placement-00001/record-00289",
+        "placement-00001/record-00290",
+        "placement-00001/record-00291",
+        "placement-00001/record-00292",
+        "placement-00001/record-00293",
+        "placement-00001/record-00301",
+        "placement-00001/record-00302",
+        "placement-00001/record-00303",
+        "placement-00001/record-00304",
+        "placement-00001/record-00306",
+        "placement-00001/record-00307",
+        "placement-00001/record-00308",
+        "placement-00001/record-00311",
+        "placement-00001/record-00312",
+        "placement-00001/record-00313",
+        "placement-00001/record-00314",
+        "placement-00001/record-00315",
+        "placement-00001/record-00316",
+        "placement-00001/record-00317",
+        "placement-00001/record-00318",
+        "placement-00001/record-00319",
+        "placement-00001/record-00320",
+        "placement-00001/record-00321",
+        "placement-00001/record-00322",
+        "placement-00001/record-00323",
+        "placement-00001/record-00324",
+        "placement-00001/record-00325",
+        "placement-00001/record-00326",
+        "placement-00001/record-00327",
+        "placement-00001/record-00328",
+        "placement-00001/record-00329",
+        "placement-00001/record-00330",
+        "placement-00001/record-00331",
+        "placement-00001/record-00332",
+        "placement-00001/record-00333",
+        "placement-00001/record-00334",
+        "placement-00001/record-00335",
+        "placement-00001/record-00354",
+        "placement-00001/record-00363",
+        "placement-00001/record-00364",
+        "placement-00001/record-00365",
+        "placement-00001/record-00368",
+        "placement-00001/record-00372",
+        "placement-00001/record-00373",
+        "placement-00001/record-00374",
+        "placement-00001/record-00375",
+        "placement-00001/record-00376",
+        "placement-00001/record-00377",
+        "placement-00001/record-00378",
+        "placement-00001/record-00379",
+        "placement-00001/record-00380",
+        "placement-00002/record-00014",
+        "placement-00002/record-00015",
+        "placement-00002/record-00032",
+        "placement-00002/record-00033",
+        "placement-00003/record-00029",
+        "placement-00003/record-00030",
+        "placement-00003/record-00031",
+        "placement-00003/record-00032",
+        "placement-00003/record-00033",
+        "placement-00003/record-00034",
+        "placement-00003/record-00051",
+        "placement-00003/record-00052",
+        "placement-00003/record-00053",
+        "placement-00003/record-00055",
+        "placement-00003/record-00058",
+        "placement-00004/record-00005",
+        "placement-00004/record-00006",
+        "placement-00004/record-00007",
+        "placement-00004/record-00008",
+        "placement-00004/record-00009",
+        "placement-00004/record-00010",
+        "placement-00004/record-00011",
+        "placement-00004/record-00012",
+        "placement-00004/record-00042",
+        "placement-00004/record-00044",
+        "placement-00004/record-00045",
+        "placement-00004/record-00046",
+        "placement-00004/record-00047",
+        "placement-00004/record-00048",
+        "placement-00004/record-00049",
+        "placement-00004/record-00050",
+        "placement-00004/record-00051",
+        "placement-00005/record-00001",
+        "placement-00005/record-00013",
+        "placement-00005/record-00014",
+        "placement-00005/record-00020",
+        "placement-00005/record-00021"
+      ],
+      "bounds": [
+        [
+          -9.450000000000001,
+          -0.0,
+          -60.650000000000006
+        ],
+        [
+          76.65,
+          51.1,
+          17.600000000000005
+        ]
+      ],
+      "survey_routes": [
+        "opening",
+        "survey-1",
+        "survey-2"
+      ]
+    },
+    {
+      "label": "bounds-group-placement-00002-record-00001",
+      "models": [
+        "placement-00002/record-00001",
+        "placement-00002/record-00002",
+        "placement-00002/record-00003",
+        "placement-00002/record-00004",
+        "placement-00002/record-00012"
+      ],
+      "bounds": [
+        [
+          -36.800000000000004,
+          32.0,
+          -12.65
+        ],
+        [
+          -25.75,
+          36.800000000000004,
+          1.4695761589768238e-16
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00002-record-00007",
+      "models": [
+        "placement-00002/record-00007",
+        "placement-00002/record-00010",
+        "placement-00002/record-00011",
+        "placement-00002/record-00024",
+        "placement-00002/record-00025",
+        "placement-00002/record-00026"
+      ],
+      "bounds": [
+        [
+          -51.2,
+          12.8,
+          -36.800000000000004
+        ],
+        [
+          -46.400000000000006,
+          35.2,
+          -14.4
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00002-record-00013",
+      "models": [
+        "placement-00002/record-00013",
+        "placement-00002/record-00016"
+      ],
+      "bounds": [
+        [
+          -17.45,
+          12.8,
+          -6.250000000000001
+        ],
+        [
+          -11.350000000000001,
+          15.950000000000001,
+          1.4695761589768238e-16
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00002-record-00018",
+      "models": [
+        "placement-00002/record-00018",
+        "placement-00002/record-00019",
+        "placement-00002/record-00028",
+        "placement-00002/record-00031"
+      ],
+      "bounds": [
+        [
+          -36.800000000000004,
+          12.8,
+          -51.2
+        ],
+        [
+          -14.4,
+          35.2,
+          -46.400000000000006
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00003-record-00001",
+      "models": [
+        "placement-00003/record-00001",
+        "placement-00003/record-00012",
+        "placement-00003/record-00013",
+        "placement-00003/record-00018",
+        "placement-00003/record-00021",
+        "placement-00003/record-00022"
+      ],
+      "bounds": [
+        [
+          14.4,
+          32.0,
+          38.550000000000004
+        ],
+        [
+          38.25,
+          43.2,
+          51.2
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00003-record-00002",
+      "models": [
+        "placement-00003/record-00002",
+        "placement-00003/record-00005",
+        "placement-00003/record-00006",
+        "placement-00003/record-00007",
+        "placement-00003/record-00008",
+        "placement-00003/record-00009",
+        "placement-00003/record-00010",
+        "placement-00003/record-00011",
+        "placement-00003/record-00026",
+        "placement-00003/record-00027",
+        "placement-00003/record-00028",
+        "placement-00003/record-00043",
+        "placement-00003/record-00044",
+        "placement-00003/record-00045",
+        "placement-00003/record-00046",
+        "placement-00003/record-00047",
+        "placement-00003/record-00048",
+        "placement-00003/record-00049",
+        "placement-00003/record-00050"
+      ],
+      "bounds": [
+        [
+          -2.2043642384652358e-16,
+          12.8,
+          14.4
+        ],
+        [
+          25.450000000000003,
+          35.2,
+          36.800000000000004
+        ]
+      ],
+      "survey_routes": [
+        "survey-3"
+      ]
+    },
+    {
+      "label": "bounds-group-placement-00003-record-00015",
+      "models": [
+        "placement-00003/record-00015",
+        "placement-00003/record-00023"
+      ],
+      "bounds": [
+        [
+          33.75,
+          12.8,
+          44.95
+        ],
+        [
+          39.85,
+          15.950000000000001,
+          51.2
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00003-record-00019",
+      "models": [
+        "placement-00003/record-00019",
+        "placement-00003/record-00020"
+      ],
+      "bounds": [
+        [
+          46.400000000000006,
+          32.0,
+          33.6
+        ],
+        [
+          51.2,
+          35.2,
+          44.800000000000004
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00003-record-00059",
+      "models": [
+        "placement-00003/record-00059",
+        "placement-00003/record-00060"
+      ],
+      "bounds": [
+        [
+          41.75,
+          12.8,
+          14.55
+        ],
+        [
+          51.2,
+          15.975000000000001,
+          23.85
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00004-record-00002",
+      "models": [
+        "placement-00004/record-00002",
+        "placement-00004/record-00014",
+        "placement-00004/record-00015",
+        "placement-00004/record-00022",
+        "placement-00004/record-00025",
+        "placement-00004/record-00026"
+      ],
+      "bounds": [
+        [
+          65.60000000000001,
+          32.0,
+          -12.65
+        ],
+        [
+          89.45,
+          43.2,
+          4.4087284769304716e-16
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00004-record-00013",
+      "models": [
+        "placement-00004/record-00013",
+        "placement-00004/record-00043",
+        "placement-00004/record-00052",
+        "placement-00004/record-00053",
+        "placement-00004/record-00054",
+        "placement-00004/record-00055",
+        "placement-00004/record-00056",
+        "placement-00004/record-00057",
+        "placement-00004/record-00058",
+        "placement-00004/record-00059",
+        "placement-00004/record-00060",
+        "placement-00004/record-00061",
+        "placement-00004/record-00062",
+        "placement-00004/record-00067",
+        "placement-00004/record-00068",
+        "placement-00004/record-00069",
+        "placement-00004/record-00070",
+        "placement-00004/record-00071",
+        "placement-00004/record-00073",
+        "placement-00004/record-00074"
+      ],
+      "bounds": [
+        [
+          57.75,
+          12.8,
+          -51.2
+        ],
+        [
+          88.0,
+          36.800000000000004,
+          -22.55
+        ]
+      ],
+      "survey_routes": [
+        "survey-4"
+      ]
+    },
+    {
+      "label": "bounds-group-placement-00004-record-00019",
+      "models": [
+        "placement-00004/record-00019",
+        "placement-00004/record-00027"
+      ],
+      "bounds": [
+        [
+          84.95,
+          12.8,
+          -6.250000000000001
+        ],
+        [
+          91.05000000000001,
+          15.950000000000001,
+          1.4695761589768238e-16
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00004-record-00023",
+      "models": [
+        "placement-00004/record-00023",
+        "placement-00004/record-00024"
+      ],
+      "bounds": [
+        [
+          97.60000000000001,
+          32.0,
+          -17.6
+        ],
+        [
+          102.4,
+          35.2,
+          -6.4
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00004-record-00072",
+      "models": [
+        "placement-00004/record-00072",
+        "placement-00004/record-00075"
+      ],
+      "bounds": [
+        [
+          92.95,
+          12.8,
+          -36.65
+        ],
+        [
+          102.4,
+          15.975000000000001,
+          -27.35
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00005-record-00002",
+      "models": [
+        "placement-00005/record-00002",
+        "placement-00005/record-00011",
+        "placement-00005/record-00012",
+        "placement-00005/record-00015",
+        "placement-00005/record-00016",
+        "placement-00005/record-00027",
+        "placement-00005/record-00028",
+        "placement-00005/record-00040",
+        "placement-00005/record-00050",
+        "placement-00005/record-00051",
+        "placement-00005/record-00052",
+        "placement-00005/record-00053",
+        "placement-00005/record-00054",
+        "placement-00005/record-00055",
+        "placement-00005/record-00058",
+        "placement-00005/record-00059"
+      ],
+      "bounds": [
+        [
+          -2.2043642384652358e-16,
+          12.8,
+          -88.0
+        ],
+        [
+          36.800000000000004,
+          35.2,
+          -65.60000000000001
+        ]
+      ],
+      "survey_routes": [
+        "survey-5"
+      ]
+    },
+    {
+      "label": "bounds-group-placement-00005-record-00019",
+      "models": [
+        "placement-00005/record-00019",
+        "placement-00005/record-00022",
+        "placement-00005/record-00063",
+        "placement-00005/record-00066",
+        "placement-00005/record-00068",
+        "placement-00005/record-00069"
+      ],
+      "bounds": [
+        [
+          40.0,
+          12.8,
+          -88.0
+        ],
+        [
+          51.2,
+          16.0,
+          -72.0
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00005-record-00023",
+      "models": [
+        "placement-00005/record-00023"
+      ],
+      "bounds": [
+        [
+          35.050000000000004,
+          32.0,
+          -81.45
+        ],
+        [
+          51.2,
+          35.15,
+          -65.75
+        ]
+      ],
+      "survey_routes": []
+    },
+    {
+      "label": "bounds-group-placement-00005-record-00025",
+      "models": [
+        "placement-00005/record-00025",
+        "placement-00005/record-00026",
+        "placement-00005/record-00039",
+        "placement-00005/record-00041",
+        "placement-00005/record-00042",
+        "placement-00005/record-00043",
+        "placement-00005/record-00044",
+        "placement-00005/record-00045",
+        "placement-00005/record-00046",
+        "placement-00005/record-00047",
+        "placement-00005/record-00048",
+        "placement-00005/record-00049",
+        "placement-00005/record-00062",
+        "placement-00005/record-00064",
+        "placement-00005/record-00065",
+        "placement-00005/record-00067"
+      ],
+      "bounds": [
+        [
+          1.5999999999999923,
+          12.8,
+          -102.4
+        ],
+        [
+          36.800000000000004,
+          35.2,
+          -84.80000000000001
+        ]
+      ],
+      "survey_routes": []
+    }
+  ]
+}

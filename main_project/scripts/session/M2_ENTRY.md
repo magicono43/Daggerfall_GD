@@ -24,7 +24,25 @@ and [targeted evidence](../../../design_docs/development/evidence/ACTIVITY-SIMPL
 the current lifetime contract; P3 user review
 and all comprehensive/export/parent gates remain separate.
 
-# Maintained M2 entry — P1/P2 and P3 integration
+# Current PH-01 entry and historical M2 integration
+
+PH-01 replaces the title default with `privateers-hold-geometry` /
+`dungeon-geometry-native-v1`, label **Explore Privateer's Hold**, layout
+`packs/ph#privateers-hold`. Five title survey choices submit captured explicit
+routes through the same provider/CORE/LOC/MOVE lifecycle. They start fresh checked
+sessions; they do not teleport the current actor. No opponents/combat/effects/
+possessions are required, so no capacity-dependent encounter binding or enemy/
+combat service is created. Historical scenario identities remain distinct.
+Full capsule placement and readiness remain required. Captured entry data clears
+after delivery; current/prepared assembly receipts release at their actual end.
+Settled geometry saves, cold loads and matching rendered previews retain the
+existing providers; door/population/effect native states are not enabled.
+The old room integration runners explicitly stop with a retirement message.
+Use `tools/verify_ph_geometry.ps1 -Mode headless|rendered`. See the
+[ledger](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-2026-12-03.md)
+and [source/register/review route](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+Earlier P1–P5 sections below describe their historical accepted composition.
+No full-dungeon, milestone, export or M3 readiness is implied.
 
 P3 implementation under the issued assignment connects the live encounter. The title now
 selects `session.scenarios:catalog#m2-melee-room` / `m2-melee-native-v1` in the

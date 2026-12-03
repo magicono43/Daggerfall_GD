@@ -3,7 +3,8 @@ extends RefCounted
 const DOMAIN := "session.scenarios"
 const VERSION := "m2-scenario-v1"
 const KEY := "m2-walking-room"
-const ENTRY_KEY := "m2-melee-room"
+const MELEE_KEY := "m2-melee-room"
+const ENTRY_KEY := "privateers-hold-geometry"
 const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
@@ -13,7 +14,7 @@ static func native_identity(record: Dictionary) -> Dictionary:
 		values[field] = record.value[field]
 		sources[field] = record.get("fields",{}).get(field,{})
 	var key: String = record.identity.record
-	return {"capability":"m2-melee-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+	return {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-geometry-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -27,20 +28,26 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["m2.json","m2_melee.json"]: result.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+file)})
+	for file in ["m2.json","m2_melee.json","ph_geometry.json"]: result.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(id: String, v: Dictionary) -> String:
-	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10 or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if v.has("review_routes"):
+		if not v.review_routes is Array or v.review_routes.size() > 16: return "Bounded explicit review routes required."
+		var routes := {}
+		for route: Variant in v.review_routes:
+			if not route is Dictionary or route.size() != 2 or not preload("res://scripts/mod/package_library.gd").valid_id(route.get("id")) or routes.has(route.id) or not route.get("label") is String or route.label.is_empty() or route.label.length() > 128: return "Distinct labelled review route required."
+			routes[route.id] = true
 	for field in ["label","description","layout","location","route"]:
 		if not v.get(field) is String or v[field].is_empty() or v[field].length() > 1024: return "Explicit bounded scenario field required: "+field
-	if id == ENTRY_KEY:
+	if id == MELEE_KEY:
 		var r: Variant = v.get("requirements")
 		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.save != true or not r.opponents is Array or r.opponents.size() != 1: return "Explicit one-opponent no-effects encounter required."
 		if not r.opponents[0] is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.opponents[0],["slot","archetype"]) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].slot) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].archetype): return "Typed authored opponent required."
 		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
-	elif id != KEY or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Legacy walking capability has no opponents, effects or grants."
+	elif id not in [KEY,ENTRY_KEY] or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Walking/geometry capability has no opponents, effects or grants."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Scenario provenance required."
 	var a: Variant = v.get("actor")
 	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or a.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return "Explicit level-one authored actor required; full creation/grants remain pending."
@@ -62,7 +69,7 @@ func validate_references(resources: Dictionary) -> Array:
 		var career: Dictionary = resources.get("actor.inputs:catalog",{}).get("records",{}).get(v.actor.get("career",""),{}).get("value",{})
 		var policy: Dictionary = resources.get("actor.baseline:policy",{}).get("records",{}).get("player",{}).get("value",{})
 		var reason := ""
-		if id == ENTRY_KEY:
+		if id == MELEE_KEY:
 			var opponent: Dictionary = v.requirements.opponents[0]
 			var catalog: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
 			var slot: Dictionary = catalog.get(opponent.slot,{}).get("value",{})
@@ -88,5 +95,7 @@ func validate_references(resources: Dictionary) -> Array:
 					if not N.integer(v.actor[group].get(key),bounds[key].min,bounds[key].max): reason = "Actor assignment violates CHAR policy."
 			var arrivals: Dictionary = layout.data.get("arrivals",{})
 			if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == v.route and r.kind == "opening").size() != 1: reason = "Required explicit opening route absent."
+			for review: Dictionary in v.get("review_routes",[]):
+				if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == review.id and r.kind == "general").size() != 1: reason = "Required explicit survey route absent."
 		if not reason.is_empty(): issues.append({"source":DOMAIN+":catalog","target":id,"reason":reason,"referring":record.identity,"provider":record.winner,"omittable":false})
 	return issues

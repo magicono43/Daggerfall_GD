@@ -25,7 +25,10 @@ func prepare(definition: Dictionary, input: Dictionary, bindings: Dictionary, bl
 		var record: Dictionary = binding.record
 		if not blocks.has(landing.guard.block): return failed("incompatible_marker","Guard names another effective block.",landing)
 		var block: Dictionary = blocks[landing.guard.block]
-		if binding.definition != block.identity or record.type != "flat" or record.get("marker_purpose") != landing.purpose or record.transform.frame != landing.frame or not Common.equal_input(record.transform,landing.guard.transform): return failed("incompatible_marker","Role, block, frame or source pose no longer matches.",landing)
+		# A review anchor names a guarded source flat without relabelling its
+		# gameplay role. It still needs the ordinary MOVE capsule/support check.
+		var role_matches: bool = landing.purpose == "geometry-review" or record.get("marker_purpose") == landing.purpose
+		if binding.definition != block.identity or record.type != "flat" or not role_matches or record.transform.frame != landing.frame or not Common.equal_input(record.transform,landing.guard.transform): return failed("incompatible_marker","Role, block, frame or source pose no longer matches.",landing)
 		var source: Dictionary = block.definition.get("environment_observation",{}).get("source_input",{})
 		if not source.is_empty() and (not landing.guard.has("payload_sha256") or landing.guard.payload_sha256 != source.get("payload_sha256")): return failed("incompatible_marker","Classic binding requires its exact source payload hash.",landing)
 		if source.is_empty() and landing.guard.has("payload_sha256"): return failed("incompatible_marker","Classic source guard cannot qualify an authored replacement.",landing)

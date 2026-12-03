@@ -26,9 +26,14 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "World presentation uses catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/av","file":"world.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/world.json")},{"root":"res://content/av","file":"classic_scenery.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/classic_scenery.json")}]
+	var result := []
+	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json"]:
+		result.append({"root":"res://content/av","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/"+file)})
+	return result
 static func sources() -> Array:
-	return [{"file":"TEXTURE.201","format":"classic-texture-v1"},{"file":"TEXTURE.210","format":"classic-texture-v1"},{"file":"PAL.PAL","format":"classic-palette-v1"}]
+	var result := [{"file":"PAL.PAL","format":"classic-palette-v1"}]
+	for archive in [201,203,206,210,213]: result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned presentation and provenance required."

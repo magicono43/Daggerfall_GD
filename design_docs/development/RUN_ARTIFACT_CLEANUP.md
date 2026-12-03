@@ -1,3 +1,16 @@
+## 2026-12-03 PH-01 geometry review
+
+Compacted16 exact task-owned inactive `.checks` roots after all launchers returned
+and ordinary non-elevated engine/media inventory was empty. Removed173 isolated
+runtime/storage/cache files /3,894,412 logical bytes after archiving and verifying
+every recovery hash. Reports, identities, fixtures and reviewed captures remain
+unchanged. Zero copied projects/builds/exports are retained. Containment and
+no-reparse traversal checks preceded each exact native PowerShell deletion.
+No `.runs` inspection/inventory/cleanup, external mutation or unrelated deletion
+occurred. Allocated/free-space savings are unmeasured. See the
+[PH-01 ledger](evidence/PRIVATEERS-HOLD-PH01-2026-12-03.md) and its two cleanup
+receipts. This creates no comprehensive/export qualification.
+
 ## 2026-12-03 M2 P5 local presentation
 
 Qualified 29 exact task-owned inactive .checks roots; compacted the 28 with

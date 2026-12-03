@@ -6,6 +6,7 @@ param(
     [int]$TimeoutSeconds=360
 )
 # Focused production selection: no historical course, copied project or export.
+throw 'PH-01 replaced the ordinary room composition. Use verify_ph_geometry.ps1 -Mode headless|rendered for the maintained successor. This historical entry course is retired; owner-level fixtures remain available.'
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/m2-entry-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))

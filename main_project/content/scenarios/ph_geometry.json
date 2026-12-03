@@ -1,0 +1,133 @@
+{
+  "domain": "session.scenarios",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "privateers-hold-geometry",
+      "value": {
+        "schema": "m2-scenario-v1",
+        "label": "Explore Privateer's Hold",
+        "description": "Five-block geometry review. Source doors remain closed and mechanisms inactive. Population, treasure and exterior exit operation are deferred.",
+        "layout": "packs/ph#privateers-hold",
+        "location": "packs/classic#place-04310",
+        "route": "new-game-opening",
+        "actor": {
+          "schema": "captured-actor-v1",
+          "actor": "player",
+          "level": 1,
+          "career": "class-00",
+          "identity": {
+            "name": "Dungeon Explorer",
+            "race": "breton",
+            "gender": "female",
+            "portrait": "classic-00",
+            "reflexes": "average",
+            "biography": "m2-authored",
+            "creation_receipt": "m2-authored-actor-v1"
+          },
+          "choices": {
+            "template": "m2-explorer",
+            "answers": [],
+            "outcomes": [],
+            "custom_career": {}
+          },
+          "attributes": {
+            "strength": 50,
+            "intelligence": 50,
+            "willpower": 50,
+            "agility": 50,
+            "endurance": 50,
+            "personality": 50,
+            "speed": 50,
+            "luck": 50
+          },
+          "skills": {
+            "medical": 10,
+            "etiquette": 10,
+            "streetwise": 10,
+            "jumping": 10,
+            "orcish": 10,
+            "harpy": 10,
+            "giantish": 10,
+            "dragonish": 10,
+            "nymph": 10,
+            "daedric": 10,
+            "spriggan": 10,
+            "centaurian": 10,
+            "impish": 10,
+            "lockpicking": 10,
+            "mercantile": 10,
+            "pickpocket": 10,
+            "stealth": 10,
+            "swimming": 10,
+            "climbing": 10,
+            "backstabbing": 10,
+            "dodging": 10,
+            "running": 10,
+            "destruction": 10,
+            "restoration": 10,
+            "illusion": 10,
+            "alteration": 10,
+            "thaumaturgy": 10,
+            "mysticism": 10,
+            "short-blade": 10,
+            "long-blade": 10,
+            "hand-to-hand": 10,
+            "axe": 10,
+            "blunt-weapon": 10,
+            "archery": 10,
+            "critical-strike": 10
+          },
+          "policy": {
+            "schema": "captured-progression-policy-v1",
+            "mode": "vanilla-ranked-v1"
+          },
+          "initialization": {
+            "skills_finalized": true,
+            "grants": "external-owner-pending"
+          }
+        },
+        "requirements": {
+          "effects": [],
+          "possessions": [],
+          "opponents": [],
+          "save": true
+        },
+        "lighting": {
+          "ambient": 0.6,
+          "energy": 1.8,
+          "range": 14
+        },
+        "provenance": {
+          "source": "PH-01: all five pinned source placements, source geometry and authorized DFU north-facing opening baseline. Original-executable facing was not verified.",
+          "actor": "Explicit level-one walking actor; no M3 grants, biography obligations or opening quests.",
+          "lighting": "Presentation-only ambient and carried inspection light; no ITEM torch, stealth or weather semantics.",
+          "resources": "ph_geometry_resources.json; classic bytes remain external and read-only under their source license."
+        },
+        "review_routes": [
+          {
+            "id": "survey-1",
+            "label": "Upper central hall"
+          },
+          {
+            "id": "survey-2",
+            "label": "West galleries \u2014 B0000009"
+          },
+          {
+            "id": "survey-3",
+            "label": "South galleries \u2014 B0000006"
+          },
+          {
+            "id": "survey-4",
+            "label": "East galleries \u2014 B0000003"
+          },
+          {
+            "id": "survey-5",
+            "label": "North galleries \u2014 B0000012"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,2638 @@
+{
+  "domain": "av.world-presentation",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "classic-scenery-203-5",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 203,
+            "record": 5,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.8,
+          2.975
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.203/5",
+          "sha256": "34dd389fc0f309d44dab224b7424cdc3c102d00731a0228509dc57cf486844ce",
+          "dimensions": [
+            32,
+            119
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-203-5",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 203,
+        "record": 5,
+        "profile": "classic-scenery-203-5",
+        "provenance": {
+          "source": "TEXTURE.203/5",
+          "sha256": "34dd389fc0f309d44dab224b7424cdc3c102d00731a0228509dc57cf486844ce",
+          "dimensions": [
+            32,
+            119
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-203-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 203,
+            "record": 6,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.55,
+          3.0250000000000004
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.203/6",
+          "sha256": "34dd389fc0f309d44dab224b7424cdc3c102d00731a0228509dc57cf486844ce",
+          "dimensions": [
+            22,
+            121
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-203-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 203,
+        "record": 6,
+        "profile": "classic-scenery-203-6",
+        "provenance": {
+          "source": "TEXTURE.203/6",
+          "sha256": "34dd389fc0f309d44dab224b7424cdc3c102d00731a0228509dc57cf486844ce",
+          "dimensions": [
+            22,
+            121
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-0",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 0,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          0.325
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/0",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            13,
+            13
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-0",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 0,
+        "profile": "classic-scenery-206-0",
+        "provenance": {
+          "source": "TEXTURE.206/0",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            13,
+            13
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-1",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 1,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          0.375
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/1",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            13,
+            15
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-1",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 1,
+        "profile": "classic-scenery-206-1",
+        "provenance": {
+          "source": "TEXTURE.206/1",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            13,
+            15
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-2",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 2,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.5,
+          1.925
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/2",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            20,
+            77
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-2",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 2,
+        "profile": "classic-scenery-206-2",
+        "provenance": {
+          "source": "TEXTURE.206/2",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            20,
+            77
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-3",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 3,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.3250000000000002,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/3",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            53,
+            34
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-3",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 3,
+        "profile": "classic-scenery-206-3",
+        "provenance": {
+          "source": "TEXTURE.206/3",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            53,
+            34
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-4",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 4,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.45,
+          0.5750000000000001
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/4",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            18,
+            23
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-4",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 4,
+        "profile": "classic-scenery-206-4",
+        "provenance": {
+          "source": "TEXTURE.206/4",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            18,
+            23
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-5",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 5,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.42500000000000004,
+          0.675
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/5",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            17,
+            27
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-5",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 5,
+        "profile": "classic-scenery-206-5",
+        "provenance": {
+          "source": "TEXTURE.206/5",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            17,
+            27
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 6,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.625,
+          0.42500000000000004
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/6",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            25,
+            17
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 6,
+        "profile": "classic-scenery-206-6",
+        "provenance": {
+          "source": "TEXTURE.206/6",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            25,
+            17
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 8,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.55,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/8",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            62,
+            32
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 8,
+        "profile": "classic-scenery-206-8",
+        "provenance": {
+          "source": "TEXTURE.206/8",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            62,
+            32
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-14",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 14,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          2.1750000000000003,
+          1.0
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/14",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            87,
+            40
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-14",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 14,
+        "profile": "classic-scenery-206-14",
+        "provenance": {
+          "source": "TEXTURE.206/14",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            87,
+            40
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-206-17",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 206,
+            "record": 17,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.075,
+          2.1750000000000003
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.206/17",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            43,
+            87
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-206-17",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 206,
+        "record": 17,
+        "profile": "classic-scenery-206-17",
+        "provenance": {
+          "source": "TEXTURE.206/17",
+          "sha256": "e7e2ebf6b091bf1fb80b0c2b863a611cb923cb99a72abdd7c1ff7e13900b55af",
+          "dimensions": [
+            43,
+            87
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-1",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 1,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 1,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 1,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 1,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.2000000000000002,
+          1.225
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/1",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            48,
+            49
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-1",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 1,
+        "profile": "classic-scenery-210-1",
+        "provenance": {
+          "source": "TEXTURE.210/1",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            48,
+            49
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-2",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 2,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 2,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 2,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 2,
+            "frame": 3
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 2,
+            "frame": 4
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          0.7250000000000001
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/2",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            29
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-2",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 2,
+        "profile": "classic-scenery-210-2",
+        "provenance": {
+          "source": "TEXTURE.210/2",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            29
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-3",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 3,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 3,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 3,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 3,
+            "frame": 3
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 3,
+            "frame": 4
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.125,
+          0.25
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/3",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            9,
+            19
+          ],
+          "scale": [
+            -128,
+            -128
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-3",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 3,
+        "profile": "classic-scenery-210-3",
+        "provenance": {
+          "source": "TEXTURE.210/3",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            9,
+            19
+          ],
+          "scale": [
+            -128,
+            -128
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-4",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 4,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 4,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 4,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 4,
+            "frame": 3
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 4,
+            "frame": 4
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.2,
+          0.275
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/4",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            15,
+            21
+          ],
+          "scale": [
+            -128,
+            -128
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-4",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 4,
+        "profile": "classic-scenery-210-4",
+        "provenance": {
+          "source": "TEXTURE.210/4",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            15,
+            21
+          ],
+          "scale": [
+            -128,
+            -128
+          ],
+          "frames": 5,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 6,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 6,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 6,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 6,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.4,
+          2.35
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/6",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            94
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-6",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 6,
+        "profile": "classic-scenery-210-6",
+        "provenance": {
+          "source": "TEXTURE.210/6",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            94
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 8,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.475,
+          2.4250000000000003
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/8",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            59,
+            97
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 8,
+        "profile": "classic-scenery-210-8",
+        "provenance": {
+          "source": "TEXTURE.210/8",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            59,
+            97
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-9",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 9,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.4000000000000001,
+          2.75
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/9",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            56,
+            110
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-9",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 9,
+        "profile": "classic-scenery-210-9",
+        "provenance": {
+          "source": "TEXTURE.210/9",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            56,
+            110
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-11",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 11,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.7250000000000001,
+          1.5250000000000001
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/11",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            29,
+            61
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-11",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 11,
+        "profile": "classic-scenery-210-11",
+        "provenance": {
+          "source": "TEXTURE.210/11",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            29,
+            61
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-12",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 12,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.9,
+          1.35
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/12",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            36,
+            54
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-12",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 12,
+        "profile": "classic-scenery-210-12",
+        "provenance": {
+          "source": "TEXTURE.210/12",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            36,
+            54
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-13",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 13,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.8250000000000001,
+          1.2000000000000002
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/13",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            36,
+            53
+          ],
+          "scale": [
+            -26,
+            -26
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-13",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 13,
+        "profile": "classic-scenery-210-13",
+        "provenance": {
+          "source": "TEXTURE.210/13",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            36,
+            53
+          ],
+          "scale": [
+            -26,
+            -26
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-16",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 16,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 16,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 16,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 16,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          1.35
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/16",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            54
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-16",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 16,
+        "profile": "classic-scenery-210-16",
+        "provenance": {
+          "source": "TEXTURE.210/16",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            54
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-17",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 17,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 17,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 17,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 17,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          1.25
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/17",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            50
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-17",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 17,
+        "profile": "classic-scenery-210-17",
+        "provenance": {
+          "source": "TEXTURE.210/17",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            13,
+            50
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-18",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 18,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 18,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 18,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 18,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.4,
+          1.375
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/18",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            55
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-18",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 18,
+        "profile": "classic-scenery-210-18",
+        "provenance": {
+          "source": "TEXTURE.210/18",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            55
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-19",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 19,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 19,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 19,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 19,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          1.0250000000000001,
+          2.325
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/19",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            41,
+            93
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-19",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 19,
+        "profile": "classic-scenery-210-19",
+        "provenance": {
+          "source": "TEXTURE.210/19",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            41,
+            93
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-20",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 20,
+            "frame": 0
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 20,
+            "frame": 1
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 20,
+            "frame": 2
+          },
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 20,
+            "frame": 3
+          }
+        ],
+        "durations": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "static_frame": -1,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.4,
+          2.15
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/20",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            86
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-20",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 20,
+        "profile": "classic-scenery-210-20",
+        "provenance": {
+          "source": "TEXTURE.210/20",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            16,
+            86
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 4,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-210-22",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 210,
+            "record": 22,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.08333333333333333
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.45,
+          1.8250000000000002
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.210/22",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            18,
+            73
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-210-22",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 210,
+        "record": 22,
+        "profile": "classic-scenery-210-22",
+        "provenance": {
+          "source": "TEXTURE.210/22",
+          "sha256": "6088cea95c48e8355c04089c9989946dfaec32a40793765f79f33f0a35378f9b",
+          "dimensions": [
+            18,
+            73
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-213-7",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 213,
+            "record": 7,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.325,
+          1.625
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.213/7",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            13,
+            65
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-213-7",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 213,
+        "record": 7,
+        "profile": "classic-scenery-213-7",
+        "provenance": {
+          "source": "TEXTURE.213/7",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            13,
+            65
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-213-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 213,
+            "record": 8,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.8500000000000001,
+          1.875
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.213/8",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            34,
+            75
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-213-8",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 213,
+        "record": 8,
+        "profile": "classic-scenery-213-8",
+        "provenance": {
+          "source": "TEXTURE.213/8",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            34,
+            75
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-213-9",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 213,
+            "record": 9,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.925,
+          2.1750000000000003
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.213/9",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            37,
+            87
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-213-9",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 213,
+        "record": 9,
+        "profile": "classic-scenery-213-9",
+        "provenance": {
+          "source": "TEXTURE.213/9",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            37,
+            87
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "classic-scenery-213-10",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "billboard",
+        "frames": [
+          {
+            "kind": "classic",
+            "archive": 213,
+            "record": 10,
+            "frame": 0
+          }
+        ],
+        "durations": [
+          0.2
+        ],
+        "static_frame": 0,
+        "phase": "independent",
+        "group": "",
+        "size": [
+          0.675,
+          1.6500000000000001
+        ],
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "alpha": "cutout",
+        "facing": "fixed-y",
+        "independent": false,
+        "shadows": false,
+        "provenance": {
+          "source": "TEXTURE.213/10",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            27,
+            66
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    },
+    {
+      "id": "source-213-10",
+      "value": {
+        "schema": "world-presentation-v1",
+        "kind": "scenery",
+        "archive": 213,
+        "record": 10,
+        "profile": "classic-scenery-213-10",
+        "provenance": {
+          "source": "TEXTURE.213/10",
+          "sha256": "63520fcfb7d3180321f28370796c36a5519f7c5e17b1e6ed678a7473f6adfcf8",
+          "dimensions": [
+            27,
+            66
+          ],
+          "scale": [
+            0,
+            0
+          ],
+          "frames": 1,
+          "placement": "DFU MeshReader.GetBillboardMesh: centre pivot; truncated size*scale/256 adjustment; 0.025 metre/classic unit.",
+          "timing": "DFU DaggerfallBillboard: light archive210 at 12 fps, other animated flats at 5 fps. Single frames remain static.",
+          "license": "Classic game assets remain external under their source license; source interpretation references DFU 1.1.1 MIT. Appearance only, no action or hazard execution."
+        }
+      }
+    }
+  ]
+}

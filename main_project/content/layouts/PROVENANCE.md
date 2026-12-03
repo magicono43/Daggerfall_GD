@@ -1,5 +1,17 @@
 # Layout metadata provenance — IMP-010 increment 2
 
+**PH-01, 2026-12-03:** The new authored composition in
+`content/scenarios/ph_geometry_layout.json` preserves the five pinned
+`place-04310` placement/block/record identities under a distinct review layout.
+The source profile and classic layout remain unchanged. Its explicit socket
+associations and guarded review flats use the independent matching source
+observation; no new classic importer or conversion is introduced. Resource
+manifest and decorative profiles preserve file hashes, header dimensions/scales
+and DFU MIT interpretation; original game bytes stay external under their own
+license. DFU north-facing opening is authorized, not original-executable verified.
+Doors/actions/population remain deferred. See the
+[source/region/route register](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+
 Selected source: explicit `C:/Games/Daggerfall/arena2` BLOCKS.BSA and MAPS.BSA.
 Source lengths/hashes, complete archive directories and independent structural
 pins are in `tests/layout_source_observation.json`. No classic block/map payload

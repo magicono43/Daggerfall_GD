@@ -624,6 +624,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 		_prepared_markers = _stage.markers
 	else:
 		var prior := _live
+		_release_receipt(_committed.get("ticket",{}))
 		if prior != null: remove_child(prior)
 		_live = _stage.root
 		_stage.viewport.remove_child(_live)
@@ -835,6 +836,7 @@ func activate(ticket: Dictionary) -> Dictionary:
 	var scope: String = core.layout_activation_session(ticket.request.core_ticket)
 	if scope.is_empty(): return _result("pending","CORE destination initialization has not begun.")
 	var prior := _live
+	_release_receipt(_committed.get("ticket",{}))
 	if prior != null: remove_child(prior)
 	_live = _prepared_root
 	_prepared_viewport.remove_child(_live)
@@ -854,7 +856,13 @@ func activate(ticket: Dictionary) -> Dictionary:
 	geometry_committed.emit(ticket.duplicate(true))
 	return readiness(ticket)
 
+func _release_receipt(ticket: Dictionary) -> void:
+	if ticket.is_empty(): return
+	var request: Dictionary = ticket.request
+	_receipts.erase(Hash.digest([request.requester,request.id]))
+
 func _drop_prepared() -> void:
+	_release_receipt(_prepared.get("ticket",{}))
 	if _prepared_viewport != null: Geometry.release(_prepared_viewport)
 	_prepared_viewport = null
 	_prepared_root = null
@@ -870,12 +878,12 @@ func retire_scope(scope: String) -> void:
 	if not _stage.is_empty() and _stage.ticket.request.session == scope and not core.layout_operation_owns(_stage.ticket.request.core_ticket): _discard("cancelled")
 	if not _prepared.is_empty() and _prepared.ticket.request.session == scope and not core.layout_operation_owns(_prepared.ticket.request.core_ticket): _drop_prepared()
 	if not _committed.is_empty() and _committed.activation_session == scope:
+		_release_receipt(_committed.ticket)
 		if _live != null: Geometry.release(_live)
 		_live = null
 		_committed.clear()
 		_environment = null
 		_markers = null
-		_receipts.clear()
 
 func dispose() -> void:
 	if not _stage.is_empty(): _discard("cancelled")

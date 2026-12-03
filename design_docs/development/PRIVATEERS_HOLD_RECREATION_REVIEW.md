@@ -1,3 +1,13 @@
+**PH-01 implementation, 2026-12-03:** The ordinary title now composes all five
+source placements through the established owners, with guarded survey entries,
+real source scenery, static closed doors and no authored rat. See the
+[delivery ledger](evidence/PRIVATEERS-HOLD-PH01-2026-12-03.md) and
+[source/region/route register](evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+Focused verification is recorded there; user feel review remains open. PH-02's
+initial composition/resources and eight seam envelopes are contributed, while
+its full motor/stair/headroom/route qualification and later dungeon owners remain
+unfinished. No parent/M2/M3 or comprehensive/export acceptance is inferred.
+
 **Current vertical-slice direction, 2026-12-03:** The user is judging these
 increments by feel and instructs agents to mostly ignore the M2 requirements as
 written. The current increment prompt and user feedback define scope. Earlier

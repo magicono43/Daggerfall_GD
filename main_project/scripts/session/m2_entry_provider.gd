@@ -13,16 +13,19 @@ var timings := {}
 
 func scenario() -> Dictionary:
 	return lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.ENTRY_KEY)
-func selection() -> Dictionary:
+func selection(route := "") -> Dictionary:
 	var read := scenario()
-	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record)} if read.ok else {}
+	if not read.ok: return {}
+	if route.is_empty(): route = read.record.value.route
+	if route != read.record.value.route and not read.record.value.get("review_routes",[]).any(func(r: Dictionary): return r.id == route): return {}
+	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route}
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
 func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	if intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.prepare(ticket,intent)
-	if intent.mode != "new" or intent.selection != selection(): return unavailable("The selected M2 scenario is missing or changed. Return to title and select again.")
-	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"started":Time.get_ticks_usec()}
+	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route","")): return unavailable("The selected scenario or review route is missing or changed. Return to title and select again.")
+	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"route":intent.selection.route,"started":Time.get_ticks_usec()}
 	call_deferred("_prepare_m2",ticket.duplicate(true))
 	return {"pending":true}
 func _prepare_m2(ticket: Dictionary) -> void:
@@ -31,7 +34,7 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	var v: Dictionary = _entry.scenario
 	var ui: Dictionary = shell.validate_native_ui()
 	if not ui.ok: lifecycle().complete_preflight(ticket,ui); return
-	var request := {"id":ticket.id,"requester":"CORE-m2-entry","session":ticket.scope,"core_ticket":ticket.duplicate(true),"content_ticket":lifecycle().actors.definitions.content_ticket(),"preparation":"m2-opening-v1","layout":v.layout,"arrival":{"route":v.route,"kind":"opening","doorway":""}}
+	var request := {"id":ticket.id,"requester":"CORE-m2-entry","session":ticket.scope,"core_ticket":ticket.duplicate(true),"content_ticket":lifecycle().actors.definitions.content_ticket(),"preparation":"authored-dungeon-entry-v1","layout":v.layout,"arrival":{"route":_entry.route,"kind":"opening" if _entry.route == v.route else "general","doorway":""}}
 	var result: Dictionary = shell.dungeon_assembly.begin(request)
 	var layout: Dictionary = result.get("ticket",{})
 	while result.get("kind") == "staging":
@@ -85,9 +88,10 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		if not _current(ticket,"initializing"): return
 		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
 		state["scenario"] = Scenario.native_identity(scenario().record)
+		state.knowledge.label = "Privateer's Hold — geometry review / "+str(_entry.route)
 		result = core.world.initialize_fresh(self,ticket,state,_entry.layout)
 	if result.ok:
-		var candidate: Dictionary = shell.dungeon_assembly.marker_candidate(_entry.layout,v.route)
+		var candidate: Dictionary = shell.dungeon_assembly.marker_candidate(_entry.layout,_entry.route)
 		var physical := {"intent":"doorway","mode":"standing","transport":"foot","effects":[],"fall_history":{},"velocity":Vector3.ZERO,"posture":"standing"}
 		var checked: Dictionary = shell.placement.validate(candidate,physical)
 		result = shell.placement.commit(candidate,checked,core.world.entry_access) if checked.kind in ["exact","corrected"] else {"ok":false,"reason":"M2 capsule placement failed: "+str(checked.get("reason",checked.kind))}
@@ -100,12 +104,12 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok: _fresh_character = result.character
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
-			declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
+			if v.requirements.has("combat"): declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
 			result = core.items.initialize_fresh_inventory(self,ticket,declaration)
 			if result.ok:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
-		if result.ok:
+		if result.ok and v.requirements.has("combat"):
 			var slots := []
 			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
 			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"m2-opening":slots}}
@@ -127,6 +131,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			_prepare_lighting(v.lighting)
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
+			_entry.clear() # Captured preparation has been delivered to its owners.
 			core.complete_readiness(ticket,{"ok":true,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
 			return
 	if _current(ticket,"initializing"):
@@ -155,6 +160,7 @@ func cleanup(ticket: Dictionary, scope: String) -> Dictionary:
 		if is_instance_valid(_light): _light.free()
 		_m2_scope = ""
 	_fresh_character = ""; _inventory_services.clear()
+	if not _entry.is_empty() and not lifecycle().layout_operation_owns(_entry.ticket): _entry.clear()
 	return super.cleanup(ticket,scope)
 func save_capture_boundary(scope: String) -> Dictionary:
 	if not fresh_active(): return super.save_capture_boundary(scope)

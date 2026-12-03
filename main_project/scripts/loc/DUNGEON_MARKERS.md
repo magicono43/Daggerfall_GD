@@ -1,5 +1,15 @@
 # Dungeon marker handoff — IMP-061 increment 3
 
+**PH-01 review extension, 2026-12-03:** An explicit `geometry-review` landing may
+reference a guarded source flat without changing its original gameplay purpose.
+Block identity, record/frame/pose and classic payload guards still match exactly.
+The original route intent remains required, and MOVE performs ordinary full
+capsule support, clearance, bounded correction and commitment. Review routes are
+declared general routes with no invented fallback, not new gameplay entrances.
+Their facing is explicitly authored, not inferred from orientation-free flats.
+The marker index lives with its prepared/active geometry and is released with it.
+See the [PH-01 register](../../../design_docs/development/evidence/PRIVATEERS-HOLD-PH01-SOURCE-REGISTER.md).
+
 IMP-024's bounded opening-block walking review now consumes a real source-marker
 handoff through MOVE during gated CORE entry. It adds a marker context and the
 declared sole-anchor placement policy, with actual capsule/floor/access checks.
