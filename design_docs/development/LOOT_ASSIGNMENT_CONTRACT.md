@@ -1,3 +1,5 @@
+**Current lifetime / P4 implementation rule, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). Existing loot/corpse/retrieval implementations contain legacy completed processing records; they are not templates to preserve. P4 must release fulfilled assignment/cleanup/transfer/follow-up work and corresponding indexes in the paths it activates, retaining only actual current death/custody/items, minimal once-assigned source facts (including empty loot), and genuinely unfinished work. Schema breaks are allowed; old-save/history-course compatibility is not required. This documentation change implements none of that runtime cleanup by itself.
+
 **IMP-021 Increment 2, 2026-11-30:** The [corpse preparation contract](CORPSE_PREPARATION_CONTRACT.md) adds confirmed-death capture, narrow checked ordinary equipment/custody cleanup, retained recovery and nonblocking remains. Assigned loot is never rerolled. Real QUEST/MAGIC/arrow, unsupported support modes, native multi-owner SAVE and Increment-3 retrieval retain their explicit gates. See the increment execution evidence for actual qualification scope.
 
 # Assigned loot — IMP-021 Increment 1
@@ -80,9 +82,10 @@ Authored additions use those same contracts rather than unrestricted callbacks.
 
 ## Preparation, commitment and recovery
 
-Retained assignment state stores the exact request, captured profile/table,
-raw draws, ordered selections, constructor decisions/prepared records, publication
-receipt and acknowledgment. Selection is complete before constructor dispatch;
+In-flight assignment state stores only the exact request, captured profile/table,
+assigned draws/selections and prepared/publication decisions still needed to
+finish required delivery. After acknowledgment, release that processing tree and
+its operation index; retain actual items and a minimal once-assigned source fact. Selection is complete before constructor dispatch;
 a failed special provider cannot erase an authored addition. Preparation allocates
 no possession identities. The complete plan passes the existing collection
 admission and freshness checks. Its callback-free commit allocates and publishes
@@ -105,10 +108,11 @@ participants remain explicitly unavailable. Death notification never assigns loo
 
 The existing ITEM participant carries an optional `loot` extension containing
 pending, empty and published facts. Preflight validates saved definitions,
-requester grants, selection/prepared records and publication identities; the
-content compatibility fence includes loot DATA. Changed tables require migration,
-never fresh generation. Reconstruction restores retained state and rebuilds its
-source index without draws or grants. Existing equipment, NPC and multi-owner
+requester grants, current source-assignment/item identities and any explicitly
+supported unfinished preparation; the
+content compatibility fence includes required loot DATA. Unsupported changed
+content may reject clearly; neither migration nor fresh generation is mandatory. Reconstruction restores current state without draws/grants or completed
+request/roll/receipt trees. Existing source indexes must follow that lifetime. Existing equipment, NPC and multi-owner
 restore gates remain binding; this is not IMP-023 native room/session readiness.
 
 `review_loot_assignment.ps1` is the focused production-interface course and human

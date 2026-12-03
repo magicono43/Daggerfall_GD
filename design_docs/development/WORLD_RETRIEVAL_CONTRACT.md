@@ -1,3 +1,5 @@
+**Current lifetime / P4 implementation rule, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). Existing loot/corpse/retrieval implementations contain legacy completed processing records; they are not templates to preserve. P4 must release fulfilled assignment/cleanup/transfer/follow-up work and corresponding indexes in the paths it activates, retaining only actual current death/custody/items, minimal once-assigned source facts (including empty loot), and genuinely unfinished work. Schema breaks are allowed; old-save/history-course compatibility is not required. This documentation change implements none of that runtime cleanup by itself.
+
 # World targeting and retrieval — IMP-021 Increment 3
 
 **Parent acceptance, 2026-11-30:** The user considers Increment 3, parent IMP-021
@@ -103,12 +105,13 @@ callback. It performs no access/admission callback after capacity comparison.
 `interaction_revision()` must advance for every changed access fact, like the
 existing pure `collection_revision()` contract. A failed lease stays invalid until
 a fresh activation. Inventory closure releases its lease and remote pane without
-moving anything; committed receipts and outstanding follow-up remain.
+moving anything; only still-required committed follow-up remains. Fulfilled
+transfer/ITEM receipts and `_moves` entries must be released.
 
 Exact requests reject unchanged or move the entire requested quantity. Explicit
 Fit uses canonical maximum-fitting admission. Arrow-only corpse shortcut uses
 existing ordinary arrow items; mixed loot opens stock inventory. This is not
-projectile recovery. Transfer receipts retain actual quantity, original state,
+projectile recovery. Temporary transfer receipts retain actual quantity, original state,
 custody, lineage changes and outstanding required follow-up. Retry reconciles
 follow-up only, even when original target access has since ended. A partial-stack
 move is an acquisition regardless of unchanged collection entry count.

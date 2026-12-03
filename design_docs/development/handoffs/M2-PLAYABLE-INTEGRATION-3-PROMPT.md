@@ -1,3 +1,5 @@
+**P3 accepted, 2026-12-02:** See [acceptance](../evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md). Continue with the [P4 prompt](M2-PLAYABLE-INTEGRATION-4-PROMPT.md) when issued; this delivered P3 assignment is historical scope context.
+
 **Superseded bookkeeping / delivered assignment:** This P3 prompt is retained for scope context, not permission to repeat its old history/compatibility method. Apply root AGENTS.md, [state lifetime policy](../STATE_LIFETIME_POLICY.md) and [current combat/impact contract](../COMBAT_IMPACT_STATE_CONTRACT.md). The later user explicitly rejected permanent action histories, checkpoint/hash compaction and preservation of older saves/history courses. Read current task/readiness status before starting any further increment.
 
 # P3 assignment — one live melee encounter that still saves

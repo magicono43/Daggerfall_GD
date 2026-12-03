@@ -1,3 +1,5 @@
+**P3 user-accepted / P4 handoff prepared, 2026-12-02:** The user accepts delivered P3 and its subsequent lifetime simplifications. See [acceptance](evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). P4 extends the same ordinary encounter through defeat, corpse retrieval and persisted ITEM custody, using current state and temporary unfinished work only. Preparation starts no implementation, new chat/agent or runtime checks. P4/P5, M3 and IMP-024/M2 joint gates remain open; comprehensive checks and exports await explicit scope authorization. Older pending-acceptance and history/compatibility wording records its original version.
+
 # RPG development roadmap
 
 The proposed build order targets Godot 4.7.2. Gameplay authority comes from the [approved feature specifications](../design/GAMEPLAY_DECISIONS.md). Architecture approval and engineering readiness are tracked in the [architecture register](../analysis/architecture/ARCHITECTURAL_DECISIONS.md) and [implementation readiness](IMPLEMENTATION_READINESS.md). The [dependency ledger](../analysis/04_DETAILED_DEPENDENCIES.md) supplies runtime context from the static DFU analysis.
@@ -15,7 +17,7 @@ The proposed build order targets Godot 4.7.2. Gameplay authority comes from the 
 All 12 architecture policies are approved. Current integration follows the
 [persistent playable-build plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md): P1 connects
 ordinary launch/title to the bounded textured walking room; P2 adds dungeon native
-save/load, P3 an active opponent and retained histories, P4 corpse retrieval, and
+save/load, P3 an active opponent with current native state, P4 corpse retrieval/custody, and
 P5 spatial audio/settled preview. P1's [delivery ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md)
 distinguishes implementation, focused checks and pending human review. Later
 increments are not started by that delivery. Component acceptances retain their

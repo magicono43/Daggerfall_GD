@@ -1,3 +1,5 @@
+**P3 accepted / P4 prepared, 2026-12-02:** See [acceptance](evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md) and [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). The post-defeat/ordinary-possession extension below remains unimplemented P4 work. Current lifetime contracts override earlier dated schema/history descriptions.
+
 **Combat/impact simplification, 2026-12-02:** Current envelopes are CHAR v3,
 MOVE v3 and combat v2, with current state and temporary unfinished work instead
 of completed attack/health/wear/landing histories. New physical/player payloads
@@ -14,12 +16,13 @@ Implementation contract for the [issued P3 assignment](handoffs/M2-PLAYABLE-INTE
 Status and qualification belong to the [execution ledger](evidence/M2-PLAYABLE-P3-2026-12-02.md).
 This document does not assert delivery, user acceptance or M2 readiness.
 
-The [ordinary-play retention repair](evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md)
-adds an explicit CHAR ordinary-ground checkpoint and exact MOVE/TIME acknowledgement.
-`activity-retention-v1` stays readable; `activity-retention-v2` retains a closed
-serial/digest/arithmetic prefix plus remaining exact event/current receipts.
-This does not retire populated NPC/COMBAT histories to fit idle schemas or permit
-unresolved work to disappear. Saved clocks and actual costs/practice remain exact.
+Current lifetime authority is [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md),
+[ordinary activity](ORDINARY_ACTIVITY_STATE_CONTRACT.md),
+[combat/impacts](COMBAT_IMPACT_STATE_CONTRACT.md) and
+[Stealth practice](STEALTH_PRACTICE_STATE_CONTRACT.md). The earlier activity-retention
+repair and its hash/checkpoint prefix are superseded, unsupported bookkeeping.
+Current CHAR native is v4, MOVE v3 and combat v2. Do not restore old histories,
+migrate old saves or make historical courses pass by recreating journals.
 
 ## Capability and content
 
@@ -111,8 +114,8 @@ not silently discard or resurrect the corpse.
 
 | Domain record | Retained facts |
 | --- | --- |
-| `sensing-native-live-v1` | Tracks, exact/uncertain observations and visual samples, remaining pursuit, selected targets, retaliation and source outcomes, alert contributions, acknowledged stealth practice, reassessment deadlines, eligible elapsed time/revisions and actual policies |
-| `npc-motion-native-settled-v1` | Completed motion state/results, sequence, target/layout, tactical choices/assigned draws, eligible decision/retry deadlines, route, forward, retained force and impulse acknowledgements, elapsed time and policies |
+| `sensing-native-live-v2` | Current tracks/observations/visual samples, remaining pursuit, selected targets, hostility, alert contributions, scalar practice cursor, reassessment deadlines, eligible elapsed time/revisions and actual policies; no completed practice report table |
+| `npc-motion-native-settled-v1` | Completed motion state/results, sequence, target/layout, tactical choices/assigned draws, eligible decision/retry deadlines, route, forward, active force; completed impulse acknowledgements are released, elapsed time and policies |
 | `enemy-attacks-native-settled-v1` | Current operation serial, remaining cooldown and fractional opportunity phase; no completed/cancelled attack histories or assigned past draws |
 | `npc-body-motion-v1` within `movement-native-v3` | Last performed MOVE request/result and sequence, alongside actual pose/velocity/body; continued placement uses the published NPC motion margin |
 
@@ -129,8 +132,7 @@ remain current, rather than becoming character SAVE data.
 
 The aggregate also publishes deduplicated stable identities/references for
 enemy attacks and their NPC/CHAR/MOVE associations. Serial high-waters are not
-history counts: sparse large operation serials remain valid, while retained
-history count stays bounded. Cross-owner validators reject inconsistent sensing
+history counts: sparse large operation serials remain valid, without retaining a per-action history. Cross-owner validators reject inconsistent sensing
 pursuit, fractional opportunity phase, AI/body sequence and physical policy
 provenance before outgoing teardown.
 

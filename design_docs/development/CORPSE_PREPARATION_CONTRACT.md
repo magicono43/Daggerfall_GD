@@ -1,3 +1,5 @@
+**Current lifetime / P4 implementation rule, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). Existing loot/corpse/retrieval implementations contain legacy completed processing records; they are not templates to preserve. P4 must release fulfilled assignment/cleanup/transfer/follow-up work and corresponding indexes in the paths it activates, retaining only actual current death/custody/items, minimal once-assigned source facts (including empty loot), and genuinely unfinished work. Schema breaks are allowed; old-save/history-course compatibility is not required. This documentation change implements none of that runtime cleanup by itself.
+
 **Death-fact representation refinement, 2026-12-02:** After required intake
 delivery, CHAR's `lethal-state-v2` retains the confirmed death identity and small
 attribution/revision fact. CORE/NPC/corpse consumers still validate that current
@@ -75,8 +77,8 @@ streaming/rebase and broader mode providers remain gated.
 
 ## ITEM boundary and recovery
 
-The coordinator is not a possession registry. It retains requests, owner receipts
-and outstanding stages; ITEM retains all units, collections, equipment and custody.
+The coordinator is not a possession registry. Requests/receipts live only through
+their unfinished stages and required delivery; ITEM retains all units, collections, equipment and custody.
 Confirmed death permits a narrow destination context with no generation, copy,
 capacity or grant rights. NPC's existing post-spawn mutation restriction remains;
 only the coordinator's exact currently issued death request is admitted.
@@ -136,9 +138,10 @@ Empty markers, pending work and remaining contents are retained. Scene unload or
 quest completion alone authorizes no disposal. Reset/content-disposition providers
 remain unavailable; no despawn timer or implicit cleanup policy is invented.
 
-Corpse identity, death/source/location, policy/placement, work, exact cleanup and
-transfer requests/receipts, ready/empty and later-grant associations are persistence
-participation obligations. ITEM capture explicitly rejects retained corpse state
+Current corpse identity, death/source/location, policy/placement, ready/empty
+state and actual required later-grant associations are persistence obligations.
+Exact cleanup/transfer work is temporary until fulfilled; completed processing
+trees are not SAVE requirements. ITEM capture explicitly rejects retained corpse state
 until NPC/equipment/multi-owner reconstruction is delivered. Existing equipment,
 condition, preflight and restored-equipped-state gates are preserved; no partial
 round trip is labelled native restoration. Comprehensive verification and Windows
