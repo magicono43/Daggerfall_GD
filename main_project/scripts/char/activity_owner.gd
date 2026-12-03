@@ -9,6 +9,7 @@ const MINUTE := 60000000
 const HOUR := 3600000000
 const LIMIT := 1000000000
 const INSTANT := 9000000000000000
+# Outstanding depletion capacity only; never a completed-action history budget.
 const RETENTION := 4096
 var _owner: WeakRef
 var _content := -1

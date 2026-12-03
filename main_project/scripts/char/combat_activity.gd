@@ -1,5 +1,6 @@
 extends RefCounted
-## CHAR's narrow committed melee cost/practice ledger. No generic COMBAT drain
+## CHAR's temporary melee cost/practice work. Release after strike/exhaustion.
+## No generic COMBAT drain
 ## permission, skill advancement, sensing-practice reuse or second actor store.
 const F = preload("res://scripts/rule/actor_formulas.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")

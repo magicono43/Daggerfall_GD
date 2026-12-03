@@ -13,7 +13,9 @@ var _packet := {}
 var _result := {}
 var _busy := false
 var _elapsed := 0
-var retired_contacts := {}
+var retired_contacts := {} # Unacknowledged contact obligations only, never completed history.
+# This unsupported retired-contact recovery path blocks capture until real owner
+# completion/cancellation is qualified. Do not copy it as a diagnostic archive.
 var _bash_intents := {}
 var _impulses := {}
 var _impulse_receipts := {}

@@ -19,6 +19,10 @@ param(
 )
 # Independent writer -> normal exit -> cold reader, same isolated leased root.
 $ErrorActionPreference='Stop'
+if($ExteriorCompatibility -or $LegacyWalking -or $Encounter -or $EncounterReader -or $EncounterDeaths -or $EncounterBoundaries -or $EncounterEntry){
+    throw 'This selection asserts superseded compatibility/history behavior. Use -Activity or -Consequences with fresh saves. Historical courses must be rebuilt when needed; do not restore old receipts, checkpoints or save formats to satisfy them.'
+}
+if($Activity -and $Consequences){throw 'Select one current lifetime scope.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/m2-persistence-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null

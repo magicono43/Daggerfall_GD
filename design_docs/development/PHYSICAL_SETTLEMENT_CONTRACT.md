@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 **M2 P3 integration, 2026-12-02:** The issued encounter assignment extends the same owners with checked covered fresh construction, real bounded fact composition, populated native AI/body histories and runtime rebinding. Legacy P2 walking capability remains distinct. See [the encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) for supported phases, actual checks and limits. Prior component acceptances remain intact; P3 user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks and exports await explicit scope authorization. Earlier idle-only/native-pending descriptions retain their historical scope.
 
 **IMP-021 Increment 2, 2026-11-30:** The [corpse preparation contract](CORPSE_PREPARATION_CONTRACT.md) adds confirmed-death capture, narrow checked ordinary equipment/custody cleanup, retained recovery and nonblocking remains. Assigned loot is never rerolled. Real QUEST/MAGIC/arrow, unsupported support modes, native multi-owner SAVE and Increment-3 retrieval retain their explicit gates. See the increment execution evidence for actual qualification scope.
@@ -145,7 +147,7 @@ eligible weapon/humanoid/monster routes. Required providers bind as ready sessio
 MAGIC services with a unique `physical_phase_provider` ID and `physical_phase`.
 Requests capture session/attack/component/source, stable operation, D0/Dp,
 definition, frequency key, elapsed milliseconds and `origin:primary,chain_depth:0`.
-Receipts must echo exact scope/operation/phase and declare applied/resisted,
+While delivery is outstanding, receipts must echo exact scope/operation/phase and declare applied/resisted,
 pending physical and an owner receipt. Only strike may alter Dp. This is not an
 arbitrary effect interpreter or delivery of poison/disease/artifact families.
 

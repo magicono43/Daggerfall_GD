@@ -147,7 +147,7 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 		var departure := air_context(owner,raw.session,checked.tuning)
 		if not departure.ok or departure.supported or departure.physical.transport != "foot" or raw.start.takeoff.get("kind") != "walk-off": return {"ok":false,"reason":"Actual unsupported foot departure required."}
 	elif not air.airborne: return {"ok":false,"reason":"No active air segment."}
-	if air.segment >= 1000000000: return {"ok":false,"reason":"Air outcome retention exhausted."}
+	if air.segment >= 1000000000: return {"ok":false,"reason":"Air segment identity exhausted."}
 	_committing = true
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	p.margin = checked.tuning.motion_margin

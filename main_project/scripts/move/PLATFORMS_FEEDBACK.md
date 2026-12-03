@@ -1,3 +1,5 @@
+**Current lifetime rule:** [State lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md) governs current interfaces. Retained work means genuinely unfinished work, not a completed action history. Use the current activity/combat/impact contracts before reusing older component-course assertions below.
+
 # IMP-012 increment 4 — platforms and feedback
 
 **Acceptance update, 2026-11-25:** All seven human checks passed and the user
@@ -127,14 +129,16 @@ The existing narrow `move-landings` MOVE vital binding additionally attests only
 the exact retained crush request. Saturating health damage uses real CHAR
 prevention/death resolution and acknowledgment; MOVE never assigns health.
 `retry_crush` cannot move, repeat a mechanism interval, reroll prevention or replay
-death. Retirement retains unresolved original requests in diagnostics.
+death. Retirement clears scoped work and cannot deliver into a replacement session.
 
 Successful prevention preserves survival and keeps the collision recovery hold.
 `recover_crush(original_provider, outcome_id, eligible_seconds)` qualifies a new
 safe provider proposal while gated, without advancing time or pose. Unchanged
 lethal compression rejects. An owner-selected safe proposal can release only the
 crush hold; its next actual update is fully revalidated. Other CORE/CHAR holds
-remain. Recovery receipts are separate from immutable health outcomes.
+remain. Only the current prevented-crush obligation remains until safe collision
+recovery completes, then `crush_outcomes` releases it. Completed health results
+are not a permanent crush history.
 
 Lost mechanism acknowledgment retains the original sample and performed work.
 `retry_mechanism` repeats acknowledgment only. Independent holds and unrelated
@@ -202,8 +206,9 @@ physical advancement, vital consequences or required settlement.
 ## Checkpoints and remaining gates
 
 `capture_ground_state`/`restore_ground_state` extend the settled gated in-memory
-air checkpoint with current mechanism/support history, desired/forced posture,
-crush outcomes and recovery receipts. Current geometry/provider state must already
+air snapshot with current mechanism/support state, desired/forced posture and
+any still-required prevented-crush recovery obligation. No completed crush history
+is included. Current geometry/provider state must already
 match. Missing or changed support rejects; no nearby-object fallback, transform
 replay or rewind is allowed. Pending required debt rejects settled capture.
 These APIs explicitly report `native_save_ready=false`.

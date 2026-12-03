@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 # Physical numeric stages — IMP-019 Increment 3
 
 The pure foundation is now connected to the [ordered settlement owner](PHYSICAL_SETTLEMENT_CONTRACT.md). This document describes numeric responsibilities; owner mutation, recovery, encounter and readiness evidence live in that contract and the Increment-3 delivery ledger.

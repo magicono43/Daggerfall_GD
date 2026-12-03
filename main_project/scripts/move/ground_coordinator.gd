@@ -1043,7 +1043,7 @@ func retire(session: String) -> void:
 	_crush_request.clear()
 	_crush_hold = 0
 	_mechanism_hold = 0
-	# Debt remains diagnosable on the retired coordinator; cannot enter a new scope.
+	# Scoped work ends here; callbacks cannot enter a replacement session.
 	_pending.clear()
 	_after_pending.clear()
 	_captured_revisions.clear()

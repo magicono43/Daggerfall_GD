@@ -6,7 +6,6 @@ var streams: Dictionary = {}
 var diagnostics: Array[String] = []
 var submitted := 0
 var omitted := 0
-var _seen: Dictionary = {}
 var _cooldown := 0.0
 var gain := 1.0
 var _voices: Array[AudioStreamPlayer] = []
@@ -26,7 +25,6 @@ func reset_delivery(session: String, serial := -1, sequence := 0) -> void:
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
-	_seen.clear()
 	_cooldown = 0.0
 
 func prepare(session: String, policy: Dictionary, classic: RefCounted, serial := -1, sequence := 0) -> bool:
@@ -72,15 +70,18 @@ func advance(delta: float, eligible: bool) -> void:
 	if eligible and is_finite(delta) and delta > 0: _cooldown = maxf(0,_cooldown-delta)
 
 func present(event: Dictionary) -> void:
-	if scope.is_empty() or event.get("session") != scope or not event.get("id") is String or _seen.has(event.id) or typeof(event.get("cue_sequence")) != TYPE_INT or event.cue_sequence <= after_sequence or typeof(event.get("placement_serial")) != TYPE_INT: return
+	if scope.is_empty() or event.get("session") != scope or not event.get("id") is String or typeof(event.get("cue_sequence")) != TYPE_INT or event.cue_sequence <= after_sequence or typeof(event.get("placement_serial")) != TYPE_INT: return
 	if placement_serial == -1: placement_serial = event.placement_serial
 	if event.placement_serial != placement_serial: return
-	if _seen.size() >= 4096:
-		if diagnostics.size() < 128: diagnostics.append("Optional movement audio retention exhausted; silent until relocation/retirement.")
+	# Feedback emits an ordered scoped sequence. Consume even omitted cues so an
+	# old delivery cannot become audible after cooldown/preference changes.
+	after_sequence = event.cue_sequence
+	if gain <= 0 or (_cooldown > 0 and event.get("kind") == "step"):
+		omitted += 1
 		return
-	_seen[event.id] = true
-	if gain <= 0 or not streams.has(event.get("ordinal")) or (_cooldown > 0 and event.get("kind") == "step"):
-		if not streams.has(event.get("ordinal")) and diagnostics.size() < 128: diagnostics.append("Optional movement cue silent: no prepared mapping for "+str(event.get("ordinal")))
+	if not streams.has(event.get("ordinal")):
+		var issue := "Optional movement cue silent: no prepared mapping for "+str(event.get("ordinal"))
+		if diagnostics.size() < 128 and issue not in diagnostics: diagnostics.append(issue)
 		omitted += 1
 		return
 	var chosen: AudioStreamPlayer
@@ -106,7 +107,6 @@ func retire(session: String) -> void:
 		voice.stop()
 		voice.stream = null
 	streams.clear()
-	_seen.clear()
 	diagnostics.clear()
 	scope = ""
 	_cooldown = 0

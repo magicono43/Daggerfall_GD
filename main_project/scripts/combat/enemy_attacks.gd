@@ -363,7 +363,8 @@ func native_capture() -> Dictionary:
 	for actor in _states:
 		var s: Dictionary = _states[actor]
 		# An issued settlement or partial admission is recovered by ordinary COMBAT,
-		# never completed, cancelled or rerolled by capture. Finished history stays.
+		# never completed, cancelled or rerolled by capture. Completed attacks have
+		# already been released; only current cooldown/cadence crosses SAVE.
 		if s.has("admission") or not s.draws.is_empty() or (not s.attack.is_empty() and (not s.attack.pending.is_empty() or s.attack.phase not in ["finished","cancelled"])): return failure("unfinished_native_enemy_attack")
 		states[actor] = {"remaining_ns":s.remaining_ns,"phase_ns":s.phase_ns,"attack":s.attack.duplicate(true)}
 	var schema := "enemy-attacks-native-idle-v1" if states.is_empty() and _outcomes.is_empty() else "enemy-attacks-native-settled-v1"

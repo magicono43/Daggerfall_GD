@@ -55,7 +55,8 @@ func save_capture(request: Dictionary) -> Dictionary:
 	if _validating or not core._save_capture or request.get("session") != core.snapshot().session or core.player_actor.is_empty() or not a._actors.has(core.player_actor) or not a._motion_custody.is_empty() or not a._operation.is_empty(): return fail("A settled actual CHAR capture boundary is required.","unsettled_character")
 	return capture_records(core.provider,request.session)
 
-## Owner-local detached checkpoint. Whole-generation coherence and publication
+## Owner-local detached current snapshot, not an action-history checkpoint.
+## Whole-generation coherence and publication
 ## still belong to SAVE; a local record export is not a native save operation.
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()

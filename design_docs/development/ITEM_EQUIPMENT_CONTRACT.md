@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 **IMP-021 Increment 2, 2026-11-30:** The [corpse preparation contract](CORPSE_PREPARATION_CONTRACT.md) adds confirmed-death capture, narrow checked ordinary equipment/custody cleanup, retained recovery and nonblocking remains. Assigned loot is never rerolled. Real QUEST/MAGIC/arrow, unsupported support modes, native multi-owner SAVE and Increment-3 retrieval retain their explicit gates. See the increment execution evidence for actual qualification scope.
 
 # ITEM equipment admission and stock inventory v1
@@ -188,8 +190,10 @@ Unequip releases the whole item arrangement. A valid same-arrangement equip is a
 retained explicit no-op with no new split, timing, participant activation or sound.
 
 The shared ITEM operation lock prevents requester/provider reentry across
-construction, collections, equipment and tender. All four retain conflicting
-operation identities. Exact successful retries return retained outcomes;
+construction, collections, equipment and tender. While delivery is outstanding, operation identities prevent conflicts and exact
+retries return the assigned outcome. Player preparation transition deduplication
+is released when ITEM confirms delivery. Other legacy ITEM request-ledger paths
+are not newly qualified by this cleanup or templates for permanent history;
 changed-input retries conflict. Stale item, arrangement, actor, session or
 provider revisions reject before owned commitment. Equipment's final freshness
 fence follows all capacity callbacks without changing tender's guard ordering.

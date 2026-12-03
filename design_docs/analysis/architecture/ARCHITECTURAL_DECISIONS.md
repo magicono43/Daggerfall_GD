@@ -86,6 +86,8 @@ Settlement interfaces, payload schemas and fault-injection fixtures remain contr
 
 ### GAD-09 — Combat ordering and cross-system events
 
+**Standing interpretation, user clarification 2026-12-02:** [State lifetime policy](../../development/STATE_LIFETIME_POLICY.md) applies across owners. Retained recovery means current facts and genuinely unfinished work only. Delete processing records/indexes when their consumers finish; no lifetime action budget, completed journal, or checkpoint/hash-chain compaction. Preserve gameplay knowledge and provenance for their own actual purpose. Historical implementation evidence is not permission to restore the old design.
+
 **User refinement, 2026-12-02 — combat/impact follow-up:** Retain only current
 state and work still needed to resolve/deliver consequences. This includes misses
 and their feedback. Completed attack, health, wear, knockback, landing and crush

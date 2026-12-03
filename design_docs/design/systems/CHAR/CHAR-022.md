@@ -1,3 +1,5 @@
+**Lifetime clarification, user direction 2026-12-02:** [State lifetime policy](../../../development/STATE_LIFETIME_POLICY.md) governs processing records. Preserve assigned results only for genuinely unfinished delivery/recovery, then remove them. Save actual current gameplay facts; completed action/roll/phase histories are not required. Original gameplay/approval decisions below stand. Current owner contracts determine supported pending SAVE boundaries; older receipt terminology does not authorize cumulative journals.
+
 # CHAR-022 — Exhaustion and collapse
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-06: “I approve”.
@@ -112,7 +114,7 @@ Validated mods may override supported classification/outcomes, duration and inte
 
 ## Save/load considerations
 
-Persist authoritative episode/incapacitation state, active activity progress, committed time/recovery/practice receipts and policy context together with vitals. Restore through CHAR-017 without re-admitting depletion, repeating the hour or replaying a lethal request as a new event.
+For an explicitly supported pending SAVE boundary, preserve authoritative current episode/incapacitation state and only the unfinished activity/time/recovery/practice work needed to resume once. Release completed episodes/results after required consumers finish. Restore through CHAR-017 without re-admitting depletion, repeating the hour or replaying a lethal request. Current M2 native capture rejects unresolved runtime activity; supporting pending-episode persistence remains a separately qualified integration, not a reason to save completed journals.
 
 Supported active collapse resumes coherently or follows declared migration/recovery; unresolved zero-fatigue incapacitation remains unresolved until its owner resolves it. Required missing/invalid episode/source state fails explicitly rather than set fatigue positive or silently discard consequences. SAVE/TIME define safe boundaries, interrupted-activity schema and duplicate-safe reconstruction; UI is rebuilt from state, not serialized windows.
 
@@ -129,7 +131,7 @@ Target: Godot 4.7.2. Separate episode state, threat classification, forced-time 
 5. Positive recovered fatigue permits scoped resolution; remaining zero retains explained incapacitation without repeated skips/free fatigue/automatic death.
 6. Prevention/death integration cannot replay lethal requests or accidentally run safe recovery as well.
 7. Validated alternate outcomes/interruption policies specify complete settlement and preserve required-context safety.
-8. Save/load preserves active/resolved/unresolved states and receipts without false recovery, duplicate consequences or UI-driven state loss.
+8. Supported save/load preserves current incapacitation and genuinely unfinished work without false recovery, duplicates or UI-driven state loss; completed episodes/receipts are released. An unsupported pending boundary must reject clearly.
 
 These are future verification criteria. No implementation/runtime tests are authorized or claimed.
 

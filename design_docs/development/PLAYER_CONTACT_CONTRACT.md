@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 # Player reach and contact — IMP-019 Increment 2
 
 **IMP-019 Increment 3:** Increment 3 consumes the admitted ordered actor contacts through actual CHAR/ITEM settlement. Contact order, purpose, captured aim and geometry ownership remain with this contract; environment/door effects remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
@@ -140,7 +142,9 @@ fatigue, practice, wear, health or environment effects.
 
 An issued handoff survives lost acknowledgement and cancellation. Retry sends
 the identical request, without revalidation or replay of completed handoffs;
-the consumer must retain its receipt under that identity. Only **unissued**
+the consumer must retain its receipt under that identity only until the producer
+accepts the result and required consumers release delivery data. Completed target
+result trees are then discarded; this is not historical lookup after closure. Only **unissued**
 remaining targets are skipped on cancellation. Detached public results retain
 initial order, individual skips, issued requests and completed outcomes. Internally
 one owner-held attack record is retained; whole candidate/completion histories

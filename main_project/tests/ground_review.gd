@@ -100,8 +100,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 			readout.text += "\nSOURCE BLOCK %s · original surrounding model geometry · doors/mechanisms inactive" % str(fixture.get("connector_source_placement",""))
 		readout.text += "\nPosture %s · desired %s · pending stand %s\nCHAR recovery exists; this course lacks real TIME/threat handoffs. Exhaustion remains held." % [result.get("posture",{}).get("actual","standing"),result.get("posture",{}).get("desired","standing"),str(result.get("posture",{}).get("pending_stand",false))]
 		var physical: Node3D = shell.session_shell.placement
-		var landing: Dictionary = physical.air.outcomes.get("landing-"+str(physical.air.segment),{})
-		readout.text += "\nSPACE Jump · mode %s · vertical %.2f m/s · health %s · Jumping practice %s\nLast landing: %.3f reference m · damage %s · hard feedback %s" % ["air" if physical.air.airborne else "ground",physical.air.velocity.y,str(actors.vital_projection(scope,"ground-player").get("current",{}).get("health","unavailable")),str(practice.get("jumping",0)),landing.get("distance",0.0),str(landing.get("damage",0)),str(landing.get("hard",false))]
+		var landing: Dictionary = result.get("landing",{}) # Current delivery only; no landing history.
+		readout.text += "\nSPACE Jump · mode %s · vertical %.2f m/s · health %s · Jumping practice %s\nCurrent landing delivery: %.3f reference m · damage %s · hard feedback %s" % ["air" if physical.air.airborne else "ground",physical.air.velocity.y,str(actors.vital_projection(scope,"ground-player").get("current",{}).get("health","unavailable")),str(practice.get("jumping",0)),landing.get("distance",0.0),str(landing.get("damage",0)),str(landing.get("hard",false))]
 		if mechanism != null: readout.text += "\nVoluntary %.3f m · passive %.3f m · stride %.3f · audible submitted %d\nControls: gait/mounted/landing camera intensity; 0 = Off. Audio intensity is independent." % [result.get("surface_distance",0.0),result.get("passive_displacement",Vector3.ZERO).length(),motor.feedback.phase,shell.session_shell.movement_audio.submitted]
 		await shell.get_tree().process_frame
 		if smoke:

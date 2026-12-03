@@ -1,5 +1,6 @@
 param([string]$ClassicSource = 'C:/Games/Daggerfall/arena2', [string]$Godot = 'C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe', [switch]$SmokeTest, [switch]$Platforms, [Alias("ConnectorModel")][ValidateSet(0,61030,67027,67029)][int[]]$ConnectorModels = @(0), [string[]]$ConnectorPlacements = @())
 $ErrorActionPreference = 'Stop'
+throw 'This historical launcher prepares through superseded ground/air history courses. Rebuild its preparation before reuse; do not recreate activity_count, air.outcomes or receipt retention. Current focused impact qualification: review_physical_settlement.ps1 -Check -ImpactTransient. Stock human play: Start M2 Encounter.'
 if ($Platforms -and ($ConnectorPlacements.Count -gt 0 -or @($ConnectorModels | Where-Object { $_ -ne 0 }).Count -gt 0)) { throw 'Platforms review uses its controlled mechanism course; choose source connector reviews separately.' }
 if ($PSVersionTable.PSVersion.Major -lt 7) {
     throw 'Ground review requires PowerShell 7 (pwsh.exe). Windows PowerShell 5.1 (powershell.exe) can lose the engine exit code and falsely reject its version. Run the review with pwsh.exe -NoProfile -ExecutionPolicy Bypass -Command instead; see IMP-012-STEEP-CONNECTORS-REVIEW-2026-11-25.md for the complete command.'

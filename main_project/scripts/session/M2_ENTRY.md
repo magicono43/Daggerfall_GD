@@ -1,14 +1,15 @@
 **Combat/impact simplification, user-authorized 2026-12-02:** Current-state and temporary delivery work replace completed combat/landing/crush histories. Miss feedback is preserved; completed processing records are released after their purposes finish. Native formats intentionally advance to CHAR v3 /MOVE v3 /combat v2, without migration. See [current contract](../../../design_docs/development/COMBAT_IMPACT_STATE_CONTRACT.md) and [targeted evidence](../../../design_docs/development/evidence/COMBAT-IMPACT-SIMPLIFICATION-2026-12-02.md). Current user review, P3/M2 acceptance and comprehensive/export gates remain open; no comprehensive checks/exports are authorized. Earlier history/compatibility statements describe their recorded versions.
 
 **Ordinary activity simplification, 2026-12-02:** Current CHAR saves use
-`char-native-v2` /`activity-state-v1` and `movement-native-v2`. The user explicitly declined save
+`char-native-v3` /`activity-state-v1` and `movement-native-v3`. The user explicitly declined save
 compatibility; start a fresh session. Earlier P2/P3 compatibility statements
 below are historical. Ordinary costs/practice now keep fixed current state and
 only unfinished runtime work, with no receipt history or checkpoint/hash system.
 See [contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
 and [targeted evidence](../../../design_docs/development/evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md).
 `verify_m2_persistence.ps1 -Mode headless|rendered -Activity` replaces the removed
-`-EncounterRetention` selection. Combat/physical-impact history, P3 user review
+`-EncounterRetention` selection. Combat/physical-impact processing now follows
+the current lifetime contract; P3 user review
 and all comprehensive/export/parent gates remain separate.
 
 # Maintained M2 entry — P1/P2 and P3 integration
@@ -25,13 +26,13 @@ and [human review](../../../design_docs/development/evidence/M2-PLAYABLE-P3-REVI
 
 Existing `m2-walking-room` / `m2-walking-native-v1` saves retain their exact
 required definitions and disabled combat. Native completion selects the validated
-saved capability, not the new title default. An actual accepted P2 generation is
-used for cold-load compatibility; earlier P1/P2 descriptions below retain their
-delivery scopes. P3 preserves ground history, jump high-waters and held-input
+saved capability, not the new title default. Fresh generations use current native formats; older P2/P3 compatibility evidence
+below describes historical versions. Current restore preserves physical state,
+jump high-waters and held-input
 quarantine. New Game still opens the creator; full opening/grants remain M3.
 
-Living-enemy saves retain populated sensing, motion, cadence, assigned physical
-outcomes and actual body sequence receipts. Finish a swing or settle required
+Living-enemy saves retain current observations, physical state and cooldown/cadence.
+Completed attacks, assigned past numeric outcomes and delivery receipts are released. Finish a swing or settle required
 recovery in ordinary play before pausing to save; capture never advances or
 clears work. Proximity/hostility alone do not block Save. Saving this encounter
 after opponent defeat remains explicitly unavailable pending P4; no corpse path
@@ -166,8 +167,7 @@ IMP-024/M2 acceptance, comprehensive checks and all Windows exports remain pendi
 the latter checks await explicit scope authorization.
 
 P3 ordinary-play follow-up: [activity-retention repair](../../../design_docs/development/evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md)
-adds checked acknowledgement and bounded ordinary-ground checkpoints, retaining
-old v1 native records and preserving pending/event obligations. Independently
-callable `verify_m2_persistence.ps1 -Mode headless|rendered -EncounterRetention`
-exercises the former 4,096 boundary and a separate cold process. Exact scope and
-remaining gates belong to that ledger; no comprehensive/export gate is started.
+The former acknowledgement/checkpoint repair is superseded by current-state
+activity and combat/impact delivery release. Do not reintroduce its hash prefix,
+receipt history or removed `-EncounterRetention` course. Use `-Activity` or
+`-Consequences` with fresh saves; prior repair evidence is historical.

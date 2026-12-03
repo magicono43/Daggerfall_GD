@@ -88,6 +88,12 @@ not waive malformed-data checks or authorize unknown authored action semantics.
 
 Start with the assigned `design_docs/development/tasks/IMP-NNN.md`. Read its linked feature specifications, applicable approved GAD decisions, prerequisites and supporting contracts. Inspect the affected implementation and callers. Expand into adjacent owners or source analysis when a dependency, ambiguity or failure requires it. Avoid loading the entire design catalog for each task.
 
+For stateful work/handoffs, include each record's purpose, required consumers and
+release condition, plus current SAVE boundaries. Check current interfaces before
+copying old commands/tests. Discover guidance through explicit current document
+roots; do not recurse generated output, caches, reference corpora or archive trees
+for a policy audit. Respect tighter user exclusions for the assigned task.
+
 - Gameplay authority lives in `design_docs/design/systems/<SYSTEM>/<FEATURE>.md` and [GAMEPLAY_DECISIONS.md](design_docs/design/GAMEPLAY_DECISIONS.md).
 - Architecture authority is the **approved decisions** in [ARCHITECTURAL_DECISIONS.md](design_docs/analysis/architecture/ARCHITECTURAL_DECISIONS.md). Individual review proposals retain their recorded status.
 - Delivery order and acceptance gates live in [TASK_BACKLOG.md](design_docs/development/TASK_BACKLOG.md), [DEPENDENCY_GRAPH.md](design_docs/development/DEPENDENCY_GRAPH.md), [MILESTONES.md](design_docs/development/MILESTONES.md), and [IMPLEMENTATION_READINESS.md](design_docs/development/IMPLEMENTATION_READINESS.md).
@@ -98,10 +104,38 @@ Start with the assigned `design_docs/development/tasks/IMP-NNN.md`. Read its lin
 - Give each authoritative fact one domain owner. Use validated owner requests and read-only projections across boundaries.
 - CORE owns session lifetime and requester-scoped gates. DATA owns resolved definitions. MOVE owns physical pose, WORLD geography/residency, and LOC layouts.
 - CHAR owns actor/vital state, ITEM possessions/custody, MAGIC effects, QUEST runtime facts, FACT standing/politics, LAW legal state, and ECON settlement.
-- SAVE coordinates owner-defined snapshots and restore. UI/AV present owner results. Preserve stable identity, scoped callbacks, ordered commitment, and retained outcomes on retry/load.
+- SAVE coordinates owner-defined snapshots and restore. UI/AV present owner results. Preserve stable identity, scoped callbacks and ordered commitment. Retain outcomes only while outstanding delivery/recovery needs them; restore current state without replaying completed actions.
 - Follow task-specific clock, RNG, content publication, settlement and persistence contracts. Never silently redesign approved mechanics or treat reference-source behavior as automatic approval.
 
 ## Implementation and dependencies
+
+### State lifetime — user policy, 2026-12-02
+
+- Keep a processing record only until its actual purpose is fulfilled, then remove
+  it. Specify its owner, purpose and release condition when designing an interface.
+  Exact retries retain only the assigned decisions/results still needed to finish
+  outstanding work. Acknowledgement is not a reason to keep a permanent receipt.
+- Do not build cumulative action/receipt histories, session-long dedup sets,
+  arithmetic replay journals, or checkpoint/hash-chain compaction to manage them.
+  A cap that eventually fills is not a lifetime policy. Use current state, scoped
+  sequence cursors and the smallest necessary in-flight work.
+- Keep actual gameplay facts for their useful lifetime: current pools/practice,
+  cooldowns, active effects, item condition, quest/world knowledge, corpse/death
+  identity and applicable NPC memory. These are not past-action processing logs.
+  Release expired/removed state through its owner; do not erase facts still needed
+  by gameplay, a required consumer, or an explicitly supported restore boundary.
+- Native SAVE contains current owner state and only supported genuinely unfinished
+  work. It does not need completed request/roll/phase trees to prove how that state
+  arose. Content fingerprints and capture-coherence checks are not action journals.
+- The activity/combat/impact simplifications intentionally break older save formats;
+  do not add migrations or restore old history-based tests unless specifically
+  requested. An old implementation, handoff or passing report is not authority to
+  reintroduce that design. Rebuild relevant tests around purpose and release.
+- See [STATE_LIFETIME_POLICY.md](design_docs/development/STATE_LIFETIME_POLICY.md)
+  and its current owner contracts. Audit remaining legacy owners when they are in
+  an assigned scope; this policy does not authorize unrelated gameplay changes.
+
+### Delivery steps
 
 1. Confirm implementation authorization and delivered prerequisites. READY describes planning status. It does not establish completed prerequisites.
 2. Implement the assigned increment through normal entry points. Reuse existing logic and keep changes focused. Preserve user work and unrelated behavior.

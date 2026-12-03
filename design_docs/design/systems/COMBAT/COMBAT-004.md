@@ -1,3 +1,5 @@
+**Lifetime clarification, user direction 2026-12-02:** [State lifetime policy](../../../development/STATE_LIFETIME_POLICY.md) governs processing records. Preserve assigned results only for genuinely unfinished delivery/recovery, then remove them. Save actual current gameplay facts; completed action/roll/phase histories are not required. Original gameplay/approval decisions below stand. Current owner contracts determine supported pending SAVE boundaries; older receipt terminology does not authorize cumulative journals.
+
 # COMBAT-004 — Attack frames, fatigue and practice
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-08: “I approve”.
@@ -53,7 +55,7 @@ One melee swing can strike multiple nearby enemies by default. Fatigue is once p
 
 Each reached enemy receives independent hit/damage resolution. One miss, immunity or ineffective-material result does not automatically suppress other targets. If the active weapon breaks during one target's resolution, preserve that target's committed outcome and stop remaining strikes from the attack under COMBAT-001. Already resolved targets/results remain; skipped targets grant no practice. No replacement/unarmed continuation is implied.
 
-Per-target effects, weapon wear, modifier snapshots/live rereads and consequence ordering remain RULE/COMBAT/ITEM contracts. Target order matters when breakage or other interruption occurs, so COMBAT-005 must define it before implementation. A single commitment marker can own an ordered multi-target operation; it does not authorize duplicate commitment per target. Multi-target failure recovery must retain completed target outcomes without blindly replaying them.
+Per-target effects, weapon wear, modifier snapshots/live rereads and consequence ordering remain RULE/COMBAT/ITEM contracts. Target order matters when breakage or other interruption occurs, so COMBAT-005 must define it before implementation. A single commitment marker can own an ordered multi-target operation; it does not authorize duplicate commitment per target. Multi-target recovery keeps the current cursor and assigned results still needed to finish outstanding targets without repeating effects. Release acknowledged target-result trees when no longer needed; do not keep completed attack histories.
 
 ### Bow release and practice
 
@@ -97,7 +99,7 @@ Moddable marker profiles, fatigue amounts, practice amounts/eligibility/cadence,
 
 ## Save/load considerations
 
-COMBAT-001 cancels unfinished attacks on load while retaining committed results/costs and applicable cooldown. Save enough authoritative completion state or constrain save boundaries through SAVE so loading cannot repeat a fatigue drain, target strike, practice report or projectile release. Do not restore animation equality as evidence that commitment should run again.
+COMBAT-001 cancellation of unfinished attacks on load must preserve resulting pool/item/effect state, applicable cooldown and already-issued required work. Save only sufficient current/unfinished state or constrain the SAVE boundary so loading cannot repeat fatigue, damage, practice or projectile release. Completed result/cost trees need not survive delivery closure. Do not restore animation equality as evidence that commitment should run again.
 
 Multi-target operations and depletion ordering require a coherent snapshot boundary; exact mid-operation save admission/representation is unresolved SAVE integration work, not approval to abandon a pending exhaustion obligation or replay resolved targets. Captured configuration/timing must not be recomputed from later settings. Practice counters persist under CHAR-012. Released-projectile persistence remains separately owned.
 

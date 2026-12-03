@@ -1,4 +1,7 @@
 extends RefCounted
+## Validates current outstanding intake/depletion work, not a permanent history.
+## The legacy internal schema name is not a retention policy. Native CHAR capture
+## requires completed receipts to be released; see STATE_LIFETIME_POLICY.md.
 ## Plain-value intake/record contract, independent of presentation and formulas.
 const LIMIT := 1000000000
 const Paths = preload("res://scripts/mod/package_library.gd")

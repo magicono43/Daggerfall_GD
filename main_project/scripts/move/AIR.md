@@ -140,14 +140,15 @@ and actual CORE death boundary; unavailable prevention sources never mean immuni
 Retained outcomes carry session, actor and content identity. Every required TIME/
 CHAR delivery rechecks the originating scope before further producer mutation or
 notification. Synchronous retirement after a health commit leaves its original
-landing request in retired diagnostics and cannot emit an expired movement/failure
-notification into a replacement session. Public jump retry remains nonreentrant
+delivery unable to mutate the replacement session; retirement clears scoped work
+and cannot emit an expired movement/failure notification into that session. Public jump retry remains nonreentrant
 even when there is no periodic segment pending.
 
-Only after health settlement is the outcome recorded as committed and emitted
-through optional `landed`. Absent/failed feedback cannot undo health or authorize
-replay. Broader AV cue integration remains increment 4. Outcomes retain an explicit
-4,096 boundary; long-session retirement remains an obligation, not solved here.
+Only after health settlement and required owner release is the current outcome
+emitted through optional `landed`. Absent/failed feedback cannot undo health or
+authorize replay. Dispatch ends its processing lifetime; there is no completed
+landing collection or lifetime landing-count capacity. Increment 4 supplies the
+optional AV bridge.
 
 ## Narrow provider interfaces
 
@@ -198,20 +199,20 @@ Same-session doorway placement rejects unresolved airborne/landing state instead
 of clearing it. Advanced teleport/native restore transfer remains its owner gate.
 The delivered CORE placement operations initialize replacement sessions; they do
 not implement live same-session location transit. That future join must preserve
-segment/outcome identity and transfer retained history before enabling placement,
+current flight identity and unfinished delivery before enabling placement,
 rather than replaying initialization's fresh-session reset.
 
 `origin_shift` accepts a current bound provider's `{session,source,revision,
 placement_serial,delta}` only while simulation is gated. Geometry must already
 have coherently rebased and the new full capsule must be clear. The physical owner
 shifts local pose and subtracts delta Y from `origin_y`, retaining absolute peak,
-velocity and outcomes. The serial changes and stale support samples expire.
+velocity and any unfinished landing. The serial changes and stale support samples expire.
 The maintained fixture shifts real geometry/body ±100 m under this interface;
 real WORLD residency/rebase composition remains open.
 
 `capture_air_state` / `restore_air_state` implement a settled, gated **in-memory
 owner checkpoint**, not native SAVE or arbitrary reconstruction. They retain
-velocity, takeoff, unresolved peak/protections and committed outcomes. Current
+velocity, takeoff and current peak/protections, without completed outcomes. Current
 scope/content, CHAR revision, sequence, serial, physical pose/posture and exact
 owner checkpoint must still match; altered debt or newer consequences cannot be
 rewound. Load-style input/gait reset cannot rewrite latched flight. Pending required
@@ -229,17 +230,17 @@ the substep. The 0.58 m passage regression retains full capsule dimensions/margi
 and verifies repeated blocked jumps, landing and walking away at 30/60/120 Hz and
 both published downward-cap profiles; no support timer or unwitnessed normal is used.
 
-Maintained air, consequence and exhaustion cases are included in DEV-014
-`ground-movement` / `ground-movement-v1`, including Windows export selections.
-Use `-InputSequence air-cap-2` for an independently published 2 m/s downward cap;
-the same distance/damage assertions must hold. Source/ordinary stair and connector
-checks remain in the full selection. Focused custom development fixtures are not
-counted as final maintained selection passes. See the increment-3 execution and
-human review evidence for exact final commands/counts and unavailable integrations.
+The original DEV-014 `ground-movement` course and ground-review launcher contain
+superseded history assertions. Their historical passes are not current lifetime
+qualification; rebuild those courses if reassigned, rather than restoring old
+records. Current focused courses are `review_physical_settlement.ps1 -Check -Transient`
+and `-Check -ImpactTransient`. Running them is separate from reading this document.
+Comprehensive checks and exports need explicit user authorization.
 
 **Ordinary activity simplification, 2026-12-02:** Current physical snapshots use
-`move-air-checkpoint-v2` and native MOVE uses `movement-native-v2`. The completed
+`move-air-checkpoint-v2` and native MOVE uses `movement-native-v3`. The completed
 jump's activity result is no longer duplicated in either payload. Exact actor
 revision, physical serial, pose and air-state checks still reject stale snapshots.
-Physical-impact histories themselves are outside this ordinary-activity increment;
-see the [current contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md).
+The later [combat/impact contract](../../../design_docs/development/COMBAT_IMPACT_STATE_CONTRACT.md)
+also removes completed landing/crush histories. The [ordinary-activity contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
+describes the earlier activity-only boundary.

@@ -1,3 +1,5 @@
+**Lifetime clarification, user direction 2026-12-02:** [State lifetime policy](../../../development/STATE_LIFETIME_POLICY.md) governs processing records. Preserve assigned results only for genuinely unfinished delivery/recovery, then remove them. Save actual current gameplay facts; completed action/roll/phase histories are not required. Original gameplay/approval decisions below stand. Current owner contracts determine supported pending SAVE boundaries; older receipt terminology does not authorize cumulative journals.
+
 # CHAR-023 — Lethal damage and death sequence
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-06: “I approve”.
@@ -37,7 +39,7 @@ Route lethal health mutations, including ordinary damage and CHAR-022 exhaustion
 
 Resolve applicable owner-defined prevention sources in explicit deterministic priority order. Evaluate each at most once for the event; stop when a source succeeds. Only that source consumes a success-related charge; failed-attempt costs require an explicit owner rule. Invalid required source evaluation is an actionable resolution failure, not permission to reroll, silently skip it or invent success. Exact failure recovery is an owner/CORE contract and must keep state coherent.
 
-Retain decisions/random outcomes and source-consumption receipts for duplicate delivery. Repeated callbacks for the same lethal event cannot retry failed chance rolls or consume multiple benefits. A later distinct lethal event after survival can evaluate again according to owner cooldown/charge rules; no new invulnerability window is introduced here.
+Retain decisions/random outcomes and source-consumption receipts only while the lethal event has outstanding delivery/recovery. Release them when consumers finish; keep only current benefit/resource state and a required compact death fact. Repeated callbacks for the same lethal event cannot retry failed chance rolls or consume multiple benefits. A later distinct lethal event after survival can evaluate again according to owner cooldown/charge rules; no new invulnerability window is introduced here.
 
 Successful prevention sets health to max(1,floor(0.1×effective maximum health)) under the vanilla benefit policy and commits survival consistently with source cost. Respect CHAR-018's valid positive health maximum. Validated mod parameters may change supported restoration fraction/minimum within valid limits; no zero-health successful survival or silent out-of-domain health is allowed.
 

@@ -1,3 +1,5 @@
+**Current lifetime rule:** [State lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md) governs current interfaces. Retained work means genuinely unfinished work, not a completed action history. Use the current activity/combat/impact contracts before reusing older component-course assertions below.
+
 **Acceptance update, 2026-11-25:** The user approved the improved angled/wall-adjacent stair behavior and explicitly accepted increment 2. See [acceptance](../../../design_docs/development/evidence/IMP-012-INCREMENT-2-ACCEPTANCE-2026-11-25.md). Earlier pending wording below records the preceding checkpoint; later integrations remain open.
 
 # IMP-012 increment 2 — posture and surfaces

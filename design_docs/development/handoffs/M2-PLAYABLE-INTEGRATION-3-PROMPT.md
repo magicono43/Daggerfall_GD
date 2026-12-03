@@ -1,3 +1,5 @@
+**Superseded bookkeeping / delivered assignment:** This P3 prompt is retained for scope context, not permission to repeat its old history/compatibility method. Apply root AGENTS.md, [state lifetime policy](../STATE_LIFETIME_POLICY.md) and [current combat/impact contract](../COMBAT_IMPACT_STATE_CONTRACT.md). The later user explicitly rejected permanent action histories, checkpoint/hash compaction and preservation of older saves/history courses. Read current task/readiness status before starting any further increment.
+
 # P3 assignment — one live melee encounter that still saves
 
 **Prepared for another chat; preparation does not dispatch implementation.**
@@ -14,7 +16,8 @@ textured opening room. The player can approach, move, jump, receive and deal rea
 damage, pause/resume, save at a supported settled encounter boundary, quit
 normally, launch a fresh process, Load Game and continue fighting the same living
 opponent. Preserve its identity, assigned stats/gear, health, pose, sensing/motion
-history and required attack cadence/outcomes. Use real owners, not a stationary
+current observations, cooldown/cadence and genuinely unfinished outcomes. Completed
+attack/receipt trees are not persistent gameplay state. Use real owners, not a stationary
 player review, tuned guaranteed hit, simulated damage, or test success provider.
 
 P1 and **P2, including both ordinary-play repairs, are explicitly user-accepted**:
@@ -161,15 +164,16 @@ insufficient. Fresh geometry/provider/session capabilities must replace runtime
 handles without rewriting durable identities or replaying side effects.
 
 At minimum, save a **living enemy after real sensing, movement and committed
-combat**, with populated history, then cold-load and continue its sensing/movement/
+combat**, with current state after completed work has been released, then cold-load and continue its sensing/movement/
 attacks and the moving player's attacks. Merely saving an untouched idle spawn,
 waiting for empty dictionaries or killing/removing the enemy does not meet P3.
-Pausing freezes eligible time, not required history. Hostile proximity or combat
+Pausing freezes eligible time; genuinely unfinished work remains recoverable. Hostile proximity or combat
 alone cannot prohibit saving. Unsupported unfinished/issued technical work can
 reject capture with its precise owner/phase and a usable recovery/resume route.
-Do not advance gameplay to manufacture settlement or clear history/cooldowns/debt
-to fit the idle schemas. Any history retirement must be owner-defined and proven
-safe for duplicate/retry/load guarantees, not an integration shortcut.
+Do not advance gameplay to manufacture settlement or erase current cooldowns/debt
+to fit idle schemas. Release processing records when their required purpose ends,
+with current cursors/owner acknowledgements preserving duplicate/retry/load safety.
+Do not preserve completed histories merely to satisfy this earlier assignment.
 
 Restore the same actor/character IDs, assigned health/gear, pools/condition/custody,
 positions/facing, visit and clocks. Do not reroll assignment or already assigned
@@ -211,7 +215,7 @@ Carry the two accepted P2 repairs forward:
    owner-timed melee. Player and enemy both deal real damage while the player can
    move; miss/blocked/ineffective/interrupt/technical failure remain distinct.
    Confirm readable appearance/timing/reach and no stale hit after retirement.
-3. After nonempty live combat/sensing/motion history, stock Save commits at a
+3. After actual live combat/sensing/motion and required delivery release, stock Save commits at a
    documented supported boundary. Normal quit → separate cold process → stock
    Load restores the same living enemy and owner state. It resumes sensing,
    movement and attacks with retained health/equipment/pose/cadence; player can
@@ -221,7 +225,7 @@ Carry the two accepted P2 repairs forward:
    preserving outgoing facts, stale callbacks and covered late placement/runtime
    failure with visible recovery. Never clear independent holds or windows.
 5. An actual P2-produced generation still cold-loads without opponents/enabled
-   combat. Also select one directly affected supported exterior compatibility
+   combat. Old-format compatibility is not required; select only an affected current fresh-save
    route if changed dispatch/policy requires it. Record exact source/input reuse.
 6. A valid data-only encounter/appearance override reaches real consumers with
    attribution; invalid slot/archetype/required-policy references fail publication

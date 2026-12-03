@@ -141,7 +141,10 @@ func perception_capabilities(scope: String, actor: String) -> Dictionary:
 	if not entry.derived.skills.has("stealth"): return fail("Live Stealth unavailable.","unavailable")
 	return {"ok":true,"living":not vital.zero_health,"stealth":entry.derived.skills.stealth.live,"revision":vital.revision,"content":vital.content}
 
-## NPC reports a retained genuine roll, never a UI estimate or illusion-only check.
+## NPC reports a genuine roll, never a UI estimate or illusion-only check.
+## LEGACY LIFETIME GAP: per-minute perception_practice still accumulates completed
+## reports. Coordinate its release with NPC sensing in the separately scoped
+## follow-up; do not use this storage pattern for new activity/combat owners.
 ## Uses the accepted CHAR practice arithmetic/cap; native SAVE remains unavailable.
 func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()

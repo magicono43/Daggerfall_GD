@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 # Player admission and timing — IMP-019 Increment 1
 
 **Increment 4 extension, 2026-11-30:** The narrow `presentation()` observation
@@ -159,8 +161,10 @@ swing duration are distinct. No NPC 0.375-second phases are reused.
 Automatic direction chooses one unbiased bounded index from distinct supported
 IDs only after readiness/source/direction/timing/capacity gates. Explicit supported
 gestures draw nothing. Unsupported directions and rejected requests draw nothing;
-retained results and exact retries cannot reroll. Capacity is 65,536 admitted
-attacks and retained equipment transitions per scope, rejected before new work.
+assigned current results and exact retries cannot reroll. Completed timelines
+are released after their required settlement/animation/cancellation. Equipment
+transition deduplication ends when ITEM confirms delivery. Capacity guards apply
+to outstanding work, not a session-long attack/transition budget.
 
 Production order remains TIME → sensing → enemy COMBAT, then player COMBAT → NPC
 MOVE. Player COMBAT consumes only current **settled** eligible TIME packets up to

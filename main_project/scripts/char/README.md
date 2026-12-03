@@ -1,3 +1,5 @@
+**Current lifetime rule:** [State lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md) governs current interfaces. Retained work means genuinely unfinished work, not a completed action history. Use the current activity/combat/impact contracts before reusing older component-course assertions below.
+
 # CHAR actor owner — IMP-016 increments 1–4
 
 P1 normal [M2 entry](../session/M2_ENTRY.md) supplies an explicit DATA-published

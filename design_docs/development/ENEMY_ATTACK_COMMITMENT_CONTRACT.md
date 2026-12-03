@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 **M2 P3 integration, 2026-12-02:** The issued encounter assignment extends the same owners with checked covered fresh construction, real bounded fact composition, populated native AI/body histories and runtime rebinding. Legacy P2 walking capability remains distinct. See [the encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) for supported phases, actual checks and limits. Prior component acceptances remain intact; P3 user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks and exports await explicit scope authorization. Earlier idle-only/native-pending descriptions retain their historical scope.
 
 # Enemy attack commitment — IMP-020 Increment 4
@@ -54,7 +56,7 @@ Technical errors stop the packet; newer packets are rejected until its outstandi
 
 The stock session shell holds simulation/input on an attack failure and exposes **Retry enemy attack settlement**. `retry_enemy_attacks` releases only its own hold, retries the exact packet and re-holds on failure; it does not mark required owners permanently lost. Other pause/focus holds remain authoritative. No voluntary movement was performed in that interrupted packet, so retry settles COMBAT only and subsequent movement reassesses on a fresh interval without catch-up displacement. Retirement releases this scoped recovery hold.
 
-An attack ID is a session-scoped `enemy-melee-N` operation handle, not a new persistent instance category. Compact detached receipts remain addressable through `result(session,id)` after later attacks and actor removal. Capacity is 65,536 admitted operations per session; reject before new draws at capacity. This is explicit bounded retention, not native SAVE identity allocation. Marker delivery is simulation-owned; there is no presentation callback that authorizes damage.
+An attack ID is a session-scoped `enemy-melee-N` operation handle, not a new persistent instance category. `result(session,id)` is limited to current outstanding attack work. Finished/cancelled recovery releases that record; later attacks or actor removal do not preserve historical lookup. Capacity guards bound outstanding work, not the number of attacks over a session. Current cooldown/cadence and the scoped sequence counter replace completed histories in SAVE. Marker delivery is simulation-owned; there is no presentation callback that authorizes damage.
 
 ## Geometry and native scale
 

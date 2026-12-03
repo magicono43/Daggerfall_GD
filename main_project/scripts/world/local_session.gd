@@ -149,7 +149,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
 		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Encounter slot/archetype or no-grants requirement differs.")
 		return {"ok":true}
-	if rules.get("physical") != {"schema":"physical-native-v1","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v1","disabled":true}: return fail("Walking-only capability cannot enable combat.")
+	if rules.get("physical") != {"schema":"physical-native-v2","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v2","disabled":true}: return fail("Walking-only capability requires current disabled combat owners.")
 	if not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")
 	return {"ok":true}
 

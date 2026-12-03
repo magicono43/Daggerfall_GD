@@ -1,3 +1,9 @@
+## HISTORICAL DEFAULT COURSE / reusable setup: old history/schema assertions here
+## are not current acceptance gates. Do not recreate receipts, air.outcomes,
+## activity_count or old native formats to make them pass. Current lifetime
+## courses: ordinary_activity_cases, combat_transient_cases, impact_transient_cases
+## and m2_consequence_cases. Rebuild old course assertions only when assigned.
+
 extends "res://tests/ground_cases.gd"
 func check(id: String, expected: Variant, actual: Variant) -> void:
 	super.check("air retirement "+id,expected,actual)

@@ -95,8 +95,9 @@ roster. The proof is transient and is not saved as completed gameplay work.
 ## Supported native boundary
 
 A living opponent may save after real sensing, movement and committed combat,
-with populated history. Combat/proximity alone do not block capture. Capture
-does not wait, advance gameplay, cancel an attack, clear memory or retire history.
+with current state after required delivery release. Combat/proximity alone do not
+block capture. Capture does not advance gameplay, cancel unfinished work or erase
+current memory/cooldowns. Completed histories are not prerequisites for saving.
 
 Enemy melee must have finished or settled cancellation, with no partial
 admission, assigned-but-unacknowledged work or emitted unresolved settlement.
@@ -112,17 +113,18 @@ not silently discard or resurrect the corpse.
 | --- | --- |
 | `sensing-native-live-v1` | Tracks, exact/uncertain observations and visual samples, remaining pursuit, selected targets, retaliation and source outcomes, alert contributions, acknowledged stealth practice, reassessment deadlines, eligible elapsed time/revisions and actual policies |
 | `npc-motion-native-settled-v1` | Completed motion state/results, sequence, target/layout, tactical choices/assigned draws, eligible decision/retry deadlines, route, forward, retained force and impulse acknowledgements, elapsed time and policies |
-| `enemy-attacks-native-settled-v1` | Operation serial, completed/cancelled attacks and outcomes, captured target/source/profile/timing/assigned draws, remaining interval and fractional opportunity phase |
-| `npc-body-motion-v1` within `movement-native-v1` | Last performed MOVE request/result and sequence, alongside actual pose/velocity/body; continued placement uses the published NPC motion margin |
+| `enemy-attacks-native-settled-v1` | Current operation serial, remaining cooldown and fractional opportunity phase; no completed/cancelled attack histories or assigned past draws |
+| `npc-body-motion-v1` within `movement-native-v3` | Last performed MOVE request/result and sequence, alongside actual pose/velocity/body; continued placement uses the published NPC motion margin |
 
-Legacy idle schemas remain readable and keep their original restrictions.
-`combat-native-v1` still coordinates owner validation/hydration without owning
+Current idle-owner representations keep their disabled-owner restrictions. Older
+root save formats are intentionally unsupported, without migration.
+`combat-native-v2` coordinates owner validation/hydration without owning
 their domain facts. Owner semantics and cross-owner CHAR/NPC/ITEM/MOVE/physical
 associations validate before teardown. Actual new LOC tickets replace portable
 layout identities. Completed TIME packet handles are not durable operation IDs:
 hydration requires the next real packet without replay or offline catch-up.
-Motion sequence, combat serial, elapsed clocks, remaining intervals, assigned
-results and acknowledgements remain intact. Current application preferences
+Motion sequence, combat serial, elapsed clocks, remaining intervals and actual
+current gameplay facts remain intact; completed delivery trees are omitted. Current application preferences
 remain current, rather than becoming character SAVE data.
 
 The aggregate also publishes deduplicated stable identities/references for

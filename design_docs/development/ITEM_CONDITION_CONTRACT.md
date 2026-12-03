@@ -1,3 +1,5 @@
+**Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
+
 # ITEM condition and recoverable break lifecycle — IMP-018 Increment 3
 
 **IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
@@ -80,7 +82,9 @@ component outcome. Exact retry returns retained progress/outcome; changed retry
 conflicts. The shared operation lock bounds synchronous payload recursion.
 Internal equipment cleanup uses a reserved four-component operation key and
 carries its parent `condition_operation` explicitly. Public three-component
-request keys, including requests ending in `-cleanup`, retain their own receipts.
+request keys, including cleanup, retain receipts only while their delivery remains
+outstanding. Completed combat wear/cleanup records and auxiliary indexes release
+through `release_combat`; current unit condition/provenance remains authoritative.
 
 Single-unit profiles reject stack mutations. Explicit homogeneous profiles can
 change homogeneous per-unit condition without changing quantity. Breaking or
@@ -131,10 +135,15 @@ and the outer lifecycle gate are separate, so cleanup cannot release gameplay
 before Breaks/feedback/retirement complete. CORE returns the original hold token even when a synchronous observer acquires another hold. ITEM fences both acquisition callbacks before continuing, so observer-triggered retirement cannot republish stale receipts or episodes. Session retirement clears all scoped
 receipts and old callbacks fail.
 
-## Retention and presentation
+## Current release and legacy controlled reconstruction
 
-`retention` captures current condition/resource records, explicit profile overrides,
-episode history, receipts, retirement attribution, outcome index, counters/content
+Combat wear now drops completed delivery/cleanup episodes, request/outcome indexes
+and auxiliary selection entries. Do not serialize these merely because older
+controlled APIs below expose such fields. Other non-combat ITEM lifecycle paths
+need a scoped lifetime audit when assigned; this is not a claim they were rewritten.
+
+The legacy controlled `retention` API can expose current condition/resource records, explicit profile overrides,
+legacy episode/receipt/index fields, counters/content
 identity and pending work. `reconstruct` is an owner-level controlled cold
 reconstruction **after possessions/bindings/counters were already hydrated**.
 It checks actual records/absent retired identities, profiles, complete phase facts,

@@ -109,7 +109,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("stock WASD moves actual capsule",true,after.distance_to(before) > 0.5)
 	check("walking collides with actual source geometry",true,collided)
 	check("ordinary TIME advances",true,core.calendar.query().timestamp > clock)
-	check("real CHAR performed activity",true,core.actors.ground_capabilities(scope,"player").activity_count > 0)
+	check("real CHAR performed activity",true,core.actors.ground_capabilities(scope,"player").activity_sim > 0)
 	key(KEY_ESCAPE,true); key(KEY_ESCAPE,false)
 	for i in 3: await host.get_tree().physics_frame
 	shell.render()

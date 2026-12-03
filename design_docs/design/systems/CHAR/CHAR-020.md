@@ -1,3 +1,5 @@
+**Lifetime clarification, user direction 2026-12-02:** [State lifetime policy](../../../development/STATE_LIFETIME_POLICY.md) governs processing records. Preserve assigned results only for genuinely unfinished delivery/recovery, then remove them. Save actual current gameplay facts; completed action/roll/phase histories are not required. Original gameplay/approval decisions below stand. Current owner contracts determine supported pending SAVE boundaries; older receipt terminology does not authorize cumulative journals.
+
 # CHAR-020 — Activity fatigue and practice
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-06: “I approve”.

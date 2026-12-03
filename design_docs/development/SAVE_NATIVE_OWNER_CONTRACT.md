@@ -29,7 +29,7 @@ controlled providers, focused qualification and remaining acceptance gates.
 | Owner | Schema and responsibility |
 | --- | --- |
 | CHAR | `char-native-v3`: actual player/enemy records, assigned enemy health, current pools/practice, compact `activity-state-v1`, existing combat/vital/death facts and actual required source bindings. No old activity save migration. |
-| ITEM | Additive `item-native-v1` component in `item-state-v1`: equipment arrangements, completed delivery and condition receipts, profiles, episodes, retired identities, outcome and original combat-wear translation indexes, stable requester roles and selected definition hashes. |
+| ITEM | `item-native-v1` in `item-state-v1`: actual equipment/condition/provenance, stable requester roles and current required definitions. Completed combat-wear translations, cleanup episodes/receipts and auxiliary profile indexes are released. Other legacy ITEM operation paths are not templates for permanent processing history; qualify their lifetime when assigned. |
 | NPC | `npc-native-v1`: operation/actor/slot/instance indexes and high-water serial, assigned generation, original gear/loot receipts, terminal results and defeat associations. No spawn or encounter signals on hydration. |
 | Corpse | `corpse-native-v1`: original remains ID, original confirmed death, container/custody association, performed cleanup/transfers, presentation facts and saved static-support placement. No death confirmation, cleanup, grants or loot reroll on hydration. |
 | WORLD | `world-local-native-v1`: explicit local layout/location, definition digest, area, original visit/reset eligibility, static authored weather, settled access/ownership and discovery. It builds through the real LOC assembler after early context restoration. |
@@ -42,7 +42,8 @@ exact active reconstruction packet. Optional cross-owner `save_validate_links`
 checks compare facts from the same privately retained generation before teardown;
 they do not grant mutation authority. NPC/CHAR assignments and defeat must agree;
 corpse containers and committed interaction handoffs must match actual ITEM
-records; combat costs/vital requests must match CHAR retention. Required scoped
+records; outstanding costs/vital requests must finish and release before this settled
+profile captures; no completed COMBAT-to-CHAR history links are required. Required scoped
 identity declarations still pass SAVE's duplicate/unresolved-reference checks.
 
 COMBAT's physical configuration policy and its portable origin must match the
@@ -72,7 +73,7 @@ The current NPC runtime extensions accept idle AI state and explicitly checked
 retained impulses. Active sensing/stealth/relationship/alert work, active NPC
 navigation, enemy attacks and door-bash work remain explicit preflight gates;
 records are never discarded to produce an apparently supported snapshot. Native
-player capture accepts settled melee history/preparation; bow reconciliation and
+player capture saves current hand/preparation and sequence, without melee histories; bow reconciliation and
 required MAGIC phase/power records remain gated. Corpse QUEST/late-grant work and
 open interaction leases likewise need their qualified providers.
 
