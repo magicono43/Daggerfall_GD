@@ -250,6 +250,7 @@ func remove_enemy(owner: RefCounted, scope: String, actor: String) -> bool:
 	_actors.erase(actor)
 	_bindings.erase(actor)
 	protection.retire(actor)
+	activity.retire_actor(actor)
 	return true # Removal grants no death, practice, loot or quest outcome.
 
 ## Short actor-write custody spanning physical commitment and activity intake.
@@ -304,37 +305,14 @@ func quote_jump(owner: RefCounted, capability: Dictionary, traits: Dictionary) -
 signal activity_committed(outcome: Dictionary)
 
 func activity_receipt(scope: String, actor: String, caller: String, operation: String) -> Dictionary:
-	if scope != _core.get_ref().snapshot().session or not _actors.has(actor) or _actors[actor].record.session != scope: return {}
-	return _actors[actor].record.get("activity",{}).get("receipts",{}).get(caller,{}).get(operation,{}).duplicate(true)
+	return activity.receipt(scope,actor,caller,operation)
 
-func checkpoint_ground_activity(owner: RefCounted, interval: RefCounted, request: Dictionary, result: Dictionary) -> Dictionary:
-	var core: RefCounted = _core.get_ref()
-	var policy := preload("res://scripts/char/ground_activity_checkpoint.gd")
-	if not activity_request_valid(request) or request.caller != policy.Caller or request.kind != "segment" or policy.serial(request.operation) < 1 or not core.activity_owner(request.session,owner,"ground-motion","motion") or not core.activity_owner(request.session,interval,request.caller,"interval"): return fail("Current ground checkpoint owners required.")
-	var retained := activity_receipt(request.session,request.actor,request.caller,request.operation)
-	if retained != {"request":request,"result":result}: return fail("Exact committed activity acknowledgement required.")
-	var custody: Dictionary = _motion_custody.get(request.actor,{})
-	if custody.is_empty():
-		var restored: Dictionary = activity.callback(interval,"restored_ground_acknowledged",retained)
-		if not restored.ok or restored.value != true: return fail("Checkpoint must close performed or restored settled work.")
-	elif custody.owner.get_ref() != owner or custody.session != request.session or custody.revision != request.revision: return fail("Checkpoint must close its own performed-work custody.")
-	var acknowledged: Dictionary = activity.callback(interval,"ground_acknowledged",retained)
-	if not acknowledged.ok or acknowledged.value != true: return fail("TIME acknowledgement required before CHAR retirement.")
-	if result.after == 0: return {"ok":true,"unchanged":true}
-	var begun := _begin(request.session,{},request.actor)
+func acknowledge_activity(owners: Dictionary, request: Dictionary, result: Dictionary) -> Dictionary:
+	if not activity_request_valid(request): return fail("Typed activity request required.")
+	var begun := _begin(request.session,{},request.actor,true)
 	if not begun.ok: return begun
-	var record: Dictionary = _actors[request.actor].record
-	if record.activity.count < policy.Threshold: return _end({"ok":true,"unchanged":true})
-	# Runtime records were validated at admission/restore and committed by this
-	# owner. Replay validation belongs to native input, not every live checkpoint.
-	if record.revision >= 999999999 or not record.activity.active.is_empty(): return _end(fail("Settled valid CHAR checkpoint required."))
-	var key: String = request.session+"/"+request.actor
-	var hashes: Dictionary = activity.ground_hashes.get(key,{})
-	var checked: Dictionary = policy.compact(record,request,hashes)
-	if checked.has("record"):
-		_actors[request.actor].record = checked.record; checked.erase("record")
-		for operation: String in checked.operations: hashes.erase(operation)
-		checked.erase("operations")
+	var checked: Dictionary = activity.acknowledge(owners,request,result)
+	if _fresh(): _sync_vital_hold(request.actor)
 	return _end(checked)
 
 func _init(core: SessionLifecycle) -> void:
@@ -363,7 +341,8 @@ func service_binding(scope: String) -> Dictionary:
 	for entry in _actors.values(): ready = ready or entry.record.session == scope
 	return {"role":"actor_baseline","owner":"CHAR","lifetime":"session","required":true,"ready":ready,"provider":self,"formula_hooks":Formula.HOOKS+preload("res://scripts/rule/activity_formulas.gd").HOOKS,"random_purposes":["progression"]}
 
-func _begin(scope: String, ticket: Dictionary, actor: Variant) -> Dictionary:
+func _begin(scope: String, ticket: Dictionary, actor: Variant, activity_access := false) -> Dictionary:
+	if not activity_access and activity.pending.has(actor): return fail("Performed activity still needs acknowledgement.","busy")
 	if _vital_busy or not _operation.is_empty(): return fail("Actor operation already active.","busy")
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or definitions == null or not Paths.valid_id(actor): return fail("Required CORE/DATA/actor identity absent.")
@@ -652,7 +631,8 @@ func _restore_headers(record: Dictionary) -> bool:
 	if record.has("lethal") and not record.lethal is Dictionary: return false
 	if record.has("activity"):
 		if not record.has("vitals") or not record.activity is Dictionary: return false
-		for key in ["receipts","episodes","settlements"]:
+		if record.activity.get("schema") != "activity-state-v1": return false
+		for key in ["last_events","swimming_check","breath"]:
 			if not record.activity.get(key) is Dictionary: return false
 	return true
 
@@ -666,6 +646,7 @@ func reconstruct(scope: String, ticket: Dictionary, input: Dictionary, sources: 
 	var compatible: bool = (input.size() == 16 and input.get("schema") == SCHEMA) or (input.size() == 17 and input.get("schema") == "actor-state-v2" and Vital.valid(input)) or (input.size() == 18 and input.get("schema") == "actor-state-v3" and Vital.valid(input) and activity.valid(input))
 	if input.get("schema") == "actor-state-v4": compatible = input.size() == 17+int(input.has("vitals"))+int(input.has("activity")) and lethal.valid(input) and (not input.has("vitals") or Vital.valid(input)) and (not input.has("activity") or activity.valid(input))
 	if not _plain(input) or not compatible or input.get("session") != scope or input.get("content") != _content or not _identity(input.get("identity")) or not _choices(input.get("choices")) or not _number(input.get("revision"),1,MAXIMUM) or not _number(input.get("base_health"),1,MAXIMUM) or not _permanent(input.get("attributes"),_policy.value.attributes) or not _permanent(input.get("skills"),_policy.value.skills): return _end(fail("Complete compatible authoritative record required."))
+	if input.has("activity") and Activity.unresolved(input) != 0: return _end(fail("Unresolved activity is runtime work, not a reconstructable actor snapshot.","unsupported_activity_restore"))
 	if _actors.has(input.actor) and _actors[input.actor].record.has("lethal") and _actors[input.actor].record.lethal != input.get("lethal"): return _end(fail("Reconstruction cannot erase lethal progress.","busy"))
 	if _vital_busy or (_actors.has(input.actor) and _actors[input.actor].record.has("vitals") and _actors[input.actor].record.vitals != input.get("vitals")): return _end(fail("Reconstruction cannot erase retained mutations or replace an active actor.","busy"))
 	if _actors.has(input.actor) and _actors[input.actor].record.has("activity") and _actors[input.actor].record.activity != input.get("activity"): return _end(fail("Reconstruction cannot erase activity debt or episodes.","busy"))
@@ -753,7 +734,7 @@ func ground_capabilities(scope: String, actor: String) -> Dictionary:
 	if not view.ok: return view
 	var entry: Dictionary = _actors[actor]
 	var activity: Dictionary = entry.record.get("activity",{})
-	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"revision":view.revision,"speed":entry.derived.attributes.speed.live,"running":entry.derived.skills.running.live,"jumping":entry.derived.skills.jumping.live,"voluntary_allowed":not view.zero_health and not view.zero_fatigue and view.pending_outcomes == 0 and entry.record.get("lethal",{}).get("active",{}).is_empty(),"activity_game":activity.get("game",entry.record.progression.activity_baseline.instant*1000),"activity_sim":activity.get("simulation",0),"activity_owner":activity.get("interval_owner",""),"activity_count":activity.get("count",0)}
+	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"revision":view.revision,"speed":entry.derived.attributes.speed.live,"running":entry.derived.skills.running.live,"jumping":entry.derived.skills.jumping.live,"voluntary_allowed":not view.zero_health and not view.zero_fatigue and view.pending_outcomes == 0 and entry.record.get("lethal",{}).get("active",{}).is_empty(),"activity_game":activity.get("game",entry.record.progression.activity_baseline.instant*1000),"activity_sim":activity.get("simulation",0),"activity_owner":activity.get("interval_owner",""),"activity_pending":self.activity.pending.has(actor)}
 
 func vital_projection(scope: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
@@ -791,7 +772,6 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
-	activity.retire_ground_hashes(scope)
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
 	for actor in _actors.keys():
@@ -802,9 +782,10 @@ func retire_scope(scope: String) -> void:
 			_fresh_receipts.erase(actor)
 			_motion_custody.erase(actor)
 			protection.retire(actor)
+			activity.retire_actor(actor)
 
 func dispose() -> void:
-	activity.ground_hashes.clear()
+	activity.pending.clear(); activity.episodes.clear()
 	_enemy_candidates.clear()
 	protection._actors.clear()
 	_motion_custody.clear()
@@ -835,6 +816,7 @@ func _sync_vital_hold(actor: String) -> void:
 		return
 	var pending: bool = record.current.health == 0 or record.current.fatigue == 0
 	pending = pending or Activity.unresolved(record) > 0
+	pending = pending or activity.pending.get(actor,{}).get("request",{}).get("kind") == "exhaustion"
 	pending = pending or not record.get("lethal",{}).get("active",{}).is_empty() or not record.get("lethal",{}).get("dead",{}).is_empty()
 	if pending and not _vital_holds.has(actor):
 		var core: SessionLifecycle = _core.get_ref()
@@ -907,7 +889,7 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	var retained: Dictionary = record.get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(request.operation,{})
 	if not retained.is_empty():
 		return retained.result.duplicate(true) if retained.request == request else fail("Operation identity reused with changed intent.","identity_conflict")
-	if _motion_custody.has(request.actor): return fail("Settle performed MOVE activity before a new vital operation.","busy")
+	if _motion_custody.has(request.actor) or activity.pending.has(request.actor): return fail("Settle performed activity before a new vital operation.","busy")
 	if not record.get("lethal",{}).get("active",{}).is_empty(): return fail("Lethal resolution pending.","busy")
 	if record.revision != request.revision: return fail("Obsolete actor revision.","stale")
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
@@ -998,7 +980,7 @@ func activity_intake(owners: Dictionary, raw: Variant) -> Dictionary:
 	var r: Dictionary = raw.duplicate(true)
 	var custody: Dictionary = _motion_custody.get(r.actor,{})
 	if not custody.is_empty() and (owners.get("motion") != custody.owner.get_ref() or r.revision != custody.revision or r.session != custody.session): return fail("Actor retained by its performed MOVE interval.","busy")
-	var begun := _begin(r.session,{},r.actor)
+	var begun := _begin(r.session,{},r.actor,true)
 	if not begun.ok: return begun
 	var was_dead: bool = not _actors.get(r.actor,{}).get("record",{}).get("lethal",{}).get("dead",{}).is_empty()
 	_vital_busy = true
@@ -1027,4 +1009,4 @@ func activity_projection(scope: String, actor: String, caller := "", operation :
 	if not view.ok: return view
 	var record: Dictionary = _actors[actor].record
 	var state: Dictionary = record.get("activity",{})
-	return {"ok":true,"actor":actor,"session":scope,"revision":record.revision,"content":record.content,"current":view.current,"unresolved":Activity.unresolved(record),"game":state.get("game",null),"simulation":state.get("simulation",null),"fatigue_remainder":state.get("fatigue_remainder",0),"running_remainder":state.get("running_remainder",0),"swimming_remainder":state.get("swimming_remainder",0),"breath":record.breath.duplicate(true),"practice":record.progression.practice.duplicate(),"receipt":state.get("receipts",{}).get(caller,{}).get(operation,{}).duplicate(true),"episode":state.get("episodes",{}).get(episode,{}).duplicate(true)}
+	return {"ok":true,"actor":actor,"session":scope,"revision":record.revision,"content":record.content,"current":view.current,"unresolved":Activity.unresolved(record),"game":state.get("game",null),"simulation":state.get("simulation",null),"fatigue_remainder":state.get("fatigue_remainder",0),"running_remainder":state.get("running_remainder",0),"swimming_remainder":state.get("swimming_remainder",0),"breath":record.breath.duplicate(true),"practice":record.progression.practice.duplicate(),"receipt":activity.receipt(scope,actor,caller,operation),"episode":activity.episode(scope,actor,episode)}

@@ -1,21 +1,19 @@
 # Activity and exhaustion — IMP-016 increment 3
 
-## P3 ordinary-ground receipt checkpoint, 2026-12-02
+## Ordinary activity simplification, 2026-12-02
 
-The real local-time bridge now acknowledges exact performed activity after CHAR
-commit, before MOVE releases/renews custody. CHAR's checked ground checkpoint
-closes older acknowledged plain-segment operations while preserving the latest
-exact retry, event/depletion receipts and all unresolved work. At 256 retained
-receipts it publishes `activity-retention-v2` with `ground-activity-checkpoint-v1`:
-closed operation high-water, count/digest, elapsed totals and arithmetic/practice
-seed. Retired retries fail without effects; they do not re-charge or re-award.
-Native v1 remains readable, and v2 validates remaining arithmetic plus saved TIME
-serial linkage. Capturing/loading does not itself advance gameplay or erase AI.
-An actual settled restored clock supplies a one-use resume checkpoint boundary.
-The derived per-scope hash index is rebuilt under native cover and is not SAVE
-authority. See [repair evidence](../../../design_docs/development/evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md).
-Older long-session-retirement-pending statements below retain their original scope;
-this repair qualifies ordinary local ground activity only, not every owner ledger.
+Current authority: [compact current-state contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
+and [increment evidence](../../../design_docs/development/evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md).
+The user authorized removing permanent ordinary activity history and the
+checkpoint/hash machinery, without save migration or preserving the former
+sustained-player tests. `activity-state-v1` stores only current accounting state
+and fixed event cursors. One in-flight result or calculation lives outside the
+saved actor, and is forgotten on acknowledgement. Only current exhaustion work
+survives until required phases finish. Rates, practice and owner boundaries stay
+unchanged. CHAR native format is `char-native-v2`; start a fresh session.
+The former checkpoint implementation and old retention selection are removed.
+Combat and physical-impact histories remain a separate follow-up. The original
+contribution sections below retain their historical interface/delivery scope.
 
 IMP-012 increment 3 adds live Jumping to the fixed-size capability projection,
 the pure checked `quote_jump` rate preflight, and real once-only jump intake.

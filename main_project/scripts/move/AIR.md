@@ -234,3 +234,10 @@ the same distance/damage assertions must hold. Source/ordinary stair and connect
 checks remain in the full selection. Focused custom development fixtures are not
 counted as final maintained selection passes. See the increment-3 execution and
 human review evidence for exact final commands/counts and unavailable integrations.
+
+**Ordinary activity simplification, 2026-12-02:** Current physical snapshots use
+`move-air-checkpoint-v2` and native MOVE uses `movement-native-v2`. The completed
+jump's activity result is no longer duplicated in either payload. Exact actor
+revision, physical serial, pose and air-state checks still reject stale snapshots.
+Physical-impact histories themselves are outside this ordinary-activity increment;
+see the [current contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md).

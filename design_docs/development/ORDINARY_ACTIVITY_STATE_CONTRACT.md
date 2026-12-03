@@ -1,0 +1,88 @@
+# Ordinary activity — compact current state
+
+**User-authorized simplification, 2026-12-02.** This replaces ordinary activity's
+receipt retention and the subsequent checkpoint/hash repair. The user explicitly
+declined save compatibility and preservation of the old sustained-player tests.
+Combat bookkeeping is a separate later increment. See [execution evidence](evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md).
+
+## Ownership and state
+
+CHAR still owns fatigue/practice and current activity accounting. MOVE owns actual
+physical movement and retains performed work until settlement. TIME owns eligible
+intervals. DATA/RULE supply the unchanged selected rates, modifiers and formulas.
+This changes bookkeeping, not gameplay values, ownership or mod precedence.
+
+`activity-state-v1` has twelve fixed fields:
+
+| Field | Purpose |
+| --- | --- |
+| `schema` | Explicit current-state format |
+| `game`, `simulation` | Current accounted microsecond cursors |
+| `interval_owner` | One bound authoritative interval supplier |
+| `fatigue_remainder` | Fractional fatigue numerator over one game minute |
+| `running_remainder` | Progress toward the next running-practice cadence |
+| `swimming_remainder`, `swimming_check` | Current swimming cadence and its assigned roll only |
+| `last_events` | Four fixed scalar cursors: jump, climb-check, rappel-complete, breath |
+| `breath` | Current breath schedule, without a history |
+| `resolved_count`, `resolved_transition` | Fixed bridge to existing exceptional vital/combat obligations, pending the separate combat simplification |
+
+There are no activity receipts, elapsed-interval collections, event/roll histories,
+completed recovery episodes, checkpoint prefixes, digest chains or hash caches.
+No old activity arithmetic is replayed to validate a current snapshot. Current
+values and remainders validate against locked definitions and owner constraints.
+DATA/save integrity fingerprints elsewhere remain outside this activity change.
+
+## Lifetime of tracking
+
+- A live actor may have one in-flight activity calculation or committed result.
+  It is runtime coordination, not a field in the saved actor record.
+- Exact redelivery while acknowledgement is pending returns the same committed
+  result. Changed work is rejected. Other actor writes wait for acknowledgement.
+- The interval owner releases its performed proof through CHAR's checked
+  acknowledgement. CHAR then forgets the request/result immediately. A failed
+  release retains the result for retry; release is idempotent against that result.
+- MOVE can have its current/queued performed requests, and the real local TIME
+  bridge allows at most two proof entries. Both forget completed work. Discarding
+  a scope clears abandoned work; stale callbacks cannot finish a replacement.
+- An old segment cannot reapply because its accounted clock is obsolete. A
+  zero-time movement event uses its kind-specific scalar cursor. Events are named
+  `kind-N`; completed IDs cannot be reused under fresh request revisions.
+- Only a current swimming roll is saved while its cadence remains unfinished.
+  Calculation-only assigned draws may survive a technical retry, then disappear
+  when the request commits. Completed rolls are not stored.
+- Exhaustion retains only its current recovery episode while required phases
+  remain. A completed episode is forgotten on acknowledgement. An ordinary
+  depletion's transition is removed when resolved; completed combat/vital records
+  retain their existing protocol until the separate combat increment.
+
+## Native persistence and intentional break
+
+The CHAR envelope is now **`char-native-v2`** and MOVE is **`movement-native-v2`**.
+Native owner/profile consumers use those explicit versions. Prior formats are unsupported; no reader
+migration or compatibility qualification is part of this increment. Start a new
+session. Historical P2/P3 compatibility claims describe their previous versions.
+
+Save requires no in-flight activity calculation/result/recovery or physical debt.
+Only the fixed current state is saved. Restoration sets it without replaying past
+fatigue, practice or RNG. MOVE/TIME clocks and the jump sequence are cross-checked
+before readiness. The ordinary first jump after load remains a current requirement.
+
+MOVE no longer saves the completed jump's activity result. Its separate current
+physical reconstruction API uses `move-air-checkpoint-v2`, without that duplicate
+result. This is a single caller-held physical snapshot, not an accumulating
+activity checkpoint/history system. Current actor revision, physical serial,
+pose and air state must still match, preventing consequence rewind.
+
+## Verification scope
+
+`verify_m2_persistence.ps1 -Mode headless|rendered -Activity` runs the new focused
+owner checks, actual stock M2 play/save, normal process exit and a separate cold
+reader. Owner-only MOVE/TIME/recovery facts are labelled controlled; gameplay entry,
+movement/physics/combat and native save/load use real production owners. The new
+tests supersede the removed `-EncounterRetention` course; old tests depending on
+receipt collections are not preserved or qualified here.
+
+Combat, lethal-effect, physical-impact and other owners' historical ledgers are
+outside this first increment. Fixed ordinary activity size does not imply that the
+entire game save has no other history. Comprehensive checks/exports remain deferred
+awaiting explicit user authorization. This increment does not accept P3 or M2.

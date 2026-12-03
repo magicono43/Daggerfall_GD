@@ -44,6 +44,7 @@ func settle_play_boundary() -> bool:
 		await tick()
 	return false
 func additional_checks(_identity: Dictionary, _state: Dictionary) -> void: pass
+func before_encounter() -> Dictionary: return {}
 func encounter_probe(_opponent: String) -> bool: return false
 func prepare_appearance() -> void:
 	var controller: RefCounted = host.controller
@@ -84,6 +85,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.publication = {"reason":host.controller.prepared_content.get("reason",""),"issues":host.controller.prepared_content.get("issues",[])}; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false) # Fixed eligible ticks begin only in tick().
+	observations.owner_checks = await before_encounter()
+	if observations.owner_checks.has("failed"): return result()
 	check("P3 normal title","main_menu",host.controller.route)
 	if stage == "encounter-reader":
 		host.set_physics_process(false)

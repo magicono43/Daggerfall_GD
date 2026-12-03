@@ -595,7 +595,7 @@ func run_fixture() -> void:
 		if str(fixture.get("stage","")).begins_with("encounter-"): script = "res://tests/m2_encounter_cases.gd"
 		if fixture.get("stage") == "encounter-boundaries": script = "res://tests/m2_encounter_boundary_cases.gd"
 		if fixture.get("stage") == "encounter-legacy": script = "res://tests/m2_encounter_legacy_cases.gd"
-		if fixture.get("stage") in ["encounter-retention","encounter-retention-reader"]: script = "res://tests/m2_activity_retention_cases.gd"
+		if fixture.get("stage") in ["activity-writer","activity-reader"]: script = "res://tests/m2_activity_cases.gd"
 		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}

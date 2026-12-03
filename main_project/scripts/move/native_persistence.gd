@@ -1,7 +1,7 @@
 extends RefCounted
 ## MOVE's saved centre, active shape and fall history. Native pose validation is
 ## independent of doorway/marker selection and never invokes fresh arrival.
-const VERSION := "movement-native-v1"
+const VERSION := "movement-native-v2"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -89,7 +89,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
 		if body.sequence != 0 or not body.last.is_empty():
 			npcs[actor]["motion"] = preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-body-motion-v1","sequence":body.sequence,"last":body.last},scope,core.actors.definitions.content_ticket())
-	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"jump_result":ground._jump_result.duplicate(true),"landing_request":ground._landing_request.duplicate(true)}}
+	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
 	if ground.time_owner != null and ground.time_owner.has_method("native_capture"):
 		var clock: Dictionary = ground.time_owner.native_capture(scope)
 		if not clock.ok: return clock
@@ -156,7 +156,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 			var observed_forward: Vector3 = preload("res://scripts/save/native_vectors.gd").decode(r.forward,{})
 			if not N.equal_input(result.get("position"),preload("res://scripts/save/native_vectors.gd").encode(Context.unpack(pose.position))) or observed_forward.distance_to(Context.unpack(pose.forward)) > 0.000001: return fail("NPC pose differs from retained physical result.")
 	var g: Dictionary = payload.ground
-	if g.size() != 4+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("jump_result") is Dictionary or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.size() != 3+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
 	if g.has("clock"):
 		var clock: Variant = g.clock
 		if not clock is Dictionary or clock.size() != 5 or clock.get("schema") != "native-local-clock-v1" or not N.integer(clock.get("game"),0,9007199254740991) or not N.integer(clock.get("simulation"),0,9007199254740991) or not N.integer(clock.get("remainder_ns"),0,999) or not N.integer(clock.get("serial"),0,1000000000): return fail("Invalid retained native movement clock; integer-rate bridge requires a sub-microsecond remainder.")
@@ -171,15 +171,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var activity: Dictionary = chars.records[p.player.actor].record.get("activity",{})
 	if p.ground.has("clock") and (activity.get("interval_owner","") not in ["","native-local-motion"] or p.ground.clock.game != activity.get("game",chars.records[p.player.actor].record.progression.activity_baseline.instant*1000) or p.ground.clock.simulation != activity.get("simulation",0)): return fail("Saved movement clock differs from CHAR's performed activity.")
 	if activity.get("interval_owner","") == "native-local-motion" and not p.ground.has("clock"): return fail("Required native movement clock is missing.")
-	if p.ground.has("clock"):
-		if int(activity.get("checkpoint",{}).get("through",0)) > p.ground.clock.serial: return fail("Saved native motion serial would reuse acknowledged CHAR history.")
-		# The next proof must never collide with a retained operation after load.
-		# Batching can retain a segment's first serial, so this is a high-water
-		# bound rather than equality with CHAR's segment count or MOVE sequence.
-		for operation: String in activity.get("receipts",{}).get("native-local-motion",{}):
-			if not operation.begins_with("native-ground-"): continue
-			var number := operation.trim_prefix("native-ground-")
-			if not number.is_valid_int() or str(int(number)) != number or int(number) < 1 or int(number) > p.ground.clock.serial: return fail("Saved native motion serial would reuse retained CHAR proof identity.")
+	if int(activity.get("last_events",{}).get("jump",0)) > int(p.ground.get("jump_sequence",0)): return fail("Saved MOVE jump sequence would reuse an applied activity event.")
 	for actor in npc.get("actors",{}):
 		if npc.get("defeated",{}).has(actor):
 			if p.npcs.has(actor): return fail("Defeated NPC cannot have a live physical body.")
@@ -334,7 +326,6 @@ func bind_runtime(owner: Object, packet: Dictionary, clock: RefCounted, traits: 
 	if not result.ok: return result
 	ground._sequence = int(_payload.ground.sequence)
 	ground._jump_sequence = int(_payload.ground.jump_sequence)
-	ground._jump_result = History.decode(Context.rebind(_payload.ground.jump_result,Context.SCOPE,packet.ticket.scope,0,packet.content))
 	ground._landing_request = History.decode(Context.rebind(_payload.ground.landing_request,Context.SCOPE,packet.ticket.scope,0,packet.content))
 	result = ground.reset_after_load(packet.ticket.scope)
 	if not result.ok or not N.equal_input(before,a.ground_context(packet.ticket.scope)): return fail("Native runtime binding changed physical pose or failed input reset.")

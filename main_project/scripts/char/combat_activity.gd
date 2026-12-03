@@ -99,9 +99,6 @@ func valid_native(record: Dictionary) -> bool:
 	var revisions := {}
 	for ledger: Dictionary in record.get("vitals",{}).get("receipts",{}).values():
 		for receipt: Dictionary in ledger.values(): revisions[receipt.result.revision] = true
-	for ledger: Dictionary in record.get("activity",{}).get("receipts",{}).values():
-		for receipt: Dictionary in ledger.values():
-			if receipt.result.has("revision"): revisions[receipt.result.revision] = true
 	for id in state.attacks:
 		var entry: Variant = state.attacks[id]
 		if not E.IDs.valid_id(id) or not entry is Dictionary or entry.size() != 5 or entry.get("finished") != true or not entry.get("request") is Dictionary or not entry.get("cost") is Dictionary or not entry.get("targets") is Dictionary or not entry.get("events") is Array: return false

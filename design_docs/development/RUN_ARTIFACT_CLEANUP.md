@@ -1805,3 +1805,18 @@ protected. No copied full build/export was created or retained; allocated saving
 are unmeasured. See the [repair ledger](evidence/M2-PLAYABLE-P3-ACTIVITY-RETENTION-2026-12-02.md)
 and `.runs/m2-activity-audit/cleanup-summary.json` / `final-verification.json`.
 No comprehensive checkpoint or export was started by this maintenance.
+
+## 2026-12-02 ordinary activity simplification
+
+Compacted nine exact owned inactive persistence-check roots after all jobs
+returned and ordinary engine/decoder inventory was empty. Removed **103 isolated
+payload files /4,398,849 logical bytes** after verified recovery archives were
+created. Reports, logs, exact source/input identities and reviewed images remain.
+Absolute containment/no-reparse checks and independent verification of **209
+evidence/archive entries** passed. No copied projects/exports were created or
+retained. See `main_project/tests/.runs/activity-simplification-audit/` and the
+[increment ledger](evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md).
+
+Final metadata-only inventory: **19,589,183,873 logical bytes /159,847 files**;
+the eight largest older consumers remain protected. No historical content audit
+or unrelated deletion occurred; allocated/free-space savings are unmeasured.

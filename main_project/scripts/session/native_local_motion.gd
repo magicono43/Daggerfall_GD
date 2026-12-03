@@ -12,8 +12,6 @@ var remainder_ns := 0
 var serial := 0
 var _proposal := {}
 var _proofs := {}
-var _acknowledged := {}
-var _restored_acknowledged := {}
 var _last_interval := -1
 var traits: RefCounted
 var _inactive_fall_speed := 0.0
@@ -45,19 +43,10 @@ func bind(session: String, player: String) -> Dictionary:
 	if not retained.is_empty():
 		if retained.game != game or retained.simulation != simulated: return {"ok":false,"reason":"Saved performed clock differs from CHAR."}
 		remainder_ns = int(retained.remainder_ns); serial = int(retained.serial)
-		# Native reconstruction already proved that all saved physical activity is
-		# settled and that this exact clock belongs to CHAR. Keep a one-use resume
-		# boundary, so an older full v1 ledger can retire before the next step.
-		var latest := -1
-		for operation: String in state.get("receipts",{}).get(id,{}):
-			var number: int = preload("res://scripts/char/ground_activity_checkpoint.gd").serial(operation)
-			var receipt: Dictionary = state.receipts[id][operation]
-			if number > latest and receipt.request.kind == "segment" and receipt.request.clock.end_game == game and receipt.request.clock.end_sim == simulated: latest = number; _restored_acknowledged = receipt.duplicate(true)
-		_acknowledged = _restored_acknowledged.duplicate(true)
 	return {"ok":true}
 
 func native_capture(session: String) -> Dictionary:
-	if not _current() or session != scope or not _proposal.is_empty(): return {"ok":false,"reason":"Settled native motion clock required."}
+	if not _current() or session != scope or not _proposal.is_empty() or not _proofs.is_empty(): return {"ok":false,"reason":"Settled native motion clock required."}
 	return {"ok":true,"state":{"schema":"native-local-clock-v1","game":game,"simulation":simulated,"remainder_ns":remainder_ns,"serial":serial}}
 func time_binding() -> Dictionary: return {"role":"native-motion-time","owner":"TIME","provider":self,"lifetime":"session","ready":true,"actor_activity":{"id":id,"roles":["interval","time"]}}
 func trait_binding() -> Dictionary:
@@ -117,7 +106,7 @@ func ground_interval(context: Dictionary, delta: float) -> Dictionary:
 	return {"ok":true,"provider":{"id":id,"revision":1},"clock":{"domain":"eligible-activity","interval":operation,"start_game":game,"end_game":_proposal.game,"start_sim":simulated,"end_sim":_proposal.sim,"game_unit":"game-microsecond","simulation_unit":"simulated-microsecond","numerator":numerator,"denominator":denominator,"ownership":"ordinary"}}
 func capture_ground(request: Dictionary) -> bool:
 	if not _current() or _proposal.is_empty() or request.session != scope or request.actor != actor or request.clock.end_game != _proposal.game or request.clock.end_sim != _proposal.sim: return false
-	if _proofs.size() >= 4096 and not _proofs.has(request.operation): return false
+	if _proofs.size() >= 2 and not _proofs.has(request.operation): return false
 	_proofs[request.operation] = request.duplicate(true)
 	game = int(_proposal.game); simulated = int(_proposal.sim); remainder_ns = int(_proposal.remainder); _last_interval = int(_proposal.packet.interval)
 	serial += 1
@@ -126,7 +115,7 @@ func capture_ground(request: Dictionary) -> bool:
 func capture_ground_event(request: Dictionary) -> bool:
 	if not _current() or request.session != scope or request.actor != actor or request.kind != "jump" or request.clock.start_game != game or request.clock.end_game != game or request.clock.start_sim != simulated or request.clock.end_sim != simulated: return false
 	if _proofs.has(request.operation): return _proofs[request.operation] == request
-	if _proofs.size() >= 4096: return false
+	if _proofs.size() >= 2: return false
 	_proofs[request.operation] = request.duplicate(true)
 	return true
 func activity_current(request: Dictionary) -> bool:
@@ -135,21 +124,13 @@ func activity_current(request: Dictionary) -> bool:
 	if retained.is_empty(): return false
 	retained.revision = request.revision
 	return retained == request
-func acknowledge_ground(owner: RefCounted, request: Dictionary, result: Dictionary) -> Dictionary:
-	var core: RefCounted = _core.get_ref()
-	if not _current() or request.session != scope or request.actor != actor or request.caller != id or not core.activity_owner(scope,owner,"ground-motion","motion"): return {"ok":false,"reason":"Current performed-ground owner required."}
-	var receipt := {"request":request,"result":result}
-	if _acknowledged == receipt: return {"ok":true,"unchanged":true}
-	if not activity_current(request) or core.actors.activity_receipt(scope,actor,id,request.operation) != receipt: return {"ok":false,"reason":"Exact CHAR applied activity receipt required."}
-	_acknowledged = receipt.duplicate(true)
-	_proofs.erase(request.operation)
-	return {"ok":true}
-func ground_acknowledged(receipt: Dictionary) -> bool: return _current() and _acknowledged == receipt
-func restored_ground_acknowledged(receipt: Dictionary) -> bool:
-	return _current() and not _restored_acknowledged.is_empty() and _restored_acknowledged == receipt and _proposal.is_empty() and _proofs.is_empty() and receipt.request.clock.end_game == game and receipt.request.clock.end_sim == simulated
-func prepare_ground_retention(owner: RefCounted) -> Dictionary:
-	if _restored_acknowledged.is_empty(): return {"ok":true,"unchanged":true}
-	var result: Dictionary = _core.get_ref().actors.checkpoint_ground_activity(owner,self,_restored_acknowledged.request,_restored_acknowledged.result)
-	if result.get("ok",false): _restored_acknowledged.clear()
-	return result
-func retire() -> void: scope = ""; _proofs.clear(); _proposal.clear(); _acknowledged.clear(); _restored_acknowledged.clear()
+func release_activity(receipt: Dictionary) -> bool:
+	var r: Dictionary = receipt.request
+	if not _current() or r.session != scope or r.actor != actor or r.caller != id: return false
+	# CHAR's one pending result proves admission under the original performed
+	# proof. Erasure is idempotent if a prior release completed before a retry.
+	if _core.get_ref().actors.activity_receipt(scope,actor,id,r.operation) != receipt: return false
+	if _proofs.has(r.operation) and not activity_current(r): return false
+	_proofs.erase(r.operation)
+	return true
+func retire() -> void: scope = ""; _proofs.clear(); _proposal.clear()

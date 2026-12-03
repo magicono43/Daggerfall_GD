@@ -1,3 +1,5 @@
+**Ordinary activity format break, 2026-12-02:** The user authorized [compact current state](ORDINARY_ACTIVITY_STATE_CONTRACT.md), without old-save compatibility. Current CHAR format is `char-native-v2`; only unfinished activity is tracked in runtime, and completed ordinary history/hash/checkpoint state is removed. Earlier v1/P2 compatibility evidence remains historical. See [targeted increment evidence](evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md). Combat and comprehensive/export gates remain separate.
+
 **M2 P3 integration, 2026-12-02:** The issued encounter assignment extends the same owners with checked covered fresh construction, real bounded fact composition, populated native AI/body histories and runtime rebinding. Legacy P2 walking capability remains distinct. See [the encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) for supported phases, actual checks and limits. Prior component acceptances remain intact; P3 user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks and exports await explicit scope authorization. Earlier idle-only/native-pending descriptions retain their historical scope.
 
 # Native local reconstruction owner records
@@ -24,12 +26,12 @@ controlled providers, focused qualification and remaining acceptance gates.
 
 | Owner | Schema and responsibility |
 | --- | --- |
-| CHAR | `char-native-v1`: actual player/enemy records, retained assigned enemy health, pools, finished costs/practice, vital/activity/death facts and actual required source bindings. |
+| CHAR | `char-native-v2`: actual player/enemy records, assigned enemy health, current pools/practice, compact `activity-state-v1`, existing combat/vital/death facts and actual required source bindings. No old activity save migration. |
 | ITEM | Additive `item-native-v1` component in `item-state-v1`: equipment arrangements, completed delivery and condition receipts, profiles, episodes, retired identities, outcome and original combat-wear translation indexes, stable requester roles and selected definition hashes. |
 | NPC | `npc-native-v1`: operation/actor/slot/instance indexes and high-water serial, assigned generation, original gear/loot receipts, terminal results and defeat associations. No spawn or encounter signals on hydration. |
 | Corpse | `corpse-native-v1`: original remains ID, original confirmed death, container/custody association, performed cleanup/transfers, presentation facts and saved static-support placement. No death confirmation, cleanup, grants or loot reroll on hydration. |
 | WORLD | `world-local-native-v1`: explicit local layout/location, definition digest, area, original visit/reset eligibility, static authored weather, settled access/ownership and discovery. It builds through the real LOC assembler after early context restoration. |
-| MOVE | `movement-native-v1`: actual capsule centre/active shape, horizontal physical facing plus resolved view facing, velocity, posture/desired posture, air history, performed movement outcomes and living NPC poses. Native placement has its own exact/correction path; it never selects an entrance. |
+| MOVE | `movement-native-v2`: actual capsule centre/active shape, horizontal physical facing plus resolved view facing, velocity, posture/desired posture, air history, performed movement outcomes and living NPC poses. Completed ordinary jump activity results are no longer retained. Native placement has its own exact/correction path; it never selects an entrance. No v1 migration. |
 | Interaction | `interaction-native-v1`: selected mode, original operation serial and completed ordinary-corpse ITEM handoffs. Input leases, collider IDs/incarnations and geometry serial capabilities cannot cross transport. |
 | COMBAT/RULE | `combat-native-v1`: owner-defined player/physical settlement records and assigned numeric results, cadence, costs, vital/wear/impulse requests; idle NPC sensing/motion/enemy-attack profiles. No RNG generator state is captured. |
 

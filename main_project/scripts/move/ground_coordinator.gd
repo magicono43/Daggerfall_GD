@@ -28,7 +28,6 @@ var _attempted := false
 var _must_settle := false
 var _captured_revisions: Dictionary = {}
 var _proof: Dictionary = {}
-var retired_work: Dictionary = {}
 var _hold := 0
 var _busy := false
 var last: Dictionary = {}
@@ -43,7 +42,6 @@ var _jump_sequence := 0 # Durable jump operation high-water, independent of inpu
 var _jump_input_sequence := 0 # Current binding's transient input replay fence.
 var _jump_debt: Dictionary = {}
 var _jump_proof: Dictionary = {}
-var _jump_result: Dictionary = {}
 var _landing_request: Dictionary = {}
 var _landing_hold := 0
 signal landed(outcome: Dictionary)
@@ -217,7 +215,6 @@ func _formula(value: Dictionary) -> Dictionary:
 ## Suppliers must already be qualified by CORE before an eligible physics step.
 ## This interface enables no story entry or native restore bypass.
 func bind(session: String, player: String, clock: RefCounted, traits: RefCounted, restrictions: RefCounted) -> Dictionary:
-	if retired_work.size() >= 64: return {"ok":false,"reason":"Retired ground diagnostics require application retirement."}
 	if _busy or not _pending.is_empty() or session.is_empty() or core.snapshot().session != session or clock == null or traits == null or restrictions == null or not clock.has_method("ground_interval") or not clock.has_method("capture_ground") or not clock.has_method("activity_current") or not traits.has_method("ground_traits") or not restrictions.has_method("ground_restrictions"): return {"ok":false,"reason":"Required scoped ground suppliers unavailable."}
 	var trait_identity: Variant = traits.get("id")
 	var restriction_identity: Variant = restrictions.get("id")
@@ -330,11 +327,10 @@ func _settle_jump() -> Dictionary:
 	var result: Dictionary = core.actors.activity_intake({"motion":self,"interval":time_owner,"traits":traits_owner},_jump_debt.request)
 	if not _scope_current(operation_scope): return _retired_result()
 	if not result.get("ok",false): return _stop("Jump activity remains unsettled: "+str(result.get("reason","owner failure")))
-	if time_owner.has_method("acknowledge_ground"):
-		var acknowledged: Dictionary = time_owner.acknowledge_ground(self,_jump_debt.request,result)
-		if not _scope_current(operation_scope): return _retired_result()
-		if not acknowledged.get("ok",false): return _stop("Jump activity acknowledgement remains pending.")
-	_jump_result = result.duplicate(true)
+	var acknowledged: Dictionary = core.actors.acknowledge_activity({"motion":self,"interval":time_owner},_jump_debt.request,result)
+	if not _scope_current(operation_scope): return _retired_result()
+	if not acknowledged.get("ok",false): return _stop("Jump activity acknowledgement remains pending.")
+	_jump_proof.clear()
 	_jump_debt.clear()
 	if _pending.is_empty(): core.actors.release_motion_activity(self,scope,actor)
 	if _hold != 0:
@@ -349,14 +345,10 @@ func _settle_one() -> Dictionary:
 	var result: Dictionary = core.actors.activity_intake({"motion":self,"interval":time_owner,"traits":traits_owner},_pending)
 	if not _scope_current(operation_scope): return _retired_result()
 	if not result.get("ok",false): return _stop("Committed ground interval remains unsettled: "+str(result.get("reason","provider failure")))
-	if time_owner.has_method("acknowledge_ground"):
-		var acknowledged: Dictionary = time_owner.acknowledge_ground(self,_pending,result)
-		if not _scope_current(operation_scope): return _retired_result()
-		if not acknowledged.get("ok",false): return _stop("Ground activity TIME acknowledgement remains pending.")
-		var checkpoint: Dictionary = core.actors.checkpoint_ground_activity(self,time_owner,_pending,result)
-		if not _scope_current(operation_scope): return _retired_result()
-		if not checkpoint.get("ok",false): return _stop("Ground activity CHAR checkpoint remains pending: "+str(checkpoint.get("reason","")))
-	# Immutable CHAR retry receipts now own completed acknowledgements. These
+	var acknowledged: Dictionary = core.actors.acknowledge_activity({"motion":self,"interval":time_owner},_pending,result)
+	if not _scope_current(operation_scope): return _retired_result()
+	if not acknowledged.get("ok",false): return _stop("Performed activity acknowledgement remains pending: "+str(acknowledged.get("reason","")))
+	# Completed activity has been acknowledged by both owners. These
 	# MOVE-only revision observations are needed only by still-performed work.
 	_captured_revisions.erase(_pending.operation)
 	if not _after_pending.is_empty():
@@ -372,6 +364,8 @@ func _settle_one() -> Dictionary:
 	else:
 		core.actors.release_motion_activity(self,scope,actor)
 		_pending.clear()
+		_proof.clear()
+		last.erase("activity"); last.erase("activity_operation")
 	_attempted = false
 	_must_settle = false
 	if _hold != 0:
@@ -419,6 +413,7 @@ func physics_step(delta: Variant) -> Dictionary:
 		result.ok = false
 		result.reason = reason
 	last = result.duplicate(true)
+	if _pending.is_empty() and _jump_debt.is_empty(): last.erase("activity"); last.erase("activity_operation")
 	if result.get("landing",{}).size() > 0:
 		var settlement := retry_activity()
 		if settlement.get("ok",false): result.landing_settlement = retry_landing()
@@ -453,6 +448,7 @@ func physics_step(delta: Variant) -> Dictionary:
 		result.reason = result.continuation_error
 		result.performed_prefix = true
 	last = result.duplicate(true)
+	if _pending.is_empty() and _jump_debt.is_empty(): last.erase("activity"); last.erase("activity_operation")
 	_busy = true
 	committed.emit(last.duplicate(true))
 	_busy = false
@@ -526,11 +522,6 @@ func _advance_coordinated(delta: float) -> Dictionary:
 
 func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
-	if time_owner.has_method("prepare_ground_retention"):
-		var retained_scope := scope
-		var retention: Dictionary = time_owner.prepare_ground_retention(self)
-		if not _scope_current(retained_scope): return _retired_result()
-		if not retention.get("ok",false): return retention
 	if placement.air.segment >= 1000000000 or placement.air.outcomes.size() >= 4096: return {"ok":false,"reason":"Air history retention requires an owner checkpoint/retirement boundary."}
 	for source: String in placement.air.protections:
 		if source == "@effect/slow-fall": continue
@@ -543,11 +534,7 @@ func _advance(delta: float) -> Dictionary:
 		if not settled.ok: return settled
 	var capability: Dictionary = core.actors.ground_capabilities(scope,actor)
 	if not capability.ok: return capability
-	if capability.activity_count >= 4095 and not _pending.is_empty():
-		var flushed := _settle_one()
-		if not flushed.ok: return flushed
-		capability = core.actors.ground_capabilities(scope,actor)
-	if capability.revision > 1000000000-32 or capability.activity_count >= 4096: return {"ok":false,"reason":"CHAR activity retention/revision requires settlement boundary."}
+	if capability.revision > 1000000000-32: return {"ok":false,"reason":"CHAR revision exhausted."}
 	var context := {"session":scope,"actor":actor,"content":_content,"revision":capability.revision,"sequence":_sequence+1,"rate":core.gates.intended_rate}
 	_formula_operation = context.duplicate(true)
 	var restrictions: Variant = restriction_owner.ground_restrictions(context.duplicate(true))
@@ -648,7 +635,7 @@ func _advance(delta: float) -> Dictionary:
 	if not interval is Dictionary or interval.size() != 3 or typeof(interval.get("ok")) != TYPE_BOOL or not interval.ok or not interval.get("clock") is Dictionary or not interval.get("provider") is Dictionary: return {"ok":false,"reason":"Eligible TIME interval unavailable."}
 	# Validate the exact CHAR envelope before any irreversible physical travel.
 	var op: String = interval.clock.get("interval","")
-	var activity := {"schema":"actor-activity-v1","session":scope,"actor":actor,"caller":interval.provider.get("id",""),"operation":op,"content":capability.content,"revision":capability.revision,"kind":"segment","context":{"motion":{"climbing":false,"running":false,"voluntary_motion":false,"passive_motion":false,"swimming":false,"riding":false,"athleticism":traits.athleticism,"improved_athleticism":traits.improved_athleticism},"argonian":traits.argonian,"event":op,"success":true,"breath":{"holding":false,"breathable":false}},"clock":interval.clock.duplicate(true),"providers":{"motion":{"id":"ground-motion","revision":_sequence+1},"interval":interval.provider.duplicate(true),"traits":{"id":_trait_identity,"revision":traits.revision}},"source":{"source":"ground-motion","cause":"committed-ground","component":op}}
+	var activity := {"schema":"actor-activity-v2","session":scope,"actor":actor,"caller":interval.provider.get("id",""),"operation":op,"content":capability.content,"revision":capability.revision,"kind":"segment","context":{"motion":{"climbing":false,"running":false,"voluntary_motion":false,"passive_motion":false,"swimming":false,"riding":false,"athleticism":traits.athleticism,"improved_athleticism":traits.improved_athleticism},"argonian":traits.argonian,"event":op,"success":true,"breath":{"holding":false,"breathable":false}},"clock":interval.clock.duplicate(true),"providers":{"motion":{"id":"ground-motion","revision":_sequence+1},"interval":interval.provider.duplicate(true),"traits":{"id":_trait_identity,"revision":traits.revision}},"source":{"source":"ground-motion","cause":"committed-ground","component":op}}
 	if not core.actors.activity_request_valid(activity): return {"ok":false,"reason":"Malformed TIME/activity envelope; no physical travel performed."}
 	var c: Dictionary = activity.clock
 	var expected_game: int = capability.activity_game if _pending.is_empty() else _pending.clock.end_game
@@ -917,17 +904,17 @@ func _capture_air_checkpoint() -> Dictionary:
 	var body: Dictionary = placement.ground_context(scope)
 	var cap: Dictionary = core.actors.vital_projection(scope,actor)
 	if not body.ok or not cap.ok: return {"ok":false,"reason":"Current owner checkpoint unavailable."}
-	return {"ok":true,"schema":"move-air-checkpoint-v1","session":scope,"actor":actor,"content":_content,"actor_revision":cap.revision,"sequence":_sequence,"serial":body.serial,"position":body.position,"posture":body.physical.posture,"air":placement.air.snapshot(),"jump_result":_jump_result.duplicate(true),"native_save_ready":false}
+	return {"ok":true,"schema":"move-air-checkpoint-v2","session":scope,"actor":actor,"content":_content,"actor_revision":cap.revision,"sequence":_sequence,"serial":body.serial,"position":body.position,"posture":body.physical.posture,"air":placement.air.snapshot(),"native_save_ready":false}
 
 func restore_air_state(s: Dictionary) -> Dictionary:
 	if mechanisms.provider != null: return {"ok":false,"reason":"Bound mechanisms require the complete ground owner checkpoint."}
 	return _restore_air_checkpoint(s)
 
 func _restore_air_checkpoint(s: Dictionary) -> Dictionary:
-	if _busy or core.gates.simulation() or not _pending.is_empty() or not _jump_debt.is_empty() or not placement.air.pending.is_empty() or s.size() != 13 or s.get("schema") != "move-air-checkpoint-v1" or s.get("session") != scope or s.get("actor") != actor or s.get("content") != _content or s.get("sequence") != _sequence or s.get("native_save_ready") != false or not preload("res://scripts/move/air_history.gd").valid(s.get("air")): return {"ok":false,"reason":"Gated settled current owner checkpoint required."}
+	if _busy or core.gates.simulation() or not _pending.is_empty() or not _jump_debt.is_empty() or not placement.air.pending.is_empty() or s.size() != 12 or s.get("schema") != "move-air-checkpoint-v2" or s.get("session") != scope or s.get("actor") != actor or s.get("content") != _content or s.get("sequence") != _sequence or s.get("native_save_ready") != false or not preload("res://scripts/move/air_history.gd").valid(s.get("air")): return {"ok":false,"reason":"Gated settled current owner checkpoint required."}
 	var body: Dictionary = placement.ground_context(scope)
 	var cap: Dictionary = core.actors.vital_projection(scope,actor)
-	if not body.ok or not cap.ok or cap.revision != s.get("actor_revision") or body.serial != s.get("serial") or body.position != s.get("position") or body.physical.posture != s.get("posture") or s.air != placement.air.snapshot() or s.get("jump_result") != _jump_result: return {"ok":false,"reason":"Changed owner/CHAR checkpoint cannot rewind motion or consequences."}
+	if not body.ok or not cap.ok or cap.revision != s.get("actor_revision") or body.serial != s.get("serial") or body.position != s.get("position") or body.physical.posture != s.get("posture") or s.air != placement.air.snapshot(): return {"ok":false,"reason":"Changed owner/CHAR checkpoint cannot rewind motion or consequences."}
 	placement.air.restore(s.air)
 	input.invalidate("air owner restore")
 	gait.reset(scope)
@@ -1035,11 +1022,9 @@ func retire(session: String) -> void:
 	feedback.reset("",-1)
 	mechanisms.detach()
 	mechanisms.provider = null
-	if not mechanisms.pending_commit.is_empty(): retired_work[scope+"/mechanism"] = {"sample":mechanisms.pending_commit.duplicate(true),"source":mechanisms.source}
 	mechanisms.previous.clear()
 	mechanisms.pending_commit.clear()
 	mechanisms.scope = ""
-	if not crush_pending.is_empty(): retired_work[scope+"/crush"] = {"outcome":crush_pending.duplicate(true),"request":_crush_request.duplicate(true)}
 	crush_pending.clear()
 	crush_outcomes.clear()
 	crush_recoveries.clear()
@@ -1048,7 +1033,6 @@ func retire(session: String) -> void:
 	_crush_hold = 0
 	_mechanism_hold = 0
 	# Debt remains diagnosable on the retired coordinator; cannot enter a new scope.
-	if not _pending.is_empty() or not _jump_debt.is_empty() or not placement.air.pending.is_empty(): retired_work[scope] = {"request":_pending.duplicate(true),"queued":_after_pending.duplicate(true),"captured_revisions":_captured_revisions.duplicate(),"reason":reason,"physical":last.duplicate(true),"air":placement.air.snapshot(),"jump":_jump_debt.duplicate(true),"landing_request":_landing_request.duplicate(true)}
 	_pending.clear()
 	_after_pending.clear()
 	_captured_revisions.clear()
@@ -1059,7 +1043,6 @@ func retire(session: String) -> void:
 	_jump_sequence = 0
 	_jump_input_sequence = 0
 	_jump_proof.clear()
-	_jump_result.clear()
 	_jump_debt.clear()
 	_landing_request.clear()
 	_air_sources.clear()
@@ -1085,4 +1068,3 @@ func dispose() -> void:
 	mechanisms.core = null
 	mechanisms.previous.clear()
 	mechanisms.pending_commit.clear()
-	retired_work.clear()

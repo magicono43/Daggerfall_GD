@@ -1,3 +1,14 @@
+**Ordinary activity simplification, 2026-12-02:** Current CHAR saves use
+`char-native-v2` /`activity-state-v1` and `movement-native-v2`. The user explicitly declined save
+compatibility; start a fresh session. Earlier P2/P3 compatibility statements
+below are historical. Ordinary costs/practice now keep fixed current state and
+only unfinished runtime work, with no receipt history or checkpoint/hash system.
+See [contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
+and [targeted evidence](../../../design_docs/development/evidence/ACTIVITY-SIMPLIFICATION-1-2026-12-02.md).
+`verify_m2_persistence.ps1 -Mode headless|rendered -Activity` replaces the removed
+`-EncounterRetention` selection. Combat/physical-impact history, P3 user review
+and all comprehensive/export/parent gates remain separate.
+
 # Maintained M2 entry — P1/P2 and P3 integration
 
 P3 implementation under the issued assignment connects the live encounter. The title now

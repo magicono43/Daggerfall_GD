@@ -86,6 +86,14 @@ Settlement interfaces, payload schemas and fault-injection fixtures remain contr
 
 ### GAD-09 — Combat ordering and cross-system events
 
+**Ordinary activity refinement authorized 2026-12-02:** Owner requests do not
+require permanent completed-action journals. The user directs current-state
+ordinary activity accounting, minimal temporary tracking until its purpose ends,
+and removal of activity checkpoint/hash machinery. Save compatibility and old
+sustained-player tests are explicitly out of scope. See [the contract](../../development/ORDINARY_ACTIVITY_STATE_CONTRACT.md).
+This first increment leaves combat settlement/history for a separate pass; it
+does not remove the required gameplay ownership or ordered recovery guarantees.
+
 **Approved on 2026-11-18.** The user answered “1. Yes”, “2. Yes”, and “3. Yes” to owner requests, attack phases and retained recovery outcomes.
 
 1. Use explicit owner requests for required gameplay changes. COMBAT coordinates the attack, CHAR applies health changes, ITEM applies equipment and ammunition changes, and MAGIC resolves effects. Required reactions run in declared phases and return outcomes. Presentation observes committed outcomes.

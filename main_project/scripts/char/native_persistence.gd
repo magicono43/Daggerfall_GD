@@ -1,7 +1,7 @@
 extends RefCounted
 ## CHAR owns durable actor records and their validation/hydration. SAVE receives
 ## portable records, never permission to write the actor store or replay creation.
-const VERSION := "char-native-v1"
+const VERSION := "char-native-v2"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -60,6 +60,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
+	if not a.activity.pending.is_empty() or not a.activity.episodes.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._vital_busy or _validating or not a._operation.is_empty() or not a._motion_custody.is_empty() or not a._actors.has(core.player_actor): return fail("Current settled gated CHAR owner boundary required.","unsettled_character")
 	var records := {}
 	for id: String in a._actors:
@@ -80,8 +81,9 @@ func save_validate(payload: Dictionary) -> Dictionary:
 func _stage(payload: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
+	if payload.get("schema") != VERSION: return fail("Unsupported character/activity save format. Start a new session.","unsupported_character_format")
 	if not Thread.is_main_thread() or _validating or not a._operation.is_empty() or a.definitions == null or core == null: return fail("CHAR validation is unavailable or reentrant.","busy")
-	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v1 required.")
+	if not Plain.plain(payload) or payload.size() != 4 or payload.get("schema") != VERSION or not a.Paths.valid_id(payload.get("player")) or not payload.get("records") is Dictionary or payload.records.is_empty() or payload.records.size() > 4096 or not payload.records.has(payload.player): return fail("Complete bounded char-native-v2 required.")
 	for id in payload.records:
 		var entry: Variant = payload.records[id]
 		if not a.Paths.valid_id(id) or not entry is Dictionary or entry.size() != 2 or entry.get("kind") not in ["player","enemy"] or not entry.get("record") is Dictionary or entry.record.get("actor") != id or entry.record.get("session") != Context.SCOPE or entry.record.get("content") != 0 or not entry.record.get("career") is String: return fail("Invalid native actor identity/context.")
@@ -239,7 +241,6 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		for id: String in staged.entries:
 			var entry: Dictionary = staged.entries[id]
 			a._actors[id] = {"record":entry.record,"derived":entry.derived,"definition":entry.definition}
-			a.activity.seed_ground_hashes(entry.record)
 			a._bindings[id] = entry.bindings
 			if entry.kind == "enemy": a._enemy_candidates[id] = {"input":{"operation":entry.record.enemy.operation,"archetype":entry.record.career,"assignment":entry.record.enemy.assignment.duplicate(true),"content":packet.content},"entry":a._actors[id],"committed":true}
 		_published = packet.ticket.duplicate(true)

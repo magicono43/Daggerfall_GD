@@ -13,18 +13,41 @@ const RETENTION := 4096
 var _owner: WeakRef
 var _content := -1
 var _policy: Dictionary = {}
-var ground_hashes := {} # Derived immutable-receipt index, never authoritative/SAVE.
+# One in-flight result/calculation and exceptional recovery per live actor.
+# Neither collection is SAVE data or completed history.
+var pending := {}
+var episodes := {}
+const EVENT_KINDS := ["jump","climb-check","rappel-complete","breath"]
 
-func seed_ground_hashes(record: Dictionary) -> void:
-	var key: String = record.session+"/"+record.actor
-	var hashes := {}
-	for operation: String in record.get("activity",{}).get("receipts",{}).get("native-local-motion",{}):
-		var receipt: Dictionary = record.activity.receipts["native-local-motion"][operation]
-		if receipt.request.kind == "segment": hashes[operation] = JSON.stringify(receipt,"",true,true).sha256_text()
-	ground_hashes[key] = hashes
-func retire_ground_hashes(scope: String) -> void:
-	for key: String in ground_hashes.keys():
-		if key.begins_with(scope+"/"): ground_hashes.erase(key)
+func retire_actor(actor: String) -> void:
+	pending.erase(actor); episodes.erase(actor)
+func receipt(scope: String, actor: String, caller: String, operation: String) -> Dictionary:
+	var p: Dictionary = pending.get(actor,{})
+	return p.duplicate(true) if p.get("request",{}).get("session") == scope and p.request.caller == caller and p.request.operation == operation and p.has("result") else {}
+func episode(scope: String, actor: String, id: String) -> Dictionary:
+	var e: Dictionary = episodes.get(actor,{})
+	return e.state.duplicate(true) if e.get("session") == scope and e.state.transition == id else {}
+static func event_sequence(r: Dictionary) -> int:
+	var prefix: String = r.kind+"-"
+	var id: String = r.context.event
+	if not id.begins_with(prefix) or r.operation != id: return -1
+	var number := id.trim_prefix(prefix)
+	return int(number) if number.is_valid_int() and str(int(number)) == number and int(number) >= 1 and int(number) <= LIMIT else -1
+
+func acknowledge(owners: Dictionary, r: Dictionary, result: Dictionary) -> Dictionary:
+	if receipt(r.session,r.actor,r.caller,r.operation) != {"request":r,"result":result}: return fail("Exact in-flight activity result required.")
+	var roles := ["interval"] if r.kind == "exhaustion" else ["motion","interval"]
+	var checked := current(owners,r,roles,false)
+	if not checked.ok: return checked
+	if r.kind != "exhaustion":
+		var released := callback(owners.interval,"release_activity",{"request":r,"result":result})
+		if not released.ok or released.value != true: return fail("Performed interval release remains pending.","technical_failure")
+		checked = current(owners,r,roles,false)
+		if not checked.ok: return checked
+	else:
+		episodes.erase(r.actor)
+	pending.erase(r.actor)
+	return {"ok":true,"phase":"acknowledged"}
 
 func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
@@ -43,10 +66,10 @@ func prepare() -> Dictionary:
 	return {"ok":true}
 
 func empty(record: Dictionary) -> Dictionary:
-	return {"schema":"activity-retention-v1","policy":_policy.duplicate(true),"game":record.progression.activity_baseline.instant*1000,"simulation":0,"interval_owner":"","fatigue_remainder":0,"running_remainder":0,"swimming_remainder":0,"swimming_tick":0,"swimming_check":{},"checks":{},"receipts":{},"count":0,"events":{},"episodes":{},"active":"","resolved_count":0,"settlements":{},"breath":{"holding":false,"breathable":false,"delay":0,"remainder":0}}
+	return {"schema":"activity-state-v1","game":record.progression.activity_baseline.instant*1000,"simulation":0,"interval_owner":"","fatigue_remainder":0,"running_remainder":0,"swimming_remainder":0,"swimming_check":{},"last_events":{"jump":0,"climb-check":0,"rappel-complete":0,"breath":0},"resolved_count":0,"resolved_transition":0,"breath":{"holding":false,"breathable":false,"delay":0,"remainder":0}}
 
 static func request_valid(r: Variant) -> bool:
-	if not r is Dictionary or r.size() != 12 or not r.get("schema") is String or r.schema != "actor-activity-v1": return false
+	if not r is Dictionary or r.size() != 12 or not r.get("schema") is String or r.schema != "actor-activity-v2": return false
 	for key in ["session","actor","caller","operation"]:
 		if not Paths.valid_id(r.get(key)): return false
 	if not F.integer(r.get("content"),0,LIMIT) or not F.integer(r.get("revision"),1,LIMIT) or not r.get("kind") is String or r.kind not in ["segment","jump","climb-check","rappel-complete","breath","exhaustion"]: return false
@@ -58,7 +81,7 @@ static func request_valid(r: Variant) -> bool:
 		var p: Variant = r.providers[role]
 		if not role is String or role not in ["motion","interval","traits","threat","time","recovery","resolution","lethal"] or not p is Dictionary or p.size() != 2 or not Paths.valid_id(p.get("id")) or not F.integer(p.get("revision"),1,LIMIT): return false
 	if r.kind == "exhaustion":
-		return r.clock.is_empty() and r.context.size() == 2 and r.context.get("transition") is String and r.context.transition.is_valid_int() and str(int(r.context.transition)) == r.context.transition and F.integer(int(r.context.transition),1,LIMIT) and r.context.get("action") in ["advance","resolve","prevention-continuation"]
+		return r.clock.is_empty() and r.context.size() == 2 and r.context.get("transition") is String and r.context.transition.is_valid_int() and str(int(r.context.transition)) == r.context.transition and F.integer(int(r.context.transition),1,LIMIT) and r.context.get("action") in ["advance","resolve"]
 	var c: Dictionary = r.context
 	var clock: Dictionary = r.clock
 	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not Paths.valid_id(c.get("event")) or not c.get("breath") is Dictionary or c.breath.size() != 2 or typeof(c.breath.get("holding")) != TYPE_BOOL or typeof(c.breath.get("breathable")) != TYPE_BOOL or (c.breath.holding and c.breath.breathable): return false
@@ -134,21 +157,19 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if not admitted.ok: return admitted
 	var record: Dictionary = a._actors[r.actor].record
 	var state: Dictionary = record.get("activity",{})
-	var old: Dictionary = state.get("receipts",{}).get(r.caller,{}).get(r.operation,{})
-	if not old.is_empty(): return old.result.duplicate(true) if old.request == r else fail("Activity identity reused with changed intent.","identity_conflict")
-	if preload("res://scripts/char/ground_activity_checkpoint.gd").obsolete(state,r): return fail("Activity interval already acknowledged and retired.","retired_activity")
+	var old: Dictionary = pending.get(r.actor,{})
+	if not old.is_empty():
+		if old.request != r: return fail("Earlier activity still needs acknowledgement.","busy")
+		if old.has("result"): return old.result.duplicate(true)
 	if r.kind != "exhaustion" and not record.get("lethal",{}).get("active",{}).is_empty(): return fail("Lethal event requires resolution.","busy")
 	if r.revision != record.revision: return fail("Obsolete actor revision.","stale")
-	if record.revision > LIMIT-32 or state.get("count",0) >= RETENTION: return fail("Activity revision/retention exhausted.","overflow")
+	if record.revision > LIMIT-32: return fail("Actor revision exhausted.","overflow")
 	admitted = current(owners,r,roles)
 	if not admitted.ok: return admitted
 	if r.kind == "exhaustion": return exhaustion(owners,r)
 	if state.is_empty():
 		if record.progression.activity_baseline.instant > INSTANT/1000: return fail("Legacy activity clock requires migration.","unavailable")
 		state = empty(record)
-	# Native JSON normalizes integral numbers. Use the same exact semantic
-	# comparison as native validation, rather than rejecting int/float spelling.
-	if not preload("res://scripts/data/actor_input_formats.gd").equal_input(state.policy,_policy): return fail("Locked policy migration required.","unavailable")
 	if not clock_valid(r.clock,state,r.kind != "segment"): return fail("Stale, overlapping or incompatible owned clocks.","stale")
 	if r.providers.interval.id != r.caller or (not state.interval_owner.is_empty() and state.interval_owner != r.caller): return fail("One authoritative interval owner required.","stale")
 	var c: Dictionary = r.context
@@ -160,9 +181,12 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	# producer-owned continuation hold cannot erase debt already incurred.
 	if not excluded and (record.current.health == 0 or record.current.fatigue == 0 or unresolved(record) > 0): return fail("Ordinary activity is gated.","unavailable")
 	if not excluded and c.breath.holding and sim > 0: return fail("Breath consumption/drowning cadence is not qualified.","unavailable")
-	var event_key: String = r.providers.motion.id+"/"+r.kind+"/"+c.event
-	if r.kind != "segment" and state.events.has(event_key): return fail("Committed movement event already reported under another operation.","identity_conflict")
-	if state.events.size() >= RETENTION or state.checks.size() > RETENTION-18: return fail("Movement/check retention exhausted.","overflow")
+	var event_serial := 0
+	if r.kind == "segment":
+		if game == 0 and sim == 0: return fail("An activity segment must advance an owned clock.")
+	else:
+		event_serial = event_sequence(r)
+		if event_serial <= int(state.last_events[r.kind]): return fail("Movement event already completed or obsolete.","stale")
 	if r.kind != "segment" and excluded: return fail("Excluded intervals cannot manufacture movement events.")
 	if r.kind == "jump" and not c.success: return fail("Only an actual qualifying jump is billable.")
 	var m: Dictionary = c.motion
@@ -192,7 +216,6 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	breath = scheduled.breath
 	var requested := 0
 	var practice := {}
-	var check_additions := {}
 	var practice_game := game
 	if not excluded and r.kind == "segment":
 		var remaining := game
@@ -202,14 +225,21 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 			if not source.ok: return fail("Bound Swimming randomness unavailable.","unavailable")
 			var swimming: int = state.swimming_remainder
 			var check: Dictionary = state.swimming_check.duplicate(true)
+			var draw_index := 0
 			while remaining > 0:
 				if swimming == 0:
 					var chance := clampi(a._actors[r.actor].derived.skills.swimming.live,0,100)
-					var draw: Dictionary = Mapping.percentile(chance,source.source)
+					if not pending.has(r.actor): pending[r.actor] = {"request":r.duplicate(true),"draws":[]}
+					var draws: Array = pending[r.actor].draws
+					var draw: Dictionary
+					if draws.size() > draw_index: draw = draws[draw_index]
+					else:
+						draw = Mapping.percentile(chance,source.source)
+						if draw.ok: draws.append(draw.duplicate(true))
+					draw_index += 1
 					if not draw.ok: return fail("Swimming check unavailable; no interval committed.","unavailable")
-					next.swimming_tick += 1
-					check = {"tick":next.swimming_tick,"chance":chance,"roll":draw.roll,"success":draw.success}
-					check_additions[str(next.swimming_tick)] = check.duplicate(true)
+					if not current(owners,r,roles,false).ok: return fail("Swimming request scope retired.","stale")
+					check = {"chance":chance,"roll":draw.roll,"success":draw.success}
 				var duration := mini(remaining,MINUTE-swimming)
 				var applied_rate: int = rates["swimming-failure"] if not check.success and not c.argonian else rates.swimming
 				var numerator: int = rem+duration*applied_rate
@@ -223,7 +253,7 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 				if swimming == MINUTE:
 					swimming = 0
 					if game-remaining <= practice_game: practice["swimming"] = practice.get("swimming",0)+int(amounts.swimming)
-				next.swimming_check = check
+				next.swimming_check = check if swimming > 0 else {}
 			next.swimming_remainder = swimming
 		else:
 			var numerator: int = rem+game*int(rates[selected])
@@ -264,10 +294,10 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	next.simulation = r.clock.end_sim
 	next.interval_owner = r.caller
 	var result := {"ok":true,"schema":"applied-activity-v1","kind":r.kind,"phase":"committed","session":r.session,"actor":r.actor,"caller":r.caller,"operation":r.operation,"before":record.current.fatigue,"after":candidate.current.fatigue,"requested":requested,"applied":record.current.fatigue-candidate.current.fatigue,"practice":awards,"selected":selected,"rates":rates.duplicate(),"revision":candidate.revision,"game":game,"simulation":sim}
-	# Indexed ledgers are changed only at this final local commit, never cloned.
-	for id: String in check_additions: next.checks[id] = check_additions[id]
-	if r.kind != "segment": next.events[event_key] = {"caller":r.caller,"operation":r.operation}
-	retain(next,r,result)
+	if r.kind != "segment":
+		next.last_events = state.last_events.duplicate()
+		next.last_events[r.kind] = event_serial
+	pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true)}
 	a._actors[r.actor].record = candidate
 	var events: Array = a._transition_events(candidate,record.get("vitals",{}).get("next_transition",0))
 	a._sync_vital_hold(r.actor)
@@ -275,67 +305,49 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	for event: Dictionary in events: a.vital_transition.emit(event.duplicate(true))
 	return result
 
-func retain(state: Dictionary, request: Dictionary, result: Dictionary) -> void:
-	if not state.receipts.has(request.caller): state.receipts[request.caller] = {}
-	state.receipts[request.caller][request.operation] = {"request":request.duplicate(true),"result":result.duplicate(true)}
-	if request.caller == "native-local-motion" and request.kind == "segment":
-		var key: String = request.session+"/"+request.actor
-		if not ground_hashes.has(key): ground_hashes[key] = {}
-		ground_hashes[key][request.operation] = JSON.stringify(state.receipts[request.caller][request.operation],"",true,true).sha256_text()
-	state.count += 1
-
 func schedule_breath(state: Dictionary, breath: Dictionary, context: Dictionary, elapsed: int, maximum: int) -> Dictionary:
 	return preload("res://scripts/char/breath_schedule.gd").resolve(_policy.recovery.breath,state,breath,context,elapsed,maximum)
 static func unresolved(record: Dictionary) -> int:
 	return record.get("vitals",{}).get("pending_count",0)-record.get("activity",{}).get("resolved_count",0)
-
 static func settled(record: Dictionary, caller: String, operation: String) -> bool:
-	var s: Variant = record.get("activity",{})
-	if not s is Dictionary or not s.get("settlements",{}) is Dictionary or not s.get("episodes",{}) is Dictionary: return false
-	var ledger: Variant = s.get("settlements",{}).get(caller,{})
-	if not ledger is Dictionary: return false
-	var id: Variant = ledger.get(operation,"")
-	if not id is String or id.is_empty(): return false
-	var e: Variant = s.get("episodes",{}).get(id,{})
-	return e is Dictionary and e.get("phase") == "resolved"
+	# Exceptional non-activity vital receipts remain owned by the existing vital/
+	# combat protocol. This fixed cursor replaces activity's settlement history.
+	var through: int = record.get("activity",{}).get("resolved_transition",0)
+	for id: String in record.get("vitals",{}).get("transitions",{}):
+		var t: Dictionary = record.vitals.transitions[id]
+		if int(id) <= through and t.context.get("caller") == caller and t.context.get("operation") == operation: return true
+	return false
 
 func exhaustion(owners: Dictionary, r: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var record: Dictionary = a._actors[r.actor].record
 	var c: Dictionary = r.context
-	if c.size() != 2 or not c.get("transition") is String or not c.transition.is_valid_int() or str(int(c.transition)) != c.transition or int(c.transition) <= 0 or c.get("action") not in ["advance","resolve","prevention-continuation"] or not r.clock.is_empty(): return fail("Checked transition/action required.")
 	var transition: Dictionary = record.get("vitals",{}).get("transitions",{}).get(c.transition,{})
-	if transition.is_empty() or transition.pool != "fatigue" or not transition.pending or record.current.health == 0: return fail("Valid living fatigue transition required.","unavailable")
+	if transition.is_empty() or transition.pool != "fatigue" or not transition.pending or record.current.health == 0: return fail("Current living fatigue transition required.","unavailable")
 	var state: Dictionary = record.get("activity",{})
 	if state.is_empty():
-		if record.progression.activity_baseline.instant > INSTANT/1000: return fail("Legacy activity clock requires migration.","unavailable")
-		state = empty(record)
-		state.interval_owner = r.caller
-		record["activity"] = state
+		state = empty(record); state.interval_owner = r.caller; record["activity"] = state
 		record.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else "actor-state-v3"
-	if state.interval_owner != r.caller: return fail("Exhaustion must retain the authoritative interval owner.","stale")
-	var episode: Dictionary = state.episodes.get(c.transition,{})
-	if episode.is_empty():
-		if not state.active.is_empty() or state.episodes.size() >= RETENTION: return fail("Another exhaustion episode remains active.","busy")
+	if state.interval_owner != r.caller or int(c.transition) <= state.resolved_transition: return fail("Exhaustion interval owner/transition is obsolete.","stale")
+	var active: Dictionary = episodes.get(r.actor,{})
+	if not active.is_empty() and (active.session != r.session or active.state.transition != c.transition): return fail("Earlier exhaustion still needs completion.","busy")
+	if active.is_empty():
 		for id: String in record.vitals.transitions:
-			if int(id) < int(c.transition) and record.vitals.transitions[id].pool == "fatigue" and state.episodes.get(id,{}).get("phase") != "resolved": return fail("Earlier fatigue transition remains unresolved.","busy")
-		episode = {"transition":c.transition,"phase":"admitted","stopped":false,"classification":"","classification_context":{},"elapsed":0,"time":{},"recovery":{},"medical":{},"resolution":{},"lethal":{},"reason":"context-required"}
-		state.episodes[c.transition] = episode
-		if transition.context.has_all(["caller","operation"]):
-			if not state.settlements.has(transition.context.caller): state.settlements[transition.context.caller] = {}
-			state.settlements[transition.context.caller][transition.context.operation] = c.transition
-		state.active = c.transition
-		record.revision += 1
-	var previous_phase: String = episode.phase
-	var result := continue_episode(owners,r,record,state,episode)
-	# Retain failed as well as completed continuation attempts. A fresh operation
-	# retries unfinished phases; earlier external step identities stay unchanged.
+			if int(id) < int(c.transition) and int(id) > state.resolved_transition and record.vitals.transitions[id].pool == "fatigue": return fail("Earlier fatigue transition remains unresolved.","busy")
+		active = {"session":r.session,"state":{"transition":c.transition,"phase":"admitted","stopped":false,"classification":"","classification_context":{},"elapsed":0,"time":{},"recovery":{},"medical":{},"resolution":{},"lethal":{},"reason":"context-required"}}
+		episodes[r.actor] = active
+	var e: Dictionary = active.state
+	var result := continue_episode(owners,r,record,state,e)
 	if a._fresh() and a._actors.has(r.actor):
-		if episode.phase == "resolved" and previous_phase != "resolved": state.resolved_count += 1
+		if e.phase == "resolved":
+			state.resolved_transition = int(c.transition)
+			if transition.context.get("kind") == "activity":
+				record.vitals.transitions.erase(c.transition); record.vitals.pending_count -= 1
+			else: state.resolved_count += 1
+			pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true)}
 		record.revision += 1
-		retain(state,r,result)
 		a._sync_vital_hold(r.actor)
-		if episode.phase != "dead": a.activity_committed.emit(result.duplicate(true))
+		if e.phase != "dead": a.activity_committed.emit(result.duplicate(true))
 	return result
 
 func episode_result(e: Dictionary, ok := false) -> Dictionary:
@@ -366,18 +378,6 @@ func query(owners: Dictionary, r: Dictionary, role: String, method := "activity_
 
 func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, state: Dictionary, e: Dictionary) -> Dictionary:
 	if e.phase == "resolved": return episode_result(e,true)
-	if r.context.action == "prevention-continuation":
-		if e.lethal.has("v4"): return episode_result(e) # New events resolve only through CHAR-023.
-		if e.phase != "lethal-unavailable" or not e.lethal.get("continuation",{}).is_empty(): return episode_result(e)
-		var prevented := query(owners,r,"lethal")
-		if not prevented.ok or prevented.value != {"ok":true,"revision":r.providers.lethal.revision,"episode":e.transition,"phase":"prevented"}: return episode_result(e)
-		e.lethal["continuation"] = prevented.value
-		e.phase = "incapacitated" if record.current.fatigue == 0 else "resolved"
-		e.reason = "prevention-fatigue-zero" if record.current.fatigue == 0 else "prevention-settled"
-		if e.phase == "resolved":
-			e.resolution = {"kind":"lethal-owner-prevented"}
-			state.active = ""
-		return episode_result(e,e.phase == "resolved")
 	if r.context.action == "resolve":
 		if e.phase != "incapacitated" or record.current.fatigue <= 0: return episode_result(e)
 		var resolution := query(owners,r,"resolution")
@@ -385,7 +385,6 @@ func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, sta
 		e.resolution = resolution.value
 		e.phase = "resolved"
 		e.reason = "owner-resolved"
-		state.active = ""
 		return episode_result(e,true)
 	if e.phase == "incapacitated": return episode_result(e)
 	if not e.stopped:
@@ -421,7 +420,6 @@ func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, sta
 				e.reason = "prevention-fatigue-zero" if record.current.fatigue == 0 else "prevention-settled"
 				if e.phase == "resolved":
 					e.resolution = {"kind":"lethal-owner-prevented"}
-					state.active = ""
 			"dead":
 				e.phase = "dead" # Unresolved fatigue obligation survives death.
 				e.reason = "confirmed-death"
@@ -467,7 +465,6 @@ func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, sta
 		e.phase = "resolved"
 		e.reason = "safe-hour-settled"
 		e.resolution = {"kind":"completed-safe-hour"}
-		state.active = ""
 	else:
 		e.phase = "incapacitated"
 		e.reason = "fatigue-remains-zero"
@@ -504,222 +501,25 @@ static func recovery_context_valid(context: Variant) -> bool:
 	return true
 
 func valid(record: Dictionary) -> bool:
+	# Validate a current-state snapshot. There is no activity journal to replay.
 	if not prepare().ok: return false
-	if not record.get("vitals") is Dictionary or not record.vitals.get("receipts") is Dictionary or not record.vitals.get("transitions") is Dictionary or not record.get("progression") is Dictionary or not record.progression.get("practice") is Dictionary or not record.progression.get("activity_baseline") is Dictionary or not F.integer(record.progression.activity_baseline.get("instant"),0,INSTANT/1000): return false
 	var s: Variant = record.get("activity")
-	if not s is Dictionary or s.size() != 19+int(s.has("checkpoint")) or s.get("schema") not in ["activity-retention-v1","activity-retention-v2"] or not preload("res://scripts/data/actor_input_formats.gd").equal_input(s.get("policy"),_policy) or not F.integer(s.get("resolved_count"),0,RETENTION) or not s.get("settlements") is Dictionary: return false
-	for key in ["game","simulation"]:
-		if not F.integer(s.get(key),0,INSTANT): return false
-	for key in ["checks","receipts","events","episodes"]:
-		if not s.get(key) is Dictionary or s[key].size() > RETENTION: return false
-	if not F.integer(s.get("count"),0,RETENTION) or not F.integer(s.get("fatigue_remainder"),0,MINUTE-1) or not F.integer(s.get("running_remainder"),0,int(_policy.activity.running_cadence_usec)-1) or not F.integer(s.get("swimming_remainder"),0,MINUTE-1) or not F.integer(s.get("swimming_tick"),0,RETENTION) or not s.get("swimming_check") is Dictionary or not s.get("interval_owner") is String or (not s.interval_owner.is_empty() and not Paths.valid_id(s.interval_owner)) or not s.get("active") is String: return false
-	if s.checks.size() != s.swimming_tick: return false
-	for id in s.checks:
-		var check: Variant = s.checks[id]
-		if not id is String or not id.is_valid_int() or str(int(id)) != id or not F.integer(int(id),1,s.swimming_tick) or not check is Dictionary or check.size() != 4 or not F.integer(check.get("tick"),int(id),int(id)) or not F.integer(check.get("chance"),0,100) or not F.integer(check.get("roll"),1,100) or typeof(check.get("success")) != TYPE_BOOL or check.success != (check.roll <= check.chance): return false
-	if s.swimming_tick > 0 and s.swimming_check != s.checks[str(s.swimming_tick)]: return false
-	if s.swimming_tick == 0 and not s.swimming_check.is_empty(): return false
-	var b: Variant = s.get("breath")
-	if not b is Dictionary or b.size() != 4 or typeof(b.get("holding")) != TYPE_BOOL or typeof(b.get("breathable")) != TYPE_BOOL or (b.holding and b.breathable) or not F.integer(b.get("delay"),0,int(_policy.recovery.breath.delay_usec)) or not F.integer(b.get("remainder"),0,999999): return false
-	var count := 0
-	# The checkpoint is CHAR-authored only after exact MOVE/TIME acknowledgement.
-	# Its prefix replaces closed plain-segment receipts, never pending events.
-	if not preload("res://scripts/char/ground_activity_checkpoint.gd").valid(record): return false
-	var game: int = s.get("checkpoint",{}).get("game",0)
-	var simulation: int = s.get("checkpoint",{}).get("simulation",0)
-	var revisions := {}
-	var depletions := {}
-	for ledger: Dictionary in record.vitals.receipts.values():
-		for receipt: Dictionary in ledger.values(): revisions[receipt.result.revision] = true
-	for caller in s.receipts:
-		if not Paths.valid_id(caller) or not s.receipts[caller] is Dictionary or s.receipts[caller].is_empty(): return false
-		for operation in s.receipts[caller]:
-			count += 1
-			var receipt: Variant = s.receipts[caller][operation]
-			if not receipt is Dictionary or receipt.size() != 2 or not request_valid(receipt.get("request")) or not receipt.get("result") is Dictionary: return false
-			var r: Dictionary = receipt.request
-			var result: Dictionary = receipt.result
-			if r.caller != caller or r.operation != operation or r.actor != record.actor or r.session != record.session or r.content != record.content or not r.providers.has("interval") or r.providers.interval.id != caller or r.revision >= record.revision: return false
-			if r.kind == "exhaustion":
-				var v2: bool = result.get("schema") == "exhaustion-outcome-v2"
-				if r.context.size() != 2 or not s.episodes.has(r.context.get("transition")) or result.size() != (11 if v2 else 7) or typeof(result.get("ok")) != TYPE_BOOL or result.get("kind") != "exhaustion" or result.get("episode") != r.context.transition or not F.integer(result.get("elapsed"),0,s.episodes[r.context.transition].elapsed) or typeof(result.get("continuation_allowed")) != TYPE_BOOL or result.continuation_allowed != (result.get("phase") == "resolved"): return false
-				if v2:
-					var phase: Variant = result.get("lethal_phase")
-					if result.get("session") != record.session or result.get("actor") != record.actor: return false
-					if not s.episodes[r.context.transition].lethal.has("v4") or not phase is String or phase not in ["sources","evaluation","prevented","dead"] or result.ok != (result.phase == "resolved"): return false
-					if (phase in ["sources","evaluation"] and result.phase != "lethal-pending") or (phase == "dead" and result.phase != "dead") or (phase == "prevented" and result.phase not in ["incapacitated","resolved"]): return false
-				continue
-			if result.size() != 18 or result.get("ok") != true or result.get("schema") != "applied-activity-v1" or result.get("phase") != "committed" or result.get("kind") != r.kind or result.get("session") != r.session or result.get("actor") != r.actor or result.get("caller") != caller or result.get("operation") != operation or not F.integer(result.get("revision"),r.revision+1,r.revision+1) or revisions.has(result.revision) or not result.get("rates") is Dictionary: return false
-			var prefix: Dictionary = s.get("checkpoint",{})
-			if not prefix.is_empty() and result.revision > prefix.revision and preload("res://scripts/char/ground_activity_checkpoint.gd").obsolete(s,r): return false
-			for value: Variant in result.rates.values():
-				if not F.integer(value,0,LIMIT): return false
-			revisions[result.revision] = true
-			for key in ["before","after","requested","applied"]:
-				if not F.integer(result.get(key),0,LIMIT): return false
-			if result.after != maxi(0,result.before-result.requested) or result.applied != result.before-result.after or not result.get("practice") is Dictionary: return false
-			if result.get("selected") != Math.segment(_policy.activity,r.context.motion,0,0,0,0,false).selected: return false
-			if result.before > 0 and result.after == 0: depletions[caller+"/"+operation] = false
-			if r.kind != "segment":
-				var key: String = r.providers.motion.id+"/"+r.kind+"/"+r.context.event
-				if s.events.get(key) != {"caller":caller,"operation":operation}: return false
-			if r.kind in ["breath","climb-check","rappel-complete"] and result.requested != 0: return false
-			for skill in result.practice:
-				var p: Variant = result.practice[skill]
-				if not record.progression.practice.has(skill) or not p is Dictionary or not F.integer(p.get("before"),0,LIMIT) or not F.integer(p.get("requested"),0,LIMIT) or p != Math.practice(p.before,p.requested,int(_policy.activity.practice_cap)): return false
-			if not r.clock.has_all(["start_game","end_game","start_sim","end_sim"]): return false
-			for key in ["start_game","end_game","start_sim","end_sim"]:
-				if not F.integer(r.clock[key],0,INSTANT): return false
-			if not F.integer(result.get("game"),0,Math.MAX_DURATION) or not F.integer(result.get("simulation"),0,Math.MAX_DURATION) or result.game != r.clock.end_game-r.clock.start_game or result.simulation != r.clock.end_sim-r.clock.start_sim: return false
-			game += result.game
-			simulation += result.simulation
-	if count != s.count: return false
-	for t: Dictionary in record.vitals.transitions.values():
-		if t.context.get("kind") == "activity":
-			var key: String = t.context.caller+"/"+t.context.operation
-			if not depletions.has(key) or depletions[key]: return false
-			depletions[key] = true
-	if not depletions.values().all(func(value): return value): return false
-	for key in s.events:
-		var event: Variant = s.events[key]
-		if not key is String or not event is Dictionary or event.size() != 2: return false
-		var receipt: Dictionary = s.receipts.get(event.get("caller"),{}).get(event.get("operation"),{})
-		if receipt.is_empty() or receipt.request.kind in ["segment","exhaustion"] or key != receipt.request.providers.motion.id+"/"+receipt.request.kind+"/"+receipt.request.context.event: return false
-	var active := 0
+	var fields := ["schema","game","simulation","interval_owner","fatigue_remainder","running_remainder","swimming_remainder","swimming_check","last_events","resolved_count","resolved_transition","breath"]
+	if not s is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(s,fields) or s.schema != "activity-state-v1": return false
+	if not F.integer(s.game,0,INSTANT) or not F.integer(s.simulation,0,INSTANT) or not s.interval_owner is String or (not s.interval_owner.is_empty() and not Paths.valid_id(s.interval_owner)): return false
+	if not F.integer(s.fatigue_remainder,0,MINUTE-1) or not F.integer(s.running_remainder,0,int(_policy.activity.running_cadence_usec)-1) or not F.integer(s.swimming_remainder,0,MINUTE-1): return false
+	if not s.swimming_check is Dictionary or not s.last_events is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(s.last_events,EVENT_KINDS): return false
+	for key: String in EVENT_KINDS:
+		if not F.integer(s.last_events[key],0,LIMIT): return false
+	var check: Dictionary = s.swimming_check
+	if s.swimming_remainder == 0:
+		if not check.is_empty(): return false
+	elif not preload("res://scripts/data/enemy_archetypes.gd").keys(check,["chance","roll","success"]) or not F.integer(check.get("chance"),0,100) or not F.integer(check.get("roll"),1,100) or typeof(check.get("success")) != TYPE_BOOL or check.success != (check.roll <= check.chance): return false
+	if not F.integer(s.resolved_count,0,record.get("vitals",{}).get("pending_count",0)) or not F.integer(s.resolved_transition,0,record.get("vitals",{}).get("next_transition",0)): return false
 	var resolved := 0
-	for id in s.episodes:
-		var e: Variant = s.episodes[id]
-		var transition: Dictionary = record.vitals.transitions.get(id,{})
-		if not id is String or transition.is_empty() or transition.pool != "fatigue" or not e is Dictionary or e.size() != 12 or e.get("transition") != id or not e.get("phase") is String or e.phase not in ["admitted","classified","time-pending","incapacitated","resolved","lethal-unavailable","lethal-pending","dead"] or typeof(e.get("stopped")) != TYPE_BOOL or e.get("classification") not in ["","safe","lethal"] or not F.integer(e.get("elapsed"),0,HOUR) or not Paths.valid_id(e.get("reason")): return false
-		for key in ["time","recovery","medical","resolution","lethal"]:
-			if not e.get(key) is Dictionary: return false
-		if not e.get("classification_context") is Dictionary: return false
-		if not e.classification.is_empty():
-			var observation: Dictionary = e.classification_context
-			if observation.size() != 3 or not observation.get("motion") is Dictionary or not observation.get("threat") is Dictionary or not observation.get("providers") is Dictionary or observation.providers.size() != 2: return false
-			for role in ["motion","threat"]:
-				var provider: Variant = observation.providers.get(role)
-				var snapshot: Dictionary = observation[role]
-				if not provider is Dictionary or provider.size() != 2 or not Paths.valid_id(provider.get("id")) or not F.integer(provider.get("revision"),1,LIMIT) or not F.integer(snapshot.get("revision"),provider.revision,provider.revision) or typeof(snapshot.get("ok")) != TYPE_BOOL or not snapshot.ok: return false
-			if observation.motion.size() != 3 or typeof(observation.motion.get("swimming")) != TYPE_BOOL or observation.threat.size() != 4 or observation.threat.get("purpose") != "exhaustion" or typeof(observation.threat.get("threat")) != TYPE_BOOL: return false
-			var selected_outcome: String = _policy.recovery.outcomes["swimming" if observation.motion.swimming else ("threat" if observation.threat.threat else "safe")]
-			if e.classification != ("lethal" if selected_outcome == "lethal" else "safe"): return false
-		elif not e.classification_context.is_empty(): return false
-		if e.phase == "admitted" and (not e.classification.is_empty() or e.elapsed != 0): return false
-		if e.phase != "admitted" and (not e.stopped or e.classification not in ["safe","lethal"]): return false
-		if e.phase == "classified" and (e.elapsed != 0 or not e.time.is_empty() or not e.recovery.is_empty()): return false
-		if e.phase == "time-pending" and (e.classification != "safe" or e.time.is_empty() or not e.recovery.is_empty()): return false
-		if not e.resolution.is_empty():
-			if e.phase != "resolved": return false
-			if e.resolution.has("kind"):
-				if e.resolution.size() != 1 or e.resolution.kind not in ["completed-safe-hour","lethal-owner-prevented"]: return false
-			elif e.resolution.size() != 3 or typeof(e.resolution.get("ok")) != TYPE_BOOL or not e.resolution.ok or typeof(e.resolution.get("resolved")) != TYPE_BOOL or not e.resolution.resolved or not F.integer(e.resolution.get("revision"),1,LIMIT): return false
-		if not e.time.is_empty():
-			if e.time.size() != 5 or typeof(e.time.get("ok")) != TYPE_BOOL or not F.integer(e.time.get("revision"),1,LIMIT) or not F.integer(e.time.get("elapsed_usec"),0,HOUR) or e.time.elapsed_usec != e.elapsed or e.time.get("phase") not in ["in-progress","completed","interrupted"] or not e.time.get("events") is Array or e.time.events.size() != 3: return false
-			var pending_event := false
-			for event: Variant in e.time.events:
-				if typeof(event) != TYPE_BOOL or (pending_event and event): return false
-				pending_event = pending_event or not event
-		if e.classification == "safe" and e.phase in ["resolved","incapacitated"]:
-			if e.time.get("ok") != true or e.time.get("events") != [true,true,true] or e.time.get("phase") not in ["completed","interrupted"] or (e.time.phase == "completed" and e.recovery.is_empty()): return false
-		if transition.context.has_all(["caller","operation"]) and s.settlements.get(transition.context.caller,{}).get(transition.context.operation) != id: return false
-		game += e.elapsed
-		if e.phase != "resolved":
-			active += 1
-			if s.active != id: return false
-		else: resolved += 1
-		if e.classification == "lethal":
-			if e.lethal.size() != 2+int(e.lethal.has("continuation"))+int(e.lethal.has("v4")): return false
-			if e.lethal.has("v4"):
-				var retained: Dictionary = record.get("lethal",{}).get("events",{}).get("char-exhaustion",{}).get("exhaustion-"+id,{})
-				if retained.is_empty() or e.lethal.v4 != _owner.get_ref().lethal.outcome(retained): return false
-				if (retained.phase in ["sources","evaluation"] and e.phase != "lethal-pending") or (retained.phase == "dead" and e.phase != "dead") or (retained.phase == "prevented" and e.phase not in ["incapacitated","resolved"]): return false
-			elif e.phase in ["lethal-pending","dead"]: return false
-			if e.elapsed != 0 or not e.recovery.is_empty() or not e.lethal.get("request") is Dictionary or e.lethal.request.get("actor") != record.actor or e.lethal.request.get("session") != record.session or e.lethal.request.get("operation") != "exhaustion-"+id or e.lethal.get("result",{}).get("kind") != "unavailable": return false
-			if e.lethal.request.size() != 4 or not e.lethal.request.get("attribution") is Dictionary or e.lethal.request.attribution.size() != 3 or not e.lethal.get("result") is Dictionary or e.lethal.result.size() != 3 or typeof(e.lethal.result.get("ok")) != TYPE_BOOL or e.lethal.result.ok or not e.lethal.result.get("reason") is String: return false
-			for field in ["source","cause","component"]:
-				if not Paths.valid_id(e.lethal.request.attribution.get(field)): return false
-			if not e.lethal.has("v4") and e.phase != "lethal-unavailable" and (e.lethal.get("continuation",{}).get("phase") != "prevented" or e.lethal.continuation.get("episode") != id): return false
-			if e.lethal.has("continuation") and (not e.lethal.continuation is Dictionary or e.lethal.continuation.size() != 4 or typeof(e.lethal.continuation.get("ok")) != TYPE_BOOL or not e.lethal.continuation.ok or not F.integer(e.lethal.continuation.get("revision"),1,LIMIT) or e.lethal.continuation.get("episode") != id or e.lethal.continuation.get("phase") != "prevented"): return false
-		if e.elapsed > 0 and (e.classification != "safe" or not e.stopped or e.time.get("elapsed_usec") != e.elapsed): return false
-		if not e.recovery.is_empty():
-			if e.elapsed != HOUR or e.time.get("phase") != "completed" or e.time.get("events") != [true,true,true] or e.recovery.size() != 10 or e.recovery.get("ok") != true or e.medical != e.recovery.get("medical"): return false
-			if not recovery_context_valid(e.recovery.get("context")) or not F.integer(e.recovery.get("medical_live"),-LIMIT,LIMIT) or not F.integer(e.recovery.get("endurance_live"),0,LIMIT) or not e.recovery.get("maxima") is Dictionary or e.recovery.maxima.size() != 4: return false
-			for pool in ["health","fatigue","magicka"]:
-				for key in ["before","after","applied","rates"]:
-					if not e.recovery.get(key) is Dictionary or not F.integer(e.recovery[key].get(pool),0,LIMIT): return false
-				if not e.recovery.get("maxima") is Dictionary or not F.integer(e.recovery.maxima.get(pool),0,LIMIT) or e.recovery.after[pool] != mini(e.recovery.maxima[pool],e.recovery.before[pool]+e.recovery.rates[pool]) or e.recovery.applied[pool] != e.recovery.after[pool]-e.recovery.before[pool]: return false
-			var medical: Dictionary = e.medical
-			if not F.integer(medical.get("before"),0,LIMIT) or not F.integer(medical.get("requested"),0,LIMIT) or medical != Math.practice(medical.before,medical.requested,int(_policy.activity.practice_cap)): return false
-		if e.phase == "resolved" and (e.resolution.is_empty() or (e.classification != "lethal" and e.recovery.is_empty() and e.time.get("phase") != "interrupted")): return false
-	if active > 1 or (active == 0 and not s.active.is_empty()) or resolved != s.resolved_count: return false
-	for caller in s.settlements:
-		if not Paths.valid_id(caller) or not s.settlements[caller] is Dictionary: return false
-		for operation in s.settlements[caller]:
-			var id: Variant = s.settlements[caller][operation]
-			if not id is String or not s.episodes.has(id) or record.vitals.transitions[id].context.get("caller") != caller or record.vitals.transitions[id].context.get("operation") != operation: return false
-	return s.game == record.progression.activity_baseline.instant*1000+game and s.simulation == simulation and arithmetic_valid(s)
-
-func arithmetic_valid(state: Dictionary) -> bool:
-	# Reconstruction-only replay of checked arithmetic, never gameplay callbacks,
-	# RNG, notifications or mutation. Point writes/lookups do not visit this ledger.
-	var entries: Array = []
-	for ledger: Dictionary in state.receipts.values():
-		for receipt: Dictionary in ledger.values():
-			if receipt.request.kind != "exhaustion": entries.append(receipt)
-	entries.sort_custom(func(a,b): return a.result.revision < b.result.revision)
-	var prefix: Dictionary = state.get("checkpoint",{})
-	var debt: int = prefix.get("fatigue_remainder",0)
-	var cadence: int = prefix.get("running_remainder",0)
-	var swimming: int = prefix.get("swimming_remainder",0)
-	var tick: int = prefix.get("swimming_tick",0)
-	var previous_practice: Dictionary = prefix.get("practice",{}).duplicate()
-	for receipt: Dictionary in entries:
-		if receipt.result.revision <= int(prefix.get("revision",0)): continue
-		var r: Dictionary = receipt.request
-		var out: Dictionary = receipt.result
-		var requested := 0
-		var awards := {}
-		var selected: String = out.selected
-		var required_rates: Array = ["jump"] if r.kind == "jump" else [selected]
-		if selected == "swimming" and r.kind == "segment" and not r.context.argonian: required_rates.append("swimming-failure")
-		if out.rates.size() != required_rates.size(): return false
-		for key: String in required_rates:
-			if not out.rates.has(key): return false
-		var cutoff: int = out.game
-		if r.kind == "segment" and r.clock.ownership == "ordinary":
-			var remaining: int = out.game
-			while remaining > 0:
-				var rate: int = out.rates[selected]
-				var duration := remaining
-				if selected == "swimming":
-					if swimming == 0: tick += 1
-					if not state.checks.has(str(tick)): return false
-					if not state.checks[str(tick)].success and not r.context.argonian: rate = out.rates["swimming-failure"]
-					duration = mini(duration,MINUTE-swimming)
-				var numerator: int = debt+duration*rate
-				if rate > 0 and requested < out.before and requested+F.floor_ratio(numerator,MINUTE) >= out.before:
-					cutoff = mini(cutoff,out.game-remaining+F.floor_ratio((out.before-requested)*MINUTE-debt+rate-1,rate))
-				requested += F.floor_ratio(numerator,MINUTE)
-				debt = numerator%MINUTE
-				remaining -= duration
-				if selected == "swimming":
-					swimming += duration
-					if swimming == MINUTE:
-						swimming = 0
-						if out.game-remaining <= cutoff: awards["swimming"] = awards.get("swimming",0)+int(_policy.activity.practice_amounts.swimming)
-			if r.context.motion.running and r.context.motion.voluntary_motion and not r.context.motion.riding:
-				cadence += mini(out.simulation,F.floor_ratio(cutoff*r.clock.denominator,r.clock.numerator))
-				awards["running"] = F.floor_ratio(cadence,int(_policy.activity.running_cadence_usec))*int(_policy.activity.practice_amounts.running)
-				cadence %= int(_policy.activity.running_cadence_usec)
-		elif r.kind == "jump":
-			requested = out.rates.jump
-			awards["jumping"] = int(_policy.activity.practice_amounts.jumping)
-		elif r.kind == "climb-check" or (r.kind == "rappel-complete" and r.context.success): awards["climbing"] = int(_policy.activity.practice_amounts.climbing if r.kind == "climb-check" else _policy.activity.practice_amounts.rappel)
-		if requested != out.requested or awards.size() != out.practice.size(): return false
-		for skill: String in awards:
-			if not out.practice.has(skill) or out.practice[skill].requested != awards[skill]: return false
-			if previous_practice.has(skill) and out.practice[skill].before != previous_practice[skill]: return false
-			previous_practice[skill] = out.practice[skill].after
-	return debt == state.fatigue_remainder and cadence == state.running_remainder and swimming == state.swimming_remainder and tick == state.swimming_tick
-
+	for id: String in record.get("vitals",{}).get("transitions",{}):
+		var t: Dictionary = record.vitals.transitions[id]
+		if t.pool == "fatigue" and int(id) <= s.resolved_transition: resolved += 1
+	if resolved != s.resolved_count: return false
+	var b: Variant = s.breath
+	return b is Dictionary and preload("res://scripts/data/enemy_archetypes.gd").keys(b,["holding","breathable","delay","remainder"]) and typeof(b.holding) == TYPE_BOOL and typeof(b.breathable) == TYPE_BOOL and not (b.holding and b.breathable) and F.integer(b.delay,0,int(_policy.recovery.breath.delay_usec)) and F.integer(b.remainder,0,999999)

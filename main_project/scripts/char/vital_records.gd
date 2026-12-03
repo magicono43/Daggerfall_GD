@@ -78,7 +78,7 @@ static func valid(record: Dictionary) -> bool:
 			if out.after != after or out.applied != absi(after-out.before) or out.remainder != (out.maximum-after if r.action == "fill" else r.amount-out.applied): return false
 			if typeof(out.get("ok")) != TYPE_BOOL or out.ok != sufficient or out.get("kind") != ("applied" if sufficient else "insufficient") or out.get("phase") != ("committed" if sufficient else "rejected") or typeof(out.get("transition_pending")) != TYPE_BOOL or out.transition_pending != pending or typeof(out.get("continuation_allowed")) != TYPE_BOOL or out.continuation_allowed != (sufficient and not pending): return false
 			if receipt.acknowledged and not out.continuation_allowed and not (out.ok and preload("res://scripts/char/activity_owner.gd").settled(record,caller,operation)): return false
-	if count != s.receipt_count or s.transitions.size() != s.next_transition: return false
+	if count != s.receipt_count or s.transitions.size() > s.next_transition: return false
 	var pending_count := 0
 	for id in s.transitions:
 		if not id is String or not id.is_valid_int() or str(int(id)) != id or not F.integer(int(id),1,s.next_transition): return false
@@ -100,13 +100,12 @@ static func valid(record: Dictionary) -> bool:
 				var source_receipt: Variant = context.sources[source]
 				if not Paths.valid_id(source) or not source_receipt is Dictionary or source_receipt.size() != 2 or not F.integer(source_receipt.get("revision"),0,LIMIT) or not hash_valid(source_receipt.get("sha256")): return false
 		elif context.get("kind") == "activity":
-			var activity: Variant = record.get("activity")
-			if not activity is Dictionary or not activity.get("receipts") is Dictionary: return false
-			var ledger: Variant = activity.receipts.get(context.get("caller"),{})
-			if not ledger is Dictionary: return false
-			var receipt: Variant = ledger.get(context.get("operation"),{})
-			if not receipt is Dictionary or not receipt.get("request") is Dictionary or not receipt.get("result") is Dictionary: return false
-			if context.size() != 4 or receipt.is_empty() or context.get("attribution") != receipt.request.source or t.pool != "fatigue" or receipt.result.before != t.before or receipt.result.after != 0: return false
+			# Only the current depletion obligation is retained. Ordinary completed
+			# activity never requires a historical request/result to validate pools.
+			if context.size() != 4 or t.pool != "fatigue" or not Paths.valid_id(context.get("caller")) or not Paths.valid_id(context.get("operation")) or not context.get("attribution") is Dictionary: return false
+			if context.attribution.size() != 3: return false
+			for field in ["source","cause","component"]:
+				if not Paths.valid_id(context.attribution.get(field)): return false
 		elif context.get("kind") == "combat-cost":
 			var attack: Variant = record.get("combat",{}).get("attacks",{}).get(context.get("attack"),{})
 			if context.size() != 5 or not attack is Dictionary or not attack.get("request") is Dictionary or not attack.get("cost") is Dictionary: return false

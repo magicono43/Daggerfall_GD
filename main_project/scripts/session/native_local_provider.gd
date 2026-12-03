@@ -17,7 +17,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v1"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v1"],"base/rules":[core.physical.persistence,"combat-native-v1"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v2"],"base/npc":[core.enemies.persistence,"npc-native-v1"],"base/corpse":[core.corpses.persistence,"corpse-native-v1"],"base/interaction":[core.interactions.persistence,"interaction-native-v1"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v2"],"base/rules":[core.physical.persistence,"combat-native-v1"]}
 	var profile := {}
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	return profile

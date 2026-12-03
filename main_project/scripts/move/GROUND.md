@@ -1,11 +1,11 @@
 # Increment-4 extension
 
-P3 follow-up: exact CHAR/TIME acknowledgements now close performed-ground custody,
-and CHAR checkpoints older acknowledged ordinary segments before its bounded
-receipt window fills. Unsupported/changed acknowledgements retain pending work;
-the source clock and operation high-water never reset. See
-[the activity checkpoint contract](../char/ACTIVITY.md#p3-ordinary-ground-receipt-checkpoint-2026-12-02)
-and its linked focused repair evidence. Existing specialized event limits remain.
+Ordinary activity now uses current CHAR accounting state and transient performed
+work only. Checked acknowledgement releases TIME proof and CHAR's in-flight
+result; MOVE then forgets the completed request. There is no activity checkpoint,
+hash index or completed-interval collection. See [the current activity contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md).
+Old-schema saves and the retention course are intentionally not preserved.
+Existing physical-impact/air consequence records are outside this first pass.
 
 IMP-024's direct source-dungeon review now composes this coordinator with the
 existing local ordinary-TIME bridge and real CHAR traits at fresh entry. That
