@@ -1,3 +1,11 @@
+**Texture appearance follow-up, 2026-12-03:** The user requests focused polish
+before further gameplay work and identifies incorrect dungeon textures. The
+[source-table correction](evidence/PRIVATEERS-HOLD-TEXTURE-POLISH-2026-12-03.md)
+replaces PH-01's raw identity palette with the normal location-seeded PH table
+through existing DATA/LOC/AV selection. Focused verification/appearance review
+are recorded there; this does not accept the whole dungeon or authorize a
+comprehensive checkpoint/export. Other requested polish remains to be selected.
+
 **Next user-selected contribution, 2026-12-03:** The user generally likes the
 visible PH-01 geometry but cannot explore much because closed doors confine the
 landings. The [IMP-042 D1 prompt](handoffs/IMP-042-NONMAGICAL-DOORS-PROMPT.md)

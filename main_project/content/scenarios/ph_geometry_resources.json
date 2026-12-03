@@ -30,6 +30,12 @@
   ],
   "inventory_sha256": "a51ca4a7393a8dcfb05c04af377ca55196af408cc7609059763e214d7ca1c5f0",
   "texture_archives": [
+    22,
+    19,
+    20,
+    23,
+    368,
+    374,
     0,
     1,
     41,
@@ -62,6 +68,12 @@
     450
   ],
   "resource_sources": [
+    {"file":"TEXTURE.022","format":"classic-texture-v1"},
+    {"file":"TEXTURE.019","format":"classic-texture-v1"},
+    {"file":"TEXTURE.020","format":"classic-texture-v1"},
+    {"file":"TEXTURE.023","format":"classic-texture-v1"},
+    {"file":"TEXTURE.368","format":"classic-texture-v1"},
+    {"file":"TEXTURE.374","format":"classic-texture-v1"},
     {
       "file": "TEXTURE.000",
       "format": "classic-texture-v1"
@@ -184,6 +196,13 @@
     }
   ],
   "sources": {
+    "TEXTURE.022": "49d7dda4cc1ff0147c2a10b77954e19dd81cab2ee8844af1b47b152a8f82a8d8",
+    "CLIMATE.PAK": "6032403010707ed09394a9b72bf3418d3450ccc99f28e4c8451771f5d7e54cd0",
+    "TEXTURE.019": "f0b0c1722317e2205224aec3096e4bbc4e431e272fb72b903d93eb2da7792893",
+    "TEXTURE.020": "6bb41214dddaa706a3131d2ecff551864abae4ee0b1716b86ee0f2be895c70c1",
+    "TEXTURE.023": "8e0836a4c9c21bc13f2ab1c8ccfeac074c4f79c01c621147a3a4ec95f2a03f14",
+    "TEXTURE.368": "5846b6d926d9192db42c75a80acf4aeeb21c2d049fcf6934beabdd1a6fb4e6ef",
+    "TEXTURE.374": "d224fb90df62685616e9a83357272806f144191e4855feced8a650b7d0cee0e1",
     "DAGGER.SND": "fbb6195ba72f9b2787b659e38afd9ed92d95ca185916d8bdd28ba947b986f3e2",
     "ARCH3D.BSA": "a51a9e149168814c4a14dc80bb93d38f153be18dc9754be44bc9c7b25dd46a85",
     "BLOCKS.BSA": "6f5a4c8d9401c1b00ef83eaac9b0c6c32f53cef6eaa4c7d7027deb739bde4795",

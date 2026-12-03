@@ -1,0 +1,50 @@
+{
+  "schema": "ph-texture-observation-v1",
+  "location": "place-04310",
+  "full_map": 187853213,
+  "exterior_location_id": 50049,
+  "dungeon_seed": 50050,
+  "dungeon_record_offset": 10578,
+  "dungeon_header_offset": 10594,
+  "pixel": [
+    109,
+    158
+  ],
+  "climate_pixel": [
+    110,
+    158
+  ],
+  "climate": 231,
+  "mode": "DFU main-story classic algorithm (not forced climate/alternate)",
+  "draws": [
+    29809,
+    1548,
+    11675,
+    10363,
+    3991
+  ],
+  "slots": {
+    "119": 23,
+    "120": 22,
+    "122": 19,
+    "123": 22,
+    "124": 20,
+    "168": 368
+  },
+  "additional_slots": {
+    "74": 374
+  },
+  "sources": {
+    "MAPS.BSA": "8b5550bfcac03b6f605842568fdbfb7cc6bbed7ace5999c33c900ad286fc24be",
+    "CLIMATE.PAK": "6032403010707ed09394a9b72bf3418d3450ccc99f28e4c8451771f5d7e54cd0"
+  },
+  "dfu_sha256": {
+    "Internal/DaggerfallDungeon.cs": "6b8dbd7f0b9ddd8533f8371895f1f37d0d7f1ffc9dbd3b48fac669dba54dcbcc",
+    "DungeonTextureTables.cs": "1712c6ce84656214df04e8154be4d37b372e665971fee3d9710d54dda4838d92",
+    "Internal/DaggerfallMesh.cs": "7dfdc91d4733b9e89682869693c8d755f0963b9197cc65d0db5934a98a2d5702",
+    "API/DFRandom.cs": "7f2a7a7e54168b254c6da18db55de66e1e4df2e84c3e7058c712c5eddfd5047b",
+    "API/MapsFile.cs": "a3c7d44d56bb5bbc756832434fbcdc16891d476f439d458a71a37bfdd71824da",
+    "Game/Utility/TravelTimeCalculator.cs": "c0d929ec298eaa55af774a6061df71390ba1078658e049b2a8c27ca09e198d32"
+  },
+  "license": "DFU1.1.1 MIT interpretation; original assets remain external/read-only"
+}

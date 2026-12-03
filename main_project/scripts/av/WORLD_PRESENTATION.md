@@ -1,5 +1,13 @@
 # World presentation — IMP-024 Increment 1
 
+**PH texture selection follow-up, 2026-12-03:** The authored PH context now uses
+the source-derived location table and temperate archive 74 binding through the
+existing LOC palette/material consumer. AV shaders/presets, original UV sizes,
+geometry and gameplay bindings are unchanged. See the
+[focused correction](../../../design_docs/development/evidence/PRIVATEERS-HOLD-TEXTURE-POLISH-2026-12-03.md)
+for source pins, actual atlas checks and rendered review. No new global climate
+selection algorithm or runtime RNG is introduced.
+
 **PH-01 source scenery, 2026-12-03:**
 `content/av/ph_geometry_scenery.json` adds32 explicit source-sized profiles to the
 existing210/0 declaration. All130 non-editor flats in the five-block review use

@@ -1,5 +1,15 @@
 # Layout metadata provenance — IMP-010 increment 2
 
+**PH texture correction, 2026-12-03:** PH's fixed raw-archive identity palette
+is replaced with the location-seeded table 119→23,120→22,122→19,123→22,124→20,
+168→368 and temperate mesh 74→374 through existing DATA context fields. Dungeon-header seed 50050 (exterior ID 50049),
+woodland 231 and exact classic/DFU source hashes are recorded in the
+[observer output](../../tests/ph_texture_observation.json) and
+[focused ledger](../../../design_docs/development/evidence/PRIVATEERS-HOLD-TEXTURE-POLISH-2026-12-03.md).
+Original assets remain external/read-only; DFU 1.1.1 interpretation is MIT.
+All bindings stay replaceable through the normal MOD/loose pipeline. Geometry,
+collision, source record identities and gameplay are unchanged.
+
 **IMP-042 D1, 2026-12-03:** `content/loc/mechanism_profiles.json` and
 `mechanism_layouts.json` add replaceable DFU 1.1.1 MIT interpretations and project
 policy without changing classic/reference bytes. The [D1 ledger](../../../design_docs/development/evidence/IMP-042-D1-2026-12-03.md)
