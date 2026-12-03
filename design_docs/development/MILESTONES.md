@@ -1,3 +1,7 @@
+**P5 implementation delivered for review, 2026-12-03:** The issued assignment extends the same ordinary encounter with local audio and matching world previews, with independent focused verification recorded in the ledger. See [current contract](M2_LOCAL_PRESENTATION_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md). P1-P4/component acceptances remain intact. P5 review/acceptance, parent IMP-024 and formal SAVE/AV/M2 gates remain open; comprehensive checks/corpus sweeps and Windows exports remain deferred awaiting explicit scope authorization. Earlier prepared/not-started statements are historical.
+
+**P4 user-accepted / P5 handoff prepared, 2026-12-02:** The user accepts delivered P4; see [acceptance](evidence/M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md) and the [P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md). P1–P4 now supply the same ordinary combat/loot/native-custody loop. P5 assigns remaining local sound and matching settled-world preview; it is prepared, not started. Preparation starts no implementation, agent/chat or runtime verification. Parent IMP-024, formal SAVE/AV/M2 joint gates and M3 remain open. Comprehensive checks, corpus sweeps and Windows exports remain deferred awaiting explicit user instruction and specific scope authorization. Earlier acceptance-pending/preparation statements retain their dated scope; no unreported human device result is inferred.
+
 **P4 implementation, 2026-12-02:** The issued assignment connects the same ordinary encounter through once-assigned mundane loot, real death/remains, stock retrieval and settled native custody. See the [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md), [current contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [human review](evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md) for actual targeted results and limits. P1–P3/component acceptance remains intact. P4 user acceptance, P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks/corpus sweeps and Windows exports are deferred awaiting explicit user instruction and scope authorization. Earlier prepared/not-implemented wording records its dated scope. No old-save migration is supplied.
 
 **P3 user-accepted / P4 handoff prepared, 2026-12-02:** The user accepts delivered P3 and its subsequent lifetime simplifications. See [acceptance](evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). P4 extends the same ordinary encounter through defeat, corpse retrieval and persisted ITEM custody, using current state and temporary unfinished work only. Preparation starts no implementation, new chat/agent or runtime checks. P4/P5, M3 and IMP-024/M2 joint gates remain open; comprehensive checks and exports await explicit scope authorization. Older pending-acceptance and history/compatibility wording records its original version.
@@ -540,7 +544,7 @@ recovery/service-loss obligations.
 
 ## M2
 
-### Current maintained loop — P1/P2/P3 accepted, P4 implementation, 2026-12-02
+### Current maintained loop — P1–P4 accepted, P5 implemented for review, 2026-12-03
 
 The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) connects the normal project
 and title to the authored M2 Explorer in the textured Privateer's Hold opening
@@ -562,11 +566,11 @@ Parent IMP-024/M2 joint gates remain open.
 | Title → bounded room | Captured DATA scenario; real CORE/TIME/CHAR/WORLD/LOC/MOVE; covered preparation, capsule commitment and checked HUD/view reveal; P1 accepted | Full dungeon actions/connections outside P1 |
 | Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures; P1 accepted | Unreported physical-device results are not inferred |
 | Room → save/quit/load | P2 user-accepted, including walk-off capture/motion-clearance and first-cold-jump repairs; real CHAR allocation/empty ITEM, stock save/quick operations and dungeon continuation; exterior route retained | Matching preview and later enabled owners remain separate; no unreported device PASS inferred |
-| Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4 focused custody evidence/user acceptance; no old-save migration requirement |
-| Corpse → retrieve → retain custody | P4 normal assignment/death/stock retrieval and native branch continuation; actual focused results in current ledger | P4 human review/user acceptance; P5 and formal M2 joint gates |
-| Spatial audio / matching preview | Pending | P5 and formal IMP-024/SAVE agreement |
+| Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4 custody contribution accepted; P5/formal M2 gates remain; no old-save migration requirement |
+| Corpse → retrieve → retain custody | P4 normal assignment/death/stock retrieval and native branch continuation; user-accepted with focused results in current ledger | P5 and formal M2 joint gates; unreported physical-device results remain unreported |
+| Spatial audio / matching preview | P5 shared independent local playback, validated moddable routing/mix, optional static obstruction and generation-matched world-only preview; focused evidence in the P5 ledger | P5 human review/user acceptance and formal IMP-024/SAVE/M2 joint gates remain open |
 
-P3 is user-accepted; P4 implementation/evidence is recorded in its current ledger and awaits user acceptance. P5 and M3 full creation/opening remain future work. Comprehensive checks,
+P1–P4 are user-accepted; see [P4 acceptance](evidence/M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md). The [P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md) is implemented; see [focused evidence and limits](evidence/M2-PLAYABLE-P5-2026-12-03.md) and [human review](evidence/M2-PLAYABLE-P5-REVIEW-2026-12-03.md). P5 user acceptance remains pending. M3 full creation/opening remains future work. Comprehensive checks,
 broad matrices/corpus sweeps and all exports are deferred awaiting explicit user
 instruction and authorization for their scope. The original M2 acceptance target
 below remains in force.

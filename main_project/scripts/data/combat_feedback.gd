@@ -3,12 +3,19 @@ const DOMAIN := "av.combat-feedback"
 const VERSION := "combat-feedback-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","combat.physical"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","combat.physical","av.local-audio"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Combat feedback uses profiles."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"feedback.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/feedback.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("audio"):
+		var audio: Variant = v.audio.duplicate() if v.audio is Dictionary else v.audio
+		if audio is Dictionary: audio.erase("player_voice")
+		if not E.keys(audio,["swing","impact","voice"]): return "Explicit combat audio profiles required."
+		for id in v.audio.values():
+			if not E.IDs.valid_id(id): return "Invalid combat audio profile."
+		v = v.duplicate(); v.erase("audio")
 	if not v.has("player_flash"): return "Explicit player flash policy required."
 	if not E.keys(v.get("priorities"),["impact","voice","swing"]): return "Explicit cue priorities required."
 	for priority in v.priorities.values():
@@ -58,6 +65,8 @@ func validate_references(resources: Dictionary) -> Array:
 	if not records.has("stock"): issues.append({"source":"combat-feedback","target":"stock","reason":"Stock feedback policy required."})
 	for id in records:
 		var v: Dictionary = records[id].value
+		for audio_profile in v.get("audio",{}).values():
+			if not resources.get("av.local-audio:profiles",{}).get("records",{}).has(audio_profile): issues.append({"source":id,"target":audio_profile,"reason":"Audio profile missing."})
 		for model_id in v.models:
 			if model_id not in ["humanoid","monster"] and resources.get("combat.physical:profiles",{}).get("records",{}).get(model_id,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":model_id,"reason":"Explicit physical feedback model must exist."})
 		var audio: Array = v.swing.duplicate()

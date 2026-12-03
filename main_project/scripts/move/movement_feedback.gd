@@ -66,7 +66,7 @@ func movement(m: Dictionary, category: String, eligible: bool) -> Dictionary:
 		return {"ok":false,"retired":true}
 	if count > 0 and not _water_contacts.has(str(serial)+"/"+str(m.get("contact",""))) and (m.get("landing",{}).is_empty() or m.get("separate_step_contact",false)):
 		var clips: Array = policy.surfaces.get(category,[])
-		_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"step-"+str(serial)+"-"+str(sequence)+"-"+str(steps),"kind":"step","category":category,"ordinal":int(clips[(steps-1)%clips.size()]) if not clips.is_empty() else -1,"omitted_steps":count-1,"sequence":sequence})
+		_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"step-"+str(serial)+"-"+str(sequence)+"-"+str(steps),"kind":"step","category":category,"ordinal":clips[(steps-1)%clips.size()] if not clips.is_empty() else -1,"omitted_steps":count-1,"sequence":sequence})
 	_busy = false
 	return {"ok":true,"projection":projection}
 
@@ -80,7 +80,7 @@ func landing(outcome: Dictionary, movement_sequence := -1) -> bool:
 	_solid_contacts[str(serial)+"/"+str(outcome.get("contact",outcome.id))] = true
 	if outcome.hard and not _water_contacts.has(str(serial)+"/"+str(outcome.get("contact",outcome.id))):
 		_busy = true
-		_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"landing-"+str(serial)+"-"+outcome.id,"kind":"landing","ordinal":int(policy.damage_clip if outcome.get("damage",0) > 0 else policy.hard_clip),"sequence":movement_sequence if movement_sequence >= 0 else sequence})
+		_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"landing-"+str(serial)+"-"+outcome.id,"kind":"landing","ordinal":policy.damage_clip if outcome.get("damage",0) > 0 else policy.hard_clip,"sequence":movement_sequence if movement_sequence >= 0 else sequence})
 		_busy = false
 	return true
 
@@ -101,7 +101,7 @@ func water_entry(outcome: Dictionary) -> bool:
 	_water_contacts.clear()
 	_water_contacts[contact] = true
 	_busy = true
-	_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"splash-"+key,"kind":"splash","ordinal":int(policy.splash_clip),"sequence":outcome.sequence})
+	_emit_cue({"session":scope,"actor":actor,"placement_serial":serial,"id":"splash-"+key,"kind":"splash","ordinal":policy.splash_clip,"sequence":outcome.sequence})
 	_busy = false
 	return true
 

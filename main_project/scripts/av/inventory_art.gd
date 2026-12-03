@@ -46,9 +46,15 @@ func equip_sound(record: Dictionary, layout: String) -> String:
 		if record.profile in policy.plate_profiles or (mapping.ok and mapping.record.value.get("hand_role") == "shield"): return "plate"
 		return policy.armor.get(record.category,"")
 	return policy.types.get(record.kind,"")
-func play_equip(host: Node, record: Dictionary, layout: String) -> void:
+func play_equip(host: Node, record: Dictionary, layout: String, playback: Node3D = null, session := "") -> void:
 	var key := equip_sound(record,layout)
 	if key.is_empty(): return
+	if is_instance_valid(playback):
+		var point: Vector3 = playback.listener.global_position if is_instance_valid(playback.listener) else Vector3.ZERO
+		var submitted: Dictionary = playback.play(session,"inventory-equip-"+str(equip_submissions+1),{"target":"inventory.equip."+key},"interface",point,Callable(),false,1.0,true)
+		if submitted.ok: equip_submissions += 1; last_equip_sound = key
+		return
+	# Standalone art inspections retain their existing host-owned interface cue.
 	if not _equip_clips.has(key): _equip_clips[key] = media.resolve("inventory.equip."+key,"audio")
 	var instance: Dictionary = preload("res://scripts/av/replacement_instances.gd").audio(_equip_clips[key])
 	if not instance.ok: return

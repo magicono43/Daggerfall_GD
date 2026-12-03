@@ -1,0 +1,127 @@
+{
+  "domain": "av.local-audio",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "player-step",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "listener",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 0,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
+      "id": "player-swing",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "listener",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 0,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
+      "id": "world-impact",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "world",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": true,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 2,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
+      "id": "creature-voice",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "world",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": true,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 1,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
+      "id": "interface",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "interface",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 3,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    },
+    {
+      "id": "player-landing",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "listener",
+        "gain": 0.8,
+        "near_metres": 1.0,
+        "far_metres": 24.0,
+        "exponent": 2.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 12.0,
+        "priority": 2,
+        "provenance": {
+          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+        }
+      }
+    }
+  ]
+}

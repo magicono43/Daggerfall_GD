@@ -292,6 +292,12 @@
           "impact": 2,
           "voice": 1,
           "swing": 0
+        },
+        "audio": {
+          "swing": "player-swing",
+          "impact": "world-impact",
+          "voice": "creature-voice",
+          "player_voice": "interface"
         }
       }
     }

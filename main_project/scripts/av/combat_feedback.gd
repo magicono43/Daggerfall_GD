@@ -1,6 +1,8 @@
 extends Node3D
 ## Optional settled-result observer; isolated AV RNG and retained cue choices.
 const Data = preload("res://scripts/data/combat_feedback.gd")
+var playback: Node3D
+var _after_cue := 0
 var core: RefCounted
 var providers: RefCounted
 var preferences: RefCounted
@@ -12,7 +14,6 @@ var explanation := ""
 var _scope := ""
 var _policy := {}
 var _rng := RandomNumberGenerator.new()
-var _streams := {}
 var _blood_frames := {}
 var _blood := []
 var _voices := []
@@ -46,7 +47,7 @@ func _attach_flash() -> void:
 	get_parent().move_child(_flash,2) # World-facing effects precede HUD/menu.
 func ensure_scope(scope: String) -> bool:
 	if _scope == scope and not _policy.is_empty(): return true
-	retire(_scope); _scope = scope
+	retire(_scope); _scope = scope; _after_cue = 0
 	var read: Dictionary = providers.definitions.query(Data.DOMAIN,"profiles","stock")
 	if not read.ok: diagnostics["policy"] = read; return false
 	_policy = read.record.value
@@ -55,8 +56,9 @@ func retire(scope: String) -> void:
 	if scope != _scope: return
 	if _required_hold != 0: core.gates.release(_required_hold,"combat-feedback-art"); _required_hold = 0
 	for cue in _blood: cue.node.free()
-	for voice in _voices: voice.node.free()
-	_blood.clear(); _voices.clear(); _streams.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); _operations.clear(); _swing_id = ""; diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
+	for voice in _voices:
+		if is_instance_valid(playback): playback.stop_source(voice.source)
+	_blood.clear(); _voices.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); _operations.clear(); _swing_id = ""; diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
 	_flash_remaining = 0
 	if is_instance_valid(_flash): _flash.hide()
 static func heavy(loss: int, maximum: int, numerator := 1, denominator := 4) -> bool: return maximum > 0 and loss > 0 and denominator*loss >= numerator*maximum
@@ -69,7 +71,9 @@ func present(event: Dictionary) -> void:
 	if event.session != core.snapshot().session: return
 	if not ensure_scope(event.session): return
 	var id := JSON.stringify([event.operation,event.component.id,event.target])
-	if decisions.has(id) or decisions.size() >= 65536: return
+	if event.get("cue_sequence",-1) <= _after_cue: return
+	_after_cue = event.cue_sequence
+	if decisions.has(id): return
 	var player: bool = event.target == core.player_actor
 	var kind := classification(event.component)
 	var decision := {"kind":kind,"voice":null,"sound":null,"heavy":false,"blood":false}
@@ -96,40 +100,24 @@ func present(event: Dictionary) -> void:
 	if kind == "ineffective":
 		var explanation_id: String = "ineffective:"+event.attack
 		if not decisions.has(explanation_id):
-			decisions[explanation_id] = true; explanation = "This weapon's material is ineffective against this target."
+			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id); explanation = "This weapon's material is ineffective against this target."
 			ineffective_material.emit(explanation)
-	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact))
-	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true)
+	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,event.point,_policy.get("audio",{}).get("impact","world-impact"))
+	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true,event.point,(_policy.get("audio",{}).get("player_voice","interface") if player else _policy.get("audio",{}).get("voice","creature-voice")))
 	if player and c.actual_loss > 0:
 		_flash_remaining = float(_policy.player_flash.duration)
 		_flash_born = int(core._calendar_current.get("interval",-1))
 	if not player and c.actual_loss > 0 and (p.blood.record >= 0 or p.blood.has("images")):
 		decision.blood = true
 		_spawn_blood(id,p.blood,event.point)
-func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false) -> void:
-	var key := JSON.stringify(sound)
-	if not _streams.has(key) and sound is Dictionary:
-		var media: Dictionary = providers.media.export_resource(sound.provider,sound.key,"audio") if providers.media != null else {"ok":false,"kind":"media-unavailable"}
-		if not media.ok: diagnostics[id] = media; return
-		_streams[key] = media.resource.stream
-	if not _streams.has(key):
-		var read: Dictionary = providers.classic.decode_sound({"ordinal":int(sound)})
-		if not read.ok: diagnostics[id] = read; return
-		var value: Dictionary = read.value.projection()
-		var bytes := PackedByteArray(); bytes.resize(value.samples.size()*2)
-		for index in value.samples.size(): bytes.encode_s16(index*2,value.samples[index]*256)
-		var stream := AudioStreamWAV.new(); stream.format = AudioStreamWAV.FORMAT_16_BITS; stream.mix_rate = 11025; stream.data = bytes
-		_streams[key] = stream
-	for index in range(_voices.size()-1,-1,-1):
-		if not _voices[index].node.playing: _voices[index].node.free(); _voices.remove_at(index)
-	if _voices.size() >= 8:
-		var chosen := -1
-		for index in _voices.size():
-			if _voices[index].priority < priority: chosen = index; break
-		if chosen < 0: diagnostics[id] = {"kind":"audio-budget-omitted"}; return
-		_voices[chosen].node.free(); _voices.remove_at(chosen)
-	var player := AudioStreamPlayer.new(); player.stream = _streams[key]; add_child(player); player.play()
-	_voices.append({"node":player,"priority":priority,"voice":voice_cue,"player_voice":player_voice})
+func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "") -> void:
+	if not is_instance_valid(playback): return
+	if profile_id.is_empty():
+		profile_id = _policy.get("audio",{}).get("swing","player-swing")
+		if is_instance_valid(playback.listener): point = playback.listener.global_position
+	var result: Dictionary = playback.play(_scope,id,sound,profile_id,point,Callable(),false,1.0,false,priority)
+	if not result.ok: diagnostics[id] = result
+	elif voice_cue: _voices.append({"source":id,"voice":true,"player_voice":player_voice})
 func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
 	if _blood.size() >= 16: diagnostics[id] = {"kind":"visual-budget-omitted"}; return
 	var frames: Array[Texture2D] = []
@@ -149,6 +137,7 @@ func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
 			frames.append(ImageTexture.create_from_image(frame.resource.image))
 	_blood_frames[key] = frames
 	var sprite := Sprite3D.new(); sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sprite.no_depth_test = false; sprite.shaded = false
+	sprite.layers = 1 << 19 # Transient world feedback excluded from SAVE world-only readback.
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; sprite.texture = frames[0]; sprite.pixel_size = float(p.size)/frames[0].get_height()
 	add_child(sprite); sprite.global_position = point
 	_blood.append({"node":sprite,"frames":frames,"elapsed":0.0,"profile":p.duplicate(true),"born":int(core._calendar_current.get("interval",-1))})
@@ -186,11 +175,9 @@ func _process(_delta: float) -> void:
 		cue.node.texture = cue.frames[frame]
 		cue.node.visible = (not cue.profile.blood or preferences.value(preferences.BLOOD)) and (not cue.profile.flashing or preferences.value(preferences.FLASH) == "normal")
 	for index in range(_voices.size()-1,-1,-1):
-		if not _voices[index].node.playing:
-			_voices[index].node.free(); _voices.remove_at(index)
-	for voice in _voices:
-		voice.node.stream_paused = not core.gates.simulation()
-		if voice.voice and not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): voice.node.stop()
+		var voice: Dictionary = _voices[index]
+		if not is_instance_valid(playback) or not playback.voices.has(voice.source): _voices.remove_at(index); continue
+		if not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): playback.stop_source(voice.source)
 	if is_instance_valid(_flash):
 		var flash: Dictionary = _policy.get("player_flash",{})
 		_flash.visible = not flash.is_empty() and _flash_remaining > 0 and preferences.value(preferences.FLASH) != "off"

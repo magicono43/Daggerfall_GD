@@ -163,8 +163,13 @@ func save_capture_boundary(scope: String) -> Dictionary:
 	return super.save_capture_boundary(scope)
 
 func save_prepare_capture(request: Dictionary) -> Dictionary:
+	var shell: RefCounted = _shell.get_ref()
+	if request.get("session") != lifecycle().snapshot().session: return unavailable("Current capture preparation scope required.")
+	# Deliver the already-finalized cosmetic observation before SAVE freezes its
+	# retained no-replay flag. No simulation or remains preparation is requested.
+	if is_instance_valid(shell.corpse_visuals): shell.corpse_visuals.synchronize()
 	if not fresh_active(): return {"ok":true}
-	return _shell.get_ref().ground.prepare_save_capture(request.get("session",""))
+	return shell.ground.prepare_save_capture(request.get("session",""))
 
 func save_target_context() -> Dictionary:
 	if fresh_active() and not _fresh_character.is_empty(): return {"identity":{"character":_fresh_character}}

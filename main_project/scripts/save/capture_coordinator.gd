@@ -9,7 +9,8 @@ const Plain = preload("res://scripts/save/bounded_json.gd")
 var _core: WeakRef
 var storage: RefCounted
 var _busy := false
-var _used := {}
+var preview_view: WeakRef
+var _held_capture := {} # Only the current detached capture and its own CORE token.
 var _publication := {}
 var _publication_target := {}
 var _worker: Thread
@@ -145,11 +146,11 @@ func manage(identity: Dictionary, expected_revision: String, action: String, lab
 func dispose() -> bool:
 	# CORE's graceful shutdown waits for pending work. Never release a live or
 	# uncertain publication merely to tear down subscriptions.
-	if pending() or _notifying or restore.busy(): return false
+	if pending() or _notifying or _busy or restore.busy(): return false
 	restore.dispose()
 	for event: Signal in [progress,terminal,cleanup_changed]:
 		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
-	_used.clear()
+	_held_capture.clear()
 	_publication_target.clear()
 	storage = null
 	definitions = null
@@ -205,6 +206,7 @@ func _finish_publication(result: Dictionary) -> Dictionary:
 	result["operation"] = _publication.request.operation
 	result["identity"] = _publication.request.target.identity.duplicate(true)
 	result["committed"] = result.get("committed",false)
+	result["preview_evidence"] = _publication.get("preview_evidence",{}).duplicate(true)
 	terminal.emit(result.duplicate(true))
 	_publication.storage.adapter.end_save_work(self)
 	_publication.clear()
@@ -245,12 +247,14 @@ func publish(request: Dictionary, quick: Dictionary = {}) -> Dictionary:
 	_publication_target = t.duplicate(true)
 	_notify("capturing")
 	if not _origin_current(): return _finish_publication(fail("stale_session","The ready originating session/root changed before capture."))
-	var captured := capture(request)
+	var captured := await capture_with_preview(request)
 	if not captured.ok: return _finish_publication(captured)
 	_publication["metadata"] = captured.snapshot.metadata.duplicate(true)
 	_notify("encoding")
 	var job := preload("res://scripts/save/publication_job.gd").new()
 	job.snapshot = captured.snapshot.duplicate(true)
+	job.preview = captured.preview.duplicate(true) if captured.preview is Dictionary else {}
+	_publication["preview_evidence"] = captured.get("preview_evidence",{}).duplicate(true)
 	var encoded: Dictionary = await _run_worker(job,"encode")
 	if not encoded.ok: return _finish_publication(encoded)
 	if not _origin_current(): return _finish_publication(fail("stale_session","Originating session/root retired before staging."))
@@ -324,7 +328,7 @@ func retry_cleanup() -> Dictionary:
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	restore = preload("res://scripts/save/restore_preflight.gd").new(core,self)
-	core.retiring.connect(func(_scope: String): _used.clear())
+
 
 func fail(kind: String, reason: String) -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason,"committed":false}
@@ -343,7 +347,7 @@ func contracts(profile: Dictionary, core: RefCounted, clock: Dictionary) -> Dict
 		result[id] = {"schema":declaration.schema,"required":declaration.required,"recovery":declaration.recovery,"validate":Callable(declaration.owner,"save_validate")}
 	return result
 
-func capture(request: Dictionary) -> Dictionary:
+func _begin_capture(request: Dictionary) -> Dictionary:
 	if not Thread.is_main_thread(): return fail("wrong_thread","Capture requires the owning main thread.")
 	if _notifying: return fail("busy","Publication notification cannot admit another capture.")
 	if pending() and request != _publication.request: return fail("busy","A publication already owns capture/staging.")
@@ -357,11 +361,7 @@ func capture(request: Dictionary) -> Dictionary:
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")
 	var provider: RefCounted = core.provider
 	if not provider.has_method("save_target_context") or not provider.has_method("save_capture_profile") or not provider.has_method("save_capture_boundary"): return fail("missing_required_owner","Native owner capture participants are unavailable in this entry mode.")
-	var key: String = request.session+":"+request.operation
-	if _used.has(key): return fail("repeated_request","Use a fresh input/operation for another capture.")
-	if _used.size() >= 65536: return fail("operation_limit","Capture request retention is full for this session.")
 	_busy = true
-	_used[key] = true
 	# A real entry may deliver already-performed owner work before capture's
 	# settled fence. It cannot admit new simulation or release another hold.
 	if provider.has_method("save_prepare_capture"):
@@ -377,11 +377,45 @@ func capture(request: Dictionary) -> Dictionary:
 	var result := _capture(core,origin,provider,request)
 	result["context"] = request.duplicate(true)
 	result["committed"] = false
-	# Isolated handoff is complete before any release callback can run.
-	core.end_save_capture(self,hold.token)
-	_busy = false
-	progress.emit({"operation":request.operation,"session":request.session,"kind":result.get("kind","rejected"),"reason":result.get("reason","Snapshot captured; not yet committed."),"committed":false})
+	_held_capture = {"core":core,"origin":origin,"provider":provider,"request":request,"token":hold.token,"coherence":result.get("_coherence",{})}
+	result.erase("_coherence")
 	return result
+
+func _finish_capture(result: Dictionary) -> Dictionary:
+	var held := _held_capture
+	_held_capture = {}
+	if not held.is_empty(): held.core.end_save_capture(self,held.token)
+	_busy = false
+	if result.has("context"):
+		progress.emit({"operation":result.context.operation,"session":result.context.session,"kind":result.get("kind","rejected"),"reason":result.get("reason","Snapshot captured; not yet committed."),"committed":false})
+	return result
+
+func capture(request: Dictionary) -> Dictionary:
+	if _busy: return fail("busy","Another capture owns the hold.")
+	var result := _begin_capture(request)
+	return _finish_capture(result) if not _held_capture.is_empty() else result
+
+func capture_with_preview(request: Dictionary) -> Dictionary:
+	if _busy: return fail("busy","Another capture owns the hold.")
+	var result := _begin_capture(request)
+	if _held_capture.is_empty(): return result
+	if result.ok and preview_view != null and is_instance_valid(preview_view.get_ref()):
+		var held := _held_capture
+		var digest := Bundle.digest(Bundle.json_bytes(result.snapshot))
+		var guard := func():
+			if _held_capture != held: return false
+			var c: Dictionary = held.coherence
+			if not current(held.core,held.origin,c.target,held.provider,c.root,c.ticket) or held.core.calendar.capture_payload() != c.clock or held.core.items.persistence.capture_revision() != c.item_revision: return false
+			for id in c.profile:
+				if c.profile[id].owner.save_revision(held.request.session) != c.revisions[id]: return false
+			return true
+		var preview: Dictionary = await preview_view.get_ref().capture_world({"identity":result.snapshot.identity,"session":request.session,"snapshot_sha256":digest,"content":held.core.items.definitions.content_ticket()},guard)
+		result["preview_state"] = preview.get("kind","placeholder")
+		result["preview_evidence"] = preview.get("evidence",{})
+		if preview.get("ok",false): result.preview = preview.payload
+		# Optional image failure is recoverable. Required owner/context failure is not.
+		if not guard.call(): result = fail("stale_context","Owner capture changed during render/readback.").merged({"context":request})
+	return _finish_capture(result)
 
 func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, request: Dictionary) -> Dictionary:
 	var root: String = storage.context.root
@@ -471,4 +505,4 @@ func _capture(core: RefCounted, origin: Dictionary, provider: RefCounted, reques
 	for id in profile:
 		if profile[id].owner.save_revision(request.session) != revisions[id]: return fail("unsettled","An owner changed during validation: "+id)
 	if core.items.persistence.capture_revision() != item.revision: return fail("unsettled","ITEM changed during another owner's validation.")
-	return {"ok":true,"kind":"captured_candidate","committed":false,"snapshot":snapshot,"preview":PackedByteArray(),"preview_state":"placeholder","target":target.duplicate(true),"disclosures":disclosures}
+	return {"ok":true,"kind":"captured_candidate","committed":false,"snapshot":snapshot,"preview":PackedByteArray(),"preview_state":"placeholder","target":target.duplicate(true),"disclosures":disclosures,"_coherence":{"target":target,"root":root,"ticket":ticket,"clock":clock,"profile":profile,"revisions":revisions,"item_revision":item.revision}}

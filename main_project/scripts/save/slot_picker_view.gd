@@ -165,7 +165,12 @@ func bind(owner: RefCounted, session_shell: RefCounted) -> void:
 		box.bg_color = Color("101820")
 		box.set_content_margin_all(pixels(12))
 		placeholder.add_theme_stylebox_override("panel",box)
-		label_in(placeholder,text("preview.placeholder","No matching world preview"),16)
+		if picker.preview_texture != null and picker.preview_identity == selected.identity:
+			placeholder.name = "GenerationPreview"
+			var preview := TextureRect.new(); preview.name = "WorldPreview"; preview.texture = picker.preview_texture
+			preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			preview.custom_minimum_size = Vector2(pixels(160),pixels(100)); placeholder.add_child(preview)
+		else: label_in(placeholder,text("preview.placeholder","No matching world preview"),16)
 		label_in(details_column,text("availability.preflight","Native preflight is required before loading.") if selected.availability.available else text("result.unavailable_slot","This save is unavailable. Inspect its diagnostic for details."),15).tooltip_text = selected.availability.reason
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation",pixels(8))

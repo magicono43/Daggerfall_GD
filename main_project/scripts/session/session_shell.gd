@@ -128,6 +128,7 @@ var corpse_visuals: Node3D
 var interaction_targets: Node3D
 var enemy_visuals: Node3D
 var first_person_visuals: Control
+var local_audio: Node3D
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
@@ -376,6 +377,7 @@ func replace_movement_audio() -> Dictionary:
 		movement_audio.free()
 	movement_audio = preload("res://scripts/av/movement_audio.gd").new()
 	host.add_child(movement_audio)
+	movement_audio.playback = local_audio
 	movement_audio_preferences.attach(movement_audio)
 	_movement_audio_ready = func(session: String, policy: Dictionary):
 		var state: Dictionary = placement.snapshot()
@@ -494,6 +496,10 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	view_camera.name = "ResolvedLookCamera"
 	host.add_child(view_camera)
 	view_camera.current = true
+	local_audio = preload("res://scripts/av/local_audio.gd").new()
+	host.add_child(local_audio)
+	local_audio.bind(core,host.controller.providers,view_camera)
+	core.saves.preview_view = weakref(host.controller.providers.view_composition)
 	first_person_visuals = preload("res://scripts/av/first_person_visuals.gd").new()
 	first_person_visuals.name = "FirstPersonVisuals"
 	host.add_child(first_person_visuals)
@@ -504,6 +510,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		schedule_render())
 	combat_feedback = preload("res://scripts/av/combat_feedback.gd").new()
 	host.add_child(combat_feedback)
+	combat_feedback.playback = local_audio
 	combat_feedback.bind(core,host.controller.providers)
 	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
 	combat_feedback.recovery.connect(func(result: Dictionary):
@@ -514,7 +521,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	var composition: Node = host.controller.providers.get("view_composition")
 	if is_instance_valid(composition):
 		host.add_child(composition)
-		composition.bind(host,view_camera,first_person_visuals)
+		composition.bind(host,view_camera,first_person_visuals,local_audio)
 		view.composition = composition
 		core.retiring.connect(composition.reset_temporal)
 	core.interactions.attach(self)
@@ -649,6 +656,14 @@ func synchronize_startup() -> void:
 		core.retiring.connect(enemy_placement.retire_scope)
 		ground = preload("res://scripts/move/ground_coordinator.gd").new(core,action_input,view,placement)
 		placement.persistence.bind_collaborators(ground,view)
+		local_audio.obstruction = func(scope: String, start: Vector3, end: Vector3):
+			var state: Dictionary = placement.snapshot()
+			if state.get("session") != scope: return {"supported":false}
+			var excluded: Array[RID] = []
+			if is_instance_valid(placement._actor): excluded.append(placement._actor.get_rid())
+			for body: Dictionary in enemy_placement._bodies.values():
+				if is_instance_valid(body.node): excluded.append(body.node.get_rid())
+			return dungeon_assembly.audio_path(state.get("ticket",{}),start,end,excluded)
 		replace_movement_audio()
 		host.controller.controls.attach(ground)
 		ground.committed.connect(func(result: Dictionary):
@@ -784,12 +799,14 @@ func return_to_setup() -> void:
 			setup_pending = false
 
 func dispose() -> void:
+	if save_picker != null: save_picker.dispose()
 	if creation_view != null: creation_view.dispose()
 	if inventory_view != null: inventory_view.dispose()
 	if ground != null:
 		host.controller.controls.detach(ground)
 		ground.dispose()
 	if is_instance_valid(movement_audio): movement_audio.free()
+	if is_instance_valid(local_audio): local_audio.retire(local_audio.scope); local_audio.free()
 	if is_instance_valid(interaction_targets): interaction_targets.free()
 	if movement_audio_preferences != null:
 		host.controller.controls.detach(movement_audio_preferences)
@@ -1169,14 +1186,15 @@ func restore_focus() -> void:
 	var candidates: Array = host.panel.get_children()
 	for parameter: SpinBox in host.panel.find_children("ViewParameter*","SpinBox",true,false): candidates.append(parameter.get_line_edit())
 	for child in candidates:
-		if child is Button or (child is LineEdit and child.has_meta("focus_id")):
+		if child is Button or (child is LineEdit and child.has_meta("focus_id")) or (child is HSlider and child.has_meta("focus_id")):
 			if fallback == null:
 				fallback = child
-			if str(child.get_meta("focus_id",child.text)) == focus_id:
+			var identity := str(child.get_meta("focus_id",child.text if child is Button or child is LineEdit else ""))
+			if identity == focus_id:
 				fallback = child
 			if not child.has_meta("focus_bound"):
 				child.set_meta("focus_bound", true)
-				child.focus_entered.connect(func(): windows.remember_focus(layer_id, str(child.get_meta("focus_id",child.text))))
+				child.focus_entered.connect(func(): windows.remember_focus(layer_id, identity))
 	if fallback != null:
 		fallback.grab_focus()
 
@@ -1195,6 +1213,22 @@ func render_remains_recovery(scope: String) -> void:
 		schedule_render())
 
 func render_settings(top: Dictionary) -> void:
+	var audio_preferences: RefCounted = host.controller.providers.local_audio_preferences
+	var audio_generation: int = host.render_generation
+	for key: String in ["audio/mute","audio/world_muffling"]:
+		var toggle := CheckButton.new(); toggle.name = "SoundMute" if key == "audio/mute" else "WorldSoundMuffling"
+		toggle.text = "Mute sound effects" if key == "audio/mute" else "World Sound Muffling"
+		toggle.button_pressed = audio_preferences.value(key); toggle.set_meta("focus_id",key); host.panel.add_child(toggle)
+		toggle.toggled.connect(func(enabled: bool):
+			if host.render_generation == audio_generation and windows.top().get("id") == top.id:
+				message = audio_preferences.message(audio_preferences.select(key,enabled)); schedule_render())
+	host.label("Sound effects volume")
+	var sound_gain := HSlider.new(); sound_gain.name = "SoundEffectsVolume"; sound_gain.min_value = 0; sound_gain.max_value = 100; sound_gain.step = 1
+	sound_gain.set_meta("focus_id","audio/effects_percent")
+	sound_gain.value = audio_preferences.value("audio/effects_percent"); sound_gain.tooltip_text = "Sound effects volume"; host.panel.add_child(sound_gain)
+	sound_gain.value_changed.connect(func(value: float):
+		if host.render_generation == audio_generation and windows.top().get("id") == top.id:
+			message = audio_preferences.message(audio_preferences.select("audio/effects_percent",value)); schedule_render())
 	var composition: Node = host.controller.providers.get("view_composition")
 	var window_id: String = top.get("id","")
 	if is_instance_valid(composition): composition.render_settings(host.panel,func(text: String): message = text; schedule_render(),func(): return windows.top().get("id","") == window_id)

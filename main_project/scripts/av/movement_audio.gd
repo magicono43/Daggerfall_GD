@@ -1,112 +1,51 @@
 extends AudioStreamPlayer
-## Narrow optional on-foot AV bridge; preparation is outside the physics path.
-## At most one current cue per 100 ms of eligible time; obsolete audio is omitted.
+## Committed movement delivery bridge. Local AV owns independent playback.
 var scope := ""
-var streams: Dictionary = {}
 var diagnostics: Array[String] = []
 var submitted := 0
 var omitted := 0
-var _cooldown := 0.0
 var gain := 1.0
-var _voices: Array[AudioStreamPlayer] = []
-var _voice_cursor := 0
 var placement_serial := -1
 var after_sequence := 0
-
+var playback: Node3D
+var _policy := {}
+var _cooldown := 0.0
+var _sources: Array[String] = []
 func configure_response(response: Dictionary) -> void:
 	gain = response.movement_audio_percent/100.0
-	volume_linear = gain
-	for voice in _voices: voice.volume_linear = gain
-
+	if is_instance_valid(playback):
+		for id in _sources: playback.set_gain(id,gain)
 func reset_delivery(session: String, serial := -1, sequence := 0) -> void:
 	if session != scope: return
-	placement_serial = serial
-	after_sequence = sequence
-	for voice in _voices:
-		voice.stop()
-		voice.stream = null
-	_cooldown = 0.0
-
-func prepare(session: String, policy: Dictionary, classic: RefCounted, serial := -1, sequence := 0) -> bool:
-	retire(scope)
-	scope = session
-	placement_serial = serial
-	after_sequence = sequence
-	if not preload("res://scripts/data/movement_feedback_policy.gd").reason(policy).is_empty(): return false
-	if _voices.is_empty():
-		_voices.append(self)
-		for index in 3:
-			var voice := AudioStreamPlayer.new()
-			voice.volume_linear = gain
-			add_child(voice)
-			_voices.append(voice)
-	var ordinals: Dictionary = {int(policy.hard_clip):true,int(policy.damage_clip):true,int(policy.splash_clip):true}
-	for clips: Array in policy.surfaces.values():
-		for ordinal in clips: ordinals[int(ordinal)] = true
-	for ordinal: int in ordinals:
-		if classic == null:
-			diagnostics.append("Optional movement cue unavailable: "+str(ordinal))
-			continue
-		var decoded: Dictionary = classic.decode_sound({"ordinal":ordinal})
-		if not decoded.get("ok",false):
-			diagnostics.append("Optional movement cue silent: "+str(ordinal)+" "+str(decoded.get("reason","decode failed")))
-			continue
-		var value: Dictionary = decoded.value.projection()
-		var samples: PackedInt32Array = value.samples
-		var pcm := PackedByteArray()
-		pcm.resize(samples.size()*2)
-		for index in samples.size(): pcm.encode_s16(index*2,samples[index]*256)
-		var sound := AudioStreamWAV.new()
-		sound.format = AudioStreamWAV.FORMAT_16_BITS
-		sound.mix_rate = 11025
-		sound.stereo = false
-		sound.data = pcm
-		streams[ordinal] = sound
-	return true
-
+	placement_serial = serial; after_sequence = sequence; _cooldown = 0.0
+	if is_instance_valid(playback):
+		for id in _sources: playback.stop_source(id)
+	_sources.clear()
+func prepare(session: String, policy: Dictionary, _classic: RefCounted, serial := -1, sequence := 0) -> bool:
+	retire(scope); scope = session; placement_serial = serial; after_sequence = sequence
+	_policy = policy.duplicate(true)
+	if is_instance_valid(playback) and playback.ensure_scope(session):
+		var clips: Array = [policy.hard_clip,policy.damage_clip,policy.splash_clip]
+		for values: Array in policy.surfaces.values(): clips.append_array(values)
+		for sound in clips: playback.prepare_sound(sound)
+	return preload("res://scripts/data/movement_feedback_policy.gd").reason(policy).is_empty()
 func advance(delta: float, eligible: bool) -> void:
-	stream_paused = not eligible
-	for voice in _voices: voice.stream_paused = not eligible
 	if eligible and is_finite(delta) and delta > 0: _cooldown = maxf(0,_cooldown-delta)
-
+	if is_instance_valid(playback): _sources = _sources.filter(func(id: String): return playback.voices.has(id))
 func present(event: Dictionary) -> void:
 	if scope.is_empty() or event.get("session") != scope or not event.get("id") is String or typeof(event.get("cue_sequence")) != TYPE_INT or event.cue_sequence <= after_sequence or typeof(event.get("placement_serial")) != TYPE_INT: return
 	if placement_serial == -1: placement_serial = event.placement_serial
 	if event.placement_serial != placement_serial: return
-	# Feedback emits an ordered scoped sequence. Consume even omitted cues so an
-	# old delivery cannot become audible after cooldown/preference changes.
 	after_sequence = event.cue_sequence
-	if gain <= 0 or (_cooldown > 0 and event.get("kind") == "step"):
+	if not is_instance_valid(playback) or (_cooldown > 0 and event.get("kind") == "step") or event.get("ordinal",-1) == -1: omitted += 1; return
+	var id: String = "movement:"+str(event.cue_sequence)
+	var point: Vector3 = playback.listener.global_position if is_instance_valid(playback.listener) else Vector3.ZERO
+	var result: Dictionary = playback.play(scope,id,event.ordinal,_policy.get("audio",{}).get(event.kind,"player-step"),point,Callable(),false,gain)
+	if result.ok: _sources.append(id); submitted += 1
+	else:
 		omitted += 1
-		return
-	if not streams.has(event.get("ordinal")):
-		var issue := "Optional movement cue silent: no prepared mapping for "+str(event.get("ordinal"))
-		if diagnostics.size() < 128 and issue not in diagnostics: diagnostics.append(issue)
-		omitted += 1
-		return
-	var chosen: AudioStreamPlayer
-	for voice in _voices:
-		if not voice.playing:
-			chosen = voice
-			break
-	if chosen == null:
-		chosen = _voices[_voice_cursor%_voices.size()]
-		_voice_cursor += 1
-		omitted += 1 # Bounded pool preempts oldest cosmetics, never owner events.
-	chosen.stream = streams[event.ordinal]
-	chosen.volume_linear = gain
-	chosen.play()
+		diagnostics.assign(["Optional movement audio: "+str(result.get("kind","unavailable"))])
 	_cooldown = 0.1
-	submitted += 1
-
 func retire(session: String) -> void:
 	if session != scope: return
-	stop()
-	stream = null
-	for voice in _voices:
-		voice.stop()
-		voice.stream = null
-	streams.clear()
-	diagnostics.clear()
-	scope = ""
-	_cooldown = 0
+	reset_delivery(session); diagnostics.clear(); _policy.clear(); scope = ""

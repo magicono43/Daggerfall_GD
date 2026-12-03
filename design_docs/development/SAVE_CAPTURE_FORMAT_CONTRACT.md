@@ -1,3 +1,5 @@
+**Current P5 extension, 2026-12-03:** [Local audio and matching capture agreement](M2_LOCAL_PRESENTATION_CONTRACT.md) supersedes historical placeholder-only/non-spatial descriptions below within the same ordinary M2 scope. Synchronous owner-only capture still returns placeholder; ordinary publication awaits the held render/readback path. No completed cue/capture history is retained. Independent focused evidence is recorded in the P5 execution ledger; P5 user acceptance and parent/joint/comprehensive/export gates remain open.
+
 # SAVE settled capture and generation format v1
 
 **M2 P2 integration, 2026-12-02:** P2 adds typed, optional `save_prepare_capture({session}) -> Dictionary` before the settled fence. The actual MOVE owner may deliver already-performed activity/landing/crush custody through existing retry APIs; it cannot run physics, advance TIME, clear debt/history or release independent holds. SAVE rechecks the original CORE/provider/root, then uses the existing ready/alive/save gate and detached capture/publication protocol. See the
@@ -109,9 +111,10 @@ The result's separate transient `context` retains the exact originating request;
 it is not included in the durable snapshot or generation manifest.
 Release cannot clear another requester's pause/input/save restriction. Later
 mutation and TIME advancement cannot alter the returned snapshot. A stale target
-is rejected without retargeting. An operation is single use within the session;
-fresh input needs a new operation, including after failure. Retention is bounded
-at 65,536 operations and cleared at session retirement. The capture review
+is rejected without retargeting. Current publication work is scoped to its actual in-flight request and exact
+catalog target. Candidate-only capture is a read-only projection and retains no
+completed-request set or lifetime operation cap; it may be requested again. Stale
+publication is still rejected by current catalog revision/generation checks. The capture review
 button creates a new press operation while retaining its original exact target.
 
 ## Durable snapshot and owner numbers
@@ -230,8 +233,9 @@ preview plus disclosure, never another generation's image. Native pixel decode
 failure is handled by the view as a placeholder. Unsafe archive structure still
 rejects even if it involves a preview.
 
-This increment's production capture deliberately supplies **absence**: ordinary
-framebuffer capture cannot prove a world-only frame matching this boundary.
+Synchronous owner-only capture supplies **absence**: an arbitrary recent
+framebuffer cannot prove a world-only frame matching this boundary. Ordinary P5
+publication now uses the held matching producer documented above.
 It neither hides current UI nor advances simulation to obtain a thumbnail. The
 focused `capture_view.gd` displays names, local real time, saved game date/time,
 location and placeholder, with scoped failure and truthful candidate feedback.

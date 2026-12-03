@@ -1,3 +1,18 @@
+## 2026-12-03 M2 P5 local presentation
+
+Qualified 29 exact task-owned inactive .checks roots; compacted the 28 with
+isolated runtime state, removing **528 files /42,052,560 logical bytes** after
+archiving and recovery-hash-verifying all entries. **376 retained evidence files**
+kept their hashes, including source/results, fixtures and reviewed captures.
+No copied full build/export was created or retained. Absolute containment,
+no-reparse traversal, returned launchers and ordinary engine/decoder inactivity
+guarded deletion. Per-root archives preserve actual generation/mod inputs;
+unlisted earlier outputs, external data and normal player storage remain untouched.
+No .runs inspection/inventory/cleanup occurred. Allocated/free-space savings are
+unmeasured. See the [P5 ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md) and
+[machine audit](evidence/M2-PLAYABLE-P5-2026-12-03.audit.json).
+This maintenance starts no comprehensive checkpoint or export.
+
 ## 2026-12-02 M2 P4 custody integration
 
 Compacted 20 exact owned inactive `.checks` roots after their launchers returned;

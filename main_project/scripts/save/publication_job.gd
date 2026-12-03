@@ -3,6 +3,7 @@ extends RefCounted
 ## leased adapter, or live validator Callable crosses this boundary.
 const Bundle = preload("res://scripts/save/generation_bundle.gd")
 var snapshot := {}
+var preview := {} # Detached verified PNG bytes and exact generation only.
 var bytes := PackedByteArray()
 var path := ""
 var fault := ""
@@ -13,7 +14,7 @@ func encode() -> Dictionary:
 		var record: Dictionary = snapshot.records[id]
 		var attested: PackedByteArray = Bundle.json_bytes(record.payload)
 		contracts[id] = {"schema":record.schema,"required":record.required,"recovery":record.recovery,"validate":func(value: Dictionary): return {"ok":Bundle.json_bytes(value) == attested}}
-	return Bundle.new().encode(snapshot,contracts)
+	return Bundle.new().encode(snapshot,contracts,preview)
 
 func stage() -> Dictionary:
 	if fault == "write": return {"ok":false,"kind":"candidate_write","reason":"Controlled candidate write failure."}

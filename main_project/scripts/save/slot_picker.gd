@@ -15,6 +15,12 @@ var draft := ""
 var feedback := ""
 var feedback_diagnostic := ""
 var focus_id := ""
+var preview_texture: ImageTexture
+var preview_identity := {}
+var _preview_loading := false
+var _preview_worker: Thread
+var _disposed := false
+var _preview_serial := 0
 var pending := false
 var _native_load_ticket := {}
 var _native_load_selection := {}
@@ -33,7 +39,7 @@ func set_feedback(result: Dictionary, action := "") -> void:
 
 func active() -> bool:
 	var shell: RefCounted = _shell.get_ref()
-	return shell != null and shell.windows.top().get("id") == window_id and shell.core.snapshot().session == session and shell.core.saves.storage.adapter.root == root
+	return not _disposed and shell != null and shell.windows.top().get("id") == window_id and shell.core.snapshot().session == session and shell.core.saves.storage.adapter.root == root
 
 func open(requested_mode: String) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
@@ -45,6 +51,7 @@ func open(requested_mode: String) -> Dictionary:
 	if mode == "save" and (session.is_empty() or shell.core.snapshot().status != "alive"): return {"ok":false,"reason":"A living current character is required to save."}
 	root = shell.core.saves.storage.adapter.root
 	selection.clear()
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
 	prompt.clear()
 	group = ""
 	feedback = ""
@@ -87,6 +94,8 @@ func refresh() -> void:
 				prompt.clear()
 				set_feedback({"kind":"stale_confirmation"})
 			else: selection = found.duplicate(true)
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
+	if not selection.is_empty(): _request_preview.call_deferred()
 	shell.schedule_render()
 
 func row(identity: Dictionary) -> Dictionary:
@@ -100,11 +109,14 @@ func choose(identity: Dictionary) -> void:
 	if not active() or pending or not prompt.is_empty(): return
 	selection = row(identity).duplicate(true)
 	focus_id = "slot-"+Catalog.key(identity) if not selection.is_empty() else ""
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
+	_request_preview.call_deferred()
 	_shell.get_ref().schedule_render()
 
 func choose_group(character: String) -> void:
 	if not active() or pending or not prompt.is_empty(): return
 	group = character
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
 	selection.clear()
 	_shell.get_ref().schedule_render()
 
@@ -190,6 +202,7 @@ func prepare_native(owner: Object, packet: Dictionary) -> Dictionary:
 	var closed: Dictionary = shell.windows.retire_layer(window_id,session)
 	if closed.kind != "applied": return {"ok":false,"reason":"The load-owned picker could not retire."}
 	window_id = ""; pending = false; prompt.clear()
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
 	_native_load_ticket.clear(); _native_load_selection.clear()
 	_native_load_layer.clear()
 	return {"ok":true}
@@ -208,6 +221,7 @@ func operation_finished(result: Dictionary = {}) -> void:
 			if closed.kind != "applied": return
 		if window_id == issuing_id:
 			window_id = ""; pending = false; prompt.clear()
+			preview_texture = null; preview_identity.clear(); _preview_serial += 1
 		_native_load_ticket.clear(); _native_load_selection.clear()
 		_native_load_layer.clear()
 		return
@@ -223,3 +237,42 @@ func back() -> void:
 	if not prompt.is_empty(): cancel_prompt(); return
 	_shell.get_ref().windows.close(window_id)
 	window_id = ""
+	preview_texture = null; preview_identity.clear(); _preview_serial += 1
+
+func _request_preview() -> void:
+	if _preview_loading: return # Coalesce rapid choices; keep one bounded reader.
+	_preview_loading = true
+	while active() and not selection.is_empty():
+		var serial := _preview_serial
+		var identity: Dictionary = selection.identity.duplicate(true)
+		var revision: String = selection.revision
+		var layer := window_id
+		var selected_root := root
+		var shell: RefCounted = _shell.get_ref()
+		var catalog: RefCounted = shell.core.saves.publication_catalog()
+		var selected: Dictionary = catalog.selected(identity,revision)
+		if not selected.ok: break
+		var job := preload("res://scripts/save/preview_job.gd").new()
+		job.path = catalog.root.path_join(selected.reference.file); job.reference = selected.reference.duplicate(true)
+		var worker := Thread.new()
+		if worker.start(job.read) != OK: break
+		_preview_worker = worker
+		while worker.is_alive(): await Engine.get_main_loop().process_frame
+		var value: Variant = worker.wait_to_finish() if worker.is_started() else {}
+		_preview_worker = null
+		if not active(): break
+		if window_id != layer or root != selected_root: continue
+		if serial != _preview_serial: continue
+		if selection.get("identity") == identity and selection.get("revision") == revision and catalog.selected(identity,revision).get("ok",false) and value is Dictionary and value.get("identity") == identity:
+			var image := Image.new()
+			if image.load_png_from_buffer(value.png) == OK:
+				preview_texture = ImageTexture.create_from_image(image); preview_identity = identity
+			shell.schedule_render()
+		break
+	_preview_loading = false
+
+func dispose() -> void:
+	_disposed = true; _preview_serial += 1
+	preview_texture = null; preview_identity.clear()
+	if _preview_worker != null and _preview_worker.is_started(): _preview_worker.wait_to_finish()
+	_preview_worker = null

@@ -602,6 +602,9 @@ func run_fixture() -> void:
 		if fixture.get("stage") in ["activity-writer","activity-reader"]: script = "res://tests/m2_activity_cases.gd"
 		if fixture.get("stage") in ["consequences-writer","consequences-reader"]: script = "res://tests/m2_consequence_cases.gd"
 		if fixture.get("stage") in ["stealth-writer","stealth-reader"]: script = "res://tests/m2_stealth_cases.gd"
+		if fixture.get("stage") == "audio-defeat": script = "res://tests/m2_audio_defeat_cases.gd"
+		if str(fixture.get("stage","")).begins_with("audio-invalid-"): script = "res://tests/m2_audio_rejection_cases.gd"
+		if fixture.get("stage") in ["presentation-writer","presentation-reader"]: script = "res://tests/m2_presentation_cases.gd"
 		if fixture.get("stage") in ["custody-writer","custody-reader"]: script = "res://tests/m2_custody_cases.gd"
 		if fixture.get("stage") in ["save-regression","save-regression-reader"]: script = "res://tests/m2_save_regression_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)

@@ -10,6 +10,7 @@ var definitions: RefCounted
 var classic: RefCounted
 var settings: RefCounted
 var host: Control
+var audio: Node3D
 var camera: Camera3D
 var geometry := {}
 var configuration := DEFAULTS.duplicate(true)
@@ -18,6 +19,7 @@ var faults := {}
 var world: SubViewport
 var sky: SubViewport
 var sky_camera: Camera3D # Aligned sky-only presentation; never an aim source.
+var world_only: SubViewport # Processed world before first-person/HUD/menu overlays.
 var processed: SubViewport
 var output: TextureRect
 var color_stage: TextureRect
@@ -35,6 +37,53 @@ var _placeholder: ImageTexture
 var effective_effects := {}
 var _failed_start := {}
 signal changed
+var _preview_serial := 0
+var preview_fault := "" # Controlled optional failure only; never grants capture eligibility.
+
+func capture_world(context: Dictionary, owner_current: Callable) -> Dictionary:
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(world_only) or not is_instance_valid(camera): return {"ok":false,"kind":"placeholder-unavailable"}
+	_preview_serial += 1
+	var serial := _preview_serial
+	var generation := _generation
+	var target := world_only
+	var source := world
+	var pose := camera.global_transform
+	var projection := [camera.fov,camera.near,camera.far,camera.projection,camera.size,camera.keep_aspect,camera.h_offset,camera.v_offset,camera.frustum_offset]
+	var raster := target.size
+	var mask := camera.cull_mask
+	# World-space transient blood is an overlay too. No gameplay geometry changes.
+	camera.cull_mask = mask & ~(1 << 19)
+	var current := func():
+		return serial == _preview_serial and generation == _generation and is_instance_valid(target) and target == world_only and source == world and target.size == raster and is_instance_valid(camera) and camera.global_transform == pose and [camera.fov,camera.near,camera.far,camera.projection,camera.size,camera.keep_aspect,camera.h_offset,camera.v_offset,camera.frustum_offset] == projection and definitions.content_ticket() == context.content and owner_current.call()
+	var stamp := {"draw":-1,"ready":false,"valid":true}
+	var before := func():
+		stamp.valid = current.call()
+		stamp.draw = Engine.get_frames_drawn()
+	var after := func():
+		if stamp.draw >= 0 and stamp.valid and current.call() and preview_fault != "timeout": stamp.ready = true
+	RenderingServer.frame_pre_draw.connect(before)
+	RenderingServer.frame_post_draw.connect(after)
+	var start := Time.get_ticks_msec()
+	for attempt in 16:
+		await get_tree().process_frame
+		if stamp.ready or not current.call() or Time.get_ticks_msec()-start > 1500: break
+	RenderingServer.frame_pre_draw.disconnect(before)
+	RenderingServer.frame_post_draw.disconnect(after)
+	var result := {"ok":false,"kind":"placeholder-stale-or-timeout"}
+	if stamp.ready and current.call() and preview_fault.is_empty():
+		var image := target.get_texture().get_image()
+		if image != null and not image.is_empty() and image.get_size() == raster:
+			var scale := minf(320.0/raster.x,200.0/raster.y)
+			image.resize(maxi(1,floori(raster.x*scale)),maxi(1,floori(raster.y*scale)),Image.INTERPOLATE_NEAREST)
+			image.convert(Image.FORMAT_RGB8)
+			var png := image.save_png_to_buffer()
+			if current.call() and preload("res://scripts/save/generation_bundle.gd").preview_valid(png):
+				var evidence := context.duplicate(true)
+				evidence.merge({"view_revision":generation,"rendered_frame":stamp.draw,"stage":"world-color-before-first-person","raster":[raster.x,raster.y],"preview_size":[image.get_width(),image.get_height()],"camera_origin":[pose.origin.x,pose.origin.y,pose.origin.z],"camera_basis":[pose.basis.x.x,pose.basis.x.y,pose.basis.x.z,pose.basis.y.x,pose.basis.y.y,pose.basis.y.z,pose.basis.z.x,pose.basis.z.y,pose.basis.z.z],"png_sha256":preload("res://scripts/save/generation_bundle.gd").digest(png),"wait_ms":Time.get_ticks_msec()-start})
+				result = {"ok":true,"kind":"matching-world-preview","payload":{"identity":context.identity.duplicate(true),"world_only":true,"png":png},"evidence":evidence}
+	# Never restore a retired camera or overwrite a replacement capture's mask.
+	if serial == _preview_serial and is_instance_valid(camera): camera.cull_mask = mask
+	return result
 
 func notice(record: Dictionary) -> void:
 	var value := record.duplicate(true); value.erase("frames")
@@ -73,8 +122,8 @@ func definition(id: String, kind: String) -> Dictionary:
 	if read.record.value.kind != kind: return {"ok":false,"kind":"wrong_view_definition"}
 	return {"ok":true,"value":read.record.value,"provenance":read.record.winner}
 
-func bind(shell: Control, actual_camera: Camera3D, weapon: Control) -> void:
-	host = shell; camera = actual_camera; _first_person = weapon
+func bind(shell: Control, actual_camera: Camera3D, weapon: Control, local_audio: Node3D = null) -> void:
+	host = shell; camera = actual_camera; _first_person = weapon; audio = local_audio
 	CameraProjection.bind(host.get_viewport(),self,camera)
 	process_priority = 100 # Copy the resolved camera after ordinary view input.
 	bars = ColorRect.new(); bars.name = "ViewFrame"; bars.color = Color.BLACK; bars.mouse_filter = Control.MOUSE_FILTER_IGNORE; bars.z_index = -10
@@ -222,10 +271,15 @@ func commit(receipt: Dictionary) -> Dictionary:
 		var next_sky := SubViewport.new(); next_sky.name = "SkyTarget"; next_sky.size = receipt.geometry.source; next_sky.world_3d = next_world.world_3d; next_sky.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var next_processed := SubViewport.new(); next_processed.name = "WorldColorTarget"; next_processed.size = receipt.geometry.source; next_processed.disable_3d = true; next_processed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		next_processed.use_hdr_2d = false # Encoded sRGB quantization and exact RGB8 palette output.
-		add_child(next_world); add_child(next_sky); add_child(next_processed)
-		var previous_world := world; var previous_processed := processed; var previous_sky := sky
-		world = next_world; processed = next_processed; sky = next_sky
+		var next_world_only := SubViewport.new(); next_world_only.name = "WorldOnlyColorTarget"; next_world_only.size = receipt.geometry.source; next_world_only.disable_3d = true; next_world_only.use_hdr_2d = false; next_world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(next_world); add_child(next_sky); add_child(next_world_only); add_child(next_processed)
+		var previous_world := world; var previous_processed := processed; var previous_sky := sky; var previous_world_only := world_only
+		world = next_world; processed = next_processed; sky = next_sky; world_only = next_world_only
+		host.get_viewport().audio_listener_enable_3d = false
+		world.audio_listener_enable_3d = true
+		sky.audio_listener_enable_3d = false
 		camera.reparent(world,true); camera.current = true
+		if is_instance_valid(audio): audio.reparent(world,true)
 		sky_camera = Camera3D.new(); sky_camera.name = "AlignedSkyCamera"; sky_camera.cull_mask = 0; sky.add_child(sky_camera); sky_camera.current = true
 		_align_sky()
 		if is_instance_valid(_first_person): _first_person.reparent(processed,false)
@@ -235,10 +289,12 @@ func commit(receipt: Dictionary) -> Dictionary:
 		var placeholder := Image.create(1,1,false,Image.FORMAT_RGBA8); placeholder.fill(Color.WHITE); _placeholder = ImageTexture.create_from_image(placeholder)
 		color_material.set_shader_parameter("palette_lut",_placeholder)
 		color_material.set_shader_parameter("sky_color",sky.get_texture())
-		processed.add_child(color_stage); processed.move_child(color_stage,0)
+		world_only.add_child(color_stage)
+		var world_copy := TextureRect.new(); world_copy.texture = world_only.get_texture(); world_copy.size = Vector2(world_only.size); world_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		processed.add_child(world_copy); processed.move_child(world_copy,0)
 		output.texture = processed.get_texture()
-		for previous in [previous_world,previous_processed,previous_sky]:
-			if previous != null: previous.render_target_update_mode = SubViewport.UPDATE_DISABLED; previous.queue_free()
+		for previous in [previous_world,previous_processed,previous_sky,previous_world_only]:
+			if previous != null: previous.audio_listener_enable_3d = false; previous.render_target_update_mode = SubViewport.UPDATE_DISABLED; previous.queue_free()
 	configuration = receipt.configuration.duplicate(true); geometry = receipt.geometry.duplicate(true); _display = geometry.display
 	_surface = {"pixels":geometry.physical_display,"canvas_to_pixels":geometry.canvas_to_pixels}
 	output.position = geometry.frame.position; output.size = geometry.frame.size

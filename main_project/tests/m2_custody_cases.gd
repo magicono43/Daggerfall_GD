@@ -123,6 +123,8 @@ func record_branch(label: String) -> Dictionary:
 	check("P4 "+label+" generation committed",true,not identity.is_empty())
 	if identity.is_empty(): return {}
 	var state := custody_snapshot()
+	if label == "untouched":
+		check("P5 pre-capture drains finalized remains observation",true,not state.corpse.payload.deaths.is_empty() and state.corpse.payload.deaths.values()[0].presentation.get("finalized_text_observed",false))
 	for owner in ["actor","world","movement","time","item","rules","npc","corpse","interaction"]: check("P4 settled "+label+" "+owner,true,state[owner].get("ok",false))
 	return {"identity":identity,"state":state}
 

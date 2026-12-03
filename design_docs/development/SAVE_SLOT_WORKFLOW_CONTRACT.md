@@ -1,3 +1,5 @@
+**Current P5 extension, 2026-12-03:** [Local audio and matching capture agreement](M2_LOCAL_PRESENTATION_CONTRACT.md) supersedes historical placeholder-only/non-spatial descriptions below within the same ordinary M2 scope. Synchronous owner-only capture still returns placeholder; ordinary publication awaits the held render/readback path. No completed cue/capture history is retained. Independent focused evidence is recorded in the P5 execution ledger; P5 user acceptance and parent/joint/comprehensive/export gates remain open.
+
 # SAVE committed slots and player workflows
 
 **IMP-023 Increment 3, 2026-12-01:** Stock title/pause pickers and quickload now

@@ -213,7 +213,7 @@ func attach_visuals(owner: Object) -> bool:
 	_visuals = weakref(owner)
 	return true
 func claim_finalized_text(owner: Object, scope: String, actor: String) -> bool:
-	if _visuals == null or _visuals.get_ref() != owner or not current(scope,actor) or not _deaths[actor].ready: return false
+	if _core.get_ref()._save_capture or _visuals == null or _visuals.get_ref() != owner or not current(scope,actor) or not _deaths[actor].ready: return false
 	var s: Dictionary = _deaths[actor]
 	if s.presentation.get("finalized_text_observed",false): return false
 	s.presentation.finalized_text_observed = true

@@ -75,7 +75,7 @@ func owner_checks(shell: Control, _blade: Dictionary) -> void:
 	feedback.present(event)
 	check("feedback settled replay cannot reroll",choices,feedback.decisions.duplicate(true))
 	check("feedback published mod blood is active",true,not feedback._blood.is_empty() and feedback._blood.front().profile.has("images"))
-	check("feedback published mod audio is realized",true,feedback._streams.has(JSON.stringify({"provider":"player.course","key":"impact-cue"})))
+	check("feedback published mod audio is realized",true,feedback.playback._clips.has(JSON.stringify({"provider":"player.course","key":"impact-cue"})))
 	check("feedback stable physical definition selects anatomy","specific-monster",feedback.decisions[JSON.stringify([last_settlement.operation,last_settlement.components[0].id,actor])].profile)
 	var age: float = feedback._blood.back().elapsed
 	feedback.advance(core._calendar_current); feedback.advance(core._calendar_current)

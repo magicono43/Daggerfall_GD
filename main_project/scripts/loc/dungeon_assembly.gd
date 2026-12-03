@@ -48,6 +48,23 @@ func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Ar
 	var hit := space.intersect_ray(query)
 	return {"ok":true,"clear":hit.is_empty(),"source":"LOC-ready-physics-ray","acoustic":acoustic}
 
+## AV-only obstruction projection. Never used by NPC hearing. Static imported
+## geometry is supported; door/action candidates require their real state owner.
+func audio_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID]) -> Dictionary:
+	var space := placement_space(ticket)
+	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"supported":false,"kind":"geometry-unavailable"}
+	var direction := end-start
+	var endpoint := end-direction.normalized()*minf(0.03,direction.length()*0.1)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start,endpoint,0xffffffff,excluded))
+	if hit.is_empty(): return {"supported":true,"blocked":false,"provider":"LOC-static-audio-ray"}
+	var view := _view(ticket)
+	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	var key := _hit_record(hit.collider,int(hit.shape))
+	if root == null or not root.is_ancestor_of(hit.collider) or not view.get("bindings",{}).has(key): return {"supported":false,"kind":"foreign-obstruction"}
+	var binding: Dictionary = view.bindings[key]
+	if binding.record.get("door_metadata",{}).get("candidate",false) or binding.get("attack_handling") != "static-impact": return {"supported":false,"kind":"door-or-action-owner-unavailable"}
+	return {"supported":true,"blocked":true,"provider":"LOC-static-audio-ray","record":binding.identity.duplicate(true)}
+
 ## Source-specific assembly hooks share the same lifetime and publication owner.
 func _request_extra(_request: Dictionary) -> int:
 	return 0

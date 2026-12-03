@@ -1,3 +1,5 @@
+**Current P5 extension, 2026-12-03:** [Local audio and matching capture agreement](../../../design_docs/development/M2_LOCAL_PRESENTATION_CONTRACT.md) supersedes historical placeholder-only/non-spatial descriptions below within the same ordinary M2 scope. Synchronous owner-only capture still returns placeholder; ordinary publication awaits the held render/readback path. No completed cue/capture history is retained. Independent focused evidence is recorded in the P5 execution ledger; P5 user acceptance and parent/joint/comprehensive/export gates remain open.
+
 # View composition — IMP-024 Increment 2
 
 **M2 P2 integration, 2026-12-02:** P2 uses the existing checked native view/HUD/input preparation and adds a session-scoped lifetime for the source-published walking lighting on cold load. No rendered mesh or current menu choice selects capability. Required failures stay covered, and recovery precedes stale picker presentation. Matching settled-world SAVE preview and local spatial audio remain P5/formal joint gates. See the
@@ -17,7 +19,8 @@ Increment 2 is implemented; targeted evidence is recorded in the task ledger. Th
 establish user acceptance, parent completion, settled SAVE-preview agreement or M2.
 
 `view_composition.gd` owns a per-view world SubViewport sharing the existing
-World3D, a color-stage 2D SubViewport, and the final nearest-neighbor display
+World3D, a world-only color-stage 2D SubViewport, a separate processed target
+that appends first-person art, and the final nearest-neighbor display
 rectangle. The actual resolved-look Camera3D moves between these render targets;
 no aiming camera or gameplay geometry is duplicated. INPUT converts display
 points through the published geometry receipt before projecting that camera.

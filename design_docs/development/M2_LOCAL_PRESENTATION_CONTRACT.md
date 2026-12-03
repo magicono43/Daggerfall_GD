@@ -1,0 +1,146 @@
+# M2 P5 — local sound and matching world previews
+
+Implementation follows the [issued P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md).
+The [execution ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md) distinguishes passing
+focused evidence, controlled inputs, human review and deferred gates. P1–P4 and
+component acceptances retain their scopes. This contract grants no comprehensive
+verification/export authorization and does not accept IMP-024 or M2.
+
+## Audio ownership and routing
+
+`AV.local_audio` binds the actual resolved-look camera, including its reparenting
+into the world SubViewport. Only that viewport listens in 3D; the sky/color/UI
+targets do not supply competing listeners. The shared World3D and actual MOVE
+and NPC geometry remain the same. Positional AudioStreamPlayer3Ds use the active
+view for localization; AV supplies explicit validated distance gain. Listener and
+interface profiles use ordinary non-spatial players.
+
+DATA `av.local-audio:profiles` / `local-audio-v1` joins ordinary shipped → MOD →
+captured loose publication. Movement and combat definitions select stable audio
+profiles, with reference checks before publication. Movement accepts existing
+classic physical ordinals or exact provider/key audio exports, as combat already
+does. AV consumes `providers.media.export_resource(...,"audio")` for replacements
+and the existing typed classic decoder. Existing inventory equip alerts now use
+the same interface playback/mix/session lifetime through their already-registered
+logical DATA targets; standalone art inspections keep their original host-owned
+path. Native equipment commitment and its scoped revision cursor are unchanged. Classic PCM conversion uses its actual
+rate/channel/frame metadata. Invalid selected exports still fail normal DATA
+configuration; optional playback failure is classified omission, never a hidden
+replacement with another clip. No classic bytes or new native library are added.
+
+Stock player steps/landings/swings are listener-relative. Unclassified actual
+supported travel has an explicit stone-style cosmetic fallback in the movement
+definition, without claiming a floor material, traction or noise change. Hard
+landings/splashes use a higher-priority player-local profile. Settled physical
+impacts retain the actual contact point even when initiated by the player.
+Creature voices use world routing; optional player pain voices preserve their
+non-spatial alert profile. Modded world routing for a player swing or death cue
+uses its actual player/view anchor, never a fabricated world origin. Player death remains owned by the existing
+death sequence and its independent presentation clock; its explicit alert route
+does not alter death-video/menu policy. Ongoing sources require a current owner
+projection with exact session/source and finite position; a retired projection
+ends that playback. There is no new ambient/weather/door gameplay owner.
+
+Tuning is engineering policy, not gameplay balance: gain 0.8; full gain through
+1 metre; zero at 24 metres; quadratic interpolation between them; optional
+obstruction gain 0.35, a per-source 24 dB low-pass cutoff of 1800 Hz and
+exponential response time 0.15 seconds. Each active world source owns its filter
+bus/effect, sent to Master and removed with the source. Off bypasses the effect
+entirely. The engine distance filter is disabled: [Godot 4.7.2 source](https://github.com/godotengine/godot/blob/4.7.2-stable/scene/3d/audio_stream_player_3d.cpp#L439)
+couples that filter to source gain, which would make opt-in filtering depend on
+volume. This implementation keeps obstruction/filtering independent of the
+validated mix. The spatial player permits the complete validated gain range up
+to cue 2 × source 2 rather than silently applying its default maximum.
+Profiles validate all finite distances, gains, response/filter bounds, priority
+and a one-shot maximum of 12 eligible seconds. Mods can replace these values and
+routing. A 16-source AV budget admits higher priority by retiring the oldest
+lower-priority source; ties retain the existing source and omit the new one.
+This fixed implementation budget is a concurrency bound, not retained history.
+A simulation-gated one-shot is omitted at delivery; it is never queued for
+resume. An ongoing source admitted while gated stays unstarted until eligible.
+Existing sources pause their independent cursors. Natural completion is retained
+only until the next service update removes that source, even across a hold.
+Presentation-clock alerts remain eligible during their existing death/UI phase.
+
+World Sound Muffling defaults Off, with no obstruction queries. Opt-in static
+obstruction uses a separate read-only LOC `audio_path` projection, excluding real
+actor bodies and shortening the endpoint by up to 3 cm to avoid self-contact.
+Imported static geometry is attributable; door/action candidates without their
+actual state provider and foreign/unsupported geometry use distance-only recovery.
+This does not reuse NPC acoustic door transparency or infer an operating door
+from collision. At most ten optional rays per active world source per second
+are sampled. Supported transitions ease; Off or unsupported input restores neutral
+obstruction immediately. Controlled wall/closed-door projections qualify the
+optional interface separately from actual room geometry.
+
+Existing application settings own local effects gain/mute and muffling, including
+stock equipment alerts in the ordinary encounter. Their stock
+controls apply validated live preferences; persistence failure leaves accepted
+playback choices effective and uses existing Retry Save. Existing movement volume
+and voice/accessibility choices remain independent. No sound history enters SAVE.
+NPC noise/hearing, combat, activity and gameplay RNG never consult audible gain,
+omission or obstruction. Presentation cue selection retains its own RNG.
+
+## Settled view/capture agreement
+
+`capture(request)` remains synchronous and owner-only, returning placeholder.
+Ordinary `publish` awaits `capture_with_preview(request)`. Both use the same
+admission, optional delivery of already-performed work, CORE capture hold, owner
+capture/validation and detached snapshot. Only the latter extends its own hold
+through main-thread render/readback. Preparation also synchronizes already-ready
+remains presentation before the owner snapshot, delivering its retained
+finalized-text observation. That observation defers while capture is held;
+otherwise its no-replay flag could change during the optional render wait and
+correctly invalidate required owner coherence. No simulated interval, physics step, AI,
+damage, loot or RNG work is requested to obtain an image.
+
+The actual camera renders the shared world into `world`, then the existing world
+color shader renders into `world_only`. The normal `processed` target copies that
+color result and adds first-person art. HUD, flash, menus and recovery overlays
+remain later passes. World-space transient blood uses a reserved visual layer;
+capture temporarily excludes it from the actual camera and restores the mask.
+Thus preview reads the processed world before first-person/HUD/menu overlays,
+preserving the approved world effects without a second aiming camera or geometry.
+
+SAVE retains the exact origin/provider/root/target/content, owner revisions,
+ITEM revision and TIME capture while its token is held. AV binds stable generation
+identity and detached-snapshot SHA-256 to view revision, actual camera transform
+and projection, target/raster identity and a newly observed pre/post-draw pair.
+Every render-boundary check revalidates those revisions and identities; it does
+not repeatedly capture/validate the catalog. A changed view/resize/unavailable
+renderer/readback/PNG yields placeholder. Changed required owner/session context
+remains a required save failure. A prior framebuffer is never stamped as current.
+
+The optional wait is bounded by 16 process frames and 1500 ms checked between
+frames. Main-thread rendering/driver stalls cannot be preempted by GDScript.
+Readback is bounded by the already-qualified view raster (at most 3840×2160),
+then nearest-neighbor reduced preserving aspect to at most 320×200 RGB8 PNG and
+the existing 256 KiB bound. Evidence records actual wait/raster/frame/camera and
+PNG identity. Required owner failures and publication failures retain existing
+recovery and committed-slot preservation semantics.
+
+The worker receives only isolated snapshot data and exact `{identity,
+world_only,png}` verified bytes. No render object, owner or guard Callable crosses
+that boundary. Existing bundle identity/hash/PNG validation and atomic generation
+publication remain authoritative. A missing new preview cannot inherit an old one.
+
+## Record purpose and release
+
+| Owner / current record | Purpose and consumer | Release condition |
+| --- | --- | --- |
+| AV decoded clip/profile caches | Reusable immutable source/policy for current session playback | Session retirement |
+| AV active source | Independent player/cursor/gain/position/filter bus/pause and optional owner anchor | Natural finish, bounded one-shot expiry, preemption, explicit stop, anchor or session retirement |
+| AV source diagnostic | Explain current optional obstruction fallback | Input becomes supported/Off, source completion or retirement |
+| MOVE feedback cursor / AV movement cursor | Reject duplicate/obsolete producer delivery | Placement reset or session retirement; no per-step set |
+| COMBAT cue sequence / AV high-water cursor | Reject old physical deliveries after temporary records are released | Actual producer/session lifetime; one scalar, not an outcome history |
+| AV combat decisions and operation index | Select once while actual delivery is outstanding | COMBAT operation release, including ineffective-material explanation keys |
+| SAVE held capture / AV draw stamp | Prove one snapshot/view/readback agreement and release only its CORE token | Success, unavailable/stale/timeout, required failure or retirement |
+| SAVE publication job | Encode/stage isolated owner and optional preview bytes | Existing publication terminal/recovery boundary |
+| Picker selected preview / one reader | Display one selected exact generation without gameplay reconstruction | Selection/group/layer/root change; stale results discarded; application disposal joins the outstanding bounded worker |
+
+No completed audio actions, SAVE capture dedup set, or cumulative receipt budget is
+retained. A published target's existing catalog revision/generation checks reject
+stale publication; candidate-only capture has no gameplay effects to deduplicate.
+Current P4 CHAR/ITEM/NPC/corpse/movement/rules schemas and supported living,
+untouched/partial/empty custody boundaries remain unchanged. Loading reconstructs
+current owners; completed footsteps/impacts/deaths are absent and never replayed.

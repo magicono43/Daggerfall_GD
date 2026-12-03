@@ -1,5 +1,9 @@
 # P4 ordinary-play review
 
+**Later user acceptance, 2026-12-02:** The user [accepts delivered P4](M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md).
+This checklist remains a review route; acceptance does not supply unreported
+individual physical-device observations. P5 is prepared, not started.
+
 Use current source/editor startup with a fresh session; older save schemas have
 no migration. Choose **Start M2 Encounter** from the normal title. New Game's
 full fresh-character entry remains M3.

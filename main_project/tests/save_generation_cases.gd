@@ -100,7 +100,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	validators = core.saves.contracts(requester.profile,core,candidate.records["base/time"].payload)
 	check("capture keeps independent pause",true,core.gates.blocked("simulation"))
 	check("capture releases own input hold",false,core.gates.blocked("input"))
-	check("same operation rejects","repeated_request",core.saves.capture(first_request).kind)
+	check("candidate-only recapture needs no completed-request history",true,core.saves.capture(first_request).ok)
 	check("captured result not committed",false,captured.committed)
 	check("captured context retains originating operation",first_request,captured.context)
 	check("preview defaults to placeholder","placeholder",captured.preview_state)

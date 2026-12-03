@@ -184,7 +184,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 				var sound_id: String = context.session+"/"+context.actor
 				if result.equipment_revision > _sounded.get(sound_id,0):
 					_sounded[sound_id] = result.equipment_revision
-					shell.host.controller.providers.inventory_art.play_equip(shell.host,sound_read.record,context.layout)
+					shell.host.controller.providers.inventory_art.play_equip(shell.host,sound_read.record,context.layout,shell.local_audio,context.session)
 	elif mode in ["remove","transfer"]:
 		# Paper-doll targets only unequip in Equip mode. Remove acts on grids.
 		result = {"ok":true,"kind":"unchanged"} if mode == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)

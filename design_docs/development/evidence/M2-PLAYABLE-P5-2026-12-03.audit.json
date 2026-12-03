@@ -1,0 +1,1853 @@
+{
+  "schema": "m2-p5-focused-delivery-v1",
+  "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+  "scope": "P5 and directly affected P4 custody only; no comprehensive checkpoint/exports",
+  "runs": [
+    {
+      "root": "m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4",
+      "source_receipt_sha256": "a4e6a6f6535fbe267b7f57736e5f24a62211d798b496c2d853365bdc49bae25b",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [
+        "scripts\\av\\corpse_visuals.gd",
+        "scripts\\combat\\corpse_preparation.gd",
+        "scripts\\session\\m2_entry_provider.gd",
+        "tests\\m2_custody_cases.gd"
+      ],
+      "stages": [
+        {
+          "stage": "presentation-writer",
+          "passed": true,
+          "assertions": 174,
+          "result_sha256": "5105bd708021f7c77eeac92ff35c1a75abfb3947e1e02b107b8697166d60c103"
+        },
+        {
+          "stage": "presentation-reader",
+          "passed": true,
+          "assertions": 31,
+          "result_sha256": "af934edf857900d2cdbabb368bd5921e9ff39089a964f7eb80543c4cfbfb8dfd"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0",
+      "source_receipt_sha256": "a4e6a6f6535fbe267b7f57736e5f24a62211d798b496c2d853365bdc49bae25b",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [
+        "scripts\\av\\corpse_visuals.gd",
+        "scripts\\combat\\corpse_preparation.gd",
+        "scripts\\session\\m2_entry_provider.gd",
+        "tests\\m2_custody_cases.gd"
+      ],
+      "stages": [
+        {
+          "stage": "presentation-writer",
+          "passed": true,
+          "assertions": 216,
+          "result_sha256": "57e0bfdd78395cc70a4546330749640d6190ed531ff3d56dbdef8392d89936ec"
+        },
+        {
+          "stage": "presentation-reader",
+          "passed": true,
+          "assertions": 35,
+          "result_sha256": "864ea58245eaed35d35a0c2f785fd40c1f39379a1ef36d6984dddd3cfcf6df09"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358",
+      "source_receipt_sha256": "733320555053b59616fb4484117f3371f3e754ea1d881bd4ee7f37e4856f0b69",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [
+        "scripts\\av\\corpse_visuals.gd",
+        "scripts\\av\\local_audio.gd",
+        "scripts\\combat\\corpse_preparation.gd",
+        "scripts\\session\\m2_entry_provider.gd",
+        "tests\\m2_custody_cases.gd",
+        "tests\\m2_presentation_cases.gd"
+      ],
+      "stages": [
+        {
+          "stage": "audio-invalid-routing",
+          "passed": true,
+          "assertions": 3,
+          "result_sha256": "d285dbe9c2e6ff784be3a4068184d7fa5af97b111c591358f3618a286af8e348"
+        },
+        {
+          "stage": "audio-invalid-resource",
+          "passed": true,
+          "assertions": 3,
+          "result_sha256": "369a257aa81dd3ccbf7ce82edb4f5fa0ffd26570c3f03540eacd3cc16b50b40c"
+        },
+        {
+          "stage": "audio-invalid-reference",
+          "passed": true,
+          "assertions": 3,
+          "result_sha256": "d87acc9612916b58ba13e0ce695a5694595e6cae966607c91a0ed20e2e7ac712"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3",
+      "source_receipt_sha256": "a4e6a6f6535fbe267b7f57736e5f24a62211d798b496c2d853365bdc49bae25b",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [
+        "scripts\\av\\corpse_visuals.gd",
+        "scripts\\combat\\corpse_preparation.gd",
+        "scripts\\session\\m2_entry_provider.gd",
+        "tests\\m2_custody_cases.gd"
+      ],
+      "stages": [
+        {
+          "stage": "audio-defeat",
+          "passed": true,
+          "assertions": 16,
+          "result_sha256": "d0ae6845528684cc0ada17252a2cf310608d4ac4a726e8ae3d6f8c3367b5a986"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761",
+      "source_receipt_sha256": "a4e6a6f6535fbe267b7f57736e5f24a62211d798b496c2d853365bdc49bae25b",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [
+        "scripts\\av\\corpse_visuals.gd",
+        "scripts\\combat\\corpse_preparation.gd",
+        "scripts\\session\\m2_entry_provider.gd",
+        "tests\\m2_custody_cases.gd"
+      ],
+      "stages": [
+        {
+          "stage": "audio-defeat",
+          "passed": true,
+          "assertions": 17,
+          "result_sha256": "5bdaef0009e7ca1ee015a7e9fa624ec1ab22a6e18ca7ea6bba9087efffee1e91"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-headless-85231e8ff8424663a18381a27de15717",
+      "source_receipt_sha256": "a2005d748a53d1ca3572b0b0d2946d401ef87099a9bde30b14c22ead3cb07caa",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [],
+      "stages": [
+        {
+          "stage": "custody-writer",
+          "passed": true,
+          "assertions": 275,
+          "result_sha256": "ac4d5dc14a3e5812edadea443900123321dc37629a37271852fadd4ba0c188af"
+        },
+        {
+          "stage": "custody-reader",
+          "passed": true,
+          "assertions": 170,
+          "result_sha256": "8982f8ac1b3478a60f71c8bd8c137af1885aaae94646cac4e302f5707043a61f"
+        }
+      ]
+    },
+    {
+      "root": "m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c",
+      "source_receipt_sha256": "a2005d748a53d1ca3572b0b0d2946d401ef87099a9bde30b14c22ead3cb07caa",
+      "head": "f4c4feec9fd959cea5499309f8b52a9d144250ac",
+      "console_engine_sha256": "C8F0A6BC45A19B33541501E57F6F7CD972AB18453743266339D495CBBE846643",
+      "changed_source_paths_since_run": [],
+      "stages": [
+        {
+          "stage": "custody-writer",
+          "passed": true,
+          "assertions": 280,
+          "result_sha256": "fde56849baa2a1a1d0f6fab32686b9f3a4fcd78eff82a0637924bde3b55c6f96"
+        },
+        {
+          "stage": "custody-reader",
+          "passed": true,
+          "assertions": 177,
+          "result_sha256": "e0636dd43daaaf8b93b0bbdf91c90b5181a599771f7c51d8c947001748d9a8f9"
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "log": "clips.log",
+      "assertions": 13,
+      "sha256": "7aa5f978864fef17bf11e3a09e2604603f62c296afd436a47aeef951d908670d",
+      "passed": true
+    },
+    {
+      "log": "feedback.log",
+      "assertions": 35,
+      "sha256": "137b49c9b6cdae966ad41719313639f7ff88dc502f95341713fcfa7f0cf98b78",
+      "passed": true
+    }
+  ],
+  "unit_sources_unchanged": true,
+  "links_checked": 51,
+  "diff_check_passed": true,
+  "cleanup": {
+    "allocated_savings": "unmeasured",
+    "compacted_roots": 28,
+    "archive_entries": 528,
+    "removed_files": 528,
+    "ordinary_engine_inactive": true,
+    "full_builds_created": 0,
+    "evidence": [
+      {
+        "sha256": "49C4F8BFA0D57389D775E8BE37BBB086AAC9F025A2485C21E0205B0C810508B6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-expected.json"
+      },
+      {
+        "sha256": "BA9E7CE593600FC3FE6E0009694D148FC6214F2EE756B95FE1CDC2183D589200",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "9407F1C0CAA0E2FA58E591EF4CF2D9B25FF2D347AC40B581E20BB28983ED1A3D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "7F23E2A88FA62AA6F16F8DE5AA1CD778F76277180276CFE21D8F95845C71449A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "06FD7D09FB4951211DCC7BBCBC5BD3A9FED793617FFC30C5CBE4A0AC19B4DF46",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "A0051AA9ED1954A6D95C1D8573E505A9C3B21DEFDE7E8CC684A0F258D01B4BC2",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\source-identity.json"
+      },
+      {
+        "sha256": "60115FEC3B1DB369F5BAA0877D37D3BD4DC748F9B836D79B0CB50246268152E2",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\P5 view A.png"
+      },
+      {
+        "sha256": "43D07A2D7430EA1962CE2616F1EA3B9EC83AFD6C37C5E2861A104F8DACC89F46",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\P5 view B.png"
+      },
+      {
+        "sha256": "14707114DC6C187F17B37D509C0F6919CBA914A52EB164B0759AE7F8903A31B6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "D4317604F084E452B13AC0B914698D6F5DDBB62E37CCD5B411A0FA63AFAFBE17",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "925725DF185445126425D5B1120F992408B99838911234F2583A784725F6F8C7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "714F52ADA314319D3946532C5B3121B37D2C3129861ADE91A9757E7F02483FEC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "B5AC73FB38B12C046A9B6545EEB18FFD487DDABDEE9910C5EC6E6E6FA2DA8771",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "4647006DF1C1EF8E27D300911C510D5299E552DCD714C43F22CFE0639420BC45",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\source-identity.json"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "0F78D903A99E0E56AAD276795965C3F00BF757A0B19E532A4CBC2CBDACA7216F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "E076E3FF7136614E16B70B72C3059C882E1A976B7BA89C0FBA6AB4044A130ECD",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "B5AC73FB38B12C046A9B6545EEB18FFD487DDABDEE9910C5EC6E6E6FA2DA8771",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "3530EC9AD39434F3842FFA700D4B78D6C623944908488483AFA52DD82494D433",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\source-identity.json"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\P5 view B.png"
+      },
+      {
+        "sha256": "4C63670514AF310DEF38C1E796929FFF70A97378D3AD37B5167378E995D79A2A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "63473DF46FAE93F67E0A9EF1D44F15AD4CDBC3CD2D4C7D1180D4BC71FD758A4F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "D95CACE33B796EC3D7FB3EB4FA359EBF2327D58AC7186F33FCA375B1B6737B98",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "B5AC73FB38B12C046A9B6545EEB18FFD487DDABDEE9910C5EC6E6E6FA2DA8771",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "3C6F5B3D608C84C1FA071AA448995C318D8C83C740342A5AC7C6B3F51AB5327A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\source-identity.json"
+      },
+      {
+        "sha256": "74776B08E19EBF44570CE91E12E3C6CBFB7EB1ACDE33F127879FE575211E172E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "74776B08E19EBF44570CE91E12E3C6CBFB7EB1ACDE33F127879FE575211E172E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "74776B08E19EBF44570CE91E12E3C6CBFB7EB1ACDE33F127879FE575211E172E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "794791F5E49DB32BE7DAB5302ADCBC7F507718CF0106CEAB9B1BE55984120C8D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "F7B99900464317A373C1DF9B4044CA40FE82CC244AFE04630BD32F35386C6A64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "B5AC73FB38B12C046A9B6545EEB18FFD487DDABDEE9910C5EC6E6E6FA2DA8771",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "01EF779D4A4AC9A0A09B95F8C7CDDDE619F4689C8EA45E44DA2E3C46F494674A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\audio-source-identity.json"
+      },
+      {
+        "sha256": "35EF7681604BE589E48B7D0FA655E065486433210BCBFDF991EF9652DE68F458",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "DBD520B878D16F17ADA3EFFEDDD39F454A5ADD6EA32B4D93A7E4795C14B6DED1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "C9DB431F23D1B93477838D4990A4D34ADDCADB163E4616825C65A3E2FD8B21CA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\P5 view B.png"
+      },
+      {
+        "sha256": "111574F8A2BC2C3A9DD99E04399D56C2CCEEAC0A86DD710F992F9CFD5CF766FC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "CCF79F1EF5775EFA205EEFDECE2C3EE4E55569A4FCA117A8C4A774F9E31977D0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "AFA673CB3128164C8EF4FD8E24CCAAF40C15C98C774B2DA78306A8E4D4D28A53",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "B5AC73FB38B12C046A9B6545EEB18FFD487DDABDEE9910C5EC6E6E6FA2DA8771",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "CCD686D52FCDCD90C178DE84214AE53BF29D21BF41B96631E74765B2E0F7D656",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\audio-source-identity.json"
+      },
+      {
+        "sha256": "3282B00F2D0CF476917E4AE9A442FFF9D06BF12D77F3B3437F496FBF1DF871F1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "3282B00F2D0CF476917E4AE9A442FFF9D06BF12D77F3B3437F496FBF1DF871F1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "3282B00F2D0CF476917E4AE9A442FFF9D06BF12D77F3B3437F496FBF1DF871F1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-expected.json"
+      },
+      {
+        "sha256": "1F00D912D2D0A864D4C364A62A6A928291DFE89A43900FF8775A11D74BAC7406",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "92A7AF1CA267074F3B117B77F768B7AF30FA737CEE9DE8DCC2A8D923C0ED9414",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "21DF347EB79EE946BB92CCEFF63F9FD0ACDB84C98111680281B6EE568586601C",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "EA36ABE088298E932C931D2BDC20EE9D5362656626DDA89DF541C7D6D2E107D5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "248362919233CB2DCAF984C3BA68D6211A3EE3D943AA514D67E93ABF756E685F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\audio-source-identity.json"
+      },
+      {
+        "sha256": "C5B7E843E12D1EA0A4889F7BF2FA72BE8E226AF7B7D5CAC9D9717FE5D681235A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "C5B7E843E12D1EA0A4889F7BF2FA72BE8E226AF7B7D5CAC9D9717FE5D681235A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "C5B7E843E12D1EA0A4889F7BF2FA72BE8E226AF7B7D5CAC9D9717FE5D681235A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-expected.json"
+      },
+      {
+        "sha256": "BB9701079CBCDAA6729CD32C8A274A3C1B33B7C77BC2FAA9C5813A4825443AE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "52F8B55E5CB4F5B30FA5EA1629EC78B2A5099388AFE16C00CFC11ABFFA9EA595",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "D9BC08AB070FCB38D72A67E4B9979AADF622648C30E85C500EDE65851FE2C3DA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "4B4E5B2D436896F1BDCEBB795E18CB5281E1A1F43548309E2F3088A653358032",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "33B233DB3F25B15D478B222BB30D81DFC991F218682580D31D3E714B61B57E8F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "FEAB25C766F8A98D315CDCB826954585D839B5ADAA18E061623EA1B993FE7587",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\audio-source-identity.json"
+      },
+      {
+        "sha256": "88F530458601111750BF6FDD5478C30693A16591243B8BEFD62E302E8E64CC25",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "88F530458601111750BF6FDD5478C30693A16591243B8BEFD62E302E8E64CC25",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "88F530458601111750BF6FDD5478C30693A16591243B8BEFD62E302E8E64CC25",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "4995CE907B36CA3D5DB32766834D1E061BDD56D5A3DF644B4665CC723468F4FC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "FE0160A537441D14D235486FCE571B424999B12638A58E2AD32A0F95E09BBC52",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "0976832FDE126BAD83B974081458BD0BD7EE4F5ADAB01BEB558E755239EC913D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "C559C88CEE375C045450BB86B54D83903E1818229AD5B68AEDA0DD827141572C",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "BCE99F60DE38C0A51B422CBC72DADFB081DF2D26712C6F25A5D8D92F4CC2C72D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\audio-source-identity.json"
+      },
+      {
+        "sha256": "AE0CDF42A45424C27941C17D9B14A6A0130C617C7F1DCE4AC7077BE5B1834881",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "DE691682BBEFD54821F4AEB1218E239425072188B8C1ED654EA9D89E303DDBDA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "D2DBD2CC804C8EC158235E670810FAD9F4773D0A3BA9677C3CE62E41C7A70267",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\P5 retired view revision.png"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\P5 view B.png"
+      },
+      {
+        "sha256": "C08022DDD4C20B4C61EB3FAD1BA7E3BF8E37351DCCC667ADF6EC32FE8EB27AF7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "CECB2A019C44BF6A9AF122BE85111D00E6DBCF9CD0E8060E17A45E516C6FCAED",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "E9D874B46E1C277DE500F224F2142816FE728FC195D930F509B0A7D14657DBE9",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "BCE99F60DE38C0A51B422CBC72DADFB081DF2D26712C6F25A5D8D92F4CC2C72D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\audio-source-identity.json"
+      },
+      {
+        "sha256": "FDB2E3943FEDBFB7126C0D466AC2B00027ECE11AFF5AAAB866F1AD23E41E772D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "FF33FB766C3255A15C7511A7563E64C511E31CCEB9B9F0D505410FA67218F5E4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "65BA0EF2C4DAAA79133FF6204383DE0CC84D8A9DF2A96CE68882DA68F39ED714",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "A0A5EB47E5D403D6716F7A5EE8520C9EA00BF14ACA1C97C1B40FD2749287E45F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\audio-source-identity.json"
+      },
+      {
+        "sha256": "72C435EF492A6293D4DED175D976443C2A8E4492E5F16130DA32F251B0F10BD0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "2BA694430BA4C2B5F33C01A6C69CB0C9812C2FFE935BF389AF28EAD10F2474FE",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "5B491076D58BBB1AE6D8D92A0936D0BFCAF48FA3459AB896A5024653BBBE79E3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\P5 view B.png"
+      },
+      {
+        "sha256": "26D9910EE768338DE86DA05BCB6A7529A061F016B666BFC994EF131178FD20B6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "DD4E9059CD9A0D0382BDAF74466BF56CF42357DF14142F686ABBEB7040E7A23B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\p5-stock-sound-settings.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "60C027B933C4140CAA9D4358BA296B3138F7B13E1D76B765551535D57F0A1828",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "663FDC770BF7921A895C949D0C6E2F0FA1E8531556E313F1A75B6F5006F18A8E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "4271D3F57D3E5B948F1A08C9BBBAA1E2AF0047A47BE0A2B2CEB4563A5E0908B1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\audio-source-identity.json"
+      },
+      {
+        "sha256": "997CA7F6D3D05B8396975DA18D0A45953AB33622131072B8AAB91B8CAAFC8012",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "B25C2284140CD5C70F8EC207A33438EA3F1046C805970532795D7BBA0D9625C1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "78DC6D9FC2329070D1C20CFFAE24DB432E629DF3767BE2853CDD7FC27ABECFBD",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "1D4C34C1D4F0469A2E88EFAC488C8A25F055C6CFDA0A023CAADC7153C389B25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\m2-presentation-reader-covered-load-1.png"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\P5 view B.png"
+      },
+      {
+        "sha256": "BF98BA9A0DB1425AEE93C988C27F504DB657B4D11159E43B9D2A2D7C417F0FA0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "DD4E9059CD9A0D0382BDAF74466BF56CF42357DF14142F686ABBEB7040E7A23B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\p5-stock-sound-settings.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "F6726F16B5A96E628BE8EC90F3CA6AB3EFADC46830BC5FF06E9F082D6E659DAC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "BB21D1FE67E9CB0CE8F93312197C33B0BA34F333C37F2595496D62E668B42B75",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "77CC2D52DC89928710FDC43B642B1284548DE3337C6E09273C739906859462D0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "0CA9EE4AB2800D6DC12CE2B965EF9B5015A7C3754F57CE1BFE1AE0CF93B92202",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "2D050BC9F57FD99741C113994962BDFA1FF39C474FDED7C6B2C0E91ECDF0756F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\audio-source-identity.json"
+      },
+      {
+        "sha256": "96B80FA4FFD61F49822293502C67655A395EFFABBF95FD737E532FC63AF73AD7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "6539E57FE65F057AFC2E45E741960295717DADC902453C68D2BD221AFBC8F075",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "A82A7D12029544542EED7C6270316A6CF949551FA07E8856234441C9FF72F2E7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "9201FF08256570AB83976D850078953618F2AB3AED2DE4E848AC6832AB5B9D61",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "370C261157B20F35988AC668E0FAA42D8D3102229C173ADC4DD70909B6A61E8F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\audio-source-identity.json"
+      },
+      {
+        "sha256": "6DF17BED8F5D4D30327A2BA897670D0E43D28DD56B07EB4BC7EEC7A7FE430C15",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "6DF17BED8F5D4D30327A2BA897670D0E43D28DD56B07EB4BC7EEC7A7FE430C15",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "6DF17BED8F5D4D30327A2BA897670D0E43D28DD56B07EB4BC7EEC7A7FE430C15",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "9955A2460CFDEE23C393481AEB30BF4B31A468AE43EC33F01D74A4EA04C0D1B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "543BB54949D1B65E17EC7F45E65AEDD69F574B831E026347E475B71B09674F0D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "2DC81CCAAFB00BA4523CA7D1DBBBAF268F9D8A3573FFBFD47CD5D59A26640B7E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "E53B05C717841B95DE1AB12F3A236D84E62AE1F8F5B707772EB3A81136CAF0D5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "DF649ED65C7BDA710C894F70188917D75599894BCA172BADC39B110738203730",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\audio-source-identity.json"
+      },
+      {
+        "sha256": "AD819110D99F900A5D52A39D209EFD53DC5B3FB7A6964EBFDBA04ECBCCD01ADC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "AD4A62FCE862A8532D21D47A9ECED4A08B081FBBFB8709239E730DD1B2D5B9E6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "982EDADCBF2610EC0A86B3C08BA72057FF4555F75A924E87F53AD5D64EA55888",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "1D4C34C1D4F0469A2E88EFAC488C8A25F055C6CFDA0A023CAADC7153C389B25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\m2-presentation-reader-covered-load-1.png"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\P5 view B.png"
+      },
+      {
+        "sha256": "9543056EAD2005337B89BFAD6DE43F623FE289983D757E8CEBD2AD83B6F02D3F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "DD4E9059CD9A0D0382BDAF74466BF56CF42357DF14142F686ABBEB7040E7A23B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\p5-stock-sound-settings.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "F338636D7A7F4D817B94F348F77B50089332C6C412282873E4B1E623EBE89EEF",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "08CB1ECF3AB49D9E6011EDCB97C096B40FC86130A896DFAD8E4F7146D1E7A315",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "32913D3DDCF543A71C488F4F23D84863E3A2C0CEE5422D069B1E3AE5FB63EE84",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "FBCCD4A1B210E1A848BECF86196253DC3D40A95B9D53ED52F4D176B56CDB830E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "DF649ED65C7BDA710C894F70188917D75599894BCA172BADC39B110738203730",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\audio-source-identity.json"
+      },
+      {
+        "sha256": "C436F874F1A08432248EE82A6E5672D55B728E378462737B26069E4542A5EE01",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "C16CB3F1C785DF2264C6AC288DC6DE123A5A7E9444640F8AF141DBFC27E376C0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "F89E411EFF66D6CF977882AC9A49E027724E1139F381415821BF931A4002BEBC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "1D4C34C1D4F0469A2E88EFAC488C8A25F055C6CFDA0A023CAADC7153C389B25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\m2-presentation-reader-covered-load-1.png"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\P5 view B.png"
+      },
+      {
+        "sha256": "CCD994CF55A211FAE03012A390399542C275C1046CE32E530F1BAC92BB4AD923",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "EE3AE02AA9858322CD63152DA6E90C9ADAFDB07432DC160B92A0A4279A158F6A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\p5-stock-sound-settings.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "4CB4A06C5CC1924C2CAC992078D465731735BFAE879AC7A9503D1E2E9E92E578",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "356F20202ECA81089DB5AEAFF416098DACF576575A864ED81AC50491E85CA5F7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "0F561808C14D2BE1E43B73EB028016E714CFB75F11DA16B49B86B65757067AD9",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "A52615BA6D3195DB1FC716C78601B2D62CF73DB002645F42AC7BB84291020604",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "E52913B196F1AC920B9A27E880693123AC9A63187CC0C36B49809912E339D8A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\audio-source-identity.json"
+      },
+      {
+        "sha256": "288D8773C5BFE15850B19DB1D4A64742C9F8C57CA4AC107E134A5FF7CC501DEE",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "288D8773C5BFE15850B19DB1D4A64742C9F8C57CA4AC107E134A5FF7CC501DEE",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "288D8773C5BFE15850B19DB1D4A64742C9F8C57CA4AC107E134A5FF7CC501DEE",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "D16C60B02C64F0587BC1BD5463271C074B7BFAD717CB2F99382FCE90B8DE8628",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "0A5BBA42DA642C87786A4FD0C0BBC4CD1480A8E5C6A3B9E97357ABE95D613E08",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "F6996CD59BBE6B8A69EC4541A261EE84A16BDECCDE9BD520036C3A5841E56A23",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "0093DE516FC9A6C3FA83990A55D375AE08CA7E72671998111E97929A1436220E",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "E52913B196F1AC920B9A27E880693123AC9A63187CC0C36B49809912E339D8A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\source-identity.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-resource-engine.log"
+      },
+      {
+        "sha256": "1153CD7E1BD4977609A004D8A33F1790D76F7040BE7D371E191067FA93E64B84",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-resource-fixture.json"
+      },
+      {
+        "sha256": "1DFA3B1DB68FB9E13D2B169AE4B3CCDCB8C4443394663AF860317C4EBF4AECF0",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-resource-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-resource-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-resource-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-routing-engine.log"
+      },
+      {
+        "sha256": "2993D7583DAB8FC02B5F00AD5552F09CAB53098B43F51BF73DD5E00275A2BFED",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-routing-fixture.json"
+      },
+      {
+        "sha256": "48A1B5646371E8CFE06F95018EA25F353433B47FB6C7D0A024B4EDC0DEBCDD08",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-routing-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-routing-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-invalid-routing-stdout.log"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\audio-source-identity.json"
+      },
+      {
+        "sha256": "16438EE619EAC4E038516EC340E7C051473667D9950CD8A4889D91734323D8F9",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\source-identity.json"
+      },
+      {
+        "sha256": "D87ACC9612916B58BA13E0CE695A5694595E6CAE966607C91A0ED20E2E7AC712",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference\\audio-invalid-reference-result.json"
+      },
+      {
+        "sha256": "369A257AA81DD3CCBF7CE82EDB4F5FA0FFD26570C3F03540EACD3CC16B50B40C",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource\\audio-invalid-resource-result.json"
+      },
+      {
+        "sha256": "D285DBE9C2E6FF784BE3A4068184D7FA5AF97B111C591358F3618A286AF8E348",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing\\audio-invalid-routing-result.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference-engine.log"
+      },
+      {
+        "sha256": "4224F8FC26040CAB1BEDF6186A9726F0E731AB17EEFCB7847B95B05A8A1F6652",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference-fixture.json"
+      },
+      {
+        "sha256": "D87ACC9612916B58BA13E0CE695A5694595E6CAE966607C91A0ED20E2E7AC712",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-reference-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource-engine.log"
+      },
+      {
+        "sha256": "6F355A09254AD251B1C7A2F38576EF0DB3A9ED59ACAC8B0A01D9490D95486BCC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource-fixture.json"
+      },
+      {
+        "sha256": "369A257AA81DD3CCBF7CE82EDB4F5FA0FFD26570C3F03540EACD3CC16B50B40C",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-resource-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing-engine.log"
+      },
+      {
+        "sha256": "962E702BC780235CB8EC90538A695F6FC113D17180E7081D5A77216CA689D1FA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing-fixture.json"
+      },
+      {
+        "sha256": "D285DBE9C2E6FF784BE3A4068184D7FA5AF97B111C591358F3618A286AF8E348",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-invalid-routing-stdout.log"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\audio-source-identity.json"
+      },
+      {
+        "sha256": "733320555053B59616FB4484117F3371F3E754EA1D881BD4EE7F37E4856F0B69",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\audio-source-identity.json"
+      },
+      {
+        "sha256": "932E238D6B6CA986521C1974DC84A2E8430530EA5880B9629EFC796A8C815D83",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-reader-engine.log"
+      },
+      {
+        "sha256": "4D2603F71101860072BE8392BD5B0FCF716859D8559163F575AC7FC8BEDF3CF5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-reader-fixture.json"
+      },
+      {
+        "sha256": "AEC67BF820843A15B85F705548C23D5DDA7CCECB30186228F4B199AF9BCB2AC5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-writer-engine.log"
+      },
+      {
+        "sha256": "7A2BDC069E1DF5ADF9A91A5794692DA323B66F0C3B70B96F5B32DCC3F130EDDE",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-writer-fixture.json"
+      },
+      {
+        "sha256": "50A15E5BA0BC47C60E42FD564F1A59E47B3B5510FF8A266BB5D6F4BCED1CEF68",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\custody-writer-stdout.log"
+      },
+      {
+        "sha256": "733320555053B59616FB4484117F3371F3E754EA1D881BD4EE7F37E4856F0B69",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\audio-source-identity.json"
+      },
+      {
+        "sha256": "835B413A3296539D9DD6AA60D9F20A207994277C99352B8062AE3EE285154171",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "835B413A3296539D9DD6AA60D9F20A207994277C99352B8062AE3EE285154171",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "835B413A3296539D9DD6AA60D9F20A207994277C99352B8062AE3EE285154171",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "B92ED2884B565AA38EEB95F1F0D38B8521F0843EFAB391F799BBF8E55C8397EA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "D379767ACC32923D646F0F2A39E76F762F3A5457977332ADAC814B34EC45332B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "AF934EDF857900D2CDBABB368BD5921E9FF39089A964F7EB80543C4CFBFB8DFD",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "E4CED9E45BE4909DB26071BC668DB7C15EA329AEDD1078170D8197D2A31F6EA6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "5105BD708021F7C77EEAC92FF35C1A75ABFB3947E1E02B107B8697166D60C103",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "A4E6A6F6535FBE267B7F57736E5F24A62211D798B496C2D853365BDC49BAE25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\audio-source-identity.json"
+      },
+      {
+        "sha256": "D80B24A7EF0AB79DCD99CBF6FA991E2E557A7D6B811A82D8962336AD0754E5DF",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\controlled-preview-corrupt.zip"
+      },
+      {
+        "sha256": "7F213B6060E95ABE9D3866F5F7E7984A6274F32C14ACF555937ECF916ACFF477",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\controlled-preview-mismatched.zip"
+      },
+      {
+        "sha256": "7042B4660F6373074E1EE9BCB01FF57B7E10F624C1BDF36B7958C4D7B8F4AACC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\controlled-preview-missing.zip"
+      },
+      {
+        "sha256": "1D4C34C1D4F0469A2E88EFAC488C8A25F055C6CFDA0A023CAADC7153C389B25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\m2-presentation-reader-covered-load-1.png"
+      },
+      {
+        "sha256": "45C665092DCAB08542BF16E3336E249E956B547A5B1653E934E49C67A4484A60",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\P5 view A.png"
+      },
+      {
+        "sha256": "D8F255DD59134DC3ADF10B217AB484E267237EF6E52B9BB368B2B37AB369C2B3",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\P5 view B.png"
+      },
+      {
+        "sha256": "44000CA4EFE6B6268D872D27D1E0AFDA8E3D76D949D29ED25BA819503073F668",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\p5-save-picker-overlay-exclusion.png"
+      },
+      {
+        "sha256": "EE3AE02AA9858322CD63152DA6E90C9ADAFDB07432DC160B92A0A4279A158F6A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\p5-stock-sound-settings.png"
+      },
+      {
+        "sha256": "AD6E89BF0186709C7912F0FFDE1EC8A2C188674F2BE1A35E98606607293FBC64",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-reader-engine.log"
+      },
+      {
+        "sha256": "0941AEBE535865958E883A7E4CE4564F6A8CC151F1C8814D9C750C3FEFA26831",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-reader-fixture.json"
+      },
+      {
+        "sha256": "864EA58245EAED35D35A0C2F785FD40C1F39379A1EF36D6984DDDD3CFCF6DF09",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-reader-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-reader-stdout.log"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-writer-engine.log"
+      },
+      {
+        "sha256": "F529C8AD4F816A2B9873E6147077D373EEE60E851EAD2491E49BF9CDC410B3A7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-writer-fixture.json"
+      },
+      {
+        "sha256": "57E0BFDD78395CC70A4546330749640D6190ED531FF3D56DBDEF8392D89936EC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\presentation-writer-stdout.log"
+      },
+      {
+        "sha256": "A4E6A6F6535FBE267B7F57736E5F24A62211D798B496C2D853365BDC49BAE25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\source-identity.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-defeat-engine.log"
+      },
+      {
+        "sha256": "6F7F33597E5DDBD389F79CEBC92B2747E8FBCFDA4CC220769F1B85A2BDBA04CC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-defeat-fixture.json"
+      },
+      {
+        "sha256": "D0AE6845528684CC0ADA17252A2CF310608D4AC4A726E8AE3D6F8C3367B5A986",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-defeat-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-defeat-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-defeat-stdout.log"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\audio-source-identity.json"
+      },
+      {
+        "sha256": "A4E6A6F6535FBE267B7F57736E5F24A62211D798B496C2D853365BDC49BAE25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\source-identity.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-defeat-engine.log"
+      },
+      {
+        "sha256": "061A2E651DCBC899DC7BBFCB80137E65ED23FB16139E589D9892C11F8E2011CC",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-defeat-fixture.json"
+      },
+      {
+        "sha256": "5BDAEF0009E7CA1EE015A7E9FA624EC1AB22A6E18CA7EA6BBA9087EFFFEE1E91",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-defeat-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-defeat-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-defeat-stdout.log"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\audio-source-identity.json"
+      },
+      {
+        "sha256": "0AD2D01FF515FDE3F20BA818C632416826340F1B4D8CDFDBA6597EB6F296C046",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\p5-actual-player-defeat.png"
+      },
+      {
+        "sha256": "A4E6A6F6535FBE267B7F57736E5F24A62211D798B496C2D853365BDC49BAE25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\source-identity.json"
+      },
+      {
+        "sha256": "A0C5D9626E00947BA7F562A3ED79085078EF702308D3799586F37D1B6869B484",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\audio-source-identity.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\custody-writer-engine.log"
+      },
+      {
+        "sha256": "870F65A11CD9854EC603BDC7C28BE3F53DCBE74E89975E5B8CA14D15D94E19E7",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\custody-writer-fixture.json"
+      },
+      {
+        "sha256": "AE596D3685BF7FAF6949D52D9AC9FEBF16A5D93E337BC14AF5D800B73B07DD6A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\custody-writer-result.json"
+      },
+      {
+        "sha256": "F08615B32F6CD57F664728BC55937178BF0602C2E01E9ABB92D7F7C509CE0128",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\custody-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\custody-writer-stdout.log"
+      },
+      {
+        "sha256": "A4E6A6F6535FBE267B7F57736E5F24A62211D798B496C2D853365BDC49BAE25B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\audio-source-identity.json"
+      },
+      {
+        "sha256": "932E238D6B6CA986521C1974DC84A2E8430530EA5880B9629EFC796A8C815D83",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-expected.json"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-reader-engine.log"
+      },
+      {
+        "sha256": "5FFFEDE40FAEF15967D0F33EACA9C099EA2FD97AEA029FF24CA8D978FF1C2D16",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-reader-fixture.json"
+      },
+      {
+        "sha256": "E0636DD43DAAAF8B93B0BBDF91C90B5181A599771F7C51D8C947001748D9A8F9",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-reader-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-reader-stdout.log"
+      },
+      {
+        "sha256": "9DA431CFA54B9E28BCBB2085988C041ADA09CB59D802E1BEA45C78390EA9D52A",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-writer-engine.log"
+      },
+      {
+        "sha256": "4C299775240A28C29917C95526EA583295010C027E905FBECC3D5E29E87FE979",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-writer-fixture.json"
+      },
+      {
+        "sha256": "FDE56849BAA2A1A1D0F6FAB32686B9F3A4FCD78EFF82A0637924BDE3B55C6F96",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-writer-stderr.log"
+      },
+      {
+        "sha256": "9BD4430CF853DE5239B889206F0ED96FECBE62F89FF33DF4776EA6C42C7C39D4",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\custody-writer-stdout.log"
+      },
+      {
+        "sha256": "53A4352A25A4B9FE22A0C9E72176A1D4872AD8C2150D59C71E9E11675CEFCE36",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-1.png"
+      },
+      {
+        "sha256": "6945555327C1D442E0A90A7D06DA3C4B80CE44C84FB6E9954D272D645E02FEB5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-2.png"
+      },
+      {
+        "sha256": "249ABFBE620564C0A1607A7C50BE9560F3088387A08327789AB73E474B77F06F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-3.png"
+      },
+      {
+        "sha256": "249ABFBE620564C0A1607A7C50BE9560F3088387A08327789AB73E474B77F06F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-4.png"
+      },
+      {
+        "sha256": "F03BC4DAA227AE53E4B93EB786D72960213222207A55D782F383F0C786B5E95B",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-5.png"
+      },
+      {
+        "sha256": "6945555327C1D442E0A90A7D06DA3C4B80CE44C84FB6E9954D272D645E02FEB5",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\m2-custody-reader-covered-load-6.png"
+      },
+      {
+        "sha256": "B5361F7336FFE2A824778D24194324FE061A0471B2EBE536D3ECF5DE3ECC5DBF",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\p4-cold-partial-world.png"
+      },
+      {
+        "sha256": "4E85C238C1CDF8D798EFF4DA9114C2B30E79DA7E9B4AB6B0FC5F7F3FACCB1796",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\p4-stock-partial-loot.png"
+      },
+      {
+        "sha256": "D0F3D31B23CB4E53C9BD74C4CF9B5383E180CA3FEE800FEDA3C7311D908D3331",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\p4-stock-quantity.png"
+      },
+      {
+        "sha256": "A2005D748A53D1CA3572B0B0D2946D401EF87099A9BDE30B14C22EAD3CB07CAA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\source-identity.json"
+      },
+      {
+        "sha256": "2B7950C9B269309880BB4706E5A3682C52121039FF92FD0C29D1CA796004CC11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\audio-source-identity.json"
+      },
+      {
+        "sha256": "932E238D6B6CA986521C1974DC84A2E8430530EA5880B9629EFC796A8C815D83",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-expected.json"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-reader-engine.log"
+      },
+      {
+        "sha256": "ADFA7C11E0843FC2D084DDA68B59C795FD9F9061497C7295E4E9C211B1D1B6B1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-reader-fixture.json"
+      },
+      {
+        "sha256": "8982F8AC1B3478A60F71C8BD8C137AF1885AAAE94646CAC4E302F5707043A61F",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-reader-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-reader-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-reader-stdout.log"
+      },
+      {
+        "sha256": "554054A141B798078E4A93FC360A602B580ADDEB5324C47D43134694AC7C0DE1",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-writer-engine.log"
+      },
+      {
+        "sha256": "EE0FF84A795CD5EF59BD63D2904F17F576742AF882CE7D66F3DB598D2F624EFF",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-writer-fixture.json"
+      },
+      {
+        "sha256": "AC4D5DC14A3E5812EDADEA443900123321DC37629A37271852FADD4BA0C188AF",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-writer-result.json"
+      },
+      {
+        "sha256": "D99BD6B8DFD6D7F02F68943A1852A25494E6ADC0E39AF8E51DF6A344C6901F11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-writer-stderr.log"
+      },
+      {
+        "sha256": "99A1F5C05F8B42A98C1353A644C0527B7FBDEBFB7A944ACD272CCF7D46CC34A6",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\custody-writer-stdout.log"
+      },
+      {
+        "sha256": "A2005D748A53D1CA3572B0B0D2946D401EF87099A9BDE30B14C22EAD3CB07CAA",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\source-identity.json"
+      },
+      {
+        "sha256": "7AA5F978864FEF17BF11E3A09E2604603F62C296AFD436A47AEEF951D908670D",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\p5-units-518733ffb6c54090acf75337590b1df6\\clips.log"
+      },
+      {
+        "sha256": "137B49C9B6CDAE966AD41719313639F7FF88DC502F95341713FCFA7F0CF98B78",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\p5-units-518733ffb6c54090acf75337590b1df6\\feedback.log"
+      },
+      {
+        "sha256": "8ADD9118F6952100C57AF1BEFBC6E4D021A92EBBB5CAB243ECC903AF34898E11",
+        "path": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\p5-units-518733ffb6c54090acf75337590b1df6\\source-identity.json"
+      }
+    ],
+    "no_reparse": true,
+    "removed_logical_bytes": 42052560.0,
+    "retained_evidence_files": 376,
+    "archives": [
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-c10c40ae549047218550ea7ac07fbc90\\p5-runtime-inputs.zip",
+        "archive_sha256": "189985432E473A92334D3844CFD0F36751A24F444B2876DBBCB16CC82034A2CD"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-d6f390a9d46d4cad9950625d00eb7cb3\\p5-runtime-inputs.zip",
+        "archive_sha256": "78E5EBD5618555659936BB135A3B4FCC72BA1E79CB6D37918C37147ABD013B3B"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b9f8ee3aa32d4f448d8d482daaec40ca\\p5-runtime-inputs.zip",
+        "archive_sha256": "39934AFDBBFD0A447A52AEBFF5BA65AB24FD4EAE5CE6EED891A19CC4DEBC343E"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-eef00e396bc04b01b6eb296b610d26af\\p5-runtime-inputs.zip",
+        "archive_sha256": "F05C7B5C3EB3F16C91D1E42AC03B225A07C577946D6BA43FE2E81C8253C518D0"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-4ae5270181984809b802f494b856ce5a\\p5-runtime-inputs.zip",
+        "archive_sha256": "7CB9146DC48208B09610F807706BB7CB0E4472357781EEDF29281A17276C78E6"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c5ebb3ff78af4d009ef732f657135bbd\\p5-runtime-inputs.zip",
+        "archive_sha256": "DC8CCA4E04BDD77EF27AB926E52D2E539A53DF1B71A3BAFD7EC101F27937C3CA"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-5eb674964e124940a547c35c4da33f4c\\p5-runtime-inputs.zip",
+        "archive_sha256": "979235FF6D63888C86C253ABDEF6D53E8251E5A1EC4882878CCF837285808C6F"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-eef97065d2e644ce90f294fc6e43e9f7\\p5-runtime-inputs.zip",
+        "archive_sha256": "78BBEEC3FE3E2571D9A9E281961040577213D96A81B593210F88216DC7273BB7"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-0c320c2ec138426ca4bc9f9b0c23ec1c\\p5-runtime-inputs.zip",
+        "archive_sha256": "04510839D976334F5026101B1C875087D52598BC0D2A8EE1D387EC346F9C9F5B"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-c72bd4dce90b4b1cbf50930d339151bb\\p5-runtime-inputs.zip",
+        "archive_sha256": "6958FFDAE877C90D86ABB5A351609749A35477FE855EDF048B4A2092CE1A54A4"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-0dc778092fff431abfc9c8d9a11773c5\\p5-runtime-inputs.zip",
+        "archive_sha256": "44CB71550500457D6129FA12859E2C3D2D2E406BEBD9F34E771D63C9E3D2C704"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-4e217a45123544dbbcfc96e93a63745d\\p5-runtime-inputs.zip",
+        "archive_sha256": "12B822276819767D7EB2E5ED17517E07E0D4BD8EA0E29B7C1D24B02EF8F5AEF1"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-9dd8a14ff9b64a058907162694e21723\\p5-runtime-inputs.zip",
+        "archive_sha256": "FC888693B0C637F46274E1DB2A9AEADF533DBD139D88848B84C186CEFB72B18F"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b94b2bdc48f8421dba87626c50e99f31\\p5-runtime-inputs.zip",
+        "archive_sha256": "5E594862C8A2A7D4BCD787D8D53DE13A11DCDD09645B9035B410EA27D5F12607"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-d72fe941a51842d1841012830ab692cb\\p5-runtime-inputs.zip",
+        "archive_sha256": "3F5F9034DBED403839D2FFBFB32E6328200A40B39EA7F8F49AB8F106504A0EB7"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-dfe49a3eb47842bea59cf403cfc40dba\\p5-runtime-inputs.zip",
+        "archive_sha256": "C981C5021AAD03931090986C03E6EF6A02045DC02F5A12CA26FCC23EF3356BC8"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-900f5f7fdb804d468b54a42adda2fa5d\\p5-runtime-inputs.zip",
+        "archive_sha256": "2580714A0ED55EDF19A6ECAE5DBE02AD4BC5F1F81AC2A10E635F48DED344F1E0"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-057c3afd218b49eb905ec257019159f1\\p5-runtime-inputs.zip",
+        "archive_sha256": "C8C818AA9DA2EDF94D75A001DD3BEBB8CC8DE0F8420EA869748B3701687853BB"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-9c1eab4a74bc46db9f1bf84385cfa910\\p5-runtime-inputs.zip",
+        "archive_sha256": "27D85BEDDEBE39254864DD9E8395EC6120F01CD59DA3EEFC64A575BE096F6B81"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-cf5e7b8869184253a02c38580f1f0358\\p5-runtime-inputs.zip",
+        "archive_sha256": "2C25DC4CB355692E8812E33D35278ABA03B27C88AB70818B7B2DFA67A815660A"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ff0dfbab32984bab9c871b0d5bb1e625\\p5-runtime-inputs.zip",
+        "archive_sha256": "572C5E7AD841209225023167479D44E8AC921DE01EDE8A01187D9C0B0B204796"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-ced50ea772484169a7ef030590e7e7b4\\p5-runtime-inputs.zip",
+        "archive_sha256": "3CCD73F518C6C816B02E763F5754368D8C3B147CB17908DE1582919F0A4A0666"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-5762d6adc52843c983edf077f70d62a0\\p5-runtime-inputs.zip",
+        "archive_sha256": "B393961E356E4D7343441E33705A9800BFC2B441F462DC3A10BA7B74852DDA79"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-b953a077f6c043e3978a3a775090a8f3\\p5-runtime-inputs.zip",
+        "archive_sha256": "AB3D4AA9DF0BB5EFF621BCCF5251FC9C585A0281378D5572E419AEB6289FD905"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-92023fdb54e54c52af21b5f401cce761\\p5-runtime-inputs.zip",
+        "archive_sha256": "5D86C13B5CBB04676EE57FDC26EB459D17D92214B8B5C49B159E396B23144FF5"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-b3bcdc228eea4fa6877bea1d43853277\\p5-runtime-inputs.zip",
+        "archive_sha256": "2860FE5C4F3BD636E7CEC8BE03B3999F0243EC8F70172C8E4E4EF54346384B82"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-rendered-58a60206bee34900b8c2bfbe3a012b5c\\p5-runtime-inputs.zip",
+        "archive_sha256": "AC4C297BB5C7A0CC4ECA9A4D340E1B1652FCF7DA1685A48686ECDA4E5D44E723"
+      },
+      {
+        "root": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717",
+        "archive": "C:\\Godot\\Projects\\Daggerfall_GD\\main_project\\tests\\.checks\\m2-persistence-headless-85231e8ff8424663a18381a27de15717\\p5-runtime-inputs.zip",
+        "archive_sha256": "5974E30215BD897FB886951C2DB79FE413E5E7395F19BAE0DC631A32D77FBCD4"
+      }
+    ],
+    "roots": 29,
+    "historical_runs_touched": false
+  }
+}

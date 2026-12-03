@@ -32,6 +32,7 @@ var _cue_results := {}
 var _impulse_issued := {}
 var persistence: RefCounted
 var faults := {} # Failure-only fixture seam; no player setting or alternate math.
+var _audio_sequence := 0 # Scoped delivery cursor; never saved or an outcome journal.
 signal component_settled(outcome: Dictionary)
 signal attack_settled(outcome: Dictionary)
 
@@ -335,6 +336,8 @@ func _settle(s: Dictionary) -> Dictionary:
 		outcome["knockback"] = impulse.duplicate(true)
 		s.components.append(outcome); s.next += 1; s.component = {}
 		var event := {"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"model":s.defender.value.model,"model_id":s.defender.identity.record,"source":s.request.source.duplicate(true),"point":s.request.contact.get("point",Vector3.ZERO),"component":outcome.duplicate(true)}
+		_audio_sequence += 1
+		event["cue_sequence"] = _audio_sequence
 		_present(event)
 		component_settled.emit(event)
 		if s.request.session != _scope or not current(true): return fail("physical_scope_retired")

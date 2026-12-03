@@ -16,6 +16,7 @@ func _ready() -> void:
 	color = Color(0,0,0,0)
 	visible = false
 	audio = preload("res://scripts/av/death_audio.gd").new()
+	audio.playback = shell.local_audio
 	add_child(audio)
 
 func _input(event: InputEvent) -> void:

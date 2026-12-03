@@ -36,6 +36,7 @@ func start(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
 	if settings == null:
 		settings = Settings.new(storage.adapter, checked.context.settings)
 		controls.declare_settings(settings)
+		if providers.get("local_audio_preferences") != null: providers.local_audio_preferences.declare_settings(settings)
 		if providers.get("combat_preferences") != null: providers.combat_preferences.declare_settings(settings)
 		if providers.get("world_materials") != null: providers.world_materials.declare_settings(settings)
 		if providers.get("view_composition") != null: providers.view_composition.declare_settings(settings)

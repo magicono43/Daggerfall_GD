@@ -31,7 +31,7 @@ func synchronize() -> void:
 		instance.label.text = "Empty remains" if s.ready and s.empty else "Remains" if s.ready else "Remains · unavailable" if s.state == "failed-with-recovery" else "Remains · preparing"
 		instance.label.modulate = Color("e8d6ac") if s.ready else Color("e5be83")
 		instance.label.visible = diagnostic_labels
-		if s.ready and not notices.has(s.corpse):
+		if s.ready and not core._save_capture and not notices.has(s.corpse):
 			# Optional finalized text consumes a retained observation identity even
 			# when disabled/offscreen; scene reconstruction cannot replay it.
 			notices[s.corpse] = true
