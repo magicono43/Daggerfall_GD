@@ -114,6 +114,12 @@ func declare_item_hook(id: String, builtin: Callable) -> Dictionary:
 	_revision += 1
 	return {"ok":true}
 
+func declare_climbing_hook(builtin: Callable) -> Dictionary:
+	var climb = preload("res://scripts/rule/climbing_formula.gd")
+	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty() or _hooks.has(climb.HOOK) or not signature(builtin,climb.CONTRACT): return failure("invalid_declaration","Expected pure climbing (Dictionary) -> int hook.")
+	_hooks[climb.HOOK] = builtin; _contracts[climb.HOOK] = climb.CONTRACT; _builtin_owners[climb.HOOK] = builtin.get_object(); _revision += 1
+	return {"ok":true}
+
 func declare_stealth_hook(builtin: Callable) -> Dictionary:
 	var stealth = preload("res://scripts/rule/stealth_formula.gd")
 	if not _editable() or not _contributions.is_empty() or not _candidate.is_empty(): return failure("registration_closed","Declare before preparation.")
@@ -298,6 +304,7 @@ func invoke(hook: String, value: Variant, core: SessionLifecycle, owner: Object,
 	var item_contract: bool = _contracts[hook] == "item-formula-v1"
 	if item_contract: valid = preload("res://scripts/rule/item_formulas.gd").valid_input(hook,value)
 	if _contracts[hook] == "stealth-formula-v1": valid = preload("res://scripts/rule/stealth_formula.gd").valid_input(value)
+	if _contracts[hook] == "climbing-formula-v1": valid = preload("res://scripts/rule/climbing_formula.gd").valid_input(value)
 	if _contracts[hook] == "lockpicking-formula-v1": valid = preload("res://scripts/rule/lockpicking.gd").valid_input(value)
 	if _contracts[hook] == "physical-adjustment-v1": valid = preload("res://scripts/rule/physical_adjustments.gd").valid_input(value)
 	if not valid:

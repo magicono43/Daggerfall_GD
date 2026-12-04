@@ -1,3 +1,5 @@
+**Climbing C1 extension, 2026-12-03:** The same CHAR activity owner admits actual climbing intervals (including secure idle and ledge positioning), climb-check uses and once-only rappel completion. MOVE reserves custody before resolving a check; assigned RULE/RNG results survive only until CHAR acknowledgement and the physical decision finish. A lost acknowledgement retries the same outcome. TIME releases the performed proof after acknowledgement; an unperformed interval proposal interrupted by zero-time event delivery/depletion is explicitly discarded without advancing its clocks/costs. No cumulative receipts or old-save migration is added. See [climbing contract](../../main_project/scripts/move/CLIMBING.md) and [execution ledger](evidence/IMP-040-C1-2026-12-03.md).
+
 **Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.
 
 # Ordinary activity — compact current state

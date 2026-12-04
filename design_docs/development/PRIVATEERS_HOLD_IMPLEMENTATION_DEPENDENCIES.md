@@ -1,3 +1,5 @@
+**PH-28 implemented / targeted-verified, 2026-12-04:** The issued C1 assignment is delivered through ordinary Explore input, the single MOVE capsule, published climbing DATA/RULE, CHAR activity and current native reconstruction. Connected corners and both real giant-stair-room pillars are in scope. See [execution/deferred ledger](evidence/IMP-040-C1-2026-12-03.md). Full-task dependencies, later MAGIC/water integration, human review and comprehensive/export gates remain open; earlier prompt-preparation entries are historical.
+
 **Next bounded assignment prepared, 2026-12-03:** The user selects PH-28 climbing
 and rappelling with Advanced Climbing as the default interaction baseline and
 connected-wall/pillar traversal as a mandatory project extension. The

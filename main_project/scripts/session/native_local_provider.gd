@@ -21,7 +21,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v3"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
@@ -111,6 +111,7 @@ func save_capture_profile(_scope: String) -> Dictionary:
 	return profile
 func save_capture_boundary(scope: String) -> Dictionary:
 	var core := lifecycle()
+	if _shell.get_ref().ground.climbing.state.mode in ["rappel","top-out"]: return unavailable("Finish the ledge transition before saving.")
 	var mechanisms: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()
 	if mechanisms != null and not mechanisms.save_status().ok: return unavailable(mechanisms.save_status().reason)
 	return {"ok":core.snapshot().ready and scope == core.snapshot().session and not core.world.projection(scope).get("state",{}).is_empty(),"phase":"settled-owner-boundary-v1"}
@@ -202,7 +203,7 @@ func player_attack_restrictions(request: Dictionary) -> Dictionary:
 	if not actor.ok: return actor
 	var proof: Dictionary = lifecycle().actors.encounter_capabilities(request.session,request.actor)
 	if not proof.ok: return proof
-	return {"ok":true,"paralyzed":false,"climbing":false,"casting":false,"ready_spell":false,"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR state"}
+	return {"ok":true,"paralyzed":false,"climbing":_shell.get_ref().ground.climbing.active(),"casting":false,"ready_spell":false,"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR/MOVE state"}
 func player_abort_ready_spell(_request: Dictionary) -> Dictionary: return unavailable("No spell owner is composed.")
 func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")
 func player_attack_contact(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

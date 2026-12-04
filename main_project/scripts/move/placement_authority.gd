@@ -253,6 +253,100 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 	_committing = false
 	return result
 
+## Climb/rappel use this same capsule, sequence and authority phase. The local
+## solver only proposes routes; every fragment is shape-swept before commitment.
+func commit_climb_grip(owner: RefCounted, posture: Dictionary) -> bool:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing or posture.get("session") != _actor_scope or posture.get("serial") != _serial: return false
+	var checked := prepare_ground_posture(owner,_actor_scope,"standing",posture.get("tuning",{}))
+	if not checked.ok or checked.actual != "standing" or checked.position != posture.position: return false
+	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
+	p.height = checked.height
+	_shape.shape = _capsule(p); _actor.position = checked.position
+	_state.position = checked.position; _state.shape.height = checked.height
+	_state.physical.posture = "standing"; _state.desired_posture = posture.desired; _state.pending_stand = false
+	return true
+
+func advance_climb(owner: RefCounted, request: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing or request.sequence != _ground_sequence+1 or request.placement_serial != _serial or not core.gates.simulation(): return {"ok":false,"reason":"Current single MOVE climbing phase required."}
+	var climb: RefCounted = owner.climbing
+	var posture: Dictionary = request.posture
+	var checked := prepare_ground_posture(owner,_actor_scope,"standing",posture.tuning)
+	if not checked.ok or checked.position != posture.position or checked.actual != "standing": return {"ok":false,"reason":"Standing climbing clearance changed."}
+	var surface: RefCounted = climb.solver(posture)
+	var start: Vector3 = _actor.position
+	_committing = true
+	_shape.shape = surface.shape
+	_actor.position = checked.position
+	_state.shape.height = checked.height; _state.physical.posture = "standing"
+	_state.desired_posture = posture.desired; _state.pending_stand = false
+	var mode: String = climb.state.mode
+	var travel := {"position":_actor.position,"contact":climb.state.contact,"distance":0.0,"blocked":false}
+	var ground_exit := false
+	var edge_attempt := {}
+	if mode in ["rappel","top-out"]:
+		travel = climb.advance_rappel(surface,request.delta)
+		_actor.position = travel.position
+		if travel.get("abort",false): climb.release(Vector3.ZERO,true)
+		elif travel.get("complete",false): climb.complete_route(surface)
+		if _actor_scope != request.session or not is_instance_valid(_actor):
+			_committing = false
+			return {"ok":false,"retired":true,"reason":"Climbing scope retired at route handoff."}
+	elif mode in ["secure","slipping"]:
+		var intent: Vector2 = request.intent
+		var metres: float = request.speed*request.delta*intent.length()
+		if mode == "slipping":
+			var gravity: float = owner.air_policy.gravity*owner.air_policy.metres_per_reference_unit
+			var n: Vector3 = climb.state.contact.normal
+			var down := -n.cross(Vector3.UP.cross(n).normalized()).normalized()
+			var vertical := down.dot(Vector3.DOWN)
+			var previous_speed: float = climb.state.velocity
+			climb.state.velocity = minf(owner.air_policy.maximum_downward_speed*owner.air_policy.metres_per_reference_unit/vertical,previous_speed+gravity*vertical*request.delta)
+			metres = (previous_speed+climb.state.velocity)*0.5*request.delta
+			intent = Vector2(0,1)
+			air.velocity = down*climb.state.velocity
+		if metres > 0.0: travel = surface.follow(_actor.position,climb.state.contact,intent,metres)
+		_actor.position = travel.position
+		climb.state.contact = travel.contact
+		if mode == "slipping":
+			var n: Vector3 = climb.state.contact.normal
+			air.velocity = -n.cross(Vector3.UP.cross(n).normalized()).normalized()*climb.state.velocity
+		if mode == "slipping" and travel.blocked:
+			var below: Vector3 = _actor.position+Vector3.DOWN*float(climb.policy.stride)
+			if surface.route(_actor.position,below) and surface.probe(below,-climb.state.contact.normal,climb.state.contact).is_empty(): climb.release()
+		# A real supported return does not require a roll or a fake landing.
+		if intent.y > 0:
+			var support := _ground_support(surface.space,_actor.position,surface.dimensions,posture.tuning,posture.tuning.contact_gap*3)
+			ground_exit = support.ok
+		if mode == "secure" and intent.y < 0 and travel.blocked:
+			var top: Dictionary = climb.top_out(surface,_actor.position,request.speed)
+			if _actor_scope != request.session or not is_instance_valid(_actor):
+				_committing = false
+				return {"ok":false,"retired":true,"reason":"Climbing scope retired at ledge admission."}
+			edge_attempt = top
+			if top.get("ok",false):
+				_actor.position = top.position; travel.distance += top.distance; ground_exit = top.grounded
+	_actor.basis = Basis.looking_at(request.forward,Vector3.UP)
+	_state.forward = request.forward
+	air.observe(_actor.position.y-_shape.shape.height*0.5)
+	var landing := {}
+	if ground_exit:
+		if mode == "slipping": landing = air.land(_actor.position.y-_shape.shape.height*0.5,owner.air_policy.metres_per_reference_unit)
+		else: air.airborne = false; air.velocity = Vector3.ZERO; air.takeoff.clear()
+		air.protection("@move/climb",false,_actor.position.y-_shape.shape.height*0.5)
+		climb.state.mode = ""; climb.state.contact = {}; climb.state.phase = 0.0; climb.state.entry = 0.0
+	_actor.velocity = air.velocity if climb.state.mode == "slipping" else (_actor.position-start)/request.delta
+	_publish_air()
+	if climb.state.mode in ["secure","slipping"]: _state.physical.mode = "climbing" if climb.state.mode == "secure" else "slipping"
+	elif climb.state.mode in ["rappel","top-out"]: _state.physical.mode = "rappel"
+	_ground_sequence = request.sequence
+	var displacement := _actor.position-start
+	var result := {"ok":true,"session":_actor_scope,"sequence":request.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*_shape.shape.height*0.5,"posture":posture.duplicate(true),"voluntary_displacement":displacement if mode == "secure" else Vector3.ZERO,"passive_displacement":displacement if mode != "secure" else Vector3.ZERO,"surface_distance":0.0,"actual_metres_per_second":float(travel.distance)/request.delta if mode == "secure" else 0.0,"stair_correction":0.0,"placement_serial":_serial,"airborne":air.airborne,"velocity":_actor.velocity,"landing":landing,"climbing":true,"climb_mode":climb.state.mode,"climb_distance":travel.distance,"blocked":travel.blocked}
+	_ground_last = {} # No completed movement request/result tree needed by climbing.
+	if not edge_attempt.is_empty(): result.edge_attempt = edge_attempt
+	if travel.has("transition"): result.climb_transition = travel.transition; result.transition_target = travel.get("target",_actor.position)
+	_committing = false
+	return result
+
 func displacement_for_report(delta: float) -> Vector3:
 	return air.velocity*delta
 

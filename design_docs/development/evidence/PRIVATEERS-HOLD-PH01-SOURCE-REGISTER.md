@@ -200,3 +200,9 @@ Representative captures and exact focused results are linked from the delivery
 ledger. User acceptance, broader PH-02 traversal, later dungeon systems and M3
 remain separate. Comprehensive verification, corpus sweeps and Windows exports
 are deferred awaiting explicit instruction and authorization for their scope.
+
+## PH-28 climbing source witnesses, 2026-12-03
+
+The ordinary passage/door route reaches the giant staircase room without a survey spawn. Its two tested solid shaft records are `placement-00001/record-00043` and `placement-00001/record-00244`, model74009. Their source bounds are respectively P(22.28066,13.69727,-18.77363) S(2.794336,18.95547,2.398634), and P(22.88066,13.74727,-34.79863) S(2.794336,18.95547,2.398632), in Godot metres. Player courses climb from their actual plinths to Y20, release and re-grab in air, then wrap both ways around Y19.0 (with diagonal excursions), reverse, idle, descend and walk off the plinths. A detached contact probe alone is not player qualification.
+
+The first shaft's separate plinth `record-00044`, model72019, has bounds P(22.1,12.85,-19.1) S(3,0.8,3). Its bevel and 0.04727m base-height separation require actual support-strip and complete up/in capsule witnesses; no per-record climb path or source mutation is used. The maintained course records the actual admitted transition points. The real rappel ledge is around (36.15791,24.5354,-31.91358), backward departure axis(0,0,-1), with lower source floor around Y12.8. See [C1 execution](IMP-040-C1-2026-12-03.md) for final code/input hashes, results and limits.

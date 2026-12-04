@@ -48,7 +48,7 @@ func encounter_probe(opponent: String) -> bool:
 	var saved := melee_snapshot()
 	for owner in ["actor","world","movement","time","item","rules","npc"]: check("current saved "+owner,true,saved[owner].get("ok",false))
 	check("new CHAR format explicit","char-native-v4",saved.actor.payload.schema)
-	check("new MOVE format explicit","movement-native-v3",saved.movement.payload.schema)
+	check("new MOVE format explicit","movement-native-v4",saved.movement.payload.schema)
 	check("no completed jump cost in MOVE save",false,saved.movement.payload.ground.has("jump_result"))
 	var activity: Dictionary = saved.actor.payload.records.player.record.activity
 	check("current activity schema explicit","activity-state-v1",activity.schema)

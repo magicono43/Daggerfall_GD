@@ -19,11 +19,13 @@ var _trait_facts := {}
 var _trait_revision := 0
 var _restriction_facts := {}
 var _restriction_revision := 0
+var faults := {} # Controlled failure-only delivery qualification; never success.
 class Traits extends RefCounted:
 	var id := "native-local-traits"
 	var owner: WeakRef
 	func ground_traits(context: Dictionary) -> Dictionary: return owner.get_ref().ground_traits(context)
 	func air_traits(context: Dictionary) -> Dictionary: return owner.get_ref().air_traits(context)
+	func climbing_traits(context: Dictionary) -> Dictionary: return owner.get_ref().climbing_traits(context)
 	func activity_current(request: Dictionary) -> bool: return owner.get_ref().activity_current(request)
 
 func _init(core: RefCounted, shell: RefCounted) -> void: _core = weakref(core); _shell = weakref(shell)
@@ -82,6 +84,12 @@ func air_traits(context: Dictionary) -> Dictionary:
 	var facts := ground_traits(context)
 	if not facts.get("ok",false): return facts
 	return {"ok":true,"revision":facts.revision,"enhanced":false,"slow_fall":false,"slow_fall_speed":_inactive_fall_speed}
+func climbing_traits(context: Dictionary) -> Dictionary:
+	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
+	var placement: Node3D = _core.get_ref().placement
+	var environment: Dictionary = placement.assembly.actor_environment(placement.snapshot().ticket)
+	if not environment.get("ok",false) or environment.get("water") != "dry": return {"ok":false,"reason":"Climbing requires an actual qualified dry/effect context."}
+	return _core.get_ref().actors.native_climbing_traits(scope,actor)
 func ground_interval(context: Dictionary, delta: float) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var packet: Dictionary = core._calendar_current
@@ -113,7 +121,7 @@ func capture_ground(request: Dictionary) -> bool:
 	_proposal.clear()
 	return true
 func capture_ground_event(request: Dictionary) -> bool:
-	if not _current() or request.session != scope or request.actor != actor or request.kind != "jump" or request.clock.start_game != game or request.clock.end_game != game or request.clock.start_sim != simulated or request.clock.end_sim != simulated: return false
+	if not _current() or request.session != scope or request.actor != actor or request.kind not in ["jump","climb-check","rappel-complete"] or request.clock.start_game != game or request.clock.end_game != game or request.clock.start_sim != simulated or request.clock.end_sim != simulated: return false
 	if _proofs.has(request.operation): return _proofs[request.operation] == request
 	if _proofs.size() >= 2: return false
 	_proofs[request.operation] = request.duplicate(true)
@@ -132,5 +140,14 @@ func release_activity(receipt: Dictionary) -> bool:
 	if _core.get_ref().actors.activity_receipt(scope,actor,id,r.operation) != receipt: return false
 	if _proofs.has(r.operation) and not activity_current(r): return false
 	_proofs.erase(r.operation)
+	if r.kind == "climb-check" and faults.get("lost_climb_release_once",false):
+		faults.erase("lost_climb_release_once")
+		return false # Actual proof release succeeded; CHAR retains its result.
+	return true
+func discard_ground_proposal(owner: RefCounted, session: String) -> bool:
+	if not _current() or session != scope or owner != _shell.get_ref().ground or not _core.get_ref().activity_owner(scope,owner,"ground-motion","motion") or not _proofs.is_empty(): return false
+	if not _proposal.is_empty():
+		_last_interval = int(_proposal.packet.interval)
+		_proposal.clear() # No physical interval was performed; no clock/cost replay.
 	return true
 func retire() -> void: scope = ""; _proofs.clear(); _proposal.clear()

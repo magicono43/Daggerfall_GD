@@ -762,6 +762,18 @@ func ground_capabilities(scope: String, actor: String) -> Dictionary:
 	var activity: Dictionary = entry.record.get("activity",{})
 	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"revision":view.revision,"speed":entry.derived.attributes.speed.live,"running":entry.derived.skills.running.live,"jumping":entry.derived.skills.jumping.live,"voluntary_allowed":not view.zero_health and not view.zero_fatigue and view.pending_outcomes == 0 and entry.record.get("lethal",{}).get("active",{}).is_empty(),"activity_game":activity.get("game",entry.record.progression.activity_baseline.instant*1000),"activity_sim":activity.get("simulation",0),"activity_owner":activity.get("interval_owner",""),"activity_pending":self.activity.pending.has(actor)}
 
+## Coherent live RULE-011 inputs. Effective trait/effect owners remain separate.
+func climbing_capabilities(scope: String, actor: String) -> Dictionary:
+	var view := ground_capabilities(scope,actor)
+	if not view.ok: return view
+	var entry: Dictionary = _actors[actor]
+	return {"ok":true,"revision":view.revision,"climbing":entry.derived.skills.climbing.live,"luck":entry.derived.attributes.luck.live}
+
+func native_climbing_traits(scope: String, actor: String) -> Dictionary:
+	var facts := native_ground_traits(scope,actor)
+	if not facts.ok: return facts
+	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit","enhanced":false,"water_exit":false,"provenance":"Qualified no-effects dry local profile; CHAR required-source absence checked"}
+
 func vital_projection(scope: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or core.snapshot().session != scope or not _actors.has(actor) or _actors[actor].record.session != scope: return fail("Unknown or retired actor.","stale")

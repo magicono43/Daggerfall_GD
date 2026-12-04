@@ -141,7 +141,7 @@ func ground_preview(r: Dictionary) -> Dictionary:
 	var state: Dictionary = record.get("activity",{})
 	if state.is_empty(): state = empty(record)
 	var m: Dictionary = r.context.motion
-	if m.climbing or m.swimming or m.riding or r.clock.ownership != "ordinary" or not clock_valid(r.clock,state,false): return fail("Only ordered ordinary ground intervals support preview.")
+	if m.swimming or m.riding or r.clock.ownership != "ordinary" or not clock_valid(r.clock,state,false): return fail("Only ordered ordinary ground/climb intervals support preview.")
 	var selected: String = Math.segment(_policy.activity,m,0,0,0,0,false).selected
 	var resolved := rate(int(_policy.activity.rates[selected]),m)
 	if not resolved.ok: return resolved

@@ -90,7 +90,7 @@ static func prepare(result: Dictionary) -> Dictionary:
 	var bounds := AABB(triangles[0],Vector3.ZERO)
 	for vertex: Vector3 in triangles: bounds = bounds.expand(vertex)
 	var normal_probe: Vector3 = mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL][0] if kind == "classic" else (triangles[2]-triangles[0]).cross(triangles[1]-triangles[0]).normalized()
-	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
+	return {"ok":true,"kind":kind,"mesh":mesh,"shape":shape,"bounds":bounds,"points":triangles,"climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(triangles),"triangle_planes":triangle_planes,"normal_probe":normal_probe,"provenance":provenance,"surface_keys":surface_keys}
 
 static func model(result: Dictionary, prototype: Dictionary = {}, textures: Dictionary = {}, presentation: RefCounted = null, context: Dictionary = {}) -> Dictionary:
 	var reusable := prototype if not prototype.is_empty() else prepare(result)

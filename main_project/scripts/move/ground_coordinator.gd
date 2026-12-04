@@ -58,6 +58,7 @@ var _crush_request: Dictionary = {}
 var _crush_hold := 0
 var _crush_sequence := 0
 var _mechanism_hold := 0
+var climbing := preload("res://scripts/move/climbing.gd").new(self)
 
 func bind_mechanism(provider: RefCounted, source: String, definition: String) -> Dictionary:
 	if _busy or not _pending.is_empty() or not crush_pending.is_empty() or not mechanisms.attachment.is_empty(): return {"ok":false,"reason":"Settled detached mechanism binding required."}
@@ -182,6 +183,11 @@ func placement_view_position(state: Dictionary) -> Vector3:
 func can_configure(candidate: Dictionary) -> bool: return gait.can_configure(candidate)
 func configure(candidate: Dictionary) -> bool: return gait.configure(candidate)
 func edge(value: Dictionary) -> bool:
+	if value.get("action") == "crouch" and climbing.active():
+		if value.get("kind") == "started" and input.context_current(value):
+			climbing.crouch_edge = value.duplicate(true)
+			climbing.crouch_consumed = true; climbing.release_posture = placement.snapshot().get("desired_posture","standing")
+		return true # The release/abort edge cannot also toggle desired posture.
 	if value.get("action") == "jump":
 		if not _busy and input.context_current(value) and value.get("session") == scope and typeof(value.get("sequence")) == TYPE_INT and value.sequence > _jump_input_sequence:
 			_jump_input_sequence = value.sequence
@@ -193,6 +199,7 @@ func edge(value: Dictionary) -> bool:
 	return gait.edge(value,input)
 func _interrupt_jump(_reason: String) -> void:
 	_jump_edge.clear()
+	climbing.crouch_edge.clear()
 func reset_after_load(session: String) -> Dictionary:
 	if _busy or not _pending.is_empty() or not _after_pending.is_empty() or session != scope or core.snapshot().session != session or core.snapshot().phase != "initializing": return {"ok":false,"reason":"Gated current load initialization with settled activity required."}
 	input.invalidate("ground load boundary")
@@ -205,7 +212,7 @@ func reset_after_load(session: String) -> Dictionary:
 	_physical_base_y = NAN
 	return {"ok":true,"native_save_ready":false}
 func service_binding(session: String) -> Dictionary:
-	return {"role":"ground_motion","owner":"MOVE","lifetime":"session","required":true,"ready":session == scope,"provider":self,"formula_hooks":["move.ground-speed","move.jump-impulse","move.landing-damage"],"actor_activity":{"id":"ground-motion","roles":["motion"]},"vital_intake":"move-landings"}
+	return {"role":"ground_motion","owner":"MOVE","lifetime":"session","required":true,"ready":session == scope,"provider":self,"random_purposes":["climbing"],"formula_hooks":["move.ground-speed","move.jump-impulse","move.landing-damage","move.climbing-chance"],"actor_activity":{"id":"ground-motion","roles":["motion"]},"vital_intake":"move-landings"}
 
 func formula_operation_current(operation: Dictionary) -> bool:
 	return _busy and not scope.is_empty() and core.snapshot().session == scope and operation == _formula_operation
@@ -224,6 +231,9 @@ func bind(session: String, player: String, clock: RefCounted, traits: RefCounted
 	var air_definition: Dictionary = core.actors.definitions.query("move.air","policy","player")
 	if not air_definition.ok: return air_definition
 	air_policy = air_definition.record.value.duplicate(true)
+	var climb_definition: Dictionary = core.actors.definitions.query("move.climb","policy","player")
+	if not climb_definition.ok: return climb_definition
+	climbing.policy = climb_definition.record.value.duplicate(true)
 	var feedback_definition: Dictionary = core.actors.definitions.query("move.feedback","policy","player")
 	if not feedback_definition.ok: return feedback_definition
 	if not feedback.bind(session,feedback_definition.record.value,player): return {"ok":false,"reason":"Invalid movement feedback definition."}
@@ -269,7 +279,7 @@ func _stop(message: String) -> Dictionary:
 	return result
 
 func activity_current(request: Dictionary) -> bool:
-	if request.get("kind") == "jump": return request == _jump_proof and request.session == scope and core.snapshot().session == scope
+	if request.get("kind") in ["jump","climb-check","rappel-complete"]: return request == _jump_proof and request.session == scope and core.snapshot().session == scope
 	if request.get("kind") == "exhaustion":
 		if request.get("session") != scope or request.get("actor") != actor or scope.is_empty() or core.snapshot().session != scope or request.providers.get("motion") != {"id":"ground-motion","revision":_sequence}: return false
 		var capability: Dictionary = core.actors.ground_capabilities(scope,actor)
@@ -289,12 +299,15 @@ func retry_activity() -> Dictionary:
 	if _busy: return {"ok":false,"reason":"Ground delivery reentrant."}
 	if _pending.is_empty() and _jump_debt.is_empty(): return {"ok":true,"unchanged":true}
 	_busy = true
+	var pending_event := not _jump_debt.is_empty()
 	var result := {}
 	for index in 2:
 		if _pending.is_empty(): break
 		result = _settle_one()
 		if not result.get("ok",false) or _pending.is_empty(): break
 	if (result.is_empty() or result.get("ok",false)) and _pending.is_empty() and not _jump_debt.is_empty(): result = _settle_jump()
+	if pending_event and result.get("ok",false) and _pending.is_empty() and _jump_debt.is_empty() and time_owner.has_method("discard_ground_proposal"):
+		if not time_owner.discard_ground_proposal(self,scope): result = _stop("TIME could not release the unperformed interval proposal.")
 	_busy = false
 	return result
 
@@ -307,6 +320,7 @@ func prepare_save_capture(session: String) -> Dictionary:
 	if settled.get("ok",false): settled = retry_crush()
 	if not settled.get("ok",false): return settled
 	var ready: bool = _pending.is_empty() and _after_pending.is_empty() and _jump_debt.is_empty() and placement.air.pending.is_empty() and crush_pending.is_empty()
+	ready = ready and climbing.pending.is_empty() and not climbing.completion_pending and climbing.state.mode not in ["rappel","top-out"]
 	return {"ok":ready,"reason":"" if ready else "Retained MOVE activity/landing/crush work remains unresolved."}
 
 func _settle_jump() -> Dictionary:
@@ -330,6 +344,12 @@ func _settle_jump() -> Dictionary:
 	var acknowledged: Dictionary = core.actors.acknowledge_activity({"motion":self,"interval":time_owner},_jump_debt.request,result)
 	if not _scope_current(operation_scope): return _retired_result()
 	if not acknowledged.get("ok",false): return _stop("Jump activity acknowledgement remains pending.")
+	if _jump_debt.has("climb_plan"):
+		var plan: Dictionary = _jump_debt.climb_plan
+		if plan.get("award",false): climbing.completion_pending = false
+		elif plan.jump: climbing.release(plan.impulse,true)
+		else: climbing.apply_check(plan)
+		climbing.state.entry = 0.0 if climbing.active() else plan.entry; climbing.state.phase = plan.phase
 	_jump_proof.clear()
 	_jump_debt.clear()
 	if _pending.is_empty(): core.actors.release_motion_activity(self,scope,actor)
@@ -338,6 +358,29 @@ func _settle_jump() -> Dictionary:
 		_hold = 0
 	reason = "Mechanism acknowledgment pending; performed carriage retained." if not mechanisms.pending_commit.is_empty() else ""
 	return result
+
+func _movement_event(activity: Dictionary, plan: Dictionary, context: Dictionary) -> Dictionary:
+	var kind := "rappel-complete" if plan.get("award",false) else "jump" if plan.jump else "climb-check"
+	var sequence := _jump_sequence
+	var success := true
+	var cap: Dictionary = core.actors.ground_capabilities(scope,actor)
+	if not cap.ok: return cap
+	var custody: Dictionary = core.actors.reserve_motion_activity(self,cap)
+	if not custody.ok: return custody # Blocked admission draws nothing.
+	if plan.get("award",false): sequence = climbing.state.rappel_sequence
+	elif not plan.jump:
+		var resolved := climbing.resolve_check(plan,context)
+		if not resolved.ok:
+			core.actors.release_motion_activity(self,scope,actor)
+			return resolved
+		sequence = resolved.sequence; success = resolved.success
+	var event := activity.duplicate(true)
+	event.revision = cap.revision; event.kind = kind; event.operation = kind+"-"+str(sequence)
+	event.context.event = event.operation; event.context.success = success; event.context.motion.climbing = true
+	event.source = {"source":"ground-motion","cause":kind,"component":event.operation}
+	event.clock.interval = event.operation; event.clock.end_game = event.clock.start_game; event.clock.end_sim = event.clock.start_sim
+	_jump_debt = {"request":event,"climb_plan":plan.duplicate(true)}
+	return _settle_jump()
 
 func _settle_one() -> Dictionary:
 	_attempted = true
@@ -398,6 +441,9 @@ func physics_step(delta: Variant) -> Dictionary:
 	_busy = false
 	if not _scope_current(step_scope): return _retired_result()
 	if not result.get("ok",false):
+		if climbing.state.mode in ["rappel","top-out"]:
+			climbing.release(Vector3.ZERO,true)
+			if not _scope_current(step_scope): return _retired_result()
 		if not mechanisms.pending_commit.is_empty() and _mechanism_hold == 0: _mechanism_hold = core.gates.acquire("move-mechanism",scope,["simulation","input","save"])
 		return _stop(str(result.get("reason","Ground provider failure.")))
 	if not result.get("continuation_error","").is_empty(): _stop(result.continuation_error)
@@ -467,6 +513,7 @@ func _advance_coordinated(delta: float) -> Dictionary:
 	var remaining := delta
 	var aggregate: Dictionary = {}
 	var distance := 0.0
+	var speed_distance := 0.0
 	var voluntary := Vector3.ZERO
 	var passive := Vector3.ZERO
 	var correction := 0.0
@@ -502,6 +549,7 @@ func _advance_coordinated(delta: float) -> Dictionary:
 		elapsed += duration
 		remaining = maxf(0,remaining-duration)
 		distance += float(part.get("surface_distance",0.0))
+		speed_distance += float(part.get("actual_metres_per_second",0.0))*duration
 		if part.get("surface_distance",0.0) > 0.0: voluntary_end_sequence = part.sequence
 		voluntary += part.get("voluntary_displacement",Vector3.ZERO)
 		passive += part.get("passive_displacement",Vector3.ZERO)
@@ -514,7 +562,7 @@ func _advance_coordinated(delta: float) -> Dictionary:
 			aggregate.activity = settled
 			if not settled.ok or not core.gates.simulation(): break
 	aggregate.surface_distance = distance
-	aggregate.actual_metres_per_second = distance/elapsed if elapsed > 0 else 0.0
+	aggregate.actual_metres_per_second = speed_distance/elapsed if elapsed > 0 else 0.0
 	aggregate.voluntary_displacement = voluntary
 	aggregate.passive_displacement = passive
 	aggregate.stair_correction = correction
@@ -528,7 +576,7 @@ func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
 	if placement.air.segment >= 1000000000: return {"ok":false,"reason":"Air segment identity exhausted."}
 	for source: String in placement.air.protections:
-		if source == "@effect/slow-fall": continue
+		if source == "@effect/slow-fall" or (source == "@move/climb" and climbing.active()): continue
 		var retained: Dictionary = _air_sources.get(source,{})
 		if retained.is_empty() or not core.activity_owner(scope,retained.owner.get_ref(),source,"motion"): return {"ok":false,"reason":"Active protective mode provider unavailable."}
 	var jump_pressed: bool = not _jump_edge.is_empty() and input.context_current(_jump_edge)
@@ -552,14 +600,18 @@ func _advance(delta: float) -> Dictionary:
 	_trait_snapshot = traits.duplicate(true)
 	_restriction_snapshot = restrictions.duplicate(true)
 	var desired := gait.desired_posture(input)
+	if climbing.crouch_consumed:
+		if not input.continuous_held("crouch"): climbing.crouch_consumed = false
+		else: desired = climbing.release_posture
 	var mechanism_packet: Dictionary = mechanisms.prepare(_sequence+1,placement.snapshot().serial,delta)
 	if not mechanism_packet.ok:
 		mechanisms.detach()
 		return mechanism_packet
 	var sample: Dictionary = mechanism_packet.sample
 	var mechanism_grounded: bool = not sample.is_empty() and not placement.air.airborne and not jump_pressed
-	var posture: Dictionary = placement.prepare_ground_posture(self,scope,desired,profile.surface,mechanism_packet if mechanism_grounded else {})
+	var posture: Dictionary = placement.prepare_ground_posture(self,scope,"standing" if climbing.active() else desired,profile.surface,mechanism_packet if mechanism_grounded and not climbing.active() else {})
 	if not posture.ok: return posture
+	if climbing.active(): posture.desired = desired
 	var selected := gait.resolve(input,capability,_gait_profile,"",posture.actual)
 	if not selected.ok: return selected
 	if not capability.voluntary_allowed or not restrictions.voluntary: selected.direction = Vector2.ZERO
@@ -579,6 +631,30 @@ func _advance(delta: float) -> Dictionary:
 	if not body.ok: return body
 	var air_context: Dictionary = placement.air_context(self,scope,profile.surface)
 	if not air_context.ok: return air_context
+	var forward_intent := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw)))
+	# A crouched approach may enter only if the real standing volume fits. The
+	# desired posture remains with gait and is restored safely after release.
+	if not climbing.active() and posture.actual == "crouched" and selected.direction.y < -0.3:
+		var standing: Dictionary = placement.prepare_ground_posture(self,scope,"standing",profile.surface)
+		if standing.ok and standing.actual == "standing":
+			var query := climbing.solver(standing)
+			if not query.probe(standing.position,forward_intent).is_empty(): posture = standing; posture.desired = desired
+	var climb_plan := climbing.plan(delta,posture,selected,forward_intent,capability.voluntary_allowed and restrictions.voluntary,context)
+	if not climb_plan.ok: return climb_plan
+	climb_plan.award = climbing.completion_pending
+	if (not climb_plan.check.is_empty() or climb_plan.award) and not _pending.is_empty():
+		var settled := _settle_one()
+		if not settled.ok: return settled
+		capability = core.actors.ground_capabilities(scope,actor)
+		if not capability.ok: return capability
+		context.revision = capability.revision; _formula_operation = context.duplicate(true)
+	if jump_pressed and climbing.active() and climbing.state.mode in ["secure","slipping"]:
+		var exit_quote: Dictionary = core.actors.quote_jump(self,capability,traits)
+		if not exit_quote.ok: return exit_quote
+		if exit_quote.eligible:
+			climb_plan.jump = true; climb_plan.check = ""; climb_plan.handled = false
+			climb_plan.phase = 0.0; climb_plan.entry = 0.0
+			climb_plan.impulse = climbing.state.contact.normal*climbing.policy.exit_out+Vector3.UP*climbing.policy.exit_up
 	var effects: Dictionary = {}
 	if traits_owner.has_method("air_traits"):
 		var supplied: Variant = traits_owner.air_traits(context.duplicate(true))
@@ -604,7 +680,7 @@ func _advance(delta: float) -> Dictionary:
 			mechanisms.detach()
 			_platform.clear()
 	if not air_context.airborne and not _platform.is_empty() and (_platform.sequence != _sequence+1 or not core.activity_owner(scope,_platform.owner.get_ref(),_platform.request.source,"motion")): return {"ok":false,"reason":"Current moving-support point sample unavailable."}
-	var jumping: bool = jump_pressed and not air_context.airborne and air_context.supported and capability.voluntary_allowed and restrictions.voluntary and not (effects.slow_fall and air_policy.slow_fall_blocks_jump)
+	var jumping: bool = jump_pressed and not climbing.active() and not climb_plan.jump and not air_context.airborne and air_context.supported and capability.voluntary_allowed and restrictions.voluntary and not (effects.slow_fall and air_policy.slow_fall_blocks_jump)
 	var takeoff := {}
 	var initial_velocity := Vector3(body.velocity.x,0,body.velocity.z)
 	if jumping:
@@ -653,6 +729,29 @@ func _advance(delta: float) -> Dictionary:
 	if view.origin_clearance_radius() > profile.surface.camera_radius: return {"ok":false,"reason":"Camera near plane exceeds the validated posture-clearance envelope."}
 	var direction: Vector2 = selected.direction
 	var velocity: Vector3 = Vector3(direction.x,0,direction.y).rotated(Vector3.UP,deg_to_rad(-float(facing.yaw)))*selected.target_metres_per_second
+	# Resolve and bill one real check before physical attachment. The assigned
+	# outcome remains in climbing.pending until CHAR acknowledgement succeeds.
+	if not climb_plan.check.is_empty() or climb_plan.jump or climb_plan.award:
+		var settled: Dictionary = _movement_event(activity,climb_plan,context)
+		if not settled.ok: return settled
+		capability = core.actors.ground_capabilities(scope,actor)
+		if not capability.ok: return capability
+		activity.revision = capability.revision
+		context.revision = capability.revision; _formula_operation = context.duplicate(true)
+		if not core.gates.simulation():
+			# An exhausting wall Jump has already committed its bounded launch
+			# and CHAR event. Preserve it behind CHAR's own recovery hold; do not
+			# attempt another physical writer or invent a MOVE failure hold.
+			var state: Dictionary = placement.snapshot()
+			if time_owner.has_method("discard_ground_proposal") and not time_owner.discard_ground_proposal(self,scope): return _stop("TIME could not close the unperformed depletion interval.")
+			var launch := {"ok":true,"session":scope,"position":state.position,"base":state.position-Vector3.UP*state.shape.height*0.5,"posture":posture,"gait":selected,"airborne":placement.air.airborne,"velocity":placement.air.velocity,"eligible_seconds":0.0,"voluntary_displacement":Vector3.ZERO,"passive_displacement":Vector3.ZERO,"surface_distance":0.0,"actual_metres_per_second":0.0,"stair_correction":0.0,"activity":{"ok":true,"phase":"CHAR-depletion-hold"}}
+			_present_origin(launch,0.0)
+			return launch
+	climbing.state.entry = 0.0 if climbing.active() else climb_plan.entry; climbing.state.phase = climb_plan.phase
+	climb_plan.handled = climbing.active()
+	if not climb_plan.handled and posture.desired != posture.actual:
+		posture = placement.prepare_ground_posture(self,scope,desired,profile.surface)
+		if not posture.ok: return posture
 	if jumping:
 		var jump_custody: Dictionary = core.actors.reserve_motion_activity(self,capability)
 		if not jump_custody.ok: return jump_custody
@@ -690,7 +789,11 @@ func _advance(delta: float) -> Dictionary:
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw)))
 	var motion: Dictionary
 	var flying: bool = air_context.airborne or jumping or starting_air
-	if flying:
+	if climb_plan.handled:
+		var speed := climbing.speed(selected,context)
+		if not speed.ok: return speed
+		motion = placement.advance_climb(self,{"session":scope,"sequence":_sequence+1,"placement_serial":body.serial,"posture":posture,"forward":forward,"intent":climb_plan.intent,"speed":speed.value,"delta":delta})
+	elif flying:
 		if starting_air:
 			_platform.clear()
 			mechanisms.detach()
@@ -704,6 +807,7 @@ func _advance(delta: float) -> Dictionary:
 			var inherited := _inherit_platform()
 			var detached: Dictionary = placement.finish_walkoff(self,_sequence+1,{"id":"walk-off-"+str(_sequence+1),"kind":"walk-off","gait":selected.duplicate(true)},inherited)
 			if not detached.ok: return detached
+			climbing.try_rappel(posture,forward,selected.direction.y)
 	if not motion.ok:
 		if _pending.is_empty(): core.actors.release_motion_activity(self,scope,actor)
 		return motion
@@ -734,8 +838,9 @@ func _advance(delta: float) -> Dictionary:
 		motion.landing = placement.air.pending.duplicate(true)
 	_sequence += 1
 	var moving: bool = motion.actual_metres_per_second > profile.moving_metres_per_second
-	activity.context.motion.running = selected.gait == "run" and moving
-	activity.context.motion.voluntary_motion = moving and not flying
+	activity.context.motion.climbing = motion.get("climbing",false)
+	activity.context.motion.running = selected.gait == "run" and moving and not activity.context.motion.climbing
+	activity.context.motion.voluntary_motion = moving and (not flying or activity.context.motion.climbing)
 	activity.context.motion.passive_motion = motion.passive_displacement.length_squared() > 0.000000001
 	# A segment can grow only before its first delivery, while context and all
 	# captured source revisions agree. Collision classification boundaries split it.
@@ -786,6 +891,14 @@ func _advance(delta: float) -> Dictionary:
 	var preview: Dictionary = core.actors.preview_ground_activity(self,_pending)
 	if not preview.ok: _stop("Performed ground prediction requires recovery: "+str(preview.get("reason","unavailable")))
 	else: _must_settle = preview.settle or jumping or not motion.get("landing",{}).is_empty() or motion.get("contact_recovery",false) or not crush_pending.is_empty()
+	if climbing.completion_pending:
+		var settled := _settle_one()
+		if not settled.ok: return motion
+		var completion := activity.duplicate(true)
+		completion.clock.start_game = completion.clock.end_game; completion.clock.start_sim = completion.clock.end_sim
+		var award := {"jump":false,"award":true,"entry":climbing.state.entry,"phase":climbing.state.phase}
+		settled = _movement_event(completion,award,context)
+		if not settled.ok: _stop("Rappel practice delivery remains pending.")
 	return motion
 
 func vital_operation_current(request: Dictionary) -> bool:
@@ -1053,6 +1166,7 @@ func _present_origin(motion: Dictionary, delta: float) -> void:
 
 func retire(session: String) -> void:
 	if session != scope: return
+	climbing.retire()
 	last.clear()
 	feedback.reset("",-1)
 	mechanisms.detach()

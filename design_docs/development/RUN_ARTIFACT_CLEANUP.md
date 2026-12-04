@@ -1,3 +1,20 @@
+## 2026-12-04 IMP-040 C1 climbing
+
+Compacted 45 exact task-owned inactive `.checks` roots after every launcher
+returned and ordinary non-elevated engine/decoder inventory was empty. Removed
+386 isolated storage files /5,483,943 logical bytes. All 386 input/archive entries
+were recovery-hash verified before deletion and independently afterward; all
+426 retained report/input/log/capture hashes passed. Final current control
+identity verified 420 runtime input hashes. Absolute containment and no-reparse
+checks preceded native PowerShell deletion. Unique generations and MOD/loose
+inputs remain in per-root recovery ZIPs. Zero full copied builds/exports were
+created or retained. No `.runs` inventory, external/reference/player-storage
+mutation or unrelated deletion occurred; allocated-space savings are unmeasured.
+See [C1 delivery](evidence/IMP-040-C1-2026-12-03.md) and
+`main_project/tests/.checks/climbing-cleanup.json` /
+`climbing-cleanup-verification.json`. This starts no comprehensive checkpoint
+or export.
+
 ## 2026-12-03 PH seams and second stair-feel pass
 
 Compacted **31 exact owned inactive `.checks` roots**, removing **210 isolated

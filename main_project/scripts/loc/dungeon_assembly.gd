@@ -353,6 +353,15 @@ func step(ticket: Dictionary) -> Dictionary:
 			geometry.node.transform = _record_pose(record,block,p,_stage.cache[resource_key])
 			binding.transform = placed.transform * geometry.node.transform
 			geometry.collision.set_meta("scoped_record",key)
+			geometry.collision.set_meta("climb_mesh",geometry.prototype.climb_mesh)
+			if not geometry.collision.shape.has_meta("climb_bound"):
+				geometry.collision.shape.set_meta("climb_bound",true)
+				geometry.collision.shape.set_meta("climb_pristine",true)
+				var weak_shape: WeakRef = weakref(geometry.collision.shape)
+				geometry.collision.shape.changed.connect(func():
+					var resource: Object = weak_shape.get_ref()
+					if resource != null: resource.set_meta("climb_pristine",false)
+				)
 			var connector := preload("res://scripts/data/steep_connector_policy.gd").match_source(_stage.connector_index,block,record,geometry.prototype)
 			preload("res://scripts/data/steep_connector_policy.gd").attach(geometry.collision,geometry.prototype,connector,binding.transform)
 			var separate_body: bool = record.get("door_metadata",{}).get("candidate",false) or record.has("action") or record.has("unused_action") or protected_targets.has(record.id)
@@ -805,6 +814,37 @@ func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	return {"ok":true,"id":"surface-"+Hash.digest([view.layout_version,key]),"kind":"solid","targetable":true,"handling":view.bindings[key].get("attack_handling","owner-required"),"record":view.bindings[key].identity.duplicate(true)}
 
 ## Narrow synchronous physical-surface projection. No catalog copies or actor writes.
+## Narrow current collision identity for MOVE. No full geometry projection/copy.
+## Stationary mechanisms qualify only at their actual current pose; starting
+## motion immediately invalidates a grip. NPC/foreign/non-solid hits fail closed.
+func climb_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	var current := _view(ticket)
+	var body: Variant = hit.get("collider")
+	if current.is_empty() or not is_instance_valid(body) or not body is StaticBody3D or body.collision_layer == 0: return {"ok":false}
+	if typeof(hit.get("shape")) != TYPE_INT or hit.shape < 0 or hit.shape >= PhysicsServer3D.body_get_shape_count(body.get_rid()): return {"ok":false}
+	var key := _hit_record(body,int(hit.get("shape",-1)))
+	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	if root == null or not root.is_ancestor_of(body) or not current.bindings.has(key): return {"ok":false}
+	var mechanisms := mechanism_owner(ticket)
+	if mechanisms != null and mechanisms.colliders.has(body.get_instance_id()):
+		var state: Dictionary = mechanisms._states[mechanisms.colliders[body.get_instance_id()]]
+		if not state.motion.is_empty(): return {"ok":false}
+	var binding: Dictionary = current.bindings[key]
+	var collision: Object = body.shape_owner_get_owner(body.shape_find_owner(int(hit.get("shape",-1))))
+	if not collision is CollisionShape3D or collision.disabled or collision.shape == null or collision.shape.get_instance_id() != binding.get("geometry_probe",{}).get("immutable_shape") or not collision.shape.get_meta("climb_pristine",false): return {"ok":false}
+	return {"ok":true,"record":binding.identity.duplicate(true),"definition":Hash.digest([binding.identity,preload("res://scripts/loc/mechanisms.gd").resource_identity(binding.get("geometry_provenance",{})),collision.global_transform])}
+
+func climb_contact(ticket: Dictionary, hit: Dictionary, center: Vector3, radius: float, wall_y: float) -> Dictionary:
+	var identity := climb_surface(ticket,hit)
+	if not identity.ok: return {}
+	var body: StaticBody3D = hit.collider
+	var collision: CollisionShape3D = body.shape_owner_get_owner(body.shape_find_owner(int(hit.shape)))
+	var index: RefCounted = collision.get_meta("climb_mesh",null)
+	if index == null: return {}
+	var contact: Dictionary = index.nearest(center,radius,collision.global_transform,wall_y)
+	if not contact.is_empty(): contact.record = identity.record; contact.definition = identity.definition
+	return contact
+
 func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 	var current := _view(ticket)
 	if current.is_empty() or not is_instance_valid(hit.get("collider")) or not hit.get("collider") is StaticBody3D: return false
