@@ -3,6 +3,15 @@
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-07: “I approve”.
 Updated: 2026-11-07.
 
+**Vertical-slice user tuning, 2026-12-04:** The user temporarily requests no random
+climb failures/slipping for review. Published start/continue/grab/recovery values
+are100/100/100/100; the complete original check/slip system remains and can be
+re-enabled with70/50/40/20 through DATA. The user also requests narrow deliberate
+entry (published15° facing and resolved approach) and climbable pillar collars
+(current wall-normal Y limit0.5). Original approval/history below remains intact.
+See [feedback evidence](../../../development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md)
+and [current owner contract](../../../../main_project/scripts/move/CLIMBING.md).
+
 ## Gameplay purpose and intended player experience
 
 Make ordinary environment walls traversable through deliberate approach and character skill, with controlled sideways/downward movement, meaningful slipping and validated exits. Successful grabs recover falls; failed requests, input release and restoration cannot fabricate a secure grip or extra practice.

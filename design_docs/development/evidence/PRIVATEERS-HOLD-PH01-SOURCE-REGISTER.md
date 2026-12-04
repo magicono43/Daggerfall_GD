@@ -1,3 +1,5 @@
+**Climbing feedback source treatment, 2026-12-04:** The qualified original thin-banner family now retains all source/model/visual identities while contributing no collision or support. The actual stuck-edge reproduction uses `placement-00001/record-00163` (model42510); both throne-side banner approaches and front/side pillar collar routes passed ordinary player checks. The DATA policy matches exact original model hashes and preserves doors, actions, graph targets, changed bytes and replacement geometry. See [feedback evidence](IMP-040-C1-FEEDBACK-2026-12-04.md) and [LOC contract](../../../main_project/scripts/loc/SOLIDITY.md). Earlier solidity statements below describe their recorded versions.
+
 # Privateer's Hold — PH-01 source, regions and review routes
 
 This register accompanies the [issued PH-01 assignment](../handoffs/PH-01-PRIVATEERS-HOLD-GEOMETRY-PROMPT.md)

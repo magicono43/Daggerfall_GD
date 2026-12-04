@@ -1,3 +1,5 @@
+**Climbing feedback delivered, 2026-12-04:** The user-requested vertical-slice tuning now publishes guaranteed skill checks (reversible by restoring70/50/40/20),15-degree deliberate entry, faster lip positioning and climbable pillar collars. Qualified thin banners retain visuals and source identity while using nonblocking decoration collision. Focused actual source routes and independent rendered checks passed; see [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md). Human feel review and comprehensive/export/parent gates remain open.
+
 **PH-28 implemented / targeted-verified, 2026-12-04:** The issued C1 assignment is delivered through ordinary Explore input, the single MOVE capsule, published climbing DATA/RULE, CHAR activity and current native reconstruction. Connected corners and both real giant-stair-room pillars are in scope. See [execution/deferred ledger](evidence/IMP-040-C1-2026-12-03.md). Full-task dependencies, later MAGIC/water integration, human review and comprehensive/export gates remain open; earlier prompt-preparation entries are historical.
 
 **PH-28 scope selected /prompt prepared, 2026-12-03:** Following the stair/ramp

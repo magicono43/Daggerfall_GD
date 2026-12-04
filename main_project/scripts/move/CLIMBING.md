@@ -1,6 +1,9 @@
 # Climbing and edges — IMP-040 C1
 
 **Implemented / targeted-verified; user feel review pending.** See the [execution ledger](../../../design_docs/development/evidence/IMP-040-C1-2026-12-03.md).
+The [December 4 feedback](../../../design_docs/development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md)
+temporarily guarantees skill checks and tunes entry/lips/collars. Thin banners
+use LOC's [qualified decoration policy](../loc/SOLIDITY.md).
 No older-save reader or migration is implemented. Current MOVE native records
 advance to `movement-native-v4` and include supported current secure/slip state.
 
@@ -39,7 +42,14 @@ Climbing/Luck inputs are strict signed integers in −1,000,000..1,000,000. Raw
 formula replacement results retain the registry's bounded integer contract;
 RULE-001 alone saturates final probability to0..100.
 
-Baseline: start/continue/grab/recovery70/50/40/20; +30 Khajiit before enhancement×2;
+Current vertical-slice probabilities: start/continue/grab/recovery100/100/100/100,
+authorized by the user on December 4. To re-enable ordinary failures/slipping,
+restore70/50/40/20 in those four published fields; no motor/RNG/practice code needs
+changing. The native failure fixture deliberately uses that override to qualify
+the retained system. These guarantees apply to skill checks; geometry, fatigue,
+ordinary falls and deliberate release remain physical rules.
+
+Raw formula baseline: +30 Khajiit before enhancement×2;
 intermediate5..95; saturated skill interpolation and Luck bonus0..10; final
 toward-zero integer. Standing Walk/3; actual enhancement×2; speed cap3m/s.
 Entry0.77s, continuation0.82s, air grab/recovery0.27s. Timers are finite IEEE754
@@ -56,11 +66,15 @@ the retained scalar speed and full world velocity agree. The terminal limit
 applies to its vertical component. Recovery is a genuine timed check.
 
 Geometry tuning is project-authored Godot metres: radius/height come from the
-existing standing capsule; |wall normal Y|≤0.35, reach0.065m, gap0.012m,
+existing standing capsule; |wall normal Y|≤0.5, reach0.065m, gap0.012m,
 fragment0.015m, connection witness tolerance0.012m. A shared-vertex epsilon is
 1% of that witness tolerance. Correction consumes actual route distance; it
 cannot add to a diagonal or cut through a pillar. Ground/ceiling clearance remains
 the existing full-shape policy. No second classic-source conversion occurs.
+The0.5 limit admits the actual steep pillar collars (normalY≈0.40–0.42), while
+horizontal floors/ceilings remain unsuitable. Initial facing and resolved travel
+must each be within published `entry_degrees`15° of the horizontal wall normal.
+That restriction applies only to entry, not established wall/corner traversal.
 
 Fresh Crouch releases/aborts and is consumed. Wall Jump uses up2.4m/s plus measured
 outward normal×1.8m/s, pays the existing CHAR Jump event cost/practice once, and
@@ -78,8 +92,9 @@ Ledge positioning owns only a `save` restriction, retained through pause and
 released on actual grip, abort/failure or teardown. Simulation remains distinct.
 Backward must return below the release threshold after an aborted rappel before
 another departure can start positioning. Top-out uses the same checked route
-owner and the current qualified climbing speed, including its enhancement and
-cap, rather than a prior frame's gait projection. A narrow/bevelled plinth can
+owner with separate published `top_out_speed`5m/s (finite0.05..12m/s), instead of
+the slow secure-climbing rate. Actual floor support immediately resumes ordinary
+movement. Rappel retains its own3.5m/s positioning rate. A narrow/bevelled plinth can
 lead to a recessed wall only with an actual
 upward-facing support strip, bounded reach and a clear full-capsule up/in route.
 Routes commit their actual position before grip, completion practice or save

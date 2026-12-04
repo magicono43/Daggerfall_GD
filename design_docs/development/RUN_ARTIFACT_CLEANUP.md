@@ -1,3 +1,7 @@
+## 2026-12-04 climbing feedback
+
+Compacted19 explicitly listed task-owned inactive `.checks` roots after all selected launchers returned and ordinary engine/decoder inventory was empty. Removed144 isolated storage files /1,962,017 logical bytes after verifying every recovery hash. Independent post-cleanup verification checked144 archive entries,174 retained evidence hashes and423 final runtime inputs. Source reports, reviewed captures, generations and MOD/loose inputs remain; prior delivery roots were excluded. Absolute containment/no-reparse checks preceded native PowerShell deletion. Zero copied full builds/exports were created or retained; no `.runs` inventory or external/player-storage mutation occurred. Allocated-space savings were not measured. See [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md), `main_project/tests/.checks/climb-feedback-cleanup.json` and its verification receipt. This starts no comprehensive/export qualification.
+
 ## 2026-12-04 IMP-040 C1 climbing
 
 Compacted 45 exact task-owned inactive `.checks` roots after every launcher

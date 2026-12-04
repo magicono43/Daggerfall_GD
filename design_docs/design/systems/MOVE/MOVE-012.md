@@ -1,5 +1,10 @@
 # MOVE-012 — Rappel and edge transitions
 
+**User lip-handoff tuning, 2026-12-04:** Clearing a climbable lip now uses separate
+published top-out positioning speed5m/s, then resumes ordinary movement on real
+floor support. Standing-capsule route validation and restriction ownership remain.
+Rappel keeps its own positioning tuning. See [feedback evidence](../../../development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-07: “I approve”.
 Updated: 2026-11-07.
 

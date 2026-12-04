@@ -24,15 +24,18 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var root: String = h.controller.mods.root
 		var package := manifest("climb.review"); package.content = ["climb.json"]; package.capabilities = ["data.climb-policy-v1"]
 		write(root.path_join("Mods/Climb/mod.json"),JSON.stringify(package))
-		write(root.path_join("Mods/Climb/climb.json"),JSON.stringify({"domain":"move.climb","path":"policy","operation":"patch","entries":[{"id":"player","value":{"speed_divisor":4,"entry_seconds":0.7,"continue_chance":100,"recovery_chance":100}}]}))
+		write(root.path_join("Mods/Climb/climb.json"),JSON.stringify({"domain":"move.climb","path":"policy","operation":"patch","entries":[{"id":"player","value":{"speed_divisor":4,"entry_seconds":0.7,"start_chance":70,"grab_chance":40,"continue_chance":100,"recovery_chance":100}}]}))
 		write(root.path_join("Overrides/climb.json"),JSON.stringify({"domain":"move.climb","path":"policy","operation":"patch","entries":[{"id":"player","value":{"speed_divisor":5}}]}))
 		h.controller.mods.rescan()
 		if not h.controller.mods.rows().any(func(r: Dictionary): return r.id == "climb.review" and r.enabled): h.controller.mods.edit("climb.review","toggle")
 		rule_callback = ChanceOverride.new()
 		check("climbing RULE replacement stages through MOD",true,h.controller.providers.formulas.stage("climb.review","1.0.0",[{"hook":"move.climbing-chance","contract":"climbing-formula-v1","callback":rule_callback.calculate}]).ok)
+	if fixture.get("movement_focus") == "native":
+		write(h.controller.mods.root.path_join("Overrides/climb-failure-review.json"),JSON.stringify({"domain":"move.climb","path":"policy","operation":"patch","entries":[{"id":"player","value":{"start_chance":70,"continue_chance":50,"grab_chance":40,"recovery_chance":20}}]}))
+		observations.failure_control = "Original 70/50/40/20 published only in this isolated native course to qualify retained slipping and recovery."
 	if fixture.get("movement_focus") == "pillars":
 		write(h.controller.mods.root.path_join("Overrides/climb-geometry.json"),JSON.stringify({"domain":"move.climb","path":"policy","operation":"patch","entries":[{"id":"player","value":{"start_chance":100,"continue_chance":100,"grab_chance":100,"recovery_chance":100}}]}))
-		observations.geometry_control = "Explicit test-only published 100 base chances isolate pillar geometry; genuine checks/RNG/practice still run. Shipped review remains 70/50/40/20."
+		observations.geometry_control = "Explicit published 100 base chances isolate pillar geometry; genuine checks/RNG/practice still run. Shipped vertical-slice baseline is now also 100/100/100/100."
 	return await super.run(h,fixture)
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-climbing-v1"; return r
@@ -166,8 +169,22 @@ func movement_review() -> void:
 		return
 	key(KEY_CTRL,true); await frames(1); key(KEY_CTRL,false); await frames(2)
 	check("crouch releases without toggle",true,not shell.ground.climbing.active() and not shell.ground.gait.crouch_selected)
-	if movement_focus == "contact": await posture_and_analog()
+	if movement_focus == "contact":
+		await approach_angle_course()
+		await posture_and_analog()
 	await return_title()
+
+func approach_angle_course() -> void:
+	await frames(45)
+	var forward: Vector3 = shell.placement.snapshot().forward
+	var count: int = shell.ground.climbing.state.check_sequence
+	var random_before: Dictionary = core.randomness.snapshot().sources.climbing.duplicate(true)
+	var origin: Vector3 = shell.placement.snapshot().position
+	aim(origin+forward.rotated(Vector3.UP,deg_to_rad(25))*10+Vector3.UP*0.65); await frames(2)
+	key(KEY_W,true); await frames(55); key(KEY_W,false); await frames(2)
+	check("stock oblique wall slide never initiates climbing",true,not shell.ground.climbing.active() and shell.ground.climbing.state.check_sequence == count)
+	check("rejected approach draws no climbing RNG",random_before,core.randomness.snapshot().sources.climbing)
+	aim(shell.placement.snapshot().position+forward*10+Vector3.UP*0.65); await frames(2)
 
 func wait_grip() -> bool:
 	key(KEY_W,true)

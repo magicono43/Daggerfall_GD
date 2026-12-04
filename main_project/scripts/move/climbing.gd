@@ -90,7 +90,7 @@ func plan(delta: float, posture: Dictionary, selected: Dictionary, forward: Vect
 		result.entry = 0.0; return result
 	var toward := forward.normalized()
 	var contact: Dictionary = surface.probe(center,toward)
-	if contact.is_empty() or toward.dot(-contact.normal) < 0.65:
+	if contact.is_empty() or not entry_intent(intent,toward,contact.normal,policy.entry_degrees):
 		result.entry = 0.0; return result
 	result.entry += delta
 	var airborne: bool = g.placement.air.airborne
@@ -99,6 +99,11 @@ func plan(delta: float, posture: Dictionary, selected: Dictionary, forward: Vect
 		result.check = "grab" if airborne else "start"; result.contact = contact
 		result.entry -= cadence
 	return result
+static func entry_intent(intent: Vector2, forward: Vector3, normal: Vector3, degrees: float) -> bool:
+	var wall := Vector3(-normal.x,0,-normal.z).normalized()
+	var approach := (forward*(-intent.y)+forward.cross(Vector3.UP)*intent.x).normalized()
+	var threshold := cos(deg_to_rad(degrees))
+	return not wall.is_zero_approx() and forward.dot(wall)+0.000001 >= threshold and approach.dot(wall)+0.000001 >= threshold
 func resolve_check(plan: Dictionary, context: Dictionary) -> Dictionary:
 	var g: RefCounted = owner.get_ref()
 	if plan.check.is_empty(): return {"ok":true}
@@ -262,6 +267,8 @@ func top_out(surface: RefCounted, position: Vector3, speed: float) -> Dictionary
 		var upper: Dictionary = g.placement.assembly.climb_surface(g.placement._state.ticket,wall_join) if not wall_join.is_empty() else {"ok":false}
 		if target_contact.is_empty() or not upper.ok or upper.record != target_contact.record or not surface.route(position,raised) or not surface.route(raised,next_position): return {"ok":false,"reason":"Upper wall junction or complete capsule route blocked.","target":next_position,"raised":raised}
 		across = next_position
+	# A cleared lip is a short positioning handoff, with its own published speed.
+	speed = policy.top_out_speed
 	rappel = {"points":[raised,across],"index":0,"elapsed":0.0,"distance":0.0,"duration":(position.distance_to(raised)+raised.distance_to(across))/speed,"speed":speed}
 	if not target_contact.is_empty(): rappel.target = target_contact
 	state.mode = "top-out"

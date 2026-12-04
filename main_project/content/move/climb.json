@@ -9,10 +9,10 @@
         "continue_seconds": 0.82,
         "recovery_seconds": 0.27,
         "grab_seconds": 0.27,
-        "start_chance": 70,
-        "continue_chance": 50,
-        "grab_chance": 40,
-        "recovery_chance": 20,
+        "start_chance": 100,
+        "continue_chance": 100,
+        "grab_chance": 100,
+        "recovery_chance": 100,
         "racial_bonus": 30,
         "enhanced_skill": 2,
         "minimum_skill": 5,
@@ -21,7 +21,7 @@
         "speed_divisor": 3,
         "enhanced_speed": 2,
         "maximum_speed": 3,
-        "wall_y": 0.35,
+        "wall_y": 0.5,
         "reach": 0.065,
         "gap": 0.012,
         "stride": 0.015,
@@ -37,8 +37,11 @@
         "rappel_speed": 3.5,
         "provenance": {
           "rules": "MOVE-011/012, RULE-011; DFU 1.1.1 MIT static source",
-          "geometry": "Project-authored Godot metres; connected corners and pillars extend DFU baseline"
-        }
+          "geometry": "Project-authored Godot metres; connected corners and pillars extend DFU baseline",
+          "vertical_slice": "User 2026-12-04: temporary start/continue/grab/recovery=100/100/100/100. Restore 70/50/40/20 here or through a published override to re-enable skill failures. Real checks/RNG/practice, geometry, fatigue and exits remain active."
+        },
+        "entry_degrees": 15.0,
+        "top_out_speed": 5.0
       },
       "id": "player"
     }

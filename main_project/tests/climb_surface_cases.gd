@@ -109,5 +109,7 @@ func run() -> void:
 	pillar.free(); front.free(); side.free(); a.free(); locations.free()
 	var output := JSON.stringify({"ok":checks.all(func(c): return c.ok),"checks":checks},"\t")
 	var path := "res://tests/.checks/climb-surface-result.json"
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--climb-surface-report="): path = argument.trim_prefix("--climb-surface-report=")
 	var file := FileAccess.open(path,FileAccess.WRITE); file.store_string(output); file.close()
 	quit(0 if checks.all(func(c): return c.ok) else 1)

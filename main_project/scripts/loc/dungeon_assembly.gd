@@ -193,6 +193,10 @@ func begin(request: Dictionary) -> Dictionary:
 	var ground: Dictionary = registry.query("move.ground","policy","player")
 	_stage.connector_index = preload("res://scripts/data/steep_connector_policy.gd").index(ground.record.value.connectors) if ground.get("ok",false) else {}
 	_stage.connector_version = Hash.digest(_stage.connector_index)
+	var solidity: Dictionary = registry.query("loc.solidity","policy","decorations")
+	if not solidity.get("ok",false): return _discard("required_policy","Published geometry solidity policy unavailable.")
+	_stage.solidity = solidity.record.value
+	_stage.solidity_version = Hash.digest(solidity.record)
 	_stage.support = preload("res://scripts/loc/dungeon_support.gd").new()
 	_stage.block_versions = {}
 	_stage.resource_versions = {}
@@ -352,6 +356,9 @@ func step(ticket: Dictionary) -> Dictionary:
 			binding.geometry_provenance = geometry.provenance.duplicate(true)
 			geometry.node.transform = _record_pose(record,block,p,_stage.cache[resource_key])
 			binding.transform = placed.transform * geometry.node.transform
+			var decoration := preload("res://scripts/data/geometry_solidity.gd").decoration(_stage.solidity,record,geometry.prototype,protected_targets.has(record.id))
+			binding.solidity = "decoration" if decoration else "solid"
+			geometry.collision.disabled = decoration
 			geometry.collision.set_meta("scoped_record",key)
 			geometry.collision.set_meta("climb_mesh",geometry.prototype.climb_mesh)
 			if not geometry.collision.shape.has_meta("climb_bound"):
@@ -393,7 +400,7 @@ func step(ticket: Dictionary) -> Dictionary:
 				var world_point: Vector3 = binding.transform * point
 				points.append(world_point)
 				world_bounds = world_bounds.expand(world_point)
-			if not record.get("door_metadata",{}).get("candidate",false):
+			if not decoration and not record.get("door_metadata",{}).get("candidate",false):
 				for at in range(0,points.size(),3): _stage.support.add(points[at],points[at+1],points[at+2])
 			binding.bounds = world_bounds
 			binding.geometry_probe = {"normal":(binding.transform.basis * geometry.normal_probe).normalized(),"triangle":points.slice(0,3),"material_instances":geometry.material_instances}
@@ -625,7 +632,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	geometry_input.erase("context")
 	geometry_input.erase("arrivals")
 	candidate.ground_surface_version = _stage.connector_version
-	candidate.geometry_version = Hash.digest({"layout":geometry_input,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"ground_surfaces":_stage.connector_version,"frame":Frame.FRAME})
+	candidate.geometry_version = Hash.digest({"layout":geometry_input,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"ground_surfaces":_stage.connector_version,"solidity":_stage.solidity_version,"frame":Frame.FRAME})
 	candidate.context_ready = _stage.environment != null
 	candidate.palette = _stage.palette.duplicate(true)
 	candidate.material_assets = _stage.materials.receipts()
