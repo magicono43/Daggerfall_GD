@@ -10,7 +10,7 @@ var _core: WeakRef
 var _actors: Dictionary = {}
 const ENCOUNTER_PREVENTION := "m2-no-effects-prevention-v1"
 
-## The bounded encounter has an actual checked CHAR prevention directory.
+## Bounded physical scenarios have an actual checked CHAR prevention directory.
 ## Missing collaborators never become a permissive default: any required source,
 ## possession or external claim makes this proof unavailable.
 func lethal_sources(context: Dictionary) -> Dictionary:
@@ -19,8 +19,10 @@ func lethal_sources(context: Dictionary) -> Dictionary:
 	if core == null or context.get("step") != "catalog" or not core.lethal_resolution_current(r.get("session",""),self) or not _actors.has(r.get("actor")): return fail("Current encounter lethal event required.")
 	var record: Dictionary = _actors[r.actor].record
 	if record.get("lethal",{}).get("active") != {"caller":r.get("caller"),"operation":r.get("operation")} or record.lethal.events.get(r.get("caller"),{}).get(r.get("operation"),{}).get("request") != r: return fail("Exact retained lethal event required.")
-	if not record.required_sources.is_empty() or not record.obligations.is_empty() or not core.items.ordinary_encounter_state(r.session).ok or not core.world.encounter_context(r.session).ok: return fail("Required prevention source owner is unavailable for this encounter.")
+	if not record.required_sources.is_empty() or not record.obligations.is_empty() or not core.items.ordinary_encounter_state(r.session).ok or not core.world.unclaimed_physical_context(r.session).ok: return fail("Required prevention source owner is unavailable for this physical scenario.")
 	return {"ok":true,"provider":ENCOUNTER_PREVENTION,"revision":record.revision,"sources":[]}
+func physical_prevention_service() -> Dictionary:
+	return {"role":"physical-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":self,"death_prevention":ENCOUNTER_PREVENTION}
 func lethal_evaluate(_context: Dictionary) -> Dictionary: return fail("No prevention source was admitted by the bounded encounter directory.")
 func lethal_consume(_context: Dictionary) -> Dictionary: return fail("No prevention consumption was admitted.")
 

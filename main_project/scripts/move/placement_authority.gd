@@ -119,8 +119,12 @@ func _air_sweep(displacement: Vector3, p: Dictionary) -> Dictionary:
 	if blocked and normal.length_squared() < 0.5:
 		# A short cast can miss contact tolerance. Obtain a real normal from a
 		# longer read-only witness, never extend the committed displacement.
+		# Include safe-margin recovery contacts: at a finite stair-side lip the
+		# cast can already be blocked while its unsafe fraction is just outside
+		# rest-info tolerance. Discarding the body's real recovery contact then
+		# loses its normal. No witness travel/recovery displacement is committed.
 		var witness := KinematicCollision3D.new()
-		if _actor.test_move(_actor.global_transform,displacement.normalized()*(displacement.length()+p.margin*8.0),witness,p.margin*2.0) and witness.get_collision_count() > 0: normal = witness.get_normal()
+		if _actor.test_move(_actor.global_transform,displacement.normalized()*(displacement.length()+p.margin*8.0),witness,p.margin*2.0,true) and witness.get_collision_count() > 0: normal = witness.get_normal()
 		if not normal.is_finite() or normal.length_squared() < 0.5: return {"hit":true,"normal":Vector3.ZERO,"remainder":Vector3.ZERO,"recovery":true}
 	if not blocked:
 		_actor.position += displacement
@@ -487,7 +491,7 @@ func _wall_direction(space: PhysicsDirectSpaceState3D, start: Vector3, requested
 		direction = direction.slide(hit.normal)
 		found = true
 	if direction.dot(requested) < 0.000001: direction = Vector3.ZERO
-	return {"direction":direction.normalized()} if found else {}
+	return {"direction":direction} if found else {}
 
 func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: Vector3, p: Dictionary, tuning: Dictionary, obstacle_normal := Vector3.ZERO) -> Dictionary:
 	# Measure the obstacle top independently of intermediate capsule-cap contacts.
@@ -503,7 +507,10 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	var base_ray := PhysicsRayQueryParameters3D.create(start,start+Vector3.DOWN*(_shape.shape.height+tuning.step_up))
 	base_ray.exclude = [_actor.get_rid()]
 	var base := space.intersect_ray(base_ray)
-	if top.is_empty() or base.is_empty() or top.normal.y < cos(deg_to_rad(tuning.walk_degrees)) or top.position.y-base.position.y > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy","start":start,"ahead":ahead,"top":top.get("position"),"base":base.get("position"),"normal":top.get("normal"),"obstacle":obstacle_normal}
+	# On a short/sloping tread the lower capsule cap already rests above the
+	# centre ray's floor. Bound the actual lift from the current sole; comparing
+	# two floor rays instead can count the preceding riser a second time.
+	if top.is_empty() or base.is_empty() or top.normal.y < cos(deg_to_rad(tuning.walk_degrees)) or top.position.y-(start.y-_shape.shape.height*0.5) > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy","start":start,"ahead":ahead,"top":top.get("position"),"base":base.get("position"),"normal":top.get("normal"),"obstacle":obstacle_normal}
 	# Lift only as far as the measured tread requires. A larger configured
 	# allowance must not invent extra headroom requirements on smaller stairs.
 	var lift: float = clampf(top.position.y-(start.y-_shape.shape.height*0.5)+tuning.contact_gap,0,tuning.step_up)
@@ -624,6 +631,10 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	var budget: float = raw.velocity.length()*raw.delta if mechanism_failure.is_empty() and not mechanism_support_lost and not checked.get("mechanism",{}).get("lethal",false) else 0.0
 	var horizontal: Vector3 = raw.velocity.normalized()
 	var requested_horizontal := horizontal
+	# Project original intent without restoring the blocked component's speed.
+	# Keep direction and remaining speed separate so repeated contacts with the
+	# same wall do not attenuate the tangential component a second time.
+	var motion_scale := 1.0
 	var surface_distance := 0.0
 	var collisions := 0
 	var handoff_pending := mechanism_support_lost
@@ -664,10 +675,13 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 				if not contact.is_empty():
 					contact_normal = contact.normal
 					contact_point = contact.point
-		# Redirect a bounded fragment onto an approved incline at its actual
-		# capsule contact. This consumes the same surface-distance budget; it is
-		# not a stair lift, slope-angle increase or collision bypass.
-		if blocked and contact_normal.y >= cos(deg_to_rad(tuning.support_degrees)) and contact_normal.y < 0.99999 and _connector_contact(space,contact_point,contact_normal):
+		# Follow the surface actually touched by the capsule. At a stair's upper
+		# lip the centre ray can already see a lower tread while the rear cap is
+		# still on the landing. Its downward tangent must first clear that finite
+		# landing. Steep faces still require their explicit source qualification.
+		# All prefix/across sweeps remain mandatory and consume the gait budget.
+		var walkable_contact: bool = contact_normal.y >= cos(deg_to_rad(tuning.walk_degrees))
+		if blocked and tangent.dot(contact_normal) < -0.00000001 and contact_normal.y >= cos(deg_to_rad(tuning.support_degrees)) and (walkable_contact or _connector_contact(space,contact_point,contact_normal)):
 			var approach: float = maxf(0.000001,-tangent.normalized().dot(contact_normal))
 			var backoff: float = minf(contact_travel.length(),p.margin*2.0/approach)
 			var prefix := start+contact_travel-tangent.normalized()*backoff
@@ -696,24 +710,30 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			var wall_motion := _wall_direction(space,start,requested_horizontal,distance,p,tuning,contact_normal)
 			if not wall_motion.is_empty():
 				var constrained: Vector3 = wall_motion.direction
+				var scale: float = minf(motion_scale,constrained.length())
 				# Preserve a reachable approach prefix when every component is
 				# blocked; probing a wall ahead must not stop the body short of it.
-				if constrained.length_squared() > 1e-12 and constrained.dot(horizontal) < 0.9999:
-					horizontal = constrained
+				if scale > 0.000001 and constrained.normalized().dot(horizontal) < 0.9999:
+					budget *= scale/motion_scale
+					motion_scale = scale
+					horizontal = constrained.normalized()
 					blocked_redirects += 1
 					collisions += 1
 					continue
 		if blocked and not stepped and candidate.distance_to(start) <= p.margin*3.0:
 			var wall := Vector3(contact_normal.x,0,contact_normal.z)
-			var along_wall: Vector3 = requested_horizontal.slide(wall.normalized()).normalized() if wall.length_squared() > 1e-12 else Vector3.ZERO
+			var along_wall: Vector3 = requested_horizontal.slide(wall.normalized()) if wall.length_squared() > 1e-12 else Vector3.ZERO
 			if along_wall.dot(requested_horizontal) < 0.000001: along_wall = Vector3.ZERO
 			# A zero-length blocked prefix cannot leave valid ground. Resolve
 			# its wall constraint before probing an unreachable destination.
 			if along_wall.length_squared() < 1e-12:
 				collisions += 1
 				break
-			if blocked_redirects < 4 and along_wall.dot(horizontal) < 0.9999:
-				horizontal = along_wall
+			if blocked_redirects < 4 and along_wall.normalized().dot(horizontal) < 0.9999:
+				var scale: float = minf(motion_scale,along_wall.length())
+				budget *= scale/motion_scale
+				motion_scale = scale
+				horizontal = along_wall.normalized()
 				blocked_redirects += 1
 				collisions += 1
 				continue
@@ -727,7 +747,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			# Keep the last performed fragment's velocity at the support boundary.
 			if _clear_route(space,start,candidate,p) and candidate.distance_to(start) > 0.00000001:
 				_actor.position = candidate
-				takeoff_velocity = (candidate-start)*(raw.velocity.length()/distance)
+				takeoff_velocity = (candidate-start)*(raw.velocity.length()*motion_scale/distance)
 				surface_distance += minf(candidate.distance_to(start),distance)
 				budget -= distance
 			handoff_pending = true
@@ -771,15 +791,20 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 				contact_reason = "collision_prefix_clearance"
 				break
 			_actor.position = candidate
+		var next_scale := motion_scale
 		if blocked and not stepped:
 			collisions += 1
 			var wall := Vector3(contact_normal.x,0,contact_normal.z)
 			if wall.length_squared() > 1e-12 and requested_horizontal.dot(wall) < -0.000001:
-				horizontal = requested_horizontal.slide(wall.normalized()).normalized()
+				var projected := requested_horizontal.slide(wall.normalized())
+				next_scale = minf(motion_scale,projected.length())
+				horizontal = projected.normalized()
 		var performed: float = _actor.position.distance_to(start)
 		if performed < 0.00000001:
 			if blocked and horizontal.length_squared() > 1e-12 and absf(horizontal.dot(tangent.normalized())) < 0.9999:
 				budget -= distance
+				budget *= next_scale/motion_scale
+				motion_scale = next_scale
 				continue
 			break
 		# Count only the swept prefix of voluntary surface motion. A blocked
@@ -789,13 +814,15 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		var fraction: float = clampf(actual_horizontal.dot(intended_horizontal)/maxf(1e-20,intended_horizontal.length_squared()),0,1)
 		var performed_surface := tangent*fraction
 		if connector_motion: performed_surface = _actor.position-start
-		takeoff_velocity = performed_surface*(raw.velocity.length()/distance)
+		takeoff_velocity = performed_surface*(raw.velocity.length()*motion_scale/distance)
 		stair_correction += _actor.position.y-start.y-performed_surface.y
 		# Float32 committed positions can exceed an exact fragment by a few
 		# micrometres. Activity cannot receive more than the consumed gait budget;
 		# independent fixtures also bound the actual physical displacement.
 		surface_distance += minf(performed_surface.length(),distance)
 		budget -= distance
+		budget *= next_scale/motion_scale
+		motion_scale = next_scale
 		support = target_support
 		if horizontal.length_squared() < 1e-12: break
 	var travel := _actor.position-motion_start

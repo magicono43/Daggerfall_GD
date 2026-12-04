@@ -4,6 +4,14 @@
 
 # IMP-012 increment 2 — posture and surfaces
 
+**PH source stair repair, 2026-12-03:** Bound step lift from the current capsule
+sole. A floor ray beneath the centre can already be below the supporting rounded
+cap and must not count the preceding rise again. At descending finite lips,
+follow the actual measured walkable contact before the lower centre tread's
+tangent. The complete prefix/up/across/down clearance, footprint, configured
+step bounds and explicit steep-face grants remain required. See the
+[source-route evidence](../../../design_docs/development/evidence/PH-MOVEMENT-POLISH-2026-12-03.md).
+
 Increment 3 extends these accepted contacts and posture rules through [AIR.md](AIR.md).
 Actual air resize retains feet, velocity, takeoff gait and fall history. Genuine
 drop handoffs now enter swept flight. Earlier air-owner-pending descriptions below

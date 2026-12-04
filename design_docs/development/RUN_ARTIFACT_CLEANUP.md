@@ -1,3 +1,16 @@
+## 2026-12-03 PH movement follow-up
+
+Qualified 29 exact task-owned inactive `.checks` roots after all launchers returned
+and the ordinary engine/decoder inventory was empty. Archived and recovery-hash
+verified 230 input entries; removed 937,386 logical bytes of disposable runtime
+storage while verifying 231 retained evidence hashes. The original failing native
+input remains extracted (10 files / 54,577 bytes) for the replay tool; release that
+extraction after user movement feel review while preserving the regression input.
+It contains no cache or full build/export. No `.runs` inventory, external mutation
+or unrelated deletion occurred. Allocated/free-space savings are unmeasured.
+See [movement evidence](evidence/PH-MOVEMENT-POLISH-2026-12-03.md) and its linked
+cleanup receipts. This creates no comprehensive/export qualification.
+
 ## 2026-12-03 PH-01 geometry review
 
 Compacted16 exact task-owned inactive `.checks` roots after all launchers returned

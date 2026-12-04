@@ -141,6 +141,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 					if result.ok: services.append_array(encounter.services())
 				elif not _rules.is_empty():
 					var policy_id: String = _rules.physical.configuration.origin.identity.record
+					if not _door_scenario.is_empty(): services.append(core.actors.physical_prevention_service())
 					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
 				services.append(core.world.interaction_service())
 				var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()

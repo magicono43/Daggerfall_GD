@@ -1,5 +1,11 @@
 # PH-01 — ordinary five-block geometry delivery
 
+**Movement follow-up, 2026-12-03:** Selected user-reported cave/dead-end and
+bookcase stair routes now have focused player movement repairs and source-route
+coverage; wall drift, damaging landings and a stair-side air recovery are tracked
+in the [movement ledger](PH-MOVEMENT-POLISH-2026-12-03.md). This does not qualify
+every connected branch, source population, exterior transition or later owner.
+
 The issued [implementation prompt](../handoffs/PH-01-PRIVATEERS-HOLD-GEOMETRY-PROMPT.md)
 authorizes this implementation. Started **2026-12-03 10:31:18 EST (UTC−05:00)**
 at clean HEAD `e41374a8175a0a5f2192876b7b09ecbcaa988bcb`. Initial estimate90–150

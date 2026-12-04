@@ -4,6 +4,14 @@
 
 # Combat and impacts — current work and resulting state
 
+**PH physical prevention composition, 2026-12-03:** Fresh nonmagical entry and
+native local load bind the actual CHAR physical prevention directory. The same
+bounded absence proof checks current CHAR obligations/sources, ordinary ITEM
+state and WORLD unclaimed physical context. It admits no absent MAGIC/claim
+provider. This lets actual fatal falls complete CHAR death settlement and MOVE
+release without changing the lifetime table or SAVE schemas below. See
+[focused movement evidence](evidence/PH-MOVEMENT-POLISH-2026-12-03.md).
+
 **User authorization, 2026-12-02:** Replace accumulating combat/impact histories
 with current state and temporary delivery work. A miss remains an actual outcome
 for feedback and reactions. Forget processing records once all their purposes are

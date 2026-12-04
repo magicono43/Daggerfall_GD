@@ -125,7 +125,9 @@ func _initialize_m2(ticket: Dictionary) -> void:
 				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
 				result = encounter.bind(ticket.scope,v)
 				if result.ok: _inventory_services.append_array(encounter.services())
-		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty(): _inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
+		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty():
+			_inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
+			_inventory_services.append(core.actors.physical_prevention_service())
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout)
 		if result.ok:
 			_m2_scope = ticket.scope

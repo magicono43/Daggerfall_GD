@@ -11,6 +11,7 @@ func survey_boundary_checks(_review: Dictionary) -> void: pass
 func after_save_boundary_checks() -> void: pass
 func mechanism_probe() -> void: pass
 func texture_review() -> void: pass
+func movement_review() -> void: pass
 func content_profile_choice() -> String: return "run"
 func _record_save_terminal(value: Dictionary) -> void: terminals.append(value.duplicate(true))
 
@@ -222,6 +223,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	_published_prepare_serial = host.controller.providers.definitions.timings.prepare_serial
 	observations.prepare_usec = Time.get_ticks_usec()-started
 	check("normal title provider",true,core.provider.get_script() == preload("res://scripts/session/m2_entry_provider.gd"))
+	if stage in ["movement-review","movement-contact-reader"]:
+		await movement_review()
+		return result()
 	if stage == "texture-review":
 		await texture_review()
 		return result()

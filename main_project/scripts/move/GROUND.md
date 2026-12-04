@@ -2,6 +2,13 @@
 
 # Increment-4 extension
 
+**PH source-route repair, 2026-12-03:** Wall redirection preserves the magnitude
+of the original horizontal input projected onto the measured walls. Direction
+normalization does not restore blocked speed; repeated contacts retain the same
+constraint, and inherited departure speed uses that constrained component. No
+new friction/deadzone tuning or persistent state is introduced. See the
+[focused movement evidence](../../../design_docs/development/evidence/PH-MOVEMENT-POLISH-2026-12-03.md).
+
 Ordinary activity now uses current CHAR accounting state and transient performed
 work only. Checked acknowledgement releases TIME proof and CHAR's in-flight
 result; MOVE then forgets the completed request. There is no activity checkpoint,

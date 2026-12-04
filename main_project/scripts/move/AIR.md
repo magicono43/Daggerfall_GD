@@ -2,6 +2,16 @@
 
 # IMP-012 increment 3 — air and landings
 
+**PH stair-side contact repair, 2026-12-03:** The fallback read-only body witness
+includes safe-margin recovery contacts. At a finite concave lip, the cast's unsafe
+fraction can precede rest-info contact tolerance; excluding recovery contacts
+discarded a real normal and raised `air-contact`. Only the normal is consumed.
+Witness travel and recovery displacement are never committed; the ordinary
+sweep, backoff and full-volume clearance still constrain physical movement.
+The [focused course](../../../design_docs/development/evidence/PH-MOVEMENT-POLISH-2026-12-03.md)
+retains the original failing native input and independently reloads newly written
+source-side inputs. Current settled MOVE/native formats and release rules stand.
+
 Increment 4 joins actual controlled mechanism carriage to the nine-field point
 velocity seam, with current support-relative history and once-only detachment.
 Flight precedes the mechanism's residual push within coordinated collision slices.
