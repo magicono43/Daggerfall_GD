@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('contact','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings')][string]$Route='contact',
+    [ValidateSet('contact','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings','transitions','grips','ramp-probe')][string]$Route='contact',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -12,6 +12,7 @@ $run=Join-Path $project ('tests/.checks/ph-climb-'+$Route+'-'+$Mode+'-'+[Guid]::
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_climbing_cases.gd','tests/ph_climb_polish_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_climbing.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
+$extra += 'tests/ph_climb_grip_cases.gd'
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.gdshader')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }

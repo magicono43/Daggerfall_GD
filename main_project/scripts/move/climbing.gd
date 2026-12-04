@@ -222,14 +222,17 @@ func top_out(surface: RefCounted, position: Vector3, speed: float) -> Dictionary
 	var inset: Vector3 = position-n*(surface.dimensions.radius*2+policy.gap*2)
 	var hit: Dictionary = surface.ray(inset+Vector3.UP*surface.dimensions.height,inset-Vector3.UP*surface.dimensions.height*0.45)
 	if hit.is_empty() or hit.normal.y <= 0.01: return {"ok":false,"reason":"No upward ledge witness.","hit":hit.get("position",Vector3.ZERO),"normal":hit.get("normal",Vector3.ZERO)}
-	var top_y: float = hit.position.y+surface.dimensions.height*0.5+g.profile.surface.contact_gap
+	# The lower spherical cap needs more height on an incline than on a flat
+	# tread. Ground's real footprint/connector rules still decide admission.
+	var radius: float = surface.dimensions.radius
+	var top_y: float = hit.position.y+surface.dimensions.height*0.5-radius+(radius+surface.dimensions.margin)/hit.normal.y+g.profile.surface.contact_gap
 	if top_y-position.y < 0 or top_y-position.y > surface.dimensions.height: return {"ok":false,"reason":"Ledge outside vertical reach.","top":top_y,"position":position}
 	var raised := Vector3(position.x,top_y,position.z)
 	var across := Vector3(inset.x,top_y,inset.z)
 	if not surface.route(position,raised): return {"ok":false,"reason":"Standing upward route blocked.","raised":raised}
 	var support: Dictionary = g.placement._ground_support(surface.space,across,surface.dimensions,g.profile.surface,g.profile.surface.contact_gap*3)
 	var target_contact := {}
-	if not support.ok or hit.normal.y < cos(deg_to_rad(g.profile.surface.walk_degrees)) or not surface.route(raised,across):
+	if not support.ok or (hit.normal.y < cos(deg_to_rad(g.profile.surface.walk_degrees)) and not support.get("connector",false)) or not surface.route(raised,across):
 		# A narrow plinth may not carry a standing footprint. It can still lead
 		# to its connected recessed wall, provided the lip and wall are actual
 		# solid witnesses and the entire up/in standing-capsule route fits.

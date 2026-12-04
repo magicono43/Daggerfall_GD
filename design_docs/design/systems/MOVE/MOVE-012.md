@@ -1,5 +1,12 @@
 # MOVE-012 — Rappel and edge transitions
 
+**User feedback repair, 2026-12-04:** Inclined lips use measured spherical-cap
+clearance and existing ordinary/qualified-connector footing before the actual
+ground handoff. Blocked collar/shaft contact samples may change only across
+witnessed connected eligible surfaces with a full standing capsule route.
+This refines geometric implementation; it adds no general steep-floor walking
+permission or new persistence boundary. See [repair evidence](../../../development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md#second-feedback-pass--slopes-and-stuck-grips).
+
 **User lip-handoff tuning, 2026-12-04:** Clearing a climbable lip now uses separate
 published top-out positioning speed5m/s, then resumes ordinary movement on real
 floor support. Standing-capsule route validation and restriction ownership remain.

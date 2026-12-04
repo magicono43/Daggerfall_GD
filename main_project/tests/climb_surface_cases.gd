@@ -60,6 +60,47 @@ func run() -> void:
 	await physics_frame; await physics_frame
 	var surface := Surface.new(a); surface.prepare({"radius":0.3,"height":1.8,"margin":0.001},policy)
 	var perimeter := 16.0+TAU*(0.3+float(policy.gap))
+	var collar := StaticBody3D.new(); collar.name = "collar"
+	var bevel_points := PackedVector3Array([Vector3(97,0,2),Vector3(103,0,2),Vector3(103,0.8,1.6),Vector3(97,0,2),Vector3(103,0.8,1.6),Vector3(97,0.8,1.6)])
+	var bevel_shape := CollisionShape3D.new(); var bevel := ConcavePolygonShape3D.new(); bevel.set_faces(bevel_points); bevel.backface_collision = true; bevel_shape.shape = bevel
+	bevel_shape.set_meta("index",preload("res://scripts/loc/climb_mesh.gd").new(bevel_points)); collar.add_child(bevel_shape); root.add_child(collar)
+	var shaft := box("shaft",Vector3(100,4.4,-0.4),Vector3(6,7.2,4))
+	await physics_frame; await physics_frame
+	var collar_pose := Vector3(100,1.4,1.938)
+	var collar_contact: Dictionary = surface.probe(collar_pose,Vector3.FORWARD)
+	check("collar approach starts with clear standing capsule",surface.clear(collar_pose),collar_contact)
+	var collar_start := collar_pose; var collar_safe := true
+	for frame in 100:
+		if collar_contact.is_empty(): collar_safe = false; break
+		var part: Dictionary = surface.follow(collar_pose,collar_contact,Vector2(0,-1),0.016)
+		collar_safe = collar_safe and surface.clear(part.position) and part.distance <= 0.016001
+		collar_pose = part.position; collar_contact = part.contact
+	check("limiting lower collar contact reaches shaft",collar_safe and collar_pose.y > 2.7,{"from":collar_start,"to":collar_pose,"contact":collar_contact})
+	for frame in 100:
+		var part: Dictionary = surface.follow(collar_pose,collar_contact,Vector2(0,1),0.016)
+		collar_safe = collar_safe and surface.clear(part.position) and part.distance <= 0.016001
+		collar_pose = part.position; collar_contact = part.contact
+	check("shaft descends through collar with bounded clearance",collar_safe and collar_pose.y < 1.6,collar_pose)
+	collar.free(); shaft.free()
+	var lower_wall := box("lower-wall",Vector3(120,1,-0.5),Vector3(6,2,1))
+	var upper_wall := box("upper-wall",Vector3(120,3.1,-0.5),Vector3(6,2,1))
+	await physics_frame; await physics_frame
+	var split_pose := Vector3(120,2.05,0.312)
+	var lower_contact: Dictionary = surface.probe(split_pose,Vector3.FORWARD,{},[-0.3])
+	var upper_contact: Dictionary = surface.probe(split_pose,Vector3.FORWARD,{},[0.3])
+	check("height resampling cannot bridge disconnected vertical gap",not lower_contact.is_empty() and not upper_contact.is_empty() and not surface.sample_bridge(split_pose,lower_contact,upper_contact))
+	lower_wall.free(); upper_wall.free()
+	for separation: float in [0.302,0.325,0.345,0.363]:
+		var position := Vector3(0,4,2+separation)
+		var contact: Dictionary = surface.probe(position,Vector3.FORWARD)
+		var start := position
+		var safe := not contact.is_empty()
+		for frame in 60:
+			if contact.is_empty(): break
+			var part: Dictionary = surface.follow(position,contact,Vector2(0,-1),0.016)
+			safe = safe and surface.clear(part.position) and part.distance <= 0.016001
+			position = part.position; contact = part.contact
+		check("reachable grip closes bounded separation "+str(separation),safe and position.y > start.y+0.7,{"from":start,"to":position})
 	for sign_value: float in [-1.0,1.0]:
 		var start := Vector3(0,4,2.312)
 		var result := course("square circuit "+str(sign_value),surface,start,Vector3.FORWARD,sign_value,perimeter)

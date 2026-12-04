@@ -71,6 +71,25 @@ fragment0.015m, connection witness tolerance0.012m. A shared-vertex epsilon is
 1% of that witness tolerance. Correction consumes actual route distance; it
 cannot add to a diagonal or cut through a pillar. Ground/ceiling clearance remains
 the existing full-shape policy. No second classic-source conversion occurs.
+Adhesion closes reachable separation over as many bounded fragments as needed;
+it does not require a complete reach correction to fit inside one fragment.
+Inclined ledge endpoints use the standing capsule's spherical-cap clearance,
+then the ordinary measured footprint/support rules. A slope steeper than walking
+requires the existing source-qualified connector permission; top-out does not
+grant general steep-slope walking or turn floors into climb contacts.
+Entry retains the intended middle-first wall sample and the narrow angle rule;
+small trim at the feet cannot redirect that intent. An established sample stays
+in use until it cannot move. A different height sample must both propose a clear
+bounded fragment and prove a continuous strip of real eligible surface between
+the old and new witnesses. The strip is sampled at the published fragment stride;
+each adjacent witness must pass the ordinary connection test. The sample change
+itself moves no body, creates no check/practice and retains no processing record.
+Only the current five-field contact is retained/saved; its offset changes with
+the actual accepted fragment. Existing current secure/slip SAVE format is reused.
+Each synchronous strip proof validates a collider/shape's LOC identity once and
+borrows it for that proof's remaining samples. Point/normal/reach/join checks
+still run per sample. The local identity cache ends when the proof returns,
+before placement can commit or another simulation phase can change geometry.
 The0.5 limit admits the actual steep pillar collars (normalY≈0.40–0.42), while
 horizontal floors/ceilings remain unsuitable. Initial facing and resolved travel
 must each be within published `entry_degrees`15° of the horizontal wall normal.

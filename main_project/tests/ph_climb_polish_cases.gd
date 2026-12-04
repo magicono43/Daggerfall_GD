@@ -14,6 +14,10 @@ func movement_review() -> void:
 		await footing_course()
 		await return_title()
 		return
+	if movement_focus == "transitions":
+		await transition_course()
+		await return_title()
+		return
 	if movement_focus == "polish":
 		await player_course()
 		await return_title()
@@ -50,6 +54,41 @@ func movement_review() -> void:
 	check("source thin-model inventory retained",true,not thin.is_empty())
 	check("source plinth and shaft triangles retained",3,bases.size())
 	await return_title()
+
+func transition_course() -> void:
+	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(30,13.72,-33.2)]:
+		var path := plan(waypoint,0.18,0.2)
+		var reached: bool = not path.is_empty() and await walk_path(path,0.07)
+		check("ordinary transition approach "+str(waypoint),true,reached)
+		if not reached: return
+	await slope_case("giant-stair",Vector3.BACK,-31.4)
+	if shell.ground.climbing.active(): return
+	# The outside of this smaller staircase overlooks the lower room,13m down.
+	# Approach its side rail from the actual treads rather than an imaginary
+	# upper floor in that void. Stop on the ramp before its outer departure.
+	for waypoint: Vector3 in [Vector3(38.8,26.52,-25.6),Vector3(39,26.52,-40),Vector3(35,29.7,-40)]:
+		var path := plan(waypoint,0.18,0.2)
+		var reached: bool = not path.is_empty() and await walk_path(path,0.07)
+		check("ordinary second slope approach "+str(waypoint),true,reached)
+		if not reached: return
+	await slope_case("bookcase-stair",Vector3.BACK,-38.6)
+
+func slope_case(label: String, heading: Vector3, edge_z: float) -> void:
+	aim(shell.placement.snapshot().position+heading*10+Vector3.UP*0.65); await frames(2)
+	var from: Vector3 = shell.placement.snapshot().position
+	var rows := []; var still := 0; var previous := from
+	key(KEY_W,true)
+	for tick in 900:
+		await host.get_tree().physics_frame
+		var position: Vector3 = shell.placement.snapshot().position
+		still = still+1 if shell.ground.climbing.active() and position.distance_to(previous) < 0.00001 else 0
+		previous = position
+		if tick%15 == 0: rows.append({"tick":tick,"position":position,"state":shell.ground.climbing.state.duplicate(true),"last":shell.ground.last.duplicate(true)})
+		if ((position.z-edge_z)*heading.z > 0 and not shell.ground.climbing.active() and not shell.placement.air.airborne) or still > 45 or not shell.ground.reason.is_empty(): break
+	key(KEY_W,false); await frames(2)
+	observations[label+"_side"] = {"from":from,"to":shell.placement.snapshot().position,"trace":rows}
+	check("crosses actual "+label+" side slope",true,(shell.placement.snapshot().position.z-edge_z)*heading.z > 0 and not shell.ground.climbing.active() and not shell.placement.air.airborne and shell.ground.reason.is_empty())
+	await labelled_capture("climb-"+label+"-side","Climbing across the "+label+" side slope")
 
 func player_course() -> void:
 	var decorative := 0

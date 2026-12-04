@@ -1,3 +1,17 @@
+## 2026-12-04 climbing slope/grip follow-up
+
+Compacted23 explicitly listed task-owned inactive `.checks` roots after selected
+launchers returned and ordinary engine/decoder inventory was empty. Removed108
+isolated storage files /1,825,372 logical bytes after recovery verification.
+Independent post-cleanup checks verified108 ZIP entries,140 retained evidence
+hashes and424 final runtime inputs. Reports, original failures, captures and
+recovery generations remain. Absolute containment/no-reparse checks preceded
+native PowerShell deletion; prior roots and external/player storage were excluded.
+No full copied build/export or `.runs` sweep was created; allocated-space savings
+were not measured. See the [second feedback ledger](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md#second-feedback-pass--slopes-and-stuck-grips)
+and `main_project/tests/.checks/climb-followup-cleanup.json` / its verification
+receipt. This creates no comprehensive/export qualification.
+
 ## 2026-12-04 climbing feedback
 
 Compacted19 explicitly listed task-owned inactive `.checks` roots after all selected launchers returned and ordinary engine/decoder inventory was empty. Removed144 isolated storage files /1,962,017 logical bytes after verifying every recovery hash. Independent post-cleanup verification checked144 archive entries,174 retained evidence hashes and423 final runtime inputs. Source reports, reviewed captures, generations and MOD/loose inputs remain; prior delivery roots were excluded. Absolute containment/no-reparse checks preceded native PowerShell deletion. Zero copied full builds/exports were created or retained; no `.runs` inventory or external/player-storage mutation occurred. Allocated-space savings were not measured. See [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md), `main_project/tests/.checks/climb-feedback-cleanup.json` and its verification receipt. This starts no comprehensive/export qualification.
