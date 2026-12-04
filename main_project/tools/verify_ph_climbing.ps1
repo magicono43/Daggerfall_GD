@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('contact','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings','transitions','grips','ramp-probe')][string]$Route='contact',
+    [ValidateSet('contact','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings','transitions','grips','ramp-probe','throne-lip')][string]$Route='contact',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300

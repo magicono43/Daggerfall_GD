@@ -77,6 +77,11 @@ Inclined ledge endpoints use the standing capsule's spherical-cap clearance,
 then the ordinary measured footprint/support rules. A slope steeper than walking
 requires the existing source-qualified connector permission; top-out does not
 grant general steep-slope walking or turn floors into climb contacts.
+Ledge discovery's vertical ray window follows the active contact sample offset,
+including a lower capsule sample retained while rounding a lip. A body-centred
+window at that point can select the top of an overhead ceiling instead of the
+actual ledge. This offsets discovery only: target standing height, vertical
+reach, full capsule routes and actual ground handoff remain in world body space.
 Entry retains the intended middle-first wall sample and the narrow angle rule;
 small trim at the feet cannot redirect that intent. An established sample stays
 in use until it cannot move. A different height sample must both propose a clear

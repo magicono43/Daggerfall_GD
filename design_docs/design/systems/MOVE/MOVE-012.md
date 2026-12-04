@@ -1,5 +1,11 @@
 # MOVE-012 — Rappel and edge transitions
 
+**Throne-ledge regression repair, 2026-12-04:** Ledge discovery is anchored to
+the current capsule contact sample height. Target standing pose, vertical reach,
+collision routes and real support still use the actual world-space body pose.
+This prevents ceiling-top discovery after a lower-sample grip change without
+changing entry, chances or the persistence boundary. See the [third feedback record](../../../development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md#third-feedback-pass--throne-ledge-regression).
+
 **User feedback repair, 2026-12-04:** Inclined lips use measured spherical-cap
 clearance and existing ordinary/qualified-connector footing before the actual
 ground handoff. Blocked collar/shaft contact samples may change only across

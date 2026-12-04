@@ -22,6 +22,10 @@ func movement_review() -> void:
 		await player_course()
 		await return_title()
 		return
+	if movement_focus == "throne-lip":
+		await throne_lip_course()
+		await return_title()
+		return
 	var assembly: Node = shell.dungeon_assembly
 	var thin := []; var bases := []
 	for id: String in assembly._committed.bindings:
@@ -54,6 +58,32 @@ func movement_review() -> void:
 	check("source thin-model inventory retained",true,not thin.is_empty())
 	check("source plinth and shaft triangles retained",3,bases.size())
 	await return_title()
+
+func throne_lip_course() -> void:
+	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6),Vector3(43.6,26.52,-20)]:
+		var path := plan(waypoint,0.16,0.2)
+		var reached: bool = not path.is_empty() and await walk_path(path,0.07)
+		check("ordinary throne-lip approach "+str(waypoint),true,reached)
+		if not reached: return
+	var from: Vector3 = shell.placement.snapshot().position
+	aim(from+Vector3.RIGHT*10+Vector3.UP*0.65); await frames(2)
+	var rows := []; var still := 0; var previous := from
+	key(KEY_W,true)
+	for tick in 900:
+		await host.get_tree().physics_frame
+		var position: Vector3 = shell.placement.snapshot().position
+		still = still+1 if shell.ground.climbing.active() and position.distance_to(previous) < 0.00001 else 0
+		previous = position
+		if tick%5 == 0: rows.append({"tick":tick,"position":position,"state":shell.ground.climbing.state.duplicate(true),"last":shell.ground.last.duplicate(true)})
+		if (position.x > 44.8 and position.y > 32.8 and not shell.ground.climbing.active() and not shell.placement.air.airborne) or still > 45 or not shell.ground.reason.is_empty(): break
+	key(KEY_W,false); await frames(2)
+	var floors := []; var surface: RefCounted = shell.ground.climbing.solver(shell.ground.last.posture)
+	for x: float in [44.5,44.7,45.0,45.3]:
+		var hit: Dictionary = surface.ray(Vector3(x,34.8,from.z),Vector3(x,25,from.z))
+		floors.append({"x":x,"point":hit.get("position"),"normal":hit.get("normal"),"identity":shell.dungeon_assembly.climb_surface(shell.placement._state.ticket,hit) if not hit.is_empty() else {}})
+	observations.throne_lip = {"from":from,"to":shell.placement.snapshot().position,"trace":rows,"floors":floors,"last":shell.ground.last.duplicate(true)}
+	check("straight climb clears actual throne ledge and returns to support",true,shell.placement.snapshot().position.x > 44.8 and shell.placement.snapshot().position.y > 32.8 and not shell.ground.climbing.active() and not shell.placement.air.airborne and shell.ground.reason.is_empty())
+	await labelled_capture("climb-throne-lip","Straight-up climb over the ledge above the throne banners")
 
 func transition_course() -> void:
 	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(30,13.72,-33.2)]:

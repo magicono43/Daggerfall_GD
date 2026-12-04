@@ -1,3 +1,18 @@
+## 2026-12-04 throne-ledge regression
+
+Compacted5 explicitly listed task-owned inactive `.checks` roots after launchers
+returned and ordinary engine/decoder inventory was empty. Removed40 isolated
+storage files /883,790 logical bytes after recovery verification. Independent
+post-cleanup verification checked40 ZIP entries,46 retained report/input/log/
+capture hashes and424 final runtime inputs. Original failure, pass reports,
+reviewed capture and archived unique inputs remain. Absolute containment and
+no-reparse checks preceded native PowerShell deletion. Earlier roots and
+external/player storage were excluded; no full copied builds/exports or `.runs`
+sweep were created. Allocated-space savings were not measured. See the
+[third feedback record](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md#third-feedback-pass--throne-ledge-regression)
+and `main_project/tests/.checks/throne-lip-cleanup.json` / its verification receipt.
+This creates no comprehensive/export qualification.
+
 ## 2026-12-04 climbing slope/grip follow-up
 
 Compacted23 explicitly listed task-owned inactive `.checks` roots after selected

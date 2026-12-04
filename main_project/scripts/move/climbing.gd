@@ -220,7 +220,11 @@ func top_out(surface: RefCounted, position: Vector3, speed: float) -> Dictionary
 	var n: Vector3 = state.contact.normal
 	n.y = 0.0; n = n.normalized()
 	var inset: Vector3 = position-n*(surface.dimensions.radius*2+policy.gap*2)
-	var hit: Dictionary = surface.ray(inset+Vector3.UP*surface.dimensions.height,inset-Vector3.UP*surface.dimensions.height*0.45)
+	# The grip may have moved to a capsule-end sample while rounding the lip.
+	# Keep ledge discovery at that sample's height; a body-centred ray can rise
+	# above the nearby ceiling and mistake its upper face for the held ledge.
+	var sample_inset: Vector3 = inset+Vector3.UP*float(state.contact.offset)
+	var hit: Dictionary = surface.ray(sample_inset+Vector3.UP*surface.dimensions.height,sample_inset-Vector3.UP*surface.dimensions.height*0.45)
 	if hit.is_empty() or hit.normal.y <= 0.01: return {"ok":false,"reason":"No upward ledge witness.","hit":hit.get("position",Vector3.ZERO),"normal":hit.get("normal",Vector3.ZERO)}
 	# The lower spherical cap needs more height on an incline than on a flat
 	# tread. Ground's real footprint/connector rules still decide admission.
