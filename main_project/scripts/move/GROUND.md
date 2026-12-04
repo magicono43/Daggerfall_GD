@@ -2,6 +2,16 @@
 
 # Increment-4 extension
 
+**PH jump command/performed motion, 2026-12-03:** `performed_velocity` in the
+current committed MOVE result is actual voluntary plus passive travel divided
+by its eligible duration, in metres/second. Ordinary airborne integration
+momentum can remain nonzero against a solid obstacle. NPC perception therefore
+uses this measured projection rather than the retained launch command. Before
+the first current-scope movement result, it has no performed motion. Admission
+checks the result's session; placement reset/retirement clear the current result,
+and each subsequent commitment replaces it. No motion history or SAVE field is
+introduced. See [focused evidence](../../../design_docs/development/evidence/PH-STAIR-FEEL-2026-12-03.md).
+
 **PH source-route repair, 2026-12-03:** Wall redirection preserves the magnitude
 of the original horizontal input projected onto the measured walls. Direction
 normalization does not restore blocked speed; repeated contacts retain the same

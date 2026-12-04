@@ -57,6 +57,14 @@ Apply ordinary gravity with eligible simulation time consistently across frame r
 
 Ordinary air motion retains actual horizontal takeoff momentum without steering. Looking changes view, not the direction of existing momentum. MOVE-005 takeoff gait stays latched until landing; changing gait requests or crouching in flight cannot instantly switch airborne speed. Airborne changes to ground-speed modifiers do not rewrite ordinary retained momentum absent an explicitly supported airborne effect.
 
+**User clarification, 2026-12-03:** An ordinary jump retains its original
+horizontal command through a temporary obstruction. Collision clips actual
+travel; when the obstacle clears, that motion can resume without new input,
+steering or boost. Releasing Forward or changing view/gait does not brake or
+redirect the jump. Full-shape collision and vertical/ceiling response remain
+required. This clarification does not change enhanced steering or walk-off
+collision response.
+
 Do not add DFU's camera-forward boost in vanilla. Support an explicit modded jump-boost rule without implicit repeated boosting from held input. MOVE-006 airborne resizing preserves foot/base position and cannot add upward impulse or reset fall history.
 
 Enhanced jumping may enable directional steering via bounded horizontal acceleration toward requested direction. Do not instantly replace velocity. Validate acceleration and speed bounds; steering cannot add unlimited speed or repeatedly amplify inherited platform momentum. Losing the effect stops further steering while retaining existing momentum. Input restrictions such as paralysis stop voluntary steering, not gravity or existing passive momentum. Exact directional response and how bounds handle already-fast inherited motion require fixtures and explicit tuning; no automatic momentum deletion is selected here.

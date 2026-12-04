@@ -1,12 +1,21 @@
-**Current bounded sequencing decision, 2026-12-03:** The user chooses the
+**Next bounded assignment prepared, 2026-12-03:** The user selects PH-28 climbing
+and rappelling with Advanced Climbing as the default interaction baseline and
+connected-wall/pillar traversal as a mandatory project extension. The
+[IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md) authorizes that
+subset when issued, ahead of unrelated full-task IMP-025/033/060 work. It includes
+the necessary real MOVE/RULE/CHAR/native integration rather than treating it as
+already delivered. Preparation starts no implementation, verification or new
+agent/chat; full-task dependency edges and later-provider gates remain unchanged.
+
+**Earlier bounded sequencing decision, 2026-12-03:** The user chooses the
 [IMP-042 D1 assignment](handoffs/IMP-042-NONMAGICAL-DOORS-PROMPT.md): production
 nonmagical doors, physical lock interaction and selected PH secret passages,
 explicitly deferring magic. Accepted IMP-013/019/023 and delivered PH-01 provide
 its foundations; real interaction/collision/native extensions are part of D1.
 This bounded contribution may proceed when the prompt is issued without first
 implementing IMP-033/058. The full-task prerequisites/table below remain valid;
-neither missing magic implementation nor full IMP-042 is marked complete. Current
-priority is D1, rather than a whole magic detour solely to open ordinary doors.
+neither missing magic implementation nor full IMP-042 is marked complete. At that
+selection D1 was prioritized over a whole magic detour solely to open ordinary doors.
 The prompt has now been issued and the bounded D1 implementation is recorded in
 the [execution ledger](evidence/IMP-042-D1-2026-12-03.md). PH-03/04 and selected
 231→230 PH-05 motion now have actual player/LOC/RULE/COMBAT/native integrations;
@@ -98,7 +107,7 @@ follow through the same table or the detour notes below.
 | [IMP-035 — Climate/light/ambient/music](tasks/IMP-035.md) | Dungeon lighting, soundscape and music, PH-18/19 | **025** | Useful scoped indoor contribution; full weather/climate/cinematic work is a detour. |
 | [IMP-064 — Utility/item actions](tasks/IMP-064.md) | Fuelled lights, readable/useable special loot, utility effects | **033, 034, 042** | Select actual needed item/light families. Full social/object magic is unnecessary for a basic dungeon clear. |
 | [IMP-049 — Ambient encounters/threat hooks](tasks/IMP-049.md) | Real new encounters while resting, if included | **025, 039** | Follow rest; not a reason to block basic rest on a circular 039↔049 assumption. Current-enemy threat checks still need real NPC facts. |
-| [IMP-040 — Alternate locomotion/travel](tasks/IMP-040.md) | Optional climbing/rappel/levitation, PH-28 | **025, 033, 060** | Whole task is a poor early jump because of property/transport dependencies. A climb-only contribution avoids unrelated mounts/ships/Recall scope. |
+| [IMP-040 — Alternate locomotion/travel](tasks/IMP-040.md) | User-selected climbing/rappel C1, PH-28; other alternate modes remain separate | **025, 033, 060** | [C1 prompt prepared](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md). The bounded contribution avoids unrelated full-task mounts/ships/Recall requirements without removing their dependency edges. |
 | [IMP-037 — Trade/money settlement](tasks/IMP-037.md) | Any needed real currency settlement for treasure | **027, 032, 062** | Whole trade/services scope is a detour. Identify the actual coin/custody contract needed by PH-14 first. |
 | [IMP-038 — Quest/world restore integration](tasks/IMP-038.md) | Restore of quest/social/world state if those systems are enabled | **026, 029, 030, 031, 032** | Not a prerequisite for plain dungeon owner snapshots in PH-20. Each new enabled dungeon owner still needs its own real native participant. |
 | [IMP-036 — Full fresh-character opening](tasks/IMP-036.md) | Full creator grants, opening quests/story, PH-30 | **029, 030, 032, 033, 035, 037, 038, 058, 062** | Defer for this objective; the authored dungeon character does not need the entire M3 opening chain. |

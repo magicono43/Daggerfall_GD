@@ -1,3 +1,18 @@
+## 2026-12-03 PH seams and second stair-feel pass
+
+Compacted **31 exact owned inactive `.checks` roots**, removing **210 isolated
+runtime files /1,886,309 logical bytes** after verifying recovery archives.
+Independent verification checked **599 retained/archive entries**. Reports,
+source identities, original failure evidence and reviewed captures remain;
+the user's three screenshot hashes are protected. Absolute containment,
+no-reparse and non-elevated engine/decoder inactivity checks passed. Zero copied
+full builds/exports were created or retained; allocated-space savings were not
+measured. Earlier history and the prior unique failing native input were
+excluded. No `.runs` traversal or comprehensive/export qualification was started.
+See [the delivery ledger](evidence/PH-STAIR-FEEL-2026-12-03.md),
+`main_project/tests/.checks/ph-feel-cleanup-20261204-021815.json` and
+`ph-feel-cleanup-verification.json` in that same evidence directory.
+
 ## 2026-12-03 PH movement follow-up
 
 Qualified 29 exact task-owned inactive `.checks` roots after all launchers returned

@@ -1,3 +1,11 @@
+**PH-28 scope selected /prompt prepared, 2026-12-03:** Following the stair/ramp
+feel improvements, the user requests a climbing implementation assignment:
+DFU Advanced Climbing by default, rappelling, and connected 90-degree walls and
+large 3D pillar traversal as an explicit project extension. The
+[IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md) brings this
+bounded contribution forward; full alternate locomotion/travel remains separate.
+Preparation starts no implementation, runtime verification or other agent/chat.
+
 **Texture appearance follow-up, 2026-12-03:** The user requests focused polish
 before further gameplay work and identifies incorrect dungeon textures. The
 [source-table correction](evidence/PRIVATEERS-HOLD-TEXTURE-POLISH-2026-12-03.md)
@@ -205,7 +213,7 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 | --- | --- |
 | **PH-26 — Tutorial and in-dungeon onboarding** | Add skippable, project-appropriate help for the brick secret door, interaction modes, equipment, map/rest and the throne/exit if desired. The pinned tutorial is useful evidence, not a mandate to run the whole quest engine. Never gate dungeon operation on tutorial timers. Full opening quests remain IMP-028/029/036. |
 | **PH-27 — Player magic and special item use** | Include a bounded playable caster kit/spellbook, healing/offensive spells and the actual item families selected by PH-14 if “full recreation” includes spellcaster/item-use play. Use IMP-033/034/058/064, including costs, effects, use/reading UI and persistence. Enemy casting remains required under PH-12 even if player spellcaster review is deferred. Do not label all magical loot usable while its handler is absent. |
-| **PH-28 — Climbing and alternate access** | Consider a bounded climb/rappel/ledge contribution from [IMP-040](tasks/IMP-040.md) to support Daggerfall-style exploration/shortcuts. Verify actual routes first. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell are not established PH requirements. |
+| **PH-28 — Climbing and alternate access** | User-selected climb/rappel/ledge scope: [IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md), Advanced Climbing by default, with connected perpendicular-wall and real 3D pillar traversal as mandatory project extensions. Prompt prepared; implementation has not started. Verify actual routes first. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell remain separate. |
 | **PH-29 — Full skill/level progression during the slice** | Existing practice/current pools are real foundations. If the review should include increases, level eligibility/rewards and post-rest advancement, bring the bounded IMP-039 contribution forward explicitly. Do not silently apply a test-only level-up or include the entire economy/training system. Population already assigned for the current visit must not reroll because the player levels. |
 | **PH-30 — Full opening story and wider exterior** | Recommend deferring complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. PH-21 still needs a real exit/landing boundary. Decide whether a bounded exterior is acceptable before PH-21 implementation; a temporary completion screen would be an explicit scope difference, not a full authentic exit. |
 

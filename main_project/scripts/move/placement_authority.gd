@@ -217,16 +217,24 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 			if normal.y < -0.01 and air.velocity.y > 0.0:
 				air.velocity.y = 0.0
 				ceilings += 1
-			if normal.y >= cos(deg_to_rad(checked.tuning.support_degrees)) and displacement.y <= 0.0:
+			# Landing is relative to the contacted surface, not world-down. A
+			# rising jump can already meet an uphill tread/ramp with its feet.
+			if normal.y >= cos(deg_to_rad(checked.tuning.support_degrees)) and displacement.dot(normal) <= 0.00000001:
 				var support := _ground_support(_actor.get_world_3d().direct_space_state,_actor.position,p,checked.tuning,checked.tuning.contact_gap*3)
 				if support.ok:
 					landed = true
 					break
 			residual = _air_slide(hit.remainder,normal,contact_planes)
-			# Collisions can constrain retained momentum, but input cannot replace it.
+			# Ordinary jumps retain their launch command through a temporary
+			# obstruction. Only this fragment's swept travel is clipped; input
+			# cannot replace the command. Vertical collision response still
+			# applies, without turning a slope contact into an upward impulse.
 			var previous_y: float = air.velocity.y
-			air.velocity = _air_slide(air.velocity,normal,contact_planes)
-			air.velocity.y = minf(previous_y,air.velocity.y)
+			var constrained := _air_slide(air.velocity,normal,contact_planes)
+			if raw.enhanced or air.takeoff.get("kind") != "jump":
+				air.velocity.x = constrained.x
+				air.velocity.z = constrained.z
+			air.velocity.y = minf(previous_y,constrained.y)
 			if normal.y < -0.01: air.velocity.y = minf(0.0,air.velocity.y)
 			contact_planes.append(normal)
 		air.observe(_actor.position.y-checked.height*0.5)
@@ -392,21 +400,27 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 	ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
 	var centre := space.intersect_ray(ray)
 	if centre.is_empty() or centre.normal.y < cos(deg_to_rad(tuning.support_degrees)): return {"ok":false,"reason":"centre_support_missing"}
-	var centre_connector: bool = centre.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and _connector(centre,ticket)
+	var centre_connector: bool = not _walkable(centre.normal,tuning) and _connector(centre,ticket)
 	# Beyond an incline's upper lip, a higher ordinary tread under the centre
 	# supplies footing even while the capsule's rear cap still touches the ramp.
 	# Do not extrapolate that finite incline upward through the staircase.
-	if contact_connector and centre.normal.y >= cos(deg_to_rad(tuning.walk_degrees)) and centre.position.y >= contact.point.y-p.margin:
+	if contact_connector and _walkable(centre.normal,tuning) and centre.position.y >= contact.point.y-p.margin:
 		contact_connector = false
 	if centre.normal.y < 0.99999:
 		var ny: float = centre.normal.y
 		ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/ny+capsule.radius*sqrt(1.0/(ny*ny)-1.0)+depth)
-	# Require a capsule-radius footprint, not a tiny rim contact at a ledge.
-	# Each ray is only a support observation; full-shape sweeps/clearance remain
-	# mandatory. Height following is still limited separately below.
+	# Require centre footing and an opposing pair across the capsule footprint.
+	# A narrow continuous stair-side ramp need not fill the capsule's entire
+	# horizontal AABB. One isolated rim/post, or a gap under the centre, still
+	# cannot supply this footprint. The real capsule cast remains mandatory.
 	var observed_support_ny: float = centre.normal.y
+	var terrain_ny: float = centre.normal.y
 	if physical_contact: observed_support_ny = minf(observed_support_ny,contact.normal.y)
+	var footprint := 0
+	var footprint_index := 0
 	for offset in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
+		var footprint_bit := 1<<footprint_index
+		footprint_index += 1
 		var edge_position: Vector3 = position+offset*capsule.radius
 		var edge_ray := PhysicsRayQueryParameters3D.create(edge_position,edge_position+Vector3.DOWN*ray_depth)
 		edge_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
@@ -423,15 +437,15 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)):
 			var bounded_floor := _wall_bounded_floor(space,position,offset,ray_depth,p,tuning,capsule,excluded)
 			if not bounded_floor.is_empty(): edge = bounded_floor
-		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)): return {"ok":false,"reason":"footprint_support_missing"}
-		if edge.normal.y < 0.99999:
-			observed_support_ny = minf(observed_support_ny,edge.normal.y)
-			var edge_ny: float = edge.normal.y
-			ray_depth = maxf(ray_depth,capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/edge_ny+capsule.radius*sqrt(1.0/(edge_ny*edge_ny)-1.0)+depth)
-		var span_ny: float = minf(observed_support_ny,support_hint_ny)
+		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)): continue
+		var span_ny: float = minf(minf(observed_support_ny,edge.normal.y),support_hint_ny)
 		var floor_span: float = maxf(tuning.step_up,tuning.step_down)+tuning.contact_gap
 		if span_ny < 0.99999: floor_span += capsule.radius*sqrt(1.0/(span_ny*span_ny)-1.0)
-		if centre.position.y-edge.position.y > floor_span: return {"ok":false,"reason":"footprint_floor_too_distant"}
+		if absf(centre.position.y-edge.position.y) > floor_span: continue
+		footprint |= footprint_bit
+		terrain_ny = minf(terrain_ny,edge.normal.y)
+		if edge.normal.y < 0.99999: observed_support_ny = minf(observed_support_ny,edge.normal.y)
+	if (footprint&3) != 3 and (footprint&12) != 12: return {"ok":false,"reason":"footprint_support_missing","footprint":footprint}
 	# A wall can win get_rest_info at a floor/wall seam. The centre's measured
 	# upward plane distinguishes support from that wall; capsule sweep is still
 	# mandatory, and distance includes the spherical cap on an inclined plane.
@@ -447,7 +461,7 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 		support_normal = contact.normal
 		ground_y = contact.point.y-(support_normal.x*(position.x-contact.point.x)+support_normal.z*(position.z-contact.point.z))/support_normal.y
 		connector = true
-	elif connector and not contact.is_empty() and contact.normal.y >= cos(deg_to_rad(tuning.walk_degrees)):
+	elif connector and not contact.is_empty() and _walkable(contact.normal,tuning):
 		# At the upper lip an ordinary landing can become the actual support
 		# before the centre sample leaves the corridor's last triangle.
 		support_normal = contact.normal
@@ -462,12 +476,45 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 	if not contact.is_empty() and (contact.normal.y >= cos(deg_to_rad(tuning.support_degrees)) or cap_contact_support):
 		# Rounded capsule contact may rest on the edge of a validated step.
 		# Still require nearby ground under the centre, never an open gap.
-		if distance <= depth or position.y-height*0.5-centre.position.y <= tuning.step_up+tuning.contact_gap:
+		var contact_span: float = maxf(tuning.step_up,tuning.step_down)+tuning.contact_gap
+		if terrain_ny < 0.99999: contact_span += capsule.radius*sqrt(1.0/(terrain_ny*terrain_ny)-1.0)
+		if absf(contact.point.y-centre.position.y) <= contact_span:
 			# Adjacent treads can have parallel normals at different heights.
 			# Their normal agreement cannot replace the actual capsule clearance.
-			distance = minf(distance,depth*fractions[0])
+			var same_flat: bool = support_normal.y > 0.99999 and contact.normal.y > 0.99999 and absf(contact.point.y-centre.position.y) <= p.margin*3.0
+			if same_flat: distance = minf(distance,depth*fractions[0])
+			else:
+				# Finite tread/ramp lips are not infinite planes. Use the actual
+				# capsule descent rather than a centre-plane extrapolation that
+				# can put an already clear body below an imaginary extension.
+				distance = depth*fractions[0]
+				required_y = position.y-distance
 	if distance < -p.margin or distance > depth: return {"ok":false,"reason":"support_distance_outside_bound","distance":distance,"depth":depth,"normal":support_normal,"contact":contact,"centre":centre,"connector":connector}
 	return {"ok":true,"normal":support_normal,"distance":maxf(0,distance),"collider":centre.collider_id,"plane_y":required_y,"ground_y":centre.position.y,"connector":connector,"support_ny":observed_support_ny}
+
+func _walkable(normal: Vector3, tuning: Dictionary) -> bool:
+	# Float32 packed normals at the exact configured limit (notably 45 degrees)
+	# can lie a few ulps below its double-precision cosine.
+	return normal.y+0.000001 >= cos(deg_to_rad(tuning.walk_degrees))
+
+func _surface_tangent(direction: Vector3, normal: Vector3) -> Vector3:
+	# Walking intent is an azimuth. Orthogonal projection reduces its uphill
+	# horizontal component but retains the contour component, steering the
+	# actor sideways on ramps. Preserve X/Z, solve the plane's Y, then let the
+	# caller normalize against the existing surface-distance gait budget.
+	if normal.y <= 0.000001: return direction.slide(normal)
+	return Vector3(direction.x,-(normal.x*direction.x+normal.z*direction.z)/normal.y,direction.z)
+
+func _cap_floor_normal(space: PhysicsDirectSpaceState3D, start: Vector3, point: Vector3, normal: Vector3, p: Dictionary, tuning: Dictionary) -> Vector3:
+	# A cap touching a finite ramp edge gets a radial response normal with a
+	# sideways component. That is not a new wall or the floor's slope. Resolve
+	# the real upward face just inside the edge, toward the supported centre.
+	if normal.y <= 0.01 or point.y >= start.y-_shape.shape.height*0.5+_shape.shape.radius-p.margin*2.0: return normal
+	var inward: Vector3 = Vector3(start.x-point.x,0,start.z-point.z).normalized()*p.margin*2.0
+	var ray := PhysicsRayQueryParameters3D.create(point+inward+Vector3.UP*tuning.contact_gap*2.0,point+inward+Vector3.DOWN*tuning.contact_gap*2.0)
+	ray.exclude = [_actor.get_rid()]
+	var floor := space.intersect_ray(ray)
+	return floor.normal if not floor.is_empty() and _walkable(floor.normal,tuning) else normal
 
 func _clear_route(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, p: Dictionary) -> bool:
 	return _volume(space,_shape.shape,start,p) and _volume(space,_shape.shape,end,p) and _route(space,_shape.shape,start,end,p)
@@ -510,7 +557,7 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	# On a short/sloping tread the lower capsule cap already rests above the
 	# centre ray's floor. Bound the actual lift from the current sole; comparing
 	# two floor rays instead can count the preceding riser a second time.
-	if top.is_empty() or base.is_empty() or top.normal.y < cos(deg_to_rad(tuning.walk_degrees)) or top.position.y-(start.y-_shape.shape.height*0.5) > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy","start":start,"ahead":ahead,"top":top.get("position"),"base":base.get("position"),"normal":top.get("normal"),"obstacle":obstacle_normal}
+	if top.is_empty() or base.is_empty() or not _walkable(top.normal,tuning) or top.position.y-(start.y-_shape.shape.height*0.5) > tuning.step_up+0.00001: return {"ok":false,"reason":"obstacle_top_outside_step_policy","start":start,"ahead":ahead,"top":top.get("position"),"base":base.get("position"),"normal":top.get("normal"),"obstacle":obstacle_normal}
 	# Lift only as far as the measured tread requires. A larger configured
 	# allowance must not invent extra headroom requirements on smaller stairs.
 	var lift: float = clampf(top.position.y-(start.y-_shape.shape.height*0.5)+tuning.contact_gap,0,tuning.step_up)
@@ -524,7 +571,7 @@ func _step_route(space: PhysicsDirectSpaceState3D, start: Vector3, horizontal: V
 	var destination: Vector3 = across+drop_query.motion*fractions[0]+Vector3.UP*maxf(0,tuning.contact_gap-p.margin)
 	# Qualify support at the intended landing, not the temporarily raised probe.
 	var support := _ground_support(space,destination,p,tuning,tuning.contact_gap*3)
-	if not support.ok: return {"ok":false,"reason":"step_destination_support"}
+	if not support.ok: return {"ok":false,"reason":"step_destination_support","position":destination,"support_reason":support.get("reason",""),"support_distance":support.get("distance",0.0),"normal":support.get("normal",Vector3.ZERO)}
 	destination.y = maxf(destination.y,support.plane_y+maxf(0,tuning.contact_gap-p.margin))
 	var rise: float = destination.y-start.y
 	if rise > tuning.step_up+0.00001 or rise < -tuning.step_down-0.00001: return {"ok":false,"reason":"step_height_bound"}
@@ -646,8 +693,8 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	while budget > 0.00000001:
 		var distance: float = minf(budget,minf(tuning.probe_stride,p.radius*0.25))
 		var normal: Vector3 = support.normal
-		var tangent := horizontal.slide(normal)
-		if normal.y < cos(deg_to_rad(tuning.walk_degrees)) and tangent.y > 0.000001 and not support.get("connector",false):
+		var tangent := _surface_tangent(horizontal,normal)
+		if not _walkable(normal,tuning) and tangent.y > 0.000001 and not support.get("connector",false):
 			# Remove uphill component, preserving contour/downhill voluntary motion.
 			var uphill := Vector3.UP.slide(normal).normalized()
 			tangent -= uphill*maxf(0,tangent.dot(uphill))
@@ -680,13 +727,14 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		# still on the landing. Its downward tangent must first clear that finite
 		# landing. Steep faces still require their explicit source qualification.
 		# All prefix/across sweeps remain mandatory and consume the gait budget.
-		var walkable_contact: bool = contact_normal.y >= cos(deg_to_rad(tuning.walk_degrees))
+		if blocked: contact_normal = _cap_floor_normal(space,start,contact_point,contact_normal,p,tuning)
+		var walkable_contact: bool = _walkable(contact_normal,tuning)
 		if blocked and tangent.dot(contact_normal) < -0.00000001 and contact_normal.y >= cos(deg_to_rad(tuning.support_degrees)) and (walkable_contact or _connector_contact(space,contact_point,contact_normal)):
 			var approach: float = maxf(0.000001,-tangent.normalized().dot(contact_normal))
 			var backoff: float = minf(contact_travel.length(),p.margin*2.0/approach)
 			var prefix := start+contact_travel-tangent.normalized()*backoff
 			var remaining: float = maxf(0,distance-prefix.distance_to(start))
-			var redirected := prefix+horizontal.slide(contact_normal).normalized()*remaining
+			var redirected := prefix+_surface_tangent(horizontal,contact_normal).normalized()*remaining
 			if _clear_route(space,start,prefix,p) and _clear_route(space,prefix,redirected,p) and _clear_route(space,start,redirected,p):
 				tangent = redirected-start
 				candidate = redirected
@@ -702,7 +750,10 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		if blocked:
 			var route := _step_route(space,start,Vector3(tangent.x,0,tangent.z),p,tuning,contact_normal)
 			contact_reason = route.get("reason","")
-			if route.ok and route.rise > 0.000001 and route.normal.y >= cos(deg_to_rad(tuning.walk_degrees)):
+			# The same complete up/across/down route can clear a finite lip
+			# with zero lift or a small descent. Discarding those valid routes
+			# reclassified cap contacts as walls and steered off narrow ramps.
+			if route.ok and _walkable(route.normal,tuning):
 				candidate = route.position
 				target_support = {"ok":true,"normal":route.normal,"ground_y":route.ground_y}
 				stepped = true
@@ -775,7 +826,7 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			candidate = bounded
 			target_support = bounded_support
 		# A new steep contact cannot turn a wall into uphill ground.
-		if target_support.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and candidate.y > start.y+0.00001 and not target_support.get("connector",false):
+		if not _walkable(target_support.normal,tuning) and candidate.y > start.y+0.00001 and not target_support.get("connector",false):
 			contact_reason = "ordinary_uphill_restricted"
 			break
 		if stepped:
@@ -895,14 +946,34 @@ func commit_air_mechanism(owner: RefCounted, scope: String, packet: Dictionary, 
 	return {"ok":true,"position":_actor.position,"base":base,"posture":checked,"passive":plan.passive,"mechanism":plan,"mechanism_supported":support.get("ok",false) and support.get("collider") == packet.sample.geometry.get_instance_id(),"mechanism_failure":"Mechanism acknowledgment pending; performed air push retained." if acknowledgment_pending else ""}
 
 ## Geometry-safe view-origin proposal. A near-plane enclosing sphere is swept
-## from the validated actual eye; unsafe interpolation snaps to that eye.
+## from the validated actual eye; only its clear prefix may be presented.
 func ground_view_route(owner: RefCounted, start: Vector3, target: Vector3, radius: float) -> bool:
-	if _ground_owner == null or _ground_owner.get_ref() != owner or not is_instance_valid(_actor): return false
+	return ground_view_fraction(owner,start,target,radius) >= 1.0
+
+## Read-only enclosing-sphere clearance. No physical pose is modified.
+func ground_view_fraction(owner: RefCounted, start: Vector3, target: Vector3, radius: float) -> float:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or not is_instance_valid(_actor): return 0.0
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
 	var space := _actor.get_world_3d().direct_space_state
 	var p := {"margin":0.001}
-	return _volume(space,sphere,start,p) and _volume(space,sphere,target,p) and _route(space,sphere,start,target,p)
+	if not _volume(space,sphere,start,p): return 0.0
+	var motion := target-start
+	if motion.length_squared() < 1e-20: return 1.0
+	var query := _query(sphere,start,p.margin); query.motion = motion
+	var cast := space.cast_motion(query)
+	if cast.size() != 2: return 0.0
+	var fraction: float = clampf(cast[0],0,1)
+	if fraction < 1.0: fraction = maxf(0,fraction-p.margin/motion.length())
+	var end := start+motion*fraction
+	if _volume(space,sphere,end,p) and _route(space,sphere,start,end,p): return fraction
+	var clear := 0.0; var blocked := fraction
+	for probe in 12:
+		var middle := (clear+blocked)*0.5
+		var candidate := start+motion*middle
+		if _volume(space,sphere,candidate,p) and _route(space,sphere,start,candidate,p): clear = middle
+		else: blocked = middle
+	return clear
 
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)

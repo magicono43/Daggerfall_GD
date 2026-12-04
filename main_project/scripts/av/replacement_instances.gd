@@ -54,9 +54,12 @@ static func dungeon_material(palette: Dictionary, preset: Dictionary = {"filter"
 	if texture == null or texture.get_size() != Vector2(palette.image.get_size()): return {"ok":false,"kind":"texture_unavailable","reason":"Required independent atlas creation failed; no fallback."}
 	var blended: bool = palette.blended
 	if not _surface_shaders.has(blended):
+		# Float32 fract(-epsilon) can round to 1. Sample a clamped texel centre
+		# inside this binding, never its white transparent atlas padding or peer.
+		# Scale before flooring so higher-resolution replacements keep their detail.
 		var shader := Shader.new()
 		var alpha_code := "ALPHA = (alpha_modes[binding_index] == 2) ? sampled.a : 1.0;" if blended else ""
-		shader.code = "shader_type spatial; uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_disable; uniform vec4 regions[128]; uniform vec2 source_sizes[128]; uniform int alpha_modes[128]; varying flat int binding_index; void vertex() { binding_index = int(UV2.x + 0.5); } void fragment() { vec4 region = regions[binding_index]; vec2 pixel = region.xy + fract(UV / source_sizes[binding_index]) * region.zw; vec4 sampled = texture(albedo_texture, pixel / vec2(textureSize(albedo_texture, 0))); if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; } ALBEDO = sampled.rgb; ROUGHNESS = 1.0; "+alpha_code+" }"
+		shader.code = "shader_type spatial; uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_disable; uniform vec4 regions[128]; uniform vec2 source_sizes[128]; uniform int alpha_modes[128]; varying flat int binding_index; void vertex() { binding_index = int(UV2.x + 0.5); } void fragment() { vec4 region = regions[binding_index]; vec2 pixel = region.xy + clamp(floor(fract(UV / source_sizes[binding_index]) * region.zw), vec2(0.0), region.zw - vec2(1.0)) + vec2(0.5); vec4 sampled = texture(albedo_texture, pixel / vec2(textureSize(albedo_texture, 0))); if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; } ALBEDO = sampled.rgb; ROUGHNESS = 1.0; "+alpha_code+" }"
 		_surface_shaders[blended] = shader
 	var material := ShaderMaterial.new()
 	material.shader = _surface_shaders[blended]

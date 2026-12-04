@@ -4,6 +4,18 @@
 
 # IMP-012 increment 2 — posture and surfaces
 
+**Second PH feel pass, 2026-12-03:** Finite capsule contacts use actual bounded
+descent rather than an infinite extension of the centre ray's lower tread.
+Centre support and a real opposing footprint pair are mandatory; a tiny post or
+gap under the centre is insufficient. This admits continuous narrow stair-side
+ramps without changing capsule dimensions or DATA slope/step limits. Walking
+preserves requested azimuth on the measured plane and its existing surface-speed
+budget. Exact-limit packed normals receive only numerical tolerance. A complete
+qualified step route may finish at zero rise or bounded descent. View smoothing
+also covers cap arcs and shortens its enclosing-sphere route at ceilings; its
+three-step lag bound and bounded lookahead affect presentation only. See
+[focused evidence](../../../design_docs/development/evidence/PH-STAIR-FEEL-2026-12-03.md).
+
 **PH source stair repair, 2026-12-03:** Bound step lift from the current capsule
 sole. A floor ray beneath the centre can already be below the supporting rounded
 cap and must not count the preceding rise again. At descending finite lips,
@@ -133,8 +145,8 @@ A reachable blocked approach prefix is retained before resolving a pure wall.
 If an outer footprint ray lands in a tread/wall seam, a vertical wall witness
 must oppose that direction within the capsule radius plus at most a quarter
 radius (or contact-gap/margin tolerance). A real floor is then sampled half a
-radius inside the wall. Full capsule clearance/contact, centre support, the other
-footprints and floor-span limits still apply. Open edges have no wall witness and
+radius inside the wall. Full capsule clearance/contact, centre support, an opposing
+footprint pair and floor-span limits still apply. Open edges have no wall witness and
 receive no fallback. This is not a smaller collider or a support grace timer.
 
 Step-up requires a measured obstacle top within the configured bound, full-capsule
@@ -153,10 +165,13 @@ landing, new practice event, gravity, fall-history reset or fall damage is inven
 
 After physical commitment, the existing camera receives a legitimate eye-origin
 change. Linear eligible-time posture interpolation and bounded exponential stair-offset
-convergence (the stair duration is a time constant) are separate from facing and later AV bob. Continuous slope height is
-followed directly; only stair/contact correction creates a stair offset. Both
-directions are bounded by the configured step distances. An enclosing sphere is
-swept from the validated actual eye to the visual proposal. Unsafe interpolation snaps to the actual eye. Open-room crouching may keep its
+convergence (the stair duration is a time constant) are separate from facing and
+later AV bob. Grounded vertical changes, including continuous cap arcs, converge
+through this offset; passive carriage and real air travel follow actual motion.
+Both directions have a three-step lag bound using the configured step distances.
+An enclosing sphere is swept from the validated actual eye to the visual
+proposal. Unsafe interpolation shortens to its clear prefix. A bounded horizontal
+lookahead begins reducing excess lag before lower arches. Open-room crouching may keep its
 visual eye above the shortened capsule while that full sphere route remains clear. The camera's actual
 near-plane corner radius must fit the configured clearance envelope before any
 physical commitment; unsupported projection changes fail checked. Aim tickets now

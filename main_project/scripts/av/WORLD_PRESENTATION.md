@@ -1,5 +1,13 @@
 # World presentation — IMP-024 Increment 1
 
+**PH surface-seam sampling, 2026-12-03:** The nearest dungeon atlas shader
+clamps the floored physical tile coordinate and samples texel centres. This
+prevents float32 boundary rounding from selecting white transparent padding.
+Scaling to the physical replacement region precedes flooring, preserving
+higher-resolution replacement detail and the original source UV/repeat contract.
+No palette, source mesh, void colour or publication precedence changes. See
+[rendered boundary evidence](../../../design_docs/development/evidence/PH-STAIR-FEEL-2026-12-03.md).
+
 **PH texture selection follow-up, 2026-12-03:** The authored PH context now uses
 the source-derived location table and temperate archive 74 binding through the
 existing LOC palette/material consumer. AV shaders/presets, original UV sizes,

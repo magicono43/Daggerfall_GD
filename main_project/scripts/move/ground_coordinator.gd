@@ -158,6 +158,7 @@ func _init(lifecycle: SessionLifecycle, actions: RefCounted, facing: RefCounted,
 	placement.pose_committed.connect(_placed)
 func _placed(state: Dictionary) -> void:
 	# Placement reset is independent of ordinary input suspension.
+	last.clear()
 	_sequence = 0
 	_view_height = NAN
 	_view_base_y = NAN
@@ -411,6 +412,10 @@ func physics_step(delta: Variant) -> Dictionary:
 		core.required_service_lost(scope,"air-contact")
 		result.ok = false
 		result.reason = reason
+	# Integration momentum can survive a blocked ordinary jump. Consumers of
+	# performed motion (notably perception) must receive actual clipped travel.
+	var performed_seconds: float = result.get("eligible_seconds",delta)
+	result.performed_velocity = (result.get("voluntary_displacement",Vector3.ZERO)+result.get("passive_displacement",Vector3.ZERO))/performed_seconds if performed_seconds > 0 else Vector3.ZERO
 	last = result.duplicate(true)
 	if _pending.is_empty() and _jump_debt.is_empty(): last.erase("activity"); last.erase("activity_operation")
 	if result.get("landing",{}).size() > 0:
@@ -753,6 +758,7 @@ func _advance(delta: float) -> Dictionary:
 		_pending = activity.duplicate(true)
 		_proof = activity.duplicate(true)
 	_present_origin(motion,delta)
+	motion.performed_velocity = (motion.get("voluntary_displacement",Vector3.ZERO)+motion.get("passive_displacement",Vector3.ZERO))/delta
 	motion.gait = selected.duplicate(true)
 	motion.activity_operation = activity.operation
 	motion.activity = {"ok":true,"phase":"performed-awaiting-boundary","operation":activity.operation}
@@ -1014,23 +1020,40 @@ func _present_origin(motion: Dictionary, delta: float) -> void:
 	if is_nan(_view_height): _view_height = target_height
 	if is_nan(_view_base_y): _view_base_y = base_y
 	if is_nan(_physical_base_y): _physical_base_y = base_y
-	_view_base_y += base_y-_physical_base_y-motion.get("stair_correction",0.0)
+	var vertical_correction: float = motion.get("stair_correction",0.0)
+	if not placement.air.airborne and motion.get("landing",{}).is_empty():
+		# Cap rolling and finite tread following are also automatic grounded
+		# height changes. Only smoothing explicit lifts misses these stair arcs.
+		vertical_correction = base_y-_physical_base_y-motion.get("passive_displacement",Vector3.ZERO).y
+	_view_base_y += base_y-_physical_base_y-vertical_correction
 	_physical_base_y = base_y
-	_view_base_y = clampf(_view_base_y,base_y-tuning.step_up,base_y+tuning.step_down)
+	# Several treads can pass inside the smoothing interval at running speed.
+	# A one-step clamp repeatedly snapped accumulated lag at every next riser.
+	_view_base_y = clampf(_view_base_y,base_y-tuning.step_up*3.0,base_y+tuning.step_down*3.0)
 	_view_height = move_toward(_view_height,target_height,absf(tuning.standing_eye-tuning.crouched_eye)*delta/tuning.posture_seconds)
 	_view_base_y = base_y+(_view_base_y-base_y)*exp(-delta/tuning.stair_seconds)
 	var safe := Vector3(motion.position.x,base_y+target_height,motion.position.z)
 	var visual := Vector3(motion.position.x,_view_base_y+_view_height,motion.position.z)
+	if delta > 0 and not placement.air.airborne and absf(visual.y-safe.y) > tuning.contact_gap:
+		var travel: Vector3 = motion.get("voluntary_displacement",Vector3.ZERO)
+		travel.y = 0
+		var ahead: Vector3 = (travel*(tuning.stair_seconds*2.0/delta)).limit_length(tuning.step_up+tuning.step_down)
+		if ahead.length_squared() > 0.000001:
+			# Begin shortening excess lag before the eye crosses a lower stair
+			# arch/ceiling. This is only a bounded presentation clearance probe.
+			var future_clear: float = placement.ground_view_fraction(self,safe+ahead,visual+ahead,tuning.camera_radius)
+			var limit: float = lerpf(safe.y,visual.y,future_clear)
+			visual.y = lerpf(visual.y,limit,1.0-exp(-delta/tuning.stair_seconds))
 	# A full enclosing-sphere route, rather than collider height, bounds the
 	# temporary visual eye. Open-room crouching can therefore remain smooth.
-	if not placement.ground_view_route(self,safe,visual,tuning.camera_radius):
-		visual = safe
-		_view_height = target_height
-		_view_base_y = base_y
+	var clear: float = placement.ground_view_fraction(self,safe,visual,tuning.camera_radius)
+	visual = safe.lerp(visual,clear)
+	_view_base_y = visual.y-_view_height
 	motion.view_position = visual
 
 func retire(session: String) -> void:
 	if session != scope: return
+	last.clear()
 	feedback.reset("",-1)
 	mechanisms.detach()
 	mechanisms.provider = null

@@ -113,6 +113,20 @@ gait, posture and changed ground-speed sources cannot replace it. The takeoff
 gait remains latched for flight; the next grounded movement step uses current
 requests. Air resize preserves feet and velocity/history with full clearance.
 
+**User-approved PH jump follow-up, 2026-12-03:** Ordinary jumps retain their
+horizontal command when briefly blocked. Each swept fragment and its residual
+are still collision-clipped, so a solid wall remains solid. Once clear, the
+original motion resumes without input steering, braking or added speed. Vertical
+response remains constrained and cannot create an upward slope impulse. Enhanced
+steering and walk-off collision response retain their existing behavior. This
+uses the existing current `air.velocity`; no extra saved field, command history,
+receipt or replay log is introduced. Landing still clears velocity and releases
+the temporary takeoff/delivery state after its existing consumers finish. See
+[focused evidence](../../../design_docs/development/evidence/PH-STAIR-FEEL-2026-12-03.md).
+The committed `performed_velocity` projection separately reports actual clipped
+travel to consumers such as NPC sensing; retained momentum is not measured
+moving speed. It is current scoped presentation/query state, not native history.
+
 Enhanced steering integrates bounded acceleration over collision substeps,
 not instant velocity replacement. Loss of the effect or voluntary restriction
 stops further steering, preserving passive momentum and gravity. Already-fast
@@ -125,8 +139,9 @@ terminal-speed transition and steering-target arrival. Vertical displacement use
 the average endpoint velocity. Full-capsule test/cast queries and qualified clear
 prefixes preserve the same query margin before committing pose. Ceiling contact
 cancels positive vertical speed; it never reverses ascent into a downward kick.
-Actual downward support contacts require the existing full support classification
-before landing. A step is still supported surface motion. A real ledge departure
+Actual support contacts moving into the measured surface require the existing
+full support classification before landing, including rising motion into higher
+walkable ground. A step is still supported surface motion. A real ledge departure
 retains its last performed fragment velocity and enters flight; it does not use
 a support grace timer or the former unimplemented-air hold.
 

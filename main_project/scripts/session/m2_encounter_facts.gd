@@ -62,8 +62,11 @@ func perception_context(r: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if r.target != core.player_actor: return fail("Unsupported perception target.")
 	var shell: RefCounted = _shell.get_ref()
-	var gait: Dictionary = shell.ground.last.get("gait",{})
-	var velocity: Vector3 = shell.placement._actor.velocity
+	var motion: Dictionary = shell.ground.last if shell.ground.last.get("session","") == _scope else {}
+	var gait: Dictionary = motion.get("gait",{})
+	# A retained airborne launch command can point into a blocking wall.
+	# MOVE publishes the actually performed travel separately from momentum.
+	var velocity: Vector3 = motion.get("performed_velocity",Vector3.ZERO)
 	var fraction := 0.0
 	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
 		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)

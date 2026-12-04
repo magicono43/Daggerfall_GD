@@ -14,7 +14,7 @@ func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3,
 	# Query only: native restoration may certify a performed pose, never snap it.
 	var p := {"radius":_shape.shape.radius,"height":_shape.shape.height,"margin":tuning.motion_margin}
 	var support := _ground_support(space,position,p,tuning,depth)
-	if support.get("ok",false) and support.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and not support.get("connector",false): return {"ok":false,"reason":"slope"}
+	if support.get("ok",false) and not _walkable(support.normal,tuning) and not support.get("connector",false): return {"ok":false,"reason":"slope"}
 	return support
 
 func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
@@ -29,7 +29,7 @@ func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded
 	# assume the player's already-settled three-gap contact tolerance.
 	var support := _ground_support(space,start,p,tuning,tuning.step_down+tuning.contact_gap*2)
 	if not support.ok: return {"ok":false,"kind":"support_lost","support":support}
-	var tangent := displacement.slide(support.normal)
+	var tangent := _surface_tangent(displacement,support.normal)
 	if tangent.length_squared() > 1e-12: tangent = tangent.normalized()*displacement.length()
 	end = start+tangent
 	if not _clear_route(space,start,end,p):
@@ -41,7 +41,7 @@ func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded
 		return {"ok":true,"position":step.position,"via":[step.raised,step.across]}
 	var next := _ground_support(space,end,p,tuning,tuning.step_down+tuning.contact_gap*2)
 	if not next.ok or support.ground_y-next.ground_y > tuning.step_down+0.00001: return {"ok":false,"kind":"unsafe_drop"}
-	if next.normal.y < cos(deg_to_rad(tuning.walk_degrees)) and not next.get("connector",false): return {"ok":false,"kind":"slope"}
+	if not _walkable(next.normal,tuning) and not next.get("connector",false): return {"ok":false,"kind":"slope"}
 	var followed := _follow_ground_route(space,end,p,tuning,next)
 	if followed.ok: followed.via = [end]
 	return followed

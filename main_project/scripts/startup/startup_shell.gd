@@ -618,7 +618,7 @@ func run_fixture() -> void:
 		if not result.ok or session_shell.quit_phase.is_empty(): get_tree().quit(0 if result.ok else 1)
 		return
 	if fixture.get("mode") == "m2-entry":
-		var script := "res://tests/ph_movement_cases.gd" if fixture.get("fixture") == "ph-movement-v1" else "res://tests/ph_texture_cases.gd" if fixture.get("fixture") == "ph-textures-v1" else "res://tests/ph_door_cases.gd" if fixture.get("fixture") == "ph-doors-v1" else "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
+		var script := "res://tests/ph_stair_feel_cases.gd" if fixture.get("fixture") == "ph-stair-feel-v1" else "res://tests/ph_movement_cases.gd" if fixture.get("fixture") == "ph-movement-v1" else "res://tests/ph_texture_cases.gd" if fixture.get("fixture") == "ph-textures-v1" else "res://tests/ph_door_cases.gd" if fixture.get("fixture") == "ph-doors-v1" else "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
 		var output := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)
