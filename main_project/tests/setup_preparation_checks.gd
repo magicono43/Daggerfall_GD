@@ -70,7 +70,7 @@ func run() -> void:
 	t.check("unchanged Continue preserves candidate ticket",first,ticket())
 	t.check("unchanged Continue does not rerun validators",validated,schema.validations)
 	t.check("menu failure publishes nothing",{},c.providers.definitions.active())
-	c.prepared_content.resources["fixture.records:items/main.json"].records.sword.value.power = 999
+	c.prepared_content.resources = {"fixture.records:items/main.json":{"records":{"sword":{"value":{"power":999}}}}}
 	attempt()
 	t.check("caller-mutated projection cannot change authoritative candidate",1,int(sword().value.power))
 	c.settings.apply({"view/crosshair":false})

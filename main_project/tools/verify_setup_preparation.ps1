@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('boundaries','publication')][string]$Stage='boundaries',
+    [ValidateSet('boundaries','publication','projections')][string]$Stage='boundaries',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=360
@@ -11,7 +11,7 @@ $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/setup-preparation-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-foreach($file in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv','.png','.ttf','.sf2')})+@(Get-Item "$project/tests/setup_preparation_checks.gd","$project/tests/publication_cases.gd","$project/tests/publication_fixture.gd","$project/tests/fixture_definition_adapter.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll")){
+foreach($file in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv','.png','.ttf','.sf2')})+@(Get-Item "$project/tests/setup_preparation_checks.gd","$project/tests/catalog_projection_cases.gd","$project/tests/publication_cases.gd","$project/tests/publication_fixture.gd","$project/tests/fixture_definition_adapter.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll")){
     $identity.files[$file.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $file.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
@@ -24,6 +24,9 @@ try{
     if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
     if($Stage -eq 'boundaries'){
         foreach($arg in @('--script','res://tests/setup_preparation_checks.gd','--',"--result=$run/result.json","--classic-source=$ClassicSource")){$start.ArgumentList.Add($arg)}
+    }elseif($Stage -eq 'projections'){
+        @{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='catalog-projections-v1';classic_source=$ClassicSource;inputs=@{seed='controlled';clock='not used';input_sequence='full composition / projection parity'}} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/fixture.json"
+        foreach($arg in @('--',"--startup-fixture=$run/fixture.json")){$start.ArgumentList.Add($arg)}
     }else{
         $unreadable=Join-Path $run 'locked/ARENA2'
         New-Item -ItemType Directory -Path $unreadable -Force | Out-Null
@@ -42,8 +45,8 @@ try{
     $errors=$stderr.GetAwaiter().GetResult();$errors | Set-Content -LiteralPath "$run/stderr.log"
     if(!(Test-Path -LiteralPath "$run/result.json")){throw "Missing setup result: $run"}
     $result=Get-Content "$run/result.json" -Raw | ConvertFrom-Json
-    $expected=if($Stage -eq 'boundaries'){53}elseif($Mode -eq 'headless'){111}else{117}
-    $fixtureId=if($Stage -eq 'boundaries'){'setup-preparation-v1'}else{'publication-v1'}
+    $expected=if($Stage -eq 'boundaries'){53}elseif($Stage -eq 'projections'){49}elseif($Mode -eq 'headless'){111}else{117}
+    $fixtureId=if($Stage -eq 'boundaries'){'setup-preparation-v1'}elseif($Stage -eq 'projections'){'catalog-projections-v1'}else{'publication-v1'}
     if(!$result.ok -or $result.fixture -cne $fixtureId -or $result.count -ne $expected -or $result.checks.Count -ne $expected -or @($result.checks | Where-Object {$_.expected -cne $_.actual}).Count -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)' -or ($Mode -eq 'rendered' -and $result.display -eq 'headless')){throw "Setup preparation failed: $run"}
     foreach($path in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $path)).Hash -ne $identity.files[$path]){throw "Runtime input changed: $path"}}
     Write-Output "PASS: $($result.count) focused $Stage assertions: $run"

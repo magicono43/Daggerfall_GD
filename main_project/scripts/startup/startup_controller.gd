@@ -94,7 +94,7 @@ func check_content() -> Dictionary:
 		return set_route("package_recovery", {"ok": false, "source": "dependencies", "reason": "Repair the package dependency configuration before continuing.", "plan": plan})
 	if real_content_pipeline():
 		var show_setup: bool = settings.effective["startup/show_setup"] or mods.dirty()
-		prepared_content = providers.prepare_content(mods,-1,show_setup)
+		prepared_content = providers.prepare_content(mods,-1,show_setup,false)
 		if not prepared_content.ok:
 			return set_route("package_recovery", prepared_content)
 		return set_route("optional_setup", prepared_content) if show_setup else _commit_prepared_content("run")
@@ -161,7 +161,7 @@ func commit_content_menu(profile_choice: String) -> Dictionary:
 		return set_route("optional_setup", {"ok": false, "reason": "Unknown profile continuation choice."})
 	# The provider verifies exact byte identity and DATA's current owner ticket;
 	# changed/failed candidates rebuild cleanly, current ones retain validation.
-	prepared_content = providers.prepare_content(mods,int(prepared_content.get("ticket",-1)) if prepared_content.get("ok",false) else -1)
+	prepared_content = providers.prepare_content(mods,int(prepared_content.get("ticket",-1)) if prepared_content.get("ok",false) else -1,true,false)
 	if not prepared_content.ok:
 		return set_route("package_recovery", prepared_content)
 	return _commit_prepared_content(profile_choice)
@@ -199,7 +199,7 @@ func _commit_prepared_content(profile_choice: String) -> Dictionary:
 		transition_busy = false
 		return set_route("package_recovery", saved)
 	# Synchronous checked boundary: no further I/O/callbacks can reject publication.
-	var content: Dictionary = providers.definitions.commit(prepared_content.ticket)
+	var content: Dictionary = providers.definitions.commit(prepared_content.ticket,false)
 	content.formulas = providers.formulas.commit(prepared_content.formula_ticket)
 	if providers.presentation != null:
 		providers.presentation.commit(prepared_content.ticket,providers.definitions,settings)

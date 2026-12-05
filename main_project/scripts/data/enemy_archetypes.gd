@@ -9,7 +9,7 @@ const Health = preload("res://scripts/rule/enemy_health.gd")
 var include_m2 := false
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:

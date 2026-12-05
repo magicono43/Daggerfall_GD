@@ -8,6 +8,12 @@ The provider retains just one unpublished ticket/digest, released on replacement
 failure, commitment or disposal; there is no persisted startup cache. See the
 [publication contract](../data/DEFINITION_PUBLICATION.md#candidate-entry-and-lock-boundaries).
 
+Ordinary `prepared_content`, route details and `published` now hold compact
+metadata. They do not retain record catalogs. Full inspection remains available
+through DATA's detached `projection()`/`active()` and Content Diagnostics; startup
+stages only the needed font/text/preference domains. Public DATA/provider callers
+retain full return defaults unless they explicitly request compact metadata.
+
 IMP-020 Increment 2 declares live `npc/infighting` and `npc/enhanced_combat_ai`
 booleans through the ordinary settings owner. Increment 3 corrects Enhanced Combat
 AI to default on under NPC-015; explicit saved Off is preserved and infighting

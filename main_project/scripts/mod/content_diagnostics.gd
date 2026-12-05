@@ -6,13 +6,13 @@ static func inspect(controller: RefCounted) -> Dictionary:
 	if not controller.providers.classic.ready(): return {"ok":false,"reason":"Select and validate the required classic source before diagnosing content."}
 	# This is inspection, not CORE routing: check_content can automatically enter
 	# the menu for a clean profile when the optional setup preference is disabled.
-	controller.prepared_content = controller.providers.prepare_content(controller.mods)
+	controller.prepared_content = controller.providers.prepare_content(controller.mods,-1,true,false)
 	var candidate: Dictionary = controller.providers.definitions.projection()
 	if candidate.is_empty(): return {"ok":false,"reason":controller.prepared_content.get("reason","Candidate unavailable.")}
 	if not controller.prepared_content.ok and candidate.ok:
 		candidate.ok = false
 		candidate.issues.append({"source":controller.prepared_content.get("source","preparation"),"kind":controller.prepared_content.get("kind","preparation_failed"),"reason":controller.prepared_content.reason})
-	return {"ok":true,"ticket":candidate.ticket,"revision":candidate.revision,"profile":candidate.profile,"valid":candidate.ok,"resources":candidate.resources.duplicate(true),"issues":candidate.issues.duplicate(true),"omitted":candidate.omitted.duplicate(true),"media":controller.providers.media.diagnostics() if controller.providers.media != null else {},"measurements":controller.providers.media.measurements.duplicate(true) if controller.providers.media != null else {}}
+	return {"ok":true,"ticket":candidate.ticket,"revision":candidate.revision,"profile":candidate.profile,"valid":candidate.ok,"resources":candidate.resources,"issues":candidate.issues,"omitted":candidate.omitted,"media":controller.providers.media.diagnostics() if controller.providers.media != null else {},"measurements":controller.providers.media.measurements.duplicate(true) if controller.providers.media != null else {}}
 
 static func line(parent: Control, text: String, size := 16) -> void:
 	var label := Label.new()

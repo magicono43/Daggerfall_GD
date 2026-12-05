@@ -7,6 +7,9 @@ setup/Continue. See [implementation and targeted evidence](TEXT-INTAKE-COPY-OPTI
 The user also authorized recommendation2: unchanged setup candidates now avoid
 repeated DATA preparation after exact freshness and owner checks. The additional
 setup launch measurement improved54.91→40.77s; see [reuse evidence](SETUP-PREPARATION-REUSE-2026-12-05.md).
+The user then authorized recommendation3. Compact startup metadata and narrowed
+detached validator inputs measured an additional40.45→31.37s on setup launch and
+31.33→26.05s on saved launch; see [catalog-copy evidence](CATALOG-PROJECTION-OPTIMIZATION-2026-12-05.md).
 The original audit below remains the historical baseline; later proposals remain
 unimplemented.
 

@@ -10,7 +10,7 @@ var _regions := {}
 var _days := {}
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,Geography.DOMAIN],"operations":["add","replace","patch"],"required_resources":["annual"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,Geography.DOMAIN],"reference_projection":{"geography.inputs":"kinds"},"operations":["add","replace","patch"],"required_resources":["annual"],"capabilities":["data."+VERSION]}
 
 func validate_resource_path(path: String) -> String:
 	return "" if path == "annual" else "Use annual holiday resource."

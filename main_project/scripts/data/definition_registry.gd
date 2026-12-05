@@ -35,6 +35,12 @@ func validate_adapter(adapter: RefCounted) -> Dictionary:
 		for domain in declaration.reference_domains:
 			if not Paths.valid_id(domain):
 				return failure("adapter_invalid", "adapters", "Reference domains must be stable domain IDs.")
+	if declaration.has("reference_projection"):
+		if not declaration.reference_projection is Dictionary or not declaration.has("reference_domains"):
+			return failure("adapter_invalid","adapters","Reference projection needs declared reference domains.")
+		for domain: Variant in declaration.reference_projection:
+			if domain not in declaration.reference_domains or declaration.reference_projection[domain] not in ["full","values","kinds"]:
+				return failure("adapter_invalid","adapters","Reference projection must select full, values or kinds within declared domains.")
 	for operation in declaration.operations:
 		if operation not in ["add", "patch", "replace"]:
 			return failure("adapter_invalid", "adapters", "Unsupported operation declaration.")
@@ -157,11 +163,11 @@ func preparation_gate() -> Dictionary:
 		return failure("locked", "definitions", "Published definitions are locked until restart.")
 	return {"ok":true}
 
-func prepare(mods: RefCounted) -> Dictionary:
+func prepare(mods: RefCounted, include_resources := true) -> Dictionary:
 	if _validation_monitor != null: return failure("busy","definitions","Validation is already in progress.")
 	_validation_monitor = preload("res://scripts/rule/formula_error_monitor.gd").new()
 	OS.add_logger(_validation_monitor)
-	var result := _prepare(mods)
+	var result := _prepare(mods,include_resources)
 	var raised: bool = not _validation_monitor.errors.is_empty()
 	OS.remove_logger(_validation_monitor); _validation_monitor = null
 	if not result.has("ok") or (raised and result.get("ok",false)):
@@ -169,7 +175,7 @@ func prepare(mods: RefCounted) -> Dictionary:
 		return failure("validator_failure","definitions","Validation raised an error; content was not published.")
 	return result
 
-func _prepare(mods: RefCounted) -> Dictionary:
+func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	var gate := preparation_gate()
 	if not gate.ok: return gate
@@ -273,15 +279,7 @@ func _prepare(mods: RefCounted) -> Dictionary:
 			if not normalized.ok or not resources.has(domain + ":" + str(normalized.get("path", ""))):
 				issues.append(failure("missing", domain + ":" + required, "Required logical resource is missing; omission cannot bypass it."))
 		var validation_started := Time.get_ticks_usec()
-		# Each validator still receives detached data. Legacy adapters retain the
-		# whole-catalog contract; declared readers copy only their dependencies.
-		var validation_input := {}
-		if registered.declaration.has("reference_domains"):
-			for key: String in resources:
-				if key.get_slice(":",0) in registered.declaration.reference_domains:
-					validation_input[key] = resources[key].duplicate(true)
-		else:
-			validation_input = resources.duplicate(true)
+		var validation_input := reference_projection(resources,registered.declaration)
 		var copied := Time.get_ticks_usec()
 		var error_count: int = _validation_monitor.errors.size()
 		var references: Variant = registered.adapter.validate_references(validation_input)
@@ -304,9 +302,29 @@ func _prepare(mods: RefCounted) -> Dictionary:
 		if registered.adapter.has_method("finish_candidate"):
 			registered.adapter.finish_candidate(resources, issues.is_empty())
 	timings.prepare_usec = Time.get_ticks_usec()-started
-	var projected := projection()
+	var projected := projection(include_resources)
 	timings.projection_usec = Time.get_ticks_usec()-started-int(timings.prepare_usec)
 	return projected
+
+func reference_projection(resources: Dictionary, declaration: Dictionary) -> Dictionary:
+	# Detached mutable inputs. Legacy declarations retain the full record contract.
+	if not declaration.has("reference_domains"): return resources.duplicate(true)
+	var result := {}
+	for key: String in resources:
+		var domain := key.get_slice(":",0)
+		if domain not in declaration.reference_domains: continue
+		var mode: String = declaration.get("reference_projection",{}).get(domain,"full")
+		if mode == "full": result[key] = resources[key].duplicate(true); continue
+		var resource: Dictionary = resources[key]
+		var projected := {"domain":resource.domain,"path":resource.path,"records":{}}
+		for id: String in resource.records:
+			var value: Dictionary = resource.records[id].value
+			if mode == "values": projected.records[id] = {"value":value.duplicate(true)}
+			else:
+				var kind: Variant = value.get("kind")
+				projected.records[id] = {"value":{"kind":kind.duplicate(true) if kind is Dictionary or kind is Array else kind}}
+		result[key] = projected
+	return result
 
 func apply_contribution(base: Dictionary, bytes: PackedByteArray, source: Dictionary) -> Dictionary:
 	# Public authoring/fixture callers receive an independent candidate. During
@@ -437,7 +455,7 @@ func reserve_commit(ticket: int, mods: RefCounted) -> Dictionary:
 func release_commit() -> void:
 	_commit_ticket = -1
 
-func commit(ticket: int) -> Dictionary:
+func commit(ticket: int, include_resources := true) -> Dictionary:
 	# CORE already checked readiness, reserved MOD mutations, opened the menu and
 	# committed profile/history. No callbacks or fallible I/O remain in this step.
 	if _commit_ticket != ticket or _candidate.get("ticket", -1) != ticket or not _active.is_empty():
@@ -448,18 +466,41 @@ func commit(ticket: int) -> Dictionary:
 	_active.ready = true
 	_candidate = {}
 	_commit_ticket = -1
-	return active()
+	return active(include_resources)
 
-func projection() -> Dictionary:
-	return _candidate.duplicate(true)
+func _projection(catalog: Dictionary, include_resources: bool) -> Dictionary:
+	if include_resources: return catalog.duplicate(true)
+	var result := {}
+	for key: String in catalog:
+		if key == "resources": continue
+		var value: Variant = catalog[key]
+		result[key] = value.duplicate(true) if value is Dictionary or value is Array else value
+	return result
+
+func projection(include_resources := true) -> Dictionary:
+	return _projection(_candidate,include_resources)
+
+func candidate_domains(ticket: int, domains: Array) -> Dictionary:
+	if not _candidate.get("ok",false) or _candidate.get("ticket",-1) != ticket:
+		return failure("stale","definitions","Current valid candidate required for staging.")
+	var resources := {}
+	for key: String in _candidate.resources:
+		if key.get_slice(":",0) in domains: resources[key] = _candidate.resources[key].duplicate(true)
+	return {"ok":true,"resources":resources}
+
+func catalog_counts() -> Dictionary:
+	var resources: Dictionary = (_active if not _active.is_empty() else _candidate).get("resources",{})
+	var records := 0
+	for resource: Dictionary in resources.values(): records += resource.records.size()
+	return {"resources":resources.size(),"records":records}
 
 func read_loose_media(file: String) -> Dictionary:
 	var normalized := Paths.relative_path(file)
 	if not normalized.ok: return failure("invalid_path",file,"Unsupported loose media path.")
 	return _loose.get("media",{}).get(normalized.path,failure("missing",file,"Loose media was absent at initial intake; restart required.")).duplicate(true)
 
-func active() -> Dictionary:
-	return _active.duplicate(true)
+func active(include_resources := true) -> Dictionary:
+	return _projection(_active,include_resources)
 
 func content_ticket() -> int:
 	# Constant-cost freshness check; never copy the complete published catalog.

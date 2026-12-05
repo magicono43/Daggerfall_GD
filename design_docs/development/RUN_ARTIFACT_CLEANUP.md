@@ -1,3 +1,16 @@
+## 2026-12-05 catalog projection optimization
+
+Compacted 9 exact owned inactive direct-launch roots after all launchers returned
+and ordinary engine/decoder inventory was empty. Archived/verified 90 runtime
+entries and removed 90 isolated files / 2,635,583 logical bytes. Independent checks
+verified 90 recovery entries, 102 evidence hashes and 873 final runtime inputs;
+reports, source identities, typed fixtures and reviewed capture remain. No copied
+project/export or full build created/retained. Exact contained paths, no-reparse
+checks, deletion plans and recovery hashes guarded native PowerShell cleanup.
+No global history scan, external data mutation or allocated-byte claim. See
+[evidence](evidence/CATALOG-PROJECTION-OPTIMIZATION-2026-12-05.md) and
+`main_project/tests/.runs/catalog-projection-optimization-20261205/verification.json`.
+
 ## 2026-12-05 setup preparation reuse
 
 Compacted11 exact owned inactive direct-launch roots after all owned launchers

@@ -26,10 +26,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	observations.menu_preparation = c.providers.definitions.timings.duplicate(true)
 	observations.menu_preparation_status = c.providers.preparation_timings.duplicate(true)
 	observations.domains = c.providers.definitions._adapters.size()
-	observations.resources = c.published.get("resources",{}).size()
-	var records := 0
-	for resource: Dictionary in c.published.get("resources",{}).values(): records += resource.get("records",{}).size()
-	observations.records = records
+	var counts: Dictionary = c.providers.definitions.catalog_counts()
+	observations.resources = counts.resources
+	observations.records = counts.records
 	host.render(); shell.synchronize_startup()
 	await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw

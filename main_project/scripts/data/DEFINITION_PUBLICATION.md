@@ -144,8 +144,21 @@ their supplied data copies; they must not yield or submit MOD/CORE state changes
 An asynchronous adapter needs its own checked ticket contract before integration.
 
 Required resource names use the shared MOD relative-path validator. Combined
-reference validation receives a deep copy of all domains, after all selected
-contributions. An unresolved required resource/reference blocks publication even
+reference validation runs after all selected contributions. Legacy declarations
+receive a detached full catalog; `reference_domains` scopes that detached input.
+Optional `reference_projection` maps a subset of those domains to `full`, `values`
+or `kinds`. `full` is the default complete resource/record contract. `values`
+provides resource domain/path and record IDs with complete detached `value`
+objects; `kinds` provides only detached `value.kind` facts. Unknown modes or
+undeclared domains reject adapter registration. These are trusted adapter read
+contracts, not an authored-mod operation or permission to omit validation.
+
+The six opted-in owners are geography, layouts, variants, holidays, NPC archetypes
+and M2 scenarios. Only audited dependencies are narrowed; own error-attribution
+metadata and stored index facts remain available where consumed. No validator
+receives mutable DATA-owned data. Derived indexes still obey begin/finish/ticket
+rules. Published definitions retain every value and provenance field regardless
+of the validator input shape. An unresolved required resource/reference blocks publication even
 after omission. Unknown operations do not acquire universal merge/delete semantics.
 No adapters are enabled implicitly: the ordinary build without production domain
 adapters reports `adapters_unavailable`. Bounded fixture adapters are registered
@@ -270,6 +283,21 @@ metadata, resolved resources/provenance and issues/omissions/inactive integratio
 `query(domain,path,id)` returns `before_readiness` until actual entry; afterward
 it returns a copied record or a distinct missing result. Candidate success is
 not definition publication. There is no character-specific definition registry.
+
+`prepare`, `projection`, `active` and `commit` retain their full detached public
+return by default. Passing `include_resources=false` explicitly requests detached
+readiness/ticket/plan/package/issue metadata without record bodies. Ordinary CORE
+startup uses that compact path for `prepared_content`, routes and `published`;
+these controller caches are summaries. Record consumers use DATA `query`,
+on-demand full `projection`/`active` or current `candidate_domains(ticket,domains)`.
+The latter supplies detached font/text/preference resources for companion staging
+and rejects a stale/invalid candidate ticket. `catalog_counts()` counts resources
+and records from DATA without copying them. It grants no readiness or SAVE claim.
+
+Content Diagnostics remains an explicit full inspection. It gets one detached
+catalog and hands that owned projection to its report, avoiding extra copies;
+mutating that report cannot change DATA. No lazy whole-catalog property getter,
+shared mutable catalog, new persistent cache or action history is introduced.
 
 CORE `continue_to_menu` first verifies the prepared candidate or rebuilds/validates.
 For an already successful setup preparation, DATA's owner ticket, current MOD

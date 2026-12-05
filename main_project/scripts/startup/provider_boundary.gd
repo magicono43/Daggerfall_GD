@@ -252,7 +252,7 @@ func register_content_adapter(adapter: RefCounted, root: String, files: Array) -
 			return {"ok": false, "reason": "Required classic-source declaration cannot be satisfied by the registered reader contract."}
 	return definitions.register_adapter(adapter, root, files)
 
-func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := true) -> Dictionary:
+func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := true, include_resources := true) -> Dictionary:
 	var launch_started := Time.get_ticks_usec()
 	var previous: Dictionary = _prepared_data; _prepared_data = {}
 	preparation_timings = {"reused_data":false}
@@ -278,13 +278,18 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	preparation_timings.identity_bytes = inputs.get("bytes",0)
 	var data_started := Time.get_ticks_usec()
 	var reuse: bool = inputs.ok and previous.get("ticket",-1) == reuse_ticket and previous.get("digest","") == inputs.digest and definitions.candidate_current(reuse_ticket,mods)
-	var content: Dictionary = definitions.projection() if reuse else definitions.prepare(mods)
+	var content: Dictionary = definitions.projection(include_resources) if reuse else definitions.prepare(mods,include_resources)
 	preparation_timings.reused_data = reuse
 	var data_finished := Time.get_ticks_usec()
 	if not content.ok:
 		return content
+	var staging_resources: Dictionary = content.get("resources",{})
+	if not include_resources and (presentation != null or preferences != null):
+		var staging: Dictionary = definitions.candidate_domains(content.ticket,["text.fonts","text.catalogs","mod.preferences"])
+		if not staging.ok: return staging
+		staging_resources = staging.resources
 	if presentation != null:
-		var fonts: Dictionary = presentation.prepare(content.resources,content.ticket)
+		var fonts: Dictionary = presentation.prepare(staging_resources,content.ticket)
 		if not fonts.ok:
 			return fonts
 	content.formula_ticket = hooks.ticket
@@ -292,7 +297,7 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 		var bank: Dictionary = media_preferences.capture(content.ticket)
 		if not bank.ok: return {"ok":false,"kind":bank.kind,"source":"midi-bank","reason":bank.reason}
 	if preferences != null:
-		var prepared: Dictionary = preferences.prepare(content.resources, mods.adapter, mods.root.path_join("settings/mod_preferences"))
+		var prepared: Dictionary = preferences.prepare(staging_resources, mods.adapter, mods.root.path_join("settings/mod_preferences"))
 		if not prepared.ok:
 			return prepared
 		_preference_stores = prepared.stores
