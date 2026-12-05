@@ -325,6 +325,8 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 	if str(source.get("file", "")).get_extension().to_lower() == "csv":
 		for registered: Dictionary in _adapters.values():
 			if registered.declaration.get("formats", []).has("text-csv-v1") and registered.adapter.has_method("apply_csv"):
+				if registered.adapter.has_method("_apply_owned_csv"):
+					return registered.adapter._apply_owned_csv(base, bytes, source.duplicate(true))
 				return registered.adapter.apply_csv(base, bytes, source.duplicate(true))
 		return failure("reader_unavailable", JSON.stringify(source), "No registered text-csv-v1 reader.")
 	var text := bytes.get_string_from_utf8()

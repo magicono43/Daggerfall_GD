@@ -70,8 +70,18 @@ files, enabled packages in resolved MOD order, explicit loose `Overrides/` last.
 Physical paths use the existing normalizer and normalized file order. Rows retain
 source order. Package folder/ZIP reads, integration eligibility, source limits,
 link/collision checks and loose first-intake retention are unchanged. No package
-code runs. Each file applies to a deep copy; any structural failure discards all
-its mutations. Other valid files may appear in a failed diagnostic candidate but
+code runs. During private DATA preparation, each file uses a new outer resource
+map and detaches each touched text collection once before writing. Untouched
+resources remain private to DATA and are never mutated. Any structural failure
+discards all the file's mutations. Public `apply_csv` and registry
+`apply_contribution` still return fully detached results, including untouched
+domains; authoring and caller-owned input semantics are unchanged. The private
+`_apply_owned_csv` path is only for registry-owned candidate intake; it must not
+be exposed as a shared mutable public projection. Both paths use the same complete
+parser/validator/provenance implementation. Per-file copy tracking is released
+when intake returns and is absent from SAVE. Other CSV adapters without the
+private entry point retain their three-argument `apply_csv` dispatch.
+Other valid files may appear in a failed diagnostic candidate but
 none publishes. Omission uses existing source tokens/tickets and clean rebuilds;
 it cannot bypass dependencies or required resources. Actual CORE menu entry locks
 these resources with the MOD plan and other DATA definitions. Read projections

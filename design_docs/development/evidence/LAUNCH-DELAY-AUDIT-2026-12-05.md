@@ -1,5 +1,12 @@
 # Launch-delay examination — 2026-12-05
 
+**Follow-up:** The user authorized recommendation1; unnecessary text-import
+copies are now removed with public detachment and mod semantics preserved.
+New before/after measurements found3.55s saved on direct startup and9.24s on
+setup/Continue. See [implementation and targeted evidence](TEXT-INTAKE-COPY-OPTIMIZATION-2026-12-05.md).
+The original audit below remains the historical baseline; other proposals remain
+unimplemented.
+
 Requested separately after the [HUD follow-up](PH-22-H1-DFU-FOLLOWUP-2026-12-05.md).
 This is measurement, source analysis and proposals. No startup optimization,
 validation removal, gameplay reduction, persistent content cache or export was

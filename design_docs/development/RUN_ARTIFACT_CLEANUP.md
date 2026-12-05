@@ -1,3 +1,17 @@
+## 2026-12-05 text-intake optimization
+
+Compacted four exact owned inactive roots after the two text courses and
+before/after launch measurements returned. Removed11,334 copied/cache/runtime
+files /808,451,796 logical bytes; zero full builds retained. Independent checks
+verified4,464 source archive entries,66 runtime recovery entries,182 evidence
+hashes and430 final measured runtime inputs. Reports and reviewed captures remain.
+Duplicate generated `.checks` entries copied by the existing runner were omitted
+from new source archives only after checking identical original hashes; originals
+were protected. Exact paths, no-reparse checks, archive verification and native
+PowerShell deletion plans guarded cleanup. No global history scan, external data
+mutation or allocated-byte claim. See [evidence](evidence/TEXT-INTAKE-COPY-OPTIMIZATION-2026-12-05.md)
+and `main_project/tests/.runs/text-intake-optimization-20261205/cleanup-verification.json`.
+
 ## 2026-12-05 PH-22 H1 DFU follow-up and launch audit
 
 Compacted eight exact owned inactive roots; archived/verified82 runtime entries

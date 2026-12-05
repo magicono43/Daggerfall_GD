@@ -57,13 +57,23 @@ func reject(reason: String, source: Dictionary, row: int, line: int) -> Dictiona
 	return {"ok":false,"kind":"invalid_catalog","source":source.duplicate(true),"row":row,"line":line,"reason":"Row %d (line %d): %s" % [row,line,reason]}
 
 func apply_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary) -> Dictionary:
+	# Public callers retain a fully detached result, including untouched domains.
+	return _apply_csv(base,bytes,source,true)
+
+func _apply_owned_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary) -> Dictionary:
+	# DATA-only candidate intake. Untouched resources stay private to the registry;
+	# first writes detach whole collections, so a rejected later row changes nothing.
+	return _apply_csv(base,bytes,source,false)
+
+func _apply_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary, detach_all: bool) -> Dictionary:
 	var parsed := Csv.parse(bytes)
 	if not parsed.ok:
 		parsed.reason = "Line %d column %d: %s" % [parsed.line,parsed.column,parsed.reason]
 		return parsed
 	if parsed.rows[0].fields != HEADER or parsed.rows.size() < 2:
 		return reject("Exact versioned header and at least one data row required.",source,1,1)
-	var working := base.duplicate(true)
+	var working := base.duplicate(detach_all)
+	var detached := {} # Per-file copy tracking, released with this intake call.
 	var seen := {}
 	for index in range(1,parsed.rows.size()):
 		var row: Dictionary = parsed.rows[index]
@@ -92,6 +102,9 @@ func apply_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary) -> 
 			return reject("Suppression requires optional nonessential empty text.",source,index + 1,row.line)
 		var resource_key: String = DOMAIN + ":" + entry.collection
 		var resource: Dictionary = working.get(resource_key,{"domain":DOMAIN,"path":entry.collection,"records":{},"contributors":[],"winner":{}})
+		if not detach_all and not detached.has(resource_key):
+			resource = resource.duplicate(true)
+			detached[resource_key] = true
 		var prior: Dictionary = resource.records.get(entry.key,{})
 		var exists: bool = prior.get("value",{}).get("entries",{}).has(entry.locale)
 		if (entry.operation == "add" and exists) or (entry.operation == "replace" and not exists):

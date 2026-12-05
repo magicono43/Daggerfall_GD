@@ -227,6 +227,12 @@ resource map; untouched resources are never mutated. Public `apply_contribution`
 first detaches its input, and candidate/active/query/index projections remain deep
 copies. This removes redundant full-world copies for geographic catalogs without
 sharing mutable input with callers or weakening whole-file rollback.
+Text CSV intake now uses the same ownership pattern through the text adapter's
+private `_apply_owned_csv`: a new outer map and one detached copy per touched
+collection per file. Parser checks, atomic whole-file rejection, locale/record
+identity, deterministic order and provenance are unchanged. Public `apply_csv`
+and `apply_contribution` retain fully detached results; other CSV adapters keep
+their existing public dispatch unless they supply the private ownership entry.
 Other valid files may be visible in a failed diagnostic projection, but none of
 that failed candidate can publish or satisfy normal definition reads.
 
