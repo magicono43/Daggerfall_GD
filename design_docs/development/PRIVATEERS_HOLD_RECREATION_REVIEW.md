@@ -1,3 +1,19 @@
+**PH-15 C2 implemented and focused-verified, 2026-12-05:** Fresh PH exposes all
+ten weapon materials with explicit ordinary material names, default palettes and
+supported cosmetic override presentation through actual ITEM/equipment/AV/UI.
+The 13-possession roster retains the four C1 steel families. Native readers restore
+current possessions without grants; older four-item PH scenario saves reject.
+See [delivery, captures and deferred gates](evidence/PH-15-C2-2026-12-05.md) and
+[material contract](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md). User review remains
+open; whole PH rows, parents, joint/milestone gates and comprehensive/exports
+retain their status. Earlier preparation wording below is historical.
+
+**PH-15 C2 prompt prepared, 2026-12-05:** The user requested a fresh-agent
+[weapon materials assignment](handoffs/PH-15-C2-WEAPON-MATERIALS-PROMPT.md).
+Static DFU/current-source inspection identifies existing ten-material mechanics
+and palettes, with ordinary naming and playable availability as concrete gaps.
+Preparation starts no implementation/checks and changes no acceptance status.
+
 **PH-22 H1 follow-up, 2026-12-05:** DFU scrolling/accelerating popup stacks,
 native notification channels and transparent animated reserves are implemented;
 see [focused evidence](evidence/PH-22-H1-DFU-FOLLOWUP-2026-12-05.md). User visual

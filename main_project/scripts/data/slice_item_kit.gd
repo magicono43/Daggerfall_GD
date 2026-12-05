@@ -1,10 +1,11 @@
 extends RefCounted
 ## Explicit pre-M3 setup, replaceable at the scenario's ordinary DATA boundary.
 const VERSION := "pre-m3-melee-kit-v1"
+const MAX_ENTRIES := 16 # Bounded PH four-family / ten-material review roster.
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 static func reason(v: Variant) -> String:
 	if not E.keys(v,["schema","id","entries","provenance"]) or v.schema != VERSION or not E.IDs.valid_id(v.id) or not v.provenance is Dictionary or v.provenance.is_empty(): return "Explicit versioned pre-M3 kit and provenance required."
-	if not v.entries is Array or v.entries.is_empty() or v.entries.size() > 8: return "A slice kit requires one to eight ordinary melee entries."
+	if not v.entries is Array or v.entries.is_empty() or v.entries.size() > MAX_ENTRIES: return "A slice kit requires one to sixteen ordinary melee entries."
 	var seen := {}
 	for entry: Variant in v.entries:
 		if not E.keys(entry,["id","profile","material","body"]) or not E.IDs.valid_id(entry.id) or seen.has(entry.id): return "Unique stable kit entry required."

@@ -23,6 +23,7 @@ var _quantity: LineEdit
 var _quantity_surface := {}
 var _equipment := {}
 var _names := {}
+var _name_epoch := ""
 var _presentation := {}
 var _pane_nodes := {}
 var feedback := ""
@@ -34,10 +35,18 @@ var _sounded := {}
 var _condition_notices := {}
 
 func _name(record: Dictionary) -> String:
-	if not _names.has(record.profile):
-		var read: Dictionary = shell.core.items.definitions.query("item-spell.inputs","catalog",record.profile)
-		_names[record.profile] = str(read.get("record",{}).get("value",{}).get("data",{}).get("name",record.profile))
-	return _names[record.profile]
+	return _name_facts(record).name
+
+func _name_facts(record: Dictionary) -> Dictionary:
+	var definitions: RefCounted = shell.core.items.definitions
+	var text: RefCounted = shell.host.controller.providers.presentation
+	var epoch := JSON.stringify([context.get("session"),definitions.content_ticket(),text.locale if text != null else "en",text.generation if text != null else 0])
+	if epoch != _name_epoch: _names.clear(); _name_epoch = epoch
+	# Disclosure comes from this locked content generation, never an identified
+	# flag or hidden effects. Cache contains current presentation combinations only.
+	var key := JSON.stringify([record.profile,record.kind,record.material])
+	if not _names.has(key): _names[key] = preload("res://scripts/ui/inventory_names.gd").resolve(definitions,text,record)
+	return _names[key].duplicate()
 
 func _init(session_shell: RefCounted) -> void:
 	shell = session_shell
@@ -84,6 +93,7 @@ func _bind_model(owner: Object, value: Dictionary) -> Dictionary:
 	return {"ok":true}
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
+	_names.clear(); _name_epoch = ""
 	context.clear()
 	world_transfer_notice = ""
 	_condition_notices.clear()

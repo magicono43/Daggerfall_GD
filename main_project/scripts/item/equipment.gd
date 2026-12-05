@@ -146,6 +146,9 @@ func presentation_source(scope: String, actor: String, source: Dictionary) -> Di
 	var inspected: Dictionary = _authority.get_ref().inspect(scope,source.get("id",{}))
 	if not inspected.ok or inspected.record.profile != source.get("profile"): return failure("visual_source_changed")
 	value["enchanted"] = inspected.record.state.enchanted
+	var material: Dictionary = _authority.get_ref().definition(inspected.record.material)
+	if not material.ok or material.record.value.kind != "material": return failure("required_visual_material")
+	value["appearance"] = {"dye":inspected.record.dye,"default_dye":material.record.value.dye,"dye_adapter":inspected.record.visual.dye_adapter.duplicate(true)}
 	return {"ok":true,"source":value}
 
 func player_transition_sources(t: Dictionary) -> Dictionary:

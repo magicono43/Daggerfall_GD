@@ -1,0 +1,84 @@
+{
+  "domain": "item.equipment",
+  "operation": "add",
+  "entries": [
+    {
+      "value": {
+        "materials": {
+          "iron": {
+            "collection": "weapon-materials",
+            "key": "iron"
+          },
+          "steel": {
+            "collection": "weapon-materials",
+            "key": "steel"
+          },
+          "silver": {
+            "collection": "weapon-materials",
+            "key": "silver"
+          },
+          "elven": {
+            "collection": "weapon-materials",
+            "key": "elven"
+          },
+          "dwarven": {
+            "collection": "weapon-materials",
+            "key": "dwarven"
+          },
+          "mithril": {
+            "collection": "weapon-materials",
+            "key": "mithril"
+          },
+          "adamantium": {
+            "collection": "weapon-materials",
+            "key": "adamantium"
+          },
+          "ebony": {
+            "collection": "weapon-materials",
+            "key": "ebony"
+          },
+          "orcish": {
+            "collection": "weapon-materials",
+            "key": "orcish"
+          },
+          "daedric": {
+            "collection": "weapon-materials",
+            "key": "daedric"
+          }
+        },
+        "format": {
+          "collection": "weapon-materials",
+          "key": "long-name"
+        },
+        "profiles": {
+          "dfu-item-113": "ordinary-material",
+          "dfu-item-114": "ordinary-material",
+          "dfu-item-115": "ordinary-material",
+          "dfu-item-116": "ordinary-material",
+          "dfu-item-117": "ordinary-material",
+          "dfu-item-118": "ordinary-material",
+          "dfu-item-119": "ordinary-material",
+          "dfu-item-120": "ordinary-material",
+          "dfu-item-121": "ordinary-material",
+          "dfu-item-122": "ordinary-material",
+          "dfu-item-123": "ordinary-material",
+          "dfu-item-124": "ordinary-material",
+          "dfu-item-125": "ordinary-material",
+          "dfu-item-126": "ordinary-material",
+          "dfu-item-127": "ordinary-material",
+          "dfu-item-128": "ordinary-material",
+          "dfu-item-129": "ordinary-material",
+          "dfu-item-130": "ordinary-material"
+        },
+        "provenance": {
+          "disclosure": "PH-15 C2: explicit ordinary physical material only, independent of magical identity, effects and curses; no knowledge write.",
+          "source": "DFU 1.1.1 TextProvider.GetWeaponMaterialName, ItemHelper.ResolveItemLongName, Internal_Strings.csv (MIT; DFU_LICENSE.txt)"
+        },
+        "kind": "weapon-display",
+        "schema": "item-equipment-v1"
+      },
+      "id": "weapon-display"
+    }
+  ],
+  "path": "profiles"
+}

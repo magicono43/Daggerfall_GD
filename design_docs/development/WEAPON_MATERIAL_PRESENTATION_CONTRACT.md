@@ -1,0 +1,87 @@
+# PH-15 C2 weapon material presentation
+
+Authority: the issued [bounded assignment](handoffs/PH-15-C2-WEAPON-MATERIALS-PROMPT.md),
+ITEM-003/019, AV-007 and current DATA/ITEM/COMBAT ownership. This contributes to
+PH-15/22; it accepts no parent or milestone. Focused execution evidence belongs in
+[the C2 ledger](evidence/PH-15-C2-2026-12-05.md).
+
+## Definitions and disclosure
+
+`item.equipment:profiles#weapon-display` has kind `weapon-display`, existing
+`item-equipment-v1` schema, provenance, `profiles`, `materials` and `format`.
+Each map is bounded to 256 entries. Profiles select `ordinary-material` or
+`hidden-material` explicitly. An unlisted weapon retains its generic template
+name. This is a narrow ordinary material rule, not an identification service.
+It never reads or reveals magical names, effects, curses or secret payloads and
+does not modify character knowledge or identify other template copies.
+
+`materials` maps stable construction material IDs to `{collection,key}` text
+references. `format` uses exactly `material:string:plain` and
+`weapon:string:plain`; material labels use no placeholders. Base text must be
+usable, nonoptional and literal, with no structured controls. Every disclosed
+profile's compatible material must have a name. Missing material/template/text,
+wrong signatures and unusable base text reject candidate publication atomically.
+Translations use existing selected-locale → declared-base fallback. Typed inserted
+values remain literal and cannot execute additional macros. Text catalogs retain
+their existing explicit locale add/replace contract; equipment maps retain
+add/replace/patch. Captured loose contributions take final precedence.
+
+`inventory_names.gd` returns detached base, long name, material label and disclosure
+facts. All stock labels/tooltips use the long name; `%mat` and `%wep` use the
+separate material/base facts, while `%it` uses the long name. No raw material ID
+capitalization is needed for weapon mod names. Nonweapon display retains its
+existing scope. The inventory cache keys profile/kind/material within a
+session/content-ticket/locale/generation epoch; retirement and disposal release
+it. Queries use DATA point lookups, with no full-catalog projection or startup
+preparation. A content generation change also changes the effective disclosure
+policy; it cannot reuse the earlier epoch.
+
+## Appearance and mechanics
+
+ITEM's `presentation_source` adds detached `appearance` facts: current `dye`,
+material `default_dye` and the stored validated `dye_adapter`. They are captured
+with existing COMBAT art sources; they confer no gameplay or mutation authority.
+Missing material definition fails explicitly. Ordinary default appearance uses
+the existing authorable first-person material remap. A supported dye differing
+from the current material default uses `classic-dye-v1`'s existing 16-index table.
+The classic texture cache includes material and the effective remap, isolating
+same-template material/dye combinations.
+
+Shared `classic_dye.gd` extracts the existing inventory metal tables, following
+DFU `ImageProcessing.GetDyeColorTable/GetMetalColorTable` (MIT;
+`content/items/DFU_LICENSE.txt`). Only indices 112–127 change on weapon/armor art.
+Steel uses its unchanged ramp; Silver and Elven remain distinct. DFU's supported
+nonmetal dye codes retain unchanged metal pixels on weapons/armor. Unsupported
+provider/codes fail; the validator's existing bounded code set is unchanged.
+Inventory retains transparent index zero and the independent 255 paper-doll mask.
+Clothing retains its own 96–111 ramp. No RGB multiply or classic remap is applied
+to arbitrary sprite/model replacements. Existing anchors, right-hand doll record,
+unmirrored stock hand policy, optional fallback and required recovery remain.
+
+Default classic first-person source profiles now validate every compatible
+construction material remap before publication. Custom materials require declared
+construction/equipment/protection/combat mappings as before and an explicit name
+where disclosed; no built-in material enum/switch controls their name or default
+first-person remap. Arbitrary new dye providers are outside this contract.
+
+## Ordinary PH and persistence
+
+`pre-m3-melee-kit-v1` admits 1–16 entries. The stock roster retains stable C1
+`dagger`, `mace`, `battle-axe`, `claymore` steel entries and adds `dagger-<material>`
+for the other nine classic materials: 13 possessions. This is an explicit review
+roster, not loot distribution or M3 grant policy. Actual career restrictions,
+ITEM collection admission and CHAR capacity remain binding.
+
+Fresh initialization retains work only until the entry provider binds its view;
+accepted construction/insertion deliveries are released as before. Current ITEM
+identity, material/dye, condition, quantity, custody and provenance survive for
+their gameplay lifetime. Native SAVE restores those facts and selected equipment;
+it never executes kit grants. The changed scenario declaration/provenance changes
+its native identity: older PH scenario saves may reject compatibility, with no
+migration or material reinterpretation. No native schema or journal is added.
+Existing supported settled capture boundaries remain; unfinished attacks/deliveries
+still block capture. AV caches retire with content/session and are not saved.
+
+Broad regressions, project/mod/platform sweeps, Windows debug/release exports and
+comprehensive checkpoints remain deferred, awaiting explicit user instruction
+and scope authorization. Physical-device/human appearance acceptance remains open.

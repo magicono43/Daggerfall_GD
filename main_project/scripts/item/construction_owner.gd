@@ -359,7 +359,9 @@ func modify(owner: Object, request: Dictionary, id: Dictionary, changes: Diction
 	if not found.ok: return found
 	if not collections.access(owner,request,found.record).ok: return fail("Foreign custody.","unauthorized")
 	var record: Dictionary = found.record
-	if record.category == "semantic" or record.state != preload("res://scripts/data/item_collections.gd").ordinary_state(): return fail("Special-state appearance owner required.","unsupported")
+	# Ordinary provenance/knowledge are retained facts, not special appearance
+	# providers. Equipped or effect-bearing items still require their own owner.
+	if record.category == "semantic" or not ordinary_encounter_record(record) or record.state.equipped: return fail("Special-state appearance owner required.","unsupported")
 	var loaded := _profile(record.profile)
 	if not loaded.ok: return loaded
 	for field in changes:

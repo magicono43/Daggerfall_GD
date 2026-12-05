@@ -1,3 +1,5 @@
+**2026-12-05 PH-15 C2:** PH-15 C2 carries ITEM dye appearance separately from gameplay material, validates required classic remaps and isolates effective remaps in the texture cache. See [weapon material presentation](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
+
 **Delivery lifetime refinement, 2026-12-02:** Existing swing/miss/impact choices
 remain AV-owned. Deduplication lasts only through COMBAT's current delivery;
 finished voices/animations release themselves, without retaining old attack

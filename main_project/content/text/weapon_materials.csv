@@ -1,0 +1,12 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,weapon-materials,en,iron,add,en,false,false,,false,Iron
+text-catalog-v1,text-token-v1,weapon-materials,en,steel,add,en,false,false,,false,Steel
+text-catalog-v1,text-token-v1,weapon-materials,en,silver,add,en,false,false,,false,Silver
+text-catalog-v1,text-token-v1,weapon-materials,en,elven,add,en,false,false,,false,Elven
+text-catalog-v1,text-token-v1,weapon-materials,en,dwarven,add,en,false,false,,false,Dwarven
+text-catalog-v1,text-token-v1,weapon-materials,en,mithril,add,en,false,false,,false,Mithril
+text-catalog-v1,text-token-v1,weapon-materials,en,adamantium,add,en,false,false,,false,Adamantium
+text-catalog-v1,text-token-v1,weapon-materials,en,ebony,add,en,false,false,,false,Ebony
+text-catalog-v1,text-token-v1,weapon-materials,en,orcish,add,en,false,false,,false,Orcish
+text-catalog-v1,text-token-v1,weapon-materials,en,daedric,add,en,false,false,,false,Daedric
+text-catalog-v1,text-token-v1,weapon-materials,en,long-name,add,en,false,false,material:string:plain|weapon:string:plain,false,{material:string:plain} {weapon:string:plain}

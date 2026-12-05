@@ -1,5 +1,21 @@
 # Item baseline provenance — v1
 
+## Weapon material display — PH-15 C2, 2026-12-05
+
+`weapon_display.json` and `content/text/weapon_materials.csv` adapt only the ten
+English material labels and the material/weapon long-name format from pinned DFU
+1.1.1 `TextProvider.GetWeaponMaterialName`, `ItemHelper.ResolveItemLongName` and
+`Internal_Strings.csv`. Existing DFU MIT attribution is retained in
+`DFU_LICENSE.txt`; no classic pixels are bundled. The project uses typed text
+placeholders and explicit per-profile material disclosure, without importing
+DFU's global identified flag. The shared classic dye table is extracted from the
+existing inventory implementation and rechecked against `GetMetalColorTable`;
+`tests/weapon_material_observation.json` records the independent pinned source
+hash and all ten ramps. First-person cosmetic override propagation is an
+intentional project extension, independent of material mechanics. See the
+[contract](../../../design_docs/development/WEAPON_MATERIAL_PRESENTATION_CONTRACT.md)
+and [execution ledger](../../../design_docs/development/evidence/PH-15-C2-2026-12-05.md).
+
 ## Compact condition disclosure — 2026-11-28
 
 Optional condition-display bands in `inventory_info.json` follow pinned MIT DFU

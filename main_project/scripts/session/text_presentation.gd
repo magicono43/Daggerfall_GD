@@ -158,6 +158,17 @@ func essential(key: String) -> Dictionary:
 func lookup(collection: String, key: String, selected: String, required_controls: Variant = null) -> Dictionary:
 	return Catalog.lookup(_registry,collection,key,selected,"",required_controls)
 
+## Typed catalog phrase. Inserted names remain literal and are never reparsed.
+func phrase(reference: Dictionary, values: Dictionary = {}) -> Dictionary:
+	var read := lookup(reference.collection,reference.key,locale,[])
+	if not read.ok: return read
+	var text := ""
+	for token: Dictionary in read.tokens:
+		if token.kind == "text": text += token.text
+		elif token.kind == "reference" and token.type == "string" and token.format == "plain" and values.get(token.name) is String: text += values[token.name]
+		else: return {"ok":false,"kind":"unsupported_display_text"}
+	return {"ok":not text.strip_edges().is_empty(),"text":text,"lookup":read}
+
 func dispose() -> void:
 	_views.clear()
 	_loaded.clear()

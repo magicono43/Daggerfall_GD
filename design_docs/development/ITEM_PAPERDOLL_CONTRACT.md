@@ -1,3 +1,5 @@
+**2026-12-05 PH-15 C2:** PH-15 C2 shares existing classic dye ramps with first-person override presentation and preserves the doll record/mask/hand mappings. See [weapon material presentation](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
+
 # Stock inventory paper doll — native presentation v1
 
 **2026-11-28 IMP-018 Increment 3:** Increment 3 breaks publish whole-source binding removal through ITEM/CHAR coordination; the doll continues to render authoritative bindings and qualified protection only. Stock condition disclosure and once-only notices are read-only UI observers. No layering, hit precedence, slot artwork or accepted presentation layout was redesigned. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).

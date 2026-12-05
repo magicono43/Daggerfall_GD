@@ -1,3 +1,17 @@
+## 2026-12-05 PH-15 C2 materials
+
+Compacted seven exact owned inactive direct-run roots after launchers returned
+and ordinary engine/decoder inventory was empty. Archived/verified 119 runtime,
+save, MOD and captured loose entries; removed 119 files /2,801,652 logical bytes.
+Independent verification checked 119 recovery entries,145 retained evidence
+hashes and884 current runtime-input hashes. Reports, failures, fixtures, identities
+and reviewed captures remain. No copied project/export/full build was created or
+retained. Absolute containment, no-reparse, archive/hash and repeated activity
+checks guarded native PowerShell deletion; no historical sweep or external/player
+storage mutation. Allocated storage is unmeasured. See
+[C2 evidence](evidence/PH-15-C2-2026-12-05.md) and
+`main_project/tests/.checks/ph-materials-cleanup-20261205/verification.json`.
+
 ## 2026-12-05 catalog projection optimization
 
 Compacted 9 exact owned inactive direct-launch roots after all launchers returned

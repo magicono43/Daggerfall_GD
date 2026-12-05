@@ -114,10 +114,16 @@ func _sample(state: Dictionary, seconds: float) -> void:
 	# gameplay remains unavailable; no release callback originates in this view.
 	var frame := sample(state.attack,5,2) if active else 0
 	var material: String = state.source.get("material","none")
-	if not _profile.materials.has(material): diagnostic = {"ok":false,"kind":"unmapped_first_person_material","material":material}; queue_redraw(); return
-	var key := JSON.stringify([p.file,record,frame,material])
+	if not _profile.materials.has(material): diagnostic = {"ok":false,"kind":"unmapped_first_person_material","material":material}; _unavailable(p); queue_redraw(); return
+	var remap: Array = _profile.materials[material]
+	var appearance: Dictionary = state.source.get("appearance",{})
+	if not appearance.is_empty() and appearance.dye != appearance.default_dye:
+		var adapter: Dictionary = appearance.dye_adapter
+		remap = preload("res://scripts/data/classic_dye.gd").weapon_remap(int(adapter.get("code",-1))) if adapter.get("provider") == "classic-dye-v1" else []
+		if remap.is_empty(): diagnostic = {"ok":false,"kind":"unsupported_first_person_dye"}; _unavailable(p); queue_redraw(); return
+	var key := JSON.stringify([p.file,record,frame,material,remap])
 	if not _textures.has(key):
-		var loaded: Dictionary = providers.classic.weapon_image(p.file,record,frame,_profile.materials[material])
+		var loaded: Dictionary = providers.classic.weapon_image(p.file,record,frame,remap)
 		if not loaded.ok: diagnostic = loaded; _unavailable(p); queue_redraw(); return
 		_textures[key] = {"texture":ImageTexture.create_from_image(loaded.resource.image),"provenance":loaded.provenance}
 	_texture = _textures[key].texture; _last_key = key

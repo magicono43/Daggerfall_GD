@@ -97,10 +97,19 @@
               {"id":"dagger","profile":"dfu-item-113","material":"steel","body":"female-human"},
               {"id":"mace","profile":"dfu-item-124","material":"steel","body":"female-human"},
               {"id":"battle-axe","profile":"dfu-item-127","material":"steel","body":"female-human"},
-              {"id":"claymore","profile":"dfu-item-122","material":"steel","body":"female-human"}
+              {"id":"claymore","profile":"dfu-item-122","material":"steel","body":"female-human"},
+              {"id":"dagger-iron","profile":"dfu-item-113","material":"iron","body":"female-human"},
+              {"id":"dagger-silver","profile":"dfu-item-113","material":"silver","body":"female-human"},
+              {"id":"dagger-elven","profile":"dfu-item-113","material":"elven","body":"female-human"},
+              {"id":"dagger-dwarven","profile":"dfu-item-113","material":"dwarven","body":"female-human"},
+              {"id":"dagger-mithril","profile":"dfu-item-113","material":"mithril","body":"female-human"},
+              {"id":"dagger-adamantium","profile":"dfu-item-113","material":"adamantium","body":"female-human"},
+              {"id":"dagger-ebony","profile":"dfu-item-113","material":"ebony","body":"female-human"},
+              {"id":"dagger-orcish","profile":"dfu-item-113","material":"orcish","body":"female-human"},
+              {"id":"dagger-daedric","profile":"dfu-item-113","material":"daedric","body":"female-human"}
             ],
             "provenance": {
-              "source": "PH-15 C1 project-authored pre-M3 review kit; ordinary resolved DFU templates 113/124/127/122, steel material and native ITEM construction.",
+              "source": "PH-15 C1/C2 project-authored pre-M3 review kit; four steel DFU templates 113/124/127/122 plus nine non-steel 113 variants; native ITEM construction.",
               "purpose": "Distinct dagger, blunt, axe and blade art with one- and two-handed arrangements, alongside natural fists. Fresh characters only; native load restores current possessions without grants.",
               "license": "Project-authored selection; existing DFU MIT template attribution and external classic media licenses apply."
             }

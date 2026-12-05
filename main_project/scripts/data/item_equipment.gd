@@ -22,12 +22,12 @@ func declare_removal_provider(id: String) -> Dictionary:
 	return {"ok":true}
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","char.career"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","char.career","text.catalogs"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
 	var result: Array = []
-	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","condition.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","weapon_display.json","condition.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -55,6 +55,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		for field in ["numerator","offset","denominator","fallback_percent"]:
 			if not N.integer(v.get(field),1 if field == "denominator" else 0,100 if field == "fallback_percent" else 1000000): return "Bounded wear coefficients required."
 		return ""
+	if v.get("kind") == "weapon-display": return preload("res://scripts/data/weapon_display.gd").validate(v)
 	if v.get("kind") == "condition": return preload("res://scripts/data/item_condition.gd").validate(v)
 	if v.get("kind") in ["protection","protection-policy"]: return preload("res://scripts/data/equipment_protection.gd").validate(v)
 	if v.get("kind") == "paperdoll": return preload("res://scripts/data/item_paperdoll.gd").validate(id,v)
@@ -149,6 +150,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var claims := {}
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "weapon-display": issues.append_array(preload("res://scripts/data/weapon_display.gd").references(resources,v))
 		if v.kind == "protection":
 			if records.get("protection-policy",{}).get("value",{}).get("kind") != "protection-policy": issues.append({"source":id,"reason":"Protection composition policy required."})
 		if v.kind == "item" and v.has("protection"):

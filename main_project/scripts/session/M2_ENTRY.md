@@ -1,3 +1,5 @@
+**2026-12-05 PH-15 C2:** PH-15 C2 retains the four steel weapon families and adds nine explicit material dagger variants (13 possessions, kit cap 16). Fresh grants use normal ITEM admission; native load restores current possessions only. See [material contract](../../../design_docs/development/WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
+
 **PH-15 C1, 2026-12-04:** Explore PH declares a versioned replaceable pre-M3 melee
 kit in scenario `requirements.possessions`: steel dagger, mace, battle axe and
 claymore. Its authored Warrior career permits the roster through normal CHAR

@@ -230,6 +230,7 @@ func register_bundled_text() -> Dictionary:
 	# Catalogs need no classic source; bundled intake also works from an exported PCK.
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
+	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
 	if save_publication_text:
 		catalog.extra_bundled.append("save_publication.csv")
 		catalog.extra_bundled.append("save_slots.csv")

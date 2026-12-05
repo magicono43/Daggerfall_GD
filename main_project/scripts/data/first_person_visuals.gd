@@ -5,7 +5,7 @@ const VERSION := "first-person-visuals-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const CLASSIC_DIRECTIONS := ["idle","down","down-left","left","right","down-right","up"]
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","item.construction"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "First-person visuals use profiles."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"first_person.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/first_person.json")}]
@@ -81,6 +81,16 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var invalid := validate_record(id,records[id].value)
 		if not invalid.is_empty(): issues.append({"source":id,"reason":invalid}); continue
+		var visual: Dictionary = records[id].value
+		for source in visual.sources:
+			var template: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get(source,{}).get("value",{})
+			if template.get("type") != "weapon": continue
+			var mapping: Variant = visual.sources[source]
+			var profiles: Array = [mapping] if mapping is String else mapping.values()
+			for profile in profiles:
+				if visual.profiles[profile].get("kind") in ["sprite","model"]: continue
+				for material in template.materials:
+					if not visual.materials.has(material): issues.append({"source":source,"target":material,"reason":"Required classic weapon material remap absent."})
 		for p in records[id].value.profiles.values():
 			if p.get("kind") not in ["sprite","model"]: continue
 			var references: Array = [p.asset] if p.kind == "model" else []

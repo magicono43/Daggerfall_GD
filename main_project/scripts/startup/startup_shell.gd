@@ -623,7 +623,7 @@ func run_fixture() -> void:
 		var script := "res://tests/ph_climbing_cases.gd" if fixture.get("fixture") == "ph-climbing-v1" else "res://tests/ph_stair_feel_cases.gd" if fixture.get("fixture") == "ph-stair-feel-v1" else "res://tests/ph_movement_cases.gd" if fixture.get("fixture") == "ph-movement-v1" else "res://tests/ph_texture_cases.gd" if fixture.get("fixture") == "ph-textures-v1" else "res://tests/ph_door_cases.gd" if fixture.get("fixture") == "ph-doors-v1" else "res://tests/ph_geometry_cases.gd" if fixture.get("fixture") == "ph-geometry-v1" else "res://tests/m2_entry_cases.gd"
 		if fixture.get("fixture") == "ph-climbing-v1" and fixture.get("movement_focus") in ["polish-probe","polish","footings","transitions","throne-lip"]: script = "res://tests/ph_climb_polish_cases.gd"
 		if fixture.get("fixture") == "ph-climbing-v1" and fixture.get("movement_focus") in ["grips","ramp-probe"]: script = "res://tests/ph_climb_grip_cases.gd"
-		if fixture.get("fixture") == "ph-combat-v1": script = "res://tests/ph_combat_cases.gd"
+		if fixture.get("fixture") == "ph-combat-v1": script = "res://tests/ph_material_cases.gd" if str(fixture.get("stage","")).begins_with("materials-") else "res://tests/ph_combat_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "launch-audit-v1": script = "res://tests/launch_audit.gd"
 		if fixture.get("fixture") == "catalog-projections-v1": script = "res://tests/catalog_projection_cases.gd"
