@@ -37,6 +37,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	if entropy.size() == 8: _rng.seed = int(entropy.decode_u64(0))
 	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
 	core.physical.component_settled.connect(present)
+	core.physical.environment_struck.connect(present_environment)
 	core.physical.operation_released.connect(release_operation)
 	core.retiring.connect(retire)
 	_flash = ColorRect.new(); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -67,6 +68,21 @@ static func classification(c: Dictionary) -> String:
 	if c.actual_loss > 0: return "lethal-injury" if c.death else "injury"
 	if c.get("restored",0) > 0: return "prevention"
 	return c.kind if c.kind in ["miss","zero","interrupted"] else "no-physical-loss"
+func present_environment(event: Dictionary) -> void:
+	# LOC already publishes its ordinary door-bash cue. Do not layer a second
+	# impact over it or turn an open/moving/direct-only mechanism into a wall.
+	if event.get("kind") != "static-impact": return
+	if not core.physical.environment_feedback_current(event) or not ensure_scope(event.session): return
+	var id: String = "environment:"+event.operation
+	if decisions.has(id): return
+	# Source class is trustworthy; no wall/door surface material is inferred.
+	var family := "natural" if event.source.kind == "natural" else "weapon"
+	var options: Array = _policy.get("environment",{}).get(family,[])
+	var decision := {"kind":event.kind,"sound":null,"point":event.contact.point}
+	decisions[id] = decision; _operations[event.operation] = [id]
+	if not options.is_empty():
+		decision.sound = options[_rng.randi_range(0,options.size()-1)]
+		_sound(id,decision.sound,int(_policy.priorities.impact),false,false,event.contact.point,_policy.get("audio",{}).get("impact","world-impact"))
 func present(event: Dictionary) -> void:
 	if event.session != core.snapshot().session: return
 	if not ensure_scope(event.session): return

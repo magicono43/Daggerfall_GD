@@ -4,6 +4,7 @@
       "id": "stock",
       "value": {
         "schema": "combat-feedback-v1",
+        "environment": {"natural":[109],"weapon":[433]},
         "swing": [
           106
         ],

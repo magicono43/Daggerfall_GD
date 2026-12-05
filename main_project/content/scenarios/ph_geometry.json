@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Explore the five-block dungeon with nonmagical doors, physical locks and selected secret passages. Magic, population, treasure, lifts and exterior exit operation remain deferred.",
+        "description": "Explore the five-block dungeon with a melee review kit, nonmagical doors, physical locks and selected secret passages. Magic, population, treasure, lifts and exterior exit operation remain deferred.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
@@ -16,7 +16,7 @@
           "schema": "captured-actor-v1",
           "actor": "player",
           "level": 1,
-          "career": "class-00",
+          "career": "class-16",
           "identity": {
             "name": "Dungeon Explorer",
             "race": "breton",
@@ -27,7 +27,7 @@
             "creation_receipt": "m2-authored-actor-v1"
           },
           "choices": {
-            "template": "m2-explorer",
+            "template": "ph-melee-explorer",
             "answers": [],
             "outcomes": [],
             "custom_career": {}
@@ -90,7 +90,21 @@
         },
         "requirements": {
           "effects": [],
-          "possessions": [],
+          "possessions": {
+            "schema": "pre-m3-melee-kit-v1",
+            "id": "ph-melee-review",
+            "entries": [
+              {"id":"dagger","profile":"dfu-item-113","material":"steel","body":"female-human"},
+              {"id":"mace","profile":"dfu-item-124","material":"steel","body":"female-human"},
+              {"id":"battle-axe","profile":"dfu-item-127","material":"steel","body":"female-human"},
+              {"id":"claymore","profile":"dfu-item-122","material":"steel","body":"female-human"}
+            ],
+            "provenance": {
+              "source": "PH-15 C1 project-authored pre-M3 review kit; ordinary resolved DFU templates 113/124/127/122, steel material and native ITEM construction.",
+              "purpose": "Distinct dagger, blunt, axe and blade art with one- and two-handed arrangements, alongside natural fists. Fresh characters only; native load restores current possessions without grants.",
+              "license": "Project-authored selection; existing DFU MIT template attribution and external classic media licenses apply."
+            }
+          },
           "opponents": [],
           "save": true,
           "combat": {
@@ -107,7 +121,7 @@
         },
         "provenance": {
           "source": "PH-01: all five pinned source placements, source geometry and authorized DFU north-facing opening baseline. Original-executable facing was not verified.",
-          "actor": "Explicit level-one walking actor; no M3 grants, biography obligations or opening quests.",
+          "actor": "Explicit level-one Warrior slice actor permits the declared melee review families through normal career restrictions; no M3 grants, biography obligations or opening quests.",
           "lighting": "Presentation-only ambient and carried inspection light; no ITEM torch, stealth or weather semantics.",
           "resources": "ph_geometry_resources.json; classic bytes remain external and read-only under their source license."
         },

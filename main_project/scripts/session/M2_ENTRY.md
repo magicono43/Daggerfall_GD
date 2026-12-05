@@ -1,3 +1,15 @@
+**PH-15 C1, 2026-12-04:** Explore PH declares a versioned replaceable pre-M3 melee
+kit in scenario `requirements.possessions`: steel dagger, mace, battle axe and
+claymore. Its authored Warrior career permits the roster through normal CHAR
+restrictions. DATA validates stable entries and construction/material/body/equipment
+references; this is not M3/New Game grants. ITEM performs real fresh construction,
+condition, custody and carried-capacity admission before readiness. Its fresh
+preparation ends when the provider binds the view; construction/insertion receipts
+are released. Native continuation restores current ITEM/equipment and validates
+the scenario identity and exact declared construction pool, without regranting.
+No old-save migration or population is added. See
+[C1 execution](../../../design_docs/development/evidence/PH-15-C1-2026-12-04.md).
+
 **User acceptance, 2026-12-03:** P5 is accepted and the Persistent Playable Build Plan is complete by user instruction. See [acceptance](../../../design_docs/development/evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md). The user requests a [full Privateer's Hold recreation review](../../../design_docs/development/PRIVATEERS_HOLD_RECREATION_REVIEW.md) before further milestone progression because the current vertical slice is not yet satisfactory. That list is proposed work for review, not implementation dispatch. Individual unreported device results, parent IMP-024/formal M2 joint gates, comprehensive checks/exports and M3 authorization remain separate. Earlier P5 acceptance-pending and plan-incomplete statements retain their dated scope.
 
 **P5 implementation delivered for review, 2026-12-03:** Local audio and matching world previews are implemented with focused evidence in the ledger. See [current contract](../../../design_docs/development/M2_LOCAL_PRESENTATION_CONTRACT.md) and [ledger](../../../design_docs/development/evidence/M2-PLAYABLE-P5-2026-12-03.md). P1-P4 acceptance remains intact; P5/IMP-024/M2 acceptance and deferred comprehensive/export gates remain open.

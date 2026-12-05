@@ -8,6 +8,7 @@ const ENTRY_KEY := "privateers-hold-geometry"
 const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
+const Kit = preload("res://scripts/data/slice_item_kit.gd")
 static func native_identity(record: Dictionary) -> Dictionary:
 	var values := {}; var sources := {}
 	for field in ["schema","layout","location","route","actor","requirements"]:
@@ -24,7 +25,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -49,7 +50,10 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
 	elif id == ENTRY_KEY:
 		var r: Variant = v.get("requirements")
-		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.opponents != [] or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "unclaimed-nonmagical-no-population-v1": return "Explicit nonmagical player-combat capability required."
+		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.opponents != [] or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "unclaimed-nonmagical-no-population-v1": return "Explicit nonmagical player-combat capability required."
+		if not (r.possessions is Array and r.possessions.is_empty()):
+			var kit_error := Kit.reason(r.possessions)
+			if not kit_error.is_empty(): return kit_error
 		for field in ["policy","player_model","profile"]:
 			if not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.combat[field]): return "Stable nonmagical combat definition required."
 	elif id != KEY or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Walking/geometry capability has no opponents, effects or grants."
@@ -97,6 +101,10 @@ func validate_references(resources: Dictionary) -> Array:
 		if id == ENTRY_KEY:
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model])
 			if not combat_error.is_empty(): reason = combat_error
+			if v.requirements.possessions is Dictionary:
+				var kit_error := Kit.reference_reason(resources,v.requirements.possessions)
+				if kit_error.is_empty(): kit_error = Kit.actor_reason(resources,v.requirements.possessions,career)
+				if not kit_error.is_empty(): reason = kit_error
 			var mechanism: Dictionary = resources.get("loc.mechanisms:layouts",{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{}).get("value",{})
 			if mechanism.get("kind") != "layout" or mechanism.get("layout") != v.layout: reason = "Required nonmagical LOC admission unavailable."
 		if parts.size() != 2 or layout.get("kind") != "layout" or layout.get("data",{}).get("location") != v.location: reason = "Required scenario layout/location absent or changed."

@@ -153,7 +153,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
-		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty() or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state, enabled player combat and no population/grants.")
+		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or not payloads.get("base/npc",{}).get("operations",{}).is_empty() or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state, enabled player combat and no population.")
+		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
+			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported dungeon possession requires its real native owner.")
 		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
 		if not selected.ok: return fail("Required saved door scenario unavailable.")
 		var combat: Dictionary = selected.record.value.requirements.combat

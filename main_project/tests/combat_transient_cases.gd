@@ -24,9 +24,47 @@ func release_effect_requests() -> void:
 	for r: Dictionary in effects.issued.values().duplicate():
 		var out: Dictionary = core.actors.release_vital(effects,r)
 		if out.ok: effects.issued.erase(r.operation)
+func focused_actor_feedback(shell: Control) -> void:
+	# Two current owner outcomes only; no retention/stress series or broad matrix.
+	physical.component_settled.connect(on_component)
+	check("focused actor ready",true,combat.request_ready().ok)
+	var blade: Dictionary = grant("dfu-item-113").record
+	check("focused actor weapon",true,execute(blade,"equip","right-hand").ok)
+	for tick in 3: update(1000000000)
+	for kind: String in ["ordinary","miss"]:
+		clear_actors(); received.clear()
+		var actor := spawn(kind)
+		check("focused real target "+kind,true,actor.ok)
+		if not actor.ok: return
+		await shell.get_tree().physics_frame
+		shell_owner.enemy_visuals.synchronize()
+		var health_before := health(actor.actor); var fatigue_before := fatigue()
+		var submitted: int = shell_owner.local_audio.submissions
+		check("focused admitted "+kind,true,combat.admit("left").ok)
+		check("focused reaches commitment "+kind,true,update(600000000).ok)
+		check("one real component "+kind,1,received.size())
+		if received.size() != 1: return
+		check("settled physical loss "+kind,12 if kind == "ordinary" else 0,received[0].component.actual_loss)
+		check("real health accounting "+kind,12 if kind == "ordinary" else 0,health_before-health(actor.actor))
+		check("committed cue playback "+kind,true,shell_owner.local_audio.submissions > submitted)
+		var after: int = shell_owner.local_audio.submissions
+		shell_owner.combat_feedback.present(received[0]); shell_owner.combat_feedback.present(received[0])
+		check("duplicate actor feedback cannot replay "+kind,after,shell_owner.local_audio.submissions)
+		var draws := combat_draws(); var current: Dictionary = attack()
+		for frame in 5: combat.presentation()
+		check("render observation is side-effect free "+kind,true,combat_draws() == draws and preload("res://scripts/data/actor_input_formats.gd").equal_input(current,attack()))
+		check("focused recovery "+kind,true,update(1000000000).ok)
+		check("once-only fatigue "+kind,11,fatigue_before-fatigue())
+		drain_finished("focused "+kind)
+		if DisplayServer.get_name() != "headless": await capture(shell,"ph-actor-"+kind)
+	physical.component_settled.disconnect(on_component)
+	clear_actors()
 func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	physical = core.physical
 	core.enemies.placement.assembly = contact_course
+	if fixture.get("combat_feedback_only",false):
+		await focused_actor_feedback(shell)
+		return terminal(fixture)
 	if fixture.get("transient_pools",false):
 		await pool_depletion_lifetime()
 		return terminal(fixture)

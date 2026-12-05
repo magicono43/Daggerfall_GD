@@ -35,6 +35,8 @@ var faults := {} # Failure-only fixture seam; no player setting or alternate mat
 var _audio_sequence := 0 # Scoped delivery cursor; never saved or an outcome journal.
 var _environment_pending := {} # Contact delivery only; released by player acknowledgment.
 signal environment_struck(outcome: Dictionary)
+func environment_feedback_current(event: Dictionary) -> bool:
+	return event.get("session") == _scope and current(true) and _environment_pending.get(event.get("operation"),{}).get("result",{}).get("settlement",{}) == event
 func environment_request_current(owner: Object, request: Dictionary) -> bool:
 	return current(true) and is_instance_valid(_core.get_ref().placement) and owner == _core.get_ref().placement.assembly.mechanism_owner() and _environment_pending.get(request.get("operation"),{}).get("request") == request
 signal component_settled(outcome: Dictionary)
@@ -258,12 +260,17 @@ func player_contact(owner: Object, r: Dictionary) -> Dictionary:
 	if r.get("purpose") == "central":
 		if r.contact.get("handling") == "mechanism": return _player_mechanism(r)
 		if r.contact.get("kind") != "solid" or r.contact.get("handling") != "static-impact" or r.contact.get("target") != r.target: return fail("physical_environment_owner_unavailable")
-		# A static surface has no mutable actor/door outcome, practice or RNG.
-		# The retained player contact request owns acknowledgment/retry identity;
-		# reconstructing this receipt cannot repeat effects. Audio is separate.
-		var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"kind":"static-impact","components":[],"actual_loss":0,"stop_attack":false,"contact":r.contact.duplicate(true)}
+		# This delivery exists only until player COMBAT consumes the contact.
+		# AV observes the original committed source/point once, including lost ack.
+		if _environment_pending.has(r.operation):
+			var retained: Dictionary = _environment_pending[r.operation]
+			return retained.result.duplicate(true) if retained.request == r else fail("changed_environment_delivery")
+		var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"kind":"static-impact","source":r.source.duplicate(true),"components":[],"actual_loss":0,"stop_attack":false,"contact":r.contact.duplicate(true)}
+		var result := {"ok":true,"contract":CONTRACT,"operation":r.operation,"target":r.target,"kind":"physical-contact-v1","controlled":false,"settlement":receipt,"provenance":"LOC classified static impact; no mutable environmental effect"}
+		_environment_pending[r.operation] = {"request":r.duplicate(true),"result":result}
+		environment_struck.emit(receipt.duplicate(true))
 		if faults.get("after_static_impact",false): faults.erase("after_static_impact"); return fail("static_impact_ack_lost")
-		return {"ok":true,"contract":CONTRACT,"operation":r.operation,"target":r.target,"kind":"physical-contact-v1","controlled":false,"settlement":receipt,"provenance":"LOC classified static impact; no mutable environmental effect"}
+		return result.duplicate(true)
 	if r.get("purpose") != "enemy": return fail("physical_environment_owner_unavailable")
 	var result := resolve({"session":r.session,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"source":r.source,"direction":r.direction,"elapsed_ms":r.elapsed_ms,"layout":r.aim.context.ticket,"origin":"player","contact":r.contact,"aim":r.aim})
 	if not result.ok: return result
@@ -281,7 +288,7 @@ func _player_mechanism(r: Dictionary) -> Dictionary:
 	var outcome: Dictionary = owner.bash(self,r)
 	if not outcome.ok: return outcome
 	if r.session != _scope or not current(true) or not _environment_pending.has(r.operation): return fail("retired_environment_delivery")
-	var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"kind":"mechanism","components":[],"actual_loss":0,"stop_attack":false,"outcome":outcome.duplicate(true),"contact":r.contact.duplicate(true),"context":core.world.nonmagical_context(_scope)}
+	var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.attack,"actor":r.actor,"target":r.target,"kind":"mechanism","source":r.source.duplicate(true),"components":[],"actual_loss":0,"stop_attack":false,"outcome":outcome.duplicate(true),"contact":r.contact.duplicate(true),"context":core.world.nonmagical_context(_scope)}
 	work.result = {"ok":true,"contract":CONTRACT,"operation":r.operation,"target":r.target,"kind":"physical-contact-v1","controlled":false,"settlement":receipt,"provenance":"Real deliberate environmental strike; committed CHAR swing cost, LOC lock/motion and unclaimed WORLD context"}
 	environment_struck.emit(receipt.duplicate(true))
 	if faults.get("after_mechanism",false): faults.erase("after_mechanism"); return fail("mechanism_ack_lost")
@@ -738,7 +745,9 @@ func release_target(owner: Object, id: String) -> Dictionary:
 	if owner not in [core.player_combat,core.combat] or not current(true): return fail("stale_physical_release")
 	if _environment_pending.has(id):
 		if owner != core.player_combat or _environment_pending[id].result.is_empty(): return fail("unfinished_environment_delivery")
-		_environment_pending.erase(id); return {"ok":true}
+		_environment_pending.erase(id)
+		operation_released.emit(id)
+		return {"ok":true}
 	var s: Dictionary = _targets.get(id,{})
 	if s.is_empty(): return {"ok":true} # Static impacts have no mutable settlement.
 	if not s.complete or (s.request.origin == "player" and owner != core.player_combat) or (s.request.origin == "enemy" and owner != core.combat): return fail("unfinished_physical_release")

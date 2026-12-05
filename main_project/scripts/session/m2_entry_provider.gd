@@ -104,11 +104,14 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok: _fresh_character = result.character
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
+			var kit: Dictionary = v.requirements.possessions if v.requirements.possessions is Dictionary else {}
+			if not kit.is_empty(): declaration.pool = preload("res://scripts/data/slice_item_kit.gd").pool(kit)
 			if v.requirements.has("combat"): declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
-			result = core.items.initialize_fresh_inventory(self,ticket,declaration)
+			result = core.items.initialize_fresh_inventory(self,ticket,declaration,kit)
 			if result.ok:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
+				if result.ok: result = core.items.release_fresh_inventory(self,ticket)
 		if result.ok and v.requirements.has("combat") and not v.requirements.opponents.is_empty():
 			var slots := []
 			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)

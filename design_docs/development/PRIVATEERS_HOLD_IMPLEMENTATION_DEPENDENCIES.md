@@ -1,3 +1,19 @@
+**PH-15 C1 implemented / targeted-verified, 2026-12-04:** The bounded melee kit,
+first-person audit and committed static-impact audio are delivered through Explore
+PH, normal ITEM equipment and current native save/load. The authored Warrior's
+kit and cue mappings remain validated DATA/MOD choices. See the
+[execution/review ledger](evidence/PH-15-C1-2026-12-04.md). This is a bounded
+PH-15/19/22 contribution; full population/creation, human review and broader
+parent/comprehensive/export gates remain open.
+
+**Player combat/polish prompt prepared, 2026-12-04:** The user is happy with
+climbing for current slice testing and requests a bounded next assignment:
+HUD attack-animation repairs, additional ordinary test weapons and combat/world
+impact feedback. See the [PH-15 C1 prompt](handoffs/PH-15-C1-PLAYER-COMBAT-POLISH-PROMPT.md).
+It includes combat portions of PH-19/22; no whole PH row or parent task advances
+to complete. Preparation starts no implementation, runtime checks or other chat,
+and authorizes no comprehensive checkpoint/export.
+
 **Climbing feedback delivered, 2026-12-04:** The user-requested vertical-slice tuning now publishes guaranteed skill checks (reversible by restoring70/50/40/20),15-degree deliberate entry, faster lip positioning and climbable pillar collars. Qualified thin banners retain visuals and source identity while using nonblocking decoration collision. Focused actual source routes and independent rendered checks passed; see [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md). Human feel review and comprehensive/export/parent gates remain open.
 
 **PH-28 implemented / targeted-verified, 2026-12-04:** The issued C1 assignment is delivered through ordinary Explore input, the single MOVE capsule, published climbing DATA/RULE, CHAR activity and current native reconstruction. Connected corners and both real giant-stair-room pillars are in scope. See [execution/deferred ledger](evidence/IMP-040-C1-2026-12-03.md). Full-task dependencies, later MAGIC/water integration, human review and comprehensive/export gates remain open; earlier prompt-preparation entries are historical.

@@ -4,6 +4,16 @@
 
 # Combat and impacts — current work and resulting state
 
+**PH-15 C1 static-contact delivery, 2026-12-04:** Static world impacts now share
+the existing `_environment_pending` lifetime with mechanism contacts. Physical
+COMBAT retains the original request/result only until player COMBAT accepts it;
+`environment_feedback_current` attests the exact current receipt for AV, and
+`operation_released` releases AV dedup after contact consumption. Lost return
+acknowledgements neither re-emit the contact nor replay its cue. Static receipts
+still contain no actor components, health loss, practice or wall mutation.
+Native capture refuses unfinished delivery; completed contact/audio is not saved.
+See [C1 evidence](evidence/PH-15-C1-2026-12-04.md).
+
 **PH physical prevention composition, 2026-12-03:** Fresh nonmagical entry and
 native local load bind the actual CHAR physical prevention directory. The same
 bounded absence proof checks current CHAR obligations/sources, ordinary ITEM

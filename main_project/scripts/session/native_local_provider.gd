@@ -66,7 +66,11 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
 	for context: Dictionary in item.contexts.values():
 		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money"): return unavailable("Required collection or settlement provider is unsupported.")
-		if context.has("capacity") and ((_encounter_scenario.is_empty() and _door_scenario.is_empty()) or not lifecycle().items.empty_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
+		if context.has("capacity") and ((_encounter_scenario.is_empty() and _door_scenario.is_empty()) or not lifecycle().items.ordinary_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
+		if context.has("capacity"):
+			var kit: Variant = _door_scenario.get("requirements",{}).get("possessions",[])
+			var pool: Array = preload("res://scripts/data/slice_item_kit.gd").pool(kit) if kit is Dictionary else []
+			if context.pool != pool: return unavailable("Saved inventory construction pool differs from the captured slice definition.")
 		if context.has("equipment"):
 			var e: Dictionary = context.equipment
 			# Completed historical transitions need no callback replay. The legacy
@@ -173,7 +177,12 @@ func collection_state(_request: Dictionary) -> Dictionary: return unavailable("C
 func collection_intake(_request: Dictionary) -> Dictionary: return unavailable("New intake is not a native restoration operation.")
 func item_capacity_context(request: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	if request.get("session") != core.snapshot().session or request.get("context") != core.player_actor or request.get("binding") != core.items.carried_encounter_binding(core.player_actor) or not core.world.unclaimed_physical_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,core.player_actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
+	var actor: String = core.player_actor
+	# Covered fresh construction precedes CORE publishing its player service.
+	# Only ITEM's current original declaration supplies that actor in this phase.
+	if core.items.fresh_inventory_current(request.get("session","")):
+		actor = core.items.fresh_inventory_actor(self,request.session)
+	if request.get("session") != core.snapshot().session or request.get("context") != actor or request.get("binding") != core.items.carried_encounter_binding(actor) or not core.world.unclaimed_physical_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
 	return {"ok":true,"revision":core.items.definitions.content_ticket(),"modifiers":[],"wagon":{}}
 func equipment_prepare(request: Dictionary) -> Dictionary:
 	# COMBAT already owns per-hand timing from the selected weapon profiles.

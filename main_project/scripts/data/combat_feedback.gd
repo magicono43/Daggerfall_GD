@@ -9,6 +9,9 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"feedback.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/feedback.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("environment"):
+		if not E.keys(v.environment,["natural","weapon"]) or not clips(v.environment.natural) or not clips(v.environment.weapon): return "Explicit ordinary environment impact clips required."
+		v = v.duplicate(); v.erase("environment")
 	if v.has("audio"):
 		var audio: Variant = v.audio.duplicate() if v.audio is Dictionary else v.audio
 		if audio is Dictionary: audio.erase("player_voice")
@@ -70,6 +73,7 @@ func validate_references(resources: Dictionary) -> Array:
 		for model_id in v.models:
 			if model_id not in ["humanoid","monster"] and resources.get("combat.physical:profiles",{}).get("records",{}).get(model_id,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":model_id,"reason":"Explicit physical feedback model must exist."})
 		var audio: Array = v.swing.duplicate()
+		for environment_clips in v.get("environment",{}).values(): audio.append_array(environment_clips)
 		for source_clips in v.get("swing_sources",{}).values(): audio.append_array(source_clips)
 		var images: Array = []
 		for p in v.profiles.values():

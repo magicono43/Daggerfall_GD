@@ -1136,11 +1136,11 @@ func render() -> void:
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
-			elif m2_walking(): host.label("M2 encounter: fight, take loot and save. Finish your swing and close inventory before saving." if core.physical.available() else "M2 walking: save/load available. Combat, opponents and loot are pending.",15)
+			elif m2_walking(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
 			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
-			host.label("Sound and music controls are unavailable in this build.", 15)
+			host.label("Sound and presentation controls are available in Settings.", 15)
 			host.button("Settings", func(): windows.open("settings", state.session))
 			host.button("Return to Title", func(): request("return"))
 			host.essential_button("return_setup", return_to_setup)

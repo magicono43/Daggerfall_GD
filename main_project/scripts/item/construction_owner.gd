@@ -62,7 +62,23 @@ func service_binding() -> Dictionary:
 	return {"role":"item-construction","owner":"ITEM","lifetime":"session","required":true,"ready":true,"provider":self,"formula_hooks":Formula.HOOKS.duplicate(),"random_purposes":["loot"]}
 
 static func empty_inventory_context(v: Dictionary) -> bool:
-	return v.size() == 7+int(v.has("capacity")) and v.get("pool") == [] and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
+	return v.get("pool") is Array and v.pool.is_empty() and ordinary_inventory_context(v)
+
+static func ordinary_inventory_context(v: Dictionary) -> bool:
+	if not v.get("pool") is Array or (not v.pool.is_empty() and not Data.keys(v.pool)): return false
+	return v.size() == 7+int(v.has("capacity")) and Data.Paths.valid_id(v.get("id","")) and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
+
+func fresh_inventory_current(scope: String) -> bool:
+	var core: RefCounted = _core.get_ref()
+	return not _fresh_inventory.is_empty() and scope == _scope and core.fresh_entry_current(core.provider,_fresh_inventory.ticket)
+
+func fresh_inventory_actor(owner: Object, scope: String) -> String:
+	return _fresh_inventory.declaration.id if owner == _core.get_ref().provider and fresh_inventory_current(scope) else ""
+
+func release_fresh_inventory(owner: Object, ticket: Dictionary) -> Dictionary:
+	if not _core.get_ref().fresh_entry_current(owner,ticket) or _fresh_inventory.get("ticket") != ticket or not _fresh_inventory.get("result",{}).get("ok",false): return fail("Unfinished fresh inventory delivery.")
+	_fresh_inventory.clear()
+	return {"ok":true}
 
 static func carried_encounter_binding(actor: String) -> Dictionary:
 	return {"kind":"carried","actor":actor,"profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
@@ -73,23 +89,39 @@ func fresh_enemy_service(owner: Object, ticket: Dictionary) -> Dictionary:
 	var binding: Dictionary = _contexts.get(core.enemies.get_instance_id(),{})
 	return {"ok":true,"service":{"role":"m2-npc-inventory","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":core.enemies,"item_contexts":binding.get("contexts",{}).values().duplicate(true)}}
 
-## No possessions or grants. ITEM creates the actual collection and equipment
-## arrangement once while CORE still covers the fresh replacement.
-func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: Dictionary) -> Dictionary:
+## Only the captured fresh entry may deliver its explicit pre-M3 setup. The
+## initialization record lives until the provider binds the resulting view.
+func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: Dictionary, kit := {}) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if not core.fresh_entry_current(owner,ticket) or not empty_inventory_context(declaration): return fail("Exact fresh empty-inventory declaration required.")
+	if not core.fresh_entry_current(owner,ticket) or not ordinary_inventory_context(declaration): return fail("Exact fresh ordinary-inventory declaration required.")
+	var Kit = preload("res://scripts/data/slice_item_kit.gd")
+	if (kit.is_empty() and declaration.pool != []) or (not kit.is_empty() and (not Kit.reason(kit).is_empty() or declaration.pool != Kit.pool(kit))): return fail("Captured kit must match the declared construction pool.")
+	if not kit.is_empty() and not declaration.has("capacity"): return fail("Fresh slice possessions require actual carried-capacity admission.")
 	if not _fresh_inventory.is_empty():
-		return _fresh_inventory.result.duplicate(true) if _fresh_inventory.ticket == ticket and _fresh_inventory.declaration == declaration else fail("Fresh inventory already initialized.")
+		return _fresh_inventory.result.duplicate(true) if _fresh_inventory.ticket == ticket and _fresh_inventory.declaration == declaration and _fresh_inventory.kit == kit else fail("Fresh inventory already initialized with different inputs.")
 	if not _possessions.is_empty() or not collections._containers.is_empty() or not equipment._actors.is_empty(): return fail("Fresh inventory requires an empty ITEM scope.")
 	var services := [service_binding(),{"role":"walking-inventory","owner":"LOC","lifetime":"session","required":true,"ready":true,"provider":owner,"item_contexts":[declaration.duplicate(true)]}]
 	var bound := bind_services(ticket.scope,services)
 	if not bound.ok: return bound
-	_fresh_inventory = {"ticket":ticket.duplicate(true),"declaration":declaration.duplicate(true),"result":fail("Fresh inventory initialization incomplete.")}
+	_fresh_inventory = {"ticket":ticket.duplicate(true),"declaration":declaration.duplicate(true),"kit":kit.duplicate(true),"result":fail("Fresh inventory initialization incomplete.")}
 	var made: Dictionary = collections.execute(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	if not made.ok: return made
 	var view := {"session":ticket.scope,"context":declaration.id,"actor":declaration.id,"layout":"stock","inventory":made.collection.id.duplicate(true)}
 	var arranged: Dictionary = equipment.initialize_empty(owner,ticket,view)
 	if not arranged.ok: return arranged
+	if not kit.is_empty():
+		for entry: Dictionary in kit.entries:
+			var request := {"session":ticket.scope,"context":declaration.id,"request":"slice-kit-"+kit.id+"-"+entry.id,"profile":entry.profile,"body":entry.body,"category":"weapon","material":entry.material,"quantity":1}
+			var item := construct(owner,request)
+			if not item.ok: return item
+			_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
+			var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-insert-"+entry.id,"action":"insert","id":item.record.id,"quantity":1,"destination":view.inventory,"mode":"automatic"}
+			var inserted: Dictionary = collections.execute(owner,insertion)
+			if not inserted.ok: return inserted
+			# Construction and insertion are accepted here. Current ITEM facts carry
+			# identity/condition/custody; no completed grant receipt goes into SAVE.
+			_receipts.erase(operation_key(owner,request))
+			collections.release_delivery(owner,insertion)
 	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
 	collections.release_delivery(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	return _fresh_inventory.result.duplicate(true)

@@ -1,3 +1,20 @@
+**PH-15 C1 implemented / targeted-verified, 2026-12-04:** Explore PH now gives its
+authored Warrior an explicit moddable steel dagger/mace/battle-axe/claymore kit,
+with ordinary equipment and current native continuation. Committed static impacts
+have positioned, retry-safe audio; door bash audio uses its actual point. Selected
+weapon/fist animation checks passed; no frame-map defect was reproduced. Two stale
+pause hints are corrected. See the [execution/review ledger](evidence/PH-15-C1-2026-12-04.md).
+Human feel/listening review, whole PH-15/19/22 and parent/comprehensive/export gates
+remain open.
+
+**Player combat/polish prompt prepared, 2026-12-04:** The user is happy with
+climbing for current slice testing and requests a bounded next assignment:
+HUD attack-animation repairs, additional ordinary test weapons and combat/world
+impact feedback. See the [PH-15 C1 prompt](handoffs/PH-15-C1-PLAYER-COMBAT-POLISH-PROMPT.md).
+It includes combat portions of PH-19/22; no whole PH row or parent task advances
+to complete. Preparation starts no implementation, runtime checks or other chat,
+and authorizes no comprehensive checkpoint/export.
+
 **Climbing feedback delivered, 2026-12-04:** The user-requested vertical-slice tuning now publishes guaranteed skill checks (reversible by restoring70/50/40/20),15-degree deliberate entry, faster lip positioning and climbable pillar collars. Qualified thin banners retain visuals and source identity while using nonblocking decoration collision. Focused actual source routes and independent rendered checks passed; see [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md). Human feel review and comprehensive/export/parent gates remain open.
 
 **PH-28 implemented / targeted-verified, 2026-12-04:** The issued C1 assignment is delivered through ordinary Explore input, the single MOVE capsule, published climbing DATA/RULE, CHAR activity and current native reconstruction. Connected corners and both real giant-stair-room pillars are in scope. See [execution/deferred ledger](evidence/IMP-040-C1-2026-12-03.md). Full-task dependencies, later MAGIC/water integration, human review and comprehensive/export gates remain open; earlier prompt-preparation entries are historical.

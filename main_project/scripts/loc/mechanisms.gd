@@ -217,7 +217,7 @@ func bash(owner: Object, request: Dictionary) -> Dictionary:
 	if not _pick_pending.is_empty() and _pick_pending.request.key == key: return {"ok":true,"kind":"busy"}
 	if not s.ordinary: return {"ok":true,"kind":"wrong_trigger"} # Direct-only source mechanism.
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy"}
-	cue.emit(key,"bash",s.node.global_position)
+	cue.emit(key,"bash",request.contact.point)
 	if s.open or s.lock == 0: return _begin(s)
 	var source: Dictionary = core.randomness.source(scope(),self,"combat")
 	if not source.ok: return source

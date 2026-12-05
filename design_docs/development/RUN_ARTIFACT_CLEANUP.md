@@ -1,3 +1,16 @@
+## 2026-12-04 PH-15 C1 player combat
+
+Compacted22 explicitly named task-owned inactive roots after focused launchers
+returned and ordinary engine/decoder inventory was empty. Removed209 isolated
+runtime files /4,003,156 logical bytes; the successful actor launcher separately
+removed16 files /87,430 bytes. Independent verification checked225 recovery ZIP
+entries,259 evidence hashes and422 final runtime input hashes. Reports, failures,
+identities, reviewed captures and unique recovery inputs remain. Containment and
+no-reparse checks preceded native PowerShell deletion. No copied build/export,
+unrelated-root or player-storage mutation, historical `.runs` inventory or
+allocated-space claim occurred. See [C1 delivery](evidence/PH-15-C1-2026-12-04.md),
+`main_project/tests/.checks/ph-combat-cleanup.json` and its independent verification.
+
 ## 2026-12-04 throne-ledge regression
 
 Compacted5 explicitly listed task-owned inactive `.checks` roots after launchers

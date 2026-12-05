@@ -2,6 +2,15 @@
 
 # Player reach and contact — IMP-019 Increment 2
 
+**PH-15 C1 static-feedback extension, 2026-12-04:** A committed, revalidated
+central static contact now publishes a current COMBAT environmental result for
+AV, with its captured source and real point. Static impacts remain non-damaging,
+non-practicing and non-cancelling. Original contact identity survives a lost
+acknowledgement only until player COMBAT consumes it; release clears AV dedup.
+Enemy-first purpose, obstruction, open/moving-door policy and nonblocking banner
+classification remain unchanged. LOC's existing deliberate mechanism bash retains
+its own sound and state authority. See [C1 evidence](evidence/PH-15-C1-2026-12-04.md).
+
 **IMP-019 Increment 3:** Increment 3 consumes the admitted ordered actor contacts through actual CHAR/ITEM settlement. Contact order, purpose, captured aim and geometry ownership remain with this contract; environment/door effects remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
 
 COMBAT-005-A01 supplies gameplay authority. This extends the accepted

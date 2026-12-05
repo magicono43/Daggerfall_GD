@@ -1,5 +1,14 @@
 # M2 P5 — local sound and matching world previews
 
+**PH-15 C1 extension, 2026-12-04:** The real Explore PH player can use a validated
+pre-M3 melee kit through ordinary ITEM inventory. Actual committed static contact
+now reaches combat feedback/local audio at its contact position. Air swings retain
+their separate swing cue, actor results retain settled injury/miss treatment and
+LOC retains door bash audio without a second generic impact. Existing mix,
+falloff, pause, priority, optional-resource omission and finite retirement apply.
+See [C1 evidence](evidence/PH-15-C1-2026-12-04.md); this does not complete the PH
+soundscape, population, parent M2 gates or human speaker/headphone review.
+
 Implementation follows the [issued P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md).
 The [execution ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md) distinguishes passing
 focused evidence, controlled inputs, human review and deferred gates. P1–P4 and

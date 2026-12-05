@@ -8,6 +8,20 @@ No new clips or gameplay RNG draws are introduced. See the
 
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
+**PH-15 C1 extension, 2026-12-04:** `combat-feedback-v1` optionally declares
+`environment:{natural:[clips],weapon:[clips]}` through the same validated DATA,
+MOD and captured loose path. COMBAT's current committed static contact supplies
+source identity and actual point; AV uses the existing impact audio profile and
+priority without fabricating actor components. Empty alternatives mean silence.
+The default is Hit2 (109) for natural contact and Parry6 (433) for weapons,
+following the attributed DFU WeaponManager distinction. LOC retains its ordinary
+door-bash cue (7), now at the contact point; AV does not layer another generic
+impact over it. Current pending delivery attests callbacks; operation release
+removes choices/dedup while active playback has its own finite lifetime. No
+surface material, damage, wall-stop mechanic or new gameplay RNG is inferred.
+See [C1 execution](evidence/PH-15-C1-2026-12-04.md) for animation observations,
+targeted results and limits; earlier acceptance remains in its recorded scope.
+
 Gameplay authority remains AV-007/008 and COMBAT-012/013, with GAD-02/06/09/11.
 This contract describes the bounded implementation. User acceptance, parent
 IMP-019, M2, native SAVE and the deferred joint providers remain separate gates.
