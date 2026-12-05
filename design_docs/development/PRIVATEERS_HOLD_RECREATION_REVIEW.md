@@ -1,3 +1,18 @@
+**PH-22 H1 implemented for review, 2026-12-05:** Ordinary Explore PH now defaults
+to the reference-guided Minimal HUD, with current heading/aim, mode icons, finite
+routine notices, compact reserves and exact Status details. See
+[delivery, captures and focused/deferred checks](evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md).
+User appearance acceptance, whole PH-22 and parent/milestone gates remain open.
+
+**PH-22 H1 prompt prepared, 2026-12-05:** The user selects a bounded ordinary-play
+HUD assignment: crosshair, compass, mode indicators, temporary notices, alignment,
+labels, sizing/composition and vitals, with DFU-style Minimal as the stock default.
+The user will supply two visual references when issuing the
+[implementation prompt](handoffs/PH-22-H1-MINIMAL-HUD-PROMPT.md). This brings the
+HUD-only UI-007 contribution forward from IMP-026 without dispatching its full
+discovery/maps task. Preparation starts no implementation, runtime verification,
+other chat, comprehensive checkpoint or export; whole PH-22/parent gates stay open.
+
 **Hand presentation clarified, 2026-12-05:** Stock Z hand switching changes the
 owned weapon while retaining its normal unmirrored HUD art/anchor. Mod opt-in
 mirroring remains available. See [focused follow-up](evidence/PH-15-C1-HAND-PRESENTATION-2026-12-05.md).

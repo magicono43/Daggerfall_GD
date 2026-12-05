@@ -23,6 +23,8 @@ var geography: RefCounted
 var creation_art: RefCounted
 var inventory_art: RefCounted
 var inventory_views := preload("res://scripts/ui/inventory_views.gd").new()
+var hud_views := preload("res://scripts/ui/hud_views.gd").new()
+var hud_art: RefCounted
 var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
@@ -59,6 +61,9 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/world_presentation.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/view_profiles.gd").new(),"",[])
+	var hud_data := preload("res://scripts/data/hud_profiles.gd").new()
+	hud_data.views = hud_views
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(hud_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/local_audio_policy.gd").new(),"",[])
 	view_composition.definitions = definitions
 	view_composition.classic = classic
@@ -174,6 +179,10 @@ func stage_inventory_view(provider: String, version: String, factory: Callable) 
 	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
 	return inventory_views.stage(provider,version,factory)
 
+func stage_hud_view(provider: String, version: String, factory: Callable) -> Dictionary:
+	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
+	return hud_views.stage(provider,version,factory)
+
 func enable_actor_inputs() -> Dictionary:
 	var candidate := preload("res://scripts/data/actor_inputs.gd").new()
 	candidate.classic = classic
@@ -187,6 +196,9 @@ func enable_media_replacements() -> Dictionary:
 		if layouts != null: layouts.media = candidate
 		media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate
+		hud_art = preload("res://scripts/av/hud_art.gd").new()
+		var hud_registered: Dictionary = hud_art.declare(self)
+		if not hud_registered.ok: return hud_registered
 		if inventory_art != null:
 			var art_registered: Dictionary = inventory_art.declare(self)
 			if not art_registered.ok: return art_registered
@@ -251,6 +263,8 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 		return {"ok":false,"kind":"formula_preflight","source":"formula_hooks","reason":"Repair or explicitly omit invalid formula contributions before entry.","formulas":hooks}
 	var inventory: Dictionary = inventory_views.prepare(mods)
 	if not inventory.ok: return inventory
+	var hud: Dictionary = hud_views.prepare(mods)
+	if not hud.ok: return hud
 	var content: Dictionary = definitions.prepare(mods)
 	if not content.ok:
 		return content
@@ -292,6 +306,8 @@ func dispose() -> void:
 	before_menu = Callable()
 	if creation_art != null: creation_art.dispose()
 	if inventory_art != null: inventory_art.dispose()
+	if hud_art != null: hud_art.dispose()
+	hud_views.dispose()
 	inventory_views.dispose()
 	if media != null: media.dispose()
 	if media_preferences != null: media_preferences.dispose()

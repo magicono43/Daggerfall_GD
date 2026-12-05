@@ -1,3 +1,18 @@
+**PH-22 H1 bounded contribution delivered for review, 2026-12-05:**
+[Minimal HUD evidence](evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md) records ordinary
+PH integration and focused cue/notice/settings/mod checks. This supplies the
+HUD-only UI-007 contribution without full IMP-025/057/026 dispatch. Missing real
+providers, discovery/maps, whole PH-22 and parent/joint gates retain their status.
+
+**PH-22 H1 selected / prompt prepared, 2026-12-05:** The
+[Minimal HUD assignment](handoffs/PH-22-H1-MINIMAL-HUD-PROMPT.md) uses delivered
+CORE/input/vitals/view foundations and authorizes the necessary bounded UI-007
+HUD interfaces when issued. It does not require full IMP-025/057/026 merely to
+show heading, aim, modes and notices. Real gameplay providers remain authoritative;
+maps/discovery, unavailable breath/effect/detection providers and full-task
+prerequisite edges are unchanged. Preparation starts no implementation, runtime
+checks, other chat or comprehensive/export qualification.
+
 **PH-15 C1 implemented / targeted-verified, 2026-12-04:** The bounded melee kit,
 first-person audit and committed static-impact audio are delivered through Explore
 PH, normal ITEM equipment and current native save/load. The authored Warrior's

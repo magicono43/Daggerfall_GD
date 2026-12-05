@@ -1,7 +1,7 @@
 extends RefCounted
 const D = preload("res://scripts/data/actor_input_formats.gd")
 static func validate(v: Variant) -> String:
-	if not v is Dictionary or v.size() != 8 or v.get("schema") != "vitals-view-v1" or v.get("view") not in ["stock-bars","numbers"] or v.get("anchor") not in ["left","right"] or not D.integer(v.get("capacity"),1,32) or not D.integer(v.get("width"),220,600): return "Complete supported vitals view required."
+	if not v is Dictionary or v.size() != 8 or v.get("schema") != "vitals-view-v1" or v.get("view") not in ["minimal","stock-bars","numbers"] or v.get("anchor") not in ["left","right"] or not D.integer(v.get("capacity"),1,32) or not D.integer(v.get("width"),220,600): return "Complete supported vitals view required."
 	if not v.get("order") is Array or v.order.size() != 4 or not v.get("targets") is Dictionary or v.targets.size() != 4 or typeof(v.get("effects_visible")) != TYPE_BOOL: return "Complete named view targets required."
 	var seen := {}
 	for id: Variant in v.order:

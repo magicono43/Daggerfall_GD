@@ -1,5 +1,12 @@
 # UI-006 vitals and disclosed effects
 
+PH-22 H1 adds the stock Minimal drawing view and a checked `minimal` selection
+under the same `vitals-view-v1` schema. The current
+[HUD contract](../ui/GAMEPLAY_HUD.md) describes its vertical classic reserves,
+warning/overflow icons, scoped whole drawing-view registration and native Status
+details. The legacy labeled component remains an explicit alternative. UI-006's
+owner, disclosure, full-reserve and contextual-breath rules below remain binding.
+
 IMP-024 Increment 2 adds independent gameplay-HUD sampling and overlay/docked
 composition through [the view contract](../av/VIEW_COMPOSITION.md). The gameplay
 rows scroll within their available area, while details stay native resolution.
@@ -68,7 +75,7 @@ validated and copied only on publication to the view; public model queries detac
 
 `actor.baseline:vitals#player` is a locked checked DATA definition, with shipped,
 resolved MOD and captured-loose precedence. Its `vitals-view-v1` schema supplies
-the supported complete data-defined view replacement (`stock-bars` or `numbers`),
+the supported complete data-defined view selection (`minimal`, `stock-bars` or `numbers`),
 four named targets (`health`, `fatigue`, `magicka`, `breath`), row order, labels,
 per-target bar/numbers format, visibility, height 8..64, finite RGBA colour
 components 0..1, left/right anchoring, width
@@ -78,11 +85,14 @@ resolves before targeted top-level patches through the existing DATA adapter;
 missing/duplicate/unknown targets and unsupported view kinds reject before menu.
 No executable package loader or general UI expression system is added.
 
-Default is red/green/blue bars, conditional cyan breath, left anchor, width 280
-and eight compact effects. These are project-authored visual defaults. Numeric
+Default is Minimal classic green/orange/blue reserves with conditional cyan
+breath and eight compact effects. Labeled alternatives retain left/right anchor
+and width 280 defaults; Minimal placement/size/media are supplied by `ui.hud`.
+These are project-authored visual defaults informed by the attached DFU examples. Numeric
 replacement and targeted edits cannot change the owner projections or disclosure.
-Advanced arbitrary executable scene factories/shapes are not qualified
-by these two supported data-defined templates.
+The `hud-view-v1` registration in the linked HUD contract supports a trusted,
+package-attested whole drawing-view replacement. It is separate from these
+data-defined selections and introduces no arbitrary package script-path loader.
 
 Status and effect buttons use the real window stack's `vitals_details` opening,
 pause/no-UI-pause policy, input context and close routing. The existing Status

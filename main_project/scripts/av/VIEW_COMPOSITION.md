@@ -1,3 +1,15 @@
+# PH-22 H1 HUD extension — 2026-12-05
+
+The composition's `hud` endpoint is now the passive gameplay HUD coordinator,
+which forwards legacy vital sampling and keeps details at display resolution.
+Minimal is the stock style; labeled, docked/overlay, HUD sampling and world
+resolution remain independent. Compass and crosshair have independent settings.
+See [GAMEPLAY_HUD.md](../ui/GAMEPLAY_HUD.md) and the
+[focused evidence](../../../design_docs/development/evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md).
+The maintained direct ordinary PH preview is `tools/review_ph_hud.ps1 -Interactive`.
+Older `review_room.ps1`/WalkingRoom descriptions below are historical and do not
+describe the current supported preview route. Parent/joint/export gates remain.
+
 **Current P5 extension, 2026-12-03:** [Local audio and matching capture agreement](../../../design_docs/development/M2_LOCAL_PRESENTATION_CONTRACT.md) supersedes historical placeholder-only/non-spatial descriptions below within the same ordinary M2 scope. Synchronous owner-only capture still returns placeholder; ordinary publication awaits the held render/readback path. No completed cue/capture history is retained. Independent focused evidence is recorded in the P5 execution ledger; P5 user acceptance and parent/joint/comprehensive/export gates remain open.
 
 # View composition — IMP-024 Increment 2

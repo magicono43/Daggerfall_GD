@@ -18,6 +18,7 @@ var _clock := 0.0
 var _packet := -1
 var _sequence := -1
 var last_result := {}
+signal routine_notice(session: String, descriptor: Dictionary)
 func _init(combat: RefCounted, input: RefCounted, cursor: RefCounted) -> void:
 	owner = combat; actions = input; view = cursor
 	_settings = Configuration.response_defaults()
@@ -51,10 +52,14 @@ func edge(e: Dictionary) -> bool:
 	if int(e.sequence) <= _sequence: return true
 	_sequence = e.sequence
 	if e.action == "ready_weapon":
-		if e.kind == "started": last_result = owner.request_ready()
+		if e.kind == "started":
+			last_result = owner.request_ready()
+			if last_result.ok: routine_notice.emit(e.session,{"key":"combat.ready","context":str(last_result.drawn),"text":"","drawn":last_result.drawn})
 		return true
 	if e.action == "switch_hand":
-		if e.kind == "started": last_result = owner.request_hand()
+		if e.kind == "started":
+			last_result = owner.request_hand()
+			if last_result.ok: routine_notice.emit(e.session,{"key":"combat.hand","context":last_result.hand,"text":"","hand":last_result.hand})
 		return true
 	if e.kind != "started": reset(); return true
 	var ready: Dictionary = owner.readiness()

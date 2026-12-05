@@ -1,3 +1,16 @@
+## 2026-12-05 PH-22 H1 Minimal HUD
+
+Compacted 20 exact owned inactive HUD roots after owned launchers returned and
+the ordinary non-elevated engine inventory was empty. Preserved and independently
+verified 210 recovery entries, 242 retained evidence hashes and 858 final runtime
+input hashes. Removed 210 isolated runtime files /8,896,946 logical bytes; original
+full-catalog rejection bytes remain in a verified compressed archive with compact
+diagnostics at their original JSON paths. Captures, logs, reports and identities
+remain. No copied project/export was created or retained, no historical tree was
+scanned, and no allocated-space saving is claimed. See
+[the delivery](evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md) and
+`main_project/tests/.runs/ph-hud-cleanup/final-verification.json`.
+
 ## 2026-12-04 PH-15 C1 player combat
 
 Compacted22 explicitly named task-owned inactive roots after focused launchers

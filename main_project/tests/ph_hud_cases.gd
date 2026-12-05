@@ -1,0 +1,446 @@
+extends "res://tests/ph_geometry_cases.gd"
+## Focused HUD course through the ordinary PH title/entry and actual owners.
+const HudData = preload("res://scripts/data/hud_profiles.gd")
+const Bindings = preload("res://scripts/input/binding_configuration.gd")
+var _factory := HudFactory.new()
+var _flash := false
+func observe_hud_draw() -> void:
+	if not core.snapshot().ready or core.busy() or shell.gameplay_hud.profile.is_empty(): return
+	if host.controller.providers.view_composition.configuration.hud_style == "minimal" and shell.vitals_view._configuration.get("view") == "minimal" and shell.vitals_view._rows.is_visible_in_tree(): _flash = true
+class HudFactory:
+	extends RefCounted
+	var calls := 0
+	func create() -> Control:
+		calls += 1
+		return preload("res://scripts/ui/minimal_hud_canvas.gd").new()
+class BadHudFactory:
+	extends RefCounted
+	func create() -> Control: return Control.new()
+
+func result() -> Dictionary:
+	var r := super.result(); r.fixture = "ph-hud-v1"; return r
+
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","review")
+	if stage in ["mod","invalid"]: install_mod(stage == "invalid")
+	var started := Time.get_ticks_usec()
+	host.controller.select_folder(fixture.classic_source)
+	observations.prepare_usec = Time.get_ticks_usec()-started
+	check("complete ordinary composition publishes" if stage != "invalid" else "invalid HUD contribution rejects publication",stage != "invalid",host.controller.prepared_content.ok)
+	if stage == "invalid":
+		check("invalid content remains outside menu",false,host.controller.menu_entered)
+		var rejected: Dictionary = host.controller.prepared_content
+		observations.rejection = {"kind":rejected.get("kind"),"reason":rejected.get("reason"),"issues":rejected.get("issues",[])}
+		return result()
+	if not host.controller.prepared_content.ok:
+		observations.failure = host.controller.prepared_content; return result()
+	host.controller.continue_to_menu("save" if stage == "mod" else "run"); host.render(); shell.synchronize_startup()
+	if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.connect(observe_hud_draw)
+	if stage == "reader":
+		await reader_checks(); await return_title()
+		if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)
+		return result()
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(12)
+	check("ordinary PH entry ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return result()
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-"+stage)
+	if fixture.get("interactive",false):
+		while is_instance_valid(host): await host.get_tree().process_frame
+	if stage == "check":
+		notice_checks()
+		await live_checks()
+		await settings_checks()
+		await controlled_checks()
+		await save_checks()
+	elif stage == "mod": await mod_checks()
+	elif stage == "interaction":
+		await interaction_checks()
+		await controlled_checks()
+	elif stage == "boundaries": await controlled_checks()
+	await return_title()
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)
+		check("no stale labeled HUD flashes on Minimal reveal",false,_flash)
+	check("retirement drops transient notice work",true,shell.gameplay_hud.notices.current.is_empty() and shell.gameplay_hud.notices.queued.is_empty() and shell.gameplay_hud.notices.scope.is_empty())
+	check("retirement releases the old presentation packet",true,shell.gameplay_hud.canvas == null)
+	return result()
+
+func notice_checks() -> void:
+	var n := preload("res://scripts/ui/hud_notices.gd").new()
+	var policy: Dictionary = shell.gameplay_hud.profile.notices.duplicate(true)
+	policy.capacity = 2; policy.duration = 1.0; policy.queued_seconds = 4.0; policy.merge_seconds = 0.5
+	n.bind("one",policy)
+	var a := {"key":"door.locked","context":"door-a","text":"Locked."}
+	check("stale notice rejected","stale",n.submit("old",a,0))
+	check("routine first displays","displayed",n.submit("one",a,0))
+	check("semantic repeat merges","merged",n.submit("one",a.merged({"text":"Localized equivalent"},true),0.1))
+	check("merge keeps display expiry",1.0,n.current.until)
+	check("merge retains finite count",2,n.current.count)
+	check("same text different target stays distinct","queued",n.submit("one",a.merged({"context":"door-b"},true),0.2))
+	check("distinct semantic result queues","queued",n.submit("one",a.merged({"key":"door.open"},true),0.3))
+	n.submit("one",a.merged({"context":"door-c"},true),0.4)
+	check("saturation discards oldest queued",["door-a","door-c"],n.queued.map(func(v: Dictionary): return v.context))
+	n.advance(1.1)
+	check("next routine keeps order","door.open",n.current.key)
+	check("next receives display interval",2.1,n.current.until)
+	n.advance(9)
+	check("hidden backlog expires without replay",true,n.current.is_empty() and n.queued.is_empty())
+	n.submit("one",a.merged({"group":"door"},true),10)
+	check("explicit announcement supersedes routine","announcement",n.submit("one",{"key":"door.changed","context":"door-a","text":"Now open","channel":"announcement","group":"door","supersedes":"door"},10.1))
+	check("superseded routine released",{},n.current)
+	check("distinct announcement cannot replace","displayed",n.submit("one",{"key":"quest","context":"q","text":"Different","channel":"announcement","group":"quest"},10.2))
+	check("original announcement retained","door.changed",n.announcement.key)
+	n.advance(12)
+	check("both channels expire",true,n.current.is_empty() and n.announcement.is_empty())
+	check("invalid descriptor rejected","invalid",n.submit("one",{"key":"","context":"a","text":"x"},13))
+	n.bind("two",policy)
+	check("rebind releases old scope",true,n.current.is_empty() and n.queued.is_empty() and n.announcement.is_empty())
+	n.retire("one"); check("foreign retire harmless","two",n.scope)
+	n.retire("two"); check("own retire releases policy",{},n.policy)
+
+func interaction_checks() -> void:
+	var scope: String = core.snapshot().session
+	key(KEY_H,true); key(KEY_B,true); await frames(2)
+	key(KEY_H,false); key(KEY_B,false); await present_frames()
+	check("simultaneous Inventory retains priority over Status","inventory",shell.windows.top().get("window"))
+	await press(KEY_ESCAPE)
+	await press(KEY_H)
+	check("Status dispatch reaches exact details through shortcut priority","vitals_details",shell.windows.top().get("window"))
+	await press(KEY_ESCAPE)
+	await press(KEY_3)
+	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	# Reuse only the maintained real-capsule walking helper to reach the cave
+	# door from Explore PH. No door qualification course or teleport is run.
+	var walking := preload("res://tests/ph_door_cases.gd").new()
+	walking.host = host; walking.shell = shell; walking.core = core; walking.sandbox = sandbox
+	var cave: Dictionary = mechanisms._states["placement-00001/record-00091"]
+	var centre: Vector3 = cave.node.global_transform*cave.centre
+	var route: Array = walking.plan(Vector3(centre.x,0.92,centre.z))
+	check("HUD interaction route uses actual capsule",true,not route.is_empty())
+	if route.is_empty(): return
+	check("HUD interaction physically walks from Explore PH",true,await walking.walk_path(route))
+	observations.walk = walking.observations
+	await press(KEY_3)
+	var candidates: Array = mechanisms._states.values()
+	var eye: Vector3 = shell.view_camera.global_position
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return eye.distance_squared_to(a.node.global_transform*a.centre) < eye.distance_squared_to(b.node.global_transform*b.centre))
+	var selected := {}
+	for door: Dictionary in candidates:
+		var point: Vector3 = door.node.global_transform*door.centre
+		if eye.distance_to(point) > 32: continue
+		var direction := (point-eye).normalized()
+		shell.view.place_facing(scope,{"version":1,"yaw":rad_to_deg(atan2(direction.x,-direction.z)),"pitch":-rad_to_deg(asin(direction.y))})
+		await present_frames()
+		var found: Dictionary = core.interactions.target()
+		if found.ok and found.target.category == "door": selected = found.target; break
+	check("ordinary opening has a real visible interaction target",false,selected.is_empty())
+	if selected.is_empty(): return
+	var hud: Control = shell.gameplay_hud
+	hud.notices.current.clear(); hud.notices.queued.clear()
+	var request_sequence: int = core.interactions._serial
+	for attempt in 2:
+		for down in [true,false]:
+			var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down; event.position = host.controller.providers.view_composition.world_center()
+			host.get_viewport().push_input(event); await frames(2)
+		await present_frames(2)
+		check("stock activation produces classified feedback "+str(attempt),true,not core.interactions.last_result.get("reason","").is_empty() and core.interactions.last_result.has("notice_key"))
+	check("real activation notice carries owner target identity",true,str(hud.notices.current.get("context","")).begins_with(selected.id))
+	check("same real outcome merges in its finite window",2,hud.notices.current.get("count"))
+	check("owner interaction notice uses routine channel",true,str(hud.notices.current.get("key","")).begins_with("interaction."))
+	check("Info notice never changes gameplay request sequencing",request_sequence,core.interactions._serial)
+	observations.interaction = {"target":selected.id,"outcome":core.interactions.last_result,"text":hud.notices.current.get("text")}
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-real-interaction")
+
+func press(code: Key) -> void:
+	key(code,true); await frames(2); key(code,false); await frames(2)
+	await present_frames(2)
+func present_frames(count := 3) -> void:
+	for i in count: await host.get_tree().process_frame
+
+func live_checks() -> void:
+	var hud: Control = shell.gameplay_hud
+	var view: Node = host.controller.providers.view_composition
+	var scope: String = core.snapshot().session
+	check("fresh default Minimal","minimal",view.configuration.hud_style)
+	check("cues default on",true,view.configuration.crosshair and view.configuration.compass)
+	check("three full reserves remain shown",true,hud.canvas.model.minimal and hud.canvas.model.vitals.current.health == hud.canvas.model.vitals.maximum.health)
+	check("no developer vital chrome",false,shell.vitals_view._hud_scroll.is_visible_in_tree())
+	check("mode is real committed grab","grab",hud.canvas.model.mode)
+	for pair in [[0.0,"N",Vector3.FORWARD],[90.0,"E",Vector3.RIGHT],[180.0,"S",Vector3.BACK],[-90.0,"W",Vector3.LEFT]]:
+		shell.view.place_facing(scope,{"version":1,"yaw":pair[0],"pitch":0.0}); await frames(2)
+		var look: Dictionary = shell.view.hud_projection(scope)
+		check("cardinal "+pair[1],pair[1],look.cardinal)
+		check("actual camera cardinal basis "+pair[1],true,(-shell.view_camera.global_basis.z).is_equal_approx(pair[2]))
+		check("cue aim is displayed viewport centre "+pair[1],true,hud.canvas.geometry.crosshair.get_center().is_equal_approx(view.world_center()))
+		check("cue has a valid camera mapping "+pair[1],true,hud.canvas.model.aim_valid)
+	shell.view.place_facing(scope,{"version":1,"yaw":0.0,"pitch":0.0})
+	await present_frames()
+	var look := InputEventMouseMotion.new(); look.relative = Vector2(40,0); look.position = view.world_center()
+	host.get_viewport().push_input(look); await present_frames()
+	check("ordinary mouse looking updates compass",true,hud.canvas.model.heading > 0.1)
+	shell.view.place_facing(scope,{"version":1,"yaw":0.0,"pitch":0.0})
+	var count: int = hud.submitted
+	await press(KEY_3)
+	check("stock Info changes owner","info",core.interactions.mode)
+	check("stock Info changes icon","info",hud.canvas.model.mode)
+	check("one committed mode notice",count+1,hud.submitted)
+	await press(KEY_3); shell.render(); await frames(2)
+	check("same mode and redraw do not notify",count+1,hud.submitted)
+	await press(KEY_BRACKETRIGHT); check("forward cycle stock","talk",core.interactions.mode)
+	await press(KEY_BRACKETLEFT); check("reverse cycle stock","info",core.interactions.mode)
+	var bindings: RefCounted = host.controller.controls
+	bindings.begin()
+	check("remap direct mode stages",true,bindings.propose("talk_mode","keyboard",0,{"kind":"key","code":KEY_F6}).ok)
+	check("remap applies through input owner",true,bindings.apply().ok)
+	await press(KEY_F6); check("remapped mode reaches HUD","talk",hud.canvas.model.mode)
+	bindings.begin(); bindings.reset_action("talk_mode"); bindings.apply()
+	# Observe a real Jump -> CHAR fatigue change through ordinary input.
+	var fatigue: int = core.actors.vital_projection(scope,core.player_actor).current.fatigue
+	await press(KEY_SPACE); await frames(40)
+	check("real jump changes projected reserve",true,core.actors.vital_projection(scope,core.player_actor).current.fatigue < fatigue)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-mode-notice")
+	await press(KEY_H)
+	check("stock Status action opens exact values","vitals_details",shell.windows.top().get("window"))
+	check("exact health label accessible",true,shell.vitals_view._details.get_child(0).text.contains("/"))
+	check("details remain display resolution",true,shell.vitals_view._details_scroll.get_viewport() == host.get_viewport())
+	var before_mode: String = core.interactions.mode
+	await press(KEY_1); check("covered mode input rejected",before_mode,core.interactions.mode)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-details")
+	await press(KEY_ESCAPE); await frames(3)
+	check("Back closes details",true,shell.windows.top().is_empty())
+	var hidden: int = core.gates.acquire("hud-check",scope,["hud"])
+	await frames(2); check("independent hide suppresses cues",false,hud.is_visible_in_tree())
+	core.gates.hud_preference = false; core.gates.release(hidden,"hud-check"); await frames(2)
+	check("release hide preserves player preference",false,hud.is_visible_in_tree())
+	core.gates.hud_preference = true; await frames(2)
+	check("reveal reconstructs current mode","talk",hud.canvas.model.mode)
+	# No waiting on a gameplay clock. Use the real presenter with a short finite
+	# policy, then let engine real time expire while simulation and HUD are held.
+	hud.notices.current.clear(); hud.notices.queued.clear()
+	var duration: float = hud.notices.policy.duration; hud.notices.policy.duration = 0.1
+	hud.notify(scope,{"key":"controlled.expiry","context":"pause","text":"Short UI timing probe"})
+	var hold: int = core.gates.acquire("hud-expiry",scope,["simulation","hud"])
+	var calendar: Dictionary = core.calendar.capture_payload()
+	await host.get_tree().create_timer(0.25,true,false,true).timeout
+	check("real UI expires while paused and hidden",{},hud.notices.current)
+	check("UI timing never advances calendar",calendar,core.calendar.capture_payload())
+	core.gates.release(hold,"hud-expiry"); hud.notices.policy.duration = duration
+	await frames(2); check("expired notices do not replay",{},hud.notices.current)
+	await press(KEY_2)
+	# Sample the live composed path repeatedly without competing preparation.
+	var art: RefCounted = host.controller.providers.hud_art
+	var decodes: int = art.measurements.baseline_decodes
+	var nodes: int = hud.get_child_count()
+	var rebuilds: int = shell.vitals_view.effect_rebuilds
+	var started := Time.get_ticks_usec()
+	for i in 1000: hud._process(0.0)
+	observations.steady_hud_1000_usec = Time.get_ticks_usec()-started
+	observations.full_composition_registry_timings = host.controller.providers.definitions.timings.duplicate(true)
+	check("steady HUD never decodes art again",decodes,art.measurements.baseline_decodes)
+	check("steady HUD never reconstructs nodes",nodes,hud.get_child_count())
+	check("steady HUD never rebuilds effect details",rebuilds,shell.vitals_view.effect_rebuilds)
+	# Real committed weapon hand feedback uses the same routine presenter.
+	hud.notices.current.clear(); hud.notices.queued.clear()
+	await press(KEY_Z)
+	var notice_count: int = hud.submitted
+	await press(KEY_F11)
+	check("quickload without target keeps a required message surface","message",shell.windows.top().get("window"))
+	check("required save feedback is never a routine toast",notice_count,hud.submitted)
+	await press(KEY_ESCAPE)
+	check("real hand request emits one routine outcome","combat.hand",hud.notices.current.get("key"))
+	check("hand notice reflects committed owner",true,hud.notices.current.get("text","").contains(core.player_combat.projection().hand))
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-hand-notice")
+	await press(KEY_Z)
+
+func open_settings() -> void:
+	if shell.windows.top().is_empty(): shell.pause()
+	if shell.windows.top().get("window") == "pause": shell.render(); select_control("Settings")
+	shell.render(); await frames(2)
+func setting_toggle(name_: String, value: bool) -> void:
+	await open_settings()
+	var control := host.panel.find_child("View"+name_,true,false) as CheckButton
+	check("actual stock toggle "+name_,true,is_instance_valid(control))
+	if control != null: control.button_pressed = value; control.toggled.emit(value)
+	await frames(2)
+func setting_choice(name_: String, index: int) -> void:
+	await open_settings()
+	var control := host.panel.find_child("View"+name_,true,false) as OptionButton
+	check("actual stock choice "+name_,true,is_instance_valid(control))
+	if control != null: control.select(index); control.item_selected.emit(index)
+	await frames(2)
+func resume() -> void:
+	while not shell.windows.top().is_empty(): shell.windows.close(shell.windows.top().id,true)
+	shell.render(); await frames(4)
+	await present_frames()
+
+func settings_checks() -> void:
+	var view: Node = host.controller.providers.view_composition
+	await setting_toggle("Crosshair",false)
+	check("crosshair accepted independently",false,view.configuration.crosshair)
+	check("compass remains enabled",true,view.configuration.compass)
+	await setting_toggle("Compass",false); check("compass accepts own preference",false,view.configuration.compass)
+	await setting_toggle("Crosshair",true); await setting_toggle("Compass",true)
+	await setting_choice("HudStyle",1); await resume()
+	check("explicit labeled choice uses existing view",true,shell.vitals_view._hud_scroll.is_visible_in_tree())
+	await setting_choice("HudStyle",0); await resume()
+	check("Minimal reapplies through stock handler",false,shell.vitals_view._hud_scroll.is_visible_in_tree())
+	check("invalid style rejected",false,view.select("hud_style","fake").ok)
+	check("invalid visibility type rejected",false,view.select("crosshair","yes").ok)
+	host.controller.storage.adapter.faults.settings_publish = true
+	await setting_toggle("Compass",false)
+	check("failed save keeps live cue choice",false,view.configuration.compass)
+	check("failed save separately reports unsaved application",true,host.controller.settings.accepted.encode_to_text() != host.controller.settings.persisted.encode_to_text() and shell.message.contains("not saved"))
+	host.controller.storage.adapter.faults.clear()
+	check("settings retry saves accepted choice",true,host.controller.settings.save_accepted().ok)
+	await setting_toggle("Compass",true)
+	# Representative changed geometry: 4:3 retro framing, enlarged sampled HUD,
+	# then narrow resized dock. This is not a configuration matrix.
+	view.select("resolution","retro-320"); view.select("ui_scale",1.5); view.select("hud_pixelated",true)
+	await resume(); await frames(4)
+	check("sampled passive HUD uses own target",true,shell.gameplay_hud._viewport != null and shell.gameplay_hud._viewport.gui_disable_input)
+	check("sampled aim remains displayed centre",true,shell.gameplay_hud.canvas.geometry.crosshair.get_center().is_equal_approx(view.world_center()))
+	check("first person remains below HUD",true,shell.first_person_visuals.get_viewport() == view.processed and shell.gameplay_hud.z_index < 30)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-enlarged-sampled")
+	var window := host.get_window(); var original: Vector2i = window.size
+	window.size = Vector2i(800,600); view.select("hud_layout","docked"); await frames(8)
+	check("dock world centre aligns cue",true,shell.gameplay_hud.canvas.geometry.crosshair.get_center().is_equal_approx(view.world_center()))
+	check("docked compass stays in dock",true,view.geometry.hud.encloses(shell.gameplay_hud.canvas.geometry.compass))
+	check("dock rejects world input",false,view.world_point(view.geometry.hud.get_center()).ok)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-resized-docked")
+	await press(KEY_H)
+	check("sampled Status still opens native details","vitals_details",shell.windows.top().get("window"))
+	if DisplayServer.get_name() != "headless":
+		shell.render(); await present_frames()
+		var close := button("Close details")
+		check("displayed close control exists",true,is_instance_valid(close))
+		if close != null:
+			host.panel.get_parent().ensure_control_visible(close); await present_frames()
+			var serial: int = core.interactions._serial
+			var point := close.get_global_rect().get_center()
+			var mouse_motion := InputEventMouseMotion.new(); mouse_motion.position = point; mouse_motion.global_position = point
+			host.get_viewport().push_input(mouse_motion,true)
+			for down in [true,false]:
+				var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down; event.position = point; event.global_position = point
+				host.get_viewport().push_input(event,true); await present_frames(1)
+			await frames(3)
+			check("actual pointer hits displayed native Close",true,shell.windows.top().is_empty())
+			check("details close cannot activate world behind it",serial,core.interactions._serial)
+			check("details close cannot attack",true,core.player_combat._active.is_empty())
+	else: await press(KEY_ESCAPE)
+	await resume()
+	window.size = original; view.select("hud_layout","overlay"); view.select("resolution","off"); view.select("ui_scale",1.0); view.select("hud_pixelated",false)
+	await frames(6)
+	check("composition choices do not generate notices",true,shell.gameplay_hud.notices.queued.size() <= int(shell.gameplay_hud.profile.notices.capacity))
+	# Cursor cue comes from the very same point consumed by owner targeting.
+	shell.view.toggle(); await frames(2)
+	var motion := InputEventMouseMotion.new(); motion.position = view.geometry.frame.position+view.geometry.frame.size*Vector2(0.4,0.35)
+	host.get_viewport().push_input(motion); await frames(3)
+	check("cursor aim cue follows actual view cursor",true,shell.gameplay_hud.canvas.geometry.crosshair.get_center().is_equal_approx(shell.view.cursor))
+	shell.view.toggle(); await frames(3)
+
+func controlled_checks() -> void:
+	# Explicitly controlled missing MAGIC projection; real UI-006 binding/render.
+	var previous: WeakRef = core._effects_binding
+	var provider := preload("res://tests/controlled_disclosed_effects.gd").new()
+	for i in 12:
+		provider.groups.append({"id":"hud-effect-%02d" % i,"label":"Long disclosed effect label "+str(i),"icon":"","compact":true,"components":[{"id":"one","label":"Controlled contribution","lifetime":"Controlled unavailable MAGIC source","effective":true,"suppressed":false,"warning":i == 11}]})
+	provider.groups[11].icon = "res://content/ui/hud/icon-grab.png"
+	core._effects_binding = weakref(provider); await frames(4)
+	check("warned group gets compact priority","hud-effect-11",shell.vitals_view._order[0])
+	check("hidden effect never enters count",12,shell.gameplay_hud.canvas.model.effect_total)
+	check("Minimal preserves supported bundled effect icons",true,shell.gameplay_hud.canvas.model.effects[0].texture is Texture2D)
+	check("effects projection cached by revision",1,provider.snapshots)
+	await frames(10); check("unchanged effects do not rebuild",1,provider.snapshots)
+	await press(KEY_H)
+	check("disclosed overflow exact details reachable",true,shell.vitals_view._details.get_child_count() >= 28)
+	await press(KEY_ESCAPE)
+	# Hard-to-trigger zero capacity/breath view boundary: change only a detached
+	# presentation packet while live HUD processing is paused, never CHAR state.
+	var hud: Control = shell.gameplay_hud
+	var packet: Dictionary = hud.canvas.model.duplicate(true)
+	packet.vitals.maximum.magicka = 0; packet.vitals.current.magicka = 0
+	packet.vitals.breath = {"reserve":0,"holding":true,"visible":true}
+	packet.routine = "Controlled: empty magicka / breath / disclosed effects"
+	hud.set_process(false); hud.canvas.present(packet)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-controlled-boundaries")
+	check("zero capacity and breath render safely",true,hud.canvas.model.vitals.maximum.magicka == 0 and hud.canvas.model.vitals.breath.visible)
+	hud.set_process(true); hud._last_packet.clear()
+	core._effects_binding = previous; shell.vitals_view._effects_revision = -2; await frames(4)
+	check("controlled provider released",0,hud.canvas.model.effect_total)
+
+func save_checks() -> void:
+	var scope: String = core.snapshot().session
+	await press(KEY_4)
+	shell.view.place_facing(scope,{"version":1,"yaw":90.0,"pitch":0.0}); await frames(3)
+	core.saves.terminal.connect(_record_save_terminal)
+	var identity := await save_named("Minimal HUD continuation")
+	core.saves.terminal.disconnect(_record_save_terminal)
+	check("native save created",false,identity.is_empty())
+	write(sandbox.path_join("hud-native.json"),JSON.stringify({"identity":identity,"mode":"talk","heading":90.0}))
+	await resume()
+	var old: String = core.snapshot().session
+	await load_slot(identity); await frames(4)
+	check("native load binds a new scope",true,core.snapshot().ready and core.snapshot().session != old and shell.gameplay_hud.scope == core.snapshot().session)
+	check("load reconstructs current mode","talk",shell.gameplay_hud.canvas.model.mode)
+	check("load reconstructs heading","E",shell.gameplay_hud.canvas.model.cardinal)
+	check("only current load result retained","session.loaded",shell.gameplay_hud.notices.current.get("key"))
+	check("old notices not replayed",0,shell.gameplay_hud.notices.queued.size())
+	check("late old-scope callback rejected","stale",shell.gameplay_hud.notify(old,{"key":"late","context":"old","text":"late"}))
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-loaded")
+	# Persist an explicit alternative and independent visibility for cold process.
+	await setting_choice("HudStyle",1); await setting_toggle("Crosshair",false); await resume()
+
+func reader_checks() -> void:
+	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("hud-native.json")))
+	await load_slot(expected.identity); await frames(4)
+	check("cold native HUD ready",true,core.snapshot().ready)
+	var hud: Control = shell.gameplay_hud
+	check("cold process preserves explicit style","labeled",host.controller.providers.view_composition.configuration.hud_style)
+	check("cold process preserves independent cue choice",false,hud.canvas.model.crosshair)
+	check("cold process rebuilds current mode",expected.mode,hud.canvas.model.mode)
+	check("cold process rebuilds actual heading","E",hud.canvas.model.cardinal)
+	check("cold load has no prior mode or interaction queue",0,hud.notices.queued.size())
+	check("cold load has one fresh load result","session.loaded",hud.notices.current.get("key"))
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-cold-explicit-choice")
+
+func install_mod(invalid: bool) -> void:
+	var root: String = host.controller.mods.root
+	var package := manifest("hud.fixture")
+	package.content = ["hud.json"]; package.capabilities = ["data.hud-profiles-v1"]
+	write(root.path_join("Mods/HUD/mod.json"),JSON.stringify(package))
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/hud.json")).entries[0].value
+	profile.provider = "stock.minimal-hud-v1" if invalid else "hud.fixture"
+	profile.targets.compass.offset = [-12,-8]
+	profile.targets.crosshair.color = [0.2,1,1,1]
+	profile.notices.duration = -1.0 if invalid else 1.25
+	profile.notices.mode_template = "Mode selected: {mode}"
+	write(root.path_join("Mods/HUD/hud.json"),JSON.stringify({"domain":"ui.hud","path":"profiles","operation":"patch","entries":[{"id":"minimal","value":profile}]}))
+	var loose: Dictionary = profile.notices.duplicate(true); loose.capacity = 2; loose.duration = -1.0 if invalid else 1.5
+	write(root.path_join("Overrides/hud-notices.json"),JSON.stringify({"domain":"ui.hud","path":"profiles","operation":"patch","entries":[{"id":"minimal","value":{"notices":loose}}]}))
+	host.controller.mods.rescan()
+	if not host.controller.mods.rows().any(func(r: Dictionary): return r.id == "hud.fixture" and r.enabled): host.controller.mods.edit("hud.fixture","toggle")
+	if not invalid: check("whole HUD provider registration staged",true,host.controller.providers.stage_hud_view("hud.fixture","1.0.0",_factory.create).ok)
+
+func mod_checks() -> void:
+	var read: Dictionary = host.controller.providers.definitions.query("ui.hud","profiles","minimal")
+	check("whole replacement constructed before menu and at bind",true,_factory.calls >= 2)
+	var offset: Array = shell.gameplay_hud.canvas.model.profile.targets.compass.offset
+	check("mod target placement reaches active renderer",Vector2(-12,-8),Vector2(offset[0],offset[1]))
+	check("mod field attribution","hud.fixture",read.record.fields.targets.provider)
+	check("captured loose policy overrides mod",1.5,float(shell.gameplay_hud.notices.policy.duration))
+	check("loose policy attribution","@loose",read.record.fields.notices.provider)
+	check("replacement exposes all stable editable targets",HudData.TARGETS,shell.gameplay_hud.canvas.capabilities().targets)
+	var bad_factory := BadHudFactory.new()
+	var registry := preload("res://scripts/ui/hud_views.gd").new()
+	registry.stage("hud.fixture","1.0.0",bad_factory.create)
+	check("replacement missing targets rejects before publication",false,registry.prepare(host.controller.mods).ok)
+	check("bad replacement leaves installed view intact",true,is_instance_valid(shell.gameplay_hud.canvas))
+	registry.dispose()
+	await press(KEY_3)
+	check("mod notice template reaches real mode outcome","Mode selected: Info",shell.gameplay_hud.notices.current.get("text"))
+	var v := HudData.new()
+	var bad: Dictionary = read.record.value.duplicate(true); bad.targets.crosshair.offset[0] = NAN
+	check("nonfinite placement rejects",false,v.validate_record("minimal",bad).is_empty())
+	bad = read.record.value.duplicate(true); bad.notices.capacity = 0
+	check("invalid notice capacity rejects",false,v.validate_record("minimal",bad).is_empty())
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-mod-overrides")

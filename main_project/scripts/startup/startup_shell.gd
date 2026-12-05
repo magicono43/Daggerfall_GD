@@ -622,6 +622,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-climbing-v1" and fixture.get("movement_focus") in ["polish-probe","polish","footings","transitions","throne-lip"]: script = "res://tests/ph_climb_polish_cases.gd"
 		if fixture.get("fixture") == "ph-climbing-v1" and fixture.get("movement_focus") in ["grips","ramp-probe"]: script = "res://tests/ph_climb_grip_cases.gd"
 		if fixture.get("fixture") == "ph-combat-v1": script = "res://tests/ph_combat_cases.gd"
+		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		var returned: Variant = await load(script).new().run(self,fixture)
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
 		var output := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)

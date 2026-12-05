@@ -44,13 +44,12 @@ var _movement_audio_cue: Callable
 var _movement_audio_ready: Callable
 var _ground_message := ""
 var vitals_view: Control
+var gameplay_hud: Control
 var creation_view: RefCounted
 var inventory_view: RefCounted
 var save_picker: RefCounted
 var _disclosure_request := {}
 var _native_reveal_scope := ""
-var _native_notice_ticket := {}
-var native_notice: Label
 
 func m2_walking() -> bool:
 	return core.provider.has_method("fresh_active") and core.provider.fresh_active()
@@ -67,7 +66,7 @@ func start_m2(route := "") -> Dictionary:
 
 func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layout: Dictionary) -> Dictionary:
 	if not core.fresh_entry_current(owner,ticket) or not core.world.projection(ticket.scope).get("ok",false) or not placement.placement_ready(layout,ticket.scope) or not ground.reason.is_empty(): return {"ok":false,"reason":"Actual fresh WORLD, MOVE and runtime readiness required."}
-	if not vitals_view.bind(ticket.scope,actor): return {"ok":false,"reason":"Required fresh HUD unavailable."}
+	if not vitals_view.bind(ticket.scope,actor) or not gameplay_hud.bind(ticket.scope): return {"ok":false,"reason":"Required fresh HUD unavailable."}
 	vitals_view.visible = false
 	action_input.native_handoff()
 	player_combat_input.reset()
@@ -102,18 +101,10 @@ func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
 	if cue.ok and cue.sound > 0: local_audio.play(core.snapshot().session,"mechanism-"+key+"-"+str(cue.revision)+"-"+kind,int(cue.sound),"door",point)
 
 func native_gameplay_view() -> bool:
-	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.pending_preparations(core.snapshot().session).is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
 func show_native_loaded(result: Dictionary) -> void:
-	var notice := {"scope":result.session,"request":result.id}
-	_native_notice_ticket = notice
-	native_notice.text = save_text("result.loaded","Saved session restored.")
-	native_notice.visible = native_gameplay_view()
-	# UI feedback lifetime only; no readiness, simulation or input delay.
-	await host.get_tree().create_timer(4.0).timeout
-	if _native_notice_ticket == notice:
-		_native_notice_ticket.clear()
-		native_notice.hide()
+	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
 
 func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
 	if _disclosure_request == ticket: return
@@ -191,7 +182,7 @@ func prepare_native_ui(owner: Object, packet: Dictionary, context: Dictionary) -
 	if inventory_view != null: inventory_view.dispose()
 	inventory_view = candidate
 	core.interactions.bind_player(owner,context)
-	if not vitals_view.bind(packet.ticket.scope,context.actor): return {"ok":false,"reason":"Required restored HUD unavailable."}
+	if not vitals_view.bind(packet.ticket.scope,context.actor) or not gameplay_hud.bind(packet.ticket.scope): return {"ok":false,"reason":"Required restored HUD unavailable."}
 	vitals_view.visible = false
 	interaction_targets.synchronize()
 	return {"ok":core.completion.attest(self,packet)}
@@ -407,7 +398,9 @@ func advance_actor_presentation(delta: float) -> void:
 	if not core.snapshot().ready or core.busy():
 		vitals_view.visible = false
 		return
-	if not core.player_actor.is_empty() and vitals_view.scope != core.snapshot().session: vitals_view.bind(core.snapshot().session,core.player_actor)
+	if not core.player_actor.is_empty() and vitals_view.scope != core.snapshot().session:
+		vitals_view.bind(core.snapshot().session,core.player_actor)
+		gameplay_hud.bind(core.snapshot().session)
 	vitals_view.refresh()
 
 func death_movie(value: Dictionary) -> Dictionary:
@@ -545,16 +538,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	vitals_view.core = core
 	vitals_view.windows = windows
 	host.add_child(vitals_view)
-	if is_instance_valid(composition): composition.hud = vitals_view
-	native_notice = Label.new()
-	native_notice.name = "NativeLoadedNotice"
-	native_notice.position = Vector2(18,16)
-	native_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	native_notice.add_theme_color_override("font_shadow_color",Color.BLACK)
-	native_notice.add_theme_constant_override("shadow_offset_x",1)
-	native_notice.add_theme_constant_override("shadow_offset_y",1)
-	native_notice.hide()
-	host.add_child(native_notice)
+	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
+	gameplay_hud.shell = self; host.add_child(gameplay_hud)
+	if is_instance_valid(composition): composition.hud = gameplay_hud
 	death_view = preload("res://scripts/char/death_presentation.gd").new()
 	death_view.shell = self
 	host.add_child(death_view)
@@ -767,28 +753,35 @@ func quicksave() -> void:
 	var checked: Dictionary = await core.saves.quicksave()
 	if core.snapshot().session != origin: return
 	message = save_outcome(checked)
+	if checked.get("committed",false): gameplay_hud.notify(origin,{"key":"session.saved","context":str(checked.get("operation","quick")),"text":message})
+	elif windows.top().is_empty(): windows.open("message",origin,{"text":message})
 	schedule_render()
 
 func quickload() -> Dictionary:
 	if core.busy() or core.saves.pending():
-		message = save_outcome({"kind":"busy"})
-		schedule_render()
+		required_save_feedback({"kind":"busy"})
 		return {"kind":"busy","reason":message}
 	var catalog: RefCounted = core.saves.publication_catalog()
 	if catalog == null:
-		message = save_outcome({"kind":"storage_unavailable"})
-		schedule_render()
+		required_save_feedback({"kind":"storage_unavailable"})
 		return {"kind":"unavailable","reason":message}
 	var recovered: Dictionary = catalog.recover()
-	if not recovered.ok: message = save_outcome(recovered); schedule_render(); return recovered
+	if not recovered.ok: required_save_feedback(recovered); return recovered
 	var target: Dictionary = core.saves.quick_target()
-	if not target.ok: message = save_outcome(target); schedule_render(); return target
+	if not target.ok: required_save_feedback(target); return target
 	var selected: Dictionary = core.saves.load_selection(target.reference.identity,target.revision,"quick")
-	if not selected.ok: message = save_outcome(selected); schedule_render(); return selected
+	if not selected.ok: required_save_feedback(selected); return selected
 	var result := request("load",selected.selection)
 	message = save_outcome(result)
 	schedule_render()
 	return result
+
+func required_save_feedback(value: Dictionary) -> void:
+	message = save_outcome(value)
+	# A bare Minimal view must not hide save/load failures. Existing decisions,
+	# operation recovery and picker surfaces keep their own navigation.
+	if not core.busy() and windows.top().is_empty(): windows.open("message",core.snapshot().session,{"text":message})
+	schedule_render()
 
 func request(mode: String, selection: Dictionary = {}) -> Dictionary:
 	if mode in ["new", "load"] and host.controller.route != "main_menu":
@@ -823,6 +816,7 @@ func dispose() -> void:
 	_movement_audio_cue = Callable()
 	_movement_audio_ready = Callable()
 	death_view.free()
+	gameplay_hud.free()
 	vitals_view.free()
 	if is_instance_valid(placement): placement.free()
 	if is_instance_valid(dungeon_assembly):
@@ -910,9 +904,6 @@ func deliver_input() -> Array[Dictionary]:
 			core.gates.hud_preference = not core.gates.hud_preference
 			schedule_render()
 			return {"kind":"applied"}
-		if edge.action == "status" and edge.kind == "started":
-			vitals_view.open_details()
-			return {"kind":"applied"}
 		if player_combat_input.edge(edge): return {"kind":"player_combat_request","result":player_combat_input.last_result.duplicate(true)}
 		if core.interactions.edge(edge): return {"kind":"world_interaction","result":core.interactions.last_result.duplicate(true)}
 		if ground != null and ground.edge(edge): return {"kind":"ground_request"}
@@ -926,6 +917,7 @@ func deliver_input() -> Array[Dictionary]:
 			if selected.action == "inventory":
 				var opened := open_inventory()
 				message = "" if opened.ok else str(opened.get("reason",opened.get("kind","unavailable")))
+			elif selected.action == "status": vitals_view.open_details()
 			elif selected.action == "quicksave": quicksave()
 			elif selected.action == "quickload": quickload()
 			else: message = "%s support is unavailable." % str(selected.action).capitalize()
@@ -978,7 +970,6 @@ func render() -> void:
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
 	margin.visible = not native_view
-	native_notice.visible = native_view and _native_notice_ticket.get("scope") == core.snapshot().session
 	if native_view:
 		host.logging_status = null
 		host.get_viewport().gui_release_focus()
@@ -1133,6 +1124,7 @@ func render() -> void:
 		elif top.window == "pause":
 			host.label("Paused", 24)
 			host.button("Resume", func(): windows.close(top.id))
+			host.button("Vitals and effects",func(): windows.close(top.id); vitals_view.open_details())
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)

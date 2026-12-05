@@ -338,3 +338,13 @@ func ray_context_current(value: Dictionary) -> bool:
 func _camera_point(use_cursor: bool) -> Dictionary:
 	if is_instance_valid(composition) and composition.geometry.get("ok",false): return composition.world_point(cursor if use_cursor else composition.world_center())
 	return {"ok":true,"point":cursor if use_cursor else viewport.get_visible_rect().get_center()}
+
+## Passive UI projection of the same resolved camera and displayed aim reference.
+## Project north is -Z, east +X. Actual camera basis also includes parent facing.
+func hud_projection(session: String) -> Dictionary:
+	if session.is_empty() or session != input.core.snapshot().session or not is_instance_valid(camera) or not camera.is_inside_tree(): return {"ok":false}
+	var forward := -camera.global_basis.z
+	var heading := fposmod(rad_to_deg(atan2(forward.x,-forward.z)),360.0)
+	var aim: Vector2 = cursor if cursor_mode else (composition.world_center() if is_instance_valid(composition) else viewport.get_visible_rect().get_center())
+	var mapped := _camera_point(cursor_mode)
+	return {"ok":mapped.ok,"heading":heading,"cardinal":["N","E","S","W"][posmod(roundi(heading/90.0),4)],"aim":aim,"cursor_mode":cursor_mode}

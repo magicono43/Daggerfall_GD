@@ -248,7 +248,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	# Optional interface originals, requested only through the active DATA source.
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
-	const NAMES = ["CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG"]
+	const NAMES = ["CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
 	if not ready() or (file not in NAMES and file not in ["INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
 	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
 	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")
@@ -273,9 +273,10 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	var palette_data: Dictionary = colors.value.projection()
 	data.ok = true
 	palette_data.ok = true
-	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF"] else -1)
+	var alpha := 0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF","COMPBOX.IMG"] else -1
+	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,alpha)
 	if not rgba.ok: return rgba
-	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF"] else -1,"sampling":"nearest","source_identity":data.identity}}
+	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":alpha,"sampling":"nearest","source_identity":data.identity}}
 
 func paperdoll_image(file: String, record := 0) -> Dictionary:
 	var allowed: Array[String] = []

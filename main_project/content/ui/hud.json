@@ -1,0 +1,18 @@
+{
+  "domain":"ui.hud", "path":"profiles", "operation":"add",
+  "entries":[{"id":"minimal","value":{
+    "schema":"hud-profiles-v1", "provider":"stock.minimal-hud-v1",
+    "targets":{
+      "crosshair":{"anchor":[0.5,0.5],"offset":[0,0],"size":[3,3],"color":[0.8,0.8,0.76,0.75],"label":"Aim"},
+      "compass":{"anchor":[1,1],"offset":[-1,-1],"size":[68,19],"color":[1,1,1,1],"label":"Heading"},
+      "mode":{"anchor":[0,1],"offset":[26,-2],"size":[10,10],"color":[1,1,1,0.8],"label":"Interaction mode"},
+      "vitals":{"anchor":[0,1],"offset":[3,-2],"size":[4,38],"color":[1,1,1,1],"label":"Reserves"},
+      "effects":{"anchor":[0,1],"offset":[3,-44],"size":[80,10],"color":[1,0.9,0.5,1],"label":"Effects · H for details"},
+      "routine":{"anchor":[0.5,0],"offset":[0,4],"size":[290,36],"color":[1,0.93,0,1],"label":"Recent action"},
+      "announcement":{"anchor":[0.5,0.4],"offset":[0,0],"size":[280,44],"color":[1,0.93,0,1],"label":"Announcement"}
+    },
+    "assets":{"crosshair":"","health":"hud.health","fatigue":"hud.fatigue","magicka":"hud.magicka","breath":"","compass":"hud.compass","compass-strip":"hud.compass-strip","steal":"hud.mode.steal","grab":"hud.mode.grab","info":"hud.mode.info","talk":"hud.mode.talk"},
+    "notices":{"duration":3.0,"merge_seconds":0.75,"queued_seconds":8.0,"capacity":4,"font_size":9,"merge":true,"mode_template":"Interaction mode: {mode}.","repeat_template":"{text} x{count}","hand_template":"Using weapon in {hand} hand.","drawn_text":"Weapon drawn.","holstered_text":"Weapon put away."},
+    "provenance":{"source":"PH-22 H1 supplied DFU Minimal screenshots; classic compass/reserves and DFU MIT mode icons","layout":"320-wide reference units; square artwork; project UI-006 steady reserve rules","policy":"Project presentation defaults, editable under UI-007"}
+  }}]
+}

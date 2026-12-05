@@ -439,7 +439,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("completion HUD bound before reveal",scope,shell_owner.vitals_view.scope)
 	check("completion loading backdrop removed",false,shell.get_node("StartupBackdrop").is_visible_in_tree())
 	check("completion native reveal hides startup controls",false,shell.panel.get_parent().get_parent().is_visible_in_tree())
-	check("completion committed loaded notice visible",true,shell_owner.native_notice.is_visible_in_tree() and shell_owner.native_notice.text == "Saved session restored.")
+	check("completion committed loaded notice visible",true,shell_owner.gameplay_hud.is_visible_in_tree() and shell_owner.gameplay_hud.notices.current.get("text") == "Saved session restored.")
 	shell_owner.pause()
 	for i in 2: await shell.get_tree().process_frame
 	check("completion pause restores stock control focus",true,shell.panel.get_parent().get_parent().is_visible_in_tree() and shell.get_viewport().gui_get_focus_owner() != null)

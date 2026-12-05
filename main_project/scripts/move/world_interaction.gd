@@ -13,6 +13,7 @@ var _declaration := {}
 var _hold := -1
 var _sequence := -1
 var _serial := 0
+var _notice_sequence := 0 # Scoped UI context only; never a gameplay request ID.
 var _lease := {}
 var _permit := {}
 var _permit_record := {}
@@ -44,7 +45,7 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
 	var outcome: Dictionary = owner.activate(self,t,selected)
 	_mechanism_request.clear()
-	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""))
+	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""),"mechanism."+str(outcome.get("kind","result")))
 var _routes: Array = []
 var diagnostics: Array = []
 var mode := "grab"
@@ -52,6 +53,7 @@ var last_result := {}
 var pending := {}
 var persistence: RefCounted
 signal changed
+signal routine_notice(session: String, descriptor: Dictionary)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core); core.state_changed.connect(on_core_state)
 	persistence = preload("res://scripts/move/interaction_persistence.gd").new(self)
@@ -60,7 +62,10 @@ func on_core_state(_old: Dictionary, current: Dictionary, _reason: String) -> vo
 	cancel_hold()
 	if not _lease.is_empty(): _lease.invalidated = true
 	if not pending.is_empty(): pending.invalidated = true
-func result(kind: String, reason := "") -> Dictionary: return {"ok":kind == "handled","kind":kind,"reason":reason}
+func result(kind: String, reason := "", semantic := "") -> Dictionary:
+	var value := {"ok":kind == "handled","kind":kind,"reason":reason}
+	if not semantic.is_empty(): value.notice_key = semantic
+	return value
 func attach(shell: RefCounted) -> void:
 	_shell = weakref(shell)
 	shell.action_input.invalidated.connect(cancel_hold)
@@ -75,6 +80,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 
 func _bind_services(scope: String, services: Array) -> Dictionary:
 	_provider = null; _declaration.clear(); _scope = scope; mode = "grab"; _routes.clear(); diagnostics.clear()
+	_notice_sequence = 0
 	for service: Dictionary in services:
 		if not service.has("world_interaction"): continue
 		var d: Variant = service.world_interaction
@@ -94,7 +100,9 @@ func policy(id := "ordinary") -> Dictionary:
 	return _core.get_ref().items.definitions.query(Data.DOMAIN,"profiles",id)
 func select_mode(value: String) -> bool:
 	if value not in ORDER or mode == value: return false
-	mode = value; changed.emit(); return true
+	mode = value; changed.emit()
+	routine_notice.emit(_scope,{"key":"interaction.mode","context":mode,"text":mode_label(),"group":"interaction.mode","mode":mode})
+	return true
 func mode_label() -> String:
 	var p := policy()
 	return str(p.record.value.mode_labels[mode]) if p.ok else mode.capitalize()
@@ -112,7 +120,12 @@ func edge(e: Dictionary) -> bool:
 	if e.kind != "released" or e.hold != _hold: return true
 	_hold = -1
 	last_result = activate()
-	if last_result.kind != "not_applicable": shell.message = last_result.get("reason",""); shell.schedule_render()
+	if last_result.kind != "not_applicable":
+		var reason: String = last_result.get("reason","")
+		if not reason.is_empty() and last_result.kind in ["handled","blocked"]:
+			routine_notice.emit(_scope,{"key":"interaction."+last_result.get("notice_key",last_result.kind),"context":last_result.notice_context+":"+mode,"text":reason})
+		else: shell.message = reason # Deferred/required decisions keep their owning route.
+		shell.schedule_render()
 	return true
 func _physics() -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -242,6 +255,13 @@ func _access(t: Dictionary, confirmation := false) -> Dictionary:
 func activate() -> Dictionary:
 	var found := target()
 	var selected := mode
+	var outcome := _activate(found,selected)
+	if not outcome.has("notice_key"): _notice_sequence += 1
+	# Only explicitly classified outcomes may merge. Others remain distinct,
+	# even if their localized text happens to be identical.
+	outcome.notice_context = str(found.get("target",{}).get("id","untargeted"))+":"+str(found.get("target",{}).get("owner_revision",0)) if outcome.has("notice_key") else "activation-"+str(_notice_sequence)
+	return outcome
+func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var spell_state := "none"
 	if _provider != null and _declaration.spell == "participant":
 		var state: Variant = _provider.get_ref().interaction_spell_state({"session":_scope,"mode":selected})
@@ -256,9 +276,9 @@ func activate() -> Dictionary:
 	var p := policy(t.policy)
 	if not p.ok: return result("blocked","This is temporarily unavailable.")
 	var v: Dictionary = p.record.value
-	if t.distance > float((v.info_reach if selected == "info" else v.reach)[t.category]): return result("blocked",v.feedback.far)
-	if not _current(t,selected == "info"): return result("blocked",v.feedback.stale)
-	if _provider == null: return result("blocked",v.feedback.unavailable)
+	if t.distance > float((v.info_reach if selected == "info" else v.reach)[t.category]): return result("blocked",v.feedback.far,"too_far")
+	if not _current(t,selected == "info"): return result("blocked",v.feedback.stale,"stale")
+	if _provider == null: return result("blocked",v.feedback.unavailable,"provider_unavailable")
 	if spell_state == "touch":
 		var spell: Variant = _provider.get_ref().interaction_spell({"session":_scope,"target":t.duplicate(true),"mode":selected,"eligible":true})
 		if not spell is Dictionary or not _core.get_ref()._plain_data(spell,true) or spell.get("state") not in ["none","non-touch","touch"] or spell.get("kind") not in ["not_applicable","handled","blocked","deferred"]: return result("blocked",v.feedback.unavailable)
@@ -267,8 +287,8 @@ func activate() -> Dictionary:
 		if selected != "info" and not _current(t): return result("blocked",v.feedback.stale)
 	# Info cannot enter ordinary quest clicks, replacements or inventory routes.
 	if t.category == "door" and selected == "info": return _mechanism(t,selected)
-	if selected == "info": return result("handled",v.description[t.category])
-	if t.category != "door" and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable)
+	if selected == "info": return result("handled",v.description[t.category],"description")
+	if t.category != "door" and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	_serial += 1
 	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
 	var routed := dispatch_routes(packet)
@@ -494,3 +514,4 @@ func shortcut(entries: Array) -> Dictionary:
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _lease.clear(); pending.clear(); _moves.clear(); _targets.clear(); _containers.clear(); _bindings.clear(); _permit.clear(); _context.clear(); _routes.clear(); _provider = null; _player = null; cancel_hold(); mode = "grab"
+	_notice_sequence = 0

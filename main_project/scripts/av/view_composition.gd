@@ -5,7 +5,7 @@ const Data = preload("res://scripts/data/view_profiles.gd")
 const Compute = preload("res://scripts/av/view_effect_compute.gd")
 const CameraProjection = preload("res://scripts/av/view_camera.gd")
 const PREFIX := "view/"
-const DEFAULTS := {"resolution":"off","framing":"classic-frame","integer":false,"hud_pixelated":false,"hud_layout":"overlay","color":"off","palette":"classic-art","preset":"stock","sky":true,"dithering":false,"bloom":false,"vignette":false,"depth_of_field":false,"motion_blur":false,"ui_scale":1.0,"parameters":{}}
+const DEFAULTS := {"resolution":"off","framing":"classic-frame","integer":false,"hud_pixelated":false,"hud_layout":"overlay","hud_style":"minimal","crosshair":true,"compass":true,"color":"off","palette":"classic-art","preset":"stock","sky":true,"dithering":false,"bloom":false,"vignette":false,"depth_of_field":false,"motion_blur":false,"ui_scale":1.0,"parameters":{}}
 var definitions: RefCounted
 var classic: RefCounted
 var settings: RefCounted
@@ -108,6 +108,7 @@ static func valid_setting(key: String, value: Variant) -> bool:
 		"resolution","framing","palette","preset": return Data.E.IDs.valid_id(value)
 		"color": return value in ["off","posterization","palette"]
 		"hud_layout": return value in ["overlay","docked"]
+		"hud_style": return value in ["minimal","labeled"]
 		"ui_scale": return is_finite(value) and value >= 0.75 and value <= 2.0
 		"parameters":
 			if value.size() > Data.PARAMETERS.size(): return false
@@ -436,8 +437,8 @@ func render_settings(panel: VBoxContainer, feedback: Callable, current := Callab
 		panel.add_child(selector)
 		selector.item_selected.connect(func(selected: int):
 			if ui_current(generation,current): feedback.call(preference_message(select(key,choices[selected].id))))
-	for key in ["color","hud_layout"]:
-		var choices := ["off","posterization","palette"] if key == "color" else ["overlay","docked"]
+	for key in ["color","hud_layout","hud_style"]:
+		var choices: Array = {"color":["off","posterization","palette"],"hud_layout":["overlay","docked"],"hud_style":["minimal","labeled"]}[key]
 		var selector := OptionButton.new(); selector.name = "View"+key.to_pascal_case()
 		selector.fit_to_longest_item = false; selector.clip_text = true
 		selector.set_meta("focus_id",PREFIX+key)
@@ -447,7 +448,7 @@ func render_settings(panel: VBoxContainer, feedback: Callable, current := Callab
 		panel.add_child(selector)
 		selector.item_selected.connect(func(selected: int):
 			if ui_current(generation,current): feedback.call(preference_message(select(key,choices[selected]))))
-	for key in ["integer","hud_pixelated","sky","dithering","bloom","vignette","depth_of_field","motion_blur"]:
+	for key in ["crosshair","compass","integer","hud_pixelated","sky","dithering","bloom","vignette","depth_of_field","motion_blur"]:
 		var toggle := CheckButton.new(); toggle.name = "View"+key.to_pascal_case(); toggle.text = key.replace("_"," ").capitalize(); toggle.button_pressed = configuration[key]
 		if key == "sky":
 			toggle.text = "Include sky in color effects"

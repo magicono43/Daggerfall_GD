@@ -5431,10 +5431,16 @@ The [CORE-021 specification](systems/CORE/CORE-021.md) is approved and finalized
 
 ## UI-007 interview decisions
 
+PH-22 H1 implementation evidence (2026-12-05) is recorded
+[here](../development/evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md), including the
+two supplied references and actual current captures. The preparation wording in
+D03 below retains its historical context; visual acceptance remains with the user.
+
 | ID | Date | Status | Decision and user input |
 | --- | --- | --- | --- |
 | UI-007-D01 | 2026-11-16 | Confirmed | Default compass and crosshair on with independent settings, show current interaction mode and actual mode-change feedback, and allow mods to change cue appearance, position and behavior. User replied “1. Yes”. |
 | UI-007-D02 | 2026-11-16 | Confirmed | Briefly queue distinct routine notices, merge repeated outcomes, allow superseding mid-screen announcements and preserve owner prompts and recovery. Make notice policy and presentation moddable. User replied “2. Yes, but keep it moddable as usual.” |
+| UI-007-D03 | 2026-12-05 | User direction | Make DFU-style Minimal HUD the project default. The requested PH-22 HUD assignment covers crosshair, compass, interaction-mode indicators, temporary notifications, displayed-control alignment, readable labels, sizing, composition and vitals. The user will supply two DFU Minimal screenshots with the implementation prompt as visual references; their contents have not been inspected during preparation. Preserve UI-006 owner/disclosure rules, UI-004 input/scaling, independent AV-005 settings and supported mod customization. See the [PH-22 H1 assignment](../development/handoffs/PH-22-H1-MINIMAL-HUD-PROMPT.md); preparation is not implementation or acceptance. |
 
 - **UI-007-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-007 specification](systems/UI/UI-007.md) is finalized v1, including routine overflow, mid-screen supersession and hidden-HUD expiry.
 

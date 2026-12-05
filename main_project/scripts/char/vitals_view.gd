@@ -34,6 +34,16 @@ var _ui_scale := 1.0
 var hud_effective_shrink := 1
 var _hud_scroll: ScrollContainer
 var _dock_rect := Rect2()
+var minimal := false:
+	set(value):
+		if minimal == value: return
+		minimal = value
+		_last.clear()
+		# A style change may arrive after this frame's owner refresh. Update the
+		# live controls now so the first reveal cannot flash the previous chrome.
+		if is_instance_valid(_rows): _rows.visible = core.gates.hud_visible() and not value
+		if is_instance_valid(_hud_scroll): _hud_scroll.visible = core.gates.hud_visible() and not value
+		queue_redraw()
 
 func configure_composition(pixelated: bool, raster: Vector2i, ui_scale: float, dock_rect := Rect2()) -> void:
 	_pixelated = pixelated; _hud_raster = raster; _ui_scale = ui_scale
@@ -158,7 +168,7 @@ func _ready() -> void:
 	visible = false
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO,size),Color(0.025,0.035,0.055,0.98))
+	if not minimal: draw_rect(Rect2(Vector2.ZERO,size),Color(0.025,0.035,0.055,0.98))
 
 func bind(session: String, identity: String) -> bool:
 	if core == null or not core.actors.vital_projection(session,identity).ok: return false
@@ -237,7 +247,8 @@ func refresh() -> void:
 		_refreshing = false
 		return
 	visible = core.gates.hud_visible()
-	_rows.visible = visible
+	_rows.visible = visible and not minimal
+	_hud_scroll.visible = visible and not minimal
 	if windows != null:
 		var top: Dictionary = windows.top()
 		if not _details_window.is_empty() and not windows.layers().any(func(layer: Dictionary): return layer.id == _details_window): _details_window = ""
@@ -247,7 +258,7 @@ func refresh() -> void:
 		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if _status.disabled else Control.MOUSE_BEHAVIOR_ENABLED
 		focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if _status.disabled else Control.FOCUS_BEHAVIOR_ENABLED
 		if not _status.disabled and get_index() != get_parent().get_child_count()-1: get_parent().move_child(self,get_parent().get_child_count()-1)
-		_hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE if _status.disabled else Control.MOUSE_FILTER_STOP
+		_hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE if _status.disabled or minimal else Control.MOUSE_FILTER_STOP
 		if _hud_viewport != null: _hud_viewport.gui_disable_input = _status.disabled
 		for button: Button in _effects.get_children(): button.disabled = _status.disabled
 	var area := get_viewport_rect().size
@@ -290,7 +301,7 @@ func refresh() -> void:
 		_labels[id].text = "%s  %d / %d" % [target.label,amount,maximum]
 		_labels[id].tooltip_text = _labels[id].text
 		var shown: bool = target.visible and (id != "breath" or projection.breath.visible)
-		_bars[id].visible = shown and _configuration.view == "stock-bars" and target.format == "bar"
+		_bars[id].visible = shown and _configuration.view in ["minimal","stock-bars"] and target.format == "bar"
 		_labels[id].visible = shown
 	var fixed_height: float = _status.get_combined_minimum_size().y+36
 	for id: String in _bars:
