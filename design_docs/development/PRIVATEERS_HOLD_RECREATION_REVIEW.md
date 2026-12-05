@@ -1,3 +1,7 @@
+**Hand presentation clarified, 2026-12-05:** Stock Z hand switching changes the
+owned weapon while retaining its normal unmirrored HUD art/anchor. Mod opt-in
+mirroring remains available. See [focused follow-up](evidence/PH-15-C1-HAND-PRESENTATION-2026-12-05.md).
+
 **PH-15 C1 implemented / targeted-verified, 2026-12-04:** Explore PH now gives its
 authored Warrior an explicit moddable steel dagger/mace/battle-axe/claymore kit,
 with ordinary equipment and current native continuation. Committed static impacts

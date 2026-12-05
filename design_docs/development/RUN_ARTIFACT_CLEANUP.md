@@ -1972,3 +1972,15 @@ retained. See `main_project/tests/.runs/activity-simplification-audit/` and the
 Final metadata-only inventory: **19,589,183,873 logical bytes /159,847 files**;
 the eight largest older consumers remain protected. No historical content audit
 or unrelated deletion occurred; allocated/free-space savings are unmeasured.
+
+## 2026-12-05 PH-15 hand presentation follow-up
+
+Compacted four exact owned inactive roots after process exit and empty ordinary
+engine/decoder inventory. Verified recovery archives and containment/no-reparse
+checks preceded removal of **38 disposable files / 2,501,889 logical bytes**.
+Independent verification passed 38 recovery entries, 58 retained evidence hashes
+and 422 runtime source hashes. Reports, logs, source/fixture identities and reviewed
+captures remain; no full copied builds/exports are retained. No unrelated roots,
+player storage or external data were changed; allocated savings are unmeasured.
+See the [follow-up evidence](evidence/PH-15-C1-HAND-PRESENTATION-2026-12-05.md)
+and `main_project/tests/.checks/ph-hand-cleanup.json` / `ph-hand-cleanup-verification.json`.

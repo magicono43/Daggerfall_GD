@@ -8,6 +8,14 @@ No new clips or gameplay RNG draws are introduced. See the
 
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
+**User hand-presentation clarification, 2026-12-05:** Shipped classic profiles
+now declare `mirror_left:[]`. Either selected hand uses the same ordinary artwork
+and per-direction anchor; switching still changes the real COMBAT/ITEM source.
+The existing validated `mirror_left` list and dedicated per-hand profiles remain
+available to mods. This supersedes the older shipped idle/down/up mirroring choice
+recorded below, without enabling dual wielding or changing attack/hand timing.
+See the [follow-up evidence](evidence/PH-15-C1-HAND-PRESENTATION-2026-12-05.md).
+
 **PH-15 C1 extension, 2026-12-04:** `combat-feedback-v1` optionally declares
 `environment:{natural:[clips],weapon:[clips]}` through the same validated DATA,
 MOD and captured loose path. COMBAT's current committed static contact supplies

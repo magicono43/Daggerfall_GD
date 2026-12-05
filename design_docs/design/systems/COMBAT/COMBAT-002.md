@@ -47,6 +47,13 @@ Removing/breaking/replacing the active weapon cancels an active attack under COM
 
 ### Presentation and extensibility
 
+**User clarification, 2026-12-05 — COMBAT-002-D20:** Stock hand switching changes
+the active source in the same HUD presentation. Either selected hand uses the
+weapon's ordinary unmirrored art and per-direction anchor. Do not automatically
+flip or relocate classic art merely because the logical selected hand is left.
+Explicit mod hand assets/mirroring remain available; future dual wielding requires
+its gameplay policies. Logical hand/source ownership and preparation are unchanged.
+
 Baseline presents one selected weapon/unarmed attack source. Match weapon type, material, handedness, identity and relevant sounds. Support explicit racial/form and modded presentation overrides, including future dual-wield/shield-bash visuals. A visual-only override cannot change source identity, damage or shield defense; those require explicit gameplay policies.
 
 Keep hand identity, equipment occupancy, attack source, attack instance and presentation distinct. Do not build damage routing around a permanent assumption that one global displayed weapon is the only possible attack source. Mods must be able to add dual-wield selection/attack policies and shield-bash sources through supported validated contracts. Baseline shield-hand behavior and equipment restrictions must be replaceable. Mods may explicitly alter shield defense during bash phases and add switching delays. Exact APIs, concurrency rules, timing/cost policies and assets remain MOD/COMBAT integration work; no vanilla dual-wield/bashing formula is invented here. Existing RULE hooks, owner boundaries and COMBAT-001 commitment rules remain binding unless explicitly overridden through a supported contract.

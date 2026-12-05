@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('probe','kit','definitions')][string]$Focus='probe',
+    [ValidateSet('probe','kit','definitions','hands')][string]$Focus='probe',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -30,9 +30,14 @@ try {
         if((Get-FileHash -LiteralPath $source).Hash -ine $classicHashes[$name]){throw "PH combat source changed: $name"}
     }
     $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
-    $stages=if($Focus -eq 'probe'){@('probe')}elseif($Focus -eq 'definitions'){@('definitions')}else{@('writer','reader')}
+    $stages=if($Focus -eq 'probe'){@('probe')}elseif($Focus -eq 'definitions'){@('definitions')}elseif($Focus -eq 'hands'){@('hands','hands-mod')}else{@('writer','reader')}
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-combat-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $stageRoot=$run
+        # Hand-policy variants need independent startup storage: the second
+        # package must be selected before content locks, not installed into a
+        # process that automatically reopened the first variant's saved menu.
+        if($Focus -eq 'hands'){$stageRoot=Join-Path $run $stage;New-Item -ItemType Directory -Path $stageRoot | Out-Null}
+        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-combat-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()
@@ -42,8 +47,8 @@ try {
         foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$stage-engine.log")){$start.ArgumentList.Add($argument)}
         if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
         $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
-        $start.Environment['APPDATA']=Join-Path $run 'roaming'
-        $start.Environment['LOCALAPPDATA']=Join-Path $run 'local'
+        $start.Environment['APPDATA']=Join-Path $stageRoot 'roaming'
+        $start.Environment['LOCALAPPDATA']=Join-Path $stageRoot 'local'
         $process=[Diagnostics.Process]::new();$process.StartInfo=$start
         if(!$process.Start()){throw 'Could not start PH combat check.'}
         Write-Output "PH combat $Mode $stage process $($process.Id): $run"
@@ -51,8 +56,8 @@ try {
         if(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "PH combat $stage timed out: $run"}
         $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$stage-stdout.log"
         $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
-        if(!(Test-Path -LiteralPath "$run/result.json")){throw "Missing PH combat result: $run"}
-        Copy-Item -LiteralPath "$run/result.json" -Destination "$run/$stage-result.json"
+        if(!(Test-Path -LiteralPath "$stageRoot/result.json")){throw "Missing PH combat result: $stageRoot"}
+        Copy-Item -LiteralPath "$stageRoot/result.json" -Destination "$run/$stage-result.json"
         $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable
         $minimum=10
         if(!$result.ok -or $result.stage -ne $stage -or $result.fixture -ne 'ph-combat-v1' -or $process.ExitCode -ne 0 -or $result.count -lt $minimum -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "PH combat $stage failed: $run"}

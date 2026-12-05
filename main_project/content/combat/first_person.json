@@ -17,11 +17,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -53,11 +49,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -89,11 +81,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -125,11 +113,7 @@
               0.2
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "center",
               "right",
@@ -161,11 +145,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -197,11 +177,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -233,11 +209,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -269,11 +241,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -305,11 +273,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -341,11 +305,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "center",
@@ -377,11 +337,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -413,11 +369,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -449,11 +401,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -485,11 +433,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -521,11 +465,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -557,11 +497,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -593,11 +529,7 @@
               0
             ],
             "required": false,
-            "mirror_left": [
-              "idle",
-              "down",
-              "up"
-            ],
+            "mirror_left": [],
             "alignment": [
               "right",
               "right",
@@ -625,7 +557,8 @@
         },
         "provenance": {
           "source": "Pinned DFU 1.1.1 WeaponBasics/FPSWeapon/ImageProcessing, MIT, Daggerfall Workshop",
-          "interpretation": "Classic sprites, ART_PAL.COL alpha index zero; owner timing; no original-executable parity"
+          "interpretation": "Classic sprites, ART_PAL.COL alpha index zero; owner timing; no original-executable parity",
+          "hand_switch": "User clarification 2026-12-05: stock selection changes the active source while retaining the same unmirrored HUD artwork and per-direction anchor for either hand. Explicit mirror_left and dedicated hand assets remain mod choices."
         },
         "materials": {
           "elven": [

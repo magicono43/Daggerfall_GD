@@ -44,6 +44,7 @@ func result() -> Dictionary:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage in ["writer","definitions"]: install_review_overrides()
+	if stage == "hands-mod": install_hand_mirror_override()
 	if stage == "definitions":
 		await definition_rejections(fixture.classic_source)
 		return finish_course()
@@ -53,7 +54,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("full production composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage == "writer" else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["writer","hands-mod"] else "run"); host.render(); shell.synchronize_startup()
 	if stage == "reader":
 		await kit_reader()
 		return finish_course()
@@ -67,13 +68,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	key(KEY_X,true); await frames(1); key(KEY_X,false); await frames(3)
 	check("stock ready handler draws",true,core.player_combat.presentation().get("visible",false))
 	check("real fist art available",true,shell.first_person_visuals.diagnostic.get("ok",false))
-	await labelled_capture("combat-fist-idle","PH combat / actual ready fists")
+	if stage in ["hands","hands-mod"]:
+		await hand_presentation_checks()
+	else:
+		await labelled_capture("combat-fist-idle","PH combat / actual ready fists")
 	if stage == "probe":
 		await input_edge_checks()
 		await pause_copy_checks()
-	await sampled_swing(Vector2(100,0),"right")
-	await sampled_swing(Vector2(0,-100),"up")
-	await sampled_swing(Vector2(-100,0),"left")
+	if stage not in ["hands","hands-mod"]:
+		await sampled_swing(Vector2(100,0),"right")
+		await sampled_swing(Vector2(0,-100),"up")
+		await sampled_swing(Vector2(-100,0),"left")
 	if stage == "probe":
 		for spec: Array in [[Vector2(0,100),"down"],[Vector2(-100,100),"down-left"],[Vector2(100,100),"down-right"]]: await sampled_swing(spec[0],spec[1])
 	if stage == "writer": await kit_writer()
@@ -128,6 +133,57 @@ func input_edge_checks() -> void:
 	await sampled_swing(Vector2(100,0),"fists-moving")
 	key(KEY_S,false); await frames(3)
 	check("real WALK continues during attack",true,shell.placement.snapshot().position.distance_to(position) > 0.05)
+
+func install_hand_mirror_override() -> void:
+	var root: String = host.controller.mods.root.path_join("Mods/HandMirror")
+	var package := manifest("hand.mirror-review")
+	package.content = ["visual.json"]; package.capabilities = ["data.first-person-visuals-v1"]
+	var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/first_person.json")).entries[0].value.profiles
+	profiles.mace.mirror_left = ["down"]
+	write(root.path_join("mod.json"),JSON.stringify(package))
+	write(root.path_join("visual.json"),JSON.stringify({"domain":"av.first-person","path":"profiles","operation":"patch","entries":[{"id":"stock","value":{"profiles":profiles}}]}))
+	host.controller.mods.rescan()
+	if not host.controller.mods.rows().any(func(r: Dictionary): return r.id == "hand.mirror-review" and r.enabled): host.controller.mods.edit("hand.mirror-review","toggle")
+
+func hand_presentation_checks() -> void:
+	var read: Dictionary = core.items.definitions.query("av.first-person","profiles","stock")
+	for id: String in read.record.value.profiles:
+		var expected: Array = ["down"] if stage == "hands-mod" and id == "mace" else []
+		check("explicit shipped/mod mirror policy "+id,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(expected,read.record.value.profiles[id].mirror_left))
+	if stage == "hands-mod": check("real mirror MOD attribution","hand.mirror-review",read.record.fields.profiles.provider)
+	var records := kit_entries()
+	await equip_record(records.filter(func(r: Dictionary): return r.profile == "dfu-item-113")[0])
+	await equip_record(records.filter(func(r: Dictionary): return r.profile == "dfu-item-124")[0],"left-hand")
+	check("right hand still uses owned dagger","dfu-item-113",core.player_combat.presentation().source.profile)
+	assert_hand_pose(core.player_combat.presentation())
+	await labelled_capture("hand-right-dagger-idle","Hand switch / right selected / dagger")
+	await sampled_swing(Vector2(0,100),"hand-right-dagger-down")
+	key(KEY_Z,true); await frames(2); key(KEY_Z,false); await frames(3)
+	check("stock hand switch changes selected hand","left",core.player_combat.presentation().hand)
+	check("stock hand switch changes actual weapon","dfu-item-124",core.player_combat.presentation().source.profile)
+	assert_hand_pose(core.player_combat.presentation())
+	await labelled_capture("hand-left-mace-idle","Hand switch / left selected / mace / same HUD side")
+	for spec: Array in [[Vector2(0,100),"down"],[Vector2(0,-100),"up"],[Vector2(100,0),"right"]]: await sampled_swing(spec[0],"hand-left-mace-"+spec[1])
+	key(KEY_Z,true); await frames(2); key(KEY_Z,false); await frames(3)
+	check("switch back restores original owned dagger","dfu-item-113",core.player_combat.presentation().source.profile)
+	assert_hand_pose(core.player_combat.presentation())
+	check("hand review leaves no active attack",{},core.player_combat.projection().attack)
+
+func assert_hand_pose(state: Dictionary) -> void:
+	var visual: Control = shell.first_person_visuals
+	visual._sample(state,0)
+	var direction: String = state.attack.get("direction","idle")
+	var mirrored: bool = stage == "hands-mod" and state.hand == "left" and state.source.profile == "dfu-item-124" and direction == "down"
+	var actual := {"key":visual.diagnostic.get("key"),"rect":visual._rect,"mirror":visual._mirror}
+	check("actual per-hand mirror "+state.hand+"/"+direction,mirrored,actual.mirror)
+	# Use the same captured source/time in a view-only right-hand reference. The
+	# real selected hand/equipment/attack stays owned by COMBAT and ITEM.
+	var reference := state.duplicate(true); reference.hand = "right"
+	visual._sample(reference,0)
+	check("hand selection preserves source frame "+state.hand+"/"+direction,actual.key,visual.diagnostic.get("key"))
+	if not mirrored: check("same ordinary HUD anchor "+state.hand+"/"+direction,actual.rect,visual._rect)
+	visual._sample(state,0)
+	observations["hand-pose-"+str(checks.size())] = {"hand":state.hand,"source":state.source.profile,"direction":direction,"mirror":actual.mirror,"rect":str(actual.rect)}
 
 func pause_copy_checks() -> void:
 	shell.pause(); shell.render(); await frames(3)
@@ -348,8 +404,10 @@ func sampled_swing(vector: Vector2, label: String) -> void:
 		var state: Dictionary = core.player_combat.presentation()
 		var visual: Control = shell.first_person_visuals
 		if state.get("attack",{}).is_empty(): break
+		if stage in ["hands","hands-mod"]: visual._sample(state,0)
 		var key: String = visual.diagnostic.get("key","")
 		if not keys.has(key):
+			if stage in ["hands","hands-mod"]: assert_hand_pose(state)
 			keys[key] = true; samples.append({"attack":state.attack,"visual":visual.diagnostic.duplicate(true),"rect":str(visual._rect),"texture":visual._texture != null})
 		if state.attack.get("marker",false) and not captured:
 			captured = true; await labelled_capture("combat-"+label+"-strike","PH combat / stock gesture "+label)
