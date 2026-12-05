@@ -1,3 +1,8 @@
+**PH-22 H1 follow-up, 2026-12-05:** DFU scrolling/accelerating popup stacks,
+native notification channels and transparent animated reserves are implemented;
+see [focused evidence](evidence/PH-22-H1-DFU-FOLLOWUP-2026-12-05.md). User visual
+acceptance and previously deferred comprehensive/export/parent gates remain open.
+
 **PH-22 H1 implemented for review, 2026-12-05:** Ordinary Explore PH now defaults
 to the reference-guided Minimal HUD, with current heading/aim, mode icons, finite
 routine notices, compact reserves and exact Status details. See

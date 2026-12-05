@@ -102,7 +102,10 @@ introduced; actual executable admission remains with the approved MOD runtime.
 The coordinator supplies a bounded presentation packet: profile; frame/dock;
 scale; owner aim validity/reference; heading/cardinal; cue preferences; current
 mode/label; current vital projection/configuration; compact disclosed effects and
-total; resolved textures/fonts; current routine and announcement strings. `present`
+total; resolved textures/fonts; current routine and announcement strings. Additive
+`routine_rows`, `routine_scroll` and `vital_layers` fields supply the scrolling
+stack and three reserve layers; older whole-view factories can retain the strings.
+`present`
 must draw passively, retain no completed outcome history, and preserve the scope,
 disclosure and exact-details route. The wrapper disables pointer/focus admission.
 It frees the old canvas before installing a newly bound view. Runtime failure to
@@ -130,15 +133,46 @@ converted into expiring notices. Pending item/remains work prevents the ordinary
 bare-world branch from hiding its recovery controls. Quicksave failure keeps a
 message surface rather than silently disappearing under the Minimal view.
 
-Stock presentation policy (editable in `notices`): display 3 real seconds, merge
-within 0.75 seconds, queued relevance 8 seconds, four waiting routines, font size
-9 reference units, merging enabled. Mode/hand/weapon/repeat wording is editable.
-Duration ranges 0.1..30, merge 0..10, queue relevance 0.1..60, waiting capacity
-1..16 and font size 8..32. Saturation drops the oldest *waiting* routine, preserving
-the displayed one. Repeats update a finite count without extending display or
-queue deadlines. Distinct announcements do not replace each other: they queue.
+Stock policy now follows DFU PopupText: one-second initial hold, one-second
+row scroll, seven rows plus the outgoing row, one reference unit of spacing.
+Timer speed is `1 + 0.8 * max(0, row_count - 7)`. New rows extend a nonnegative
+hold, or the next row delay if scrolling already began. Labels clip at the frame
+top. Monotonic elapsed time integrates each crossed row boundary independently.
+The approved finite/semantic differences remain: 32 waiting routines, 30-second
+maximum relevance, merge within 0.75 seconds, font size 9, merging enabled.
+Saturation drops the oldest *waiting* routine. A semantic repeat changes its
+count without extending relevance or the scrolling timer. DFU notebook history
+is deliberately absent. Distinct announcements do not replace each other: they queue.
 Replacing a current routine/announcement requires an explicit matching supersession
 group; superseded waiting entries are released too.
+
+`notices.routes` maps stable owner keys to `routine|announcement|off`; unlisted
+keys default off. Stock top popups: hand changes, native load/save success and
+successful/failed lockpicks. Draw/sheath, generic Info diagnostics and unlocked
+door inspection have no popup. Native named NPC/body feedback needs the actual
+disclosed name projection before admission; generic project descriptions are
+not a substitute. Modes, too-far feedback and dungeon lock inspection
+use the 1.5-second mid-screen announcement; their `current-interaction` group
+makes a newer interaction replace obsolete mid-screen feedback. Generic blocked,
+unimplemented and diagnostic outcome strings do not enter the native popup.
+Required owner surfaces remain independently available.
+
+Legacy complete v1 notice records receive optional scrolling/routing defaults
+without altering published DATA. A supplied routes map replaces that map, allowing
+mods to choose explicit semantics. Timings/row count/spacing/acceleration and
+routes are validated. Ranges: duration 0.1..30, merge 0..10, relevance 0.1..60,
+capacity 1..64, rows 1..16, scroll 0.1..10, spacing 0..16, acceleration 0..4,
+announcement duration 0.1..30, font size 8..32; at most 64 stable route keys.
+
+Minimal reserves have no persistent empty background. Main fill changes
+immediately on loss, leaving a dark temporary trail; gain highlights the new
+amount while the texture catches up. Optional `vitals_animation` supplies enabled,
+hold (0.5s), retrigger hold (0.25s), interpolation (0.4s), loss/gain RGBA maps for
+health/fatigue/magicka. Missing legacy fields receive checked defaults. Holds
+allow 0..3s, interpolation 0.01..3s; colors require all three finite RGBA values.
+Maximum changes reset the visual ratio immediately. Zero maximum clears every
+layer. Breath uses its existing immediate owner projection. These are UI-only
+comparisons; no CHAR pool or TIME mutation occurs.
 
 Monotonic real time (`Time.get_ticks_msec`) expires both displayed channels and
 queued relevance even while covered/HUD-hidden/paused. Revealing does not replay
@@ -149,6 +183,7 @@ owner decision. Native SAVE contains none of this presentation state.
 | --- | --- | --- |
 | Current routine / announcement | UI notice presenter / passive canvas | Display expiry, explicit supersession, or scope retirement |
 | Queued descriptor + semantic key/count | UI notice presenter / next display | Queue relevance expiry, overflow, supersession, display completion or retirement |
+| Current reserve ratios and unfinished interpolation | UI vital animator / passive canvas | Old comparison replaced by current ratio; interpolation metadata released at completion; all state released at retirement. Not in SAVE |
 | Current HUD packet/effect/icon projection | UI / current canvas and details | Replacement revision or scope retirement; no past-result list |
 | Decoded optional art/fonts | Existing AV art owner / current views | Application content-owner disposal; configuration remains locked during play |
 

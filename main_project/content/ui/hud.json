@@ -8,11 +8,12 @@
       "mode":{"anchor":[0,1],"offset":[26,-2],"size":[10,10],"color":[1,1,1,0.8],"label":"Interaction mode"},
       "vitals":{"anchor":[0,1],"offset":[3,-2],"size":[4,38],"color":[1,1,1,1],"label":"Reserves"},
       "effects":{"anchor":[0,1],"offset":[3,-44],"size":[80,10],"color":[1,0.9,0.5,1],"label":"Effects · H for details"},
-      "routine":{"anchor":[0.5,0],"offset":[0,4],"size":[290,36],"color":[1,0.93,0,1],"label":"Recent action"},
-      "announcement":{"anchor":[0.5,0.4],"offset":[0,0],"size":[280,44],"color":[1,0.93,0,1],"label":"Announcement"}
+      "routine":{"anchor":[0.5,0],"offset":[0,4],"size":[290,96],"color":[1,0.93,0,1],"label":"Recent action"},
+      "announcement":{"anchor":[0.5,0.73],"offset":[0,15],"size":[280,20],"color":[1,0.93,0,1],"label":"Announcement"}
     },
     "assets":{"crosshair":"","health":"hud.health","fatigue":"hud.fatigue","magicka":"hud.magicka","breath":"","compass":"hud.compass","compass-strip":"hud.compass-strip","steal":"hud.mode.steal","grab":"hud.mode.grab","info":"hud.mode.info","talk":"hud.mode.talk"},
-    "notices":{"duration":3.0,"merge_seconds":0.75,"queued_seconds":8.0,"capacity":4,"font_size":9,"merge":true,"mode_template":"Interaction mode: {mode}.","repeat_template":"{text} x{count}","hand_template":"Using weapon in {hand} hand.","drawn_text":"Weapon drawn.","holstered_text":"Weapon put away."},
-    "provenance":{"source":"PH-22 H1 supplied DFU Minimal screenshots; classic compass/reserves and DFU MIT mode icons","layout":"320-wide reference units; square artwork; project UI-006 steady reserve rules","policy":"Project presentation defaults, editable under UI-007"}
+    "notices":{"duration":1,"merge_seconds":0.75,"queued_seconds":30,"capacity":32,"font_size":9,"merge":true,"mode_template":"Interaction mode: {mode}.","repeat_template":"{text} x{count}","hand_template":"Using weapon in {hand} hand.","drawn_text":"Weapon drawn.","holstered_text":"Weapon put away.","scroll_seconds":1,"rows":7,"spacing":1,"acceleration":0.8,"announcement_duration":1.5,"routes":{"session.saved":"routine","interaction.mechanism.picked":"routine","interaction.description":"off","interaction.mode":"announcement","interaction.too_far":"announcement","combat.ready":"off","interaction.mechanism.described":"off","interaction.mechanism.pick_failed":"routine","interaction.mechanism.locked":"announcement","session.loaded":"routine","interaction.mechanism.lock_info":"announcement","combat.hand":"routine"}},
+    "vitals_animation":{"hold":0.5,"seconds":0.4,"gain_colors":{"health":[0.6,1,0.6,1],"magicka":[0.7,0.7,1,1],"fatigue":[1,0.5,0.5,1]},"loss_colors":{"health":[0,0.22,0,1],"magicka":[0,0,0.44,1],"fatigue":[0.44,0,0,1]},"retrigger":0.25,"enabled":true},
+    "provenance":{"source":"PH-22 H1 supplied DFU Minimal screenshots; classic compass/reserves and DFU MIT mode icons","layout":"320-wide reference units; square artwork; project UI-006 steady reserve rules","policy":"DFU 1.1.1 PopupText / HUDVitals timing; bounded semantic queue and owner-safe reset are project differences."}
   }}]
 }

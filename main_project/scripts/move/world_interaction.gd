@@ -45,7 +45,10 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
 	var outcome: Dictionary = owner.activate(self,t,selected)
 	_mechanism_request.clear()
-	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""),"mechanism."+str(outcome.get("kind","result")))
+	var semantic := "mechanism."+str(outcome.get("kind","result"))
+	var current: Dictionary = owner.projection(t.key)
+	if outcome.get("kind") == "described" and selected == "info" and current.get("ordinary",false) and current.get("lock",0) > 0: semantic = "mechanism.lock_info"
+	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""),semantic)
 var _routes: Array = []
 var diagnostics: Array = []
 var mode := "grab"

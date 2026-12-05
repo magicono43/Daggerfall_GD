@@ -57,6 +57,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await interaction_checks()
 		await controlled_checks()
 	elif stage == "boundaries": await controlled_checks()
+	elif stage == "dfu": await preload("res://tests/hud_dfu_checks.gd").new().run(self)
 	await return_title()
 	if DisplayServer.get_name() != "headless":
 		RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)
@@ -66,37 +67,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	return result()
 
 func notice_checks() -> void:
-	var n := preload("res://scripts/ui/hud_notices.gd").new()
-	var policy: Dictionary = shell.gameplay_hud.profile.notices.duplicate(true)
-	policy.capacity = 2; policy.duration = 1.0; policy.queued_seconds = 4.0; policy.merge_seconds = 0.5
-	n.bind("one",policy)
-	var a := {"key":"door.locked","context":"door-a","text":"Locked."}
-	check("stale notice rejected","stale",n.submit("old",a,0))
-	check("routine first displays","displayed",n.submit("one",a,0))
-	check("semantic repeat merges","merged",n.submit("one",a.merged({"text":"Localized equivalent"},true),0.1))
-	check("merge keeps display expiry",1.0,n.current.until)
-	check("merge retains finite count",2,n.current.count)
-	check("same text different target stays distinct","queued",n.submit("one",a.merged({"context":"door-b"},true),0.2))
-	check("distinct semantic result queues","queued",n.submit("one",a.merged({"key":"door.open"},true),0.3))
-	n.submit("one",a.merged({"context":"door-c"},true),0.4)
-	check("saturation discards oldest queued",["door-a","door-c"],n.queued.map(func(v: Dictionary): return v.context))
-	n.advance(1.1)
-	check("next routine keeps order","door.open",n.current.key)
-	check("next receives display interval",2.1,n.current.until)
-	n.advance(9)
-	check("hidden backlog expires without replay",true,n.current.is_empty() and n.queued.is_empty())
-	n.submit("one",a.merged({"group":"door"},true),10)
-	check("explicit announcement supersedes routine","announcement",n.submit("one",{"key":"door.changed","context":"door-a","text":"Now open","channel":"announcement","group":"door","supersedes":"door"},10.1))
-	check("superseded routine released",{},n.current)
-	check("distinct announcement cannot replace","displayed",n.submit("one",{"key":"quest","context":"q","text":"Different","channel":"announcement","group":"quest"},10.2))
-	check("original announcement retained","door.changed",n.announcement.key)
-	n.advance(12)
-	check("both channels expire",true,n.current.is_empty() and n.announcement.is_empty())
-	check("invalid descriptor rejected","invalid",n.submit("one",{"key":"","context":"a","text":"x"},13))
-	n.bind("two",policy)
-	check("rebind releases old scope",true,n.current.is_empty() and n.queued.is_empty() and n.announcement.is_empty())
-	n.retire("one"); check("foreign retire harmless","two",n.scope)
-	n.retire("two"); check("own retire releases policy",{},n.policy)
+	var course := preload("res://tests/hud_dfu_checks.gd").new()
+	course.h = self
+	course.notice_cases(shell.gameplay_hud.profile.notices)
 
 func interaction_checks() -> void:
 	var scope: String = core.snapshot().session
@@ -144,9 +117,8 @@ func interaction_checks() -> void:
 			host.get_viewport().push_input(event); await frames(2)
 		await present_frames(2)
 		check("stock activation produces classified feedback "+str(attempt),true,not core.interactions.last_result.get("reason","").is_empty() and core.interactions.last_result.has("notice_key"))
-	check("real activation notice carries owner target identity",true,str(hud.notices.current.get("context","")).begins_with(selected.id))
-	check("same real outcome merges in its finite window",2,hud.notices.current.get("count"))
-	check("owner interaction notice uses routine channel",true,str(hud.notices.current.get("key","")).begins_with("interaction."))
+	check("unlocked inspection has no invented DFU popup",{},hud.notices.current)
+	check("unlocked inspection is filtered after owner commitment",true,core.interactions.last_result.ok)
 	check("Info notice never changes gameplay request sequencing",request_sequence,core.interactions._serial)
 	observations.interaction = {"target":selected.id,"outcome":core.interactions.last_result,"text":hud.notices.current.get("text")}
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-real-interaction")
@@ -217,14 +189,15 @@ func live_checks() -> void:
 	# No waiting on a gameplay clock. Use the real presenter with a short finite
 	# policy, then let engine real time expire while simulation and HUD are held.
 	hud.notices.current.clear(); hud.notices.queued.clear()
-	var duration: float = hud.notices.policy.duration; hud.notices.policy.duration = 0.1
-	hud.notify(scope,{"key":"controlled.expiry","context":"pause","text":"Short UI timing probe"})
+	var saved_policy: Dictionary = hud.notices.policy.duplicate(true)
+	hud.notices.policy.duration = 0.1; hud.notices.policy.scroll_seconds = 0.1; hud.notices.policy.queued_seconds = 0.2
+	hud.notify(scope,{"key":"combat.hand","context":"pause","text":"Short UI timing probe"})
 	var hold: int = core.gates.acquire("hud-expiry",scope,["simulation","hud"])
 	var calendar: Dictionary = core.calendar.capture_payload()
 	await host.get_tree().create_timer(0.25,true,false,true).timeout
 	check("real UI expires while paused and hidden",{},hud.notices.current)
 	check("UI timing never advances calendar",calendar,core.calendar.capture_payload())
-	core.gates.release(hold,"hud-expiry"); hud.notices.policy.duration = duration
+	core.gates.release(hold,"hud-expiry"); hud.notices.policy = saved_policy
 	await frames(2); check("expired notices do not replay",{},hud.notices.current)
 	await press(KEY_2)
 	# Sample the live composed path repeatedly without competing preparation.
@@ -361,6 +334,7 @@ func controlled_checks() -> void:
 	packet.vitals.maximum.magicka = 0; packet.vitals.current.magicka = 0
 	packet.vitals.breath = {"reserve":0,"holding":true,"visible":true}
 	packet.routine = "Controlled: empty magicka / breath / disclosed effects"
+	packet.routine_rows = [packet.routine]; packet.routine_scroll = 0.0
 	hud.set_process(false); hud.canvas.present(packet)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-controlled-boundaries")
 	check("zero capacity and breath render safely",true,hud.canvas.model.vitals.maximum.magicka == 0 and hud.canvas.model.vitals.breath.visible)
@@ -437,7 +411,7 @@ func mod_checks() -> void:
 	check("bad replacement leaves installed view intact",true,is_instance_valid(shell.gameplay_hud.canvas))
 	registry.dispose()
 	await press(KEY_3)
-	check("mod notice template reaches real mode outcome","Mode selected: Info",shell.gameplay_hud.notices.current.get("text"))
+	check("mod notice template reaches real mode outcome","Mode selected: Info",shell.gameplay_hud.notices.announcement.get("text"))
 	var v := HudData.new()
 	var bad: Dictionary = read.record.value.duplicate(true); bad.targets.crosshair.offset[0] = NAN
 	check("nonfinite placement rejects",false,v.validate_record("minimal",bad).is_empty())

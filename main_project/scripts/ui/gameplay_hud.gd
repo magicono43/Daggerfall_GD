@@ -1,6 +1,9 @@
 extends Control
 ## Session UI coordinator: only current projections and unfinished notice work.
 const Notices = preload("res://scripts/ui/hud_notices.gd")
+const Profiles = preload("res://scripts/data/hud_profiles.gd")
+var vital_animation := preload("res://scripts/ui/vital_animation.gd").new()
+var _vital_time := 0.0
 var shell: RefCounted
 var scope := ""
 var profile := {}
@@ -48,6 +51,9 @@ func bind(session: String) -> bool:
 	if _viewport != null: _viewport.add_child(canvas)
 	else: add_child(canvas)
 	scope = session; profile = read.record.value; provenance = read.record.winner
+	profile.notices = Profiles.notice_policy(profile.notices)
+	profile.vitals_animation = Profiles.animation_policy(profile.get("vitals_animation",{}))
+	_vital_time = Time.get_ticks_msec()/1000.0
 	var modes: Dictionary = providers.definitions.query("move.interactions","profiles","ordinary")
 	_mode_labels = modes.record.value.mode_labels if modes.ok else {}
 	notices.bind(session,profile.notices)
@@ -65,12 +71,19 @@ func retire(session: String) -> void:
 	notices.retire(session); scope = ""; _textures.clear(); profile.clear(); _last_packet.clear()
 	_effects.clear(); _effect_revision = -3; _effect_total = 0; _mode_labels.clear()
 	_effect_settings.clear()
+	vital_animation.clear(); _vital_time = 0
 	visible = false
 	if is_instance_valid(canvas): canvas.free()
 	canvas = null # Release the retired actor's packet, including custom views.
 
 func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
+	if not descriptor.get("key") is String: return "invalid"
+	var route: String = profile.notices.routes.get(descriptor.key,"off")
+	if route == "off": return "filtered"
+	descriptor = descriptor.duplicate(true); descriptor.channel = route
+	if route == "announcement":
+		descriptor.group = "current-interaction"; descriptor.supersedes = "current-interaction"
 	if descriptor.has("mode") and not profile.is_empty():
 		descriptor = descriptor.duplicate(true)
 		descriptor.text = str(profile.notices.mode_template).replace("{mode}",descriptor.text)
@@ -101,9 +114,15 @@ func configure_composition(pixelated: bool, raster: Vector2i, ui_scale: float, d
 
 func _process(_delta: float) -> void:
 	# Expire even while pause/menus/HUD hide prevent drawing or domain updates.
-	notices.advance(Time.get_ticks_msec()/1000.0)
+	var now := Time.get_ticks_msec()/1000.0
+	notices.advance(now)
 	var core: RefCounted = shell.core
 	var state: Dictionary = core.snapshot()
+	var vitals: Dictionary = shell.vitals_view._model.get("vitals",{})
+	if not profile.is_empty() and scope == state.session and not vitals.is_empty():
+		vital_animation.observe(vitals,profile.vitals_animation)
+		vital_animation.advance(maxf(0,now-_vital_time),profile.vitals_animation)
+		_vital_time = now
 	visible = state.ready and not core.busy() and scope == state.session and not scope.is_empty() and core.gates.hud_visible()
 	if not visible or not is_instance_valid(canvas): return
 	var composition: Node = shell.host.controller.providers.view_composition
@@ -146,6 +165,8 @@ func _process(_delta: float) -> void:
 	var font: Font = art.popup_font(fallback) if art != null else fallback
 	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":shell.vitals_view._model.get("vitals",{}),"vital_config":config,"effects":_effects if config.get("effects_visible",true) else [],"effect_total":_effect_total,"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	packet.labeled_rect = shell.vitals_view.get_global_rect() if not minimal else Rect2()
+	packet.routine_rows = notices.rows(); packet.routine_scroll = notices.scroll_fraction()
+	packet.vital_layers = vital_animation.projection()
 	# Configuration, decoded art and effect details aren't copied/rebuilt per frame.
 	if packet != _last_packet:
 		canvas.size = area.size

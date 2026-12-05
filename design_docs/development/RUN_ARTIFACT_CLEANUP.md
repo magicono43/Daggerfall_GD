@@ -1,3 +1,15 @@
+## 2026-12-05 PH-22 H1 DFU follow-up and launch audit
+
+Compacted eight exact owned inactive roots; archived/verified82 runtime entries
+and removed82 isolated files /4,242,815 logical bytes. Independent verification
+checked82 recovery entries,110 evidence hashes and431 final runtime inputs.
+Reports, identities, fixtures, failures and captures remain. Owned launchers
+returned and ordinary engine/decoder inventory was empty. Absolute containment,
+no-reparse, exact deletion plans and recovery hashes guarded native PowerShell
+cleanup. No copied build/export, historical scan, external/user-data mutation or
+allocated-space claim. See [follow-up evidence](evidence/PH-22-H1-DFU-FOLLOWUP-2026-12-05.md)
+and `main_project/tests/.runs/ph-hud-followup-cleanup/verification.json`.
+
 ## 2026-12-05 PH-22 H1 Minimal HUD
 
 Compacted 20 exact owned inactive HUD roots after owned launchers returned and

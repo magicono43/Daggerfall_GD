@@ -1,10 +1,13 @@
 extends RefCounted
-## Finite session UI work only. Monotonic real seconds; no SAVE or gameplay clock.
+## Finite UI work. DFU PopupText timing, bounded/semantic UI-007 retention.
 var scope := ""
 var policy := {}
 var current := {}
 var queued: Array = []
 var announcement := {}
+var timer := 0.0
+var _next_delay := 1.0
+var _last_time := -1.0
 
 func bind(session: String, configuration: Dictionary) -> void:
 	if scope != session: retire(scope)
@@ -13,13 +16,29 @@ func bind(session: String, configuration: Dictionary) -> void:
 func retire(session: String) -> void:
 	if scope != session: return
 	scope = ""; current.clear(); queued.clear(); announcement.clear(); policy.clear()
+	timer = 0; _last_time = -1; _next_delay = 1
 
 func advance(now: float) -> void:
-	queued = queued.filter(func(n: Dictionary): return now < n.queue_until)
+	var elapsed := maxf(0,now-_last_time) if _last_time >= 0 else 0.0
+	_last_time = now
+	if policy.is_empty(): return
 	if not announcement.is_empty() and now >= announcement.until: announcement.clear()
-	if not current.is_empty() and now >= current.until: current.clear()
-	if current.is_empty() and not queued.is_empty():
-		current = queued.pop_front(); current.until = now+float(policy.duration)
+	queued = queued.filter(func(n: Dictionary): return now < n.queue_until)
+	if not current.is_empty() and now >= current.queue_until:
+		current.clear(); timer = 0
+	if current.is_empty() and not queued.is_empty(): current = queued.pop_front()
+	if current.is_empty(): timer = 0; return
+	# Integrate row boundaries separately so long frames use the changing backlog.
+	while elapsed > 0 and not current.is_empty():
+		var speed := 1.0+float(policy.acceleration)*maxi(0,1+queued.size()-int(policy.rows))
+		var remaining := maxf(0,(timer+float(policy.scroll_seconds))/speed)
+		if elapsed < remaining:
+			timer -= elapsed*speed; break
+		elapsed -= remaining
+		timer = -float(policy.scroll_seconds)+_next_delay
+		_next_delay = float(policy.scroll_seconds)
+		current = queued.pop_front() if not queued.is_empty() else {}
+	if current.is_empty(): timer = 0
 
 func submit(session: String, descriptor: Dictionary, now: float) -> String:
 	if session.is_empty() or session != scope or policy.is_empty(): return "stale"
@@ -28,16 +47,15 @@ func submit(session: String, descriptor: Dictionary, now: float) -> String:
 		if not descriptor.get(key,"") is String or descriptor.get(key,"").length() > 256: return "invalid"
 	advance(now)
 	var n := descriptor.duplicate(true)
-	n.count = 1; n.created = now; n.last = now; n.until = now+float(policy.duration); n.queue_until = now+float(policy.queued_seconds)
+	n.count = 1; n.last = now; n.queue_until = now+float(policy.queued_seconds)
+	n.until = now+float(policy.announcement_duration)
 	if n.get("channel","routine") == "announcement":
-		# A group is explicit owner supersession, never inferred from text.
 		var group: String = n.get("supersedes","")
 		if not group.is_empty():
 			queued = queued.filter(func(old: Dictionary): return old.get("group","") != group)
 			if current.get("group","") == group: current.clear()
 		if announcement.is_empty() or (not group.is_empty() and announcement.get("group","") == group):
 			announcement = n; return "announcement"
-		# Distinct announcements follow ordinary ordering, without replacing one another.
 		n.channel = "routine"
 	if policy.merge:
 		var candidates: Array = [current] if not current.is_empty() else []
@@ -45,12 +63,22 @@ func submit(session: String, descriptor: Dictionary, now: float) -> String:
 		for old: Dictionary in candidates:
 			if old.key == n.key and old.context == n.context and now-old.last <= float(policy.merge_seconds):
 				old.count += 1; old.last = now
-				# A burst never extends the finite display/queue lifetime.
 				return "merged"
-	if current.is_empty(): current = n; return "displayed"
+	if current.is_empty():
+		current = n; timer = float(policy.duration); _next_delay = float(policy.scroll_seconds)
+		return "displayed"
 	if queued.size() >= int(policy.capacity): queued.pop_front()
-	queued.append(n); return "queued"
+	queued.append(n)
+	if timer >= 0: timer = maxf(timer,float(policy.duration))
+	else: _next_delay = maxf(_next_delay,float(policy.duration))
+	return "queued"
 
+func scroll_fraction() -> float: return clampf(-timer/float(policy.get("scroll_seconds",1)),0,1)
+func rows() -> Array:
+	if current.is_empty(): return []
+	var values: Array = [text_for(current)]
+	for n: Dictionary in queued.slice(0,int(policy.rows)): values.append(text_for(n))
+	return values
 func text_for(n: Dictionary) -> String:
 	if n.is_empty(): return ""
 	return str(policy.repeat_template).replace("{text}",n.text).replace("{count}",str(n.count)) if n.count > 1 else n.text

@@ -1,3 +1,8 @@
+**PH-22 H1 follow-up, 2026-12-05:** DFU scrolling/accelerating popup stacks,
+native notification channels and transparent animated reserves are implemented;
+see [focused evidence](evidence/PH-22-H1-DFU-FOLLOWUP-2026-12-05.md). User visual
+acceptance and previously deferred comprehensive/export/parent gates remain open.
+
 **PH-22 H1 bounded contribution delivered for review, 2026-12-05:**
 [Minimal HUD evidence](evidence/PH-22-H1-MINIMAL-HUD-2026-12-05.md) records ordinary
 PH integration and focused cue/notice/settings/mod checks. This supplies the

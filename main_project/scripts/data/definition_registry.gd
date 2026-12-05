@@ -11,6 +11,7 @@ var _omissions: Dictionary = {}
 var _commit_ticket := -1
 var _omission_revision := -1
 var timings: Dictionary = {} # Diagnostic microseconds; no latency acceptance budget.
+var profile_launch := OS.get_cmdline_user_args().has("--profile-launch")
 var faults: Dictionary = {} # Isolated verification seams, not player settings.
 var _validation_monitor: Logger
 
@@ -173,12 +174,15 @@ func _prepare(mods: RefCounted) -> Dictionary:
 	var gate := preparation_gate()
 	if not gate.ok: return gate
 	timings = {"validators":{},"prepare_serial":_serial+1}
+	if profile_launch: timings.merge({"begin":{},"bundled":{},"sources":{},"contributions":[]})
 	_started = true
 	_serial += 1
 	_candidate.clear()
 	for registered: Dictionary in _adapters.values():
+		var adapter_started := Time.get_ticks_usec()
 		if registered.adapter.has_method("begin_candidate"):
 			registered.adapter.begin_candidate(mods, _serial, self)
+		if profile_launch: timings.begin[registered.declaration.domain] = Time.get_ticks_usec()-adapter_started
 	var plan: Dictionary = mods.validate_dependencies()
 	if not plan.ok:
 		return failure("dependencies", "packages", "A validated MOD plan is required.")
@@ -192,10 +196,14 @@ func _prepare(mods: RefCounted) -> Dictionary:
 	domains.sort()
 	for domain: String in domains:
 		var registered: Dictionary = _adapters[domain]
+		var domain_started := Time.get_ticks_usec()
 		if registered.adapter.has_method("bundled_contributions"):
 			for bundled: Dictionary in registered.adapter.bundled_contributions():
 				entries.append({"source":{"provider":"@shipped/" + str(registered.declaration.id),"root":bundled.get("root","res://content/text"),"file":bundled.file,"version":bundled.get("version","text-catalog-v1")},"read":bundled.get("read",{"ok":true,"bytes":bundled.get("bytes",PackedByteArray())})})
+		if profile_launch: timings.bundled[domain] = Time.get_ticks_usec()-domain_started
+		domain_started = Time.get_ticks_usec()
 		entries.append_array(source_entries(mods.adapter, "@shipped/" + str(registered.declaration.id), registered.root, registered.files))
+		if profile_launch: timings.sources[domain] = Time.get_ticks_usec()-domain_started
 	var capabilities: Array = []
 	for domain: String in domains:
 		capabilities.append_array(_adapters[domain].declaration.get("capabilities", []))
@@ -235,6 +243,7 @@ func _prepare(mods: RefCounted) -> Dictionary:
 	var omitted: Array = []
 	var inactive: Array = []
 	for entry: Dictionary in entries:
+		var contribution_started := Time.get_ticks_usec()
 		if entry.get("inactive", false):
 			inactive.append(entry.source.duplicate(true))
 			continue
@@ -255,6 +264,7 @@ func _prepare(mods: RefCounted) -> Dictionary:
 			issues.append(issue)
 		else:
 			resources = applied.resources
+		if profile_launch: timings.contributions.append({"provider":entry.source.provider,"file":entry.source.file,"bytes":read.bytes.size() if read.ok else 0,"usec":Time.get_ticks_usec()-contribution_started})
 	timings.intake_usec = Time.get_ticks_usec()-started
 	for domain: String in domains:
 		var registered: Dictionary = _adapters[domain]

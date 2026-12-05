@@ -4,42 +4,61 @@ const Data = preload("res://scripts/data/hud_profiles.gd")
 var model := {}
 var _routine: Label
 var _announcement: Label
+var _popup_clip: Control
+var _popup_labels: Array[Label] = []
 var geometry := {} # Current display rectangles, also exposed to focused checks.
 func capabilities() -> Dictionary: return {"contract":"hud-view-v1","targets":Data.TARGETS}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	for id in ["routine","announcement"]:
-		var label := Label.new(); label.name = id; label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_popup_clip = Control.new(); _popup_clip.clip_contents = true; _popup_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_popup_clip)
+	# Validation permits at most sixteen rows plus one outgoing row.
+	for id in range(18):
+		var label := Label.new(); label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.clip_text = true
 		label.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		add_child(label)
-		if id == "routine": _routine = label
-		else: _announcement = label
+		label.name = "Announcement" if id == 17 else "PopupRow"+str(id)
+		if id == 17: add_child(label); _announcement = label
+		else: _popup_clip.add_child(label); _popup_labels.append(label)
+	_routine = _popup_labels[0]
 func present(value: Dictionary) -> void:
 	model = value # Detached bounded presentation packet; no domain authority.
 	if not is_node_ready(): return
 	geometry.clear()
 	for key in Data.TARGETS: geometry[key] = target_rect(key)
-	for id in ["routine","announcement"]:
-		var label: Label = _routine if id == "routine" else _announcement
-		var rect: Rect2 = geometry[id]
-		label.position = rect.position; label.size = rect.size
-		var text: String = model[id]
-		label.text = text; label.visible = not text.is_empty()
-		label.add_theme_color_override("font_color",color_for(id))
-		# Classic ASCII glyphs; the normal locale font handles extended/modded text.
-		var font: Font = model.font if text.to_utf8_buffer().size() == text.length() else model.fallback_font
-		label.add_theme_font_override("font",font)
-		var font_size := maxi(12,roundi(float(model.profile.notices.font_size)*model.scale))
-		label.add_theme_font_size_override("font_size",font_size)
-		label.max_lines_visible = maxi(1,floori(rect.size.y/font.get_height(font_size)))
-		label.add_theme_constant_override("shadow_offset_x",maxi(1,roundi(model.scale)))
-		label.add_theme_constant_override("shadow_offset_y",maxi(1,roundi(model.scale)))
+	style_label(_announcement,model.announcement,geometry.announcement,"announcement")
+	var rect: Rect2 = geometry.routine
+	_popup_clip.position = model.frame.position
+	_popup_clip.size = Vector2(model.frame.size.x,minf(model.frame.size.y,rect.end.y-model.frame.position.y))
+	var rows: Array = model.get("routine_rows",[model.routine] if not model.routine.is_empty() else [])
+	var y: float = rect.position.y-model.frame.position.y
+	var spacing: float = model.profile.notices.get("spacing",1.0)*model.scale
+	for i in _popup_labels.size():
+		var label := _popup_labels[i]
+		if i >= rows.size(): label.hide(); continue
+		style_label(label,rows[i],Rect2(Vector2(rect.position.x-model.frame.position.x,y),Vector2(rect.size.x,1)),"routine")
+		label.max_lines_visible = 4
+		var font: Font = label.get_theme_font("font")
+		var height := font.get_height(label.get_theme_font_size("font_size"))*maxi(1,mini(4,label.get_line_count()))
+		if i == 0: y -= (height+spacing)*float(model.get("routine_scroll",0))
+		label.position.y = y; label.size.y = height
+		y += height+spacing
 	queue_redraw()
+func style_label(label: Label, text: String, rect: Rect2, id: String) -> void:
+	label.position = rect.position; label.size = rect.size
+	label.text = text; label.visible = not text.is_empty()
+	label.add_theme_color_override("font_color",color_for(id))
+	var font: Font = model.font if text.to_utf8_buffer().size() == text.length() else model.fallback_font
+	label.add_theme_font_override("font",font)
+	var font_size := maxi(12,roundi(float(model.profile.notices.font_size)*model.scale))
+	label.add_theme_font_size_override("font_size",font_size)
+	label.max_lines_visible = maxi(1,floori(rect.size.y/font.get_height(font_size)))
+	label.add_theme_constant_override("shadow_offset_x",maxi(1,roundi(model.scale)))
+	label.add_theme_constant_override("shadow_offset_y",maxi(1,roundi(model.scale)))
 func color_for(key: String) -> Color:
 	var c: Array = model.profile.targets[key].color
 	return Color(c[0],c[1],c[2],c[3])
@@ -116,16 +135,25 @@ func draw_vitals() -> void:
 			number_row += 1
 		else:
 			var texture: Texture2D = model.textures.get(id)
-			if texture != null:
-				draw_texture_rect(texture,bar,false,Color(0.2,0.2,0.2,0.8))
-				if fraction > 0:
-					var src := Rect2(0,texture.get_height()*(1-fraction),texture.get_width(),texture.get_height()*fraction)
-					var dest := Rect2(bar.position+Vector2(0,bar.size.y*(1-fraction)),Vector2(bar.size.x,bar.size.y*fraction))
-					draw_texture_rect_region(texture,dest,src,color_for("vitals"))
-			else:
-				draw_rect(bar,Color(0.04,0.05,0.06,0.8))
-				draw_rect(Rect2(bar.position+Vector2(0,bar.size.y*(1-fraction)),Vector2(bar.size.x,bar.size.y*fraction)),color)
+			var layers: Dictionary = model.get("vital_layers",{}).get(id,{"fill":fraction,"loss":fraction,"gain":fraction})
+			if maximum <= 0: layers = {"fill":0.0,"loss":0.0,"gain":0.0}
+			if id != "breath" and model.profile.has("vitals_animation"):
+				var a: Dictionary = model.profile.vitals_animation
+				var loss: Array = a.loss_colors[id]; var gain: Array = a.gain_colors[id]
+				draw_reserve(null,bar,layers.loss,Color(loss[0],loss[1],loss[2],loss[3]))
+				draw_reserve(null,bar,layers.gain,Color(gain[0],gain[1],gain[2],gain[3]))
+			draw_reserve(texture,bar,layers.fill,color_for("vitals") if texture != null else color)
 		cursor.x += bar.size.x+4*model.scale
+func draw_reserve(texture: Texture2D, bar: Rect2, fraction: float, color: Color) -> void:
+	var height := roundf(bar.size.y*clampf(fraction,0,1))
+	if height <= 0: return
+	var dest := Rect2(Vector2(bar.position.x,bar.end.y-height),Vector2(bar.size.x,height))
+	if texture == null: draw_rect(dest,color)
+	else:
+		var source_height: float = texture.get_height()*height/bar.size.y
+		# DFU VerticalProgress samples UV 0..amount after its Unity image flip.
+		# Our decoded image is top-down: retain the bright cap at the moving top.
+		draw_texture_rect_region(texture,dest,Rect2(0,0,texture.get_width(),source_height),color)
 func draw_effects(rect: Rect2) -> void:
 	var side: float = rect.size.y
 	var slots := maxi(0,floori((rect.size.x-20*model.scale)/(side+2*model.scale)))

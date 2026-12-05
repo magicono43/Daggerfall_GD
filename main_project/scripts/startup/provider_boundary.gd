@@ -251,6 +251,7 @@ func register_content_adapter(adapter: RefCounted, root: String, files: Array) -
 	return definitions.register_adapter(adapter, root, files)
 
 func prepare_content(mods: RefCounted) -> Dictionary:
+	var launch_started := Time.get_ticks_usec()
 	if not _baseline_setup.get("ok",false): return _baseline_setup.duplicate(true)
 	# DATA owns publication locking. Reject a published rebuild before staging
 	# formula candidates or doing any full-catalog preparation.
@@ -265,7 +266,9 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 	if not inventory.ok: return inventory
 	var hud: Dictionary = hud_views.prepare(mods)
 	if not hud.ok: return hud
+	var data_started := Time.get_ticks_usec()
 	var content: Dictionary = definitions.prepare(mods)
+	var data_finished := Time.get_ticks_usec()
 	if not content.ok:
 		return content
 	if presentation != null:
@@ -282,6 +285,8 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 			return prepared
 		_preference_stores = prepared.stores
 	content.formulas = hooks
+	if definitions.profile_launch:
+		definitions.timings.provider = {"before_data_usec":data_started-launch_started,"data_usec":data_finished-data_started,"after_data_usec":Time.get_ticks_usec()-data_finished,"total_usec":Time.get_ticks_usec()-launch_started}
 	return content
 
 func commit_preferences() -> void:
