@@ -4,7 +4,10 @@
 copies are now removed with public detachment and mod semantics preserved.
 New before/after measurements found3.55s saved on direct startup and9.24s on
 setup/Continue. See [implementation and targeted evidence](TEXT-INTAKE-COPY-OPTIMIZATION-2026-12-05.md).
-The original audit below remains the historical baseline; other proposals remain
+The user also authorized recommendation2: unchanged setup candidates now avoid
+repeated DATA preparation after exact freshness and owner checks. The additional
+setup launch measurement improved54.91→40.77s; see [reuse evidence](SETUP-PREPARATION-REUSE-2026-12-05.md).
+The original audit below remains the historical baseline; later proposals remain
 unimplemented.
 
 Requested separately after the [HUD follow-up](PH-22-H1-DFU-FOLLOWUP-2026-12-05.md).

@@ -16,6 +16,8 @@ var combat_preferences := preload("res://scripts/av/combat_preferences.gd").new(
 var world_materials := preload("res://scripts/av/world_materials.gd").new()
 var view_composition := preload("res://scripts/av/view_composition.gd").new()
 var _preference_stores: Dictionary = {}
+var _prepared_data := {} # Current validated DATA ticket/input identity, until replacement/commit/disposal.
+var preparation_timings := {} # Latest call only; diagnostic microseconds, no acceptance budget.
 var layouts: RefCounted
 var production_m2 := false
 var variants: RefCounted
@@ -250,8 +252,10 @@ func register_content_adapter(adapter: RefCounted, root: String, files: Array) -
 			return {"ok": false, "reason": "Required classic-source declaration cannot be satisfied by the registered reader contract."}
 	return definitions.register_adapter(adapter, root, files)
 
-func prepare_content(mods: RefCounted) -> Dictionary:
+func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := true) -> Dictionary:
 	var launch_started := Time.get_ticks_usec()
+	var previous: Dictionary = _prepared_data; _prepared_data = {}
+	preparation_timings = {"reused_data":false}
 	if not _baseline_setup.get("ok",false): return _baseline_setup.duplicate(true)
 	# DATA owns publication locking. Reject a published rebuild before staging
 	# formula candidates or doing any full-catalog preparation.
@@ -266,8 +270,16 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 	if not inventory.ok: return inventory
 	var hud: Dictionary = hud_views.prepare(mods)
 	if not hud.ok: return hud
+	# Factories above are trusted callbacks: observe inputs after they return.
+	var identity_started := Time.get_ticks_usec()
+	var inputs: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions) if track_candidate else {"ok":false}
+	preparation_timings.identity_usec = Time.get_ticks_usec()-identity_started
+	preparation_timings.identity_files = inputs.get("files",0)
+	preparation_timings.identity_bytes = inputs.get("bytes",0)
 	var data_started := Time.get_ticks_usec()
-	var content: Dictionary = definitions.prepare(mods)
+	var reuse: bool = inputs.ok and previous.get("ticket",-1) == reuse_ticket and previous.get("digest","") == inputs.digest and definitions.candidate_current(reuse_ticket,mods)
+	var content: Dictionary = definitions.projection() if reuse else definitions.prepare(mods)
+	preparation_timings.reused_data = reuse
 	var data_finished := Time.get_ticks_usec()
 	if not content.ok:
 		return content
@@ -285,11 +297,23 @@ func prepare_content(mods: RefCounted) -> Dictionary:
 			return prepared
 		_preference_stores = prepared.stores
 	content.formulas = hooks
+	if inputs.ok:
+		# A source can change during a long validation pass. Only retain reuse
+		# eligibility if both sides of the fresh preparation observed the same bytes.
+		var stable := true
+		if not reuse:
+			var verify_started := Time.get_ticks_usec()
+			var verified: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions)
+			preparation_timings.identity_usec += Time.get_ticks_usec()-verify_started
+			stable = verified.ok and verified.digest == inputs.digest and definitions.candidate_current(content.ticket,mods)
+		if stable: _prepared_data = {"ticket":content.ticket,"digest":inputs.digest}
+	preparation_timings.total_usec = Time.get_ticks_usec()-launch_started
 	if definitions.profile_launch:
 		definitions.timings.provider = {"before_data_usec":data_started-launch_started,"data_usec":data_finished-data_started,"after_data_usec":Time.get_ticks_usec()-data_finished,"total_usec":Time.get_ticks_usec()-launch_started}
 	return content
 
 func commit_preferences() -> void:
+	_prepared_data.clear()
 	if preferences != null:
 		preferences.commit(_preference_stores)
 		_preference_stores = {}
@@ -305,6 +329,7 @@ func discard_classic_candidate() -> void:
 	classic.discard_prepared()
 
 func dispose() -> void:
+	_prepared_data.clear()
 	local_audio_preferences.dispose()
 	world_materials.dispose()
 	if is_instance_valid(view_composition) and not view_composition.is_inside_tree(): view_composition.free()

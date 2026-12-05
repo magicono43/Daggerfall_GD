@@ -1,5 +1,13 @@
 # Application settings extensions
 
+Setup Continue now reuses a successful DATA preparation only after owner-ticket,
+MOD-plan and byte-fingerprint checks. Changes/failed checks rebuild cleanly;
+explicit Rebuild Definitions still always rebuilds. Companion formula, view,
+font/media and preference staging plus the reserved menu transaction remain.
+The provider retains just one unpublished ticket/digest, released on replacement,
+failure, commitment or disposal; there is no persisted startup cache. See the
+[publication contract](../data/DEFINITION_PUBLICATION.md#candidate-entry-and-lock-boundaries).
+
 IMP-020 Increment 2 declares live `npc/infighting` and `npc/enhanced_combat_ai`
 booleans through the ordinary settings owner. Increment 3 corrects Enhanced Combat
 AI to default on under NPC-015; explicit saved Off is preserved and infighting

@@ -1,3 +1,16 @@
+## 2026-12-05 setup preparation reuse
+
+Compacted11 exact owned inactive direct-launch roots after all owned launchers
+returned and ordinary engine/decoder inventory was empty. Archived/verified133
+runtime/input entries and removed133 isolated files /3,484,467 logical bytes.
+Independent checks verified133 recovery entries,128 evidence hashes and872 final
+runtime inputs; reports, original harness failure, source identities, reviewed
+captures and compact fixture inputs remain. No copied project/export or full
+build was created/retained. Exact path/no-reparse/deletion plans and recovery
+hashes guarded native PowerShell cleanup. No global artifact scan, external data
+mutation or allocated-byte claim. See [evidence](evidence/SETUP-PREPARATION-REUSE-2026-12-05.md)
+and `main_project/tests/.runs/setup-preparation-optimization-20261205/verification.json`.
+
 ## 2026-12-05 text-intake optimization
 
 Compacted four exact owned inactive roots after the two text courses and

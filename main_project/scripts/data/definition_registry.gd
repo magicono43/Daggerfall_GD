@@ -410,8 +410,18 @@ func omit(token: String, ticket: int, mods: RefCounted) -> Dictionary:
 			return {"ok": true}
 	return failure("rejected", "definitions", "This failure cannot be omitted; repair its required source or references.")
 
+func candidate_current(ticket: int, mods: RefCounted) -> bool:
+	return _active.is_empty() and _candidate.get("ok",false) and _candidate.get("ticket",-1) == ticket and _candidate.revision == mods.revision and _candidate.profile == mods.selected and _candidate.input == JSON.stringify(mods.planning_input())
+
+func preparation_sources() -> Array:
+	# Only explicit filesystem declarations; never expose adapters or definitions.
+	var sources: Array = []
+	for registered: Dictionary in _adapters.values():
+		sources.append({"root":registered.root,"files":registered.files.duplicate(true)})
+	return sources
+
 func check_commit(ticket: int, mods: RefCounted) -> Dictionary:
-	if not _active.is_empty() or not _candidate.get("ok", false) or _candidate.get("ticket", -1) != ticket or _candidate.revision != mods.revision or _candidate.profile != mods.selected or _candidate.input != JSON.stringify(mods.planning_input()):
+	if not candidate_current(ticket,mods):
 		return failure("stale", "definitions", "Candidate is invalid, obsolete or already committed. Rebuild before entry.")
 	if faults.has("publish"):
 		return failure("publication_failed", "definitions", "Controlled definition publication rejection.")

@@ -62,6 +62,14 @@ Atomic rejection is the file/patch contribution boundary, not an approval to dis
 
 Provide an in-application mod-configuration stage before actual game main-menu entry. Allow changes to enabled mods and their order in this stage. Keep those changes pending until Continue rebuilds and validates the resolved definitions. Failed validation retains configuration/recovery rather than entering the normal main menu. Pre-menu data reordering and enable/disable changes do not require restarting the application.
 
+**2026-12-05 user-authorized performance follow-up:** Continue may reuse a
+successful unpublished DATA candidate when its owner ticket, current MOD inputs
+and exact source-byte identity still match. Changed or failed candidates rebuild
+through the normal validators. Companion staging and the checked reserved menu
+transaction remain required; explicit Rebuild Definitions still rebuilds. This
+refines the repeated-work implementation above without changing resolution,
+recovery, publication or locking rules. See [targeted evidence](../../../development/evidence/SETUP-PREPARATION-REUSE-2026-12-05.md).
+
 Entering the actual game main menu locks enabled-mod selection and order for the rest of the application run, including returning from gameplay and changing characters. Restart is required to enter the editable configuration stage again. Supported individual mod settings may change in-game under their own feature contracts; they do not implicitly authorize changing the locked definition-resolution plan.
 
 External changes to classic files or loose overrides require application restart. No live override reload or continuous monitoring is approved. The explicit pre-menu mod-data rebuild is distinct from replacing active classic readers: DATA-001/002 and CORE-004 still require restart for classic-source changes. Keep package-specific candidate definitions separate from application classic-reader state and invalidate affected candidate definition caches during rebuild so old order results cannot leak into a new candidate.

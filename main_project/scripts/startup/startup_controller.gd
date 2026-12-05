@@ -93,10 +93,11 @@ func check_content() -> Dictionary:
 			providers.formulas.discard_candidate()
 		return set_route("package_recovery", {"ok": false, "source": "dependencies", "reason": "Repair the package dependency configuration before continuing.", "plan": plan})
 	if real_content_pipeline():
-		prepared_content = providers.prepare_content(mods)
+		var show_setup: bool = settings.effective["startup/show_setup"] or mods.dirty()
+		prepared_content = providers.prepare_content(mods,-1,show_setup)
 		if not prepared_content.ok:
 			return set_route("package_recovery", prepared_content)
-		return set_route("optional_setup", prepared_content) if settings.effective["startup/show_setup"] or mods.dirty() else _commit_prepared_content("run")
+		return set_route("optional_setup", prepared_content) if show_setup else _commit_prepared_content("run")
 	var packages: Dictionary = published if menu_entered else providers.publish_packages(classic)
 	if not packages.get("ok", false):
 		packages.plan = plan.duplicate(true)
@@ -158,14 +159,16 @@ func commit_content_menu(profile_choice: String) -> Dictionary:
 		return set_route("mandatory_setup", {"ok": false, "reason": "Required classic readers are not ready."})
 	if not profile_choice.is_empty() and profile_choice not in ["save", "run"]:
 		return set_route("optional_setup", {"ok": false, "reason": "Unknown profile continuation choice."})
-	prepared_content = providers.prepare_content(mods) # Always rebuild from clean defaults.
+	# The provider verifies exact byte identity and DATA's current owner ticket;
+	# changed/failed candidates rebuild cleanly, current ones retain validation.
+	prepared_content = providers.prepare_content(mods,int(prepared_content.get("ticket",-1)) if prepared_content.get("ok",false) else -1)
 	if not prepared_content.ok:
 		return set_route("package_recovery", prepared_content)
 	return _commit_prepared_content(profile_choice)
 
 func _commit_prepared_content(profile_choice: String) -> Dictionary:
 	# check_content may enter here in the same synchronous stack as preparation;
-	# interactive Continue still rebuilds through commit_content_menu above.
+	# interactive Continue verifies freshness through commit_content_menu above.
 	if mods.dirty() and profile_choice not in ["save", "run"]:
 		return set_route("optional_setup", {"ok": false, "kind": "unsaved_profile", "reason": "Save and Continue, or Continue for This Run?", "choices": ["save", "run"]})
 	transition_busy = true

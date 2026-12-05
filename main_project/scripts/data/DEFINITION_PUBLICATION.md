@@ -271,14 +271,37 @@ metadata, resolved resources/provenance and issues/omissions/inactive integratio
 it returns a copied record or a distinct missing result. Candidate success is
 not definition publication. There is no character-specific definition registry.
 
-CORE `continue_to_menu` first rebuilds/validates. Dirty profiles require explicit
+CORE `continue_to_menu` first verifies the prepared candidate or rebuilds/validates.
+For an already successful setup preparation, DATA's owner ticket, current MOD
+revision/profile/planning input and exact source-byte identity must still match.
+The provider observes shipped `res://content`, explicit adapter file declarations,
+active classic inventory and enabled folder/ZIP package bytes after trusted view
+factory callbacks. It then reuses only DATA's authoritative current candidate;
+the caller's detached resources are not trusted as cached definitions. A changed,
+missing, invalid, independently rebuilt or omitted candidate falls back to the
+normal clean preparation. An unreadable/unsupported identity observation disables
+reuse and lets the existing owners validate; it cannot bless stale content.
+The conservative package fingerprint includes complete enabled pack payloads,
+not just file size/mtime, so very large packs can add hashing work at Continue.
+Discovery changes still use normal MOD Rescan semantics. Captured loose
+DATA/media remains first-intake/restart-only, including explicit rebuilds.
+
+Formula, inventory/HUD factory, font/locale, selected MIDI-bank and mod preference
+staging still runs on every Continue. A companion preparation failure clears the
+provider's reuse identity and prevents publication. Menu/profile/publication
+failures may retain a still-current candidate for the outstanding retry; all
+reservations/checks run again. The original DATA/RULE reservations, checked menu,
+profile persistence and final lock sequence remain intact. Direct automatic
+menu startup does not calculate a reuse fingerprint that cannot be used.
+Dirty profiles require explicit
 `save` or `run`; neither path persists invalid content. The normal UI labels them
 Save and Continue / Continue for This Run. A valid startup with no edits retains
 the approved optional-setup preference; required failures always remain in setup.
 
 The checked entry sequence is synchronous and does not yield:
 
-1. Rebuild DATA from current validated MOD inputs.
+1. Verify a current validated DATA candidate and matching source bytes, or rebuild
+   DATA from current validated MOD inputs; refresh all companion staging checks.
 2. Reserve normal MOD mutation requests and the exact DATA candidate ticket.
    Publication-failure checks occur here. Reentrant edits/preparation/Continue
    reject as busy; no obsolete callback can replace the reserved candidate.
@@ -300,6 +323,13 @@ The final assignment steps cannot independently reject normal requests after
 the durable profile step. Controlled publication failure is injected before
 reservation, not after a half commit. A repeat Continue at the menu is idempotent.
 Failed entry does not expose invalid definitions or a falsely locked plan.
+
+The provider owns one `{ticket,digest}` identity only while the current successful
+unpublished preparation may be continued/retried. Replacement, failed composite
+preparation, successful commit or application disposal releases it. The temporary
+path/hash map is released after each observation. DATA remains the sole candidate
+owner; explicit **Rebuild Definitions** always prepares cleanly. Nothing from
+this reuse mechanism enters SAVE, a completed-action log or a disk cache.
 
 Pre-menu MOD-only rebuilds reuse published classic readers without repeating
 source preparation or constructing temporary indexes. Explicit source selection

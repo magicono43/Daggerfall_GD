@@ -13,15 +13,18 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		c.select_folder(fixture.classic_source)
 		observations.folder_selection_usec = Time.get_ticks_usec()-started
 		observations.setup_preparation = c.providers.definitions.timings.duplicate(true)
+		observations.setup_preparation_status = c.providers.preparation_timings.duplicate(true)
 		check("full catalog prepares",true,c.prepared_content.get("ok",false))
 		check("startup setting persists",true,c.settings.apply({"startup/show_setup":false}).ok)
 		started = Time.get_ticks_usec()
 		c.continue_to_menu("save")
 		observations.continue_usec = Time.get_ticks_usec()-started
+		observations.continue_preparation_status = c.providers.preparation_timings.duplicate(true)
 	else:
 		check("saved startup enters menu directly","main_menu",c.route)
 	check("ordinary menu publication",true,c.menu_entered)
 	observations.menu_preparation = c.providers.definitions.timings.duplicate(true)
+	observations.menu_preparation_status = c.providers.preparation_timings.duplicate(true)
 	observations.domains = c.providers.definitions._adapters.size()
 	observations.resources = c.published.get("resources",{}).size()
 	var records := 0
