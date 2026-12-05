@@ -1,5 +1,12 @@
 # Text catalogs — IMP-007 increment 1
 
+**PH-15 C2 literal consumer, 2026-12-05:** `text_presentation.phrase()` consumes
+typed string references and plain literals, including a single editable record's
+normal terminal `record_end`. Unsupported structured controls retain lookup
+fallback or required-base rejection. Weapon names remain literal when inserted
+into Info text; raw `weapon_materials.csv` uses the same `keep` importer policy
+as these peer catalogs. See the [material contract](../../../design_docs/development/WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
+
 Increment 4 adds explicitly selected `text-author-v1` values under the unchanged
 CSV header/catalog schema. See [TRANSLATION_AUTHORING.md](TRANSLATION_AUTHORING.md).
 The original `text-token-v1` brace grammar is unchanged; structured author values

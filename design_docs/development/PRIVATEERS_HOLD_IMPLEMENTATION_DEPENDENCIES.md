@@ -1,3 +1,9 @@
+**PH-15 C2 mod-support review and repairs, 2026-12-05:** Six scoped findings in
+name/disclosure consumers, required services, reachable palettes, raw CSV import
+and font coverage are repaired. [Review and focused evidence](evidence/PH-15-C2-MOD-SUPPORT-REVIEW-2026-12-05.md)
+records 432 passing assertions plus isolated asset import checks. User review,
+whole PH rows, parent/joint gates and comprehensive/exports retain their status.
+
 **PH-15 C2 implemented and focused-verified, 2026-12-05:** Fresh PH exposes all
 ten weapon materials with explicit ordinary material names, default palettes and
 supported cosmetic override presentation through actual ITEM/equipment/AV/UI.

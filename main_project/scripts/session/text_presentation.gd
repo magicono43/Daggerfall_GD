@@ -165,6 +165,7 @@ func phrase(reference: Dictionary, values: Dictionary = {}) -> Dictionary:
 	var text := ""
 	for token: Dictionary in read.tokens:
 		if token.kind == "text": text += token.text
+		elif token.kind == "record_end": continue # Valid single-record text-author-v1 literal.
 		elif token.kind == "reference" and token.type == "string" and token.format == "plain" and values.get(token.name) is String: text += values[token.name]
 		else: return {"ok":false,"kind":"unsupported_display_text"}
 	return {"ok":not text.strip_edges().is_empty(),"text":text,"lookup":read}

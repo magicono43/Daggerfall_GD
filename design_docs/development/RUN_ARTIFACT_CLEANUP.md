@@ -1,3 +1,17 @@
+## 2026-12-05 PH-15 C2 mod-support review
+
+Compacted eight exact owned engine roots and the audit root's four single-asset
+import areas after owned launchers returned and ordinary engine/decoder activity
+was empty. Archived and verified 277 recovery entries and removed 277 files /
+9,663,913 logical bytes. Independently checked 277 recovery entries, 128 retained
+evidence hashes and 1,338 current runtime hashes. Reports, failures, source
+identities, reviewed captures and import observations remain. No full game copy,
+export or build is retained. Exact descendant/no-reparse, archive/evidence hashes
+and repeated activity checks guarded native PowerShell deletion. No historical
+sweep, external/reference or unrelated player storage mutation; allocated storage
+is unmeasured. See [review](evidence/PH-15-C2-MOD-SUPPORT-REVIEW-2026-12-05.md) and
+`main_project/tests/.checks/ph-material-review-audit-20261205/verification.json`.
+
 ## 2026-12-05 PH-15 C2 materials
 
 Compacted seven exact owned inactive direct-run roots after launchers returned

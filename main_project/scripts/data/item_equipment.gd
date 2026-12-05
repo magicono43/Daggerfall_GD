@@ -143,6 +143,11 @@ func validate_references(resources: Dictionary) -> Array:
 	# final composition, even when replace removed every dependent item profile.
 	# Layouts, item counts and optional art/audio remain independently replaceable.
 	var required_services := {"stock-view":"view","protection-policy":"protection-policy"}
+	# Material names are required when this composition can supply weapons. A
+	# minimal equipment-only adapter with no construction domain has no such UI
+	# consumer and retains its valid reduced-layout contract.
+	if construction.values().any(func(record: Dictionary): return record.value.get("kind") == "template" and record.value.get("type") == "weapon"):
+		required_services["weapon-display"] = "weapon-display"
 	for required in required_services:
 		var expected: String = required_services[required]
 		if records.get(required,{}).get("value",{}).get("kind") != expected:

@@ -118,13 +118,29 @@ func render(stock: RefCounted) -> void:
 	if focused != null: view.call_deferred("_focus_if_current",view._generation,weakref(focused),view.layer)
 
 func show_notice() -> void:
-	if is_instance_valid(details): details.text = view.world_transfer_notice
+	if is_instance_valid(details): detail_text(view.world_transfer_notice)
+
+func detail_text(value: String) -> void:
+	var classic: Font = art.popup_font(ThemeDB.fallback_font)
+	var unsupported := false
+	for index in value.length():
+		if value.unicode_at(index) not in [9,10,13,32] and not classic.has_char(value.unicode_at(index)): unsupported = true; break
+	var owner: RefCounted = view.shell.host.controller.providers.presentation
+	if unsupported and owner != null:
+		var projected: Dictionary = owner.literal(value,"small-ui")
+		details.text = projected.text
+		details.add_theme_font_override("font",projected.font)
+		details.set_meta("text_diagnostics",projected.diagnostics)
+	else:
+		details.text = value
+		details.add_theme_font_override("font",classic)
+		details.set_meta("text_diagnostics",[])
 
 func show_item(record: Dictionary, fresh_pointer := false) -> void:
 	if not is_instance_valid(details): return
 	if fresh_pointer: view.world_transfer_notice = ""
 	view.hovered = {"id":record.id.duplicate(true),"context":record.custody.context}
-	details.text = view.world_transfer_notice if not view.world_transfer_notice.is_empty() else preload("res://scripts/ui/inventory_info.gd").describe(view,record,true)
+	detail_text(view.world_transfer_notice if not view.world_transfer_notice.is_empty() else preload("res://scripts/ui/inventory_info.gd").describe(view,record,true))
 
 func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) -> void:
 	var occupant := {}

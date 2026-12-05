@@ -7,6 +7,7 @@ var _page: Control
 var _focus := ""
 func _init(view: RefCounted, parent: Control) -> void:
 	inventory = view; shell = view.shell
+	_presentation = shell.host.controller.providers.presentation
 	_page = Control.new(); _page.size = Vector2(640,400); _page.scale = Vector2(0.5,0.5)
 	parent.add_child(_page)
 func display_text(value: String, _field: String) -> String:

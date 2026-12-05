@@ -82,13 +82,21 @@ func validate_references(resources: Dictionary) -> Array:
 		var invalid := validate_record(id,records[id].value)
 		if not invalid.is_empty(): issues.append({"source":id,"reason":invalid}); continue
 		var visual: Dictionary = records[id].value
+		var templates: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
 		for source in visual.sources:
-			var template: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get(source,{}).get("value",{})
+			# AV's explicit enchanted source suffix has the base weapon's material
+			# inventory. Prefer an exact template ID if one is actually registered.
+			var template_id: String = source if templates.has(source) else source.trim_suffix("-enchanted")
+			var template: Dictionary = templates.get(template_id,{}).get("value",{})
 			if template.get("type") != "weapon": continue
 			var mapping: Variant = visual.sources[source]
 			var profiles: Array = [mapping] if mapping is String else mapping.values()
+			var classic := false
 			for profile in profiles:
-				if visual.profiles[profile].get("kind") in ["sprite","model"]: continue
+				var p: Dictionary = visual.profiles[profile]
+				classic = classic or p.get("kind") not in ["sprite","model"]
+				if p.has("fallback"): classic = classic or visual.profiles[p.fallback].get("kind") not in ["sprite","model"]
+			if classic:
 				for material in template.materials:
 					if not visual.materials.has(material): issues.append({"source":source,"target":material,"reason":"Required classic weapon material remap absent."})
 		for p in records[id].value.profiles.values():

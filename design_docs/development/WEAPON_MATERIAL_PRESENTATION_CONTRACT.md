@@ -1,5 +1,12 @@
 # PH-15 C2 weapon material presentation
 
+**Mod-support review and repairs, 2026-12-05:** The authorized review repaired
+missing/wrong-kind display service validation, literal/format consistency in Info,
+editable text record-end handling, reachable classic fallback/enchanted material
+validation, raw CSV import metadata and hover font coverage. See the
+[review and focused evidence](evidence/PH-15-C2-MOD-SUPPORT-REVIEW-2026-12-05.md).
+Existing C2/parent acceptance remains unchanged.
+
 Authority: the issued [bounded assignment](handoffs/PH-15-C2-WEAPON-MATERIALS-PROMPT.md),
 ITEM-003/019, AV-007 and current DATA/ITEM/COMBAT ownership. This contributes to
 PH-15/22; it accepts no parent or milestone. Focused execution evidence belongs in
@@ -21,10 +28,16 @@ references. `format` uses exactly `material:string:plain` and
 usable, nonoptional and literal, with no structured controls. Every disclosed
 profile's compatible material must have a name. Missing material/template/text,
 wrong signatures and unusable base text reject candidate publication atomically.
+When weapon construction templates are present, the stable `weapon-display`
+service record is required with its correct kind. Equipment-only compositions
+without weapon construction keep their valid reduced-layout contract.
 Translations use existing selected-locale → declared-base fallback. Typed inserted
 values remain literal and cannot execute additional macros. Text catalogs retain
 their existing explicit locale add/replace contract; equipment maps retain
 add/replace/patch. Captured loose contributions take final precedence.
+A single editable `text-author-v1` record may carry its normal terminal
+`record_end`; other unsupported controls retain rejection/base-fallback behavior.
+The raw bundled `weapon_materials.csv.import` uses `keep`, like other text catalogs.
 
 `inventory_names.gd` returns detached base, long name, material label and disclosure
 facts. All stock labels/tooltips use the long name; `%mat` and `%wep` use the
@@ -35,6 +48,18 @@ session/content-ticket/locale/generation epoch; retirement and disposal release
 it. Queries use DATA point lookups, with no full-catalog projection or startup
 preparation. A content generation change also changes the effective disclosure
 policy; it cannot reuse the earlier epoch.
+
+The legacy combined `%mat %wep` name slot also uses the authored long-name format.
+Expansion scans only the authored template once; inserted names are never expanded
+as macros or changed by compact unit substitutions. Unknown authored macros still
+omit their complete line. Classic hover text keeps its original bitmap font for
+supported glyphs. Other glyphs use the text presentation owner's `small-ui` font
+and literal projection, retaining missing-glyph diagnostics on that control.
+The following ASCII-only hover restores the classic font. Info popups bind the
+same presentation owner for configured locale/popup font selection. Font coverage
+remains the declared locale/font capability, not a promise of every Unicode glyph
+without a font. UI resources/diagnostics retire with the control; no knowledge or
+SAVE state is added.
 
 ## Appearance and mechanics
 
@@ -63,6 +88,11 @@ construction material remap before publication. Custom materials require declare
 construction/equipment/protection/combat mappings as before and an explicit name
 where disclosed; no built-in material enum/switch controls their name or default
 first-person remap. Arbitrary new dye providers are outside this contract.
+Reachability includes declared terminal classic fallbacks of media profiles and
+the explicit `-enchanted` source form using its base template's material inventory.
+Exact registered template IDs take precedence over suffix interpretation. A
+media-only source with no reachable classic profile does not require a classic
+remap or receive classic recoloring.
 
 ## Ordinary PH and persistence
 

@@ -25,14 +25,36 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 		condition += " (%d / %d)" % [record.condition,record.maximum_condition]
 	elif durable and record.maximum_condition > 0:
 		condition = "%d / %d%s" % [record.condition,record.maximum_condition," (Broken)" if record.condition == 0 else ""]
-	var macros := {"%mat":material,"%arm":names.base,"%wep":names.base,"%mit":names.base,"%it":names.name,"%qua":condition,"%kg":"%.2f" % (record.weight_kg*record.quantity if compact else record.weight_kg),"%wth":str(record.value)}
+	# The classic combined weapon-name slot uses the same localized format as
+	# labels. Standalone material/type macros remain separate physical facts.
+	var macros := {"%mat %wep":names.name,"%mat":material,"%arm":names.base,"%wep":names.base,"%mit":names.base,"%it":names.name,"%qua":condition,"%kg":"%.2f" % (record.weight_kg*record.quantity if compact else record.weight_kg),"%wth":str(record.value)}
 	var lines: PackedStringArray = []
 	for line in authored.split("\n"):
-		# Unknown gameplay macros never leak or fabricate a combat/protection stat.
-		var probe: String = line
-		for key: String in macros: probe = probe.replace(key,"")
-		if probe.contains("%") or line.strip_edges().is_empty(): continue
-		for key: String in macros: line = line.replace(key,macros[key])
-		if compact: line = line.replace("kilograms","kg")
-		lines.append(line.strip_edges())
+		if line.strip_edges().is_empty(): continue
+		var expanded := expand_line(line,macros,compact)
+		# Unknown authored gameplay macros omit the line. Inserted item names
+		# remain literal, including percent signs, braces and unit-like words.
+		if expanded.ok: lines.append(expanded.text.strip_edges())
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)
+
+static func expand_line(line: String, macros: Dictionary, compact: bool) -> Dictionary:
+	var result := ""
+	var position := 0
+	while position < line.length():
+		if line[position] != "%":
+			var end := line.find("%",position)
+			if end < 0: end = line.length()
+			var literal := line.substr(position,end-position)
+			result += literal.replace("kilograms","kg") if compact else literal
+			position = end
+			continue
+		var matched := false
+		# Composite name precedes its shorter prefix; do not recognize %it as
+		# a prefix of an unsupported macro such as %item_secret.
+		for key: String in macros:
+			var end := position+key.length()
+			if line.substr(position,key.length()) != key or (end < line.length() and line[end] in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"): continue
+			result += macros[key]
+			position = end; matched = true; break
+		if not matched: return {"ok":false}
+	return {"ok":true,"text":result}

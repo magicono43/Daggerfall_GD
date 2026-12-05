@@ -189,8 +189,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# Exercise a complete package replacement, followed by the existing captured
 	# loose patches, through the actual main-menu publication path.
 	var bundled_equipment: Array = original.entries.duplicate(true)
-	for file in ["protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","condition.json"]:
+	for file in ["protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","weapon_display.json","condition.json"]:
 		bundled_equipment.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://content/items/"+file)).entries)
+	# The custom construction fixture below supplies a disclosed weapon material.
+	# Keep its name explicit in this complete replacement, like its other maps.
+	for entry: Dictionary in bundled_equipment:
+		if entry.id == "weapon-display": entry.value.materials["bronze"] = {"collection":"weapon-materials","key":"bronze"}
 	var view_profile := {}
 	for entry: Dictionary in original.entries:
 		if entry.id == "stock-view": view_profile = entry.value.duplicate(true)
@@ -233,7 +237,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var package := manifest("equipment.test")
 	package.content = ["equipment.json","construction.json"] if fixture.get("inventory_review",false) else ["equipment.json","stack.json","construction.json"]
 	package.capabilities = ["data.item-equipment-v1","data.item-collections-v1","data.item-construction-v1"]
+	package.capabilities.append("text-catalog-v1"); package.content.append("bronze-name.csv")
 	var root: String = controller.mods.root.path_join("Mods/Equipment")
+	write(root.path_join("bronze-name.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,weapon-materials,en,bronze,add,en,false,false,,false,Bronze\n")
 	if not fixture.get("inventory_review",false):
 		package.content.append("reverse-conflicts.json")
 		var reverse_armor: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "stock-dfu-item-102")[0].value.duplicate(true)
