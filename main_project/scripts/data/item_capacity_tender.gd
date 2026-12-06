@@ -4,6 +4,7 @@ const DOMAIN := "item.capacity-tender"
 const VERSION := "item-capacity-tender-v1"
 const Paths = preload("res://scripts/mod/package_library.gd")
 const A = preload("res://scripts/item/accounting.gd")
+const CURRENCY_TEXT := {"prompt":["amount:string:plain","name:string:plain"],"carried":["amount:string:plain","name:string:plain"],"weight":["weight:string:plain"],"condition":[],"worth":["amount:string:plain","unit:string:plain"],"info_weight":["weight:string:plain"]}
 var _providers := {}
 var _sealed := false
 var media: RefCounted
@@ -42,6 +43,12 @@ func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
 	match v.get("kind"):
+		"currency-view":
+			if v.size() != 7 or v.get("mode") not in ["balance","stacks"] or not Paths.valid_id(v.get("primary","")) or not Paths.valid_id(v.get("pickup_sound","")): return "Explicit currency view, primary denomination and pickup sound required."
+			var signatures: Dictionary = CURRENCY_TEXT
+			if not v.get("text") is Dictionary or v.text.size() != signatures.size(): return "Complete currency text references required."
+			for key: String in signatures:
+				if not preload("res://scripts/data/weapon_display.gd").text_reference(v.text.get(key)): return "Required currency phrase reference missing."
 		"coin-display":
 			var Text = preload("res://scripts/data/weapon_display.gd")
 			if v.size() != 8 or not Paths.valid_id(v.get("denomination","")) or id != "display-"+v.denomination or not Text.text_reference(v.get("singular")) or not Text.text_reference(v.get("plural")) or not Text.text_reference(v.get("unit_label")) or not Paths.valid_id(v.get("icon","")): return "Complete coin display, required text and image target required."
@@ -72,12 +79,20 @@ func validate_record(id: String, v: Dictionary) -> String:
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var issues: Array = []
-	var required_kinds := {"baseline-accounting":"accounting","baseline-capacity":"capacity","baseline-access":"access","gold":"denomination","baseline-money":"money"}
+	var required_kinds := {"baseline-accounting":"accounting","baseline-capacity":"capacity","baseline-access":"access","gold":"denomination","baseline-money":"money","inventory-currency":"currency-view"}
 	for required in required_kinds:
 		if records.get(required,{}).get("value",{}).get("kind") != required_kinds[required]: issues.append({"source":required,"reason":"Required baseline missing or wrong kind."})
 	var rates := {}
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "currency-view":
+			if v.primary not in records.get("baseline-money",{}).get("value",{}).get("order",[]): issues.append({"source":id,"reason":"Primary currency requires supported custody denomination."})
+			var sound: Dictionary = resources.get("media.assets:targets",{}).get("records",{}).get(v.pickup_sound,{}).get("value",{})
+			var declared: String = media._targets.get(media._aliases.get(v.pickup_sound,v.pickup_sound),{}).get("type","") if media != null else ""
+			if sound.get("type",declared) != "audio": issues.append({"source":id,"reason":"Declared currency pickup audio target required."})
+			for key: String in CURRENCY_TEXT:
+				var reason: String = preload("res://scripts/data/weapon_display.gd").text_reason(resources,v.text[key],CURRENCY_TEXT[key])
+				if not reason.is_empty(): issues.append({"source":id,"reason":reason})
 		if v.kind == "coin-display":
 			var target: Dictionary = resources.get("media.assets:targets",{}).get("records",{}).get(v.icon,{}).get("value",{})
 			var declared: String = media._targets.get(media._aliases.get(v.icon,v.icon),{}).get("type","") if media != null else ""

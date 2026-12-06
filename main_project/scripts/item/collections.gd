@@ -260,6 +260,7 @@ func _execute(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 	match action:
 		"create": allowed += ["name"]
 		"insert","transfer","transfer_fitting": allowed += ["id","quantity","destination","mode","target"]
+		"transfer_coins": allowed += ["id","quantity","destination","mode","profile","selection"]
 		"split","consume": allowed += ["id","quantity"]
 		"batch": allowed += ["source","destination","batch_mode","mode"]
 		"intake": allowed += ["type","profile","state","quantity"]
@@ -280,6 +281,7 @@ func _execute(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 		return {"ok":true,"committed":true,"kind":"created","collection":c.duplicate(true)}
 	if action == "intake": return _intake(owner,request,auth)
 	if action == "batch": return _batch(owner,request)
+	if action == "transfer_coins": return _transfer_coins(owner,request)
 	if action == "transfer_fitting":
 		var fitted := _maximum_fitting(owner,request)
 		if not fitted.ok: return fitted
@@ -330,6 +332,42 @@ func _execute(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 		var prepared := _move_plan(owner,request,record,destination.record,plan,categories)
 		if not prepared.ok: return prepared
 	return _commit(owner,request,plan,categories,action)
+
+## One exact denomination transfer across actual source stacks. No numeric wallet
+## is debited and no replacement coins are issued. Retains the normal atomic plan.
+func coin_selection(container: Dictionary, profile: String) -> Array:
+	var selected := []
+	for record: Dictionary in _records(container):
+		if record.get("money",{}).get("form") == "coin" and record.profile == profile:
+			selected.append({"id":record.id.duplicate(true),"revision":record.revision,"quantity":record.quantity})
+	return selected
+func _transfer_coins(owner: Object, request: Dictionary) -> Dictionary:
+	if not N.integer(request.get("quantity"),1,LIMIT) or request.get("mode") != "automatic" or not Policy.Paths.valid_id(request.get("profile","")) or not request.get("selection") is Array or request.selection.is_empty(): return failure("invalid_coin_transfer")
+	var authority: RefCounted = _authority.get_ref()
+	var read: Dictionary = authority.inspect(request.session,request.get("id",{}))
+	if not read.ok or not read.record.custody.has("container"): return failure("stale_item")
+	var source: Dictionary = read.record.custody.container
+	if coin_selection(source,request.profile) != request.selection or request.selection[0].id != request.id: return failure("stale_coin_selection")
+	var destination := _container(owner,request,request.get("destination"))
+	if not destination.ok: return destination
+	if source == request.destination: return failure("same_collection")
+	var plan := {}; var categories: Array = []; var remaining: int = request.quantity
+	for selected: Dictionary in request.selection:
+		var current: Dictionary = authority.inspect(request.session,selected.id)
+		if not current.ok: return current
+		var checked := _state_check(owner,request,current.record,"transfer")
+		if not checked.ok: return checked
+		var authorized := access(owner,request,current.record)
+		if not authorized.ok: return authorized
+		var count: int = mini(remaining,current.record.quantity)
+		if count > 0:
+			var moved := _move_plan(owner,request,current.record,destination.record,plan,categories,count)
+			if not moved.ok: return moved
+			remaining -= count
+	if remaining != 0: return failure("unavailable_quantity")
+	return _commit(owner,request,plan,categories,"transfer_coins",Callable(),_coin_selection_current.bind(source,request.profile,request.selection))
+func _coin_selection_current(container: Dictionary, profile: String, expected: Array) -> Dictionary:
+	return {"ok":true} if coin_selection(container,profile) == expected else failure("stale_coin_selection")
 
 ## Pure fitting query uses the exact same plan/admission interfaces. A bounded
 ## descending search supports arbitrary declared admission predicates without
@@ -426,12 +464,14 @@ func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary
 	authority._possessions[_key(record.id)] = record.duplicate(true)
 	return {"ok":true,"committed":true,"kind":"intake","record":record.duplicate(true)}
 
-func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destination: Dictionary, plan: Dictionary, categories: Array) -> Dictionary:
+func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destination: Dictionary, plan: Dictionary, categories: Array, selected_quantity := -1) -> Dictionary:
 	var p := _policy(record)
 	if not p.ok: return p
 	var mode: Variant = request.get("mode")
 	if mode not in ["automatic","target","no_stack"] or (mode == "target" and not _valid_id(request.get("target"))): return failure("invalid_mode")
-	var quantity: int = int(request.quantity)
+	# Aggregate coin planning uses a per-record quantity without rewriting the
+	# original authorized request observed by destination/access callbacks.
+	var quantity: int = int(request.quantity) if selected_quantity < 0 else selected_quantity
 	if quantity < record.quantity and not p.eligible: return failure("unsupported_split")
 	if p.cap != 0 and record.custody.has("container") and record.quantity > p.cap: return failure("requires_migration")
 	var remaining := quantity

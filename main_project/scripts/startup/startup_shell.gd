@@ -629,6 +629,8 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-combat-v1" and str(fixture.get("stage","")).begins_with("armor-review-"): script = "res://tests/ph_armor_review_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1": script = "res://tests/ph_gold_cases.gd"
+		if fixture.get("fixture") == "ph-gold-stock-v1": script = "res://tests/ph_gold_stock_cases.gd"
+		if fixture.get("fixture") == "ph-gold-stock-v1" and fixture.get("stage") == "definitions": script = "res://tests/ph_gold_stock_definition_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1" and fixture.get("stage") in ["tender","tender-recovery"]: script = "res://tests/ph_gold_tender_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1" and fixture.get("stage") == "tender-mod": script = "res://tests/ph_gold_mod_tender_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1" and fixture.get("stage") == "definitions": script = "res://tests/ph_gold_definition_cases.gd"

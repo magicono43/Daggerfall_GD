@@ -135,6 +135,15 @@ qualification. Preparing this prompt starts no implementation or agent/chat.
 
 # Privateer's Hold — recreation and vertical-slice review list
 
+**PH-14 G1 stock Gold follow-up:** The user's DFU presentation/drop request is
+implemented through the same physical coin owner: immediate Gold prompt, hidden
+primary carried rows, hover count/weight, coin pickup sound and ordinary items
+sharing the current dropped remote. WORLD retains a selected source-backed loot
+billboard below the player. Mod row mode remains authorable. See
+[trace, focused checks and mod review](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md).
+This supersedes G1's default filter/readout/mound presentation, with existing
+parent, human-review, comprehensive and export gates unchanged.
+
 **PH-14 G1 bounded contribution, 2026-12-05:** [Physical gold delivery and
 focused evidence](evidence/PH-14-G1-2026-12-05.md) records one authored opening
 rat's mixed/gold-only/empty source custody, stock inventory balance/quantity,

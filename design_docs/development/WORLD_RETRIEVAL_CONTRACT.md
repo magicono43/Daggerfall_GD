@@ -4,6 +4,27 @@
 
 # World targeting and retrieval — IMP-021 Increment 3
 
+## Current stock dropped-inventory follow-up
+
+The [stock Gold follow-up](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+extends G1 drops to supported ordinary possessions and changes the placement from
+0.65 m forward to directly below the player, with the existing support/clearance/
+LOS checks. The first confirmed drop creates a new pile and adopts its actual
+registered target/access lease as the visible remote while inventory stays open.
+Further drops are explicit checked deposits to that same remote. A new inventory
+session has no inherited remote; proximity alone does not group piles. Closure
+releases the lease and never serves as deferred drop confirmation.
+
+WORLD retains the selected billboard profile alongside current pile identity,
+placement/support and ITEM container. `av.world-presentation:dropped-loot` provides
+the validated variant list (default DFU's 20 TEXTURE.216 selectors); existing AV
+billboard/media paths render it. Cosmetic selection uses independent entropy once,
+not gameplay RNG; rebind/load retain the selected profile. Old G1 records without
+that field use stable `dropped-loot-216-0`. Required images validate before transfer
+commit/native replacement. Empty cleanup still waits for leases/delivery; nonempty
+UI/scene closure preserves current facts. Multi-stack currency does not claim
+unsupported LAW/QUEST multi-item follow-up: required such consumers reject.
+
 **Parent acceptance, 2026-11-30:** The user considers Increment 3, parent IMP-021
 and its mod review complete, including the delivered repairs/export checkpoint;
 see [acceptance](evidence/IMP-021-ACCEPTANCE-2026-11-30.md). Named real-provider,

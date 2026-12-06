@@ -12,6 +12,16 @@ and retries follow-up only. Native corpse/interaction restore remains rejected.
 
 # ITEM collections v1
 
+**Current currency transfer extension:** The
+[stock Gold follow-up](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+adds `transfer_coins` with current source selection, denomination and exact total.
+The existing plan/commit/admission/capacity machinery moves actual stacks atomically
+in stable owner order and preserves per-origin identity. Internal per-record
+planning quantities do not rewrite the original request observed by access and
+admission callbacks. Changed selections reject without a partial debit. Normal
+collection delivery release and scope lifetimes apply; no balance store or
+completed-operation history is added.
+
 **2026-11-28 IMP-018 Increment 3:** Increment 3 adds ITEM-owned per-unit `state.provenance["condition-profile"]` selections. Existing exact state compatibility and splits preserve them; explicit and implicit selections do not merge silently. Pending condition lifecycles block incumbent mutation through the shared state boundary. Provisional semantic intake remains ID-free until normal allocation. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
 
 **IMP-018 Increment-1 equipment extension:** [Equipment admission and stock

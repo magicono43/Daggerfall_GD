@@ -119,6 +119,46 @@
           "license": "Project-authored text; DFU MIT metadata, external classic pixels not redistributed"
         }
       }
+    },
+    {
+      "id": "inventory-currency",
+      "value": {
+        "schema": "item-capacity-tender-v1",
+        "kind": "currency-view",
+        "mode": "balance",
+        "primary": "gold",
+        "pickup_sound": "inventory.coin.pickup",
+        "provenance": {
+          "source": "User stock DFU-style currency request 2026-12-05; DFU InventoryWindow Gold handlers",
+          "license": "Project-authored policy; DFU MIT behavior evidence"
+        },
+        "text": {
+          "prompt": {
+            "collection": "currency",
+            "key": "ui_prompt"
+          },
+          "carried": {
+            "collection": "currency",
+            "key": "ui_carried"
+          },
+          "weight": {
+            "collection": "currency",
+            "key": "ui_weight"
+          },
+          "condition": {
+            "collection": "currency",
+            "key": "ui_condition"
+          },
+          "worth": {
+            "collection": "currency",
+            "key": "ui_worth"
+          },
+          "info_weight": {
+            "collection": "currency",
+            "key": "ui_info_weight"
+          }
+        }
+      }
     }
   ]
 }

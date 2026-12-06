@@ -125,6 +125,13 @@ Preparation starts no implementation or dispatch.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**G1 stock Gold follow-up:** The [DFU-style stock delivery](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+reuses ITEM coin facts and current-operation custody, adds exact aggregate Gold
+transfers and under-player ordinary dropped remotes with persisted billboard
+selection. It retains an authorable denomination-row mode. Full treasure source
+population, special-item/property/quest providers, reset/exit, parent/joint and
+separately authorized comprehensive/export gates remain separate.
+
 **PH-14 G1 enabling delivery, 2026-12-05:** [Physical gold evidence](evidence/PH-14-G1-2026-12-05.md)
 extends accepted IMP-017/021 through one authored Explore PH source, stock
 inventory, durable WORLD piles and settled native restoration. Later ECON/QUEST

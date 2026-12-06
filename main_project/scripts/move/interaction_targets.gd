@@ -1,5 +1,6 @@
 extends Node3D
-## MOVE-only query Areas: never movement/projectile bodies or AV dependencies.
+## MOVE query Areas, with read-only authored pile visuals as child nodes.
+## These targets are never movement or projectile collision bodies.
 var _core: WeakRef
 var instances := {}
 var _mechanisms: WeakRef
@@ -21,17 +22,26 @@ func synchronize() -> void:
 		if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
 		seen[r.id] = true
 		if instances.has(r.id): continue
+		var display: Dictionary = core.placement.assembly.presentation.definition(core.world.piles.appearance(r),"billboard")
+		if not display.ok: push_error("Required pile presentation unavailable"); continue
+		var height: float = maxf(0.16,display.value.size[1]); var width: float = maxf(0.4,display.value.size[0])
 		var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0
 		area.monitoring = false; area.monitorable = false
-		var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(0.4,0.16,0.4)
+		var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(width,height,width)
 		collision.shape = box; area.add_child(collision); add_child(area)
-		area.global_position = Vector3(r.placement[0],r.placement[1]+0.04,r.placement[2])
+		area.global_position = Vector3(r.placement[0],r.placement[1]-0.04+height*0.5,r.placement[2])
 		var target := {"session":core.snapshot().session,"id":r.id,"category":"ordinary","container":r.container.duplicate(true),"ticket":ticket,"position":r.placement.duplicate(),"context":r.id,"policy":"ordinary"}
 		if core.interactions.register_container(core.world,area,target).ok:
 			instances[r.id] = area
-			var mesh := MeshInstance3D.new(); var mound := SphereMesh.new(); mound.radius = 0.13; mound.height = 0.08
-			var material := StandardMaterial3D.new(); material.albedo_color = Color("c7a33b"); material.metallic = 0.6
-			mesh.mesh = mound; mesh.material_override = material; mesh.position.y = -0.04; area.add_child(mesh)
+			var visuals := preload("res://scripts/av/world_billboards.gd").new()
+			visuals.resources = core.placement.assembly.presentation; visuals.gates = core.gates
+			visuals.begin(core.snapshot().session)
+			var prepared: Dictionary = visuals.prepare([{"id":r.id,"profile":core.world.piles.appearance(r),"anchor":Vector3.ZERO}],visuals.token())
+			var committed: Dictionary = visuals.commit(prepared.token,true) if prepared.ok else prepared
+			if committed.ok:
+				visuals.position.y = -height*0.5; area.add_child(visuals)
+			else:
+				push_error("Required dropped-loot billboard unavailable: "+str(committed)); visuals.free()
 		else: area.free()
 	for s: Dictionary in core.corpses.presentation_roster(core.snapshot().session):
 		if s.placement.is_empty() or not core.enemies.placement.assembly.readiness(s.source.layout_ticket).get("activated",false): continue

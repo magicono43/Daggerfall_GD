@@ -29,7 +29,8 @@ func current(owner: Object) -> bool:
 	var c: RefCounted = core()
 	var read: Dictionary = c.items.inspect(_work.request.session,_work.request.id)
 	var placement: Dictionary = c.placement.prepare_ground_pile(_world.get_ref(),_work.request.session)
-	return read.ok and read.record == _work.record and placement == _work.placement and _world.get_ref().unclaimed_physical_context(_work.request.session).ok
+	var coins_current: bool = not _work.request.has("selection") or c.items.collections.coin_selection(_work.record.custody.container,_work.request.profile) == _work.request.selection
+	return read.ok and read.record == _work.record and coins_current and placement == _work.placement and _world.get_ref().unclaimed_physical_context(_work.request.session).ok
 func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	var c: RefCounted = core()
 	var scope: String = _world.get_ref()._scope
@@ -37,9 +38,20 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	if not N.integer(request.get("quantity"),1,2147483647) or not c.items.Data.Paths.valid_id(request.get("request","")) or serial >= 9007199254740991: return fail("Enter a supported positive whole quantity.")
 	var read: Dictionary = c.items.inspect(scope,request.get("id",{}))
 	var inventory: Dictionary = c.interactions._context.get("inventory",{})
-	if not read.ok or read.record.revision != revision or read.record.custody.get("container") != inventory or read.record.get("money",{}).get("form") != "coin" or request.quantity > read.record.quantity: return fail("The selected carried coins changed.")
+	if not read.ok or read.record.revision != revision or read.record.custody.get("container") != inventory or (not request.has("selection") and request.quantity > read.record.quantity): return fail("The selected carried item changed.")
+	if not c.items.ordinary_encounter_record(read.record): return fail("This item requires its gameplay drop provider.")
 	var placement: Dictionary = c.placement.prepare_ground_pile(_world.get_ref(),scope)
 	if not placement.ok: return placement
+	var visual: Dictionary = c.items.definitions.query("av.world-presentation","catalog","dropped-loot")
+	if not visual.ok or visual.record.value.kind != "dropped-loot": return fail("Dropped-loot presentation unavailable.")
+	# Cosmetic entropy only. The selected stable profile is a current pile fact;
+	# rebinding/restore never samples again or advances gameplay RNG.
+	var variants: Array = visual.record.value.variants
+	var entropy: PackedByteArray = OS.get_entropy(4)
+	if entropy.size() != 4: return fail("Cosmetic pile selection unavailable.")
+	var appearance: String = variants[int(entropy.decode_u32(0))%variants.size()]
+	var present: Dictionary = presentation_ready(appearance)
+	if not present.ok: return present
 	serial += 1
 	var id := "pile-"+str(serial)
 	_work = {"id":id,"owner":weakref(owner),"record":read.record.duplicate(true),"placement":placement,"request":{}}
@@ -52,12 +64,14 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	c.items.collections.release_delivery(_world.get_ref(),create)
 	_work.container = container
 	var transfer := {"session":scope,"context":request.context,"request":request.request,"action":"transfer","id":request.id,"quantity":request.quantity,"destination":container,"mode":"automatic"}
+	if request.has("selection"):
+		transfer.action = "transfer_coins"; transfer["selection"] = request.selection.duplicate(true); transfer["profile"] = request.profile
 	_work.request = transfer
 	var moved: Dictionary = c.items.collections.execute(owner,transfer)
 	if moved.get("committed",false):
 		# No callback between ITEM's owned commit and WORLD publication.
 		var support: Dictionary = placement.support.duplicate(true); support.erase("ticket")
-		records[id] = {"id":id,"container":container.duplicate(true),"layout":_world.get_ref()._state.layout,"visit":_world.get_ref()._state.visit.id,"placement":placement.position.duplicate(),"support":support}
+		records[id] = {"id":id,"container":container.duplicate(true),"layout":_world.get_ref()._state.layout,"visit":_world.get_ref()._state.visit.id,"placement":placement.position.duplicate(),"support":support,"appearance":appearance}
 		c.items.collections.release_delivery(owner,transfer)
 		moved.pile = records[id].duplicate(true)
 	else: c.items.release_ground_pile(_world.get_ref(),scope,id,container)
@@ -77,8 +91,25 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if not value is Dictionary or value.size() != 2 or not N.integer(value.get("serial"),0,9007199254740991) or not value.get("records") is Dictionary: return fail("Complete ground-pile owner state required.")
 	for id in value.records:
 		var r: Variant = value.records[id]
-		if not r is Dictionary or r.size() != 6 or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or r.get("layout") != world.get("layout") or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
+		if not r is Dictionary or r.size() != 6+int(r.has("appearance")) or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or r.get("layout") != world.get("layout") or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
+		var display: Dictionary = core().items.definitions.query("av.world-presentation","catalog",appearance(r))
+		if not display.ok or display.record.value.kind != "billboard": return fail("Required saved pile billboard unavailable.")
+		var present: Dictionary = presentation_ready(appearance(r))
+		if not present.ok: return present
 		if not r.get("container") is Dictionary or r.container.get("category") != "container" or not IDs.valid(r.container.get("number")) or not r.get("placement") is Array or r.placement.size() != 3 or not r.placement.all(func(v): return (v is float or v is int) and is_finite(float(v)) and absf(float(v)) < 1000000) or not r.get("support") is Dictionary or not r.support.get("ok",false): return fail("Typed container, bounded placement and LOC support required.")
+	return {"ok":true}
+func appearance(record: Dictionary) -> String:
+	if record.has("appearance"): return str(record.appearance)
+	# Existing G1 records had only a procedural mound. A stable fallback renders
+	# those unchanged facts without sampling cosmetic or gameplay RNG on load.
+	return "dropped-loot-216-0"
+func presentation_ready(profile: String) -> Dictionary:
+	var resources: RefCounted = core().placement.assembly.presentation
+	var definition: Dictionary = resources.definition(profile,"billboard")
+	if not definition.ok: return definition
+	for frame: Dictionary in definition.value.frames:
+		var image: Dictionary = resources.image(frame,0)
+		if not image.ok: return fail("Required dropped-loot image unavailable.")
 	return {"ok":true}
 func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
 	var claims := {}

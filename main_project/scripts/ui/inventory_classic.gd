@@ -96,7 +96,8 @@ func render(stock: RefCounted) -> void:
 	for spec in [["info",36],["equip",58],["remove",80],["use",103]]:
 		var action: String = spec[0]
 		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
-	button(root,"gold","Carried coins · choose a quantity to drop",Rect2(226,126,31,14),view.gold,true,view.category == "gold")
+	var gold := button(root,"gold","Gold",Rect2(226,126,31,14),view.gold,true,view.currency_policy().get("mode") == "stacks" and view.category == "gold")
+	gold.tooltip_text = ""; gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
 	# DFU uses the default FONT0003 at 0.43 scale, not the narrow FONT0002.
 	details = text(root,"",Rect2(225,145,35/0.43,32/0.43))
@@ -108,7 +109,8 @@ func render(stock: RefCounted) -> void:
 	details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	details.clip_text = true
 	view._pane_nodes["hover-details"] = details
-	if not view.hovered.is_empty():
+	if view.hovered.get("gold",false): show_gold()
+	elif not view.hovered.is_empty():
 		var inspected: Dictionary = view.shell.core.items.inspect(view.context.session,view.hovered.id)
 		if inspected.ok and view.shell.core.items.collections.access(view.requester.get_ref(),{"session":view.context.session,"context":view.hovered.context},inspected.record).ok: show_item(inspected.record)
 		else: view.hovered.clear()
@@ -149,6 +151,9 @@ func show_item(record: Dictionary, fresh_pointer := false) -> void:
 	if fresh_pointer: view.world_transfer_notice = ""
 	view.hovered = {"id":record.id.duplicate(true),"context":record.custody.context}
 	detail_text(view.world_transfer_notice if not view.world_transfer_notice.is_empty() else preload("res://scripts/ui/inventory_info.gd").describe(view,record,true))
+func show_gold() -> void:
+	view.hovered = {"gold":true}; view.world_transfer_notice = ""
+	if is_instance_valid(details): detail_text(view.gold_hover_text())
 
 func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) -> void:
 	var occupant := {}
@@ -265,7 +270,7 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 	if not pane.is_empty():
 		var projection: Dictionary = view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 		if projection.ok:
-			entries = projection.entries.filter(view.grid_visible)
+			entries = projection.entries.filter(func(r: Dictionary): return view.grid_visible(r,key == "carried"))
 			if key == "carried":
 				var capacity: Dictionary = view.shell.core.items.capacity.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 				var wording := "-- / --"
@@ -279,8 +284,9 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 				var fit := minf(1.0,54.0/maxf(1,width))
 				readout.scale = Vector2.ONE*fit; readout.size = Vector2(54/fit,7/fit)
 				view._pane_nodes["carry-readout"] = readout
-				var balance := text(root,view.coin_balance_text(),Rect2(165,36,56,10),true)
-				balance.tooltip_text = view.notice; view._pane_nodes["coin-balance"] = balance
+				if view.currency_policy().get("mode") == "stacks":
+					var balance := text(root,view.coin_balance_text(),Rect2(165,36,56,10),true)
+					view._pane_nodes["coin-balance"] = balance
 	for index in maxi(16,ceili(entries.size()/2.0)*2):
 		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
 		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])

@@ -28,10 +28,37 @@ static func create(art: RefCounted, parent: Control, caption: String, initial: S
 	error.add_theme_color_override("font_color",Color("f3ef2c")); error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	error.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(error)
 	return {"panel":panel,"editor":editor,"error":error}
+static func create_currency(art: RefCounted, parent: Control, caption: String) -> Dictionary:
+	var surface := create(art,parent,"","0")
+	surface.panel.position.x = 38; surface.panel.size.x = 244
+	var label: Label = surface.panel.get_child(0)
+	label.text = caption
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var scroll := ScrollContainer.new(); scroll.position = Vector2(32,8); scroll.size = Vector2(180,24)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	surface.panel.add_child(scroll); label.reparent(scroll); label.position = Vector2.ZERO
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	surface.editor.position = Vector2(28,33); surface.editor.size = Vector2(188,12)
+	surface.error.size.x = 224
+	surface["caption"] = label; surface["caption_scroll"] = scroll
+	layout_currency(surface)
+	return surface
+static func layout_currency(surface: Dictionary) -> void:
+	var label: Label = surface.caption
+	var font: Font = label.get_theme_font("font")
+	label.custom_minimum_size = Vector2(180,0); label.size = Vector2(180,0)
+	var height: float = ceilf(maxf(font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_CENTER,180,7).y,label.get_minimum_size().y))+2
+	label.custom_minimum_size = Vector2(180,height); label.size = Vector2(180,height)
+	surface.caption_scroll.size.y = minf(height,88)
+	surface.editor.position.y = 16+surface.caption_scroll.size.y
+	surface.error.position.y = surface.editor.position.y+14
+	surface["base_height"] = maxf(58,surface.editor.position.y+26)
+	surface.panel.size.y = surface.base_height; surface.panel.position.y = (200-surface.base_height)/2
 static func error(surface: Dictionary, message: String) -> void:
 	if not is_instance_valid(surface.get("panel")): return
 	surface.error.text = message
-	surface.panel.size.y = 66 if not message.is_empty() else 44
+	surface.panel.size.y = maxf(66,float(surface.get("base_height",44))+8) if not message.is_empty() else float(surface.get("base_height",44))
 	surface.panel.position.y = (200-surface.panel.size.y)/2
 static func whole_number(raw: String, maximum: int) -> Dictionary:
 	return preload("res://scripts/ui/quantity_entry.gd").parse(raw,maximum)

@@ -27,17 +27,23 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "World presentation uses catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json"]:
+	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json","dropped_loot.json"]:
 		result.append({"root":"res://content/av","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/"+file)})
 	return result
 static func sources() -> Array:
 	var result := [{"file":"PAL.PAL","format":"classic-palette-v1"}]
-	for archive in [201,203,206,210,213]: result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
+	for archive in [201,203,206,210,213,216]: result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned presentation and provenance required."
 	match v.get("kind"):
+		"dropped-loot":
+			if not E.keys(v,["schema","kind","variants","provenance"]) or not v.variants is Array or v.variants.is_empty() or v.variants.size() > 64: return "Bounded dropped-loot billboard variants required."
+			var seen := {}
+			for variant: Variant in v.variants:
+				if not E.IDs.valid_id(variant) or seen.has(variant): return "Distinct stable dropped-loot billboard identities required."
+				seen[variant] = true
 		"scenery":
 			if not E.keys(v,["schema","kind","archive","record","profile","provenance"]) or not E.N.integer(v.archive,0,999) or not E.N.integer(v.record,0,4095) or not E.IDs.valid_id(v.profile): return "Explicit scenery source selector/profile required."
 		"preset":
@@ -71,6 +77,7 @@ static func asset(v: Variant, optional: bool) -> bool:
 	return E.keys(v,["kind","archive","record","frame"]) and v.kind == "classic" and E.N.integer(v.archive,0,999) and E.N.integer(v.record,0,4095) and E.N.integer(v.frame,0,255)
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
+	if records.get("dropped-loot",{}).get("value",{}).get("kind") != "dropped-loot": return [{"source":"dropped-loot","reason":"Required dropped-loot variants missing or wrong kind."}]
 	var issues: Array = []
 	var groups := {}
 	var selectors := {}
@@ -80,6 +87,9 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var v: Dictionary = records[id].value
 		var assets: Array = []
+		if v.kind == "dropped-loot":
+			for variant: String in v.variants:
+				if records.get(variant,{}).get("value",{}).get("kind") != "billboard": issues.append({"source":id,"target":variant,"reason":"Required dropped-loot billboard absent or wrong kind."})
 		if v.kind == "scenery":
 			var key := "%d/%d" % [v.archive,v.record]
 			if selectors.has(key): issues.append({"source":id,"target":key,"reason":"Ambiguous scenery selector."})

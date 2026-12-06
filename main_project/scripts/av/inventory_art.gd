@@ -7,6 +7,8 @@ func declare(providers: RefCounted) -> Dictionary:
 	if media == null: return {"ok":false,"reason":"Inventory art requires the media resolver."}
 	var coin: Dictionary = media.register_target("inventory.coin.gold","image",[],_coin_baseline)
 	if not coin.ok: return coin
+	var pickup: Dictionary = media.register_target("inventory.coin.pickup","audio",[],_sound_baseline.bind({"ordinal":361}))
+	if not pickup.ok: return pickup
 	for key in preload("res://scripts/data/equipment_sounds.gd").KEYS:
 		var checked: Dictionary = media.register_target("inventory.equip."+key,"audio",[],_equip_baseline.bind(key))
 		if not checked.ok: return checked
@@ -42,6 +44,21 @@ var _equip_clips := {}
 var _equip_voices: Array[WeakRef] = []
 var equip_submissions := 0
 var last_equip_sound := ""
+var pickup_submissions := 0
+var last_pickup_target := ""
+func play_coin_pickup(host: Node, target: String, playback: Node3D = null, session := "") -> void:
+	if is_instance_valid(playback):
+		var point: Vector3 = playback.listener.global_position if is_instance_valid(playback.listener) else Vector3.ZERO
+		var result: Dictionary = playback.play(session,"inventory-coins-"+str(pickup_submissions+1),{"target":target},"interface",point,Callable(),false,1.0,true)
+		if result.ok: pickup_submissions += 1; last_pickup_target = target
+		return
+	var instance: Dictionary = preload("res://scripts/av/replacement_instances.gd").audio(media.resolve(target,"audio"))
+	if not instance.ok: return
+	var player: AudioStreamPlayer = instance.player
+	host.add_child(player); player.finished.connect(player.queue_free)
+	_equip_voices = _equip_voices.filter(func(reference): return reference.get_ref() != null)
+	_equip_voices.append(weakref(player)); player.play()
+	pickup_submissions += 1; last_pickup_target = target
 func _equip_baseline(key: String) -> Dictionary:
 	var read: Dictionary = definitions.query("item.equipment","profiles","equip-sounds")
 	if not read.ok: return read
@@ -132,6 +149,7 @@ func dispose() -> void:
 		var player: Object = reference.get_ref()
 		if is_instance_valid(player): player.stop(); player.queue_free()
 	_equip_voices.clear(); _equip_clips.clear(); equip_submissions = 0; last_equip_sound = ""
+	pickup_submissions = 0; last_pickup_target = ""
 	if doll_compositor != null: doll_compositor.dispose()
 	doll_compositor = null
 	_doll_sources.clear()

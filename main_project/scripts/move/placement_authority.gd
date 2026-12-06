@@ -385,15 +385,14 @@ func ground_context(scope: String) -> Dictionary:
 	if typeof(ready.get("ok")) != TYPE_BOOL or not ready.ok: return {"ok":false,"reason":"Current collision geometry unavailable."}
 	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
 
-## PH-G1 ordinary placement: 0.30 x 0.08 x 0.30 m, 0.65 m forward,
+## Ordinary placement: 0.30 x 0.08 x 0.30 m directly below the player,
 ## at most 1 m down from 0.30 m above the feet. Never relocate laterally.
 func prepare_ground_pile(owner: Object, scope: String) -> Dictionary:
 	if owner != core.world or scope != _actor_scope or not core.snapshot().ready or _committing: return {"ok":false,"kind":"ground_drop_rejected","reason":"Current MOVE placement required."}
 	var pose := sensory_pose(scope,_state.get("ticket",{}))
 	if not pose.ok: return pose
 	var sole: Vector3 = pose.position-Vector3.UP*(float(pose.shape.height)*0.5+0.01)
-	var forward: Vector3 = pose.forward; forward.y = 0
-	var centre: Vector3 = sole+forward.normalized()*0.65+Vector3.UP*0.30
+	var centre: Vector3 = sole+Vector3.UP*0.30
 	var checked := _ground_pile_support(_state.ticket,centre,1.0,[pose.rid])
 	if not checked.ok: return checked
 	var eye: Vector3 = pose.eye

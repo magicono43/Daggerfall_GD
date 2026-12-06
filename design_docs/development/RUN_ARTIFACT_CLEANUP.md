@@ -1,3 +1,17 @@
+## 2026-12-06 PH-14 G1 stock Gold follow-up
+
+Compacted 19 exact owned direct-run roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Launcher/final cleanup removed 366 isolated
+files /16,487,793 logical bytes. Independent verification checked 292 recovery
+archive entries, 227 retained evidence hashes and 680 final runtime hashes.
+Retained 263 compact report/input/capture files /11,598,300 logical bytes; no
+copied project, full build or export was created/retained. Exact descendant/
+no-reparse paths, archive hashes and repeated activity checks guarded native
+PowerShell deletion. Unique inspection metadata/scripts remain. Earlier G1 roots
+were excluded except the exact new tender check. No external/player/source
+storage mutation or allocated-byte claim. See [follow-up evidence](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+and `main_project/tests/.runs/ph-gold-feedback-dev/{deletion-plan,cleanup-verification,independent-verification}.json`.
+
 ## 2026-12-05 PH-14 G1 physical gold
 
 Compacted 43 exact owned direct-run roots after all launchers returned and

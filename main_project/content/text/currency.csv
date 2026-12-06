@@ -1,4 +1,10 @@
 schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
-text-catalog-v1,text-token-v1,currency,en,gold_single,add,en,false,false,,false,Gold coin
-text-catalog-v1,text-token-v1,currency,en,gold_plural,add,en,false,false,,false,Gold coins
+text-catalog-v1,text-token-v1,currency,en,gold_single,add,en,false,false,,false,Gold Piece
+text-catalog-v1,text-token-v1,currency,en,gold_plural,add,en,false,false,,false,Gold Pieces
 text-catalog-v1,text-token-v1,currency,en,gold_unit,add,en,false,false,,false,gold
+text-catalog-v1,text-token-v1,currency,en,ui_prompt,add,en,false,false,amount:string:plain|name:string:plain,false,You have {amount:string:plain} {name:string:plain}. How many do you wish to drop?
+text-catalog-v1,text-token-v1,currency,en,ui_carried,add,en,false,false,amount:string:plain|name:string:plain,false,{amount:string:plain} {name:string:plain}
+text-catalog-v1,text-token-v1,currency,en,ui_weight,add,en,false,false,weight:string:plain,false,Weight: {weight:string:plain} kg
+text-catalog-v1,text-token-v1,currency,en,ui_condition,add,en,false,false,,false,Condition: New
+text-catalog-v1,text-token-v1,currency,en,ui_worth,add,en,false,false,amount:string:plain|unit:string:plain,false,Worth: {amount:string:plain} {unit:string:plain}
+text-catalog-v1,text-token-v1,currency,en,ui_info_weight,add,en,false,false,weight:string:plain,false,Weight: {weight:string:plain} kilograms

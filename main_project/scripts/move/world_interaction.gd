@@ -392,6 +392,27 @@ func _open(intent: Dictionary) -> Dictionary:
 	if not opened.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
 	if shell.inventory_view.has_method("set_mode"): shell.inventory_view.set_mode("transfer")
 	return result("handled")
+## Adopt the just-created, visible ground remote while inventory remains open.
+## It receives the same live collider/reach/LOS/access lease as ordinary Grab.
+func dropped_inventory(owner: Object, id: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var shell: RefCounted = _shell.get_ref()
+	if _player == null or owner != _player.get_ref() or not _lease.is_empty() or not shell.inventory_view.active() or not core.world.piles.records.has(id): return {"ok":false,"kind":"stale_world_access"}
+	var binding: Dictionary = _bindings.get(id,{})
+	var collider: Object = binding.get("collider").get_ref() if binding.has("collider") else null
+	var physics := _physics()
+	if not physics.ok or not is_instance_valid(collider): return {"ok":false,"kind":"stale_world_access"}
+	var target: Dictionary = _targets.get(collider.get_instance_id(),{}).duplicate(true)
+	if target.is_empty(): return {"ok":false,"kind":"stale_world_access"}
+	var p: Array = target.position
+	target["hit"] = [p[0],p[1]+0.08,p[2]]; target["geometry_serial"] = physics.serial
+	var accessed := _access(target)
+	if not accessed.ok: return accessed
+	_serial += 1
+	var remote := {"context":target.context,"inventory":target.container.duplicate(true)}
+	_lease = {"id":"interaction-"+str(_serial),"target":target,"mode":"grab","facts":accessed.facts,"remote":remote}
+	return {"ok":true,"remote":remote.duplicate(true),"world_access":_lease.id}
+
 func close_world(owner: Object, id: String) -> void:
 	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref(): _lease.clear()
 	_core.get_ref().world.piles.collect_empty()
@@ -454,7 +475,8 @@ func transfer(owner: Object, r: Dictionary, expected_revision := -1) -> Dictiona
 	# stale callbacks fail against current state without retaining action IDs.
 	if expected_revision < 0: return {"ok":false,"kind":"required_item_revision"}
 	if _busy or not lease_current(owner): return {"ok":false,"kind":"stale_world_access"}
-	if r.get("action") not in ["transfer","transfer_fitting"] or not requires_guard(owner,r): return {"ok":false,"kind":"unauthorized_world_request"}
+	if r.get("action") not in ["transfer","transfer_fitting","transfer_coins"] or not requires_guard(owner,r): return {"ok":false,"kind":"unauthorized_world_request"}
+	if r.action == "transfer_coins" and not _lease.facts.required.is_empty(): return {"ok":false,"kind":"required_multi_coin_followup"}
 	_busy = true; _permit = r.duplicate(true)
 	var before: Dictionary = _core.get_ref().items.inspect(_scope,r.id)
 	if not before.ok or (expected_revision >= 0 and before.record.revision != expected_revision):

@@ -15,6 +15,13 @@ changes. Existing settled boundaries and owner/provider checks remain.
 
 # ITEM persistence participant v1
 
+**Stock Gold follow-up:** [Current evidence](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+keeps hidden carried balances as the same physical ITEM records. Currency view
+mode/text/audio are cosmetic compatibility exclusions. WORLD now retains a chosen
+pile billboard profile, checked with its current required resource before native
+replacement. Actual contents, quantities, values, weights, origins and custody
+remain current owner facts; UI drafts/remotes do not become restored authority.
+
 **M2 P2 integration, 2026-12-02:** P2 supports a real empty entry inventory under the narrow `builtin.walking-inventory-v1` requester declaration. Its ITEM-allocated collection, revision-one empty arrangement, counters and custody restore normally. Native/corpse cross-owner checks distinguish this qualified entry context from retained no-grant corpse custody. No possessions, grants, equipment callbacks or owner obligations are fabricated or omitted. See the
 [P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

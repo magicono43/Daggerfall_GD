@@ -1,4 +1,5 @@
 extends RefCounted
+const Currency = preload("res://scripts/ui/inventory_currency.gd")
 ## Stock UI-013. Modes and selections are UI state; only ITEM commits mutations.
 ## Context is an explicit composition binding, never a global player lookup.
 var shell: RefCounted
@@ -151,10 +152,24 @@ func _current(target: Dictionary) -> bool:
 func select(target: Dictionary) -> void:
 	if _current(target): selection = target.duplicate(true)
 func gold() -> void:
+	if not active() or not feedback.is_empty(): return
+	if currency_policy().get("mode") == "balance":
+		var coins: Dictionary = Currency.snapshot(self)
+		if not coins.ok: feedback_message("Current coins unavailable."); refresh(); return
+		var target := {"session":context.session,"context":context.context,"inventory":context.inventory.duplicate(true),"destination":context.get("remote",{}).get("inventory",{}),"id":{},"item_revision":0,"quantity":0,"generation":_generation,"layer":layer,"remote":false}
+		if not coins.records.is_empty(): target = _capture(coins.records[0],context)
+		target["quantity_action"] = "gold"; target["coin_profile"] = coins.profile; target["selection"] = coins.selection
+		target.quantity = mini(coins.quantity,shell.core.items.collections.LIMIT); target["gold_amount"] = coins.quantity
+		quantity_draft = target
+		var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
+		quantity_draft["prompt"] = opened.get("id",""); quantity_draft["quantity_request"] = _request_id(); quantity_draft["raw_text"] = "0"
+		hovered = {"gold":true}; shell.schedule_render(); return
 	category = "gold"; mode = "drop"; _scroll.clear()
 	notice = "Carried coins: "+coin_balance_text()+". Select carried coins to drop a quantity. Use Remove to deposit into the open container."
 	world_transfer_notice = ""
 	refresh()
+func currency_policy() -> Dictionary: return Currency.policy(self)
+func gold_hover_text() -> String: return Currency.carried(self)
 func coin_balance_text() -> String:
 	var wallet: Dictionary = shell.core.items.money.wallet(requester.get_ref(),context,context.inventory)
 	if not wallet.ok: return "Coins unavailable"
@@ -231,17 +246,46 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	refresh()
 	return result
 func _world_notice(outcome: Dictionary, target: Dictionary) -> String:
-	world_transfer_notice = shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
+	if outcome.ok and not target.remote:
+		world_transfer_notice = "Items dropped into a new ground pile." if outcome.has("pile") else "Items moved into the open container."
+	else: world_transfer_notice = shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
 	return world_transfer_notice
 
 func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
-	if target.destination.is_empty(): return {"ok":false,"kind":"no_destination"}
+	var destination: Dictionary = context.inventory if target.remote else context.get("remote",{}).get("inventory",{})
+	if target.destination != destination: return {"ok":false,"kind":"stale_world_access"}
+	if target.destination.is_empty():
+		if target.remote or fitting: return {"ok":false,"kind":"no_destination"}
+		return _drop_ground(target,target.quantity if quantity < 0 else quantity)
 	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
 	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
 	var r := {"session":target.session,"context":target.context,"request":target.request,"action":"transfer_fitting" if fitting else "transfer","id":target.id,"quantity":target.quantity if quantity < 0 else quantity,"destination":target.destination,"mode":"automatic"}
-	if context.has("world_access"): return shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision)
-	return shell.core.items.collections.execute(requester.get_ref(),r)
+	var result: Dictionary = shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision) if context.has("world_access") else shell.core.items.collections.execute(requester.get_ref(),r)
+	if result.get("committed",false) and result.ok and target.remote and r.destination == context.inventory and found.record.get("money",{}).get("form") == "coin":
+		shell.host.controller.providers.inventory_art.play_coin_pickup(shell.host,currency_policy().pickup_sound,shell.local_audio,context.session)
+	if not context.has("world_access") and result.ok: shell.core.items.collections.release_delivery(requester.get_ref(),r)
+	return result
+func _drop_ground(target: Dictionary, amount: int) -> Dictionary:
+	var request := {"session":target.session,"context":target.context,"request":target.request,"id":target.id,"quantity":amount}
+	if target.has("coin_profile"):
+		request["profile"] = target.coin_profile; request["selection"] = target.selection.duplicate(true)
+	var moved: Dictionary = shell.core.world.piles.drop(requester.get_ref(),request,target.item_revision)
+	if moved.get("committed",false):
+		shell.interaction_targets.synchronize()
+		var remote: Dictionary = shell.core.interactions.dropped_inventory(requester.get_ref(),moved.pile.id)
+		if remote.ok:
+			context["remote"] = remote.remote; context["world_access"] = remote.world_access
+			_generation += 1; selection.clear() # Pending old controls cannot create another remote before repaint.
+		else:
+			return moved.merged({"ok":false,"kind":"drop_remote_unavailable","reason":"Items were dropped. Close inventory and interact with the pile."},true)
+	return moved
+func _gold_transfer(target: Dictionary, amount: int) -> Dictionary:
+	if not _current(target): return {"ok":false,"kind":"stale_ui"}
+	if context.get("remote",{}).get("inventory",{}) != target.destination: return {"ok":false,"kind":"stale_world_access"}
+	if target.destination.is_empty(): return _drop_ground(target,amount)
+	var request := {"session":target.session,"context":target.context,"request":target.request,"id":target.id,"quantity":amount,"destination":target.destination,"action":"transfer_coins","mode":"automatic","profile":target.coin_profile,"selection":target.selection}
+	return shell.core.interactions.transfer(requester.get_ref(),request,target.item_revision)
 
 func equip_to_slot(slot: String) -> Dictionary:
 	if mode != "equip" or not _current(selection):
@@ -283,10 +327,10 @@ func _release_quantity_surface() -> void:
 	_quantity_surface.clear(); _quantity = null
 func submit_quantity_text(raw: String, expected: String) -> Dictionary:
 	if shell == null or expected != quantity_draft.get("prompt") or shell.windows.top().get("id") != expected: return {"ok":false,"kind":"stale_prompt"}
-	var parsed := preload("res://scripts/ui/parchment_entry.gd").whole_number(raw,int(quantity_draft.quantity))
+	var parsed := preload("res://scripts/ui/quantity_entry.gd").parse(raw,int(quantity_draft.quantity),0 if quantity_draft.get("quantity_action") == "gold" else 1)
 	if not parsed.ok:
 		quantity_draft.raw_text = raw
-		quantity_draft.error = "Enter a whole number from 1 to "+str(quantity_draft.quantity)+"."
+		quantity_draft.error = "Enter a whole number from "+("0" if quantity_draft.get("quantity_action") == "gold" else "1")+" to "+str(quantity_draft.quantity)+"."
 		preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,quantity_draft.error)
 		return {"ok":false,"kind":"invalid_quantity"}
 	return submit_quantity(int(parsed.value),false,expected)
@@ -297,14 +341,19 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 	if not expected.is_empty() and expected != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
 	if quantity_draft.is_empty() or shell.windows.top().get("id") != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
 	var target := quantity_draft.duplicate(true)
+	if target.quantity_action == "gold" and amount == 0:
+		cancel_quantity(); return {"ok":true,"kind":"unchanged"}
 	shell.windows.close(target.prompt)
 	_release_quantity_surface()
 	quantity_draft.clear()
 	target.request = target.quantity_request
 	var result: Dictionary
-	if target.quantity_action == "drop":
+	if target.quantity_action == "gold":
+		result = _gold_transfer(target,amount) if not fitting else {"ok":false,"kind":"unsupported_quantity_policy"}
+		hovered = {"gold":true}
+	elif target.quantity_action == "drop":
 		if not _current(target) or fitting: result = {"ok":false,"kind":"stale_ui"}
-		else: result = shell.core.world.piles.drop(requester.get_ref(),{"session":target.session,"context":target.context,"request":target.request,"id":target.id,"quantity":amount},target.item_revision)
+		else: result = _transfer(target,amount,false)
 		notice = "Dropped %d coins in a new pile." % amount if result.ok else result.get("reason","The drop could not be placed.")
 	elif target.quantity_action == "split":
 		var found: Dictionary = shell.core.items.inspect(target.session,target.id)
@@ -327,7 +376,7 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 		quantity_draft = target.duplicate(true)
 		quantity_draft["draft_value"] = amount
 		quantity_draft["raw_text"] = str(amount)
-		quantity_draft["error"] = "That quantity cannot be moved. Choose another amount or Cancel." if target.quantity_action == "transfer" else "That quantity cannot be split. Choose another amount or Cancel."
+		quantity_draft["error"] = "The coins or destination changed. Cancel and choose Gold again." if target.quantity_action == "gold" and result.get("kind") in ["stale_item","stale_coin_selection","stale_world_access","missing_or_retired"] else "That quantity cannot be moved. Choose another amount or Cancel."
 		var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
 		quantity_draft.prompt = opened.get("id","")
 	shell.schedule_render()
@@ -392,7 +441,9 @@ func inventory_options() -> Dictionary:
 	# Existing complete v1 view replacements without this additive field keep
 	# their prior display behavior. The shipped stock definition opts in explicitly.
 	return _presentation.get("inventory",{"hide_equipped":false,"show_all":true,"default_category":"all"})
-func grid_visible(record: Dictionary) -> bool:
+func grid_visible(record: Dictionary, carried := true) -> bool:
+	var currency := currency_policy()
+	if currency.get("mode") == "balance" and record.get("money",{}).get("form") == "coin" and record.profile == currency.primary: return not carried
 	return not (inventory_options().hide_equipped and record.state.equipped) and _matches_category(record)
 func _label(parent: Node, text: String) -> Label:
 	var label := Label.new()
@@ -535,7 +586,13 @@ func render_legacy() -> void:
 		var action: String = value
 		_button(actions,"mode-"+action,("• " if mode == action else "")+action.capitalize(),set_mode.bind(action))
 	_button(actions,"quantity","Split / Move\nQuantity",func(): open_quantity(selection))
-	_button(actions,"gold","Gold · "+coin_balance_text(),gold)
+	var gold_button := _button(actions,"gold","Gold" if currency_policy().mode == "balance" else "Gold · "+coin_balance_text(),gold)
+	gold_button.tooltip_text = ""
+	var gold_details := _label(actions,"")
+	_pane_nodes["hover-details"] = gold_details
+	gold_button.mouse_entered.connect(func(): gold_details.text = gold_hover_text())
+	gold_button.focus_entered.connect(func(): gold_details.text = gold_hover_text())
+	if hovered.get("gold",false): gold_details.text = gold_hover_text()
 	_button(actions,"exit","Exit",close)
 	if not context.get("remote",{}).is_empty(): _pane(panes,context.remote,"Accessible remote","remote")
 	else:
@@ -566,7 +623,7 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 	var projection: Dictionary = shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
 	if not projection.ok: _label(rows,"Unavailable: "+str(projection.get("kind"))); return
 	for record: Dictionary in projection.entries:
-		if not grid_visible(record): continue
+		if not grid_visible(record,key == "carried"): continue
 		var target := _capture(record,pane)
 		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
@@ -591,8 +648,19 @@ func render_quantity() -> void:
 	var fit := minf(overlay.size.x/320.0,overlay.size.y/240.0)
 	page.scale = Vector2(fit,fit*1.2); page.position = (overlay.size-Vector2(320,240)*fit)/2
 	page.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; overlay.add_child(page)
-	_quantity_surface = preload("res://scripts/ui/parchment_entry.gd").create(shell.host.controller.providers.creation_art,page,"Pick how many items (max %d)?" % int(quantity_draft.quantity),str(quantity_draft.get("raw_text",quantity_draft.get("draft_value",1))))
+	var gold_prompt: bool = quantity_draft.get("quantity_action") == "gold"
+	var caption: String = Currency.phrase(self,"prompt",{"amount":str(quantity_draft.gold_amount),"name":Currency.label(self,quantity_draft.coin_profile,"singular" if quantity_draft.gold_amount == 1 else "plural")}) if gold_prompt else "Pick how many items (max %d)?" % int(quantity_draft.quantity)
+	var Entry = preload("res://scripts/ui/parchment_entry.gd")
+	_quantity_surface = Entry.create_currency(shell.host.controller.providers.creation_art,page,caption) if gold_prompt else Entry.create(shell.host.controller.providers.creation_art,page,caption,str(quantity_draft.get("raw_text",quantity_draft.get("draft_value",1))))
 	_quantity = _quantity_surface.editor
+	if gold_prompt:
+		_quantity.text = str(quantity_draft.get("raw_text","0")); _quantity.minimum = 0
+		var font: Font = _quantity_surface.caption.get_theme_font("font")
+		for index in caption.length():
+			if caption.unicode_at(index) not in [9,10,13,32] and not font.has_char(caption.unicode_at(index)):
+				var projected: Dictionary = shell.host.controller.providers.presentation.literal(caption,"body")
+				_quantity_surface.caption.add_theme_font_override("font",projected.font); break
+		Entry.layout_currency(_quantity_surface)
 	var editor := _quantity
 	var prompt: String = quantity_draft.prompt
 	var maximum: int = int(quantity_draft.quantity)
@@ -601,11 +669,11 @@ func render_quantity() -> void:
 	editor.text_changed.connect(func(value):
 		if quantity_draft.get("prompt") != prompt: return
 		quantity_draft.raw_text = value
-		if preload("res://scripts/ui/parchment_entry.gd").whole_number(value,maximum).ok:
+		if preload("res://scripts/ui/quantity_entry.gd").parse(value,maximum,0 if gold_prompt else 1).ok:
 			quantity_draft.error = ""; preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,""))
 	editor.connect("rejected",func():
 		if quantity_draft.get("prompt") == prompt:
-			quantity_draft.error = "Enter a whole number from 1 to "+str(maximum)+"."
+			quantity_draft.error = "Enter a whole number from "+("0" if gold_prompt else "1")+" to "+str(maximum)+"."
 			preload("res://scripts/ui/parchment_entry.gd").error(_quantity_surface,quantity_draft.error))
 	editor.text_submitted.connect(func(value):
 		if shell == null or quantity_draft.get("prompt") != prompt or shell.windows.top().get("id") != prompt: return
@@ -613,6 +681,7 @@ func render_quantity() -> void:
 	var actions := [["exact","OK",func(): submit_quantity_text(editor.text,prompt)],["all","All",func(): submit_quantity(maximum,false,prompt)]]
 	if quantity_draft.get("quantity_action") == "transfer": actions.append(["fitting","Fit",func(): submit_quantity(maximum,true,prompt)])
 	actions.append(["cancel","Cancel",cancel_quantity.bind(prompt)])
+	if gold_prompt and _classic: actions.clear() # Classic input: Enter/Confirm accepts; Back cancels.
 	for index in actions.size():
 		var spec: Array = actions[index]
 		var control := _button(_quantity_surface.panel,spec[0],spec[1],spec[2])

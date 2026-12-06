@@ -2,6 +2,24 @@
 
 # ITEM capacity and tender v1
 
+## Current stock currency presentation follow-up
+
+The [stock Gold follow-up](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
+supersedes G1's default visible coin rows/filter-style Gold control. The stock
+`inventory-currency` policy (`currency-view`) uses `balance`: primary carried rows
+are hidden, Gold opens an aggregate quantity prompt immediately without changing
+mode/category, and hover shows actual count/weight. Zero cancels. Physical coins
+remain in ITEM. Other denominations remain ordinary rows; authorable `stacks`
+mode retains denomination rows/filter behavior. Required text signatures, primary
+custody denomination and image/audio types validate atomically. Pickup audio is
+logical `inventory.coin.pickup` (baseline external sound ordinal 361).
+
+The read-only policy and coin display are excluded from mechanical persistence
+compatibility. `collections.transfer_coins` moves an exact primary quantity across
+current source stacks in one ordinary plan. It validates source selection IDs,
+revisions/counts, state/access, capacity and destination; it does not mint/relabel
+coins. A prompt is only a current draft, released on confirm/cancel/retire.
+
 ## PH-14 G1 current physical-coin extension
 
 The [G1 execution ledger](evidence/PH-14-G1-2026-12-05.md) records current work

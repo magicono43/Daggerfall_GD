@@ -5,6 +5,10 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 		var display: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		var unit: Dictionary = view.shell.host.controller.providers.presentation.phrase(display.record.value.unit_label) if display.ok else {"ok":false}
 		var amount: Dictionary = preload("res://scripts/item/accounting.gd").multiply(record.quantity,record.money.value)
+		var Currency = preload("res://scripts/ui/inventory_currency.gd")
+		if view.currency_policy().get("mode") == "balance":
+			var mass: Dictionary = preload("res://scripts/item/accounting.gd").multiply(record.weight_nanokg,record.quantity)
+			return "\n".join([view._name(record),Currency.phrase(view,"condition"),Currency.phrase(view,"worth",{"amount":str(amount.get("value","Overflow")),"unit":unit.get("text",record.money.unit)}),Currency.phrase(view,"info_weight",{"weight":Currency.mass(mass.value) if mass.ok else "Overflow"})])
 		return "%s\nQuantity: %d\nUnit value: %d %s\nValue: %s %s\nWeight: %s%s" % [view._name(record),record.quantity,record.money.value,unit.get("text",record.money.unit),str(amount.get("value","Overflow")),unit.get("text",record.money.unit),coin_weight(record.weight_nanokg,record.quantity),"" if compact else " (%s each)" % coin_weight(record.weight_nanokg,1)]
 	var configured: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles","item-info")
 	if not configured.ok: return view._name(record)
