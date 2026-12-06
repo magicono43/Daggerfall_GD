@@ -157,3 +157,29 @@ The rendered result retains `enemy-course.png`: neutral capsules represent
 committed enemies and a box marks blocked placement. There is no enemy art,
 pursuit, attack, spell playback or physical-device qualification claim. Review
 the compact execution ledger for exact versioned results and deferred obligations.
+
+
+## PH-07 P1 current population / lifetime boundary, 2026-12-06
+
+The issued P1 assignment extends the accepted construction component through
+[DUNGEON_POPULATION_CONTRACT.md](DUNGEON_POPULATION_CONTRACT.md). LOC produces
+checked source slots from effective layout bindings; WORLD grants the exact current
+fresh visit. A string/ready session cannot authorize a new population occupant.
+
+`_operations` now contains genuinely unfinished construction/cancellation only.
+`_residents` and the actor/source indexes contain current identities, selected
+immutable definitions, assigned level/maximum health and original inventory/loot
+association. A settled resident is not a retained construction receipt. NPC health
+rolls, gear requests/results, attempts and callback/phase trees end at publication;
+CHAR candidate input, MOVE placement receipts and ITEM initial deliveries release
+when consumed. Body/support commitment precedes possessions, so optional placement
+exhaustion cannot strand granted items. The old 4,096 completed-operation guard and
+NPC equipment-acknowledgment history are removed. Earlier retained-history examples
+and native-unavailable statements above are historical within their original scope.
+
+The current ordinary native format is `npc-native-v3`, with compact assigned-health
+maxima. It validates complete unordered associations through current WORLD, CHAR,
+MOVE, ITEM and corpse facts. It does not migrate old construction-history saves.
+Unsupported genuinely unfinished work still blocks capture. The P1 execution
+ledger records the exact focused coverage and remaining gates; this is not a new
+acceptance of all enemy or location capabilities.

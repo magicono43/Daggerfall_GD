@@ -191,7 +191,7 @@ func _enemy(record: Dictionary) -> Dictionary:
 	if not read.ok: return read
 	var v: Dictionary = read.record.value
 	var e: Variant = record.enemy
-	if v.kind != "archetype" or not e is Dictionary or e.size() != 5 or not a.Paths.valid_id(e.get("operation")) or not e.get("assignment") is Dictionary or e.assignment.size() != 2 or not a._number(e.assignment.get("level"),1,4096) or not preload("res://scripts/rule/enemy_health.gd").valid_state(e.assignment.get("health")) or not e.assignment.health.settled: return fail("Invalid retained NPC assignment.")
+	if v.kind != "archetype" or not e is Dictionary or e.size() != 5 or not a.Paths.valid_id(e.get("operation")) or not e.get("assignment") is Dictionary or e.assignment.size() != 2 or not a._number(e.assignment.get("level"),1,4096) or not preload("res://scripts/rule/enemy_health.gd").valid_assignment(e.assignment.get("health"),int(e.assignment.get("level",0)),v.health): return fail("Invalid retained NPC assignment.")
 	var level: int = e.assignment.level
 	var profile: Dictionary = Plain.normalize(v.health.duplicate(true))
 	if profile.mode == "class": profile.level = level
@@ -201,7 +201,7 @@ func _enemy(record: Dictionary) -> Dictionary:
 	for id in a.Policy.SKILLS: skills[id] = mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*level+int(v.setup.skill_offset))
 	if not spells.is_empty():
 		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
-	if e.assignment.health.profile != profile or record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or record.required_sources != [] or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
+	if record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or record.required_sources != [] or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
 	return {"ok":true,"career":{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}},"magicka":0 if spells.is_empty() else int(v.setup.magicka_per_level)*level+int(v.setup.magicka_offset)}
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
@@ -230,7 +230,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			var entry: Dictionary = staged.entries[id]
 			a._actors[id] = {"record":entry.record,"derived":entry.derived,"definition":entry.definition}
 			a._bindings[id] = entry.bindings
-			if entry.kind == "enemy": a._enemy_candidates[id] = {"input":{"operation":entry.record.enemy.operation,"archetype":entry.record.career,"assignment":entry.record.enemy.assignment.duplicate(true),"content":packet.content},"entry":a._actors[id],"committed":true}
+			if entry.kind == "enemy": a._enemy_candidates[id] = {"entry":a._actors[id]}
 		_published = packet.ticket.duplicate(true)
 		for id in staged.entries:
 			if core.ticket() != packet.ticket: return fail("CHAR scope retired after publication.","stale_character")

@@ -14,10 +14,12 @@ var _ticket := {}
 var _published := {}
 var _geometry_work := {}
 var piles: RefCounted
+var population: RefCounted
 var treasure: RefCounted
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
+	population = preload("res://scripts/world/dungeon_population.gd").new(self)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
 	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
@@ -95,7 +97,7 @@ func interaction_access(request: Dictionary) -> Dictionary:
 
 func geometry(scope: String) -> Dictionary:
 	if scope != _scope or _ticket.is_empty() or not is_instance_valid(_assembly()): return {}
-	var ready: Dictionary = _assembly().readiness(_ticket)
+	var ready: Dictionary = _assembly().geometry_context(_ticket)
 	if not ready.get("collision_ready",false): return {}
 	return {"layout":_state.layout,"visit":_state.visit.id,"geometry_version":ready.geometry_version,"context_version":ready.context_version}
 
@@ -112,7 +114,7 @@ func money_intake(request: Dictionary) -> Dictionary:
 	return {"ok":true,"authorized":true} if not treasure._work.is_empty() and _core.get_ref().fresh_entry_current(_core.get_ref().provider,treasure._entry) and _core.get_ref().items.loot.coin_request_current(self,request) else fail("Only selected unfinished dungeon gold may be issued.")
 func collection_intake(_request: Dictionary) -> Dictionary: return fail("Pile contents require a checked transfer.")
 func collection_state(_request: Dictionary) -> Dictionary: return fail("Special pile state requires its real owner.")
-func save_revision(scope: String) -> String: return Hash.digest([_state,piles.snapshot(),treasure.snapshot()]) if scope == _scope else ""
+func save_revision(scope: String) -> String: return Hash.digest([_state,piles.snapshot(),treasure.snapshot(),population.state]) if scope == _scope else ""
 func save_capture(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core._save_capture: return fail("Actual SAVE capture fence required.")
@@ -124,6 +126,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var payload := _state.duplicate(true)
 	if not piles._work.is_empty(): return fail("Finish the ground drop before saving.")
 	if not treasure._work.is_empty() or not treasure._entry.is_empty(): return fail("Finish dungeon source publication before saving.")
+	if not population._entry.is_empty() or not population._work.is_empty(): return fail("Finish dungeon population before saving.")
+	if not population.state.is_empty(): payload["population"] = population.state.duplicate(true)
 	payload["piles"] = piles.snapshot()
 	if not treasure.records.is_empty(): payload["treasure"] = treasure.snapshot()
 	if payload.schema == FRESH_DUNGEON: payload.schema = VERSION
@@ -139,7 +143,7 @@ func validate_fresh(payload: Dictionary) -> Dictionary:
 
 func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
-	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12)+int(payload.has("piles"))+int(payload.has("treasure")) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12)+int(payload.has("piles"))+int(payload.has("treasure"))+int(payload.has("population")) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
 	if payload.has("piles"):
 		var checked: Dictionary = piles.validate(payload.piles,payload)
 		if not checked.ok: return checked
@@ -171,6 +175,8 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
 	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
 	if not fresh_dungeon:
+		var population_check: Dictionary = population.validate(payload.get("population",{}),payload)
+		if not population_check.ok: return population_check
 		var source_check: Dictionary = treasure.validate(payload.get("treasure",{}),payload)
 		if not source_check.ok: return source_check
 	return {"ok":true}
@@ -184,6 +190,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not linked.ok: return linked
 	linked = treasure.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
+	linked = population.validate_links(world,payloads.get("base/npc",{}))
+	if not linked.ok: return linked
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
@@ -193,11 +201,15 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
 		if not selected.ok: return fail("Required saved door scenario unavailable.")
 		var expected: Array = selected.record.value.requirements.opponents
-		var operations: Dictionary = payloads.get("base/npc",{}).get("operations",{})
-		if operations.size() != expected.size(): return fail("Saved authored population differs from the scenario.")
-		if not expected.is_empty():
-			var operation: Dictionary = operations.values()[0]
-			if operation.request.slot != expected[0].slot or operation.request.archetype != expected[0].archetype: return fail("Saved authored slot/archetype differs.")
+		var operations: Dictionary = payloads.get("base/npc",{}).get("records",{})
+		if not world.has("population"):
+			var associations := {}
+			for operation: Dictionary in operations.values():
+				if associations.has(operation.request.slot): return fail("Duplicate saved authored source.")
+				associations[operation.request.slot] = operation.request.archetype
+			var wanted := {}
+			for opponent: Dictionary in expected: wanted[opponent.slot] = opponent.archetype
+			if associations != wanted: return fail("Saved authored source associations differ from the scenario.")
 		var combat: Dictionary = selected.record.value.requirements.combat
 		if rules.physical.configuration.player_model != combat.player_model or rules.physical.configuration.origin.identity.record != combat.policy or rules.player.configuration.profile_id != combat.profile: return fail("Saved physical/player configuration differs from the required scenario definitions.")
 		return {"ok":true}
@@ -206,15 +218,15 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var selected: Dictionary = _core.get_ref().actors.definitions.query(scenarios.DOMAIN,"catalog",scenarios.MELEE_KEY)
 		if not selected.ok or rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false): return fail("Encounter requires enabled physical and player owners.")
 		var npc: Dictionary = payloads.get("base/npc",{})
-		if npc.get("operations",{}).size() != 1: return fail("Encounter requires its original single NPC construction.")
-		var operation: Dictionary = npc.operations.values()[0]
+		if npc.get("records",{}).size() != 1: return fail("Encounter requires its original single NPC construction.")
+		var operation: Dictionary = npc.records.values()[0]
 		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
 		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype: return fail("Encounter slot/archetype differs.")
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
 			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported encounter possession requires its real native owner.")
 		return {"ok":true}
 	if rules.get("physical") != {"schema":"physical-native-v2","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v2","disabled":true}: return fail("Walking-only capability requires current disabled combat owners.")
-	if not payloads.get("base/npc",{}).get("operations",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")
+	if not payloads.get("base/npc",{}).get("records",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")
 	return {"ok":true}
 
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
@@ -235,9 +247,11 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			_state.erase("piles")
 			treasure.records = _state.get("treasure",{}).duplicate(true)
 			_state.erase("treasure")
+			population.state = _state.get("population",{}).duplicate(true)
+			_state.erase("population")
 			return {"ok":true,"request":packet}
 		"geometry":
-			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles"); expected.erase("treasure")
+			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles"); expected.erase("treasure"); expected.erase("population")
 			if _scope != packet.ticket.scope or _state != expected or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
 			_geometry_work = packet.duplicate(true)
 			call_deferred("_build_geometry",packet.duplicate(true))
@@ -291,4 +305,5 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()
 	piles.retire()
+	population.retire()
 	treasure.retire()

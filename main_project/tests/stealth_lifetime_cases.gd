@@ -46,7 +46,7 @@ class Facts extends RefCounted:
 		return {"ok":not prepare_fails}
 class Senses extends "res://scripts/npc/sensing.gd":
 	var geometry_fails := false
-	func _geometry(_observer: String, _target: String) -> Dictionary:
+	func _geometry(_observer: String, _target: String, _observation_only := false) -> Dictionary:
 		if geometry_fails: return {"ok":false,"kind":"geometry_unavailable"}
 		return {"ok":true,"distance":5.0,"visible":false,"acoustic":false,"clue_clear":true,"position":Vector3.ZERO,"ticket":{"request":{"layout":"test-layout","content_ticket":1,"core_ticket":{}}}}
 class Reconstruction extends RefCounted:

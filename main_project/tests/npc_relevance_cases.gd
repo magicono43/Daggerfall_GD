@@ -1,0 +1,235 @@
+extends SceneTree
+## Focused scheduling contract with controlled geometry/owner notifications.
+## Production classifiers, DATA validator and native state are real.
+const Relevance = preload("res://scripts/npc/relevance.gd")
+const Policy = preload("res://scripts/data/npc_relevance.gd")
+var checks := 0
+var failures := []
+var core: RefCounted
+var sense: RefCounted
+var owner: RefCounted
+var elapsed := 0
+var interval := 0
+
+class Definitions extends RefCounted:
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json")).entries[0].value
+	var bound := true
+	var identity := {"domain":"npc.relevance","package":"@course","local":"profiles#dungeon-ground","record":"dungeon-ground"}
+	func content_ticket() -> int: return 1
+	func point_query(_domain: String, _context: Dictionary) -> Dictionary:
+		return {"ok":true,"bound":true,"profile":"dungeon-ground","value":policy.duplicate(true),"identity":identity.duplicate(true)} if bound else {"ok":true,"bound":false}
+	func query(_domain: String, _path: String, id: String) -> Dictionary:
+		return {"ok":true,"record":{"value":policy.duplicate(true),"identity":identity.duplicate(true)}} if id == "dungeon-ground" else {"ok":false}
+class Actors extends RefCounted:
+	var definitions := Definitions.new()
+	var voluntary := true
+	func encounter_capabilities(_scope: String, _actor: String) -> Dictionary: return {"ok":true,"living":true,"voluntary":voluntary}
+class Required extends RefCounted:
+	var actors := []
+	var _states := {}
+	func required_updates() -> Array: return actors.duplicate()
+class Space extends Node:
+	var visual := false
+	var hearing := false
+	var rays := 0
+	var index := 1
+	func enemy_distance_index(_ticket: Dictionary, _id: String) -> Dictionary: return {"ok":true,"index":index}
+	func sensory_path(_ticket: Dictionary, _a: Vector3, _b: Vector3, _skip: Array[RID], acoustic: bool) -> Dictionary:
+		rays += 1
+		return {"ok":true,"clear":hearing if acoustic else visual}
+class Poses extends Node:
+	var assembly: Node
+	var position := Vector3(60,0,0)
+	var forward := Vector3.RIGHT
+	func sensory_pose(_scope: String, _actor: String, _ticket: Dictionary) -> Dictionary:
+		return {"ok":true,"position":position,"eye":position+Vector3.UP,"forward":forward,"rid":RID()}
+class Player extends Node:
+	var position := Vector3.ZERO
+	var forward := Vector3.FORWARD
+	func sensory_pose(_scope: String, _ticket: Dictionary) -> Dictionary:
+		return {"ok":true,"position":position,"eye":position+Vector3.UP,"forward":forward,"rid":RID()}
+class Enemies extends RefCounted:
+	var placement: Node
+	func scheduling_actor(_scope: String, _actor: String) -> Dictionary:
+		return {"ok":true,"archetype":"dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
+	func sensory_roster(_scope: String) -> Array: return ["enemy"]
+class Core extends RefCounted:
+	var actors := Actors.new()
+	var enemies := Enemies.new()
+	var placement: Node
+	var player_actor := "player"
+	var movement := Required.new()
+	var combat := Required.new()
+	var sensing: RefCounted
+class Sense extends RefCounted:
+	var relevance: RefCounted
+	var _elapsed := 0
+	var _profiles := {}
+	var _tracks := {}
+	var _last_packet := {}
+	var _bounded_candidates := true
+	var _candidate_targets := ["player"]
+	var infighting := false
+	var always := []
+	var reject := false
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
+	func _prepare(actor: String) -> Dictionary:
+		_profiles[actor] = policy.duplicate(true)
+		return {"ok":true}
+	func _call(_method: String, _packet: Dictionary) -> Dictionary:
+		return {"ok":false,"kind":"provider_unavailable"} if reject else {"ok":true,"always":always.duplicate(),"provenance":"controlled current owner wake requests"}
+class IdleCombat extends "res://scripts/combat/enemy_attacks.gd":
+	var restricted := false
+	var reject := false
+	func _restrictions(_actor: String) -> Dictionary:
+		return {"ok":false,"kind":"provider_failure"} if reject else {"ok":true,"paralyzed":restricted,"disabled":false}
+
+func _init() -> void: call_deferred("run")
+func check(label: String, expected: Variant, actual: Variant) -> void:
+	checks += 1
+	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
+func reset() -> void:
+	if core != null:
+		core.enemies.placement.assembly.free(); core.enemies.placement.free(); core.placement.free()
+	core = Core.new(); sense = Sense.new()
+	core.enemies.placement = Poses.new(); core.enemies.placement.assembly = Space.new(); core.placement = Player.new()
+	owner = Relevance.new(core,sense); owner.bind("course",true)
+	core.sensing = sense; sense.relevance = owner
+	elapsed = 0; interval = 0
+func tick(ns := 16666667) -> Dictionary:
+	interval += 1
+	sense._elapsed = elapsed
+	elapsed += ns
+	sense._last_packet = {"session":"course","interval":interval,"elapsed_ns":ns}
+	var prepared: Dictionary = owner.prepare(["enemy"])
+	sense._elapsed = elapsed
+	return owner.advance(sense._last_packet,["enemy"],elapsed) if prepared.ok else prepared
+func active() -> bool: return "enemy" in owner.scheduled("course",sense._last_packet)
+func rebuild() -> void: owner.geometry_changed()
+
+func run() -> void:
+	reset()
+	check("stock DATA profile validates","",Policy.new().validate_record("dungeon-ground",core.actors.definitions.policy))
+	check("far update settles",true,tick().ok)
+	check("far unengaged actor sleeps",false,active())
+	check("sleep retains resident identity",["enemy"],owner.residents("course",sense._last_packet))
+	core.enemies.placement.position = Vector3(9,0,0)
+	check("enter interval settles",true,tick().ok); check("inside enter radius wakes",true,active())
+	core.enemies.placement.position.x = 15
+	tick(); check("retention extends past entry radius",true,active())
+	var saved: Dictionary = owner.native_capture()
+	check("current hysteresis is native state",true,saved.near.has("enemy"))
+	check("native state validates",true,Relevance.validate(saved,core.actors.definitions,elapsed).ok)
+	owner.hydrate("course",saved)
+	check("hydrated facts remain visible before runtime binding",saved,owner.native_capture())
+	owner.bind("course",true)
+	check("runtime binding preserves hydrated facts",saved,owner.native_capture())
+	tick()
+	check("restored hysteresis still retains at 15m",true,active())
+	owner.retire(); owner.bind("course",true); tick()
+	check("fresh 15m entry remains outside 9.6m band",false,active())
+	core.enemies.placement.position.x = 9; tick()
+	core.enemies.placement.position = Vector3(9,8,0); tick()
+	check("vertical hysteresis retains",true,active())
+	core.enemies.placement.position.y = 10; tick()
+	check("vertical exit releases membership",false,active())
+	check("released near flag is absent",false,owner.native_capture().near.has("enemy"))
+	core.enemies.placement.position = Vector3(26,0,0); tick()
+	check("retention horizontal exit sleeps",false,active())
+	var band: Dictionary = core.actors.definitions.policy.bands[1]
+	check("strict outer cap excludes equality",false,Relevance.within_band(Vector3(27.35,0,0),band,true,27.35))
+	check("entry radius includes equality",true,Relevance.within_band(Vector3(9.6,0,0),band,false,27.35))
+	check("entry vertical includes equality",true,Relevance.within_band(Vector3(0,3.2,0),band,false,27.35))
+	reset(); core.enemies.placement.forward = Vector3.LEFT; core.enemies.placement.assembly.visual = true
+	tick(); check("far visible actor wakes",true,active())
+	check("far sight does not fabricate contact",{},sense._tracks)
+	core.placement.forward = Vector3.RIGHT
+	tick(62500000); check("player camera facing does not suppress enemy",true,active())
+	var rays: int = core.enemies.placement.assembly.rays
+	tick(1); check("no repeated probe before eligible deadline",rays,core.enemies.placement.assembly.rays)
+	check("native deadline retained",true,owner.native_capture().probes.enemy > elapsed)
+	core.enemies.placement.assembly.visual = false; tick(62500000)
+	check("blocked far actor sleeps",false,active())
+	reset(); core.enemies.placement.position = Vector3(20,0,0)
+	sense._tracks.enemy = {"player":{"remaining":0,"destination":{},"prior":true}}
+	core.enemies.placement.assembly.hearing = true
+	tick(); check("established contact can wake through hearing",true,active())
+	reset(); core.enemies.placement.position = Vector3(20,0,0); core.enemies.placement.assembly.visual = true
+	tick(); check("eligible Stealth geometry can wake outside sight cone",true,active())
+	reset(); sense._tracks.enemy = {"player":{"remaining":12500000000,"destination":{"position":Vector3.ZERO},"prior":true}}
+	tick(); check("useful pursuit overrides distance",true,active())
+	sense._tracks.enemy.player.remaining = 0; sense._tracks.enemy.player.destination = {}; tick()
+	check("expired pursuit permits sleep",false,active())
+	core.combat.actors = ["enemy"]; tick(); check("committed attack remains scheduled",true,active())
+	core.combat.actors.clear(); core.movement.actors = ["enemy"]; tick(); check("impulse/contact remains scheduled",true,active())
+	core.movement.actors.clear(); owner.wake("enemy"); tick(); check("fresh retaliation wakes",true,active())
+	check("pending wake is saved",true,owner.native_capture().wake.has("enemy"))
+	owner.observed(["enemy"]); tick(); check("settled wake request releases",false,active())
+	sense.always = ["enemy"]; tick(); check("explicit provider obligation wakes",true,active())
+	sense.always = ["foreign"]; check("foreign wake actor rejects",false,tick().ok)
+	sense.always.clear(); sense.reject = true; check("unavailable provider rejects",false,tick().ok)
+	reset(); core.actors.definitions.bound = false; tick(); check("unbound actor conservatively runs",true,active())
+	reset(); core.actors.definitions.policy.mode = "always"; tick(); check("published always mode runs",true,active())
+	reset(); sense.policy.alternate = "presence"; tick(); check("alternate sensor stays scheduled",true,active())
+	reset(); sense.policy.noise_acquisition = true; tick(); check("mod noise acquisition stays scheduled",true,active())
+	reset(); sense.infighting = true; tick(); check("broader infighting stays scheduled",true,active())
+	reset(); core.actors.voluntary = false; tick(); check("restricted CHAR state remains scheduled before first tactical state",true,active())
+	reset(); sense._candidate_targets.append("ally"); tick(); check("broader declared target domain stays scheduled",true,active())
+	reset(); sense.policy.sight_range = 200; core.enemies.placement.position.x = 120; core.enemies.placement.forward = Vector3.LEFT; core.enemies.placement.assembly.visual = true
+	tick(); check("effective modded sight range governs far wake",true,active())
+	reset(); core.enemies.placement.position.x = 20; core.enemies.placement.assembly.index = 255
+	tick(); check("unknown retained source index uses explicit fallback band",true,active())
+	var data := Policy.new(); var original: Dictionary = core.actors.definitions.policy.duplicate(true)
+	for change: Dictionary in [{"probe_ns":0},{"fallback_band":256},{"distance_limit":INF},{"mode":"camera"}]:
+		check("invalid policy rejects "+str(change.keys()[0]),true,not data.validate_record("test",original.merged(change,true)).is_empty())
+	var bad: Dictionary = original.duplicate(true); bad.bands[1].retain_radius = 1
+	check("inverted hysteresis rejects",true,not data.validate_record("test",bad).is_empty())
+	var refs := {"npc.archetypes:catalog":{"records":{"dungeon-rat":{"value":{"kind":"archetype"}}}},"npc.relevance:profiles":{"records":{"a":{"value":original.duplicate(true)},"b":{"value":original.duplicate(true)}}}}
+	refs["npc.relevance:profiles"].records.a.value.archetypes = ["dungeon-rat"]; refs["npc.relevance:profiles"].records.b.value.archetypes = ["dungeon-rat"]
+	check("ambiguous archetype binding rejects",true,not data.validate_references(refs).is_empty())
+	refs["npc.relevance:profiles"].records = {"bad":{"value":original.merged({"archetypes":["missing"]},true)}}
+	check("missing archetype reference rejects",true,not data.validate_references(refs).is_empty())
+	saved = owner.native_capture(); bad = saved.duplicate(true); bad.near.foreign = true
+	check("orphan native membership rejects",false,Relevance.validate(bad,core.actors.definitions,elapsed).ok)
+	bad = saved.duplicate(true); bad.probes.enemy = elapsed+10000000000
+	check("invented probe deadline rejects",false,Relevance.validate(bad,core.actors.definitions,elapsed).ok)
+	bad = saved.duplicate(true); bad.near.enemy = 1
+	check("nonboolean native membership rejects",false,Relevance.validate(bad,core.actors.definitions,elapsed).ok)
+	bad = saved.duplicate(true); bad.origins["dungeon-ground"].package = "other-origin"
+	check("same values from another native origin reject",false,Relevance.validate(bad,core.actors.definitions,elapsed).ok)
+	check("unassigned phase reference is saved",true,saved.phase_origins.has("enemy"))
+	check("first phase preserves eligible idle time",maxi(0,elapsed-16666667-int(saved.phase_origins.enemy)) % 62500000,owner.initial_phase("enemy",62500000,16666667))
+	owner.phase_assigned("enemy")
+	check("actual COMBAT phase releases initial reference",false,owner.native_capture().phase_origins.has("enemy"))
+	reset(); elapsed = 10000000000; tick()
+	check("later actor begins at its own cadence origin",0,owner.initial_phase("enemy",62500000,16666667))
+	tick(100000000)
+	check("later sleeping actor advances from its own origin",16666667 % 62500000,owner.initial_phase("enemy",62500000,100000000))
+	saved = owner.native_capture()
+	bad = saved.duplicate(true); bad.phase_origins.enemy = elapsed+1
+	check("future native phase origin rejects",false,Relevance.validate(bad,core.actors.definitions,elapsed).ok)
+	var combat := IdleCombat.new(core)
+	combat._profiles.stock = {"opportunity_ns":62500000}
+	combat._states.enemy = {"remaining_ns":1000000000,"phase_ns":50000000,"attack":{},"draws":{},"progressed":0,"packet":0}
+	var clock := {"interval":1,"elapsed_ns":25000000}
+	check("sleeping cooldown advances through COMBAT",true,combat._advance_idle("enemy",clock).ok)
+	check("sleeping cooldown consumes eligible time",975000000,combat._states.enemy.remaining_ns)
+	check("sleeping opportunity phase stays current",12500000,combat._states.enemy.phase_ns)
+	combat._advance_idle("enemy",clock)
+	check("exact idle clock retry does not advance twice",975000000,combat._states.enemy.remaining_ns)
+	combat.restricted = true; clock.interval = 2; combat._advance_idle("enemy",clock)
+	check("paralysis still freezes sleeping cooldown",975000000,combat._states.enemy.remaining_ns)
+	combat.reject = true; clock.interval = 3
+	check("failed clock owner is not silently ignored",false,combat._advance_idle("enemy",clock).ok)
+	check("failed clock delivery preserves remaining time",975000000,combat._states.enemy.remaining_ns)
+	combat.reject = false; combat.restricted = false
+	combat._states.enemy.attack = {"pending":true}
+	check("unfinished attack cannot take idle path",false,combat._advance_idle("enemy",clock).ok)
+	combat = null
+	owner.remove("enemy"); check("actor retirement releases scheduling state",{},owner.native_capture())
+	owner.retire(); check("session retirement releases bindings",{},owner._bindings)
+	core.enemies.placement.assembly.free(); core.enemies.placement.free(); core.placement.free()
+	core.sensing = null; sense.relevance = null
+	owner = null; sense = null; core = null
+	print(JSON.stringify({"suite":"npc-relevance","ok":failures.is_empty(),"checks":checks,"failures":failures}))
+	quit(0 if failures.is_empty() else 1)

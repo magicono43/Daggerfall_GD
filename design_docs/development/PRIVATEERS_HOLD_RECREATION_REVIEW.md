@@ -133,6 +133,30 @@ that separation rather than treating it as a defect or forcing one connected
 map.** This overlaps PH-02's initial composition work without completing its full
 qualification. Preparing this prompt starts no implementation or agent/chat.
 
+**PH-07/08 P1 enemy handoff prepared, 2026-12-06:** The user requests reusable
+fixed/random dungeon enemies and selects a ground/melee baseline first. The
+[self-contained assignment](handoffs/PH-07-P1-REUSABLE-DUNGEON-ENEMIES-PROMPT.md)
+covers 15 ground/melee fixed slots, all 17 random bindings through an explicit
+baseline profile, actual multi-enemy/door/custody integration, native current
+state and focused mod review/repairs. The ten flying/casting/archer fixed slots
+remain identified and pending; full HumanStronghold selection and remaining PH
+rows retain their gates. Preparation starts no implementation, agent/chat or
+runtime checks and changes no acceptance or comprehensive/export authorization.
+
+**PH-07/08 P1 implemented and focused-verified, 2026-12-06 — user review open:**
+Ordinary Explore replaces its sentinel rat with reusable fixed/random population:
+15 enabled fixed slots plus 17 explicit ground/melee-profile slots, all required
+and physically committed; ten fixed capability exclusions retain source identity.
+Actual rat/skeleton/thief/orc definitions, equipped sources, nonmagical NPC doors,
+ordinary multi-corpse custody and current-state native continuation have focused
+evidence. See [execution/captures/human route](evidence/PH-07-P1-2026-12-06.md),
+[contract](DUNGEON_POPULATION_CONTRACT.md) and
+[mod review](evidence/PH-07-P1-MOD-REVIEW-2026-12-06.md). This supersedes only the
+P1 preparation status above. PH-07/08/09/10/11/12/13/14/20/24 retain remaining
+capability/joint gates; no full row, parent or milestone is accepted here.
+Comprehensive checks and all exports remain deferred pending explicit scope
+authorization. Source regions are not forced into one connected dungeon.
+
 # Privateer's Hold — recreation and vertical-slice review list
 
 **PH-14 G2 handoff prepared, 2026-12-06:** The [dungeon treasure assignment](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md)

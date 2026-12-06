@@ -13,10 +13,23 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 	var motion: Dictionary = rules.motion
 	var layout: String = payloads.get("base/world",{}).get("layout","")
 	var layout_ref := {V.LAYOUT:layout}
+	var relevance: Dictionary = sensing.get("relevance",{})
+	if not relevance.is_empty():
+		for actor: String in npc.actors:
+			if npc.get("defeated",{}).has(actor): continue
+			var op: Dictionary = npc.records[npc.actors[actor]]
+			var selected: Dictionary = definitions.point_query("npc.relevance",{"archetype":op.request.archetype})
+			if not selected.ok or (selected.get("bound",false) and relevance.get("actors",{}).get(actor) != selected.profile): return fail("Relevance state omits or changes an applicable resident binding.")
+			if selected.get("bound",false) and rules.enemy.states.has(actor) == relevance.get("phase_origins",{}).has(actor): return fail("A resident needs exactly one current COMBAT phase or unassigned phase reference.")
+	for actor: String in relevance.get("actors",{}):
+		if not npc.actors.has(actor) or npc.get("defeated",{}).has(actor): return fail("Relevance membership has no living NPC resident.")
+		var op: Dictionary = npc.records[npc.actors[actor]]
+		var selected: Dictionary = definitions.point_query("npc.relevance",{"archetype":op.request.archetype})
+		if not selected.ok or not selected.get("bound",false) or selected.profile != relevance.actors[actor]: return fail("Relevance binding differs from actual NPC archetype.")
 	for actor in rules.enemy.states:
 		if npc.get("defeated",{}).has(actor): return fail("Defeated actor cannot retain attack cadence.")
 		if not npc.get("actors",{}).has(actor) or not chars.has(actor): return fail("Enemy cadence has no registered CHAR/NPC actor.")
-		var op: Dictionary = npc.operations[npc.actors[actor]]
+		var op: Dictionary = npc.records[npc.actors[actor]]
 		var read: Dictionary = definitions.query("combat.enemy-attacks","profiles",op.archetype.get("attack","stock"))
 		if not read.ok or not rules.enemy.profiles.has(op.archetype.get("attack","stock")) or rules.enemy.states[actor].phase_ns >= read.record.value.opportunity_ns: return fail("Enemy opportunity phase/profile association differs.")
 	for observer in sensing.tracks:
@@ -28,7 +41,7 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 				var o: Dictionary = sensing.tracks[observer][target][field]
 				if not o.is_empty() and o.layout_ticket != layout_ref: return fail("Retained observation references another layout.")
 		if sensing.has("profiles"):
-			var op: Dictionary = npc.operations[npc.actors[observer]]
+			var op: Dictionary = npc.records[npc.actors[observer]]
 			var policy: Dictionary = definitions.query("npc.sensing","policies",op.archetype.get("sensing","stock"))
 			if not policy.ok or not N.equal_input(sensing.profiles.get(observer),policy.record.value): return fail("Sensing policy differs from actual NPC archetype.")
 	for actor in motion.states:

@@ -1,3 +1,5 @@
+**Relevance scheduling follow-up, 2026-12-06:** The [scheduler](NPC_RELEVANCE_CONTRACT.md) suppresses unrelated tactical admission. COMBAT retains all living resident records, advances sleeping cooldown/phase under actual restrictions, and forces unfinished attack/admission/draw work. Before first COMBAT use a saved cadence origin preserves actor-local timing. Sleeping queues no missed rolls/opportunities; the player activity boundary guard remains unchanged.
+
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
 
 **M2 P3 integration, 2026-12-02:** The issued encounter assignment extends the same owners with checked covered fresh construction, real bounded fact composition, populated native AI/body histories and runtime rebinding. Legacy P2 walking capability remains distinct. See [the encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) and [execution evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) for supported phases, actual checks and limits. Prior component acceptances remain intact; P3 user acceptance, P4/P5, M3 and IMP-024/M2 joint gates remain open. Comprehensive checks and exports await explicit scope authorization. Earlier idle-only/native-pending descriptions retain their historical scope.
@@ -99,3 +101,15 @@ The strict shipped schema is authoritative for supported fields. Integers are bo
 Project-authored implementation; cadence/angle/reach defaults are informed by unchanged DFU `EnemyAttack.cs` under its existing MIT attribution. No new dependency/native build or reference/classic mutation. PROJECT-DATA-D01 authorizes this documented, replaceable baseline.
 
 `cancel_unreleased_for_restore` is a controlled in-memory seam: cancel unfinished wind-up, preserve remaining interval, completed receipts and issued obligations, reset opportunity phase and require fresh decision. It does not bind SAVE or restore released projectiles. Native NPC/equipment SAVE, coherent partial-component snapshots and independent released attacks remain their named integration gates. See the evidence's controlled-vs-real matrix and deferred authorization ledger.
+
+
+## PH-07 P1 nonmagical door settlement, 2026-12-06
+
+P1 connects explicit `door-bash` commitments to real LOC through the shared
+physical-settlement owner. Normal cadence, selected ITEM source eligibility,
+current contact, door revision and profile capability still apply. LOC owns the
+lock roll and opening; NPC never writes mechanism state. The physical owner retains
+only the outstanding environment delivery until COMBAT consumes it, then releases
+it. Exact delivery retry returns its assigned result without another LOC roll.
+Actor-melee misses do not enter this branch. Wider magical doors, LAW/crime,
+projectile/effect combat and unrelated joint gates remain pending.

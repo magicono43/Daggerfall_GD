@@ -15,10 +15,11 @@ func readiness(ticket: Dictionary) -> Dictionary: return {"ok":collision_ready a
 func binding(_ticket: Dictionary, placement: String, record: String) -> Dictionary: return {"ok":placement == "course" and record == "@ground"}
 func actor_environment(_ticket: Dictionary) -> Dictionary: return {"ok":true,"water":"dry","bounds":AABB(Vector3(-40,-1,-40),Vector3(80,20,80)),"provenance":{"source":"controlled contact course"}}
 func attack_surface(_ticket: Dictionary, hit: Dictionary) -> Dictionary: return classify(hit)
-func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool) -> Dictionary:
+func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 	if ticket != candidate.get("ticket") or not collision_ready or not start.is_finite() or not end.is_finite(): return {"ok":false,"kind":"geometry_unavailable"}
 	var space := placement_space(ticket)
 	if space == null: return {"ok":false,"kind":"geometry_unavailable"}
+	if not opportunity: return {"ok":true,"clear":false,"source":"controlled-LOC-no-sensory-opportunity","acoustic":acoustic}
 	var query := PhysicsRayQueryParameters3D.create(start,end,0xffffffff,excluded)
 	return {"ok":true,"clear":space.intersect_ray(query).is_empty(),"source":"controlled-LOC-native-physics-ray","acoustic":acoustic}
 func reset() -> void:

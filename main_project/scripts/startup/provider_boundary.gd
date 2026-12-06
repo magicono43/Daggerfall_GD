@@ -33,6 +33,7 @@ var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
 var physical_data := preload("res://scripts/data/physical_combat.gd").new()
 var enemy_data := preload("res://scripts/data/enemy_archetypes.gd").new()
+var relevance_data := preload("res://scripts/data/npc_relevance.gd").new()
 var corpse_data := preload("res://scripts/data/corpses.gd").new()
 var _baseline_setup: Dictionary = {}
 
@@ -56,6 +57,7 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(physical_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/player_attacks.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/sensing_policy.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(relevance_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/npc_movement.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/enemy_attacks.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/actor_baseline.gd").new(),"",[])
@@ -113,6 +115,7 @@ func enable_creation() -> Dictionary:
 
 func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
 	enemy_data.include_m2 = production_m2
+	relevance_data.include_m2 = production_m2
 	corpse_data.include_m2 = production_m2
 	var candidate := preload("res://scripts/data/layout_inputs.gd").new()
 	if production_m2: candidate = preload("res://scripts/data/m2_layout_inputs.gd").new()

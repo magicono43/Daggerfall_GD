@@ -21,7 +21,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
@@ -48,11 +48,11 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not read.ok or scenarios.native_identity(read.record,saved_scenario.get("outfit","")) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability and compatible saved outfit required.")
 		_door_scenario = read.record.value.duplicate(true)
 		_door_scenario.requirements.possessions = scenarios.possessions(read.record.value,saved_scenario.get("outfit",""))
-		if not _door_scenario.requirements.opponents.is_empty(): _encounter_scenario = _door_scenario.duplicate(true)
+		if not _door_scenario.requirements.opponents.is_empty() or _door_scenario.requirements.get("population",false): _encounter_scenario = _door_scenario.duplicate(true)
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
-	for operation: Dictionary in p.get("base/npc",{}).get("operations",{}).values():
+	for operation: Dictionary in p.get("base/npc",{}).get("records",{}).values():
 		var model: String = operation.archetype.get("physical","")
 		if not model.is_empty() and model not in models: models.append(model)
 	for model: String in models:

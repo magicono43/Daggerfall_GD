@@ -123,6 +123,29 @@ of PH-02. Operating doors are deferred, and deliberate disconnected blocks are
 valid content. No later whole IMP is needed merely to assemble/inspect this scope.
 Preparation starts no implementation or dispatch.
 
+**PH-07/08 P1 ground/melee handoff prepared, 2026-12-06:** At the user's request,
+the [reusable dungeon-enemy assignment](handoffs/PH-07-P1-REUSABLE-DUNGEON-ENEMIES-PROMPT.md)
+binds fixed and random markers through shared DATA/LOC/NPC/WORLD interfaces,
+replaces single-opponent entry/native assumptions and includes actual ground
+door/custody integration. The user selected the ground/melee baseline: 15 fixed
+slots plus an explicit qualified random profile; ten fixed bat/imp/archer slots
+and full HumanStronghold selection remain pending. This is preparation only,
+not delivery or acceptance; full-task dependencies and comprehensive/export
+authorization gates are unchanged.
+
+**PH-07/08 P1 implemented and focused-verified, 2026-12-06 — user review open:**
+The issued ground/melee assignment now supplies 32 actual source-bound enemies,
+four qualified ordinary types, once-assigned visit population, real ground door
+intent, per-type custody and current-state living/dead native continuation.
+Ten fixed flying/casting/archer slots and full HumanStronghold selection remain
+pending. See [execution and deferred gates](evidence/PH-07-P1-2026-12-06.md),
+[owner/release/SAVE contract](DUNGEON_POPULATION_CONTRACT.md) and
+[mod review](evidence/PH-07-P1-MOD-REVIEW-2026-12-06.md). This supersedes the P1
+preparation-only status above; full PH/task dependency and acceptance status is
+unchanged. Full reset, quests, effects and the remaining traversal/provider work
+stay separate. Comprehensive qualification and exports await explicit scope
+authorization.
+
 # Privateer's Hold — unfinished implementation dependencies
 
 **PH-14 G2 delivered for review, 2026-12-06:**

@@ -5,14 +5,14 @@ const Data = preload("res://scripts/data/enemy_archetypes.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
 var _core: WeakRef
 var placement: Node3D
-var _operations := {}
+var _operations := {} # Genuinely unfinished construction only.
+var _residents := {} # Current source/actor/setup facts through the visit.
 var _actors := {}
 var _instances := {}
 var _slots := {}
 var _serial := 0
 var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
-var _equipment_receipts := {}
 var _defeated := {}
 var persistence: RefCounted
 signal actor_defeated(fact: Dictionary)
@@ -23,7 +23,7 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
 	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
 	_defeated[actor] = fact
-	var state: Dictionary = _operations[_actors[actor]]
+	var state: Dictionary = _residents[_actors[actor]]
 	var death_pose: Dictionary = placement.capture_death(core.corpses,scope,actor,state.request.layout_ticket)
 	# Death retires this actor's intent, threat and unreleased attack work now,
 	# independently of corpse preparation or required owner acknowledgment.
@@ -81,22 +81,20 @@ func equipment_prepare(r: Dictionary) -> Dictionary:
 func equipment_complete(r: Dictionary) -> Dictionary:
 	var combat_cleanup: bool = _core.get_ref().items.condition.combat_transition_current(r)
 	if not item_actor_current(r.session,r.actor) or (_actors.has(r.actor) and not combat_cleanup and not _core.get_ref().corpses.transition_permitted(r)): return failure("stale_session")
-	if _equipment_receipts.has(r.operation) and _equipment_receipts[r.operation] != r: return failure("identity_conflict")
-	if not _equipment_receipts.has(r.operation): _equipment_receipts[r.operation] = r.duplicate(true)
 	if faults.get("equipment_ack",false): return failure("provider_failure","Controlled lost initial-equipment acknowledgment.")
 	return {"ok":true}
 
 func operation_current(scope: String, operation: String, actor: String) -> bool:
-	var state: Dictionary = _operations.get(operation,{})
+	var state: Dictionary = _operations.get(operation,_residents.get(operation,{}))
 	if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"]: return false
 	var core: RefCounted = _core.get_ref()
 	return core != null and core.actors.definitions != null and (core.enemy_requester_current(state.owner.get_ref(),scope,state.request.context,state.request.slot) or persistence.native_actor_current(scope,operation,actor)) and core.actors.definitions.content_ticket() == state.content
 
 func construction_current(scope: String, actor: String) -> bool:
-	return item_actor_current(scope,actor) and _operations[_instances[actor]].phase != "committed" and not _operations[_instances[actor]].has("closing")
+	return _instances.has(actor) and _operations.has(_instances[actor]) and operation_current(scope,_instances[actor],actor) and not _operations[_instances[actor]].has("closing")
 
 func live_operation_current(scope: String, operation: String, actor: String) -> bool:
-	return operation_current(scope,operation,actor) and not _operations[operation].has("closing")
+	return operation_current(scope,operation,actor) and not _operations.get(operation,{}).has("closing")
 
 func item_actor_current(scope: String, actor: String) -> bool:
 	return _instances.has(actor) and (operation_current(scope,_instances[actor],actor) or persistence.native_actor_current(scope,_instances[actor],actor))
@@ -106,7 +104,7 @@ func item_request_current(scope: String, request: Dictionary) -> bool:
 	if not request.has("request") and _core.get_ref().corpses.read_context(scope,str(request.get("context",""))): return true
 	var actor: String = str(request.get("context",""))
 	if not item_actor_current(scope,actor): return false
-	var state: Dictionary = _operations[_instances[actor]]
+	var state: Dictionary = _operations.get(_instances[actor],_residents.get(_instances[actor],{}))
 	if state.phase == "committed": return not request.has("request") # Read-only inventory/equipment projections.
 	if not state.has("closing"): return true
 	# Cancellation permits only acknowledgment of captured performed work, never
@@ -115,13 +113,23 @@ func item_request_current(scope: String, request: Dictionary) -> bool:
 		if item.get("equipment_request",{}) == request: return true
 	return false
 
+func resident_context_current(scope: String, value: Dictionary) -> bool:
+	var actor: String = value.get("id","")
+	var s: Dictionary = _residents.get(_actors.get(actor,""),{})
+	if s.is_empty() or s.request.session != scope or not s.has("inventory") or value.get("custody") != actor or value.get("pool") != [] or value.get("copy") != false: return false
+	if value.get("loot",[]) != ([s.loadout.loot.profile] if s.loadout.has("loot") else []): return false
+	return value.get("worn") == (s.loadout.equipment_layout != "none") and (not value.has("equipment") if s.loadout.equipment_layout == "none" else value.get("equipment",{}).get("actor") == actor and value.equipment.get("layout") == s.loadout.equipment_layout)
+
 func restore(_owner: Object, _record: Dictionary) -> Dictionary:
 	return failure("native_enemy_restore_unavailable","IMP-023 must qualify native identity, CHAR/ITEM state and placement restoration.")
 
-func _definition(id: String, kind: String) -> Dictionary:
+func _definition(id: String, kind: String, layout := "") -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if core == null or core.actors.definitions == null: return failure("definitions_unavailable")
 	var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"catalog",id)
+	if not read.ok and kind == "slot" and is_instance_valid(placement):
+		if layout.is_empty(): layout = core.world._state.get("layout","")
+		if not layout.is_empty(): return placement.assembly.enemy_slot(layout,id)
 	return read if not read.ok or read.record.value.kind == kind else failure("invalid_reference")
 
 func request(owner: Object, raw: Dictionary) -> Dictionary:
@@ -131,15 +139,18 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	for field in ["session","operation","context","slot","archetype"]:
 		if not raw[field] is String: return failure("invalid_request")
 	if not raw.layout_ticket is Dictionary or not Data.IDs.valid_id(raw.operation) or not core.enemy_requester_current(owner,raw.session,raw.context,raw.slot): return failure("unauthorized_or_stale")
+	if _residents.has(raw.operation):
+		var resident: Dictionary = _residents[raw.operation]
+		if resident.request != raw or resident.owner.get_ref() != owner or not operation_current(raw.session,raw.operation,resident.actor): return failure("identity_conflict_or_stale")
+		return {"ok":true,"kind":"committed","actor":resident.actor,"available":true,"activated":true}
 	if _operations.has(raw.operation):
 		var old: Dictionary = _operations[raw.operation]
 		if old.request != raw or old.owner.get_ref() != owner: return failure("identity_conflict")
 		if old.phase == "committed" and not operation_current(raw.session,raw.operation,old.actor): return _close(old,"retired","stale construction scope")
 		if old.phase in ["committed","rejected","exhausted","cancelled","retired"]: return old.result.duplicate(true)
 	else:
-		if _operations.size() >= 4096: return failure("retention_capacity","Technical operation-retention limit reached; no new construction.")
 		var archetype := _definition(raw.archetype,"archetype")
-		var slot := _definition(raw.slot,"slot")
+		var slot := _definition(raw.slot,"slot",raw.layout_ticket.get("request",{}).get("layout",""))
 		if not archetype.ok: return archetype
 		if not slot.ok: return slot
 		if raw.archetype not in slot.record.value.archetypes: return failure("slot_archetype_mismatch")
@@ -150,6 +161,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		if not is_instance_valid(placement): return failure("move_unavailable")
 		var ready: Dictionary = placement.assembly.readiness(raw.layout_ticket)
 		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false): return failure("layout_or_slot_unavailable")
+		if slot.record.value.has("support") and not core.world.population.construction_permitted(owner,raw): return failure("unauthorized_population")
 		var player: Dictionary = core.actors.enemy_generation_context(raw.session,core.player_actor)
 		if not player.ok: return failure("progression_context_unavailable")
 		var player_level: int = player.level
@@ -170,6 +182,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	return result
 
 func _advance(s: Dictionary) -> Dictionary:
+	if s.registered: return _publish(s)
 	var core: RefCounted = _core.get_ref()
 	var r: Dictionary = s.request
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
@@ -194,12 +207,52 @@ func _advance(s: Dictionary) -> Dictionary:
 		if not step.ok: return failure("health_recovery",step.get("kind",""))
 		s.health = step.state # Retain before any later work/callback.
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
-	s.assignment.health = s.health.duplicate(true)
+	s.assignment.health = {"schema":"enemy-health-assigned-v1","total":s.health.total}
 	var prepared: Dictionary = core.actors.prepare_enemy(self,r.session,r.operation,s.actor,r.archetype,s.assignment)
 	if _terminal(s): return s.result.duplicate(true)
 	if not prepared.ok: return prepared
 	if s.has("closing"): return _recover_close(s)
 	s.phase = "placement-pending"
+	# Certify the body before granting possessions: an exhausted optional source
+	# never allocates gear/loot custody for an actor that cannot exist.
+	var physical_request := {"session":r.session,"operation":r.operation,"actor":s.actor,"content":s.content,"layout_ticket":r.layout_ticket.duplicate(true)}
+	if s.slot.has("support"):
+		var movement: Dictionary = core.actors.definitions.query("npc.movement","profiles",s.archetype.get("movement","stock"))
+		if not movement.ok: return movement
+		physical_request.surface = movement.record.value.surface.duplicate(true)
+		physical_request.source_marker = Vector3(s.slot.poses[0].sole[0],s.slot.poses[0].sole[1],s.slot.poses[0].sole[2])
+	if not s.physical:
+		while s.candidate < s.slot.poses.size():
+			var pose: Dictionary = s.slot.poses[s.candidate]
+			var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
+			var forward := Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
+			if s.slot.has("support"):
+				var grounded: Dictionary = placement.ground_source(physical_request,s.body,sole,s.slot.support)
+				if not grounded.ok:
+					s.candidate += 1
+					if not s.has("attempts"): s.attempts = []
+					s.attempts.append({"candidate":s.candidate-1,"kind":grounded.kind,"reason":grounded.get("reason","")})
+					continue
+				sole = grounded.sole
+			var admission := func(_request: Dictionary) -> Dictionary:
+				var callback: Callable = faults.get("before_commit",Callable())
+				if callback.is_valid():
+					faults.erase("before_commit")
+					callback.call()
+				return {"ok":operation_current(r.session,r.operation,s.actor)}
+			var committed: Dictionary = placement.commit(physical_request,s.body,sole,forward,admission)
+			if not s.has("attempts"): s.attempts = []
+			s.attempts.append({"candidate":s.candidate,"kind":committed.get("kind","invalid_result"),"reason":committed.get("reason","")})
+			if not operation_current(r.session,r.operation,s.actor): return s.result.duplicate(true) if not s.result.is_empty() else failure("stale")
+			if committed.ok:
+				s.physical = true
+				s.placement = committed.duplicate(true)
+				break
+			if committed.kind in ["stale","support_provider_unavailable","unsupported_shape_or_pose","access_provider_unavailable","actor_environment_unavailable","water_context_mismatch"]: return _close(s,"rejected",committed.kind)
+			s.candidate += 1
+		if not s.physical: return _close(s,"exhausted","required_slot_failed" if s.slot.required else "optional_slot_unfilled")
+	s.phase = "recovery"
+	if faults.get("after_physics",false): return failure("recovery","Physical commitment retained; registration pending.")
 	# Real ITEM collection/custody and equipment transitions retain their own work.
 	if not s.loadout.entries.is_empty() or s.loadout.has("loot"):
 		var pool: Array = []
@@ -268,44 +321,28 @@ func _advance(s: Dictionary) -> Dictionary:
 			if not equipped.ok: return failure("equipment_recovery",equipped.get("kind",""))
 			item.equipped = true
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
-	var physical_request := {"session":r.session,"operation":r.operation,"actor":s.actor,"content":s.content,"layout_ticket":r.layout_ticket.duplicate(true)}
-	if not s.physical:
-		while s.candidate < s.slot.poses.size():
-			var pose: Dictionary = s.slot.poses[s.candidate]
-			var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
-			var forward := Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
-			var admission := func(_request: Dictionary) -> Dictionary:
-				var callback: Callable = faults.get("before_commit",Callable())
-				if callback.is_valid():
-					faults.erase("before_commit")
-					callback.call()
-				return {"ok":operation_current(r.session,r.operation,s.actor)}
-			var committed: Dictionary = placement.commit(physical_request,s.body,sole,forward,admission)
-			if not s.has("attempts"): s.attempts = []
-			s.attempts.append({"candidate":s.candidate,"kind":committed.get("kind","invalid_result"),"reason":committed.get("reason","")})
-			if not operation_current(r.session,r.operation,s.actor): return s.result.duplicate(true) if not s.result.is_empty() else failure("stale")
-			if committed.ok:
-				s.physical = true
-				s.placement = committed.duplicate(true)
-				break
-			if committed.kind in ["stale","support_provider_unavailable","unsupported_shape_or_pose","access_provider_unavailable","actor_environment_unavailable","water_context_mismatch"]: return _close(s,"rejected",committed.kind)
-			s.candidate += 1
-		if not s.physical: return _close(s,"exhausted","required_slot_failed" if s.slot.required else "optional_slot_unfilled")
-	s.phase = "recovery"
-	if faults.get("after_physics",false): return failure("recovery","Physical commitment retained; registration pending.")
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	var final_check: Dictionary = placement.recheck(physical_request)
 	if not final_check.ok: return _close(s,"rejected","physical_state_changed_before_registration")
 	var registered: Dictionary = core.actors.commit_enemy(self,r.session,r.operation,s.actor)
 	if not registered.ok: return failure("registration_recovery")
 	s.registered = true
-	# No required callback lies inside this final publication section.
+	return _publish(s)
+
+func _publish(s: Dictionary) -> Dictionary:
+	var r: Dictionary = s.request
+	var core: RefCounted = _core.get_ref()
+	var settled: Dictionary = core.items.settle_enemy_construction(self,r.session,s.actor)
+	if not settled.ok: return settled
+	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
+	# Required deliveries ended; publication has no remaining mutable callback.
 	s.available = true
 	s.activated = true
 	s.phase = "committed"
 	var fact := {"session":r.session,"operation":r.operation,"actor":s.actor,"slot":r.slot,"placed_slot":{"layout":s.slot.layout,"placement":s.slot.placement,"record":s.slot.record},"layout_ticket":r.layout_ticket.duplicate(true),"origin":"authored-placement","content":s.content,"definition":s.definition.duplicate(true)}
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
+	_settle_resident(s)
 	actor_available.emit(fact.duplicate(true))
 	if operation_current(r.session,r.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
 	return s.result.duplicate(true)
@@ -365,12 +402,15 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	# cancellation never destroys items behind ITEM or generates death/loot credit.
 	s.result = failure(phase,reason)
 	s.result.actor = s.actor
-	s.result.retained_items = s.gear.duplicate(true)
+	s.result.retained_items = s.get("gear",{}).duplicate(true)
 	s.result.attempts = s.get("attempts",[]).duplicate(true)
+	if _residents.has(s.request.operation):
+		_residents.erase(s.request.operation); _instances.erase(s.actor)
+		placement.release_construction(s.request)
 	return s.result.duplicate(true)
 
 func cancel(owner: Object, scope: String, operation: String) -> Dictionary:
-	var s: Dictionary = _operations.get(operation,{})
+	var s: Dictionary = _operations.get(operation,_residents.get(operation,{}))
 	if not is_instance_valid(owner) or s.is_empty() or s.owner.get_ref() != owner or s.request.session != scope: return failure("unauthorized_or_stale")
 	if _defeated.has(s.actor):
 		placement.remove(scope,s.actor)
@@ -384,16 +424,34 @@ func cancel(owner: Object, scope: String, operation: String) -> Dictionary:
 	return _close(s,"cancelled","owner removal; no death outcome")
 
 func projection(scope: String, operation: String) -> Dictionary:
-	var s: Dictionary = _operations.get(operation,{})
+	var s: Dictionary = _operations.get(operation,_residents.get(operation,{}))
 	if s.is_empty() or s.request.session != scope: return failure("stale")
-	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"progression_context":s.progression_context.duplicate(true),"gear_quality_level":s.player_level if s.loadout.quality == "player-level" else (s.assignment.get("level",0) if s.loadout.quality == "enemy-level" else null),"gear":s.gear.duplicate(true),"loot":s.get("loot_result",{}).duplicate(true),"candidate":s.candidate,"physical":s.physical,"registered":s.registered,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":false}
+	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":false}
+
+func _settle_resident(s: Dictionary) -> void:
+	# Definitions and assigned maxima remain current facts. Delivery trees end here.
+	var resident := {}
+	for field in ["request","owner","actor","content","archetype","definition","body","loadout","slot","player_level","assignment","phase","available","activated","inventory","loot_result"]:
+		if s.has(field): resident[field] = s[field]
+	_residents[s.request.operation] = resident
+	_operations.erase(s.request.operation)
+	placement.release_construction(s.request)
+
+func release_construction(owner: Object, scope: String, operation: String) -> Dictionary:
+	var s: Dictionary = _operations.get(operation,{})
+	if s.is_empty(): return {"ok":true}
+	if s.owner.get_ref() != owner or s.request.session != scope or not _terminal(s): return failure("unfinished_construction")
+	_core.get_ref().items.settle_enemy_construction(self,scope,s.actor)
+	placement.release_construction(s.request)
+	_instances.erase(s.actor); _operations.erase(operation)
+	return {"ok":true}
 
 func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, team := "", reaction := "") -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if core == null or core.snapshot().session != scope or not is_instance_valid(placement) or not placement.assembly.readiness(layout_ticket).get("ok",false): return failure("stale")
 	var available := 0
 	var pending := 0
-	for s in _operations.values():
+	for s in _operations.values()+_residents.values():
 		if s.request.session != scope or s.request.layout_ticket != layout_ticket or (not team.is_empty() and s.archetype.team != team) or (not reaction.is_empty() and s.archetype.reaction != reaction): continue
 		if _defeated.has(s.actor): continue
 		if s.available: available += 1
@@ -409,13 +467,16 @@ func retire_scope(scope: String) -> void:
 		_close(s,"retired","session retired")
 		_instances.erase(s.actor)
 		_operations.erase(operation)
-	for key in _equipment_receipts.keys():
-		if _equipment_receipts[key].session == scope: _equipment_receipts.erase(key)
+	for operation in _residents.keys():
+		var s: Dictionary = _residents[operation]
+		if s.request.session != scope: continue
+		_close(s,"retired","session retired")
+		_instances.erase(s.actor); _residents.erase(operation)
 
 func geometry_changed(ticket: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
 	if core == null: return
-	for s in _operations.values():
+	for s in _operations.values()+_residents.values():
 		if s.request.session == core.snapshot().session and s.request.layout_ticket != ticket:
 			if _defeated.has(s.actor): placement.remove(s.request.session,s.actor)
 			else: _close(s,"retired","layout geometry replaced; no death outcome")
@@ -424,7 +485,7 @@ func geometry_changed(ticket: Dictionary) -> void:
 func sensory_actor(scope: String, actor: String) -> Dictionary:
 	if _defeated.has(actor): return failure("defeated")
 	if not _actors.has(actor): return failure("stale")
-	var s: Dictionary = _operations[_actors[actor]]
+	var s: Dictionary = _residents[_actors[actor]]
 	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
 	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":s.request.layout_ticket.duplicate(true)}
 
@@ -435,16 +496,23 @@ func sensory_roster(scope: String) -> Array:
 	result.sort()
 	return result
 
+## Immutable setup identity for NPC scheduling, detached from construction work.
+func scheduling_actor(scope: String, actor: String) -> Dictionary:
+	var current := sensory_actor(scope,actor)
+	if not current.ok: return current
+	var s: Dictionary = _residents[_actors[actor]]
+	return current.merged({"archetype":s.request.archetype,"context":s.request.context,"slot":s.request.slot,"attack":s.archetype.get("attack","stock")},true)
+
 func movement_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor)
 	if not current.ok: return current
-	var s: Dictionary = _operations[_actors[actor]]
+	var s: Dictionary = _residents[_actors[actor]]
 	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"physical":s.archetype.get("physical",""),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
 
 ## Presentation identity only; missing legacy art means explicit omission, never
 ## a stock species guess or a change to physical admission.
 func visual_actor(scope: String, actor: String) -> Dictionary:
 	if not _actors.has(actor): return failure("stale")
-	var s: Dictionary = _operations[_actors[actor]]
+	var s: Dictionary = _residents[_actors[actor]]
 	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
 	return {"ok":true,"session":scope,"actor":actor,"profile":s.archetype.get("visual","none"),"content":s.content,"layout_ticket":s.request.layout_ticket.duplicate(true)}

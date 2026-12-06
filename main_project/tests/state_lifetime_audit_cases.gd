@@ -7,6 +7,8 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 	if expected != actual: failures.append(label+": expected "+str(expected)+", got "+str(actual))
 func _init() -> void: call_deferred("run")
 func run() -> void:
+	if OS.get_cmdline_user_args().has("--walking-links-only"):
+		walking_links(); finish(); return
 	var audio := preload("res://scripts/av/movement_audio.gd").new()
 	root.add_child(audio)
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/feedback.json")).entries[0].value
@@ -45,9 +47,14 @@ func run() -> void:
 	# Playback stops are mixed asynchronously even with the headless dummy driver.
 	await create_timer(0.35).timeout
 	audio.free()
+	wave = null; audio = null
+	walking_links()
+	await process_frame
+	finish()
+func walking_links() -> void:
 	var core := RefCounted.new()
 	var world := preload("res://scripts/world/local_session.gd").new(core)
-	var payloads := {"base/world":{"scenario":{"capability":"m2-walking-native-v1"}},"base/rules":{"owners":{"physical":{"schema":"physical-native-v2","disabled":true},"player":{"schema":"player-attacks-native-v2","disabled":true}}},"base/npc":{"operations":{}},"base/item":{"possessions":[]}}
+	var payloads := {"base/world":{"scenario":{"capability":"m2-walking-native-v1"}},"base/rules":{"owners":{"physical":{"schema":"physical-native-v2","disabled":true},"player":{"schema":"player-attacks-native-v2","disabled":true}}},"base/npc":{"records":{}},"base/item":{"possessions":[]}}
 	check("fresh walking links accept current disabled owners",true,world.save_validate_links(payloads).ok)
 	payloads["base/rules"].owners.physical.schema = "physical-native-v1"
 	check("obsolete physical format does not masquerade as current",false,world.save_validate_links(payloads).ok)
@@ -58,11 +65,11 @@ func run() -> void:
 	payloads["base/rules"].owners.player.disabled = false
 	check("walking still cannot enable combat",false,world.save_validate_links(payloads).ok)
 	payloads["base/rules"].owners.player.disabled = true
-	payloads["base/npc"].operations["unexpected"] = {}
+	payloads["base/npc"].records["unexpected"] = {}
 	check("walking still cannot introduce NPCs",false,world.save_validate_links(payloads).ok)
-	payloads["base/npc"].operations.clear(); payloads["base/item"].possessions.append({})
+	payloads["base/npc"].records.clear(); payloads["base/item"].possessions.append({})
 	check("walking still cannot introduce possessions",false,world.save_validate_links(payloads).ok)
-	world = null; core = null; wave = null; audio = null
-	await process_frame
+	world = null; core = null
+func finish() -> void:
 	print(JSON.stringify({"suite":"state-lifetime-audit","checks":checks,"failures":failures,"ok":failures.is_empty()}))
 	quit(0 if failures.is_empty() else 1)

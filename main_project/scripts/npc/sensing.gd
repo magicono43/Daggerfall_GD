@@ -6,6 +6,8 @@ const Stealth = preload("res://scripts/rule/stealth_formula.gd")
 const Mapping = preload("res://scripts/rule/random_mapping.gd")
 var _core: WeakRef
 var _provider: WeakRef
+var _candidate_targets := [] # Optional declared relationship domain; runtime only.
+var _bounded_candidates := false
 var _scope := ""
 var _policy := {}
 var _content := -1
@@ -33,22 +35,32 @@ var _geometry_generation := 0
 var infighting := false
 var enhanced := true
 var faults := {} # Failure-only acknowledgement qualification.
+var relevance: RefCounted # NPC work selection, independent of resident lifetime.
 
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	relevance = preload("res://scripts/npc/relevance.gd").new(core,self)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func service_binding() -> Dictionary:
 	return {"role":"npc-sensing","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-perception"],"formula_hooks":[Stealth.HOOK]}
 func bind(scope: String, services: Array) -> Dictionary:
+	_candidate_targets.clear(); _bounded_candidates = false
 	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
 	if providers.size() > 1: return failure("ambiguous_perception_provider")
 	_scope = scope
+	relevance.bind(scope,false)
 	_provider = null # Hydrated idle state is not a live perception provider.
 	if providers.is_empty(): return {"ok":true,"available":false} # No fabricated MAGIC/relationship defaults.
 	var service: Dictionary = providers[0]
+	_bounded_candidates = service.has("npc_perception_targets")
+	_candidate_targets = service.get("npc_perception_targets",[]).duplicate(true) if service.get("npc_perception_targets",[]) is Array else []
+	if _bounded_candidates and (not service.npc_perception_targets is Array or _candidate_targets.size() > 256 or _candidate_targets.any(func(id): return not E.IDs.valid_id(id))): return failure("invalid_perception_targets")
 	if service.owner != "NPC" or service.lifetime != "session" or not service.get("ready",false) or not is_instance_valid(service.provider): return failure("invalid_perception_provider")
 	for method in ["perception_context","perception_relation","perception_outcome"]:
 		if not service.provider.has_method(method): return failure("missing_perception_method")
+	if typeof(service.get("npc_relevance",false)) != TYPE_BOOL or (service.get("npc_relevance",false) and not service.provider.has_method("perception_relevance")): return failure("invalid_relevance_provider")
 	_provider = weakref(service.provider)
+	relevance.bind(scope,service.get("npc_relevance",false))
 	return {"ok":true,"available":true}
 
 func formula_operation_current(operation: Dictionary) -> bool:
@@ -137,8 +149,9 @@ func _eligibility(observer: String, target: String) -> Dictionary:
 	if profile.is_empty(): return failure("policy_unavailable")
 	if b.player or (r.ally and profile.ally_exception): return {"ok":true,"eligible":true,"hostile":true}
 	return {"ok":true,"eligible":infighting and profile.infighting_policy != "disabled" and (a.team != b.team or profile.infighting_policy == "all-teams") and not r.suppressed_observer and not r.suppressed_target,"hostile":true}
-func _invalidate_targets() -> Dictionary:
+func _invalidate_targets(observers: Variant = null) -> Dictionary:
 	for observer in _targets.keys():
+		if observers != null and observer not in observers: continue
 		var eligibility := _eligibility(observer,_targets[observer])
 		if not eligibility.ok: return eligibility
 		if not eligibility.eligible:
@@ -160,7 +173,7 @@ func _track(observer: String, target: String) -> Dictionary:
 	if not _tracks[observer].has(target):
 		_tracks[observer][target] = {"prior":false,"observation":{},"visual":{},"previous_visual":{},"visual_sequence":false,"destination":{},"remaining":0,"illusion":{},"stealth":{},"reason":"unobserved"}
 	return _tracks[observer][target]
-func _geometry(observer: String, target: String) -> Dictionary:
+func _geometry(observer: String, target: String, observation_only := false) -> Dictionary:
 	var profile: Dictionary = _profiles.get(observer,_policy)
 	if profile.is_empty(): return failure("policy_unavailable")
 	var a := _actor(observer)
@@ -173,10 +186,16 @@ func _geometry(observer: String, target: String) -> Dictionary:
 	var angle := rad_to_deg(o.forward.angle_to(delta)) if delta.length() > 0.000001 else 0.0
 	var skip: Array[RID] = [o.rid,t.rid]
 	var loc: Node = _core.get_ref().enemies.placement.assembly
-	var visual: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false)
-	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true)
+	var sight: bool = distance < float(profile.sight_range) and angle < float(profile.full_cone_degrees)*0.5
+	# Raw score/geometry queries retain complete ray results. During observation,
+	# a visual ray matters only for sight or a range-eligible Stealth clue; hearing
+	# cannot use an out-of-range acoustic ray. Keep all provider calls and clocks.
+	var visual_needed: bool = not observation_only or sight or distance < float(profile.stealth_range)
+	var acoustic_needed: bool = not observation_only or distance < float(profile.hearing_range)
+	var visual: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false,visual_needed)
+	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true,acoustic_needed)
 	if not visual.ok or not acoustic.ok: return failure("geometry_unavailable")
-	return {"ok":true,"distance":distance,"visible":distance < float(profile.sight_range) and angle < float(profile.full_cone_degrees)*0.5 and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket}
+	return {"ok":true,"distance":distance,"visible":sight and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket}
 
 func candidate_score(scope: String, observer: String, target: String) -> Dictionary:
 	if scope != _scope or not _eligible(observer,target): return failure("ineligible_candidate")
@@ -336,9 +355,8 @@ func advance(packet: Dictionary) -> Dictionary:
 	var roster: Array = core.enemies.sensory_roster(_scope)
 	# Validate each real binding before clocks/memory change. A complete replacement
 	# need not retain stock when no archetype uses the legacy stock mapping.
-	for observer in roster:
-		var prepared := _prepare(observer)
-		if not prepared.ok: return prepared
+	var prepared: Dictionary = relevance.prepare(roster)
+	if not prepared.ok: return prepared
 	var clock: Dictionary = _core.get_ref().calendar.query()
 	if not clock.ok: return failure("clock_unavailable")
 	@warning_ignore("integer_division")
@@ -354,13 +372,15 @@ func advance(packet: Dictionary) -> Dictionary:
 		for track in tracks.values():
 			track.remaining = maxi(0,int(track.remaining)-int(packet.elapsed_ns))
 			if track.remaining == 0: track.destination = {}
-	var invalidated := _invalidate_targets()
+	var schedule: Dictionary = relevance.advance(packet,roster,_elapsed)
+	var selected: Array = relevance.scheduled(_scope,packet) if schedule.ok else []
+	var invalidated := _invalidate_targets(selected) if schedule.ok else schedule
 	var candidates := roster.duplicate()
 	if not core.player_actor.is_empty(): candidates.append(core.player_actor)
 	candidates.sort()
 	var result := {"ok":true,"kind":"settled","interval":packet.interval}
 	if not invalidated.ok: result = invalidated
-	for observer in roster:
+	for observer in selected:
 		if not result.ok: break
 		var profile := _prepare(observer)
 		if not profile.ok: result = profile; break
@@ -368,12 +388,20 @@ func advance(packet: Dictionary) -> Dictionary:
 		var best := ""
 		var score := -INF
 		var geometry := {}
-		for target in candidates:
+		# A bounded relationship owner can declare its complete ordinary target
+		# domain. Retaliation remains authoritative even outside that domain.
+		var observer_candidates: Array = candidates
+		if _bounded_candidates:
+			observer_candidates = _candidate_targets.duplicate()
+			for target: String in _retaliation.get(observer,{}):
+				if target not in observer_candidates: observer_candidates.append(target)
+			observer_candidates.sort()
+		for target in observer_candidates:
 			if not reassess and _targets.has(observer) and target != _targets[observer]: continue
 			var eligibility := _eligibility(observer,target)
 			if not eligibility.ok: result = eligibility; break
 			if not eligibility.eligible: continue
-			var g := _geometry(observer,target)
+			var g := _geometry(observer,target,true)
 			if not g.ok: result = g; break
 			g.hostile = eligibility.hostile
 			var value: float = maxf(0,float(_policy.score_radius)-g.distance)+float(_policy.visible_bonus)*int(g.visible)+float(_policy.untargeted_bonus)*int(target != core.player_actor and not _targets.has(target))
@@ -390,6 +418,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
 		if not observed.ok: result = observed; break
 	if result.ok: result = _recover_practice()
+	if result.ok: relevance.observed(selected)
 	_last_result = result.duplicate(true)
 	_operation.clear()
 	_busy = false
@@ -482,6 +511,7 @@ func _hostile_outcome(id: String) -> Dictionary:
 		if clue.precision == "area" and (not clue.get("centre") is Vector3 or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(clue.centre) or not E.number(clue.get("radius"),0.01,64)): return failure("invalid_clue")
 	if not _retaliation.has(outcome.victim): _retaliation[outcome.victim] = {}
 	_retaliation[outcome.victim][outcome.attacker] = true
+	relevance.wake(outcome.victim)
 	_targets[outcome.victim] = outcome.attacker
 	if not clue.is_empty():
 		clue = clue.duplicate(true)
@@ -499,6 +529,7 @@ func remove_contributor(owner: Object, scope: String, dungeon: String, actor: St
 	return {"ok":true,"death_reported":false}
 
 func geometry_changed(_ticket: Dictionary) -> void:
+	relevance.geometry_changed()
 	_geometry_generation += 1
 	_last_packet.clear()
 	_last_result.clear()
@@ -515,6 +546,7 @@ func geometry_changed(_ticket: Dictionary) -> void:
 
 func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
 	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
+	relevance.remove(actor)
 	_geometry_generation += 1
 	if not _last_packet.is_empty() and _last_packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(_last_packet): _retired_interval = _last_packet.duplicate(true)
 	_last_packet.clear()
@@ -538,6 +570,8 @@ func interval_retired(packet: Dictionary) -> bool:
 	return not packet.is_empty() and packet == _retired_interval and _last_packet.is_empty() and packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(packet)
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	relevance.retire()
+	_candidate_targets.clear(); _bounded_candidates = false
 	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1
 	_relationship_revision = 0
 	_practice_cursor = 0
@@ -552,13 +586,23 @@ func native_capture() -> Dictionary:
 		payload.schema = "sensing-native-live-v2"
 		payload["policies"] = _policies.duplicate(true)
 		payload["profiles"] = _profiles.duplicate(true)
+	var scheduled: Dictionary = relevance.native_capture()
+	if not scheduled.is_empty():
+		payload.schema = str(payload.schema).replace("-v2","-v3")
+		payload["relevance"] = scheduled
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment])
+	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment,relevance.native_capture()])
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload.get("schema") in ["sensing-native-idle-v3","sensing-native-live-v3"]:
+		if not payload.get("relevance") is Dictionary: return failure("invalid_native_relevance")
+		var previous: Dictionary = payload.duplicate(true)
+		previous.erase("relevance"); previous.schema = str(previous.schema).replace("-v3","-v2")
+		var checked := native_validate(previous)
+		return preload("res://scripts/npc/relevance.gd").validate(payload.relevance,_core.get_ref().actors.definitions,int(payload.elapsed)) if checked.ok else checked
 	if payload.get("schema") == "sensing-native-live-v2": return preload("res://scripts/npc/sensing_native.gd").validate(payload,_core.get_ref().actors.definitions)
 	if not preload("res://scripts/save/native_records.gd").shape(payload,"sensing-native-idle-v2",["tracks","targets","retaliation","outcomes","alerts","reassessment"],["elapsed","revision","relationship_revision","practice_cursor"]): return failure("invalid_native_sensing")
 	if payload.practice_cursor != 0: return failure("invalid_native_sensing_cursor")
@@ -579,6 +623,7 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_tracks = state.tracks; _targets = state.targets; _retaliation = state.retaliation; _outcomes = state.outcomes
 	_alerts = state.alerts; _practice_cursor = int(state.practice_cursor); _next_reassessment = state.reassessment
 	_policies = state.get("policies",{}); _profiles = state.get("profiles",{})
+	relevance.hydrate(packet.ticket.scope,state.get("relevance",{}))
 	_last_interval = -1; _last_packet.clear(); _last_result.clear(); _operation.clear(); _practice_pending.clear()
 	_retired_interval.clear()
 	# Application infighting/enhanced preferences remain current, never SAVE data.

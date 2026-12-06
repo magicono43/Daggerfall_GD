@@ -26,7 +26,9 @@ var _takeoff_receipt: Dictionary = {}
 var persistence := preload("res://scripts/move/native_persistence.gd").new(self)
 
 func sensory_pose(scope: String, ticket: Dictionary) -> Dictionary:
-	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor) or assembly.placement_space(ticket) == null or _actor.get_world_3d().direct_space_state != assembly.placement_space(ticket): return {"ok":false,"kind":"pose_unavailable"}
+	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor): return {"ok":false,"kind":"pose_unavailable"}
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null or _actor.get_world_3d().direct_space_state != space: return {"ok":false,"kind":"pose_unavailable"}
 	return {"ok":true,"position":_actor.global_position,"eye":_actor.global_position+Vector3.UP*float(_shape.shape.height)*0.35,"shape":{"radius":float(_shape.shape.radius),"height":float(_shape.shape.height)},"forward":-_actor.global_basis.z,"rid":_actor.get_rid()}
 
 ## Zero-time physical event. CHAR settles this retained actual takeoff before

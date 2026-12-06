@@ -44,9 +44,17 @@ func settlement_request_current(owner: Object, request: Dictionary) -> bool:
 	var a: Dictionary = _states.get(request.get("intent",{}).get("actor"),{}).get("attack",{})
 	return owner == _core.get_ref().physical and _real_settlement and _scope == request.get("session") and not a.is_empty() and a.pending == request
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
+func required_updates() -> Array:
+	var result := []
+	for actor: String in _states:
+		var s: Dictionary = _states[actor]
+		if not s.attack.is_empty() or not s.get("admission",{}).is_empty() or not s.draws.is_empty(): result.append(actor)
+	return result
 func requires_actor_boundary(packet: Dictionary) -> bool:
 	if not _real_settlement or packet.get("session") != _scope: return false
-	for actor in _core.get_ref().enemies.sensory_roster(_scope):
+	# This cheap guard also preserves performed player activity settlement. It
+	# must not change CHAR batching merely because NPC thinking is asleep.
+	for actor in _core.get_ref().sensing.relevance.residents(_scope,packet):
 		var s: Dictionary = _states.get(actor,{})
 		if s.is_empty(): return true
 		var a: Dictionary = s.attack
@@ -217,7 +225,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	if faults.get("after_packet_capture",false): return failure("controlled_attack_packet_failure")
 	_busy = true
 	var results := {}
-	var roster: Array = core.enemies.sensory_roster(_scope)
+	var roster: Array = core.sensing.relevance.residents(_scope,packet)
 	for actor in _states.keys():
 		if actor not in roster:
 			var old: Dictionary = _states[actor]
@@ -226,13 +234,34 @@ func advance(packet: Dictionary) -> Dictionary:
 				var delivered := _deliver(old.attack)
 				if not delivered.ok: _busy = false; return delivered
 			_states.erase(actor)
-	for actor in roster:
+	var scheduled: Array = core.sensing.relevance.scheduled(_scope,packet)
+	for actor in _states:
+		if actor in roster and actor not in scheduled:
+			var advanced := _advance_idle(actor,packet)
+			if not advanced.ok: _busy = false; return advanced
+	for actor in scheduled:
 		var value := _advance_actor(actor)
 		results[actor] = value
 		if not value.ok: _busy = false; return value
 	_busy = false
 	_result = {"ok":true,"actors":results}
 	return _result.duplicate(true)
+
+## Sleeping is not retirement. Retain and advance current cooldown/phase without
+## attack admission, discarded opportunity arrays or any missed-roll replay.
+func _advance_idle(actor: String, packet: Dictionary) -> Dictionary:
+	var s: Dictionary = _states[actor]
+	if s.progressed == packet.interval: return {"ok":true}
+	if not s.attack.is_empty() or not s.get("admission",{}).is_empty() or not s.draws.is_empty(): return failure("required_attack_work_not_scheduled")
+	var restrictions := _restrictions(actor)
+	if not restrictions.ok: return restrictions
+	var id: String = _core.get_ref().sensing.relevance.attack_profile(actor)
+	if not _profiles.has(id): return failure("idle_attack_profile_unavailable")
+	if not restrictions.paralyzed and not restrictions.disabled:
+		s.remaining_ns = maxi(0,int(s.remaining_ns)-int(packet.elapsed_ns))
+		s.phase_ns = (int(s.phase_ns)+int(packet.elapsed_ns)) % int(_profiles[id].opportunity_ns)
+	s.eligible_offsets = []; s.progressed = packet.interval; s.packet = packet.interval
+	return {"ok":true}
 
 ## Later owners can finish this exact already-settled CORE packet after an
 ## earlier attack recovery crossed an eligibility generation. No new time/input.
@@ -244,7 +273,9 @@ func _advance_actor(actor: String) -> Dictionary:
 	var p_result := profile(actor)
 	if not p_result.ok: return p_result
 	var p: Dictionary = p_result.value
-	if not _states.has(actor): _states[actor] = {"remaining_ns":0,"phase_ns":0,"attack":{},"packet":-1,"progressed":-1,"draws":{}}
+	if not _states.has(actor):
+		_states[actor] = {"remaining_ns":0,"phase_ns":core.sensing.relevance.initial_phase(actor,int(p.opportunity_ns),int(_packet.elapsed_ns)),"attack":{},"packet":-1,"progressed":-1,"draws":{}}
+		core.sensing.relevance.phase_assigned(actor)
 	var s: Dictionary = _states[actor]
 	if s.packet == _packet.interval: return {"ok":true,"kind":"retained"}
 	var facts: Dictionary = core.actors.attack_capabilities(_scope,actor)

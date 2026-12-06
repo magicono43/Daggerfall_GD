@@ -1,3 +1,5 @@
+**Relevance scheduling follow-up, 2026-12-06:** The authorized [scheduler](NPC_RELEVANCE_CONTRACT.md) separates residents from costly observers, preserving useful pursuit, clocks, notification invalidation and unfinished delivery. Production providers explicitly opt in; legacy providers retain full updates. DATA profiles and sensing native v3 carry the documented current scheduling facts; supported v2 remains readable. See [focused checks and deferred gates](evidence/PH-NPC-RELEVANCE-2026-12-06.md).
+
 **Stealth lifetime simplification, 2026-12-02:** Completed per-minute report histories are replaced by one current minute cursor and one temporary delivery. See [current contract and verification ledger](STEALTH_PRACTICE_STATE_CONTRACT.md). Old receipt/save expectations must not be restored.
 
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
@@ -204,3 +206,44 @@ sensing selection independently launches a fresh process to verify persistence
 and initial live application. Commands/results and the combined-checkpoint
 deferrals are recorded in the increment evidence. The rendered course supplies
 settled diagnostics and neutral real actor capsules, not pursuit or attack art.
+
+
+## PH-07 P1 ordinary roster integration, 2026-12-06
+
+The bounded ordinary relationship provider declares `npc_perception_targets` as
+its complete ordinary target domain (the scenario's actual player identity).
+NPC still includes current retaliation targets outside that domain and validates
+all candidate relationships through the provider. Providers without this optional
+declaration retain full-roster evaluation. Invalid typed target declarations fail
+binding. This removes redundant pairwise checks for relationships the ordinary
+provider explicitly cannot supply; it does not create faction hostility, bypass
+suppression, alter Enhanced/infighting preferences or invent an observation.
+The declaration is a runtime binding, released/rebuilt with that binding; it is
+not SAVE history. Current observation/memory remains NPC-owned.
+
+All selected residents receive normal sensing; imported activation-distance data
+is retained, with the P1 loaded-body residency difference documented in the
+[population contract](DUNGEON_POPULATION_CONTRACT.md). LOC now registers actual
+ordinary mechanism bodies for acoustic exclusion. A closed door can block sight
+while hearing continues past that door; ordinary walls remain occluders. Registrations
+are current-layout weak bindings and release at retirement. Missing QUEST, MAGIC,
+faction or broader perception providers remain unavailable.
+
+## PH-07 P1 focused update cost repair, 2026-12-06
+
+The ordinary encounter path uses narrow current CHAR capabilities and LOC geometry
+versions, and checks common WORLD/ITEM context once within a synchronous pair of
+callback-free CHAR reads. These results are invocation-local; actor, relationship,
+content and geometry checks still run at each provider boundary. MOVE resolves
+the same physics space once per sensory pose query. No new persistent cache,
+processing history, SAVE payload or gameplay cadence is introduced.
+
+Actual observation casts a visual ray when current sight range/cone or Stealth
+range can use it, and an acoustic ray within current hearing range. LOC validates
+the current ticket/physics space and bounded endpoints even for an omitted ray,
+which returns no positive clue. Inside Stealth range visual occlusion still runs
+outside the sight cone. Raw geometry/score queries preserve full rays. Current
+published mod ranges govern this choice; callbacks, target order, clocks, memory,
+rolls and retry delivery retain their ordering. See the
+[focused measurements and exact gameplay/RNG comparisons](evidence/PH-07-P1-NPC-UPDATE-COST-2026-12-06.md).
+Comprehensive qualification and exports remain deferred.

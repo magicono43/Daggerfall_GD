@@ -121,6 +121,7 @@ func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dicti
 		_native_permit["margin"] = selected.value.surface.motion_margin
 		_native_permit["surface"] = selected.value.surface.duplicate(true)
 	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
+	if result.ok: release_construction(r) # Native link consumed placement; current body survives.
 	_native_permit.clear()
 	return result
 
@@ -139,6 +140,40 @@ func _query(shape: Shape3D, position: Vector3, excluded: Array[RID] = []) -> Phy
 	query.exclude = excluded
 	return query
 
+## Ground a source marker only vertically, then validate the complete selected
+## body. No lateral search or unsupported-support success is supplied here.
+func ground_source(r: Dictionary, body: Dictionary, marker: Vector3, policy: Dictionary) -> Dictionary:
+	if not _current(r): return failure("stale")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
+	if space == null: return failure("actor_environment_unavailable")
+	var from := marker+Vector3.UP*float(policy.lift)
+	var original: Vector3 = r.get("source_marker",marker)
+	if marker.distance_squared_to(original) > 0.000001:
+		var traverse := PhysicsRayQueryParameters3D.create(original+Vector3.UP*float(body.height)*0.5,marker+Vector3.UP*float(body.height)*0.5)
+		traverse.hit_from_inside = true
+		if not space.intersect_ray(traverse).is_empty(): return failure("source_alternative_obstructed")
+	var ray := PhysicsRayQueryParameters3D.create(from,from-Vector3.UP*float(policy.depth))
+	ray.hit_from_inside = true
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty() or not hit.collider is StaticBody3D or hit.normal.dot(Vector3.UP) < cos(deg_to_rad(45)): return failure("unsupported_source_ground",str(hit.get("position","no hit"))+" / "+str(hit.get("normal")))
+	var support: Dictionary = assembly.attack_surface(r.layout_ticket,hit)
+	if not support.ok or support.get("handling") != "static-impact": return failure("unsupported_source_ground","Source requires an unqualified moving/action support owner.")
+	# The ray identifies the floor, but a capsule's rounded footprint can touch
+	# an ascending stair before its centre ray does. Ground the full chosen shape
+	# from the declared lift; keep its safe sweep fraction, never embed its uphill side.
+	var sweep_start: Vector3 = hit.position+Vector3.UP*float(policy.lift)
+	var volume := _query(_shape(body),sweep_start+Vector3.UP*(float(body.height)*0.5+0.01))
+	if not space.intersect_shape(volume,1).is_empty(): return failure("source_lift_obstructed")
+	volume.motion = Vector3.DOWN*minf(float(policy.depth),sweep_start.y-(from.y-float(policy.depth)))
+	var travel := space.cast_motion(volume)
+	if travel.size() != 2 or travel[0] >= 1: return failure("unsupported_source_ground")
+	var sole: Vector3 = sweep_start+volume.motion*travel[0]
+	var checked := validate(r,body,sole)
+	return checked if not checked.ok else {"ok":true,"sole":sole}
+
+func release_construction(r: Dictionary) -> void:
+	_receipts.erase(str(r.get("session",""))+":"+str(r.get("operation","")))
+
 func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	if not _current(r): return failure("stale")
 	if body.get("locomotion") != "ground" or body.get("water") != "dry": return failure("support_provider_unavailable")
@@ -153,8 +188,10 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
 	var volume := _query(shape,centre,excluded)
 	if _native_permit.get("request") == r and _native_permit.has("margin"): volume.margin = _native_permit.margin
-	if not space.intersect_shape(volume,1).is_empty(): return failure("blocked")
-	if _native_permit.get("request") == r and _native_permit.has("surface"):
+	var overlaps := space.intersect_shape(volume,4)
+	if not overlaps.is_empty(): return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
+	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
+	if not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
 		# finite-triangle endpoint tolerance. The dormant capsule never joins the
 		# world, and this query cannot displace a saved actor or relax its volume.
@@ -162,7 +199,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		var collider := CollisionShape3D.new(); collider.shape = shape; dormant.add_child(collider)
 		var motor := preload("res://scripts/move/actor_motor.gd").new()
 		motor.configure(dormant,collider,assembly,r.layout_ticket)
-		var support: Dictionary = motor.certify_ground_support(space,centre,_native_permit.surface,0.08)
+		var support: Dictionary = motor.certify_ground_support(space,centre,support_policy,0.08)
 		motor.free(); dormant.free()
 		if not support.get("ok",false): return failure("unsupported_support",str(support.get("reason","")))
 	else:
@@ -171,11 +208,11 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		query.margin = volume.margin
 		query.motion = Vector3.DOWN*0.08
 		var travel := space.cast_motion(query)
-		if travel.size() != 2 or travel[0] >= 1.0: return failure("unsupported_support")
+		if travel.size() != 2 or travel[0] >= 1.0: return failure("unsupported_support","No capsule support at "+str(sole)+": "+str(travel))
 		query.transform.origin += query.motion*travel[1]
 		query.motion = Vector3.ZERO
 		var contact := space.get_rest_info(query)
-		if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure("unsupported_support")
+		if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure("unsupported_support","Capsule contact at "+str(sole)+": "+str(contact.get("normal","empty")))
 	# Occupants can stand at the identical pose before the server registers a newly
 	# attached body. Check MOVE's committed registry as well as actual physics.
 	for actor in _bodies:
@@ -251,9 +288,11 @@ func retire_scope(scope: String) -> void:
 
 ## Narrow live physical snapshot. Historical placement centres are not live poses.
 func sensory_pose(scope: String, actor: String, ticket: Dictionary) -> Dictionary:
-	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket or not is_instance_valid(assembly) or assembly.placement_space(ticket) == null: return failure("stale")
+	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket or not is_instance_valid(assembly): return failure("stale")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null: return failure("stale")
 	var node: CharacterBody3D = _bodies[actor].node
-	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != assembly.placement_space(ticket): return failure("stale")
+	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != space: return failure("stale")
 	var shape := {"radius":float(_bodies[actor].motor._shape.shape.radius),"height":float(_bodies[actor].motor._shape.shape.height)}
 	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(shape.height)*0.35,"shape":shape,"forward":-node.global_basis.z,"rid":node.get_rid()}
 

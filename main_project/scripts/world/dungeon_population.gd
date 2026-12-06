@@ -1,0 +1,145 @@
+extends RefCounted
+## Current visit assignments. NPC/CHAR/MOVE/ITEM retain their own current actors.
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const Sources = preload("res://scripts/loc/dungeon_population.gd")
+var _world: WeakRef
+var state := {}
+var _entry := {}
+var _work := {} # Captured selected type, retained only until NPC delivers it.
+func _init(world: RefCounted) -> void: _world = weakref(world)
+func core() -> RefCounted: return _world.get_ref()._core.get_ref()
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"dungeon_population_unavailable","reason":reason}
+func preflight(ticket: Dictionary) -> Dictionary:
+	var sources: Dictionary = core().placement.assembly.enemy_sources(ticket)
+	if not sources.ok: return sources
+	var seen := {}
+	for source: Dictionary in sources.sources.values():
+		if not source.declaration.enabled or source.declaration.selection.kind == "excluded": continue
+		for id: String in source.slot.archetypes:
+			if seen.has(id): continue
+			seen[id] = true
+			var a: Dictionary = core().enemies._definition(id,"archetype")
+			if not a.ok: return a
+	return {"ok":true,"archetypes":seen.keys()}
+func begin(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
+	var c := core(); var w: RefCounted = _world.get_ref()
+	if not c.fresh_entry_current(owner,ticket) or ticket.scope != w._scope or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Exact authorized ordinary visit required; claimed sources require QUEST integration.")
+	if not _entry.is_empty() and _entry != ticket: return fail("Another entry owns population work.")
+	var sources: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
+	if not sources.ok: return sources
+	if state.is_empty():
+		var p: Dictionary = c.actors.enemy_generation_context(ticket.scope,actor)
+		if not p.ok: return p
+		var input: Dictionary = c.placement.assembly.layouts.location_inputs(c.actors.definitions,w._state.layout)
+		if not input.ok: return input
+		state = {"schema":"dungeon-population-state-v1","visit":w._state.visit.id,"context":{"level":p.level,"location":w._state.location,"dungeon_type":input.data.get("population",{}).get("dungeon_type",0),"claims":"ordinary-unclaimed-only-v1"},"sources":{}}
+	_entry = ticket.duplicate(true)
+	var slots := []
+	for s: Dictionary in sources.sources.values():
+		if s.declaration.enabled and s.declaration.selection.kind != "excluded": slots.append(s.id)
+	return {"ok":true,"slots":slots}
+func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
+	var c := core(); var w: RefCounted = _world.get_ref()
+	if not c.fresh_entry_current(owner,ticket) or _entry != ticket: return fail("Exact population ticket required; inspection/rebinding cannot start a visit.")
+	var read: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
+	if not read.ok: return read
+	for source: Dictionary in read.sources.values():
+		if state.sources.has(source.id): continue
+		var s: Dictionary = source.declaration
+		var record := {"id":source.id,"identity":source.identity.duplicate(true),"definition":source.definition,"status":"disabled" if not s.enabled else "excluded" if s.selection.kind == "excluded" else "assigned","archetype":"","profile":"","profile_guard":"","slot_index":-1,"actor":"","reason":"disabled-source" if not s.enabled else ",".join(s.selection.pending)}
+		if record.status in ["disabled","excluded"]:
+			state.sources[source.id] = record; continue
+		if _work.is_empty(): _work = record
+		if _work.id != source.id: return fail("Pending source order changed.")
+		var selected := _select(source)
+		if not selected.ok: return selected
+		var request := {"session":ticket.scope,"operation":"population-"+Hash.digest(source.identity),"context":"dungeon-population","slot":source.id,"archetype":_work.archetype,"layout_ticket":w._ticket.duplicate(true)}
+		var made: Dictionary = c.enemies.request(owner,request)
+		if not made.get("activated",false):
+			if made.get("kind") != "exhausted" or s.required: return made
+			_work.status = "absent"; _work.reason = "optional-placement-exhausted"
+		else: _work.actor = made.actor
+		_work.erase("_selected"); _work.erase("_index_ready")
+		state.sources[source.id] = _work.duplicate(true)
+		c.enemies.release_construction(owner,ticket.scope,request.operation)
+		_work.clear()
+	_entry.clear()
+	return {"ok":true}
+func _select(source: Dictionary) -> Dictionary:
+	var s: Dictionary = source.declaration
+	if _work.get("_selected",false): return {"ok":true}
+	if s.selection.kind == "fixed":
+		_work.archetype = s.selection.id; _work._selected = true
+		return {"ok":true}
+	var p: Dictionary = core().actors.definitions.query("npc.archetypes","catalog",s.selection.id)
+	if not p.ok or p.record.value.kind != "population": return fail("Required population profile absent.")
+	_work.profile = s.selection.id; _work.profile_guard = Hash.digest(p.record)
+	var lease: Dictionary = core().population_random_source(self,_entry.scope)
+	if not lease.ok: return lease
+	if not _work.get("_index_ready",false):
+		var index := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
+		if index == 0:
+			var roll: Dictionary = lease.source.bounded(6)
+			if not roll.ok: return roll
+			index = int(roll.value)+1
+		_work.slot_index = index; _work._index_ready = true
+	var matching: Array = state.sources.values().filter(func(r: Dictionary): return r.profile == _work.profile and _work.slot_index >= 0 and r.slot_index == _work.slot_index and not r.archetype.is_empty())
+	if not matching.is_empty(): _work.archetype = matching[0].archetype
+	else:
+		var total := 0
+		for candidate: Dictionary in p.record.value.candidates: total += int(candidate.weight)
+		var roll: Dictionary = lease.source.bounded(total)
+		if not roll.ok: return roll
+		var index: int = roll.value
+		for candidate: Dictionary in p.record.value.candidates:
+			index -= int(candidate.weight)
+			if index < 0: _work.archetype = candidate.archetype; break
+	_work._selected = true
+	return {"ok":true}
+func construction_permitted(owner: Object, request: Dictionary) -> bool:
+	return core().fresh_entry_current(owner,_entry) and request.get("session") == _entry.get("scope") and not _work.is_empty() and request.get("slot") == _work.id and request.get("archetype") == _work.archetype and request.get("context") == "dungeon-population" and request.get("layout_ticket") == _world.get_ref()._ticket
+func validate(value: Variant, world: Dictionary) -> Dictionary:
+	var c := core(); var a: Node = c.placement.assembly
+	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.layout)
+	if not input.ok: return input
+	if not input.data.has("population"): return {"ok":value is Dictionary and value.is_empty()}
+	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != world.location or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
+	var expected: Dictionary = Sources.declarations(input,c.actors.definitions)
+	if not expected.ok or value.sources.size() != expected.sources.size(): return fail("Population source set differs.")
+	var actors := {}
+	var correlations := {}
+	for id: String in expected.sources:
+		var e: Dictionary = expected.sources[id]; var s: Dictionary = e.declaration
+		var r: Variant = value.sources.get(id)
+		if not r is Dictionary or r.size() != 10 or r.get("id") != id or r.get("identity") != e.identity or r.get("definition") != e.definition or r.get("status") not in ["assigned","absent","excluded","disabled"] or not r.get("reason") is String or not r.get("actor") is String or not r.get("archetype") is String or not N.integer(r.get("slot_index"),-1,65535): return fail("Required guarded population association differs: "+id)
+		var status := "disabled" if not s.enabled else "excluded" if s.selection.kind == "excluded" else "assigned"
+		if status in ["excluded","disabled"]:
+			if r.status != status or r.actor != "" or r.archetype != "" or r.profile != "" or r.profile_guard != "" or r.slot_index != -1 or r.reason != ("disabled-source" if status == "disabled" else ",".join(s.selection.pending)): return fail("Excluded/disabled source gained an occupant.")
+			continue
+		if r.status not in ["assigned","absent"] or (r.status == "absent" and (s.required or r.reason != "optional-placement-exhausted" or not r.actor.is_empty())) or r.archetype not in e.slot.archetypes: return fail("Required/optional selected source disposition differs.")
+		if r.status == "assigned":
+			if not r.reason.is_empty() or r.actor.is_empty() or actors.has(r.actor): return fail("Duplicate or missing actor source ownership.")
+			actors[r.actor] = id
+		if s.selection.kind == "profile":
+			var p: Dictionary = c.actors.definitions.query("npc.archetypes","catalog",s.selection.id)
+			if not p.ok or r.profile != s.selection.id or r.profile_guard != Hash.digest(p.record): return fail("Required saved random profile changed.")
+			var index := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
+			if (index == 0 and r.slot_index not in [1,2,3,4,5,6]) or (index != 0 and r.slot_index != index): return fail("Original random slot context differs.")
+			var key: String = r.profile+":"+str(r.slot_index)
+			if r.slot_index >= 0 and correlations.get(key,r.archetype) != r.archetype: return fail("Correlated random sources differ.")
+			correlations[key] = r.archetype
+		elif r.profile != "" or r.profile_guard != "" or r.slot_index != -1: return fail("Fixed source acquired a random context.")
+	return {"ok":true}
+func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
+	if not world.has("population"): return {"ok":true}
+	var linked := {}
+	for r: Dictionary in world.population.sources.values():
+		if r.status != "assigned": continue
+		var key: String = npc.get("actors",{}).get(r.actor,"")
+		var record: Dictionary = npc.get("records",{}).get(key,{})
+		if record.is_empty() or record.actor != r.actor or record.request.context != "dungeon-population" or record.request.slot != r.id or record.request.archetype != r.archetype or record.request.layout_ticket != {"layout":world.layout} or record.player_level != world.population.context.level: return fail("Source-to-NPC association differs: "+r.id)
+		linked[r.actor] = true
+	if linked.size() != npc.get("actors",{}).size(): return fail("Extra NPC has no visit source.")
+	return {"ok":true}
+func retire() -> void: state.clear(); _entry.clear(); _work.clear()

@@ -1,3 +1,5 @@
+**NPC relevance follow-up, 2026-12-06:** [Sensing native v3](NPC_RELEVANCE_CONTRACT.md) adds current policy origins, hysteresis, probe deadlines, pending wake and unassigned phase references. Hydration preserves facts before provider binding; actual resident/archetype and COMBAT-phase joins validate before readiness. Supported sensing v2 remains readable. No old history migration or new unsupported save phase is added. See [targeted evidence](evidence/PH-NPC-RELEVANCE-2026-12-06.md).
+
 # Native reconstruction — IMP-023 Increment 2
 
 **Increment-3 integration, 2026-12-01:** Ordinary stock native loads now require
@@ -143,3 +145,21 @@ inject callback, geometry, registration, linking and placement faults. Those
 acknowledgments alone establish no real room. The native course uses the schemas
 in the [owner contract](SAVE_NATIVE_OWNER_CONTRACT.md). Both retain loading cover;
 rendered control checks simulate input and do not qualify a physical controller.
+
+
+## PH-07 P1 population contribution, 2026-12-06
+
+WORLD restores its captured current-visit population dispositions and source-to-
+actor links; NPC v3 restores current resident/setup/defeat facts. CHAR health maxima
+are compact assigned values, without completed roll trees. LOC checks the original
+source guards when rebuilding; its native preflight point queries share one
+content/layout declaration index rather than rebuilding the source graph per actor.
+That index is a definition cache, overwritten on selection/content change and
+released at layout retirement; actual collision qualification still runs during
+reconstruction. Selected living/dead identities and current owner state hydrate
+without construction, population RNG, availability/activation/kill or acquisition
+replay. Unsupported unfinished work blocks saving. Preflight preserves the
+outgoing session; a post-replacement collision failure remains covered and uses
+CORE recovery. P1's evidence specifies actual exercised boundaries, not parent SAVE
+acceptance. Full departure/reset, QUEST and unsupported effect/item obligations
+remain with their named owners.

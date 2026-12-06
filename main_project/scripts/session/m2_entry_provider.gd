@@ -51,6 +51,13 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	result = lifecycle().world.treasure.preflight(_entry.layout)
 	if not result.ok:
 		lifecycle().complete_preflight(ticket,result); return
+	if v.requirements.get("population",false):
+		result = lifecycle().world.population.preflight(_entry.layout)
+		if not result.ok: lifecycle().complete_preflight(ticket,result); return
+		for id: String in result.archetypes:
+			var a: Dictionary = lifecycle().enemies._definition(id,"archetype")
+			var art: Dictionary = shell.enemy_visuals.resources.profile(a.record.value.visual)
+			if not art.ok: lifecycle().complete_preflight(ticket,unavailable("Required population appearance unavailable: "+id)); return
 	for opponent: Dictionary in v.requirements.opponents:
 		var slot: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.slot)
 		var archetype: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.archetype)
@@ -119,14 +126,18 @@ func _initialize_m2(ticket: Dictionary) -> void:
 				_inventory_services = result.services
 				result = shell.bind_inventory(self,result.view)
 				if result.ok: result = core.items.release_fresh_inventory(self,ticket)
-		if result.ok and v.requirements.has("combat") and not v.requirements.opponents.is_empty():
+		if result.ok and v.requirements.has("combat") and (not v.requirements.opponents.is_empty() or v.requirements.get("population",false)):
 			var slots := []
 			for opponent: Dictionary in v.requirements.opponents: slots.append(opponent.slot)
-			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"m2-opening":slots}}
-			result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
-			if result.ok:
+			if v.requirements.get("population",false):
+				result = core.world.population.begin(self,ticket,v.actor.actor)
+				if result.ok: slots = result.slots
+			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"dungeon-population" if v.requirements.get("population",false) else "m2-opening":slots}}
+			if result.ok: result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
+			if result.ok and v.requirements.get("population",false): result = core.world.population.initialize(self,ticket)
+			if result.ok and not v.requirements.get("population",false):
 				for opponent: Dictionary in v.requirements.opponents:
-					result = core.enemies.request(self,{"session":ticket.scope,"operation":"m2-opening-opponent","context":"m2-opening","slot":opponent.slot,"archetype":opponent.archetype,"layout_ticket":_entry.layout.duplicate(true)})
+					result = core.enemies.request(self,{"session":ticket.scope,"operation":"authored-"+Hash.digest(opponent),"context":"m2-opening","slot":opponent.slot,"archetype":opponent.archetype,"layout_ticket":_entry.layout.duplicate(true)})
 					if not result.get("activated",false): break
 			if result.ok:
 				_inventory_services.append(requester)
@@ -135,7 +146,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 				encounter = preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
 				result = encounter.bind(ticket.scope,v)
 				if result.ok: _inventory_services.append_array(encounter.services())
-		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty():
+		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty() and not v.requirements.get("population",false):
 			_inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
 			_inventory_services.append(core.actors.physical_prevention_service())
 		if result.ok:
@@ -205,6 +216,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	if state.has("scenario") and packet.phase == "presentation":
 		var current: Dictionary = state.duplicate(true)
 		current["treasure"] = lifecycle().world.treasure.snapshot()
+		if not lifecycle().world.population.state.is_empty(): current["population"] = lifecycle().world.population.state.duplicate(true)
 		var checked: Dictionary = lifecycle().world.save_validate(current)
 		if not checked.ok: return checked
 		var saved: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",state.scenario.key)

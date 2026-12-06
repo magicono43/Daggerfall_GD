@@ -1,0 +1,575 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ground-melee-baseline",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 2,
+        "correlation": "classic-flags",
+        "candidates": [
+          {
+            "archetype": "dungeon-rat",
+            "weight": 4
+          },
+          {
+            "archetype": "dungeon-thief",
+            "weight": 3
+          },
+          {
+            "archetype": "dungeon-orc",
+            "weight": 2
+          }
+        ],
+        "provenance": {
+          "source": "Project ground/melee profile; Rat/Thief/Orc DFU 1.1.1 noncasting ground definitions",
+          "difference": "Weights 4/3/2 authored, level-independent; preserves nonzero flags correlation and uniform 1..6 zero-slot draw. Full HumanStronghold table remains pending."
+        }
+      }
+    },
+    {
+      "id": "dungeon-rat",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "vermin",
+        "policy": "monster",
+        "loadout": "dungeon-rat-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 9,
+          "maximum": 16
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
+          "career_flags_metadata": {
+            "ability_spell_points": 0.0,
+            "attack_modifier": 0.0,
+            "critical_weakness": 0.0,
+            "forbidden_materials": 0.0,
+            "immunity": 0.0,
+            "low_tolerance": 0.0,
+            "rapid_healing": 0.0,
+            "regeneration": 0.0,
+            "resistance": 68.0,
+            "spell_absorption": 0.0,
+            "weapon_armor_shields": 0.0
+          },
+          "pending_capabilities": [
+            "disease-on-hit"
+          ],
+          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+        },
+        "body": "dungeon-rat-body",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "mode": "authored",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "attributes": {
+          "strength": 40,
+          "intelligence": 10,
+          "willpower": 70,
+          "agility": 80,
+          "endurance": 55,
+          "personality": 50,
+          "speed": 45,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "stock",
+        "visual": "rat",
+        "physical": "dungeon-rat",
+        "corpse": "dungeon-rat",
+        "corpse_form": {
+          "gender": "unspecified",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-rat-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "animals",
+        "height": 0.85,
+        "radius": 0.3,
+        "locomotion": "ground",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+        },
+        "base_weight_classic": 2
+      }
+    },
+    {
+      "id": "dungeon-rat-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none"
+      }
+    },
+    {
+      "id": "dungeon-orc",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "orcs",
+        "policy": "monster",
+        "loadout": "dungeon-orc-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 13,
+          "maximum": 34
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
+          "career_flags_metadata": {
+            "ability_spell_points": 2.0,
+            "attack_modifier": 0.0,
+            "critical_weakness": 0.0,
+            "forbidden_materials": 0.0,
+            "immunity": 0.0,
+            "low_tolerance": 0.0,
+            "rapid_healing": 2.0,
+            "regeneration": 0.0,
+            "resistance": 64.0,
+            "spell_absorption": 0.0,
+            "weapon_armor_shields": 0.0
+          },
+          "pending_capabilities": [
+            "special-loot"
+          ],
+          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+        },
+        "body": "dungeon-orc-body",
+        "kind": "archetype",
+        "base_armor": 7,
+        "level": {
+          "mode": "authored",
+          "minimum": 5,
+          "maximum": 5
+        },
+        "attributes": {
+          "strength": 90,
+          "intelligence": 40,
+          "willpower": 80,
+          "agility": 50,
+          "endurance": 75,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-7-male",
+        "physical": "dungeon-orc",
+        "corpse": "dungeon-orc",
+        "corpse_form": {
+          "gender": "unspecified",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-orc-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.85,
+        "radius": 0.35,
+        "locomotion": "ground",
+        "language": "orcish",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+        },
+        "base_weight_classic": 600
+      }
+    },
+    {
+      "id": "dungeon-orc-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
+          "ordinary_choice": "Fixed iron Broadsword (118) and leather Buckler (109); project baseline subset of DFU enemy equipment; independently replaceable."
+        },
+        "entries": [
+          {
+            "id": "weapon",
+            "mode": "fixed",
+            "profile": "dfu-item-118",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "shield",
+            "mode": "fixed",
+            "profile": "dfu-item-109",
+            "parameters": {
+              "category": "leather",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-orc-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    },
+    {
+      "id": "dungeon-skeleton",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "undead",
+        "policy": "monster",
+        "loadout": "dungeon-skeleton-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 17,
+          "maximum": 66
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
+          "career_flags_metadata": {
+            "ability_spell_points": 0.0,
+            "attack_modifier": 0.0,
+            "critical_weakness": 0.0,
+            "forbidden_materials": 0.0,
+            "immunity": 0.0,
+            "low_tolerance": 0.0,
+            "rapid_healing": 0.0,
+            "regeneration": 0.0,
+            "resistance": 0.0,
+            "spell_absorption": 0.0,
+            "weapon_armor_shields": 0.0
+          },
+          "pending_capabilities": [
+            "sees-through-invisibility",
+            "special-loot"
+          ],
+          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+        },
+        "body": "dungeon-skeleton-body",
+        "kind": "archetype",
+        "base_armor": 2,
+        "level": {
+          "mode": "authored",
+          "minimum": 9,
+          "maximum": 9
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 65,
+          "willpower": 40,
+          "agility": 80,
+          "endurance": 55,
+          "personality": 50,
+          "speed": 70,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-15-male",
+        "physical": "dungeon-skeleton",
+        "corpse": "dungeon-skeleton",
+        "corpse_form": {
+          "gender": "unspecified",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-skeleton-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "undead",
+        "height": 1.9,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+        },
+        "base_weight_classic": 80
+      }
+    },
+    {
+      "id": "dungeon-skeleton-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none",
+        "loot": {
+          "profile": "dungeon-skeleton-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    },
+    {
+      "id": "dungeon-thief",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "criminals",
+        "policy": "class",
+        "loadout": "dungeon-thief-loadout",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 10
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
+          "career_flags_metadata": {
+            "ability_spell_points": 5120.0,
+            "attack_modifier": 0.0,
+            "critical_weakness": 0.0,
+            "forbidden_materials": 0.0,
+            "immunity": 0.0,
+            "low_tolerance": 0.0,
+            "rapid_healing": 0.0,
+            "regeneration": 0.0,
+            "resistance": 0.0,
+            "spell_absorption": 0.0,
+            "weapon_armor_shields": 7568.0
+          },
+          "pending_capabilities": [
+            "ranged-bow"
+          ],
+          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+        },
+        "body": "dungeon-thief-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {
+          "mode": "player",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "attributes": {
+          "strength": 45,
+          "intelligence": 47,
+          "willpower": 45,
+          "agility": 58,
+          "endurance": 50,
+          "personality": 47,
+          "speed": 58,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-138-male",
+        "physical": "dungeon-thief",
+        "corpse": "dungeon-thief",
+        "corpse_form": {
+          "gender": "male",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-thief-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "streetwise",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-thief-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
+          "ordinary_choice": "Fixed iron Shortsword (116) and leather Cuirass (102); project ordinary melee baseline; ranged and randomized loadout pending."
+        },
+        "entries": [
+          {
+            "id": "weapon",
+            "mode": "fixed",
+            "profile": "dfu-item-116",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "cuirass",
+            "mode": "fixed",
+            "profile": "dfu-item-102",
+            "parameters": {
+              "category": "leather",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-thief-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    }
+  ]
+}

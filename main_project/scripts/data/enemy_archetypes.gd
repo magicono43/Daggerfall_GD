@@ -15,7 +15,7 @@ func validate_resource_path(path: String) -> String:
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["archetypes.json"]
-	if include_m2: files.append("m2_encounter.json")
+	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json"])
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
@@ -47,6 +47,14 @@ static func sensing_id(v: Dictionary) -> String:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION: return "Versioned enemy definition required."
 	match v.get("kind"):
+		"population":
+			if not keys(v,["schema","kind","dungeon_type","correlation","candidates","provenance"]) or not N.integer(v.dungeon_type,0,255) or v.correlation not in ["source","classic-flags"] or not v.candidates is Array or v.candidates.is_empty() or v.candidates.size() > 32: return "Explicit bounded population profile required."
+			var seen := {}
+			var total := 0
+			for c: Variant in v.candidates:
+				if not keys(c,["archetype","weight"]) or not IDs.valid_id(c.archetype) or seen.has(c.archetype) or not N.integer(c.weight,1,1000000): return "Unique positively weighted candidate closure required."
+				seen[c.archetype] = true; total += int(c.weight)
+			if total > 2147483647: return "Population weight sum exceeds the random domain."
 		"slot":
 			if not keys(v,["schema","kind","layout","placement","record","archetypes","poses","required","provenance"]) or not ids(v.archetypes) or v.archetypes.is_empty() or not preload("res://scripts/data/geography_inputs.gd").valid_ref(v.layout) or not IDs.valid_id(v.placement) or not (v.record == "@ground" or IDs.valid_id(v.record)) or typeof(v.required) != TYPE_BOOL or not v.poses is Array or v.poses.is_empty() or v.poses.size() > 16: return "Explicit scoped slot and bounded authored alternatives required."
 			for pose in v.poses:
@@ -127,6 +135,12 @@ func validate_references(resources: Dictionary) -> Array:
 	var issues: Array = []
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "population":
+			for candidate: Dictionary in v.candidates:
+				var boundary := population_archetype_reason(resources,candidate.archetype)
+				if not boundary.is_empty(): issues.append({"source":id,"target":candidate.archetype,"reason":boundary})
+			for c: Dictionary in v.candidates:
+				if records.get(c.archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":c.archetype,"reason":"Required population candidate absent or wrong kind."})
 		if v.kind == "slot":
 			for archetype in v.archetypes:
 				if records.get(archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":archetype,"reason":"Required slot archetype absent."})
@@ -170,3 +184,35 @@ func validate_references(resources: Dictionary) -> Array:
 		issue.referring = records[issue.source].identity.duplicate(true)
 		issue.provider = records[issue.source].winner.duplicate(true)
 	return issues
+
+static func population_archetype_reason(resources: Dictionary, id: String) -> String:
+	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
+	var a: Dictionary = records.get(id,{}).get("value",{})
+	var body: Dictionary = records.get(a.get("body",""),{}).get("value",{})
+	var loadout: Dictionary = records.get(a.get("loadout",""),{}).get("value",{})
+	if a.get("kind") != "archetype" or body.get("locomotion") != "ground" or body.get("water") != "dry" or a.get("reaction") != "hostile" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]}: return "Population candidate requires supported ordinary noncasting ground/melee capability."
+	var model: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
+	var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})
+	if model.get("kind") != "model" or model.get("payload") != "none" or model.get("strike") != "none" or model.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": return "Population candidate requires ordinary physical, art and corpse capability."
+	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
+	var equipment: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{})
+	if loadout.get("kind") != "loadout": return "Population candidate loadout unavailable."
+	for entry: Dictionary in loadout.entries:
+		var template: Dictionary = construction.get(entry.profile,{}).get("value",{})
+		if template.is_empty() and not entry.required: continue
+		if template.get("kind") != "template" or template.get("type") not in ["weapon","armor","clothing","ammo"]: return "Population candidate requires ordinary ITEM loadout templates."
+		if entry.equipped:
+			var mapping: Dictionary = equipment.get(loadout.equipment_layout+"-"+entry.profile,{}).get("value",{})
+			if mapping.get("kind") != "item" or mapping.get("hand_role") == "bow" or not mapping.get("powers",[]).is_empty(): return "Population candidate requires nonmagical melee equipment capability."
+	if loadout.has("loot"):
+		var loot: Dictionary = resources.get("item.loot:catalog",{}).get("records",{})
+		var profile: Dictionary = loot.get(loadout.loot.profile,{}).get("value",{})
+		if profile.get("kind") != "profile" or profile.get("level_mode") not in ["player","enemy","fixed"]: return "Population candidate requires supported NPC loot context."
+		var pools: Array = profile.pools.values()
+		for stage: Dictionary in profile.stages: pools.append(stage.pool)
+		for pool_id: String in pools:
+			var pool: Dictionary = loot.get(pool_id,{}).get("value",{})
+			if pool.get("kind") != "pool" or pool.get("provider") != "item.generated-v1": return "Population candidate requires ordinary loot providers throughout its closure."
+			for template_id: String in pool.candidates:
+				if construction.get(template_id,{}).get("value",{}).get("type") not in ["weapon","armor","clothing","ammo"]: return "Population loot closure requires ordinary ITEM templates."
+	return ""

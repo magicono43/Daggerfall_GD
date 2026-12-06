@@ -1,0 +1,122 @@
+param(
+    [ValidateSet('headless','rendered')][string]$Mode='headless',
+    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [string]$SourceRun='',
+    [string]$BaselineRun='',
+    [string]$ClassicSource='C:/Games/Daggerfall/arena2',
+    [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
+    [int]$TimeoutSeconds=300
+)
+# Focused ordinary PH population writer and independent cold reader. No copy/export.
+$ErrorActionPreference='Stop'
+$project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
+. "$PSScriptRoot/run_artifacts.ps1"
+$baselineHash=''
+if($BaselineRun){
+    if($Focus -notin @('performance','performance-active','performance-mod','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
+    $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
+    if([IO.Path]::GetDirectoryName($baseline) -cne [IO.Path]::GetFullPath("$project/tests/.runs") -or [IO.Path]::GetFileName($baseline) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$'){throw 'Exact retained population baseline root required.'}
+    $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline 'behavior-trace.json')
+    $baselineHash=(Get-FileHash -LiteralPath $baselineTrace).Hash
+}
+$run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $run | Out-Null
+if($Focus -in @('reader','retrieve','relevance-reader')){
+    $source=[IO.Path]::GetFullPath($SourceRun)
+    $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
+    if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
+    $cursor=$source
+    while($cursor){if((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Source reparse path rejected.'}; $cursor=[IO.Path]::GetDirectoryName($cursor)}
+    if(@(Get-ChildItem -LiteralPath $source -Recurse -Force | Where-Object {$_.Attributes -band [IO.FileAttributes]::ReparsePoint}).Count){throw 'Source reparse subtree rejected.'}
+    if(Test-Path -LiteralPath "$source/user"){Copy-Item -LiteralPath "$source/user" -Destination "$run/user" -Recurse}
+    else{
+        $receipt=Get-Content -LiteralPath "$source/direct-compaction.json" -Raw | ConvertFrom-Json
+        $archive=Join-Path $source 'disposable-inputs.zip'
+        if($receipt.status -ne 'compacted' -or $receipt.archive_sha256 -cne (Get-FileHash -LiteralPath $archive).Hash){throw 'Verified writer recovery archive required.'}
+        $zip=[IO.Compression.ZipFile]::OpenRead($archive)
+        try{
+            # Read-only recovery also accepts this task's earlier .checks roots.
+            # The shared cleanup helper deliberately permits .runs only.
+            if($zip.Entries.Count -ne @($receipt.source).Count){throw 'Recovery archive count differs.'}
+            foreach($record in $receipt.source){
+                $member=$zip.GetEntry($record.path)
+                if($null -eq $member){throw 'Recovery archive member missing.'}
+                $stream=$member.Open()
+                try{$hash=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash}finally{$stream.Dispose()}
+                if($hash -cne $record.sha256){throw 'Recovery archive member hash differs.'}
+            }
+            foreach($entry in $zip.Entries){
+            if(!$entry.FullName.StartsWith('user/',[StringComparison]::Ordinal)){continue}
+            $target=[IO.Path]::GetFullPath((Join-Path $run $entry.FullName))
+            if(!$target.StartsWith((Join-Path $run 'user')+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Recovery entry escaped isolated user storage.'}
+            New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force | Out-Null
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$target,$false)
+        }}finally{$zip.Dispose()}
+    }
+    Copy-Item -LiteralPath "$source/population-expected.json" -Destination "$run/population-expected.json"
+}
+$identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
+$extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
+$extra += 'tests/ph_population_performance_cases.gd'
+$extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
+foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
+    $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+$identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
+$manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/ph_geometry_resources.json" | ConvertFrom-Json
+$guards=@()
+try {
+    $classicHashes=[ordered]@{}
+    foreach($entry in $manifest.sources.psobject.Properties){$classicHashes[$entry.Name]=$entry.Value}
+    foreach($name in @('WEAPON02.CIF','WEAPON04.CIF','WEAPON05.CIF','WEAPON08.CIF','WEAPON10.CIF','ART_PAL.COL','DAGGER.SND','MONSTER.BSA','CLASS10.CFG','TEXTURE.255','TEXTURE.262','TEXTURE.270','TEXTURE.484','TEXTURE.096','TEXTURE.306','TEXTURE.380','TEXTURE.401')){
+        if(!$classicHashes.Contains($name)){$classicHashes[$name]=(Get-FileHash -LiteralPath (Join-Path $ClassicSource $name)).Hash}
+    }
+    foreach($name in $classicHashes.Keys){
+        $source=Join-Path $ClassicSource $name
+        $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+        if((Get-FileHash -LiteralPath $source).Hash -ine $classicHashes[$name]){throw "PH population source changed: $name"}
+    }
+    $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
+    $stages=@(if($Focus -eq 'native'){'writer';'reader'}else{$Focus})
+    foreach($stage in $stages){
+        $stageRoot=$run
+        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixturePath=Join-Path $run ($stage+'-fixture.json')
+        $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
+        $start=[Diagnostics.ProcessStartInfo]::new()
+        $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true
+        $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+        $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
+        foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$stage-engine.log")){$start.ArgumentList.Add($argument)}
+        if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
+        $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
+        $start.Environment['APPDATA']=Join-Path $stageRoot 'roaming'
+        $start.Environment['LOCALAPPDATA']=Join-Path $stageRoot 'local'
+        $process=[Diagnostics.Process]::new();$process.StartInfo=$start
+        if(!$process.Start()){throw 'Could not start PH population check.'}
+        Write-Output "PH population $Mode $stage process $($process.Id): $run"
+        $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
+        if(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "PH population $stage timed out: $run"}
+        $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$stage-stdout.log"
+        $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
+        if(!(Test-Path -LiteralPath "$stageRoot/result.json")){throw "Missing PH population result: $stageRoot"}
+        Copy-Item -LiteralPath "$stageRoot/result.json" -Destination "$run/$stage-result.json"
+        $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable
+        $minimum=4
+        if(!$result.ok -or $result.stage -ne $stage -or $result.fixture -ne 'ph-population-v1' -or $process.ExitCode -ne 0 -or $result.count -lt $minimum -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "PH population $stage failed: $run"}
+        if($result.engine.major -ne 4 -or $result.engine.minor -ne 7 -or $result.engine.patch -ne 2 -or $result.engine.status -cne 'stable' -or ($Mode -eq 'headless' -and $result.display -cne 'headless') -or ($Mode -eq 'rendered' -and $result.display -ceq 'headless')){throw "Unexpected PH population engine/display: $run"}
+        foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
+        if($baselineHash){
+            if((Get-FileHash -LiteralPath $baselineTrace).Hash -cne $baselineHash){throw 'Behavior baseline changed during the run.'}
+            $traceHash=(Get-FileHash -LiteralPath "$run/behavior-trace.json").Hash
+            $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$baselineHash;actual_sha256=$traceHash;equal=($traceHash -ceq $baselineHash);scope='32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
+            $comparison | ConvertTo-Json | Set-Content -LiteralPath "$run/trace-comparison.json"
+            if(!$comparison.equal){throw "Gameplay trace differs from retained baseline: $run"}
+        }
+        Write-Output "PASS: $($result.count) $Mode $stage assertions."
+        if($stage -eq $stages[-1]){Complete-DirectReviewArtifacts -Root $run -OwnedChild $process}
+        $process.Dispose()
+    }
+    if($Focus -eq 'kit'){Write-Output "PASS: focused PH population and native cold reader. Reports: $run"}
+    else{Write-Output "PASS: focused PH population $Focus. Reports: $run"}
+} finally {foreach($guard in $guards){$guard.Dispose()}}

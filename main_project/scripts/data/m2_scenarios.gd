@@ -76,7 +76,8 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
 	elif id == ENTRY_KEY:
 		var r: Variant = v.get("requirements")
-		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or not r.opponents is Array or r.opponents.size() > 1 or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != ("unclaimed-nonmagical-no-population-v1" if r.opponents.is_empty() else "explicit-hostile-no-external-claims-v1"): return "Explicit nonmagical player-combat capability required."
+		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]+(["population"] if r.has("population") else [])) or r.effects != [] or not r.opponents is Array or r.opponents.size() > 1 or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != ("unclaimed-nonmagical-no-population-v1" if r.opponents.is_empty() and not r.get("population",false) else "explicit-hostile-no-external-claims-v1"): return "Explicit nonmagical player-combat capability required."
+		if r.has("population") and (r.population != true or not r.opponents.is_empty()): return "Population requires its layout and no parallel authored opponents."
 		for opponent: Variant in r.opponents:
 			if not opponent_valid(opponent): return "Typed authored opponent required."
 		if not (r.possessions is Array and r.possessions.is_empty()):
@@ -127,6 +128,7 @@ func validate_references(resources: Dictionary) -> Array:
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model,archetype.get("physical","")])
 			if not combat_error.is_empty(): reason = combat_error
 		if id == ENTRY_KEY:
+			if v.requirements.get("population",false) and not layout.get("data",{}).has("population"): reason = "Required layout population unavailable."
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model])
 			if not combat_error.is_empty(): reason = combat_error
 			if v.requirements.possessions is Dictionary:

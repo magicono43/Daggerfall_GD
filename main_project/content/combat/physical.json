@@ -871,6 +871,197 @@
         },
         "kind": "weapon"
       }
+    },
+    {
+      "id": "dungeon-rat",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              1,
+              4
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "animals",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-orc",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              1,
+              6
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-skeleton",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              5,
+              15
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "undead",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-thief",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
     }
   ],
   "domain": "combat.physical"

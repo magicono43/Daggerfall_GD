@@ -4,6 +4,8 @@ extends RefCounted
 const Data = preload("res://scripts/data/npc_movement.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 var _core: WeakRef
+var _door_request := {} # Only the synchronous current opening handoff.
+func door_request_current(request: Dictionary) -> bool: return current() and not _door_request.is_empty() and _door_request == request
 var _provider: WeakRef
 var _scope := ""
 var _states := {}
@@ -22,6 +24,14 @@ var _impulse_receipts := {}
 
 func knocked_back(actor: String) -> bool:
 	return float(_impulses.get(actor,{}).get("strength",0)) > 0
+
+func required_updates() -> Array:
+	var actors: Array = _impulses.keys()
+	for actor: String in _states:
+		var s: Dictionary = _states[actor]
+		if not s.get("complete",false) or not s.pending.is_empty() or not s.pending_media.is_empty() or not s.choice.is_empty() or s.has_route:
+			if actor not in actors: actors.append(actor)
+	return actors
 
 ## Required physical obligation, independent of any AV subscription. COMBAT
 ## attests the exact retained request; duplicates never refresh remaining force.
@@ -285,7 +295,9 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	if kind == "bash" and core.combat.available():
 		_bash_intents[actor] = r.duplicate(true)
 		return {"ok":true,"kind":"combat_bash_intent","admitted":false}
+	_door_request = r.duplicate(true)
 	var response := _call("movement_"+kind,r)
+	_door_request.clear()
 	if response.ok: s.doors[key] = response.duplicate(true)
 	return response
 
@@ -301,7 +313,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		_result = {}
 	_busy = true
 	var results := {}
-	for actor in core.enemies.sensory_roster(_scope):
+	for actor in core.sensing.relevance.scheduled(_scope,packet):
 		var moved := _advance_actor(actor)
 		results[actor] = moved
 		if not moved.ok:

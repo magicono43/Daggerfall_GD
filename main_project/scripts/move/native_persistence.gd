@@ -210,7 +210,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			if p.npcs.has(actor): return fail("Defeated NPC cannot have a live physical body.")
 			continue
 		if not p.npcs.has(actor): return fail("Living NPC lacks its saved MOVE pose.")
-		var state: Dictionary = npc.operations[npc.actors[actor]]
+		var state: Dictionary = npc.records[npc.actors[actor]]
 		if not N.equal_input(state.body,p.npcs[actor].body): return fail("NPC body shape differs from its saved construction.")
 		if p.npcs[actor].has("motion"):
 			var motion: Dictionary = p.npcs[actor].motion
@@ -338,7 +338,7 @@ func _place(packet: Dictionary) -> void:
 	if not core.reconstruction.participant_current(self,packet): return
 	for actor in _payload.npcs:
 		var pose: Dictionary = _payload.npcs[actor]
-		var state: Dictionary = core.enemies._operations[core.enemies._actors[actor]]
+		var state: Dictionary = core.enemies._residents[core.enemies._actors[actor]]
 		var r := {"session":packet.ticket.scope,"operation":state.request.operation,"actor":actor,"content":packet.content,"layout_ticket":ticket.duplicate(true)}
 		var sole := Context.unpack(pose.position)-Vector3.UP*(float(pose.body.height)*0.5+0.01)
 		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward),pose.has("motion"))

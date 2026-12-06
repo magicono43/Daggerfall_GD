@@ -1,0 +1,139 @@
+# Reusable dungeon population — PH-07/08 P1
+
+The issued [P1 assignment](handoffs/PH-07-P1-REUSABLE-DUNGEON-ENEMIES-PROMPT.md)
+authorizes ordinary ground/melee population, its real doors/custody/native links,
+focused mod review and targeted verification. Execution results are recorded in
+the P1 evidence; this contract does not claim parent or milestone acceptance.
+
+## Definitions and source identity
+
+`layout.inputs` layout `data.population` declares `dungeon-population-v1`, the
+explicit `ordinary-unclaimed-only-v1` claims boundary, dungeon type and complete
+source inventory. Each source specifies placement, record, fixed/random role,
+enabled/required policy, original block/pose/payload/parameter guards, selection,
+bounded vertical support, explicit marker-local alternatives and provenance.
+Disabled sources and capability exclusions retain distinct visit dispositions.
+An excluded declaration retains original type and pending capability names.
+Every effective enemy marker in a population-enabled layout needs a declaration;
+unknown action and exceptional-axis metadata retain their existing owners.
+
+LOC checks effective bindings and composes transforms. Source identity is the
+digest of originating layout identity, placed-block ID, local record and role.
+Content revision, position, selected type, visit and allocated actor IDs are
+separate. Repeated blocks and different layouts therefore remain distinct.
+Compatibility guards cover the source declaration and composed placement.
+
+The existing `npc.archetypes:catalog` owns `population` profiles, with explicit
+positive weighted candidates, dungeon type and source/classic-flags correlation.
+The complete selected candidate closure must publish ordinary ground/melee
+archetypes with real body, physical, art, corpse and ITEM references. Unsupported
+providers cannot cause filtering, substitution or selection retry.
+
+The PH baseline uses **15 fixed ground/melee sources**, **10 explicit capability
+exclusions**, and **17 random sources**. These are pinned inventory observations,
+not owner constants. `ground-melee-baseline` uses rat/thief/orc weights **4/3/2**.
+All four enabled species, including fixed skeletal warriors, use their own
+definitions. This is an intentional project profile; it does not implement the
+full source HumanStronghold table. Thief ranged attacks, rat disease and special
+loot remain documented unavailable capabilities, rather than successful effects.
+
+Installed packages and captured loose overrides use ordinary deterministic
+add/replace/patch publication, originating identity, full reference validation,
+atomic menu publication and run-long content locking. Layout patches replace
+their complete nested `data` object under the existing adapter contract.
+
+## Visit, construction and current state
+
+WORLD owns the original authorized visit and its population assignment component.
+Only the current CORE fresh-entry ticket admits population. Arbitrary generation
+strings, queries, frames, level changes, block/scene rebinding and native load do
+not authorize a new visit. Nonempty quest/ownership claims reject this bounded
+ordinary composition; there is no successful empty QUEST claims provider.
+
+`npc-population` is a new independent RNG purpose. Health setup uses existing
+`npc-generation`; ordinary possessions use ITEM's `loot`. Existing derivation and
+purpose vectors remain unchanged. Capture player level, location, dungeon type,
+original flags and environmental/source binding before setup. Nonzero classic
+flags share assigned types within the profile. Zero flags draw an index in 1..6.
+The project profile's weights are level independent. This intentionally differs
+from classic's location-seeded 256-entry land/water tables and level window.
+
+NPC receives exact scoped source grants from CORE, constructs each selected actor
+through CHAR/ITEM/MOVE, and publishes availability only after commitment. MOVE
+grounds the selected full capsule vertically, checks support/normal/environment,
+clearance and both physics and staged occupancy, and rechecks at final admission.
+Explicit local alternatives retain the selected type and cannot cross an
+intervening solid. Required exhaustion fails entry; optional exhaustion retains
+an absent fact. Actor setup is never rerolled to fit a slot.
+
+Imported distance indices remain original source metadata. The loaded five-block
+composition keeps assigned bodies resident; availability/activation occurs once,
+and these authored slots do not use an ambient foe cap. The separately authorized
+[relevance scheduler](NPC_RELEVANCE_CONTRACT.md) consumes the original index through
+replaceable DATA bands to select costly sensing, movement and COMBAT work. Distant
+sight, useful pursuit and unfinished owner obligations remain eligible. Crossing
+a band does not despawn or reset a body, health, gear, memory or cooldown.
+This implements the residency/thinking separation recommended by the
+[DFU comparison](evidence/PH-NPC-ACTIVATION-DFU-COMPARISON-2026-12-06.md), with
+explicit project cadence, mod opt-outs and native continuation.
+
+| Record / owner | Purpose and consumers | Release |
+| --- | --- | --- |
+| DATA definitions, LOC source bindings/guards | Resolve source and compatibility for WORLD/NPC/MOVE/SAVE/diagnostics | Content/layout retirement; rebuild from locked definitions on load |
+| WORLD captured population context, type/absence/exclusion and source-to-actor link | Preserve current visit and prevent reroll/respawn; CHAR/NPC/MOVE/ITEM/AV/SAVE | Explicit later visit reset/retirement through owners |
+| NPC current resident/source identity, assigned level/maximum, original inventory | Behavior, defeat/corpse association and native linking | Actor/visit retirement; defeat remains a current association |
+| CHAR vitals/stats, MOVE current body/pose, ITEM gear/custody, NPC memory/COMBAT cooldown | Actual current gameplay | Respective owners expire or retire the fact |
+| WORLD selection work, NPC health rolls/setup, CHAR unpublished candidate, MOVE placement receipt, ITEM construction/delivery work | Finish the exact admitted construction and required acknowledgments | Complete delivery or settled cancellation; no completed request/roll/phase history |
+| Defeat/corpse identity and actual ITEM contents | Current visit defeat/retrieval and protected obligations | Later owner-authorized disposition; acquisition preserves player possessions |
+| Scoped requester tickets, callback/AV/interaction handles | Current runtime incarnation | Rebuild on load/rebinding; stale requests reject |
+
+## Native boundary and later reset
+
+NPC native v3 contains current resident/source/setup facts and defeat associations.
+Assigned health is a maximum, without completed roll arrays. Unsupported unfinished
+construction/cancellation rejects saving. WORLD's current population component
+contains original context and every required source disposition. CHAR/ITEM/MOVE,
+sensing, COMBAT and corpse providers retain their own current state.
+
+MOVE also rejects native capture while an NPC is using temporary reduced doorway
+clearance. Its full-height shape must settle first; this contribution does not
+certify restoring that temporary shape. A refused save retains the live session
+and reports the pending physical boundary. Player crouched native poses retain
+their existing supported current-shape behavior.
+
+Validation requires complete unordered source/actor associations, original selected
+profiles/guards, unique actor ownership, exact CHAR setup and defeat, actual body,
+original inventory/loot and corpse custody links. Count-only or first-entry checks
+do not establish compatibility. Preflight failure preserves the outgoing session;
+later geometry/placement failure follows CORE's post-replacement recovery.
+
+Native hydration calls no construction, selection, item grant, death, activation
+or acquisition path. It restores original living/dead IDs, current poses/vitals,
+gear, and untouched/partial/depleted corpse contents. No old-save migration is
+provided. Loading inside and menu/title presentation do not reset a visit.
+
+LOC-013 full committed departure/reentry reset and QUEST persistence remain later
+work. That coordinator must stage a new visit, preserve acquired/protected items,
+and retire ordinary source associations, actors, corpse/drop custody and mechanisms
+through their owners only at successful reset commitment. Scene changes cannot
+perform that disposition implicitly.
+
+
+## Review and definition example
+
+The [DFU trace](evidence/PH-07-P1-DFU-TRACE-2026-12-06.md) records source policies,
+selected mechanics, intentional differences, licensing and inspected hashes.
+`main_project/tests/fixtures/population_two_blocks.json` is a real installed-package
+example in namespace `packs/population.review`, using two placements of the same
+border block and independent source identities. Its first review landing explicitly
+disables only the coincident source; five required enemies remain. There is no
+claim that these two separated rooms have a connecting traversal route. An add
+contribution must use its manifest's originating package namespace; patches keep
+original identities. The maintained mod fixture also demonstrates source enable/
+required policy, fixed type, profile/weights and independent body/art/loadout
+changes through installed then captured-loose precedence, with publication locking.
+
+The ordinary relationship service declares its player target domain and still
+admits actual retaliation targets. Other relationship providers retain full-roster
+evaluation. Last-frame `session_shell.update_costs` is an O(1) diagnostic projection,
+overwritten per frame and never saved. It does not retain an action history.

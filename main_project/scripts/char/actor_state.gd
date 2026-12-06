@@ -29,11 +29,10 @@ func lethal_consume(_context: Dictionary) -> Dictionary: return fail("No prevent
 ## Narrow checked facts for the explicitly no-effects/no-external-obligations
 ## encounter. Absence is proved from current owner state, not a MAGIC default.
 func encounter_capabilities(scope: String, actor: String) -> Dictionary:
-	var vital := vital_projection(scope,actor)
-	if not vital.ok: return vital
+	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var record: Dictionary = _actors[actor].record
 	if not record.get("required_sources",[]).is_empty() or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
-	return {"ok":true,"living":not vital.zero_health,"voluntary":not vital.zero_health and not vital.zero_fatigue and vital.pending_outcomes == 0 and record.get("lethal",{}).get("active",{}).is_empty()}
+	return {"ok":true,"living":record.current.health != 0,"voluntary":record.current.health != 0 and record.current.fatigue != 0 and Activity.unresolved(record) == 0 and record.get("lethal",{}).get("active",{}).is_empty()}
 var _bindings: Dictionary = {}
 var _operation: Dictionary = {}
 var _serial := 0
@@ -154,12 +153,11 @@ func combat_reflex(scope: String) -> Dictionary:
 	return {"ok":true,"chance":int(percent)}
 
 func perception_capabilities(scope: String, actor: String) -> Dictionary:
-	var vital := vital_projection(scope,actor)
-	if not vital.ok: return vital
-	if definitions == null or definitions.content_ticket() != vital.content: return fail("Current perception definitions required.","stale")
+	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var entry: Dictionary = _actors[actor]
+	if definitions == null or definitions.content_ticket() != entry.record.content: return fail("Current perception definitions required.","stale")
 	if not entry.derived.skills.has("stealth"): return fail("Live Stealth unavailable.","unavailable")
-	return {"ok":true,"living":not vital.zero_health,"stealth":entry.derived.skills.stealth.live,"revision":vital.revision,"content":vital.content}
+	return {"ok":true,"living":entry.record.current.health != 0,"stealth":entry.derived.skills.stealth.live,"revision":entry.record.revision,"content":entry.record.content}
 
 ## NPC reports a genuine roll. The scalar cursor prevents duplicate minute awards;
 ## the exact result lives only until the bound NPC consumer releases delivery.
@@ -211,7 +209,7 @@ func prepare_enemy(owner: RefCounted, scope: String, operation: String, actor: S
 	if not read.ok: return _end(read)
 	var v: Dictionary = read.record.value
 	var health: Variant = assignment.get("health")
-	if v.kind != "archetype" or not preload("res://scripts/rule/enemy_health.gd").valid_state(health) or not health.settled or not _number(assignment.get("level"),1,4096): return _end(fail("Settled validated NPC assignment required."))
+	if v.kind != "archetype" or not preload("res://scripts/rule/enemy_health.gd").valid_assignment(health,int(assignment.get("level",0)),v.health) or not _number(assignment.get("level"),1,4096): return _end(fail("Settled validated NPC assignment required."))
 	var input := {"operation":operation,"archetype":archetype,"assignment":assignment.duplicate(true),"content":_content}
 	if _enemy_candidates.has(actor): return _end({"ok":true,"actor":actor,"prepared":true}) if _enemy_candidates[actor].input == input else _end(fail("Changed enemy construction identity.","identity_conflict"))
 	if _actors.has(actor): return _end(fail("Actor identity already allocated.","identity_conflict"))
@@ -236,11 +234,13 @@ func commit_enemy(owner: RefCounted, scope: String, operation: String, actor: St
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.enemies or not core.enemy_operation_current(scope,operation,actor) or not _enemy_candidates.has(actor): return fail("Current prepared NPC required.","stale")
 	var candidate: Dictionary = _enemy_candidates[actor]
+	if not candidate.has("input"): return {"ok":candidate.entry.record.enemy.operation == operation,"actor":actor,"registered":true}
 	if candidate.input.operation != operation or candidate.entry.record.session != scope: return fail("Enemy identity conflict.")
 	if not candidate.committed:
 		_actors[actor] = candidate.entry
 		_bindings[actor] = []
 		candidate.committed = true
+	candidate.erase("input"); candidate.erase("committed") # Current entry only; construction processing is delivered.
 	return {"ok":true,"actor":actor,"registered":true}
 
 func enemy_equipment_projection(owner: RefCounted, scope: String, actor: String) -> Dictionary:
@@ -774,9 +774,12 @@ func native_climbing_traits(scope: String, actor: String) -> Dictionary:
 	if not facts.ok: return facts
 	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit","enhanced":false,"water_exit":false,"provenance":"Qualified no-effects dry local profile; CHAR required-source absence checked"}
 
-func vital_projection(scope: String, actor: String) -> Dictionary:
+func _current_actor(scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
-	if core == null or core.snapshot().session != scope or not _actors.has(actor) or _actors[actor].record.session != scope: return fail("Unknown or retired actor.","stale")
+	return core != null and core.snapshot().session == scope and _actors.has(actor) and _actors[actor].record.session == scope
+
+func vital_projection(scope: String, actor: String) -> Dictionary:
+	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var entry: Dictionary = _actors[actor]
 	return {"ok":true,"actor":actor,"session":scope,"content":entry.record.content,"revision":entry.record.revision,"current":entry.record.current.duplicate(),"maximum":entry.derived.limits.duplicate(),"units":entry.derived.units.duplicate(),"pending_outcomes":Activity.unresolved(entry.record),"zero_health":entry.record.current.health == 0,"zero_fatigue":entry.record.current.fatigue == 0}
 

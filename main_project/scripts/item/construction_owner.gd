@@ -176,7 +176,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 		for raw: Variant in service.item_contexts:
 			if not raw is Dictionary: return fail("Complete requester declaration required.")
 			var retained_corpse: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.get("custody") == raw.get("id") and not raw.has("equipment") and not raw.has("capacity") and not raw.has("loot") and core != null and owner == core.enemies and core.corpses.read_context(scope,raw.get("id",""))
-			var empty_source: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.has("loot") and owner == core.enemies
+			var empty_source: bool = owner == core.enemies and core.enemies.resident_context_current(scope,raw)
 			var ground_pile: bool = owner == core.world and (core.world.piles.context_current(raw) or core.world.treasure.context_current(raw))
 			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not empty_source and not ground_pile and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
@@ -286,6 +286,28 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, poo
 		binding.operations.append("loot")
 		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
 		contexts[actor].money = binding
+	return {"ok":true}
+
+## The constructor has consumed initial ITEM deliveries. Keep current possessions,
+## custody/equipment and assigned-loot facts; release construction processing.
+func settle_enemy_construction(owner: Object, scope: String, actor: String) -> Dictionary:
+	if owner != _core.get_ref().enemies or scope != _scope: return fail("Current NPC owner required.")
+	if equipment.contribution_status(scope,actor).get("pending",false): return fail("Finish initial equipment delivery.")
+	for key: String in collections._receipts.keys():
+		var r: Dictionary = collections._receipts[key].input
+		if r.get("session") == scope and r.get("context") == actor: collections.release_delivery(owner,r)
+	for key: String in equipment._receipts.keys():
+		var r: Dictionary = equipment._receipts[key].input
+		if r.get("session") == scope and r.get("context") == actor:
+			var released: Dictionary = equipment.release_delivery(owner,r)
+			if not released.ok: return released
+	for records: Dictionary in [_receipts,_generation]:
+		for key: String in records.keys():
+			if records[key].input.get("session") == scope and records[key].input.get("context") == actor: records.erase(key)
+	var context: Dictionary = _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).get(actor,{})
+	if not context.is_empty():
+		context.pool = []
+		if context.has("money"): context.money.operations = ["custody"]
 	return {"ok":true}
 
 ## Only the retained confirmed-death coordinator may extend NPC custody. No

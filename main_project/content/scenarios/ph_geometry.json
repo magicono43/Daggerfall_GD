@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Explore the five-block dungeon with a melee review kit, nonmagical doors, physical locks, selected secret passages and random ordinary treasure at dungeon sources. One authored rat carries scavenged items and physical gold. Full population, special treasure, magic, lifts and exterior exit operation remain deferred.",
+        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Flying, ranged and casting enemies, full population, special treasure, magic, lifts and exterior exit operation remain deferred.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
@@ -115,7 +115,8 @@
               "license": "Project-authored selection; existing DFU MIT template attribution and external classic media licenses apply."
             }
           },
-          "opponents": [{"slot":"ph-g1-opening-rat","archetype":"m2-rat"}],
+          "opponents": [],
+          "population": true,
           "save": true,
           "combat": {
             "player_model": "course-humanoid",

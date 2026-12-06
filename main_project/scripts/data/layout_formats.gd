@@ -26,7 +26,7 @@ static func marker(texture: Dictionary) -> String:
 	if texture.archive != 199: return ""
 	# Authored JSON numbers are floats after validation; dictionary key lookup
 	# must use the checked integral record identity, like the binary decoder.
-	return {8:"dungeon-entrance",10:"dungeon-start",11:"quest",18:"quest-item",19:"random-treasure"}.get(int(texture.record),"editor-other")
+	return {8:"dungeon-entrance",10:"dungeon-start",11:"quest",15:"random-enemy",16:"fixed-enemy",18:"quest-item",19:"random-treasure"}.get(int(texture.record),"editor-other")
 
 static func environment(records: Array) -> Dictionary:
 	# Metadata observation is independent of arrival role selection. All matching

@@ -1,3 +1,5 @@
+**NPC relevance follow-up, 2026-12-06:** The production ordinary encounter provider opts into the [moddable relevance scheduler](NPC_RELEVANCE_CONTRACT.md). Sensing native v3 preserves current scheduling facts alongside existing pursuit, COMBAT cooldowns and actual resident bodies; current v2 payloads remain supported. Runtime rebinding must leave hydrated owner state exact. Unsupported effects/claims and reduced-doorway-shape SAVE boundaries remain unchanged.
+
 **Current P4 extension, 2026-12-02:** See the [ordinary custody contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md). The issued assignment extends the actual encounter through ordinary possessions, corpse retrieval and settled native custody. Fulfilled assignment/transfer/interaction delivery is released; current source/death/items/custody remain. Current registrations are ITEM `item-state-v2`, NPC `npc-native-v2`, corpse `corpse-native-v2`, interaction `interaction-native-v2`; CHAR v4/MOVE v3/combat v2 and equipment component `item-native-v1` remain. No old-save migration, required-owner substitute, P4/M2 acceptance or comprehensive/export permission is implied. Older unsupported/history/version statements describe their recorded scopes.
 
 **P3 accepted / P4 prepared, 2026-12-02:** See [acceptance](evidence/M2-PLAYABLE-P3-ACCEPTANCE-2026-12-02.md) and [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). The post-defeat/ordinary-possession extension below remains unimplemented P4 work. Current lifetime contracts override earlier dated schema/history descriptions.
@@ -141,3 +143,16 @@ provenance before outgoing teardown.
 P2 ground gait/inherited velocities, performed-pose motion clearance, independent
 jump high-water, held-input quarantine, physical policy/provenance and existing
 native factory/recovery guards remain required.
+
+## PH-07 P1 current resident format, 2026-12-06
+
+The [population contract](DUNGEON_POPULATION_CONTRACT.md) supersedes historical
+NPC construction-history payload examples in this document. NPC native v3 uses
+current `records`, actor/source indexes and defeat associations; assigned maximum
+health is compact, without completed rolls/phase/request trees. Original inventory
+and once-assigned loot facts remain only as current owner associations. Unfinished
+construction/cancellation and temporary NPC reduced-clearance shapes must settle
+before capture. Old history formats have no migration. Complete source/CHAR/MOVE/
+ITEM/corpse links cover every current resident, including multiple same-type actors
+and deaths. See [focused execution](evidence/PH-07-P1-2026-12-06.md); broader task,
+provider, reset and export gates remain unchanged.

@@ -75,12 +75,12 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var context: Dictionary = items.contexts[key]
 		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
 		var pile: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and (payloads.get("base/world",{}).get("piles",{}).get("records",{}).has(context.id) or payloads.get("base/world",{}).get("treasure",{}).get(context.id,{}).get("status") == "assigned")
-		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and context.has("loot") and payloads.get("base/npc",{}).get("operations",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
+		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and payloads.get("base/npc",{}).get("records",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
 		if context.pool.is_empty() and not empty_inventory and not pile and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD pile association.")
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
 		var npc_payload: Dictionary = payloads.get("base/npc",{})
-		var construction: Dictionary = npc_payload.get("operations",{}).get(npc_payload.get("actors",{}).get(actor,""),{})
+		var construction: Dictionary = npc_payload.get("records",{}).get(npc_payload.get("actors",{}).get(actor,""),{})
 		if construction.is_empty() or not N.equal_input(state.source.body,construction.body) or state.source.archetype != construction.definition or state.source.inventory != construction.get("inventory",{}) or state.source.layout != construction.loadout.equipment_layout or state.source.layout_ticket != construction.request.layout_ticket or state.source.policy != construction.archetype.get("corpse",""): return fail("Corpse source differs from its retained NPC construction.")
 		var record: Dictionary = characters.get(actor,{}).get("record",{})
 		if record.get("lethal",{}).get("dead") != state.event or record.get("current",{}).get("health") != 0 or npc.get(actor,{}).get("event") != state.event: return fail("Corpse lacks the exact CHAR/NPC death association.")

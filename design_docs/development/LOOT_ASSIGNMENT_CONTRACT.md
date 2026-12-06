@@ -156,3 +156,16 @@ sources retain only current attribution/custody and have no issuance grant.
 Full special providers and LOC-013 reset remain pending. See
 [G2 execution evidence](evidence/PH-14-G2-2026-12-06.md); accepted component history
 and broader qualification/acceptance gates are unchanged.
+
+## PH-07 P1 population closure, 2026-12-06
+
+The separately named ground/melee population profile qualifies every candidate's
+ordinary loadout/loot closure at DATA publication. Each profile pool and supplement
+stage must use actual ordinary ITEM construction; pending special providers cannot
+be hidden behind an undrawn candidate or zero observed success. Orc/skeleton/thief
+use documented ordinary A/H/O subsets and real equipped/corpse custody; rats have
+explicit empty source loot. The once-assigned source fact and current destination
+remain; completed generation/publication/acknowledgment work does not enter NPC
+native records. See [the population contract](DUNGEON_POPULATION_CONTRACT.md) and
+[focused review](evidence/PH-07-P1-MOD-REVIEW-2026-12-06.md). Full special tables and
+their real providers remain pending.

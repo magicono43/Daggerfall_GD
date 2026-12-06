@@ -167,7 +167,6 @@ func _advance(s: Dictionary) -> Dictionary:
 	# and the ready association now prove the resulting state.
 	for stage: String in s.cleanup:
 		core.items.equipment.release_delivery(core.enemies,s.requests[stage])
-		core.enemies._equipment_receipts.erase(core.items.operation_key(core.enemies,s.requests[stage]))
 	s.cleanup.clear(); s.transfers.clear(); s.requests.clear(); s.work.clear()
 	changed.emit(projection(s.session,s.actor))
 	return projection(s.session,s.actor)

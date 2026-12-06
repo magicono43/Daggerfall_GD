@@ -42,6 +42,11 @@ static func step(state: Dictionary, source: RefCounted) -> Dictionary:
 	next.settled = next.rolls.size() == (int(p.level) if p.mode == "class" else 1)
 	return {"ok":true,"state":next}
 
+## Current assigned maximum, without a completed roll tree.
+static func valid_assignment(value: Variant, level: int, profile: Dictionary) -> bool:
+	if not value is Dictionary or value.size() != 2 or value.get("schema") != "enemy-health-assigned-v1" or not N.integer(value.get("total"),1,MAX_HEALTH): return false
+	return (value.total >= 10+level and value.total <= 10+level*int(profile.hp_per_level)) if profile.mode == "class" else (value.total >= profile.minimum and value.total <= profile.maximum)
+
 static func valid_state(state: Variant) -> bool:
 	if not state is Dictionary or state.size() != 5 or state.get("schema") != "enemy-health-v1" or not reason(state.get("profile")).is_empty() or not state.get("rolls") is Array or typeof(state.get("settled")) != TYPE_BOOL: return false
 	var p: Dictionary = state.profile

@@ -160,3 +160,18 @@ survive native continuation without generation/transfer replay. Absent sources
 have no ITEM requester; depleted sources retain their source fact and empty remote
 pane. Existing corpse, player-drop and purse lifetimes are preserved. See
 [G2 evidence](evidence/PH-14-G2-2026-12-06.md).
+
+
+## PH-07 P1 multi-source current residents, 2026-12-06
+
+Ordinary population uses NPC native v3 and compact assigned-health maxima, replacing
+completed construction trees. Original inventory/once-assigned loot associations
+remain current visit facts; initial constructor pools and ITEM/MOVE/NPC delivery
+processing release after consumption. NPC-owned no-grant contexts must link to the
+exact current NPC inventory/equipment or confirmed corpse. They are not general
+empty-source intake grants. Validation checks every source, living/dead actor,
+CHAR setup, MOVE body, ITEM custody and corpse association, independent of map
+iteration order. Old history-based native NPC saves have no migration.
+See the [population contract](DUNGEON_POPULATION_CONTRACT.md) and P1 execution
+ledger for actual coverage. Special custody/loot/effects and full reset/QUEST
+boundaries are not supplied by this ordinary contribution.

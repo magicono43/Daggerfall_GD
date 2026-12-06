@@ -58,6 +58,58 @@
           "license": "External classic pixels remain Bethesda content; no pixels bundled; project-authored mapping tool"
         }
       }
+    },
+    {
+      "id": "corpse-orc",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          0.75
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "DFU EnemyBasics.cs CorpseTexture 96/2",
+          "license": "DFU MIT mapping; external classic pixels, no pixels bundled",
+          "difference": "Project metre presentation extent; MOVE owns support independently."
+        }
+      }
+    },
+    {
+      "id": "corpse-skeleton",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          0.75
+        ],
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "provenance": {
+          "source": "DFU EnemyBasics.cs CorpseTexture 306/1",
+          "license": "DFU MIT mapping; external classic pixels, no pixels bundled",
+          "difference": "Project metre presentation extent; MOVE owns support independently."
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,113 @@
+# NPC relevance scheduling — PH follow-up
+
+The user authorized the [DFU-inspired research recommendation](evidence/PH-NPC-ACTIVATION-DFU-COMPARISON-2026-12-06.md)
+on 2026-12-06. This schedules existing NPC sensing, movement and enemy COMBAT;
+it does not own residents, awareness, physical pose, health, inventory or defeat.
+Execution and outstanding gates belong to the [focused evidence](evidence/PH-NPC-RELEVANCE-2026-12-06.md).
+
+## Policy and mod publication
+
+DATA owns `npc.relevance:profiles`, schema `npc-relevance-v1`, package capability
+`data.npc-relevance-v1`, ordinary add/replace/patch and captured loose overrides.
+The full production composition registers the adapter. Only a committed content
+ticket can read its maintained archetype lookup index; a failed candidate clears
+the index. Point queries return detached values and originating identity, without
+copying the whole archetype catalog. No new external dependency is introduced.
+
+Each profile explicitly declares `units:"metres"`, `mode` (`distance-or-sight`
+or `always`), unique `archetypes` (up to 64), `source_index`, `fallback_band`,
+`distance_limit`, `probe_ns`, `bands` and `provenance`. Every bound ID must resolve
+to an archetype; conflicting profile bindings reject publication. An unbound
+archetype keeps full updates. Mods can patch `mode:"always"` to opt out, remove
+bindings or supply a different profile, band table and probe cadence. This does
+not extend the sensing expression or executable-script surface.
+
+Profiles contain 1–256 bands. Each has entry/retention horizontal radius and lower/
+upper relative Y in metres. Finite coordinates are bounded to ±2048, positive
+radii/cap to 0.01–2048, probe intervals to 1–1000 eligible milliseconds. Retention
+must contain entry. Indices outside the resolved table and authored actors without
+a source index use the explicit fallback. LOC reads the original source parameter;
+no import/source bytes or population identities change.
+
+The shipped `dungeon-ground` binds rat, skeleton, orc and thief. Its seven indexed
+bands use the pinned DFU radii/Y ranges converted at 0.025 metres per source unit;
+the absolute 3D cap is strictly below 27.35 metres. Horizontal/Y bounds are
+inclusive at engine vector precision. Entry and retention differ where DFU has
+hysteresis. See `content/npc/relevance.json` for all replaceable values and
+provenance. This is a scheduling baseline derived from MIT-licensed DFU evidence,
+not copied Unity code or a claim of exact original-executable parity.
+
+## Runtime selection and preserved obligations
+
+`NPC.sensing.relevance` prepares immutable actor/profile bindings once per current
+content/residency. Every eligible interval checks current CHAR capability, player/
+enemy poses and the band. Bodies stay instantiated and collidable, including
+remote border-block residents. There is no camera/frustum culling, graph-based
+permanent exclusion, relocation, respawn, freeze of CHAR or new ambient foe cap.
+
+Near actors run ordinary logic. Far actors receive an opportunity probe on absolute
+eligible-time windows (stock 62.5 ms), using their effective sensing ranges, cone
+and actual LOC sight/Stealth/hearing paths. A successful probe only selects the
+ordinary sensing path: it does not create an observation, choose a target or draw
+RNG. Distant sight remains possible, including behind the player's camera. Prior-
+contact hearing remains eligible. Newly relevant far acquisition can wait up to
+one probe interval plus tick quantization; this bounded scheduling change is
+intentional. No missed thinking, RNG or attack opportunities are replayed.
+
+Full updates remain mandatory for useful positional pursuit memory, a fresh
+retaliation wake request, unfinished attack/admission/draw work, physical impulse,
+unfinished movement/contact/media or an unsettled tactical choice. Obligations
+arising later in the same interval are included dynamically. Broader/undeclared
+target domains, infighting, alternate sensors and noise acquisition conservatively
+keep full updates. Unknown or restricted CHAR capability takes the normal owner
+path, including a restriction before an actor's first tactical record.
+
+The optional perception-service declaration `npc_relevance:true` requires checked
+`perception_relevance({session}) -> {ok,always,provenance}`. `always` is a unique
+list of current resident actor IDs. Unavailable/malformed/stale responses reject
+the interval. Providers without this declaration keep the existing all-resident
+schedule. The actual ordinary encounter provider attests current WORLD/ITEM facts;
+it does not pretend to supply future QUEST/MAGIC wake integrations. Those owners
+must declare obligations when supported or keep their actors on full updates.
+
+Sensing continues global eligible clocks, memory/alert expiry and Stealth delivery.
+Relationship/settings notifications still invalidate all affected targets
+immediately. Sleeping does not retire COMBAT records. Existing sleeping cooldown/
+opportunity phase advances once per eligible interval through COMBAT restrictions;
+paralysis/disable still freeze it. Before first tactical use, a compact cadence
+origin preserves that actor's first eligible residency interval, including
+mid-session construction.
+No full tactical record is fabricated for an untouched sleeper. The cheap
+all-resident COMBAT boundary guard remains because it also controls performed
+player CHAR activity settlement.
+
+## State lifetime and native boundary
+
+| Record / owner | Purpose and required consumers | Release |
+| --- | --- | --- |
+| DATA policy/index; NPC resolved binding cache | Current content policy for scheduling and native validation | Candidate/content replacement or residency retirement; cache rebuilt after load |
+| NPC actor-to-profile and policy origin/value bindings | Validate current native compatibility and actor associations | Actor removal; last policy user removes its policy/origin |
+| NPC near membership | Current hysteresis, consumed by next classifier and SAVE | Band exit, actor/session retirement |
+| NPC next probe deadline | Current eligible scheduling, consumed by next classifier and SAVE | Overwrite on next probe; actor/session retirement |
+| NPC pending wake | One unfinished observation request, consumed by sensing and SAVE | Successful sensing delivery or actor/session retirement |
+| NPC unassigned phase origin | Current cadence basis until first COMBAT phase, consumed by COMBAT and SAVE | First COMBAT phase assignment or actor/session retirement |
+| NPC packet/resident/scheduled lists and diagnostics | Current interval coordination and latest-only diagnostics | Next interval/rebinding; never saved |
+| Existing CHAR/MOVE/ITEM/sensing/COMBAT facts | Health, bodies, possessions, pursuit, cooldown and unfinished owner work | Existing owner contracts; sleep does not remove them |
+
+Sensing uses explicit `sensing-native-idle/live-v3` only with a relevance child
+`npc-relevance-state-v1`. Child fields are `actors`, `policies`, `origins`, `near`,
+`probes`, `wake`, `phase_origins`. Validate strict membership, resolved value and
+origin, bounded deadlines and phase origins, actual living resident/archetype
+association and complete applicable coverage. A bound living actor has exactly
+one actual COMBAT phase or unassigned phase origin. Hydration exposes these facts
+before provider binding; CORE still requires binding to leave native state exact.
+Runtime tickets, caches and diagnostics are rebuilt, without replaying spawn,
+observation, attacks or defeat.
+
+Supported current sensing v2 payloads remain readable and acquire scheduling on
+their next ordinary interval. No obsolete history-format migration is added.
+Native capture still rejects unsupported unfinished work and temporary reduced
+NPC doorway shapes until full height settles. This contribution does not qualify
+new effects, quest claims, forms, streaming, arbitrary mod runtime or save phases.
+Comprehensive verification and Windows exports remain deferred awaiting explicit
+user instruction and authorization; no PH row, parent or milestone is accepted.

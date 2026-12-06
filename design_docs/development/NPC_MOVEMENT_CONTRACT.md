@@ -1,3 +1,5 @@
+**Relevance scheduling follow-up, 2026-12-06:** The [scheduler](NPC_RELEVANCE_CONTRACT.md) selects ordinary tactical updates while all MOVE bodies remain resident. Useful pursuit, impulses, unfinished contact/media and retained tactical settlement force updates, including obligations arising later in the current interval. Sleeping does not erase pose, shape, routes or current owner facts. Existing native full-height/unfinished-work boundaries remain.
+
 **Retired contact clarification:** `retired_contacts` contains unacknowledged contact/hazard obligations, not completed histories. Its unsupported recovery path currently blocks native capture. Do not erase performed effects to make a save pass or copy it as a permanent diagnostic archive; qualify actual owner completion/cancellation and release when that integration is assigned.
 
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
@@ -217,3 +219,19 @@ registered bodies. Effect, observed tactical state, media/hazard and door-respon
 providers are controlled. Live COMBAT damage, real MAGIC, IMP-042, WORLD residency/
 population, native NPC/equipment SAVE, Increment 4, parent acceptance and M2 stay
 open. Routes rebuild after restore; in-memory receipts are not native SAVE.
+
+
+## PH-07 P1 real nonmagical door composition, 2026-12-06
+
+The ordinary provider now queries the actual LOC first solid on the proposed
+route. It returns the selected door's current identity, revision, lock/motion,
+contact position and eligibility; a nearer wall/actor is not skipped. Only the
+current synchronous NPC opening handoff permits LOC mutation. LOC rechecks actual
+NPC pose, profile, pursuit target, route, reach and revision before opening.
+Locked doors produce an explicit COMBAT bash intent; an ordinary actor miss cannot
+be converted into one. Opening/bashing does not grant knowledge of the player.
+
+The [population contract](DUNGEON_POPULATION_CONTRACT.md) supplies source-driven
+bodies and bounded support. The existing physical motor, automatic clearance,
+tactics, clocks and saved application preferences remain authoritative. Full
+navigation, flying/swimming and magical-door behavior remain outside P1.

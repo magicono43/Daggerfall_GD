@@ -17,6 +17,7 @@ var _prepared_environment: RefCounted
 var _markers: RefCounted
 var _prepared_markers: RefCounted
 var _serial := 0
+var _enemy_slot_catalog := {} # One content/layout declaration index for native preflight.
 var _stage := {}
 var _committed := {}
 var _receipts := {}
@@ -40,9 +41,12 @@ func register_acoustic_door(ticket: Dictionary, body: StaticBody3D) -> bool:
 	_acoustic_doors[body.get_rid()] = {"ticket":ticket.duplicate(true),"body":weakref(body)}
 	return true
 
-func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool) -> Dictionary:
+func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 	var space := placement_space(ticket)
 	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
+	# Sensing can prove a channel irrelevant from its current published ranges.
+	# Still validate geometry/endpoints; skipped work supplies no positive clue.
+	if not opportunity: return {"ok":true,"clear":false,"source":"LOC-ready-no-sensory-opportunity","acoustic":acoustic}
 	var skip: Array[RID] = excluded.duplicate()
 	# Each door is excluded only for this ray; an ordinary wall behind it still blocks.
 	if acoustic:
@@ -605,6 +609,8 @@ func finish(ticket: Dictionary) -> Dictionary:
 	var bindings := {}
 	var treasure: Dictionary = preload("res://scripts/loc/dungeon_treasure.gd").prepare(_stage.input,_stage.bindings,_stage.blocks)
 	if not treasure.ok: return _discard(treasure.kind,treasure.reason,treasure.get("referring"))
+	var population: Dictionary = preload("res://scripts/loc/dungeon_population.gd").prepare(_stage.input,_stage.bindings,_stage.blocks,registry)
+	if not population.ok: return _discard(population.kind,population.get("reason","Required enemy population bindings unavailable."),population.get("referring"))
 	var mechanisms := preload("res://scripts/loc/mechanisms.gd").new()
 	mechanisms.name = "Mechanisms"
 	_stage.root.add_child(mechanisms)
@@ -618,6 +624,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	var candidate := {"ok":true,"kind":"assembled","schema":"dungeon-assembly-v1","ticket":ticket.duplicate(true),"layout":_stage.input.identity.duplicate(true),"layout_version":Hash.digest({"layout":_stage.input.data,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"frame":Frame.FRAME}),"block_versions":_stage.block_versions.duplicate(true),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false,"occurrences":_stage.occurrences.duplicate(true),"bindings":bindings,"connections":connections,"suppressed":_stage.suppressed.duplicate(true)}
 	candidate.required_bindings = _stage.assembly.required_bindings.duplicate(true)
 	candidate.treasure = treasure.sources
+	candidate.population = population.sources
 	candidate.pending_action_bindings = _stage.pending_action_bindings.duplicate(true)
 	candidate.pending_unknown_action_bindings = _stage.pending_unknown_action_bindings.duplicate(true)
 	candidate.unknown_action_owner_ready = _stage.pending_unknown_action_bindings.is_empty()
@@ -699,6 +706,13 @@ func readiness(ticket: Dictionary) -> Dictionary:
 	if view.is_empty(): return _result("stale")
 	return {"ok":true,"ticket":ticket.duplicate(true),"layout":view.layout.duplicate(true),"layout_version":view.layout_version,"geometry_version":view.geometry_version,"environment_version":view.get("environment_version",""),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"context_ready":view.get("context_ready",false),"context_version":view.get("context_version",""),"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"activation_version":view.get("activation_version",""),"activated":view.has("activation_session")}
 
+## WORLD's hot point read needs versions, not detached entry/readiness records.
+## Resolve the same live view on every call; no cross-callback readiness cache.
+func geometry_context(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if view.is_empty(): return _result("stale")
+	return {"ok":true,"collision_ready":true,"geometry_version":view.geometry_version,"context_version":view.get("context_version","")}
+
 func binding(ticket: Dictionary, placement: String, record: String) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
@@ -706,6 +720,32 @@ func binding(ticket: Dictionary, placement: String, record: String) -> Dictionar
 	var view := _view(ticket)
 	if not view.bindings.has(key): return _result("missing","Scoped binding absent.")
 	return {"ok":true,"binding":view.bindings[key].duplicate(true)}
+
+func enemy_sources(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	return {"ok":true,"sources":view.get("population",{}).duplicate(true)} if not view.is_empty() else _result("stale")
+
+func enemy_distance_index(ticket: Dictionary, id: String) -> Dictionary:
+	var view := _view(ticket)
+	var source: Dictionary = view.get("population",{}).get(id,{})
+	if source.is_empty(): return _result("missing_enemy_source")
+	return {"ok":true,"index":int(source.declaration.guard.parameters.sound_index)}
+
+func enemy_slot(layout: String, id: String) -> Dictionary:
+	# Point reads use the current prepared/live source index when available.
+	for view: Dictionary in [_prepared,_committed]:
+		if view.get("ticket",{}).get("request",{}).get("layout") == layout and registry.content_ticket() == view.ticket.request.content_ticket and view.get("population",{}).has(id): return {"ok":true,"record":{"value":view.population[id].slot.duplicate(true)}}
+	# Preflight SAVE before scene replacement validates the declaration only; actual
+	# source/payload/transform checks repeat when LOC reconstructs the geometry.
+	if _enemy_slot_catalog.get("content") != registry.content_ticket() or _enemy_slot_catalog.get("layout") != layout:
+		_enemy_slot_catalog.clear()
+		var input: Dictionary = layouts.location_inputs(registry,layout)
+		if not input.ok: return input
+		var declared: Dictionary = preload("res://scripts/loc/dungeon_population.gd").declarations(input,registry)
+		if not declared.ok: return declared
+		_enemy_slot_catalog = {"content":registry.content_ticket(),"layout":layout,"sources":declared.sources}
+	if not _enemy_slot_catalog.sources.has(id): return _result("missing_enemy_slot")
+	return {"ok":true,"record":{"value":_enemy_slot_catalog.sources[id].slot.duplicate(true)}}
 
 func treasure_sources(ticket: Dictionary) -> Dictionary:
 	var view := _view(ticket)
@@ -936,6 +976,10 @@ func activate(ticket: Dictionary) -> Dictionary:
 	_prepared_markers = null
 	_prepared_environment = null
 	_prepared = {}
+	_acoustic_doors.clear()
+	var mechanisms := mechanism_owner()
+	if mechanisms != null:
+		for body: StaticBody3D in mechanisms.acoustic_bodies(): register_acoustic_door(ticket,body)
 	if prior != null: Geometry.release(prior)
 	geometry_committed.emit(ticket.duplicate(true))
 	return readiness(ticket)
@@ -959,9 +1003,11 @@ func operation_terminal(result: Dictionary) -> void:
 	if not _prepared.is_empty() and _prepared.ticket.request.core_ticket.get("id","") == result.id: _drop_prepared()
 
 func retire_scope(scope: String) -> void:
+	_enemy_slot_catalog.clear()
 	if not _stage.is_empty() and _stage.ticket.request.session == scope and not core.layout_operation_owns(_stage.ticket.request.core_ticket): _discard("cancelled")
 	if not _prepared.is_empty() and _prepared.ticket.request.session == scope and not core.layout_operation_owns(_prepared.ticket.request.core_ticket): _drop_prepared()
 	if not _committed.is_empty() and _committed.activation_session == scope:
+		_acoustic_doors.clear()
 		_release_receipt(_committed.ticket)
 		if _live != null: Geometry.release(_live)
 		_live = null

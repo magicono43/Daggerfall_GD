@@ -294,12 +294,32 @@ func _player_mechanism(r: Dictionary) -> Dictionary:
 	if faults.get("after_mechanism",false): faults.erase("after_mechanism"); return fail("mechanism_ack_lost")
 	return work.result.duplicate(true)
 func enemy_contact(owner: Object, r: Dictionary) -> Dictionary:
-	if owner != _core.get_ref().combat or not owner.settlement_request_current(self,r) or r.get("intent",{}).get("purpose") != "actor-melee": return fail("physical_door_owner_unavailable")
+	if owner != _core.get_ref().combat or not owner.settlement_request_current(self,r): return fail("invalid_enemy_contact")
+	if r.get("intent",{}).get("purpose") == "door-bash": return _enemy_mechanism(r)
+	if r.get("intent",{}).get("purpose") != "actor-melee": return fail("invalid_enemy_contact_purpose")
 	var intent: Dictionary = r.intent
 	var result := resolve({"session":r.session,"operation":r.operation,"attack":r.operation,"actor":intent.actor,"target":intent.target,"source":intent.source,"direction":"","elapsed_ms":r.elapsed_ms,"layout":r.layout_ticket,"origin":"enemy","contact":r.contact,"aim":{}})
 	if not result.ok: return result
 	var kind: String = result.receipt.kind
 	return {"ok":true,"contract":CONTRACT,"operation":r.operation,"kind":kind,"controlled":false,"completed":["physical-settlement"],"settlement":result.receipt,"provenance":"COMBAT shared physical settlement; actual CHAR/ITEM outcomes"}
+
+func _enemy_mechanism(r: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not current() or not core.world.nonmagical_context(_scope).ok: return fail("required_environment_context")
+	var owner: Node = core.placement.assembly.mechanism_owner()
+	if owner == null: return fail("required_LOC_mechanism_owner")
+	if not _environment_pending.has(r.operation): _environment_pending[r.operation] = {"request":r.duplicate(true),"result":{}}
+	var work: Dictionary = _environment_pending[r.operation]
+	if work.request != r: return fail("changed_environment_delivery")
+	if not work.result.is_empty(): return work.result.duplicate(true)
+	var outcome: Dictionary = owner.npc_bash(self,r)
+	if not outcome.ok: return outcome
+	if not current() or not _environment_pending.has(r.operation): return fail("retired_environment_delivery")
+	var receipt := {"schema":CONTRACT,"session":_scope,"operation":r.operation,"attack":r.operation,"actor":r.intent.actor,"target":r.intent.target,"kind":"mechanism","source":r.intent.source.duplicate(true),"components":[],"actual_loss":0,"stop_attack":false,"outcome":outcome.duplicate(true),"contact":r.contact.duplicate(true)}
+	work.result = {"ok":true,"contract":CONTRACT,"operation":r.operation,"kind":"door-request","controlled":false,"completed":["loc-door-bash"],"settlement":receipt,"provenance":"Explicit NPC melee-cadence commitment; real LOC lock/motion, no player fatigue/crime or actor-miss fallback"}
+	environment_struck.emit(receipt.duplicate(true))
+	if faults.get("after_mechanism",false): faults.erase("after_mechanism"); return fail("mechanism_ack_lost")
+	return work.result.duplicate(true)
 
 func resolve(r: Dictionary) -> Dictionary:
 	if _busy or not current(true) or r.get("session") != _scope or not E.IDs.valid_id(r.get("operation")) or not E.IDs.valid_id(r.get("target")) or r.actor == r.target: return fail("invalid_physical_operation")
@@ -744,7 +764,8 @@ func release_target(owner: Object, id: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner not in [core.player_combat,core.combat] or not current(true): return fail("stale_physical_release")
 	if _environment_pending.has(id):
-		if owner != core.player_combat or _environment_pending[id].result.is_empty(): return fail("unfinished_environment_delivery")
+		var npc: bool = _environment_pending[id].request.get("intent",{}).get("purpose") == "door-bash"
+		if owner != (core.combat if npc else core.player_combat) or _environment_pending[id].result.is_empty(): return fail("unfinished_environment_delivery")
 		_environment_pending.erase(id)
 		operation_released.emit(id)
 		return {"ok":true}

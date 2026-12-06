@@ -19,12 +19,12 @@ var _core: WeakRef
 func initialization_source(ticket: Dictionary, scope: String, consumer: Object, permit: Callable, purpose := "npc-generation") -> Dictionary:
 	if _core == null or _core.get_ref() == null or _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or not is_instance_valid(consumer) or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
 	var core: RefCounted = _core.get_ref()
-	if not ((consumer == core.enemies and purpose == "npc-generation") or (consumer == core.items and purpose == "loot" and core.item_initialization_current(scope))): return {"ok":false,"error":"unauthorized_initialization_purpose"}
+	if not ((consumer == core.enemies and purpose == "npc-generation") or (consumer == core.world.population and purpose == "npc-population" and core.fresh_entry_current(core.provider,core.world.population._entry)) or (consumer == core.items and purpose == "loot" and core.item_initialization_current(scope))): return {"ok":false,"error":"unauthorized_initialization_purpose"}
 	return {"ok":true,"source":preload("res://scripts/rule/initialization_random_source.gd").new(self,ticket,scope,permit,purpose)}
 
 func initialization_draw(ticket: Dictionary, scope: String, permit: Callable, bounded: bool, bound: Variant = 0, purpose := "npc-generation") -> Dictionary:
 	if _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or scope != _gates.session or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
-	if purpose not in ["npc-generation","loot"]: return {"ok":false,"error":"unauthorized_initialization_purpose"}
+	if purpose not in ["npc-generation","npc-population","loot"]: return {"ok":false,"error":"unauthorized_initialization_purpose"}
 	var generator: RefCounted = _candidate.sources[purpose]
 	return generator.bounded(bound) if bounded else generator.raw()
 

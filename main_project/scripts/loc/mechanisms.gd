@@ -8,6 +8,7 @@ const TARGET_LAYER := 1 << 20
 var assembly: Node
 var profile := {}
 var _states := {}
+var _ids := {} # Current ordinary stable ID -> state key, built with preparation.
 var colliders := {}
 var ticket := {}
 var definition := ""
@@ -75,6 +76,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		var guard := Hash.digest([b.identity,b.record,resource_identity(b.geometry_provenance),spec.overrides.get(key,{}),secrets.get(key,{}),profile,selection.record.identity,read.record.identity])
 		_states[key] = {"id":"mechanism-"+Hash.digest([layout_ref,key]),"key":key,"ordinary":ordinary,"node":node,"body":body,"area":area,"base":node.transform,"box":box,"centre":local_bounds.get_center(),"definition":guard,"lock":lock,"failed_skill":null,"open":false,"pending":false,"motion":{},"revision":0,"action":b.record.get("action",{}).duplicate(true),"link":b.get("action_target",""),"trigger":int(b.record.get("trigger_starting_lock",0)),"identity":b.identity.duplicate(true)}
 		_states[key].sound = int(b.record.get("sound_index",0))
+		if ordinary: _ids[_states[key].id] = key
 		_states[key].sweep_contacts = secrets.get(key,{}).get("sweep_contacts",[]).map(func(contact: Dictionary): return contact.key)
 		colliders[body.get_instance_id()] = key; colliders[area.get_instance_id()] = key
 		identities[key] = guard
@@ -101,6 +103,65 @@ func key_for(collider: Object) -> String: return colliders.get(collider.get_inst
 func empty() -> bool: return _states.is_empty()
 func registration_keys() -> Array: return _states.keys()
 func ordinary_keys() -> Array: return _states.keys().filter(func(key: String): return _states[key].ordinary)
+func acoustic_bodies() -> Array:
+	return _states.values().filter(func(s: Dictionary): return s.ordinary).map(func(s: Dictionary): return s.body)
+
+## Read only: inspect the first actual solid along a useful NPC route. A wall or
+## another actor cannot become an omniscient nearest-door lookup.
+func npc_route_door(r: Dictionary) -> Dictionary:
+	if not live() or r.get("session") != scope() or r.get("layout_ticket") != ticket: return fail("Stale NPC route geometry.")
+	var pose: Dictionary = assembly.core.enemies.placement.sensory_pose(scope(),r.get("actor",""),ticket)
+	if not pose.ok or pose.position.distance_to(r.get("position",Vector3.INF)) > 0.001 or not r.get("destination") is Vector3: return fail("Actual NPC route origin required.")
+	var ray := PhysicsRayQueryParameters3D.create(pose.position,r.destination)
+	ray.exclude = [pose.rid]; ray.hit_from_inside = true
+	var hit: Dictionary = assembly.placement_space(ticket).intersect_ray(ray)
+	var key := key_for(hit.get("collider"))
+	if key.is_empty() or not _states[key].ordinary: return {"ok":true,"found":false}
+	var s: Dictionary = _states[key]
+	return {"ok":true,"found":true,"id":s.id,"revision":int(s.revision)+1,"position":hit.position,"closed":not s.open,"moving":not s.motion.is_empty(),"locked":s.lock > 0,"held":false,"bash_eligible":s.lock > 0 and s.lock < 20,"useful":true,"provenance":"LOC first solid route contact; current nonmagical lock/motion facts"}
+func _npc_door(id: String) -> Dictionary:
+	return _states.get(_ids.get(id,""),{})
+func npc_attack_door(r: Dictionary) -> Dictionary:
+	if not live() or r.get("session") != scope() or r.get("layout_ticket") != ticket: return fail("Stale NPC door geometry.")
+	var s := _npc_door(r.get("door",""))
+	if s.is_empty(): return fail("Required original door absent.")
+	var pose: Dictionary = assembly.core.enemies.placement.sensory_pose(scope(),r.get("actor",""),ticket)
+	if not pose.ok: return pose
+	var centre: Vector3 = s.node.global_transform*s.centre
+	var ray := PhysicsRayQueryParameters3D.create(pose.position,centre)
+	ray.exclude = [pose.rid]; ray.hit_from_inside = true
+	var hit: Dictionary = assembly.placement_space(ticket).intersect_ray(ray)
+	var eligible: bool = not hit.is_empty() and key_for(hit.get("collider")) == s.key and s.lock > 0 and s.lock < 20
+	return {"ok":true,"id":s.id,"revision":int(s.revision)+1,"closed":not s.open,"moving":not s.motion.is_empty(),"eligible":eligible,"position":hit.get("position",centre),"provenance":"LOC actual selected door surface and current nonmagical lock/motion"}
+func npc_open(owner: Object, r: Dictionary) -> Dictionary:
+	var c: RefCounted = assembly.core
+	if owner != c.movement or not owner.door_request_current(r) or not live() or r.get("session") != scope() or r.get("layout_ticket") != ticket or r.get("purpose") != "open": return fail("Exact NPC opening intent required.")
+	var s := _npc_door(r.get("door",""))
+	if s.is_empty() or int(s.revision)+1 != r.get("revision"): return {"ok":true,"kind":"stale-door"}
+	var policy: Dictionary = c.movement.profile(r.actor)
+	var sensed: Dictionary = c.sensing.projection(scope(),r.actor)
+	var actual := npc_route_door(r)
+	if not policy.ok or not policy.value.open_doors or not sensed.ok or sensed.target != r.target or sensed.destination.is_empty() or not actual.ok or not actual.get("found",false) or actual.id != s.id or r.position.distance_to(actual.position) > float(policy.value.door_reach): return {"ok":true,"kind":"rejected-door"}
+	if s.open or not s.motion.is_empty(): return {"ok":true,"kind":"door-wait"}
+	if s.lock > 0 or not _pick_pending.is_empty(): return {"ok":true,"kind":"locked"}
+	return _begin(s)
+
+func npc_bash(owner: Object, r: Dictionary) -> Dictionary:
+	var c: RefCounted = assembly.core
+	if owner != c.physical or not owner.environment_request_current(self,r) or not live() or r.get("session") != scope() or r.intent.purpose != "door-bash" or r.layout_ticket != ticket: return fail("Exact COMBAT NPC bash commitment required.")
+	var s := _npc_door(r.intent.target)
+	if s.is_empty() or int(s.revision)+1 != r.contact.get("door_revision"): return {"ok":true,"kind":"stale-door"}
+	var policy: Dictionary = c.movement.profile(r.intent.actor)
+	if not policy.ok or not policy.value.bash_doors or s.lock <= 0 or s.lock >= 20 or s.open or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"door-skipped"}
+	var lease: Dictionary = c.randomness.source(scope(),self,"combat")
+	if not lease.ok: return lease
+	var chance: int = clampi(int(profile.bash.offset)+int(profile.bash.difficulty)*int(s.lock),0,100)
+	var roll := preload("res://scripts/rule/random_mapping.gd").percentile(chance,lease.source)
+	if not roll.ok: return roll
+	cue.emit(s.key,"bash",r.contact.point)
+	if not roll.success: return {"ok":true,"kind":"bash_failed"}
+	s.lock = 0; _changed(s); _begin(s)
+	return {"ok":true,"kind":"bashed"}
 func target_binding(requester: Object, key: String) -> Dictionary:
 	if requester != assembly.core.interactions or not live() or not _states.has(key): return fail("Current MOVE registration owner required.")
 	var s: Dictionary = _states[key]

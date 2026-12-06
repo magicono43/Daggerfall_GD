@@ -1,3 +1,45 @@
+## 2026-12-06 PH NPC relevance gating
+
+Compacted 21 exact assignment-owned inactive roots; launcher/manual cleanup
+removed 200 isolated files /14,245,737 logical bytes. Independent audit checked
+171 recovery members and 465 current source/input hashes, exact final integration
+identities, relevant reused DATA inputs, engine/classic guards and trace equality.
+Retained 268 compact run files /49,913,980 logical bytes, plus small source snapshots
+and unit logs. No copied project/full build/export was created or retained. Exact
+containment/no-reparse, ordinary engine/decoder inactivity and archive/member
+verification guarded native PowerShell deletion, including original failures.
+Earlier P1/repair/research roots and external/reference/base/player storage remained
+untouched; allocated bytes were not measured. See the [focused evidence](evidence/PH-NPC-RELEVANCE-2026-12-06.md)
+and `main_project/tests/.runs/ph-npc-relevance-dev/{manual-compaction,final-verification}.json`.
+
+## 2026-12-06 PH-07 P1 focused NPC update cost
+
+Compacted 12 exact inactive follow-up run roots. Launcher/manual cleanup removed
+85 files /3,486,643 logical bytes; independent verification checked 78 recovery
+entries and 460 current runtime inputs, the extra controlled fixtures and exact
+gameplay/RNG trace hashes. Retained about 38 MB of compact evidence, unique
+inputs, original failure, logs/captures and scoped A/B source snapshots; no copied
+project/full build/export was created or retained. Exact containment/no-reparse,
+ordinary engine/decoder inactivity and archive/member checks guarded native
+PowerShell deletion. Earlier roots, external/reference/base data and player
+storage were untouched. Allocated bytes were not measured. See the
+[focused evidence](evidence/PH-07-P1-NPC-UPDATE-COST-2026-12-06.md) and
+`main_project/tests/.runs/ph-population-cost-dev/{manual-compaction,final-verification}.json`.
+
+## 2026-12-06 PH-07 P1 reusable dungeon population
+
+Compacted 81 exact task-owned inactive roots after all owned jobs returned.
+Launcher/manual cleanup removed 759 isolated files /46,594,756 logical bytes.
+Separate verification checked 718 recovery entries and 980 retained evidence files
+/117,730,674 logical bytes, plus current runtime and engine hashes. No copied
+project, full build or export was created/retained. Unique native/override inputs,
+original failures, source identities, logs and reviewed captures remain. Exact
+parent/descendant containment, no-reparse, ordinary engine/decoder inactivity and
+archive/member verification guarded native PowerShell deletion. Earlier unrelated
+roots and real player/external/reference/base data were untouched; allocated
+storage was not measured. See [execution](evidence/PH-07-P1-2026-12-06.md) and
+`main_project/tests/.runs/ph-population-dev/{deletion-plan,cleanup,cleanup-verification,final-audit}.json`.
+
 ## 2026-12-06 loot mode and extra-info polish
 
 Two exact owned direct runs compacted after their launchers returned; removed 19

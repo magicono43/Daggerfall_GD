@@ -148,3 +148,15 @@ until NPC/equipment/multi-owner reconstruction is delivered. Existing equipment,
 condition, preflight and restored-equipped-state gates are preserved; no partial
 round trip is labelled native restoration. Comprehensive verification and Windows
 exports remain deferred, awaiting explicit user instruction and authorization.
+
+## PH-07 P1 current source association, 2026-12-06
+
+NPC native v3/current residents replace historical completed construction records
+as the source of corpse body, archetype, original inventory and equipment-layout
+identity. Confirmed death still owns the sole transfer into corpse custody. A
+ready corpse retains its current death/source/container/placement association and
+contents; completed unequip/transfer requests and callbacks are released. Original
+NPC inventory bindings remain empty where needed for exact native cross-links.
+See [population ownership/SAVE boundaries](DUNGEON_POPULATION_CONTRACT.md) and
+[per-type contact/retrieval evidence](evidence/PH-07-P1-2026-12-06.md). This adds no
+quest/special-loot collaborator or full reset acceptance.

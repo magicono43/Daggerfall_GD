@@ -1,4 +1,5 @@
 extends RefCounted
+var update_costs := {} # Last frame diagnostics only; overwritten, never saved.
 ## Stock title/pause/modal presentation in the existing application shell.
 const Lifecycle = preload("res://scripts/session/session_lifecycle.gd")
 const Windows = preload("res://scripts/session/window_stack.gd")
@@ -216,6 +217,8 @@ var _death_movie_ticket: Dictionary = {}
 var _stock_provider_composed := false
 
 func advance_calendar(delta: float) -> bool:
+	update_costs.clear()
+	var phase_started := Time.get_ticks_usec()
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
 	# composed clock is required before any eligible physical work can follow.
 	if core.calendar.definitions == null: return true
@@ -255,12 +258,16 @@ func advance_calendar(delta: float) -> bool:
 		core.required_service_lost(core.snapshot().session,"calendar-clock")
 		schedule_render()
 		return false
+	update_costs.calendar_usec = Time.get_ticks_usec()-phase_started
+	phase_started = Time.get_ticks_usec()
 	if core.sensing._provider != null and core.gates.simulation():
 		var perception: Dictionary = core.sensing.advance(core._calendar_current.duplicate(true))
 		if not perception.ok:
 			message = "NPC sensing requires recovery: "+str(perception.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-sensing")
 			return false
+	update_costs.sensing_usec = Time.get_ticks_usec()-phase_started
+	phase_started = Time.get_ticks_usec()
 	if core.combat.available() and core.gates.simulation():
 		var attacks: Dictionary = _advance_enemy_attack(core._calendar_current.duplicate(true))
 		if core.gates.session != original_scope: return false
@@ -270,6 +277,8 @@ func advance_calendar(delta: float) -> bool:
 			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input"])
 			schedule_render()
 			return false
+	update_costs.enemy_combat_usec = Time.get_ticks_usec()-phase_started
+	phase_started = Time.get_ticks_usec()
 	# Player timing joins after enemy COMBAT and before NPC MOVE. Existing enemy
 	# sensing/cadence order stays intact; each owner sees the same settled packet.
 	if core.player_combat.available() and core.gates.simulation():
@@ -281,6 +290,8 @@ func advance_calendar(delta: float) -> bool:
 			message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
+	update_costs.player_combat_usec = Time.get_ticks_usec()-phase_started
+	phase_started = Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
 		# A confirmed defeat during COMBAT can retire this exact sensing packet.
 		# No NPC MOVE work has run yet. Reassess on the next real interval instead
@@ -290,8 +301,11 @@ func advance_calendar(delta: float) -> bool:
 			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
+	update_costs.movement_usec = Time.get_ticks_usec()-phase_started
+	phase_started = Time.get_ticks_usec()
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(core._calendar_current.duplicate(true))
 	if is_instance_valid(combat_feedback): combat_feedback.advance(core._calendar_current.duplicate(true))
+	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
 
 func _advance_enemy_attack(packet: Dictionary) -> Dictionary:

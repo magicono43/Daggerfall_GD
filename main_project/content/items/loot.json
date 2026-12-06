@@ -1516,6 +1516,171 @@
           "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
         }
       }
+    },
+    {
+      "id": "dungeon-orc-table",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "project-a-ordinary",
+        "gold": [
+          1,
+          10
+        ],
+        "chances": {
+          "WP": 5,
+          "AM": 5,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "DFU LootTables.cs A gold and WP/AM; original dfu-a retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
+    },
+    {
+      "id": "dungeon-orc-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-orc-table",
+        "level_mode": "enemy",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-ordinary-weapons",
+          "AM": "ph-ordinary-armor"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [],
+        "provenance": {
+          "source": "DFU LootTables.cs A gold and WP/AM; original dfu-a retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
+    },
+    {
+      "id": "dungeon-skeleton-table",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "project-h-ordinary",
+        "gold": [
+          2,
+          10
+        ],
+        "chances": {
+          "WP": 100,
+          "AM": 0,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "DFU LootTables.cs H gold and WP/AM; original dfu-h retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
+    },
+    {
+      "id": "dungeon-skeleton-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-skeleton-table",
+        "level_mode": "enemy",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-ordinary-weapons",
+          "AM": "ph-ordinary-armor"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [],
+        "provenance": {
+          "source": "DFU LootTables.cs H gold and WP/AM; original dfu-h retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
+    },
+    {
+      "id": "dungeon-thief-table",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "project-o-ordinary",
+        "gold": [
+          5,
+          20
+        ],
+        "chances": {
+          "WP": 15,
+          "AM": 10,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "DFU LootTables.cs O gold and WP/AM; original dfu-o retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
+    },
+    {
+      "id": "dungeon-thief-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-thief-table",
+        "level_mode": "enemy",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-ordinary-weapons",
+          "AM": "ph-ordinary-armor"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [],
+        "provenance": {
+          "source": "DFU LootTables.cs O gold and WP/AM; original dfu-o retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+        }
+      }
     }
   ]
 }

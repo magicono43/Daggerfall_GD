@@ -1545,9 +1545,2431 @@
             "fixed": true,
             "eligible": false,
             "climates": {},
-            "override": {"74": 374},
+            "override": {
+              "74": 374
+            },
             "water": [],
             "areas": []
+          },
+          "population": {
+            "schema": "dungeon-population-v1",
+            "claims": "ordinary-unclaimed-only-v1",
+            "dungeon_type": 2,
+            "sources": [
+              {
+                "placement": "placement-00001",
+                "record": "record-00001",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [540, -1833, 700],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 15,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-skeleton",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00001",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00002",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [443, -1321, 275],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 138,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-thief",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00002",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00003",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [129, -1353, 761],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 0,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00003",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00004",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [817, -1069, 203],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 7,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-orc",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00004",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00005",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [769, -553, 227],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 141,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-archer",
+                  "pending": [
+                    "ranged"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00005",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00006",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [141, -329, 771],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00006",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00103",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1267, -1577, 1019],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00103",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00107",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1910, -1705, 450],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 6,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00107",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00108",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1513, -1577, 612],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 0,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": -2
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00108",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00109",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1669, -1583, 514],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 1,
+                    "sound_index": 0,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-imp",
+                  "pending": [
+                    "flying",
+                    "casting",
+                    "material-defense",
+                    "effects"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00109",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00110",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1354, -1577, 127],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 6,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00110",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00111",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1661, -553, 673],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 0,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00111",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00112",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1609, -1047, 763],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 15,
+                    "sound_index": 3,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-skeleton",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00112",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00113",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1307, -553, 151],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": -2
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00113",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00114",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1435, -553, 407],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00114",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00115",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1649, -297, 864],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 1,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-imp",
+                  "pending": [
+                    "flying",
+                    "casting",
+                    "material-defense",
+                    "effects"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00115",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00116",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1937, -315, 509],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00116",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00117",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1040, -24, 511],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00117",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00213",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [751, -1321, 1893],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 1,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-imp",
+                  "pending": [
+                    "flying",
+                    "casting",
+                    "material-defense",
+                    "effects"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00213",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00214",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [611, -809, 1723],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00214",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00296",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1323, -1833, 1810],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 15,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-skeleton",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00296",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00297",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1269, -1833, 1336],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 138,
+                    "sound_index": 5,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-thief",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00297",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00298",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1135, -585, 1399],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 3,
+                    "sound_index": 0,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "excluded",
+                  "id": "classic-giant-bat",
+                  "pending": [
+                    "flying"
+                  ]
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00298",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding"
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00299",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1389, -41, 1539],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 138,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-thief",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00299",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00001",
+                "record": "record-00300",
+                "role": "fixed-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1485, -297, 1347],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 0,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "fixed",
+                  "id": "dungeon-rat",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "S0000999.RDB/record-00300",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00002",
+                "record": "record-00000",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0917",
+                  "payload_sha256": "c3acc53a584480a42d7b7c2d5feacc9d42d4a07f37e85c2499d3a6eeaf1c1c53",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [857, -1303, 429],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 2,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000009.RDB/record-00000",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00002",
+                "record": "record-00017",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0917",
+                  "payload_sha256": "c3acc53a584480a42d7b7c2d5feacc9d42d4a07f37e85c2499d3a6eeaf1c1c53",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [926, -1160, 1918],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 4,
+                    "magnitude": 0,
+                    "sound_index": 6,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000009.RDB/record-00017",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00002",
+                "record": "record-00027",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0917",
+                  "payload_sha256": "c3acc53a584480a42d7b7c2d5feacc9d42d4a07f37e85c2499d3a6eeaf1c1c53",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1975, -534, 1173],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 6,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000009.RDB/record-00027",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00003",
+                "record": "record-00000",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0914",
+                  "payload_sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [387, -534, 700],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 1,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000006.RDB/record-00000",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00003",
+                "record": "record-00014",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0914",
+                  "payload_sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1922, -1303, 314],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 5,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000006.RDB/record-00014",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00003",
+                "record": "record-00024",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0914",
+                  "payload_sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [317, -790, 1152],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 2,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000006.RDB/record-00024",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00003",
+                "record": "record-00025",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0914",
+                  "payload_sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [448, -1303, 1719],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 6,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000006.RDB/record-00025",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00003",
+                "record": "record-00054",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0914",
+                  "payload_sha256": "083a6ebc5e0f1781cb1b950fc0531e6ae7deea2fc1fd2e883b3fc553a4caf2f2",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1759, -536, 1401],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 3,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000006.RDB/record-00054",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00004",
+                "record": "record-00000",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0911",
+                  "payload_sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [385, -533, 708],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 4,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000003.RDB/record-00000",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00004",
+                "record": "record-00001",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0911",
+                  "payload_sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [947, -534, 900],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 4,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000003.RDB/record-00001",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00004",
+                "record": "record-00016",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0911",
+                  "payload_sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1419, -535, 81],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 1,
+                    "magnitude": 0,
+                    "sound_index": 1,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000003.RDB/record-00016",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00004",
+                "record": "record-00028",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0911",
+                  "payload_sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [308, -1302, 1611],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 4,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000003.RDB/record-00028",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00004",
+                "record": "record-00029",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0911",
+                  "payload_sha256": "e2f17ecaf5ca29953e2026be243aadb33dd17ce2c64e795b0de0c65e63373070",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [691, -665, 1916],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 2,
+                    "magnitude": 0,
+                    "sound_index": 6,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000003.RDB/record-00029",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00005",
+                "record": "record-00000",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0920",
+                  "payload_sha256": "467608670d4188fd9833839daf2f7b02a4e8e52e130c9f2c1d4f48946e891cb4",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [913, -533, 973],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 5,
+                    "magnitude": 0,
+                    "sound_index": 3,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000012.RDB/record-00000",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00005",
+                "record": "record-00024",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0920",
+                  "payload_sha256": "467608670d4188fd9833839daf2f7b02a4e8e52e130c9f2c1d4f48946e891cb4",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [330, -534, 1034],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 5,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000012.RDB/record-00024",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00005",
+                "record": "record-00056",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0920",
+                  "payload_sha256": "467608670d4188fd9833839daf2f7b02a4e8e52e130c9f2c1d4f48946e891cb4",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1771, -534, 1297],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 4,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000012.RDB/record-00056",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              },
+              {
+                "placement": "placement-00005",
+                "record": "record-00057",
+                "role": "random-enemy",
+                "enabled": true,
+                "required": true,
+                "guard": {
+                  "block": "packs/classic#block-0920",
+                  "payload_sha256": "467608670d4188fd9833839daf2f7b02a4e8e52e130c9f2c1d4f48946e891cb4",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1136, -535, 1638],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "parameters": {
+                    "flags": 1,
+                    "magnitude": 0,
+                    "sound_index": 2,
+                    "action": {
+                      "kind": 0,
+                      "link_classification": "unused-no-action",
+                      "link_required": false,
+                      "target": "",
+                      "target_address": 0
+                    }
+                  }
+                },
+                "selection": {
+                  "kind": "profile",
+                  "id": "ground-melee-baseline",
+                  "pending": []
+                },
+                "support": {
+                  "lift": 0.5,
+                  "depth": 4
+                },
+                "alternatives": [
+                  [0.5, 0, 0],
+                  [-0.5, 0, 0],
+                  [0, 0, 0.5],
+                  [0, 0, -0.5],
+                  [0.5, 0, 0.5],
+                  [0.5, 0, -0.5],
+                  [-0.5, 0, 0.5],
+                  [-0.5, 0, -0.5],
+                  [1, 0, 0],
+                  [-1, 0, 0],
+                  [0, 0, 1],
+                  [0, 0, -1]
+                ],
+                "provenance": {
+                  "source": "B0000012.RDB/record-00057",
+                  "scope": "Original marker parameters retained; fixed uses magnitude low byte, random flags retain classic slot coupling.",
+                  "license": "Classic external source; project-authored binding",
+                  "alternatives": "Explicit project metre offsets, at most one metre on each axis around original marker; vertical grounding and actual body clearance/occupancy and intervening solid checks required. No type reroll."
+                }
+              }
+            ],
+            "provenance": {
+              "source": "Pinned MAPS location 50049, HumanStronghold (2); 25 fixed and 17 random markers from five original blocks",
+              "difference": "Ground/melee project profile replaces full HumanStronghold selection explicitly; no full classic closure claim. QUEST integration unavailable; nonempty claims reject."
+            }
           }
         },
         "compatibility": {

@@ -45,6 +45,10 @@ func initialize_enemy_entry(owner: Object, value: Dictionary, services: Array, a
 	player_actor = actor
 	return {"ok":true}
 
+func population_random_source(owner: Object, scope: String) -> Dictionary:
+	if owner != world.population or not fresh_entry_current(provider,world.population._entry) or scope != world._scope: return {"ok":false,"error":"unauthorized_population_source"}
+	return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return fresh_entry_current(provider,world.population._entry),"npc-population")
+
 func enemy_random_source(owner: Object, scope: String) -> Dictionary:
 	if owner != enemies: return {"ok":false,"error":"unauthorized_generation_source"}
 	if fresh_entry_current(provider,_fresh_enemy_ticket) and scope == _fresh_enemy_ticket.scope:

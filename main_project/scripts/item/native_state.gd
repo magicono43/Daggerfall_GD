@@ -14,7 +14,7 @@ func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_item
 func profile_current(profile: Dictionary) -> bool:
 	var core: RefCounted = _owner.get_ref()._core.get_ref()
 	if not is_instance_valid(core.placement): return false
-	var required := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v2"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var required := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	for id in required:
 		var declaration: Variant = profile.get(id)
 		if not declaration is Dictionary or declaration.get("owner") != required[id][0] or declaration.get("schema") != required[id][1] or declaration.get("required") != true: return false
@@ -113,7 +113,8 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 		var empty_inventory: bool = component.requesters[key] == "entry" and a.empty_inventory_context(context)
 		var pile: bool = component.requesters[key] == "world" and (context == a._core.get_ref().world.piles.context(context.id) or a._core.get_ref().world.treasure.context_valid(context))
 		if component.requesters[key] == "world" and not pile: return fail("WORLD contexts require exact no-grant pile custody.")
-		if context.pool.is_empty() and not empty_inventory and not pile and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity")): return fail("Empty native requester pool requires retained source/corpse/pile custody or qualified empty inventory.")
+		var npc_custody: bool = component.requesters[key] == "npc" and not context.copy and context.custody == context.id and not context.has("capacity") and (not context.has("equipment") or context.equipment.get("actor") == context.id)
+		if context.pool.is_empty() and not empty_inventory and not pile and not npc_custody: return fail("Empty native requester pool requires retained source/corpse/pile custody or qualified empty inventory.")
 		if context.has("equipment"):
 			var core: RefCounted = a._core.get_ref()
 			var requester: Object = core.enemies if component.requesters[key] == "npc" else core.provider
