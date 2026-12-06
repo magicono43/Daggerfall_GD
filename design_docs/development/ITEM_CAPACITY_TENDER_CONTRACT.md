@@ -4,6 +4,14 @@
 
 ## Current stock currency presentation follow-up
 
+**2026-12-06 starting purse:** The [fresh-kit/focus change](evidence/PH-14-STARTING-GOLD-FOCUS-2026-12-06.md)
+adds optional scenario-authored `coins` entries. ITEM previews them only against
+the captured fresh-entry ticket, admits their mass with the complete equipment
+kit, then allocates/inserts ordinary physical coins. Fresh delivery releases
+through the existing inventory binding; no ongoing intake authority or grant
+history is retained. Native restoration grants nothing. All thirteen PH kits
+declare 150 gold; existing native scenario compatibility requires the revised kit.
+
 The [stock Gold follow-up](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
 supersedes G1's default visible coin rows/filter-style Gold control. The stock
 `inventory-currency` policy (`currency-view`) uses `balance`: primary carried rows

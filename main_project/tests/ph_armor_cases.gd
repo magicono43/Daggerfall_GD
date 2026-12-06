@@ -11,6 +11,7 @@ var selected_outfit := ""
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
+	preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	expected_remaps = JSON.parse_string(FileAccess.get_file_as_string("res://tests/weapon_material_observation.json")).materials
 	# DFU aliases code 18; source-index inspection below records whether a
 	# particular leather/chain shape actually contains any metal-ramp pixels.

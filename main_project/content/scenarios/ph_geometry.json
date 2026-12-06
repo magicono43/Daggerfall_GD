@@ -92,6 +92,7 @@
           "effects": [],
           "possessions": {
             "schema": "pre-m3-melee-kit-v1",
+            "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
             "id": "ph-melee-review",
             "entries": [
               {"id":"dagger","profile":"dfu-item-113","material":"steel","body":"female-human"},
@@ -166,6 +167,7 @@
             "label": "Leather outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-leather",
               "entries": [
                 {
@@ -270,6 +272,7 @@
             "label": "Chain outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-chain",
               "entries": [
                 {
@@ -374,6 +377,7 @@
             "label": "Iron plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-iron",
               "entries": [
                 {
@@ -486,6 +490,7 @@
             "label": "Steel plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-steel",
               "entries": [
                 {
@@ -598,6 +603,7 @@
             "label": "Silver plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-silver",
               "entries": [
                 {
@@ -710,6 +716,7 @@
             "label": "Elven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-elven",
               "entries": [
                 {
@@ -822,6 +829,7 @@
             "label": "Dwarven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-dwarven",
               "entries": [
                 {
@@ -934,6 +942,7 @@
             "label": "Mithril plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-mithril",
               "entries": [
                 {
@@ -1046,6 +1055,7 @@
             "label": "Adamantium plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-adamantium",
               "entries": [
                 {
@@ -1158,6 +1168,7 @@
             "label": "Ebony plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-ebony",
               "entries": [
                 {
@@ -1270,6 +1281,7 @@
             "label": "Orcish plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-orcish",
               "entries": [
                 {
@@ -1382,6 +1394,7 @@
             "label": "Daedric plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-daedric",
               "entries": [
                 {

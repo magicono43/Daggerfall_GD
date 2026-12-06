@@ -9,6 +9,7 @@ func result() -> Dictionary:
 	var value := super.result(); value.fixture = "ph-gold-v1"; return value
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
+	preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	if stage == "mod-writer": preload("res://tests/ph_gold_mods.gd").install(self,"mod")
 	if stage == "cosmetic-reader":
 		coin_profile = "silver"

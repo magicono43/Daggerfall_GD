@@ -4,6 +4,7 @@ func result() -> Dictionary:
 	var value := super.result(); value.fixture = "ph-gold-stock-v1"; return value
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
+	if stage != "kit-focus": preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	if stage == "mod-writer": install_stock_mod()
 	if stage in ["mod-writer","mod-reader","rows-reader"]: coin_profile = "silver"
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
@@ -58,6 +59,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("Stock Explore PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; return result()
 	check("Stock requested primary denomination",coin_profile,shell.inventory_view.currency_policy().primary)
+	if stage == "kit-focus":
+		await starting_gold_focus()
+		return finish_course()
 	var actor: String = core.enemies._actors.keys()[0]
 	if stage == "entry":
 		key(KEY_B,true); await frames(3); key(KEY_B,false); shell.render(); await frames(2)
@@ -77,6 +81,61 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await close_inventory_gold(); return finish_course()
 	await stock_gameplay(actor)
 	return finish_course()
+func starting_gold_focus() -> void:
+	var view: RefCounted = shell.inventory_view
+	var Currency = preload("res://scripts/ui/inventory_currency.gd")
+	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
+	check("Kit fresh primary coins",150,Currency.snapshot(view).quantity)
+	check("Kit retains physical coin mass",375000000,Currency.snapshot(view).weight)
+	check("Kit grants no ongoing money intake",["custody"],core.items._contexts[core.provider.get_instance_id()].contexts.player.money.operations)
+	check("Kit fresh grant cannot run after entry",false,core.items.money.prepare_fresh_coin(core.provider,core.ticket(),{"id":"starting-gold","profile":"gold","quantity":150},{}).ok)
+	await pointer_button("gold")
+	for code in [KEY_1,KEY_5]:
+		var event := InputEventKey.new(); event.keycode = code; event.unicode = code; event.pressed = true
+		host.get_viewport().push_input(event); await frames(1)
+		event = event.duplicate(); event.pressed = false; host.get_viewport().push_input(event); await frames(1)
+	check("Mouse Gold accepts typed amount","15",view._quantity.text)
+	key(KEY_LEFT,true); await frames(1); key(KEY_LEFT,false)
+	key(KEY_END,true); await frames(1); key(KEY_END,false)
+	check("Mouse amount editing retains mouse modality",false,view.navigation_focus)
+	await stock_capture("starting-gold-typed")
+	key(KEY_ENTER,true); await frames(3); key(KEY_ENTER,false); shell.render(); await frames(3)
+	check("Mouse Enter confirms actual drop",135,Currency.snapshot(view).quantity)
+	check("Mouse Enter retains no focus border",true,not view.navigation_focus and view.buttons.gold.get_theme_stylebox("focus") is StyleBoxEmpty)
+	await stock_capture("starting-gold-mouse-confirmed")
+	view.buttons.gold.grab_focus(); key(KEY_ENTER,true); await frames(3); key(KEY_ENTER,false)
+	check("Keyboard Gold retains navigation focus",true,view.navigation_focus and not view.quantity_draft.is_empty())
+	key(KEY_ENTER,true); await frames(3); key(KEY_ENTER,false); shell.render(); await frames(2)
+	check("Keyboard zero confirmation retains focus border",true,view.navigation_focus and view.buttons.gold.get_theme_stylebox("focus") is StyleBoxFlat)
+	view.buttons.gold.grab_focus()
+	var pad := InputEventJoypadButton.new(); pad.button_index = JOY_BUTTON_A; pad.pressed = true
+	host.get_viewport().push_input(pad); await frames(3); pad = pad.duplicate(); pad.pressed = false; host.get_viewport().push_input(pad); await frames(2)
+	check("Controller Gold opens focused prompt",true,view.navigation_focus and not view.quantity_draft.is_empty())
+	pad = InputEventJoypadButton.new(); pad.button_index = JOY_BUTTON_B; pad.pressed = true
+	host.get_viewport().push_input(pad); await frames(3); pad = pad.duplicate(); pad.pressed = false; host.get_viewport().push_input(pad); await frames(2)
+	check("Controller Back closes prompt",true,view.quantity_draft.is_empty() and view.active())
+	await close_inventory_gold()
+	var saved := await branch("starting kit after drop")
+	await load_slot(saved.identity)
+	view = shell.inventory_view
+	if shell.windows.top().get("window") == "pause": shell.render(); select_control("Resume"); await frames(2)
+	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
+	check("Native load restores spent purse without regrant",135,Currency.snapshot(view).quantity)
+	await close_inventory_gold(); await return_title()
+	var outfits := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
+	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
+	var index := choices.find_custom(func(c): return c.id == "ph-armor-steel")
+	check("Kit armor choice available",true,index >= 0 and is_instance_valid(outfits))
+	if index >= 0 and is_instance_valid(outfits):
+		outfits.select(index); outfits.item_selected.emit(index); select_control("Explore Privateer's Hold"); await wait_entry(); await frames(2)
+		check("Kit armor entry ready",true,core.snapshot().ready)
+		if not core.snapshot().ready: return
+		view = shell.inventory_view
+		key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
+		check("Kit armor outfit also starts with purse",150,Currency.snapshot(view).quantity)
+		check("Kit armor equipment retained",12,core.items.collections._records(view.context.inventory).filter(func(r): return r.kind != "money").size())
+		await close_inventory_gold()
+
 func install_stock_mod() -> void:
 	var root: String = preload("res://tests/ph_gold_mods.gd").install(self,"mod")
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("mod.json")))

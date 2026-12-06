@@ -1,5 +1,10 @@
 # PH-14 G1 — stock Gold and dropped-loot follow-up
 
+**2026-12-06 follow-up:** [Starting purse and mouse focus](PH-14-STARTING-GOLD-FOCUS-2026-12-06.md)
+adds 150 physical gold to fresh PH kits and preserves mouse styling while editing
+and confirming Gold. Earlier zero-fund entry evidence below is historical;
+source-only regression fixtures now state their zero-purse override explicitly.
+
 Implemented for user review from the user's five DFU screenshots and explicit
 request to revise the default Gold control, carried presentation, pickup sound,
 remote Info and shared dropped-item piles, followed by mod review/repairs.

@@ -114,6 +114,11 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 		var checked := preview(owner,request)
 		if not checked.ok: return checked
 		previews.append(checked.record)
+	var coins := []
+	for entry: Dictionary in kit.get("coins",[]):
+		var checked: Dictionary = money.prepare_fresh_coin(owner,ticket,entry,declaration)
+		if not checked.ok: return checked
+		coins.append(checked.record); previews.append(checked.record)
 	var made: Dictionary = collections.execute(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	if not made.ok: return made
 	var view := {"session":ticket.scope,"context":declaration.id,"actor":declaration.id,"layout":"stock","inventory":made.collection.id.duplicate(true)}
@@ -139,6 +144,17 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			# identity/condition/custody; no completed grant receipt goes into SAVE.
 			_receipts.erase(operation_key(owner,request))
 			collections.release_delivery(owner,insertion)
+	# Capacity admitted the complete outfit and coin mass before any allocation.
+	for index in coins.size():
+		var record: Dictionary = coins[index].duplicate(true)
+		var allocated: Dictionary = _allocator.allocate(record.identity_category)
+		if not allocated.ok: return allocated
+		record.id = allocated.id
+		_possessions[_id_key(record.id)] = record
+		var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-coin-insert-"+kit.coins[index].id,"action":"insert","id":record.id,"quantity":record.quantity,"destination":view.inventory,"mode":"automatic"}
+		var inserted: Dictionary = collections.execute(owner,insertion)
+		if not inserted.ok: return inserted
+		collections.release_delivery(owner,insertion)
 	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
 	collections.release_delivery(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	return _fresh_inventory.result.duplicate(true)

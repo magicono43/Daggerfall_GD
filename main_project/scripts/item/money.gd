@@ -126,6 +126,19 @@ func prepare_intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dic
 	if authorized != {"ok":true,"authorized":true}: return A.fail("provider_failure")
 	if not authority.context(owner,request).ok: return A.fail("stale_session")
 	if owner.money_revision() != revision: return A.fail("stale_admission")
+	return _instrument_record(request,auth,p,form)
+
+## Fresh scenario setup only, with no persistent intake permission or receipt.
+func prepare_fresh_coin(owner: Object, ticket: Dictionary, entry: Dictionary, auth: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	if not authority._core.get_ref().fresh_entry_current(owner,ticket) or authority._fresh_inventory.get("ticket") != ticket or authority._fresh_inventory.get("declaration") != auth or entry not in authority._fresh_inventory.get("kit",{}).get("coins",[]): return A.fail("unauthorized_fresh_coins")
+	if not auth.has("money") or entry.profile not in auth.money.coins or not A.integer(int(entry.quantity),1,2147483647): return A.fail("unauthorized_fresh_coins")
+	var p: Dictionary = authority.capacity.policy(entry.profile,"denomination")
+	if not p.ok: return p
+	if not A.multiply(int(entry.quantity),int(p.value.value)).ok: return A.fail("overflow")
+	return _instrument_record({"context":auth.id,"profile":entry.profile,"quantity":int(entry.quantity)},auth,p,"coin")
+
+func _instrument_record(request: Dictionary, auth: Dictionary, p: Dictionary, form: String) -> Dictionary:
 	var monetary := {"form":form,"profile":request.profile,"unit":p.value.unit,"provenance":p.value.provenance.duplicate(true)}
 	if form == "coin": monetary.value = int(p.value.value)
 	else: monetary.merge({"issuer":p.value.issuer,"remaining":request.face,"provider":p.value.provider,"version":Data.VERSION})

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('entry','writer','reader','mod-writer','rows-reader','preview','native-preview','definitions')][string]$Focus='writer',
+    [ValidateSet('entry','writer','reader','mod-writer','rows-reader','preview','native-preview','definitions','kit-focus')][string]$Focus='writer',
     [string]$SourceRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -70,7 +70,7 @@ foreach($stage in $stages){
     Copy-Item -LiteralPath "$run/result.json" -Destination "$run/$stage-result.json"
     $result=Get-Content -Raw -LiteralPath "$run/$stage-result.json" | ConvertFrom-Json
     if(!$result.ok -or $result.fixture -ne 'ph-gold-stock-v1' -or $result.stage -ne $stage -or $result.count -lt 5 -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Gold $stage failed: $run"}
-    $required=if($stage -in @('writer','mod-writer')){@('Stock Gold preserves mode and category','Stock first drop binds its live remote pile','Stock one session has one mixed pile','Stock final hidden carried quantity conserved','Stock old Gold prompt cannot mutate restored session')}elseif($stage.EndsWith('reader')){@('G1 cold exact dropped world','G1 cold exact recovered item','Stock optional denomination mode survives cold publication')}else{@()}
+    $required=if($stage -in @('writer','mod-writer')){@('Stock Gold preserves mode and category','Stock first drop binds its live remote pile','Stock one session has one mixed pile','Stock final hidden carried quantity conserved','Stock old Gold prompt cannot mutate restored session')}elseif($stage.EndsWith('reader')){@('G1 cold exact dropped world','G1 cold exact recovered item','Stock optional denomination mode survives cold publication')}elseif($stage -eq 'kit-focus'){@('Kit fresh primary coins','Mouse Enter retains no focus border','Keyboard zero confirmation retains focus border','Native load restores spent purse without regrant','Kit armor outfit also starts with purse','Kit armor equipment retained')}else{@()}
     foreach($scenario in $required){if(!($result.checks | Where-Object {$_.scenario -ceq $scenario -and $_.actual -ceq $_.expected})){throw "Gold route omitted required outcome: $scenario"}}
     foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Gold runtime input changed: $relative"}}
     Write-Output "PASS $($result.count) $Mode $stage assertions."

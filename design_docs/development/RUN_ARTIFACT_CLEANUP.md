@@ -1,3 +1,16 @@
+## 2026-12-06 PH starting purse and mouse focus
+
+Compacted nine exact owned inactive roots after owned launchers returned and
+ordinary engine/decoder inventory was empty. Launcher/final cleanup removed 99
+isolated files /4,972,357 logical bytes. Independent verification checked 71
+recovery archive entries, 84 evidence hashes and 681 final runtime hashes.
+Retained 102 compact report/input/capture files /2,160,796 logical bytes. No copied
+project, full build or export was created/retained. Exact descendant/no-reparse,
+archive hashes and repeated activity checks guarded native PowerShell deletion.
+Earlier roots, external data and production player storage were untouched;
+allocated storage was not measured. See [focused evidence](evidence/PH-14-STARTING-GOLD-FOCUS-2026-12-06.md)
+and `main_project/tests/.runs/ph-gold-kit-focus-20261206/{deletion-plan,cleanup-verification,independent-verification}.json`.
+
 ## 2026-12-06 PH-14 G1 stock Gold follow-up
 
 Compacted 19 exact owned direct-run roots after all launchers returned and ordinary

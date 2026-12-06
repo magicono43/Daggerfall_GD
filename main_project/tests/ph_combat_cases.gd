@@ -43,6 +43,7 @@ func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-combat-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	if stage in ["writer","definitions"]: install_review_overrides()
 	if stage == "hands-mod": install_hand_mirror_override()
 	if stage == "definitions":
