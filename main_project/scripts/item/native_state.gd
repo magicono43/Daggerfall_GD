@@ -111,7 +111,7 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 		if component.requesters.get(key) not in ["entry","npc","world"]: return fail("Unknown native requester.")
 		var context: Dictionary = p.contexts[key]
 		var empty_inventory: bool = component.requesters[key] == "entry" and a.empty_inventory_context(context)
-		var pile: bool = component.requesters[key] == "world" and context == a._core.get_ref().world.piles.context(context.id)
+		var pile: bool = component.requesters[key] == "world" and (context == a._core.get_ref().world.piles.context(context.id) or a._core.get_ref().world.treasure.context_valid(context))
 		if component.requesters[key] == "world" and not pile: return fail("WORLD contexts require exact no-grant pile custody.")
 		if context.pool.is_empty() and not empty_inventory and not pile and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity")): return fail("Empty native requester pool requires retained source/corpse/pile custody or qualified empty inventory.")
 		if context.has("equipment"):

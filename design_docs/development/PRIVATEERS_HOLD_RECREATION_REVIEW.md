@@ -135,6 +135,14 @@ qualification. Preparing this prompt starts no implementation or agent/chat.
 
 # Privateer's Hold — recreation and vertical-slice review list
 
+**PH-14 G2 handoff prepared, 2026-12-06:** The [dungeon treasure assignment](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md)
+covers the eight source random-treasure markers, reusable placed-source/ordinary
+generation/custody/native paths, then focused mod review and repairs. The user
+selected ordinary loot first and clarified that separate static-pile work is not
+needed. Full special-item tables remain pending without silent filtering.
+Preparation starts no implementation, tests, review or chat and changes no parent,
+acceptance, comprehensive-verification or export status.
+
 **PH-14 G1 stock Gold follow-up:** The user's DFU presentation/drop request is
 implemented through the same physical coin owner: immediate Gold prompt, hidden
 primary carried rows, hover count/weight, coin pickup sound and ordinary items
@@ -277,6 +285,14 @@ they do not waive approved IMP dependency edges.
 | **PH-13 — Rat/bat on-hit disease and effect feedback** | Choose an explicit source-backed baseline for the disease-capable bites observed in DFU, then route chances/defenses/incubation/current infection through the actual effect/CHAR/TIME owners. Save the genuinely active or incubating condition and present understandable status. If excluded from the slice, record an explicit reviewed difference; no claim that full enemy behavior was delivered. | COMBAT/MAGIC/CHAR/TIME/UI; relevant IMP-034/058 and disease specs | PH-08/12 effect foundations |
 
 ### Exploration, items and recovery
+
+**PH-14 G2 bounded contribution, 2026-12-06:**
+[Reusable ordinary dungeon treasure](evidence/PH-14-G2-2026-12-06.md) is implemented
+and focused-verified for review: eight guarded placements, real stock retrieval/
+depletion/deposit, current contents/appearance, native continuation and mod review/
+repairs. No static demonstration pile or full DFU special-table coverage is claimed.
+The PH-14 row remains broader: population/loadouts, specials, reset and parent/
+human acceptance remain open. Comprehensive checks/exports need separate authority.
 
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |

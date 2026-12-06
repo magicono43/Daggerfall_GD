@@ -34,7 +34,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
-	if owner != core.provider or scope != a._scope or not core.snapshot().ready or core.gates.simulation() or a._busy or a._following or not a._lease.is_empty() or not a.pending.is_empty() or not a._permit.is_empty() or not a._moves.is_empty() or a._containers.values().any(func(t: Dictionary): return not core.world.piles.target_current(t)): return fail("Settled closed interaction leases and qualified target owners required.")
+	if owner != core.provider or scope != a._scope or not core.snapshot().ready or core.gates.simulation() or a._busy or a._following or not a._lease.is_empty() or not a.pending.is_empty() or not a._permit.is_empty() or not a._moves.is_empty() or a._containers.values().any(func(t: Dictionary): return not core.world.pile_target_current(t)): return fail("Settled closed interaction leases and qualified target owners required.")
 	if a._provider == null or a._provider.get_ref() != core.world: return fail("Actual local WORLD access owner required.")
 	var payload := {"schema":VERSION,"mode":a.mode,"serial":a._serial,"context":Context.rebind(a._context,scope,Context.SCOPE,core.items.definitions.content_ticket(),0),"declaration":a._declaration.duplicate(true)}
 	payload = Plain.normalize(payload)

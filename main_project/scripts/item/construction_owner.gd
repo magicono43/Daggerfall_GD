@@ -177,7 +177,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 			if not raw is Dictionary: return fail("Complete requester declaration required.")
 			var retained_corpse: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.get("custody") == raw.get("id") and not raw.has("equipment") and not raw.has("capacity") and not raw.has("loot") and core != null and owner == core.enemies and core.corpses.read_context(scope,raw.get("id",""))
 			var empty_source: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.has("loot") and owner == core.enemies
-			var ground_pile: bool = owner == core.world and core.world.piles.context_current(raw)
+			var ground_pile: bool = owner == core.world and (core.world.piles.context_current(raw) or core.world.treasure.context_current(raw))
 			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not empty_source and not ground_pile and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
 				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment","loot"]: return fail("Unknown requester field.")
@@ -217,6 +217,24 @@ func bind_ground_pile(owner: Object, scope: String, value: Dictionary) -> Dictio
 	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
 	if _contexts[id].contexts.has(value.id): return fail("Pile custody already claimed.")
 	_contexts[id].contexts[value.id] = value.duplicate(true)
+	return {"ok":true}
+
+## Fresh source admission is bounded by WORLD's exact CORE new-visit work.
+func bind_dungeon_treasure(owner: Object, scope: String, value: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.world or scope != _scope or not core.fresh_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_current(value) or not collections.binding_valid(owner,value.collections) or not money.binding_valid(owner,value.money) or not loot.binding_valid(owner,value.loot): return fail("Actual fresh dungeon source admission required.")
+	var id: int = owner.get_instance_id()
+	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
+	if _contexts[id].contexts.has(value.id): return fail("Source already admitted.")
+	_contexts[id].contexts[value.id] = value.duplicate(true)
+	return {"ok":true}
+
+func settle_dungeon_treasure(owner: Object, scope: String, value: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.world or scope != _scope or not core.fresh_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_valid(value) or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(value.id): return fail("Exact dungeon publication required.")
+	var work: Dictionary = core.world.treasure._work
+	if work.is_empty() or value != core.world.treasure.context(work.record.id,work.record.profile) or not loot._assigned.has(value.id+":"+value.id+":"+value.id+":"+work.request.generation): return fail("Complete ITEM assignment required before custody.")
+	_contexts[owner.get_instance_id()].contexts[value.id] = value.duplicate(true)
 	return {"ok":true}
 
 func release_ground_pile(owner: Object, scope: String, id: String, container: Dictionary) -> Dictionary:
@@ -297,6 +315,7 @@ func context(owner: Object, request: Dictionary) -> Dictionary:
 		var access: Dictionary = core.interactions.authorization(owner,request)
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
+	if owner == core.world and request.get("context","").begins_with("treasure-") and not core.world.treasure.request_current(request): return fail("Dungeon generation boundary has ended.","stale_session")
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 
 func formula_operation_current(value: Dictionary) -> bool:

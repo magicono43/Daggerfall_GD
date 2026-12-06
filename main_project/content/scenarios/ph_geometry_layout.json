@@ -1162,6 +1162,376 @@
               }
             }
           },
+          "treasure": [
+            {
+              "placement": "placement-00001",
+              "record": "record-00007",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    331,
+                    -1311,
+                    78
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00105",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    1298,
+                    -296,
+                    989
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00119",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    1285,
+                    -63,
+                    528
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00215",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    455,
+                    -1073,
+                    1680
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00218",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    448,
+                    -800,
+                    1664
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00228",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    318,
+                    -1302,
+                    1965
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00229",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    316,
+                    -1302,
+                    2007
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            },
+            {
+              "placement": "placement-00001",
+              "record": "record-00294",
+              "role": "random-treasure",
+              "enabled": true,
+              "required": true,
+              "guard": {
+                "block": "packs/classic#block-1094",
+                "transform": {
+                  "frame": "classic-block-local-v1",
+                  "position": [
+                    1479,
+                    -22,
+                    1519
+                  ],
+                  "position_unit": "classic-layout-integer",
+                  "rotation": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "rotation_unit": "classic-angle-2048",
+                  "scale": [
+                    1,
+                    1,
+                    1
+                  ]
+                },
+                "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+              },
+              "profile": "ph-ordinary-treasure",
+              "level_mode": "player",
+              "level": 1,
+              "body": "male-human",
+              "appearances": "dropped-loot",
+              "placement_policy": {
+                "bottom_offset": 0.5,
+                "lift": 0.2,
+                "depth": 4.0
+              },
+              "provenance": {
+                "source": "Pinned S0000999.RDB 199/19; PH source inventory 2026-12-03; DFU RDBLayout.AddRandomTreasure",
+                "license": "DFU MIT metadata; classic bytes external",
+                "difference": "Native bounded vertical support volume at exact source X/Z; no Unity shared RNG or coordinate-based identity"
+              }
+            }
+          ],
           "context": {
             "schema": "dungeon-context-v1",
             "baseline": {

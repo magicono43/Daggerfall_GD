@@ -48,6 +48,9 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	if not result.get("collision_ready",false):
 		lifecycle().complete_preflight(ticket,result); return
 	_entry.layout = result.ticket.duplicate(true)
+	result = lifecycle().world.treasure.preflight(_entry.layout)
+	if not result.ok:
+		lifecycle().complete_preflight(ticket,result); return
 	for opponent: Dictionary in v.requirements.opponents:
 		var slot: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.slot)
 		var archetype: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.archetype)
@@ -135,6 +138,9 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		if result.ok and v.requirements.has("combat") and v.requirements.opponents.is_empty():
 			_inventory_services.append(door_combat_service(v.actor.actor,v.requirements.combat))
 			_inventory_services.append(core.actors.physical_prevention_service())
+		if result.ok:
+			result = core.world.treasure.initialize(self,ticket)
+			if result.ok and not core.world.treasure.records.is_empty(): _inventory_services.append({"role":"dungeon-treasure","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":core.world,"item_contexts":core.world.treasure.contexts()})
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout)
 		if result.ok:
 			_m2_scope = ticket.scope
@@ -197,7 +203,9 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	if not lifecycle().completion.participant_current(self,packet,packet.phase): return unavailable("Exact walking completion required.")
 	var state: Dictionary = lifecycle().world.projection(packet.ticket.scope).get("state",{})
 	if state.has("scenario") and packet.phase == "presentation":
-		var checked: Dictionary = lifecycle().world.save_validate(state)
+		var current: Dictionary = state.duplicate(true)
+		current["treasure"] = lifecycle().world.treasure.snapshot()
+		var checked: Dictionary = lifecycle().world.save_validate(current)
 		if not checked.ok: return checked
 		var saved: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",state.scenario.key)
 		if not saved.ok: return unavailable("Saved scenario presentation unavailable.")

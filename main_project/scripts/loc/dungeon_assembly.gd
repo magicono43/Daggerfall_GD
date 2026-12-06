@@ -603,6 +603,8 @@ func finish(ticket: Dictionary) -> Dictionary:
 			var route: Dictionary = _stage.markers.routes.get(intended.route,{})
 			if route.is_empty() or route.kind != intended.kind or route.doorway != intended.doorway: return _discard("invalid_route_intent","Original route kind/doorway does not match its effective binding.",intended)
 	var bindings := {}
+	var treasure: Dictionary = preload("res://scripts/loc/dungeon_treasure.gd").prepare(_stage.input,_stage.bindings,_stage.blocks)
+	if not treasure.ok: return _discard(treasure.kind,treasure.reason,treasure.get("referring"))
 	var mechanisms := preload("res://scripts/loc/mechanisms.gd").new()
 	mechanisms.name = "Mechanisms"
 	_stage.root.add_child(mechanisms)
@@ -615,6 +617,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 		bindings[key] = binding
 	var candidate := {"ok":true,"kind":"assembled","schema":"dungeon-assembly-v1","ticket":ticket.duplicate(true),"layout":_stage.input.identity.duplicate(true),"layout_version":Hash.digest({"layout":_stage.input.data,"blocks":_stage.block_versions,"resources":_stage.resource_versions,"frame":Frame.FRAME}),"block_versions":_stage.block_versions.duplicate(true),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false,"occurrences":_stage.occurrences.duplicate(true),"bindings":bindings,"connections":connections,"suppressed":_stage.suppressed.duplicate(true)}
 	candidate.required_bindings = _stage.assembly.required_bindings.duplicate(true)
+	candidate.treasure = treasure.sources
 	candidate.pending_action_bindings = _stage.pending_action_bindings.duplicate(true)
 	candidate.pending_unknown_action_bindings = _stage.pending_unknown_action_bindings.duplicate(true)
 	candidate.unknown_action_owner_ready = _stage.pending_unknown_action_bindings.is_empty()
@@ -703,6 +706,14 @@ func binding(ticket: Dictionary, placement: String, record: String) -> Dictionar
 	var view := _view(ticket)
 	if not view.bindings.has(key): return _result("missing","Scoped binding absent.")
 	return {"ok":true,"binding":view.bindings[key].duplicate(true)}
+
+func treasure_sources(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	return {"ok":true,"sources":view.get("treasure",{}).duplicate(true)} if not view.is_empty() else _result("stale")
+
+func treasure_source(ticket: Dictionary, id: String) -> Dictionary:
+	var view := _view(ticket)
+	return {"ok":true,"source":view.treasure[id].duplicate(true)} if view.get("treasure",{}).has(id) else _result("missing_treasure_source")
 
 func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictionary:
 	var view := _view(ticket)

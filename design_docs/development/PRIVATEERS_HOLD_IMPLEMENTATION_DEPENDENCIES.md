@@ -125,6 +125,23 @@ Preparation starts no implementation or dispatch.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-14 G2 delivered for review, 2026-12-06:**
+[Ordinary dungeon treasure](evidence/PH-14-G2-2026-12-06.md) binds all eight stock
+sources through reusable DATA/LOC/WORLD/ITEM/MOVE interfaces and actual native
+continuation. Focused mod repairs, installed/loose output, repeated native block
+placement, empty/absent facts and required-input failure evidence are included.
+This is a bounded PH-14/20/22/24 prerequisite contribution. Special families,
+population/reset, parent/human acceptance and separately authorized broad checks/
+exports remain open. See the [owner contract](DUNGEON_TREASURE_CONTRACT.md).
+
+**PH-14 G2 prompt prepared, 2026-12-06:** The [ordinary dungeon treasure handoff](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md)
+consumes delivered ITEM/LOC/native foundations for the eight PH random-treasure
+sources, reusable generation/placement/custody and native owner links. It includes
+the requested mod review and scoped fixes. User clarification excludes separate
+static-pile work and selects an explicit ordinary baseline; full DFU special
+families, population/reset, parent/joint and broad verification/export gates stay
+open. Preparing the handoff starts none of this implementation or verification.
+
 **G1 stock Gold follow-up:** The [DFU-style stock delivery](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
 reuses ITEM coin facts and current-operation custody, adds exact aggregate Gold
 transfers and under-player ordinary dropped remotes with persisted billboard

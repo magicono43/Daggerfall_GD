@@ -1373,6 +1373,149 @@
           "license": "Project-authored"
         }
       }
+    },
+    {
+      "id": "ph-ordinary-table",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "ph-ordinary-from-n",
+        "gold": [
+          1,
+          80
+        ],
+        "chances": {
+          "WP": 5,
+          "AM": 5,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT; DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-weapons",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-113",
+          "dfu-item-114",
+          "dfu-item-115",
+          "dfu-item-116",
+          "dfu-item-117",
+          "dfu-item-118",
+          "dfu-item-119",
+          "dfu-item-120",
+          "dfu-item-121",
+          "dfu-item-122",
+          "dfu-item-123",
+          "dfu-item-124",
+          "dfu-item-125",
+          "dfu-item-126",
+          "dfu-item-127",
+          "dfu-item-128",
+          "dfu-item-129",
+          "dfu-item-130"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT; DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-armor",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-102",
+          "dfu-item-103",
+          "dfu-item-104",
+          "dfu-item-105",
+          "dfu-item-106",
+          "dfu-item-107",
+          "dfu-item-108",
+          "dfu-item-109",
+          "dfu-item-110",
+          "dfu-item-111",
+          "dfu-item-112"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT; DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-ammo",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-131"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT; DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-treasure",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "ph-ordinary-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-ordinary-weapons",
+          "AM": "ph-ordinary-armor"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "ammunition",
+            "mode": "chance",
+            "chance": 5,
+            "count": 1,
+            "pool": "ph-ordinary-ammo",
+            "provenance": {
+              "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+              "license": "MIT; DFU_LICENSE.txt",
+              "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT; DFU_LICENSE.txt",
+          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+        }
+      }
     }
   ]
 }

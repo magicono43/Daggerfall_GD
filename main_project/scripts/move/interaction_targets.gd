@@ -17,32 +17,34 @@ func synchronize() -> void:
 			for key: String in owner.registration_keys(): registered = core.interactions.register_mechanism(owner,key) and registered
 			if registered: _mechanisms = weakref(owner)
 	var seen := {}
-	for r: Dictionary in core.world.piles.records.values():
-		var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
-		if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
-		seen[r.id] = true
-		if instances.has(r.id): continue
-		var display: Dictionary = core.placement.assembly.presentation.definition(core.world.piles.appearance(r),"billboard")
-		if not display.ok: push_error("Required pile presentation unavailable"); continue
-		var height: float = maxf(0.16,display.value.size[1]); var width: float = maxf(0.4,display.value.size[0])
-		var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0
-		area.monitoring = false; area.monitorable = false
-		var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(width,height,width)
-		collision.shape = box; area.add_child(collision); add_child(area)
-		area.global_position = Vector3(r.placement[0],r.placement[1]-0.04+height*0.5,r.placement[2])
-		var target := {"session":core.snapshot().session,"id":r.id,"category":"ordinary","container":r.container.duplicate(true),"ticket":ticket,"position":r.placement.duplicate(),"context":r.id,"policy":"ordinary"}
-		if core.interactions.register_container(core.world,area,target).ok:
-			instances[r.id] = area
-			var visuals := preload("res://scripts/av/world_billboards.gd").new()
-			visuals.resources = core.placement.assembly.presentation; visuals.gates = core.gates
-			visuals.begin(core.snapshot().session)
-			var prepared: Dictionary = visuals.prepare([{"id":r.id,"profile":core.world.piles.appearance(r),"anchor":Vector3.ZERO}],visuals.token())
-			var committed: Dictionary = visuals.commit(prepared.token,true) if prepared.ok else prepared
-			if committed.ok:
-				visuals.position.y = -height*0.5; area.add_child(visuals)
-			else:
-				push_error("Required dropped-loot billboard unavailable: "+str(committed)); visuals.free()
-		else: area.free()
+	for pile_owner: RefCounted in [core.world.piles,core.world.treasure]:
+		for r: Dictionary in pile_owner.records.values():
+			if r.get("status","assigned") != "assigned": continue
+			var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
+			if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
+			seen[r.id] = true
+			if instances.has(r.id): continue
+			var display: Dictionary = core.placement.assembly.presentation.definition(pile_owner.appearance(r),"billboard")
+			if not display.ok: push_error("Required pile presentation unavailable"); continue
+			var height: float = maxf(0.16,display.value.size[1]); var width: float = maxf(0.4,display.value.size[0])
+			var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0
+			area.monitoring = false; area.monitorable = false
+			var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(width,height,width)
+			collision.shape = box; area.add_child(collision); add_child(area)
+			area.global_position = Vector3(r.placement[0],r.placement[1]-0.04+height*0.5,r.placement[2])
+			var target := {"session":core.snapshot().session,"id":r.id,"category":"ordinary","container":r.container.duplicate(true),"ticket":ticket,"position":r.placement.duplicate(),"context":r.id,"policy":"ordinary"}
+			if core.interactions.register_container(core.world,area,target).ok:
+				instances[r.id] = area
+				var visuals := preload("res://scripts/av/world_billboards.gd").new()
+				visuals.resources = core.placement.assembly.presentation; visuals.gates = core.gates
+				visuals.begin(core.snapshot().session)
+				var prepared: Dictionary = visuals.prepare([{"id":r.id,"profile":pile_owner.appearance(r),"anchor":Vector3.ZERO}],visuals.token())
+				var committed: Dictionary = visuals.commit(prepared.token,true) if prepared.ok else prepared
+				if committed.ok:
+					visuals.position.y = -height*0.5; area.add_child(visuals)
+				else:
+					push_error("Required dropped-loot billboard unavailable: "+str(committed)); visuals.free()
+			else: area.free()
 	for s: Dictionary in core.corpses.presentation_roster(core.snapshot().session):
 		if s.placement.is_empty() or not core.enemies.placement.assembly.readiness(s.source.layout_ticket).get("activated",false): continue
 		seen[s.corpse] = true

@@ -200,3 +200,11 @@ intake, MAGIC/protected removal, projectile recovery, unsupported placement,
 population and IMP-023 room reconstruction remain with their named owners.
 The recorded Windows debug/release checkpoint is complete. Later comprehensive
 verification and exports require new explicit user instruction and authorization.
+**PH-14 G2, 2026-12-06:** The same real target/lease/ITEM transfer path now serves
+layout-declared ordinary dungeon sources. Empty dungeon sources keep their visit
+facts and open the remote pane for inspection/deposit; disposable dropped piles
+and corpses retain their existing cleanup/empty policies. Source-owner retirement
+also invalidates Info targets. See the
+[source/lifetime/native contract](DUNGEON_TREASURE_CONTRACT.md) and
+[G2 evidence](evidence/PH-14-G2-2026-12-06.md). No private/shop/quest access provider
+or visit-reset operation is supplied.

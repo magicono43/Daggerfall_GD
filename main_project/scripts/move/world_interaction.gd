@@ -214,6 +214,7 @@ func _current(t: Dictionary, inspection := false) -> bool:
 		if not s.ok or s.corpse != t.id or s.position != t.position: return false
 	elif t.category == "ordinary":
 		if not _containers.has(t.id): return false
+		if _provider != null and _provider.get_ref() == core.world and not core.world.pile_target_current(t): return false
 	elif t.category == "door": pass
 	else:
 		var body: Object = instance_from_id(t.collider)
@@ -225,6 +226,11 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	if not aim.ok: return false
 	var p := policy(t.policy)
 	if not p.ok or aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[t.category])+0.00001: return false
+	if t.category == "ordinary" and core.world.treasure.target_current(t):
+		# A cosmetic billboard/query box can project in front of a barrier. Reach
+		# and sight must also reach the actual source, independent of its artwork.
+		point = Vector3(t.position[0],t.position[1]+0.08,t.position[2])
+		if aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[t.category])+0.00001: return false
 	var q := PhysicsRayQueryParameters3D.create(aim.origin,point,0xFFFFFFFF & ~TARGET_LAYER,physics.exclude)
 	# Target Areas are ignored for sight checks; physical solids remain blocking.
 	var obstruction: Dictionary = physics.space.intersect_ray(q)
@@ -380,7 +386,7 @@ func _open(intent: Dictionary) -> Dictionary:
 	_lease = intent.duplicate(true); _lease.remote = remote.duplicate(true)
 	var contents: Dictionary = core.items.collections.projection(_player.get_ref(),{"session":_scope,"context":remote.context},remote.inventory)
 	if not contents.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
-	if contents.entries.is_empty(): _lease.clear(); return result("handled",v.feedback.empty)
+	if contents.entries.is_empty() and not core.world.treasure.target_current(t): _lease.clear(); return result("handled",v.feedback.empty)
 	if t.category == "corpse" and v.arrow_shortcut and contents.entries.all(func(r: Dictionary): return r.stack_type == "arrow" and not r.state.quest and not r.state.enchanted and r.state.bindings.is_empty()):
 		var taken := shortcut(contents.entries)
 		_lease.clear(); return taken

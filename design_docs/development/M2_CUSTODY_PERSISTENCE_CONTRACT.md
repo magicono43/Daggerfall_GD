@@ -151,3 +151,12 @@ Physical-device observations and user acceptance are separate from automated
 input. Broader matrices/corpus sweeps, Windows debug/release exports, P5 audio/
 matching previews and formal M2 qualification remain deferred awaiting explicit
 user instruction and authorization.
+## PH-14 G2 dungeon-source extension
+
+The [dungeon treasure contract](DUNGEON_TREASURE_CONTRACT.md) extends actual
+WORLD/ITEM requester and corpse cross-owner validation with settled placed-source
+custody. Source assignment/initial-empty facts, containers/items and visit links
+survive native continuation without generation/transfer replay. Absent sources
+have no ITEM requester; depleted sources retain their source fact and empty remote
+pane. Existing corpse, player-drop and purse lifetimes are preserved. See
+[G2 evidence](evidence/PH-14-G2-2026-12-06.md).

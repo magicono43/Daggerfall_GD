@@ -122,6 +122,6 @@ func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
 		if not found or claims.has(str(r.container)): return fail("Missing or conflicting pile container.")
 		claims[str(r.container)] = true
 	for key in item.get("native",{}).get("requesters",{}):
-		if item.native.requesters[key] == "world" and not world.get("piles",{}).get("records",{}).has(item.contexts[key].id): return fail("Orphan WORLD pile custody.")
+		if item.native.requesters[key] == "world" and not world.get("piles",{}).get("records",{}).has(item.contexts[key].id) and world.get("treasure",{}).get(item.contexts[key].id,{}).get("status") != "assigned": return fail("Orphan WORLD pile custody.")
 	return {"ok":true}
 func retire() -> void: records.clear(); serial = 0; _work.clear()

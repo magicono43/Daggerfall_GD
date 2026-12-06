@@ -14,10 +14,12 @@ var _ticket := {}
 var _published := {}
 var _geometry_work := {}
 var piles: RefCounted
+var treasure: RefCounted
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
+	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
 func _assembly() -> Node:
 	var core: RefCounted = _core.get_ref()
@@ -86,7 +88,7 @@ func interaction_access(request: Dictionary) -> Dictionary:
 	var valid_corpse: bool = target.get("category") == "corpse" and corpse.get("ready",false) and corpse.get("corpse") == target.get("id")
 	var mechanisms: Node = _assembly().mechanism_owner() if is_instance_valid(_assembly()) else null
 	var valid_door: bool = target.get("category") == "door" and mechanisms != null and mechanisms.target_current(target)
-	var valid_pile: bool = piles.target_current(target)
+	var valid_pile: bool = pile_target_current(target)
 	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_door or valid_pile): return fail("Actual local scoped target access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
@@ -100,10 +102,17 @@ func geometry(scope: String) -> Dictionary:
 func collection_now() -> int: return int(_core.get_ref().calendar.query().get("timestamp",-1))
 func collection_revision() -> int: return interaction_revision()
 func collection_admit(request: Dictionary) -> Dictionary:
-	return {"ok":true} if request.get("session") == _scope and piles.context_current(piles.context(request.get("collection",{}).get("context",""))) and unclaimed_physical_context(_scope).ok else fail("Current ordinary pile custody required.")
+	var id: String = request.get("collection",{}).get("context","")
+	var source: bool = treasure.records.has(id) or treasure._work.get("record",{}).get("id") == id
+	return {"ok":true} if request.get("session") == _scope and (source or piles.context_current(piles.context(id))) and unclaimed_physical_context(_scope).ok else fail("Current ordinary pile custody required.")
+func pile_target_current(target: Dictionary) -> bool: return piles.target_current(target) or treasure.target_current(target)
+func loot_complete(event: Dictionary) -> Dictionary: return treasure.loot_complete(event)
+func money_revision() -> int: return interaction_revision()
+func money_intake(request: Dictionary) -> Dictionary:
+	return {"ok":true,"authorized":true} if not treasure._work.is_empty() and _core.get_ref().fresh_entry_current(_core.get_ref().provider,treasure._entry) and _core.get_ref().items.loot.coin_request_current(self,request) else fail("Only selected unfinished dungeon gold may be issued.")
 func collection_intake(_request: Dictionary) -> Dictionary: return fail("Pile contents require a checked transfer.")
 func collection_state(_request: Dictionary) -> Dictionary: return fail("Special pile state requires its real owner.")
-func save_revision(scope: String) -> String: return Hash.digest([_state,piles.snapshot()]) if scope == _scope else ""
+func save_revision(scope: String) -> String: return Hash.digest([_state,piles.snapshot(),treasure.snapshot()]) if scope == _scope else ""
 func save_capture(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core._save_capture: return fail("Actual SAVE capture fence required.")
@@ -114,7 +123,9 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
 	var payload := _state.duplicate(true)
 	if not piles._work.is_empty(): return fail("Finish the ground drop before saving.")
+	if not treasure._work.is_empty() or not treasure._entry.is_empty(): return fail("Finish dungeon source publication before saving.")
 	payload["piles"] = piles.snapshot()
+	if not treasure.records.is_empty(): payload["treasure"] = treasure.snapshot()
 	if payload.schema == FRESH_DUNGEON: payload.schema = VERSION
 	payload = Plain.normalize(payload)
 	var checked := save_validate(payload)
@@ -128,7 +139,7 @@ func validate_fresh(payload: Dictionary) -> Dictionary:
 
 func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
-	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12)+int(payload.has("piles")) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12)+int(payload.has("piles"))+int(payload.has("treasure")) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
 	if payload.has("piles"):
 		var checked: Dictionary = piles.validate(payload.piles,payload)
 		if not checked.ok: return checked
@@ -159,6 +170,9 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	if not is_instance_valid(assembly) or assembly.layouts == null or assembly.registry == null: return fail("Actual LOC/DATA input owners required.")
 	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
 	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
+	if not fresh_dungeon:
+		var source_check: Dictionary = treasure.validate(payload.get("treasure",{}),payload)
+		if not source_check.ok: return source_check
 	return {"ok":true}
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
@@ -167,6 +181,8 @@ func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var linked: Dictionary = piles.validate_links(world,payloads.get("base/item",{}))
+	if not linked.ok: return linked
+	linked = treasure.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
@@ -217,9 +233,11 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			var ground: Dictionary = _state.get("piles",{"serial":0,"records":{}})
 			piles.serial = int(ground.serial); piles.records = ground.records.duplicate(true)
 			_state.erase("piles")
+			treasure.records = _state.get("treasure",{}).duplicate(true)
+			_state.erase("treasure")
 			return {"ok":true,"request":packet}
 		"geometry":
-			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles")
+			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles"); expected.erase("treasure")
 			if _scope != packet.ticket.scope or _state != expected or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
 			_geometry_work = packet.duplicate(true)
 			call_deferred("_build_geometry",packet.duplicate(true))
@@ -229,6 +247,14 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			_published = packet.ticket.duplicate(true)
 			return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
 		"link":
+			for r: Dictionary in treasure.records.values():
+				if r.status == "absent": continue
+				var source: Dictionary = _assembly().treasure_source(_ticket,r.id)
+				if not source.ok: return source
+				var supported: Dictionary = core.placement.prepare_dungeon_treasure(self,packet.ticket.scope,_ticket,source.source)
+				if not supported.ok: return supported
+				supported.support.erase("ticket")
+				if supported.support != r.support or Vector3(r.placement[0],r.placement[1],r.placement[2]).distance_to(Vector3(supported.position[0],supported.position[1],supported.position[2])) > 0.002: return fail("Restored source support differs.")
 			for r: Dictionary in piles.records.values():
 				var placement: Dictionary = core.placement.validate_ground_pile(self,packet.ticket.scope,_ticket,r)
 				if not placement.ok: return placement
@@ -265,3 +291,4 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()
 	piles.retire()
+	treasure.retire()

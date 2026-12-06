@@ -2162,3 +2162,15 @@ captures remain; no full copied builds/exports are retained. No unrelated roots,
 player storage or external data were changed; allocated savings are unmeasured.
 See the [follow-up evidence](evidence/PH-15-C1-HAND-PRESENTATION-2026-12-05.md)
 and `main_project/tests/.checks/ph-hand-cleanup.json` / `ph-hand-cleanup-verification.json`.
+## 2026-12-06 PH-14 G2 dungeon treasure
+
+Compacted/verified 39 exact inactive task roots after owned launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed 428 disposable
+files /10,659,612 logical bytes; independently verified 393 recovery entries, 380
+preserved evidence hashes and 689 current runtime hashes. Reports, original
+failures, unique native/mod inputs and reviewed captures remain. No full copied
+build/export is retained or allocated-byte saving claimed. Exact absolute paths,
+no-reparse checks, verified archives and repeated activity checks guarded native
+PowerShell deletion; unrelated history, external data and player storage remained
+untouched. See [G2 evidence](evidence/PH-14-G2-2026-12-06.md) and
+`main_project/tests/.runs/ph14-g2-audit/cleanup-verification.json`.

@@ -146,3 +146,13 @@ owns corpse/death/quest acknowledgment, equipment cleanup and transfer; Incremen
 3 owns targeting/prompts/retrieval/capacity revalidation. IMP-029/043/023 retain
 real quest/property/native reconstruction obligations. Parent IMP-021 and M2
 remain open. Execution evidence records actual checks and unresolved limits.
+# PH-14 G2 placed-source consumer
+
+The [dungeon treasure contract](DUNGEON_TREASURE_CONTRACT.md) adds reusable
+layout-declared WORLD source admission at the exact CORE fresh-visit boundary.
+It uses this existing generator and source facts, explicitly named ordinary
+tables/pools, complete additive publication and the same release policy. Settled
+sources retain only current attribution/custody and have no issuance grant.
+Full special providers and LOC-013 reset remain pending. See
+[G2 execution evidence](evidence/PH-14-G2-2026-12-06.md); accepted component history
+and broader qualification/acceptance gates are unchanged.

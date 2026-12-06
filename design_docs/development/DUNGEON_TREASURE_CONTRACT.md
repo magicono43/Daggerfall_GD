@@ -1,0 +1,102 @@
+# Reusable dungeon treasure — PH-14 G2
+
+This contract refines LOC-014 / ITEM-020 / ITEM-022 for ordinary generated dungeon
+sources under the [G2 assignment](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md).
+Execution and qualification are recorded separately in the
+[G2 evidence](evidence/PH-14-G2-2026-12-06.md). Parent acceptance is unchanged.
+
+## Definitions and binding
+
+The existing `layout.inputs` layout's optional `data.treasure` array supplies
+placed-record declarations. Standard installed add/replace/patch publication and
+captured loose precedence apply to that layout; a patch replaces its complete
+`data` field under the existing adapter contract. Adding/removing declarations,
+replacing their profiles/guards and setting `enabled:false` changes the effective
+source set. There is no automatic eight-source policy or PH identity test in the
+generation, physical, interaction or persistence owners.
+
+Each declaration names placement, record, `random-treasure` role, enabled/required
+flags, block/source-pose guard (plus exact classic payload SHA-256 when applicable),
+ITEM loot profile, explicit player/location/fixed level mode and level, body,
+appearance-set identity, bounded vertical placement policy and provenance.
+Location/fixed levels are explicitly authored here; no location-level provider is
+invented. Player level is captured from CHAR at creation. Body is the declared
+construction context rather than an implicit current-player lookup.
+
+DATA validates shape and typed profile/appearance references, profile level mode,
+body and eligible constructor-pool closure. LOC checks the effective block,
+placed record, role, source pose and source provenance against its existing
+assembly bindings. Source identity is a canonical digest of originating layout
+identity + placed-block ID + record ID + role. It excludes content revision,
+coordinates, byte offsets, loop positions, appearance and allocated container IDs.
+Explicit replacements preserve originating identity; repeated blocks remain
+distinct by placement. Definitions/guards retain separate compatibility digests.
+Quest roles, action links and unknown action/axis metadata retain their owners.
+
+MOVE uses the source's composed transform, interprets its declared bottom offset,
+and sweeps a 0.30 × 0.08 × 0.30 m support volume only vertically within the declared
+depth (maximum 4 m). It checks initial clearance, first actual static support,
+slope ≤45°, dry environmental bounds and exact horizontal position. The current
+player body is excluded from this static support check. No lateral search,
+entrance relocation, barrier bypass or unowned teleport is supplied. A required
+physical failure blocks entry; an optional failure retains an absent visit fact.
+This version has no authored alternative list or quest fallback provider.
+
+## Creation, custody and lifetime
+
+WORLD admits sources only during the exact CORE fresh-entry ticket, after actual
+geometry and player placement. Reattachment, arbitrary generation strings, Info,
+refresh and native hydration cannot authorize new visits. ITEM's existing loot
+owner performs complete additive publication into its own collection. No other
+owner writes possessions or membership. Successful empty assignment is a current
+source fact. Pending/unsupported selected providers, admission failures and bounds
+failures use retained ITEM work; they never shorten or replace a reward.
+
+Appearance is selected once from the resolved appearance set using cosmetic
+entropy independent of the purpose-separated ITEM loot source. Required images
+are preflighted. Source preparation retains its appearance and generation context
+across exact retries. After ITEM assignment and delivery, construction pool and
+coin-issuance operations are removed from the source context. The profile remains
+as source attribution; WORLD's exact admission guard denies new assignments.
+
+| Record / owner | Purpose and required consumers | Release condition |
+| --- | --- | --- |
+| LOC placed source binding | Resolve effective role, guard and transform for WORLD/MOVE | Retiring that layout instance; reconstruct from locked DATA on native load |
+| WORLD visit/source link, selected level/body/appearance, actual placement/support/container | Preserve current source identity and presentation for LOC/ITEM/MOVE/UI/SAVE | Explicit owner retirement/reset handoff; scene/UI closure does not release it |
+| ITEM minimal assigned/initially-empty fact, actual container/membership/items | Prevent assignment repeats and preserve current custody for WORLD/UI/SAVE | Source/visit retirement through its owner; items acquired by the player remain current possessions |
+| WORLD one-source preparation and ITEM draws/selections/prepared publication | Finish exact outstanding assignment and required acknowledgement | Successful publication/delivery; or scoped session cleanup after truthful entry failure |
+| MOVE target incarnation/access lease and UI quantity draft | Authorize only the present physical interaction | Target unload/replacement, closure, session retirement or native load; reacquire afterwards |
+
+Dungeon containers remain visible and inspectable when empty and accept supported
+ordinary deposits. They are excluded from player-drop empty-disposal policy.
+MOVE checks reach and line of sight to the actual source anchor (saved physical
+centre +0.08 m), in addition to the selected query contact. A large cosmetic
+billboard cannot move the interaction endpoint in front of an authored barrier.
+Depletion is the current empty ITEM collection plus retained assigned fact; no
+completed pickup or roll history is required. Player drops and corpses continue
+their own lifetimes and acquisition/audio rules.
+
+## Native boundary and later reset
+
+Only settled source assignments are capturable. WORLD serializes current source
+links/appearance/support and ITEM serializes current assigned/empty facts,
+containers and possessions. Open interaction leases/drafts and unfinished source,
+generation or handoff work reject capture. Required saved source sets, guards,
+definitions, appearance, ITEM requester roles, original assignment destinations
+and unique containers are validated before replacement where possible. Actual
+geometry support is checked during reconstruction; a failure there follows CORE
+post-replacement recovery, without claiming rollback or reroll.
+
+Restoration hydrates current state, reconstructs LOC bindings and recreates target
+incarnations. It calls no assignment, grant or transfer. The current
+`world-local-native-v1` envelope carries an explicit optional `treasure` component;
+saves predating the required source definitions fail the existing layout/content
+compatibility fences. No migration or acceptance widening is provided.
+
+LOC-013 departure/reentry/reset remains unimplemented. Its later coordinator must
+retire the outgoing visit's ordinary source links/assigned facts and containers
+through WORLD/ITEM after preserving acquired possessions and any genuinely
+protected custody. It must stage a new visit and publish fresh source facts only
+with successful reset/reentry. A scene refresh, inventory close or native load
+does not perform that handoff. Quest/shared/fixed-source semantics, special ITEM
+providers, parent PH-14/20/22/24 and milestone acceptance remain separate gates.

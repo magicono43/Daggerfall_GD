@@ -29,7 +29,7 @@ var _assembly_guard := ""
 var _context_annotations := {}
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,G.DOMAIN,"media.assets"],"reference_projection":{"geography.inputs":"kinds","media.assets":"values"},"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION],"classic_sources":[{"file":"BLOCKS.BSA","format":"bsa-v1"},{"file":"MAPS.BSA","format":"bsa-v1"}]+resource_sources.duplicate(true)}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,G.DOMAIN,"media.assets","item.loot","item.construction","av.world-presentation"],"reference_projection":{"geography.inputs":"kinds","media.assets":"values"},"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION],"classic_sources":[{"file":"BLOCKS.BSA","format":"bsa-v1"},{"file":"MAPS.BSA","format":"bsa-v1"}]+resource_sources.duplicate(true)}
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket
@@ -183,7 +183,7 @@ static func record_reason(r: Dictionary, format_: String) -> String:
 		if not r.has("resource"):
 			if not r.get("texture") is Dictionary or not Common.integer(r.texture.get("archive"),0,511) or not Common.integer(r.texture.get("record"),0,127): return "Explicit texture archive/record required."
 			if r.get("marker_purpose","") != F.marker(r.texture): return "Marker purpose must match declared classic marker type."
-		elif r.get("marker_purpose") not in ["","dungeon-entrance","dungeon-start","quest","quest-item","editor-other"]: return "Explicit supported marker purpose required for authored media."
+		elif r.get("marker_purpose") not in ["","dungeon-entrance","dungeon-start","quest","quest-item","editor-other","random-treasure"]: return "Explicit supported marker purpose required for authored media."
 		if not Common.integer(r.get("flags"),0,65535): return "Flat/person flags required."
 		if format_ == "RMB" and not Common.integer(r.get("faction_id"),-32768,32767): return "RMB faction required."
 	if r.type == "door" and (format_ != "RMB" or (not r.has("resource") and not Common.integer(r.get("door_model_index"),0,255)) or not Common.integer(r.get("open_rotation"),-32768,32767)): return "Complete RMB door fields required."
@@ -241,6 +241,10 @@ func validate_record(_id: String, record: Dictionary) -> String:
 	var compatibility: Variant = record.get("compatibility")
 	if not compatibility is Dictionary or compatibility.get("status") != "unverified" or not compatibility.get("remap") is Dictionary: return "Structural remapping does not establish SAVE/LOC/QUEST compatibility."
 	var d: Dictionary = record.data
+	if d.has("treasure"):
+		if record.kind != "layout": return "Treasure belongs to the effective layout."
+		var treasure_reason := preload("res://scripts/data/dungeon_treasure.gd").reason(d.treasure)
+		if not treasure_reason.is_empty(): return treasure_reason
 	if d.has("location_assembly"):
 		if record.kind != "layout": return "Location assembly belongs to the layout."
 		var reason := preload("res://scripts/data/location_assembly_schema.gd").reason(d.location_assembly)
@@ -264,7 +268,7 @@ func validate_record(_id: String, record: Dictionary) -> String:
 	if d.get("mode") != "authored": return "Explicit source or authored mode required."
 	if record.kind == "layout":
 		for field: String in d:
-			if field not in ["mode","location","placements","assembly","context","arrivals","location_assembly"]: return "Unknown authored layout field: "+field
+			if field not in ["mode","location","placements","assembly","context","arrivals","location_assembly","treasure"]: return "Unknown authored layout field: "+field
 		if not G.valid_ref(d.get("location")) or not d.get("placements") is Array: return "Layout requires containing location and placements."
 		var ids := {}
 		for p in d.placements:
@@ -356,6 +360,10 @@ func validate_references(resources: Dictionary) -> Array:
 			if names.has(name): issues.append({"source":key,"target":name,"reason":"Ambiguous classic block mapping."})
 			names[name] = key
 		if r.value.kind != "layout": continue
+		issues.append_array(preload("res://scripts/data/dungeon_treasure.gd").references(d.get("treasure",[]),resources))
+		for source: Dictionary in d.get("treasure",[]):
+			if not source.enabled: continue
+			if not declared_occurrence_keys(d,"placement").has(source.placement) or (d.mode == "authored" and not d.placements.any(func(p: Dictionary): return p.id == source.placement and p.context == "dungeon" and p.block == source.guard.block)): issues.append({"source":key,"reason":"Treasure requires its declared dungeon block occurrence."})
 		if d.has("arrivals"):
 			for route: Dictionary in d.arrivals.routes:
 				var linked: Dictionary = route["return"]
@@ -518,6 +526,7 @@ func location_inputs(registry: RefCounted, ref_: String) -> Dictionary:
 	if d.has("assembly"): data.assembly = d.assembly.duplicate(true)
 	if d.has("context"): data.context = d.context.duplicate(true)
 	if d.has("arrivals"): data.arrivals = d.arrivals.duplicate(true)
+	if d.has("treasure"): data.treasure = d.treasure.duplicate(true)
 	return {"ok":true,"identity":read.record.identity,"data":data,"physics_ready":false,"winner":read.record.winner.duplicate(true),"contributors":read.record.contributors.duplicate(true),"content_context":{"ticket":_ticket,"profile":PROFILE_HASH}}
 
 func prepare_location(registry: RefCounted, ref_: String, resource_provider: Callable, required: Array = []) -> Dictionary:

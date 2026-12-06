@@ -197,3 +197,10 @@ The controlled persistence suite uses actual CORE/ITEM/CHAR/DATA/RULE interfaces
 and a disposable transport, with controlled SAVE, ECON and link participants.
 Production slots, complete-room phased restore, live owner links and M2 remain
 separate gates. Execution evidence records exact qualified scope and limitations.
+**PH-14 G2, 2026-12-06:** Native WORLD requester validation now also recognizes
+exact settled dungeon source contexts, with cross-owner original source/visit,
+assignment/container, appearance and definition checks. No load-time issuance,
+completed processing trees or old-save migration is added. See the
+[dungeon treasure contract](DUNGEON_TREASURE_CONTRACT.md) and
+[execution evidence](evidence/PH-14-G2-2026-12-06.md). Required changed layouts/data
+reject through the existing compatibility fences; broader gates stay deferred.

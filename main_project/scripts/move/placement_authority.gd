@@ -433,6 +433,20 @@ func validate_ground_pile(owner: Object, scope: String, ticket: Dictionary, reco
 	if checked.ok: checked.support.erase("ticket")
 	return {"ok":true} if checked.ok and checked.support == record.support else {"ok":false,"kind":"ground_drop_rejected","reason":"Saved ground-pile support changed."}
 
+## Authored source horizontal pose is exact. Only the declared bounded vertical
+## bottom interpretation/sweep is permitted; no player-position fallback.
+func prepare_dungeon_treasure(owner: Object, scope: String, ticket: Dictionary, source: Dictionary) -> Dictionary:
+	if owner != core.world or scope != core.world._scope or core.world.native_layout_ticket(core.world._state.layout) != ticket: return {"ok":false,"kind":"stale_treasure_source"}
+	var current: Dictionary = assembly.treasure_source(ticket,source.get("id",""))
+	if not current.ok or current.source != source: return {"ok":false,"kind":"stale_treasure_source"}
+	var policy: Dictionary = source.declaration.placement_policy
+	var up: Vector3 = source.basis*Vector3.UP
+	if up.distance_to(Vector3.UP) > 0.0001: return {"ok":false,"kind":"unsupported_treasure_tilt"}
+	var centre: Vector3 = source.position+Vector3.UP*(float(policy.lift)+0.04-float(policy.bottom_offset))
+	var excluded: Array[RID] = []
+	if is_instance_valid(_actor): excluded.append(_actor.get_rid())
+	return _ground_pile_support(ticket,centre,float(policy.depth),excluded)
+
 ## Detached posture preparation, revalidated after all external preflight callbacks.
 ## The existing placement capsule supplies standing dimensions. No pose is changed.
 func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary, mechanism: Dictionary = {}) -> Dictionary:
