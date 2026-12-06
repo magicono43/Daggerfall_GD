@@ -390,7 +390,7 @@ func _open(intent: Dictionary) -> Dictionary:
 	if not bound.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
 	var opened: Dictionary = shell.open_inventory()
 	if not opened.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
-	if shell.inventory_view.has_method("set_mode"): shell.inventory_view.set_mode("transfer")
+	if shell.inventory_view.has_method("set_mode"): shell.inventory_view.set_mode("remove")
 	return result("handled")
 ## Adopt the just-created, visible ground remote while inventory remains open.
 ## It receives the same live collider/reach/LOS/access lease as ordinary Grab.

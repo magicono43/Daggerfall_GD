@@ -6,6 +6,12 @@
 
 ## Current stock dropped-inventory follow-up
 
+**2026-12-06 loot presentation:** [Focused evidence](evidence/PH-14-LOOT-MODE-DETAILS-2026-12-06.md)
+records Remove as the stock mode on WORLD loot entry, with its classic button
+selected. Transfer status no longer replaces extra-info hover details for gold,
+ordinary items or deposits. Policy-based notice/error and required recovery
+feedback retain their existing routes; access, custody and native state are unchanged.
+
 The [stock Gold follow-up](evidence/PH-14-G1-STOCK-GOLD-FOLLOWUP-2026-12-05.md)
 extends G1 drops to supported ordinary possessions and changes the placement from
 0.65 m forward to directly below the player, with the existing support/clearance/

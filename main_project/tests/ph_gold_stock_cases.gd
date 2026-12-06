@@ -4,7 +4,7 @@ func result() -> Dictionary:
 	var value := super.result(); value.fixture = "ph-gold-stock-v1"; return value
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
-	if stage != "kit-focus": preload("res://tests/starting_coins_fixture.gd").source_only(host)
+	if stage not in ["kit-focus","loot-polish"]: preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	if stage == "mod-writer": install_stock_mod()
 	if stage in ["mod-writer","mod-reader","rows-reader"]: coin_profile = "silver"
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
@@ -59,6 +59,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("Stock Explore PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; return result()
 	check("Stock requested primary denomination",coin_profile,shell.inventory_view.currency_policy().primary)
+	if stage == "loot-polish":
+		await loot_mode_and_details()
+		return finish_course()
 	if stage == "kit-focus":
 		await starting_gold_focus()
 		return finish_course()
@@ -81,6 +84,50 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await close_inventory_gold(); return finish_course()
 	await stock_gameplay(actor)
 	return finish_course()
+func loot_mode_and_details() -> void:
+	var view: RefCounted = shell.inventory_view
+	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
+	check("Loot standalone inventory retains Info default","info",view.mode)
+	await pointer_button("gold")
+	var dropped: Dictionary = view.submit_quantity(4)
+	check("Loot review creates real four-coin pile",true,dropped.ok)
+	if not dropped.ok: return
+	shell.render(); await frames(2)
+	var gear: Dictionary = core.items.collections._records(view.context.inventory).filter(func(r): return r.profile == "dfu-item-113" and r.material == "steel")[0]
+	view.set_mode("remove"); shell.render(); await frames(2)
+	check("Loot review deposits ordinary weapon",true,view.activate(view._capture(gear,view.context)).ok)
+	await close_inventory_gold()
+	key(KEY_S,true); await frames(18); key(KEY_S,false); await frames(3)
+	var pile: Dictionary = dropped.pile
+	if not await open_target(Vector3(pile.placement[0],pile.placement[1]+0.12,pile.placement[2])): return
+	check("Loot entry selects Remove","remove",view.mode)
+	var remove: Button = view.buttons["mode-remove"]
+	var selected: Texture2D = host.controller.providers.inventory_art.resolve("inventory.selected").texture
+	check("Loot Remove renders selected skin",true,remove.get_parent().get_children().any(func(n): return n is TextureRect and n.position == remove.position and n.texture is AtlasTexture and n.texture.atlas == selected))
+	await stock_capture("loot-remove-default")
+	var coin: Dictionary = coin_entries(pile.container)[0]
+	await hover_loot_button("item-remote-stack-"+coin.id.number)
+	view.open_quantity(view._capture(coin,view.context.remote)); shell.render(); await frames(2)
+	check("Loot partial gold pickup succeeds",true,view.submit_quantity(1).ok)
+	shell.render(); await frames(2)
+	var remaining: Dictionary = coin_entries(pile.container)[0]
+	check("Loot gold retains current item details",preload("res://scripts/ui/inventory_info.gd").describe(view,remaining,true),view._pane_nodes["hover-details"].text)
+	check("Loot gold does not publish hover status",true,view.world_transfer_notice.is_empty())
+	await stock_capture("loot-gold-info-after-take")
+	await hover_loot_button("item-remote-item-"+gear.id.number)
+	await pointer_button("item-remote-item-"+gear.id.number)
+	check("Loot ordinary weapon enters carried collection",true,core.items.collections._records(view.context.inventory).any(func(r): return r.id == gear.id))
+	check("Loot ordinary pickup keeps status out of details",true,view.world_transfer_notice.is_empty() and not view._pane_nodes["hover-details"].text.contains("taken"))
+	await stock_capture("loot-item-info-after-take")
+	await pointer_button("item-remote-stack-"+remaining.id.number)
+	check("Loot Remove takes remaining gold in one click",150,preload("res://scripts/ui/inventory_currency.gd").snapshot(view).quantity)
+	await close_inventory_gold()
+	check("Loot empty pile releases normally",true,core.world.piles.records.is_empty())
+func hover_loot_button(id: String) -> void:
+	var button: Button = shell.inventory_view.buttons[id]
+	var motion := InputEventMouseMotion.new(); motion.position = button.get_global_rect().get_center(); motion.global_position = motion.position
+	host.get_viewport().push_input(motion,true); await frames(3)
+
 func starting_gold_focus() -> void:
 	var view: RefCounted = shell.inventory_view
 	var Currency = preload("res://scripts/ui/inventory_currency.gd")

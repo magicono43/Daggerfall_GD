@@ -1,3 +1,15 @@
+## 2026-12-06 loot mode and extra-info polish
+
+Two exact owned direct runs compacted after their launchers returned; removed 19
+isolated files /1,071,455 logical bytes. Independent checks verified 12 recovery
+entries, 19 evidence hashes and 681 unchanged runtime hashes. Retained 23 compact
+files /505,146 logical bytes, including reports and reviewed captures. No copied
+project/full build/export was created or retained. Exact descendant/no-reparse,
+activity and archive checks guarded cleanup; older roots, external data and
+production player storage were untouched. Allocated storage was not measured.
+See [focused evidence](evidence/PH-14-LOOT-MODE-DETAILS-2026-12-06.md) and
+`main_project/tests/.runs/ph-loot-polish-20261206/independent-verification.json`.
+
 ## 2026-12-06 PH starting purse and mouse focus
 
 Compacted nine exact owned inactive roots after owned launchers returned and

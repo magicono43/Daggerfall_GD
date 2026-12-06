@@ -127,7 +127,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	await shell.get_tree().process_frame; await shell.get_tree().process_frame
 	var ui: RefCounted = shell_owner.inventory_view
 	check("retrieval real stock remote",s.container,ui.context.remote.inventory)
-	check("retrieval stock default Take mode","transfer",ui.mode)
+	check("retrieval stock default Remove mode","remove",ui.mode)
 	check("retrieval stock UI implementation","res://scripts/ui/inventory_view.gd",ui.get_script().resource_path)
 	var record: Dictionary = before.entries[0]
 	var target: Dictionary = ui._capture(record,ui.context.remote)

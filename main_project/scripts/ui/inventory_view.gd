@@ -10,7 +10,7 @@ var layer := ""
 var mode := "info"
 var category := "equipment"
 var notice := ""
-var world_transfer_notice := "" # Shown until a fresh pointer hover or mode choice.
+var world_transfer_notice := "" # Reserved for explicit view notices; transfers keep hover details.
 var selection := {}
 var hovered := {}
 var quantity_draft := {}
@@ -246,10 +246,11 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	refresh()
 	return result
 func _world_notice(outcome: Dictionary, target: Dictionary) -> String:
+	# Transfer status belongs to the normal notice/error route, never hover Info.
+	world_transfer_notice = ""
 	if outcome.ok and not target.remote:
-		world_transfer_notice = "Items dropped into a new ground pile." if outcome.has("pile") else "Items moved into the open container."
-	else: world_transfer_notice = shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
-	return world_transfer_notice
+		return "Items dropped into a new ground pile." if outcome.has("pile") else "Items moved into the open container."
+	return shell.core.interactions.transfer_feedback(requester.get_ref(),context.world_access,outcome,target.quantity)
 
 func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}

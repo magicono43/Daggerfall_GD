@@ -1,5 +1,9 @@
 # PH-14 G1 — stock Gold and dropped-loot follow-up
 
+**2026-12-06 loot presentation:** [Remove default and extra-info polish](PH-14-LOOT-MODE-DETAILS-2026-12-06.md)
+selects Remove on real loot entry and keeps gold/ordinary-item transfer statuses
+out of hover details. Focused rendered/headless evidence is recorded separately.
+
 **2026-12-06 follow-up:** [Starting purse and mouse focus](PH-14-STARTING-GOLD-FOCUS-2026-12-06.md)
 adds 150 physical gold to fresh PH kits and preserves mouse styling while editing
 and confirming Gold. Earlier zero-fund entry evidence below is historical;

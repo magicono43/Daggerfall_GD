@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('entry','writer','reader','mod-writer','rows-reader','preview','native-preview','definitions','kit-focus')][string]$Focus='writer',
+    [ValidateSet('entry','writer','reader','mod-writer','rows-reader','preview','native-preview','definitions','kit-focus','loot-polish')][string]$Focus='writer',
     [string]$SourceRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
