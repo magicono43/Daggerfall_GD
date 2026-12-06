@@ -16,6 +16,23 @@ func synchronize() -> void:
 			for key: String in owner.registration_keys(): registered = core.interactions.register_mechanism(owner,key) and registered
 			if registered: _mechanisms = weakref(owner)
 	var seen := {}
+	for r: Dictionary in core.world.piles.records.values():
+		var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
+		if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
+		seen[r.id] = true
+		if instances.has(r.id): continue
+		var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0
+		area.monitoring = false; area.monitorable = false
+		var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(0.4,0.16,0.4)
+		collision.shape = box; area.add_child(collision); add_child(area)
+		area.global_position = Vector3(r.placement[0],r.placement[1]+0.04,r.placement[2])
+		var target := {"session":core.snapshot().session,"id":r.id,"category":"ordinary","container":r.container.duplicate(true),"ticket":ticket,"position":r.placement.duplicate(),"context":r.id,"policy":"ordinary"}
+		if core.interactions.register_container(core.world,area,target).ok:
+			instances[r.id] = area
+			var mesh := MeshInstance3D.new(); var mound := SphereMesh.new(); mound.radius = 0.13; mound.height = 0.08
+			var material := StandardMaterial3D.new(); material.albedo_color = Color("c7a33b"); material.metallic = 0.6
+			mesh.mesh = mound; mesh.material_override = material; mesh.position.y = -0.04; area.add_child(mesh)
+		else: area.free()
 	for s: Dictionary in core.corpses.presentation_roster(core.snapshot().session):
 		if s.placement.is_empty() or not core.enemies.placement.assembly.readiness(s.source.layout_ticket).get("activated",false): continue
 		seen[s.corpse] = true
@@ -34,5 +51,9 @@ func synchronize() -> void:
 		core.interactions.unregister(instances[id]); instances[id].queue_free(); instances.erase(id)
 func retire_scope(_scope: String) -> void:
 	_mechanisms = null
-	for area: Area3D in instances.values(): area.queue_free()
+	for area: Area3D in instances.values():
+		if not is_instance_valid(area): continue
+		if _core != null and _core.get_ref() != null: _core.get_ref().interactions.unregister(area)
+		area.queue_free()
 	instances.clear()
+func _exit_tree() -> void: retire_scope("")

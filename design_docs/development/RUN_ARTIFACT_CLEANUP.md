@@ -1,3 +1,17 @@
+## 2026-12-05 PH-14 G1 physical gold
+
+Compacted 43 exact owned direct-run roots after all launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Launcher/final cleanup
+removed 594 isolated files /19,568,200 logical bytes; independent checks verified
+533 recovery archive entries, 451 retained evidence hashes and 676 current runtime
+hashes. Original failures, reports, source identities, native inputs and reviewed
+captures remain: 537 compact files /17,260,774 logical bytes. No copied project,
+full build or export was created/retained. Exact descendant/no-reparse, archive/
+evidence hashes and repeated activity checks guarded native PowerShell deletion.
+No unrelated historical scan, external/source/player storage mutation or allocated
+storage claim. See [G1 evidence](evidence/PH-14-G1-2026-12-05.md) and
+`main_project/tests/.runs/ph-g1-dev/{deletion-plan,cleanup-verification,independent-verification}.json`.
+
 ## 2026-12-05 PH-15 A1 focused mod-support review
 
 Compacted nine exact task-owned inactive direct-run roots, including isolated

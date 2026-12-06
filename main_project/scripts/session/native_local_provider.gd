@@ -48,6 +48,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not read.ok or scenarios.native_identity(read.record,saved_scenario.get("outfit","")) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability and compatible saved outfit required.")
 		_door_scenario = read.record.value.duplicate(true)
 		_door_scenario.requirements.possessions = scenarios.possessions(read.record.value,saved_scenario.get("outfit",""))
+		if not _door_scenario.requirements.opponents.is_empty(): _encounter_scenario = _door_scenario.duplicate(true)
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]
@@ -66,7 +67,11 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not entry.record.required_sources.is_empty() or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
 	for context: Dictionary in item.contexts.values():
-		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty() or context.has("money"): return unavailable("Required collection or settlement provider is unsupported.")
+		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty(): return unavailable("Required collection provider is unsupported.")
+		if context.has("money"):
+			var binding: Dictionary = context.money.duplicate(true)
+			if binding.get("operations") == ["custody","loot"] and item.native.requesters.get(context.custody+":"+context.id) == "npc": binding.operations = ["custody"]
+			if binding != lifecycle().items.money.custody_binding(lifecycle().items.definitions): return unavailable("Required money issuance, credit or settlement provider is unsupported.")
 		if context.has("capacity") and ((_encounter_scenario.is_empty() and _door_scenario.is_empty()) or not lifecycle().items.ordinary_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
 		if context.has("capacity"):
 			var kit: Variant = _door_scenario.get("requirements",{}).get("possessions",[])
@@ -96,12 +101,12 @@ func save_restore_services(ticket: Dictionary) -> Dictionary:
 	var retained: Dictionary = core.saves.restore.reconstruction_input(self,ticket)
 	if not retained.ok: return retained
 	var item: Dictionary = retained.payloads["base/item"]
-	var groups := {"entry":[],"npc":[]}
+	var groups := {"entry":[],"npc":[],"world":[]}
 	for key in item.contexts: groups[item.native.requesters[key]].append(item.contexts[key].duplicate(true))
 	var services := [core.items.service_binding()]
 	for role in groups:
 		if groups[role].is_empty(): continue
-		services.append({"role":"native-item-"+role,"owner":"LOC" if role == "entry" else "NPC","lifetime":"session","required":true,"ready":true,"provider":self if role == "entry" else core.enemies,"item_contexts":groups[role]})
+		services.append({"role":"native-item-"+role,"owner":"LOC" if role == "entry" else "WORLD" if role == "world" else "NPC","lifetime":"session","required":true,"ready":true,"provider":self if role == "entry" else core.world if role == "world" else core.enemies,"item_contexts":groups[role]})
 	return {"ok":true,"services":services}
 func item_restore_links(packet: Dictionary) -> Dictionary: return lifecycle().items.persistence.native_restore_links(self,packet)
 func native_layout_ticket(layout: String) -> Dictionary: return lifecycle().world.native_layout_ticket(layout)

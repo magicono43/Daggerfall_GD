@@ -7,6 +7,10 @@ func _input(event: InputEvent) -> void:
 	var view: RefCounted = _view.get_ref() if _view != null else null
 	if view == null or view.shell == null or view.context.is_empty(): return
 	if view.shell.windows.top().get("window") not in ["inventory","inventory-quantity"]: return
+	# LineEdit consumes ui_cancel before the shell's unhandled recovery route.
+	# Give the active quantity modal its Back action before GUI text handling.
+	if view.shell.windows.top().get("window") == "inventory-quantity" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		view.cancel_quantity(); get_viewport().set_input_as_handled(); return
 	# Stock classic quantity stays reachable without adding non-classic buttons.
 	# Explicit configured Confirm/Back bindings take precedence over spare X.
 	var quantity_key: bool = event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_MENU or (event.keycode == KEY_F10 and event.shift_pressed))

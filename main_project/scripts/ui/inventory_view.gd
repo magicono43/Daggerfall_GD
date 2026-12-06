@@ -44,7 +44,7 @@ func _name_facts(record: Dictionary) -> Dictionary:
 	if epoch != _name_epoch: _names.clear(); _name_epoch = epoch
 	# Disclosure comes from this locked content generation, never an identified
 	# flag or hidden effects. Cache contains current presentation combinations only.
-	var key := JSON.stringify([record.profile,record.kind,record.category,record.material])
+	var key := JSON.stringify([record.profile,record.kind,record.category,record.material,record.quantity == 1])
 	if not _names.has(key): _names[key] = preload("res://scripts/ui/inventory_names.gd").resolve(definitions,text,record)
 	return _names[key].duplicate()
 
@@ -93,6 +93,7 @@ func _bind_model(owner: Object, value: Dictionary) -> Dictionary:
 	return {"ok":true}
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
+	_release_quantity_surface()
 	_names.clear(); _name_epoch = ""
 	context.clear()
 	world_transfer_notice = ""
@@ -130,6 +131,7 @@ func open() -> Dictionary:
 func close() -> void:
 	if not active(): return
 	if not feedback.is_empty(): dismiss_feedback(); return
+	_release_quantity_surface()
 	quantity_draft.clear()
 	shell.windows.close(layer)
 	world_transfer_notice = ""
@@ -148,6 +150,24 @@ func _current(target: Dictionary) -> bool:
 	return active() and target.get("generation") == _generation and target.get("session") == context.get("session") and target.get("layer") == layer
 func select(target: Dictionary) -> void:
 	if _current(target): selection = target.duplicate(true)
+func gold() -> void:
+	category = "gold"; mode = "drop"; _scroll.clear()
+	notice = "Carried coins: "+coin_balance_text()+". Select carried coins to drop a quantity. Use Remove to deposit into the open container."
+	world_transfer_notice = ""
+	refresh()
+func coin_balance_text() -> String:
+	var wallet: Dictionary = shell.core.items.money.wallet(requester.get_ref(),context,context.inventory)
+	if not wallet.ok: return "Coins unavailable"
+	var labels := {}
+	for denomination: String in wallet.counts:
+		var display: Dictionary = shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+denomination)
+		var policy: Dictionary = shell.core.items.capacity.policy(denomination,"denomination")
+		if display.ok and policy.ok:
+			var label: Dictionary = shell.host.controller.providers.presentation.phrase(display.record.value.unit_label)
+			if label.ok: labels[policy.value.unit] = label.text
+	var parts := PackedStringArray()
+	for unit: String in wallet.totals: parts.append(str(wallet.totals[unit])+" "+str(labels.get(unit,unit)))
+	return " · ".join(parts) if not parts.is_empty() else "0 coins"
 func set_mode(value: String) -> void:
 	if value not in ["info","equip","remove","transfer","use"]: return
 	mode = value
@@ -162,6 +182,9 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	var owner: Object = requester.get_ref()
 	var result := {}
+	if mode == "drop":
+		if target.remote: return {"ok":false,"kind":"take_before_drop","reason":"Take these coins before dropping them."}
+		return open_quantity(target)
 	if mode == "info":
 		var read: Dictionary = shell.core.items.inspect(context.session,target.id)
 		if not read.ok or read.record.revision != target.item_revision: result = {"ok":false,"kind":"stale_item"}
@@ -239,6 +262,7 @@ func open_quantity(target: Dictionary) -> Dictionary:
 	refresh() # Preserve the covered parent's actual scroll position.
 	quantity_draft = target.duplicate(true)
 	quantity_draft["quantity_action"] = "transfer" if mode in ["remove","transfer"] and not target.destination.is_empty() else "split"
+	if mode == "drop" and not target.remote: quantity_draft.quantity_action = "drop"
 	var opened: Dictionary = shell.windows.open("inventory-quantity",context.session,{"screen":"inventory.quantity-v1"})
 	quantity_draft["prompt"] = opened.get("id","")
 	quantity_draft["quantity_request"] = _request_id()
@@ -248,8 +272,15 @@ func cancel_quantity(expected := "") -> void:
 	if not expected.is_empty() and expected != quantity_draft.get("prompt"): return
 	if shell.windows.top().get("id") != quantity_draft.get("prompt"): return
 	shell.windows.close(quantity_draft.prompt)
+	_release_quantity_surface()
 	quantity_draft.clear()
 	shell.schedule_render()
+func _release_quantity_surface() -> void:
+	# The modal is attached to the display root. Closing the parent before its
+	# next repaint must not leave an invisible pointer/input interception layer.
+	if is_instance_valid(_quantity_overlay):
+		_quantity_overlay.hide(); _quantity_overlay.queue_free(); _quantity_overlay = null
+	_quantity_surface.clear(); _quantity = null
 func submit_quantity_text(raw: String, expected: String) -> Dictionary:
 	if shell == null or expected != quantity_draft.get("prompt") or shell.windows.top().get("id") != expected: return {"ok":false,"kind":"stale_prompt"}
 	var parsed := preload("res://scripts/ui/parchment_entry.gd").whole_number(raw,int(quantity_draft.quantity))
@@ -267,14 +298,22 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 	if quantity_draft.is_empty() or shell.windows.top().get("id") != quantity_draft.get("prompt"): return {"ok":false,"kind":"stale_prompt"}
 	var target := quantity_draft.duplicate(true)
 	shell.windows.close(target.prompt)
+	_release_quantity_surface()
 	quantity_draft.clear()
 	target.request = target.quantity_request
 	var result: Dictionary
-	if target.quantity_action == "split":
+	if target.quantity_action == "drop":
+		if not _current(target) or fitting: result = {"ok":false,"kind":"stale_ui"}
+		else: result = shell.core.world.piles.drop(requester.get_ref(),{"session":target.session,"context":target.context,"request":target.request,"id":target.id,"quantity":amount},target.item_revision)
+		notice = "Dropped %d coins in a new pile." % amount if result.ok else result.get("reason","The drop could not be placed.")
+	elif target.quantity_action == "split":
 		var found: Dictionary = shell.core.items.inspect(target.session,target.id)
 		if not _current(target) or not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: result = {"ok":false,"kind":"stale_item"}
 		elif fitting: result = {"ok":false,"kind":"unsupported_quantity_policy"}
-		else: result = shell.core.items.collections.execute(requester.get_ref(),{"session":target.session,"context":target.context,"request":target.request,"action":"split","id":target.id,"quantity":amount})
+		else:
+			var request := {"session":target.session,"context":target.context,"request":target.request,"action":"split","id":target.id,"quantity":amount}
+			result = shell.core.items.collections.execute(requester.get_ref(),request)
+			if result.ok: shell.core.items.collections.release_delivery(requester.get_ref(),request)
 		notice = "Committed: "+str(result.kind) if result.ok else "Cannot split: "+str(result.get("kind","unavailable"))
 	else:
 		result = _transfer(target,amount,fitting)
@@ -394,6 +433,7 @@ func dismiss_feedback() -> void:
 	refresh()
 
 func _matches_category(record: Dictionary) -> bool:
+	if category == "gold": return record.get("money",{}).get("form") == "coin"
 	if category == "equipment": return record.kind in ["weapon","armor","ammo"]
 	if category == "misc": return record.kind not in ["weapon","armor","ammo","ingredient"]
 	if category == "magic": return record.state.knowledge.get("magical",false)
@@ -495,6 +535,7 @@ func render_legacy() -> void:
 		var action: String = value
 		_button(actions,"mode-"+action,("• " if mode == action else "")+action.capitalize(),set_mode.bind(action))
 	_button(actions,"quantity","Split / Move\nQuantity",func(): open_quantity(selection))
+	_button(actions,"gold","Gold · "+coin_balance_text(),gold)
 	_button(actions,"exit","Exit",close)
 	if not context.get("remote",{}).is_empty(): _pane(panes,context.remote,"Accessible remote","remote")
 	else:

@@ -1,6 +1,11 @@
 extends RefCounted
 ## Read-only physical disclosure. No generic macro execution or hidden state.
 static func describe(view: RefCounted, record: Dictionary, compact := false) -> String:
+	if record.get("money",{}).get("form") == "coin":
+		var display: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+record.profile)
+		var unit: Dictionary = view.shell.host.controller.providers.presentation.phrase(display.record.value.unit_label) if display.ok else {"ok":false}
+		var amount: Dictionary = preload("res://scripts/item/accounting.gd").multiply(record.quantity,record.money.value)
+		return "%s\nQuantity: %d\nUnit value: %d %s\nValue: %s %s\nWeight: %s%s" % [view._name(record),record.quantity,record.money.value,unit.get("text",record.money.unit),str(amount.get("value","Overflow")),unit.get("text",record.money.unit),coin_weight(record.weight_nanokg,record.quantity),"" if compact else " (%s each)" % coin_weight(record.weight_nanokg,1)]
 	var configured: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles","item-info")
 	if not configured.ok: return view._name(record)
 	var policy: Dictionary = configured.record.value
@@ -35,6 +40,15 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 		# remain literal, including percent signs, braces and unit-like words.
 		if expanded.ok: lines.append(expanded.text.strip_edges())
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)
+
+static func coin_weight(nanokg: int, quantity: int) -> String:
+	var mass: Dictionary = preload("res://scripts/item/accounting.gd").multiply(nanokg,quantity)
+	if not mass.ok: return "Overflow"
+	var whole: int = mass.value/1000000000
+	var fraction: String = str(mass.value%1000000000).pad_zeros(9)
+	# Keep the stock four places, expanding for finer authored denominations.
+	while fraction.length() > 4 and fraction.ends_with("0"): fraction = fraction.substr(0,fraction.length()-1)
+	return str(whole)+"."+fraction+" kg"
 
 static func expand_line(line: String, macros: Dictionary, compact: bool) -> Dictionary:
 	var result := ""

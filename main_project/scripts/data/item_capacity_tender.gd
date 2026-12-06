@@ -6,24 +6,25 @@ const Paths = preload("res://scripts/mod/package_library.gd")
 const A = preload("res://scripts/item/accounting.gd")
 var _providers := {}
 var _sealed := false
+var media: RefCounted
 func declare_provider(id: String, rules: Array) -> Dictionary:
 	if _sealed: return A.fail("registration_closed")
 	if not Paths.valid_id(id) or _providers.has(id) or rules.is_empty(): return A.fail("invalid_provider")
 	var seen := {}
 	for rule in rules:
-		if rule not in ["intake-v1","quote-v1","valuation-v1","recovery-v1"] or seen.has(rule): return A.fail("invalid_provider")
+		if rule not in ["custody-v1","intake-v1","quote-v1","valuation-v1","recovery-v1"] or seen.has(rule): return A.fail("invalid_provider")
 		seen[rule] = true
 	_providers[id] = rules.duplicate()
 	return {"ok":true}
 func supports(id: String, rule: String) -> bool:
-	return rule in _providers.get(id,[])
+	return rule in _providers.get(id,[]) or (rule == "custody-v1" and "intake-v1" in _providers.get(id,[]))
 
 func persistence_providers() -> Dictionary:
 	var result := _providers.duplicate(true)
 	for rules: Array in result.values(): rules.sort()
 	return result
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","text.catalogs","media.assets"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":[{"file":"TEXTURE.216","format":"classic-texture-v1"}]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Profiles required."
 func bundled_contributions() -> Array:
@@ -41,6 +42,9 @@ func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema and provenance required."
 	match v.get("kind"):
+		"coin-display":
+			var Text = preload("res://scripts/data/weapon_display.gd")
+			if v.size() != 8 or not Paths.valid_id(v.get("denomination","")) or id != "display-"+v.denomination or not Text.text_reference(v.get("singular")) or not Text.text_reference(v.get("plural")) or not Text.text_reference(v.get("unit_label")) or not Paths.valid_id(v.get("icon","")): return "Complete coin display, required text and image target required."
 		"accounting":
 			if v.size() != 6 or not A.integer(v.get("quantum_nanokg"),1,1000000000) or 1000000000%int(v.quantum_nanokg) != 0 or v.get("rounding") != "nearest-even-v1" or not A.integer(v.get("display_places"),0,9): return "Complete exact accounting profile required."
 			if int(pow(10,int(v.display_places)))%(1000000000/int(v.quantum_nanokg)) != 0: return "Display precision cannot represent accounting units exactly."
@@ -52,7 +56,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		"access":
 			if v.size() != 7 or v.get("algorithm") not in ["owned-context-v1","physical-reach-v1"] or not A.integer(v.get("distance_mm"),0,1000000) or typeof(v.get("interior")) != TYPE_BOOL or v.get("metric") != "euclidean-feet-to-exit-anchor-inclusive-v1": return "Complete wagon access profile required."
 		"denomination":
-			if v.size() != 6 or not Paths.valid_id(v.get("unit","")) or not A.integer(v.get("value"),1,1000000000) or not A.integer(v.get("nanokg")): return "Complete denomination required."
+			if v.size() != 6 or not Paths.valid_id(v.get("unit","")) or not A.integer(v.get("value"),1,1000000000) or not A.integer(v.get("nanokg"),1): return "Complete positive-weight denomination required."
 		"money":
 			if v.size() != 8 or not Paths.valid_id(v.get("unit","")) or not keys(v.get("order")) or v.order.is_empty() or v.get("algorithm") != "bounded-exact-search-v1" or not A.integer(v.get("search_limit"),1,1000000) or not A.integer(v.get("gold_value"),1,1000000000): return "Explicit mapping and bounded tender algorithm required."
 		"letter":
@@ -74,6 +78,15 @@ func validate_references(resources: Dictionary) -> Array:
 	var rates := {}
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "coin-display":
+			var target: Dictionary = resources.get("media.assets:targets",{}).get("records",{}).get(v.icon,{}).get("value",{})
+			var declared: String = media._targets.get(media._aliases.get(v.icon,v.icon),{}).get("type","") if media != null else ""
+			if target.get("type",declared) != "image": issues.append({"source":id,"reason":"Required declared coin image target missing or wrong kind."})
+			if records.get(v.denomination,{}).get("value",{}).get("kind") != "denomination": issues.append({"source":id,"reason":"Display denomination missing or wrong kind."})
+			for field in ["singular","plural","unit_label"]:
+				var reason: String = preload("res://scripts/data/weapon_display.gd").text_reason(resources,v[field],[])
+				if not reason.is_empty(): issues.append({"source":id,"reason":reason})
+		if v.kind == "denomination" and records.get("display-"+id,{}).get("value",{}).get("kind") != "coin-display": issues.append({"source":id,"reason":"Required denomination presentation missing or wrong kind."})
 		if v.kind == "capacity" and records.get(v.accounting,{}).get("value",{}).get("kind") != "accounting": issues.append({"source":id,"reason":"Missing accounting profile."})
 		if v.kind == "money":
 			for denomination in v.order:

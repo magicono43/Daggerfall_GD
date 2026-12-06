@@ -42,6 +42,7 @@ func capture(scope: String) -> Dictionary:
 		var role := ""
 		if owner == core.provider: role = "entry"
 		elif owner == core.enemies: role = "npc"
+		elif owner == core.world: role = "world"
 		else: return fail("Requester has no native identity contract.")
 		for context: Dictionary in binding.contexts.values(): requesters[context.custody+":"+context.id] = role
 	var content: int = a.definitions.content_ticket()
@@ -107,10 +108,12 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 		if not component.condition.get(field) is Dictionary: return fail("Missing condition ledger: "+field)
 	if component.requesters.size() != p.contexts.size(): return fail("Every custody context needs a native requester.")
 	for key in p.contexts:
-		if component.requesters.get(key) not in ["entry","npc"]: return fail("Unknown native requester.")
+		if component.requesters.get(key) not in ["entry","npc","world"]: return fail("Unknown native requester.")
 		var context: Dictionary = p.contexts[key]
 		var empty_inventory: bool = component.requesters[key] == "entry" and a.empty_inventory_context(context)
-		if context.pool.is_empty() and not empty_inventory and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity") or context.has("loot")): return fail("Empty native requester pool requires retained no-grant corpse custody or qualified empty inventory.")
+		var pile: bool = component.requesters[key] == "world" and context == a._core.get_ref().world.piles.context(context.id)
+		if component.requesters[key] == "world" and not pile: return fail("WORLD contexts require exact no-grant pile custody.")
+		if context.pool.is_empty() and not empty_inventory and not pile and (component.requesters[key] != "npc" or context.worn or context.copy or context.custody != context.id or context.has("equipment") or context.has("capacity")): return fail("Empty native requester pool requires retained source/corpse/pile custody or qualified empty inventory.")
 		if context.has("equipment"):
 			var core: RefCounted = a._core.get_ref()
 			var requester: Object = core.enemies if component.requesters[key] == "npc" else core.provider
@@ -179,7 +182,7 @@ func hydrate(owner: Object, component: Dictionary, ticket: Dictionary) -> Dictio
 		var requester: Object = binding.owner.get_ref()
 		for context: Dictionary in binding.contexts.values():
 			var key: String = context.custody+":"+context.id
-			var actual := "npc" if requester == core.enemies else "entry" if requester == core.provider else ""
+			var actual := "npc" if requester == core.enemies else "entry" if requester == core.provider else "world" if requester == core.world else ""
 			if component.requesters.get(key) != actual or actual.is_empty(): return fail("Actual restored ITEM requester identity differs.")
 			requesters[key] = requester
 	if requesters.size() != component.requesters.size(): return fail("Required native ITEM requester is missing.")

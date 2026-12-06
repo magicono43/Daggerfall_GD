@@ -9,6 +9,9 @@ const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Kit = preload("res://scripts/data/slice_item_kit.gd")
+static func opponent_valid(value: Variant) -> bool:
+	var Enemy = preload("res://scripts/data/enemy_archetypes.gd")
+	return value is Dictionary and Enemy.keys(value,["slot","archetype"]) and Enemy.IDs.valid_id(value.get("slot")) and Enemy.IDs.valid_id(value.get("archetype"))
 static func possessions(v: Dictionary, outfit: Variant = "") -> Dictionary:
 	if not outfit is String: return {}
 	if outfit.is_empty(): return v.requirements.possessions if v.requirements.possessions is Dictionary else {}
@@ -69,11 +72,13 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if id == MELEE_KEY:
 		var r: Variant = v.get("requirements")
 		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.possessions != [] or r.save != true or not r.opponents is Array or r.opponents.size() != 1: return "Explicit one-opponent no-effects encounter required."
-		if not r.opponents[0] is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.opponents[0],["slot","archetype"]) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].slot) or not preload("res://scripts/data/enemy_archetypes.gd").IDs.valid_id(r.opponents[0].archetype): return "Typed authored opponent required."
+		if not opponent_valid(r.opponents[0]): return "Typed authored opponent required."
 		if not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "explicit-hostile-no-external-claims-v1": return "Explicit bounded encounter relationship required."
 	elif id == ENTRY_KEY:
 		var r: Variant = v.get("requirements")
-		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or r.opponents != [] or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != "unclaimed-nonmagical-no-population-v1": return "Explicit nonmagical player-combat capability required."
+		if not r is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r,["effects","possessions","opponents","save","combat"]) or r.effects != [] or not r.opponents is Array or r.opponents.size() > 1 or r.save != true or not r.combat is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(r.combat,["policy","player_model","profile","relationship"]) or r.combat.relationship != ("unclaimed-nonmagical-no-population-v1" if r.opponents.is_empty() else "explicit-hostile-no-external-claims-v1"): return "Explicit nonmagical player-combat capability required."
+		for opponent: Variant in r.opponents:
+			if not opponent_valid(opponent): return "Typed authored opponent required."
 		if not (r.possessions is Array and r.possessions.is_empty()):
 			var kit_error := Kit.reason(r.possessions)
 			if not kit_error.is_empty(): return kit_error
@@ -108,7 +113,7 @@ func validate_references(resources: Dictionary) -> Array:
 		var career: Dictionary = resources.get("actor.inputs:catalog",{}).get("records",{}).get(v.actor.get("career",""),{}).get("value",{})
 		var policy: Dictionary = resources.get("actor.baseline:policy",{}).get("records",{}).get("player",{}).get("value",{})
 		var reason := ""
-		if id == MELEE_KEY:
+		if id == MELEE_KEY or (id == ENTRY_KEY and not v.requirements.opponents.is_empty()):
 			var opponent: Dictionary = v.requirements.opponents[0]
 			var catalog: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
 			var slot: Dictionary = catalog.get(opponent.slot,{}).get("value",{})

@@ -128,6 +128,7 @@ func compatibility_key(record: Dictionary, contract: Dictionary = {}) -> Diction
 		result[field] = record.get(field)
 	result = result.duplicate(true)
 	if record.has("money"): result.money = record.money.duplicate(true)
+	if record.has("money"): result.origin = record.get("origin",{}).duplicate(true)
 	if contract.get("state_rule") == "set-content-v1":
 		for field in contract.contents:
 			if contract.contents[field] == "key-set": result.state.contents[field].sort()

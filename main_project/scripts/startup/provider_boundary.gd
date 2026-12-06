@@ -151,6 +151,8 @@ func enable_item_construction() -> Dictionary:
 	registered = register_content_adapter(item_collection_semantics,"",[])
 	if not registered.ok: return registered
 	item_capacity_tender = preload("res://scripts/data/item_capacity_tender.gd").new()
+	item_capacity_tender.media = media
+	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1"])
 	registered = register_content_adapter(item_capacity_tender,"",[])
 	if not registered.ok: return registered
 	item_equipment = preload("res://scripts/data/item_equipment.gd").new()
@@ -202,6 +204,7 @@ func enable_media_replacements() -> Dictionary:
 		var hud_registered: Dictionary = hud_art.declare(self)
 		if not hud_registered.ok: return hud_registered
 		if inventory_art != null:
+			if item_capacity_tender != null: item_capacity_tender.media = media
 			var art_registered: Dictionary = inventory_art.declare(self)
 			if not art_registered.ok: return art_registered
 	return registered
@@ -231,6 +234,7 @@ func register_bundled_text() -> Dictionary:
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
+	if item_capacity_tender != null: catalog.extra_bundled.append("currency.csv")
 	if save_publication_text:
 		catalog.extra_bundled.append("save_publication.csv")
 		catalog.extra_bundled.append("save_slots.csv")

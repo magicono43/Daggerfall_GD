@@ -394,6 +394,7 @@ func _open(intent: Dictionary) -> Dictionary:
 	return result("handled")
 func close_world(owner: Object, id: String) -> void:
 	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref(): _lease.clear()
+	_core.get_ref().world.piles.collect_empty()
 ## Presentation-only projection of the original world lease's locked policy.
 ## A failed access check still needs its stale feedback; do not reacquire access.
 func transfer_feedback(owner: Object, id: String, outcome: Dictionary, available: int) -> String:
@@ -417,9 +418,11 @@ func lease_current(owner: Object) -> bool:
 		return false
 	return true
 func authorization(owner: Object, r: Dictionary) -> Dictionary:
+	var drop: Dictionary = _core.get_ref().world.piles.authorization(owner,r)
+	if drop.ok: return drop
 	if _lease.is_empty() or r.get("context") != _lease.remote.context or not lease_current(owner): return {"ok":false}
 	if r.has("action") and not _permitted(r): return {"ok":false}
-	return {"ok":true,"value":{"id":_lease.remote.context,"custody":_lease.remote.context,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]}}}
+	return {"ok":true,"value":{"id":_lease.remote.context,"custody":_lease.remote.context,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"money":_core.get_ref().items.money.custody_binding(_core.get_ref().items.definitions)}}
 func requires_guard(owner: Object, r: Dictionary) -> bool:
 	return not _lease.is_empty() and _player != null and owner == _player.get_ref() and (r.get("context") == _lease.remote.context or r.get("destination") == _lease.remote.inventory or r.get("source",{}).get("context") == _lease.remote.context)
 func guard(owner: Object, r: Dictionary) -> bool:
@@ -432,6 +435,7 @@ func _permitted(r: Dictionary) -> bool:
 		return normalized.merged({"action":_permit.action,"quantity":_permit.quantity},true) == _permit
 	return false
 func final_guard(owner: Object, r: Dictionary) -> bool:
+	if _core.get_ref().world.piles.requires_guard(r) and not _core.get_ref().world.piles.current(owner): return false
 	if not requires_guard(owner,r): return true
 	# Last fence is pure: never call admission/access callbacks after ITEM has
 	# compared capacity. Participants must publish every access change in their

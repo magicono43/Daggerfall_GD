@@ -1,6 +1,11 @@
 extends RefCounted
 ## Pure, bounded name projection. No enchantment payload or knowledge mutation.
 static func resolve(definitions: RefCounted, text: RefCounted, record: Dictionary) -> Dictionary:
+	if record.get("money",{}).get("form") == "coin":
+		var read: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
+		if not read.ok or text == null: return {"ok":false,"base":record.profile,"name":"<Missing denomination name>","material":""}
+		var label: Dictionary = text.phrase(read.record.value.singular if record.quantity == 1 else read.record.value.plural)
+		return {"ok":label.ok,"base":label.get("text","<Missing denomination text>"),"name":label.get("text","<Missing denomination text>"),"material":""}
 	# A construction profile can adapt an independently identified base template.
 	# ITEM retains that resolved identity; profile spelling is not a base-item key.
 	var template: String = record.get("definition",{}).get("record",record.profile)

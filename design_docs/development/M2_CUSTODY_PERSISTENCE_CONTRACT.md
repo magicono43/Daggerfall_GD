@@ -6,6 +6,23 @@ P1–P3/component acceptance remains intact. P4 user acceptance, P5, M3 and
 IMP-024/M2 joint gates remain separate. No comprehensive checkpoint or export
 is authorized by this contract.
 
+## PH-14 G1 bounded monetary extension
+
+The [G1 ledger](evidence/PH-14-G1-2026-12-05.md) tracks current work. G1 extends
+the previously nonmonetary composition with the existing physical coin owner,
+source-scoped authorization, stock inventory quantities, durable WORLD ground
+piles and settled native continuation. Explore PH now selects one declared
+ordinary opening rat using its existing scavenged dagger/arrows plus an authored
+12-gold baseline. This does not claim a full population or species drop table.
+The historical P4 acceptance remains unchanged in its original scope.
+
+Player/native/pile money contexts allow physical custody only. Actual CHAR capacity
+counts those coins once. The real unclaimed WORLD context remains mandatory;
+required property, quest, effects, credit, issuance or settlement providers are
+not silently replaced with success. See the current [capacity/tender](ITEM_CAPACITY_TENDER_CONTRACT.md),
+[ITEM persistence](ITEM_PERSISTENCE_CONTRACT.md) and [world retrieval](WORLD_RETRIEVAL_CONTRACT.md)
+extensions. Parent PH-14/20/22, IMP-037, SAVE/M2 and milestone gates remain separate.
+
 ## Ordinary production composition
 
 The same Start M2 Encounter, Explorer, room, rat attributes/health/accuracy,

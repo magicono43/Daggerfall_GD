@@ -135,6 +135,13 @@ qualification. Preparing this prompt starts no implementation or agent/chat.
 
 # Privateer's Hold — recreation and vertical-slice review list
 
+**PH-14 G1 bounded contribution, 2026-12-05:** [Physical gold delivery and
+focused evidence](evidence/PH-14-G1-2026-12-05.md) records one authored opening
+rat's mixed/gold-only/empty source custody, stock inventory balance/quantity,
+reachable dropped piles, settled native continuation and currency customization.
+Whole PH-14 treasure/population, PH-20, PH-22 and parent/milestone gates retain
+their status; full IMP-037 is not dispatched by this enabling contribution.
+
 **Review draft, 2026-12-03.** The user accepts P5 and considers the
 [Persistent Playable Build Plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md) complete;
 see the [acceptance record](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md).

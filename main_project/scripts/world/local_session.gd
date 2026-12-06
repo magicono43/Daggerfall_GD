@@ -13,8 +13,11 @@ var _state := {}
 var _ticket := {}
 var _published := {}
 var _geometry_work := {}
+var piles: RefCounted
 
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	piles = preload("res://scripts/world/ground_piles.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
 func _assembly() -> Node:
 	var core: RefCounted = _core.get_ref()
@@ -55,7 +58,7 @@ func projection(scope: String) -> Dictionary:
 	return {"ok":true,"state":_state.duplicate(true),"geometry":geometry(scope)} if scope == _scope and not _state.is_empty() else fail("Local WORLD context unavailable.")
 
 func encounter_context(scope: String) -> Dictionary:
-	if scope != _scope or _state.get("scenario",{}).get("capability") != "m2-melee-native-v1" or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
+	if scope != _scope or _state.get("scenario",{}).get("capability") not in ["m2-melee-native-v1","dungeon-doors-native-v1"] or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
 	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}
 
 func nonmagical_context(scope: String) -> Dictionary:
@@ -83,7 +86,8 @@ func interaction_access(request: Dictionary) -> Dictionary:
 	var valid_corpse: bool = target.get("category") == "corpse" and corpse.get("ready",false) and corpse.get("corpse") == target.get("id")
 	var mechanisms: Node = _assembly().mechanism_owner() if is_instance_valid(_assembly()) else null
 	var valid_door: bool = target.get("category") == "door" and mechanisms != null and mechanisms.target_current(target)
-	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_door): return fail("Actual local scoped target access context required.")
+	var valid_pile: bool = piles.target_current(target)
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_door or valid_pile): return fail("Actual local scoped target access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
 
@@ -93,7 +97,13 @@ func geometry(scope: String) -> Dictionary:
 	if not ready.get("collision_ready",false): return {}
 	return {"layout":_state.layout,"visit":_state.visit.id,"geometry_version":ready.geometry_version,"context_version":ready.context_version}
 
-func save_revision(scope: String) -> String: return Hash.digest(_state) if scope == _scope else ""
+func collection_now() -> int: return int(_core.get_ref().calendar.query().get("timestamp",-1))
+func collection_revision() -> int: return interaction_revision()
+func collection_admit(request: Dictionary) -> Dictionary:
+	return {"ok":true} if request.get("session") == _scope and piles.context_current(piles.context(request.get("collection",{}).get("context",""))) and unclaimed_physical_context(_scope).ok else fail("Current ordinary pile custody required.")
+func collection_intake(_request: Dictionary) -> Dictionary: return fail("Pile contents require a checked transfer.")
+func collection_state(_request: Dictionary) -> Dictionary: return fail("Special pile state requires its real owner.")
+func save_revision(scope: String) -> String: return Hash.digest([_state,piles.snapshot()]) if scope == _scope else ""
 func save_capture(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core._save_capture: return fail("Actual SAVE capture fence required.")
@@ -103,7 +113,10 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
 	var payload := _state.duplicate(true)
+	if not piles._work.is_empty(): return fail("Finish the ground drop before saving.")
+	payload["piles"] = piles.snapshot()
 	if payload.schema == FRESH_DUNGEON: payload.schema = VERSION
+	payload = Plain.normalize(payload)
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload,"labels":{"known_location":payload.knowledge.label}} if checked.ok else checked
 
@@ -115,7 +128,10 @@ func validate_fresh(payload: Dictionary) -> Dictionary:
 
 func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
-	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	if not Plain.plain(payload) or payload.size() != (13 if dungeon else 12)+int(payload.has("piles")) or payload.get("schema") != (FRESH_DUNGEON if fresh_dungeon else VERSION) or (fresh_dungeon and not dungeon): return fail("Complete bounded local WORLD profile required.")
+	if payload.has("piles"):
+		var checked: Dictionary = piles.validate(payload.piles,payload)
+		if not checked.ok: return checked
 	if dungeon:
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var core: RefCounted = _core.get_ref()
@@ -150,14 +166,22 @@ func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
+	var linked: Dictionary = piles.validate_links(world,payloads.get("base/item",{}))
+	if not linked.ok: return linked
 	if not world.has("scenario"): return {"ok":true}
 	var rules: Dictionary = payloads.get("base/rules",{}).get("owners",{})
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
-		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or not payloads.get("base/npc",{}).get("operations",{}).is_empty() or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state, enabled player combat and no population.")
+		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state and enabled player combat.")
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
 			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported dungeon possession requires its real native owner.")
 		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
 		if not selected.ok: return fail("Required saved door scenario unavailable.")
+		var expected: Array = selected.record.value.requirements.opponents
+		var operations: Dictionary = payloads.get("base/npc",{}).get("operations",{})
+		if operations.size() != expected.size(): return fail("Saved authored population differs from the scenario.")
+		if not expected.is_empty():
+			var operation: Dictionary = operations.values()[0]
+			if operation.request.slot != expected[0].slot or operation.request.archetype != expected[0].archetype: return fail("Saved authored slot/archetype differs.")
 		var combat: Dictionary = selected.record.value.requirements.combat
 		if rules.physical.configuration.player_model != combat.player_model or rules.physical.configuration.origin.identity.record != combat.policy or rules.player.configuration.profile_id != combat.profile: return fail("Saved physical/player configuration differs from the required scenario definitions.")
 		return {"ok":true}
@@ -190,9 +214,13 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			if not checked.ok: return checked
 			_scope = packet.ticket.scope
 			_state = packet.payload.duplicate(true)
+			var ground: Dictionary = _state.get("piles",{"serial":0,"records":{}})
+			piles.serial = int(ground.serial); piles.records = ground.records.duplicate(true)
+			_state.erase("piles")
 			return {"ok":true,"request":packet}
 		"geometry":
-			if _scope != packet.ticket.scope or _state != packet.payload or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
+			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles")
+			if _scope != packet.ticket.scope or _state != expected or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
 			_geometry_work = packet.duplicate(true)
 			call_deferred("_build_geometry",packet.duplicate(true))
 			return {"pending":true,"request":packet}
@@ -201,6 +229,9 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			_published = packet.ticket.duplicate(true)
 			return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
 		"link":
+			for r: Dictionary in piles.records.values():
+				var placement: Dictionary = core.placement.validate_ground_pile(self,packet.ticket.scope,_ticket,r)
+				if not placement.ok: return placement
 			return {"ok":true,"request":packet,"linked":_published == packet.ticket and not geometry(packet.ticket.scope).is_empty()}
 	return fail("Unsupported WORLD phase.")
 
@@ -233,3 +264,4 @@ func _build_geometry(packet: Dictionary) -> void:
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()
+	piles.retire()

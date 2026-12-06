@@ -26,6 +26,30 @@ delivered scope; parent IMP-021 is now accepted under the record above. M2 and
 later comprehensive checkpoints remain separate gates. The recorded Windows
 debug/release checkpoint passed.
 
+## PH-14 G1 ordinary ground piles
+
+See the [G1 ledger](evidence/PH-14-G1-2026-12-05.md) for current work and evidence.
+WORLD's `ground_piles` collaborator owns current visit/layout, stable pile/container
+identity, position and original static LOC support. ITEM owns all contents. MOVE
+prepares reachable, clear bounded support and rechecks the exact source revision,
+pose, geometry and actual unclaimed WORLD context at commitment. Between ITEM's
+callback-free quantity/custody commit and WORLD publication there is no observer
+callback. A blocked placement or cancelled prompt leaves the original funds intact.
+
+The stock Gold action selects physical denominations and an explicit quantity.
+Every ordinary drop creates a new pile. Deposit into an existing target remains
+the separately checked remote transfer. Query colliders and visible geometry are
+disposable bindings; nonempty pile facts and ITEM contents survive their teardown,
+rebind and native restoration. No proximity merge, UI-close drop confirmation,
+physics throw or invented area-reset policy is supplied.
+
+Empty disposable piles release only after their lease and required delivery end.
+Native WORLD/ITEM validators reconcile each retained pile/context/container and
+reject missing/conflicting links. Restore preserves placement, validates original
+static support and creates fresh target incarnations without replaying transfers
+or source grants. Unsupported property/quest providers still reject through the
+actual WORLD access owner. Full PH reset/exit remains a separate integration.
+
 ## Boundaries
 
 CORE composes MOVE's `interactions` coordinator. The normal shell sends existing

@@ -1303,13 +1303,13 @@
       "value": {
         "schema": "loot-v1",
         "kind": "profile",
-        "table": "dfu-none",
+        "table": "ph-g1-scavenged",
         "level_mode": "enemy",
         "scaling": "fixed",
         "probability": "count-v1",
         "pools": {},
-        "gold": "",
-        "limit": 2,
+        "gold": "gold",
+        "limit": 3,
         "stages": [
           {
             "id": "blade",
@@ -1340,6 +1340,37 @@
           "version": "m2-custody-v1",
           "source": "Project-authored scavenged dagger and arrows for this bounded M2 rat encounter, not a species drop table; existing DFU-derived ITEM constructors and RULE-026 material policy",
           "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "ph-g1-scavenged",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "ph-g1-authored",
+        "gold": [
+          12,
+          12
+        ],
+        "chances": {
+          "WP": 0,
+          "AM": 0,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "PH-14 G1 project baseline: 12 gold formula units alongside existing scavenged dagger/arrows; not a species drop table",
+          "license": "Project-authored"
         }
       }
     }

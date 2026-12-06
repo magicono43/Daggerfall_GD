@@ -76,6 +76,27 @@ transport, generation integrity, slots and multi-owner orchestration (IMP-022).
 CORE owns replacement, gating, cleanup and Session Restored (IMP-023). A successful
 ITEM publication alone establishes none of those complete-service gates.
 
+## PH-14 G1 supported coin and pile composition
+
+See the [G1 ledger](evidence/PH-14-G1-2026-12-05.md) for current implementation
+and focused/deferred evidence. The current `item-state-v2` payload retains current
+coin counts, denomination/unit/value/weight identity, origin and actual custody.
+The native component can identify the actual WORLD requester for a ground-pile
+context. WORLD contributes stable pile placement/visit/container links, and its
+cross-owner validator rejects orphan or conflicting contexts/containers. Native
+hydration rebuilds membership from the actual possessions; it does not call money
+intake, loot assignment or payment commitment.
+
+Production still supports settled work only: open UI/leases, pending source or
+corpse preparation, money delivery/settlement and required acquisition follow-up
+reject capture. Coin contexts do not admit credit/issuance/tender providers by
+being called ordinary. Missing/incompatible monetary definitions and unsupported
+provider declarations reject preflight before outgoing teardown. Old session
+quantity prompts and target incarnations do not survive restoration as authority.
+No historical-save migration is assigned. Earlier receipt/history statements
+below retain their original component scope, subject to the current lifetime
+policy and explicit release contract in [capacity/tender](ITEM_CAPACITY_TENDER_CONTRACT.md).
+
 ## Durable payload
 
 `item-state-v1` contains compatibility, explicit physical/identity units, all three

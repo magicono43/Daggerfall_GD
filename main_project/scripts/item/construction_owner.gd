@@ -29,7 +29,8 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 
 static func ordinary_encounter_record(record: Dictionary) -> bool:
 	var s: Dictionary = record.get("state",{})
-	return record.get("kind") in ["weapon","armor","clothing","ammo"] and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
+	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo"] or (record.get("kind") == "money" and record.get("money",{}).get("form") == "coin")
+	return supported and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
 var collections: RefCounted
 var capacity: RefCounted
 var money: RefCounted
@@ -66,7 +67,8 @@ static func empty_inventory_context(v: Dictionary) -> bool:
 
 static func ordinary_inventory_context(v: Dictionary) -> bool:
 	if not v.get("pool") is Array or (not v.pool.is_empty() and not Data.keys(v.pool)): return false
-	return v.size() == 7+int(v.has("capacity")) and Data.Paths.valid_id(v.get("id","")) and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
+	if v.has("money") and (not v.money is Dictionary or v.money.get("operations") != ["custody"] or v.money.get("provider") != "builtin.physical-coins-v1" or v.money.get("letters") != []): return false
+	return v.size() == 7+int(v.has("capacity"))+int(v.has("money")) and Data.Paths.valid_id(v.get("id","")) and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
 
 func fresh_inventory_current(scope: String) -> bool:
 	var core: RefCounted = _core.get_ref()
@@ -158,7 +160,9 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 		for raw: Variant in service.item_contexts:
 			if not raw is Dictionary: return fail("Complete requester declaration required.")
 			var retained_corpse: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.get("custody") == raw.get("id") and not raw.has("equipment") and not raw.has("capacity") and not raw.has("loot") and core != null and owner == core.enemies and core.corpses.read_context(scope,raw.get("id",""))
-			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
+			var empty_source: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.has("loot") and owner == core.enemies
+			var ground_pile: bool = owner == core.world and core.world.piles.context_current(raw)
+			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not empty_source and not ground_pile and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
 				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment","loot"]: return fail("Unknown requester field.")
 			if raw.has("loot") and (not raw.has("collections") or raw.has("capacity") or not loot.binding_valid(owner,raw.loot)): return fail("Explicit world loot source profiles and completion participant required.")
@@ -190,12 +194,36 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 func fail(reason: String, kind := "invalid_construction") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 
+func bind_ground_pile(owner: Object, scope: String, value: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.world or scope != _scope or not core.world.piles.context_current(value) or not money.binding_valid(owner,value.money): return fail("Current WORLD pile admission required.")
+	var id: int = owner.get_instance_id()
+	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
+	if _contexts[id].contexts.has(value.id): return fail("Pile custody already claimed.")
+	_contexts[id].contexts[value.id] = value.duplicate(true)
+	return {"ok":true}
+
+func release_ground_pile(owner: Object, scope: String, id: String, container: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().world or scope != _scope or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(id): return fail("Current WORLD pile release required.")
+	if not container.is_empty():
+		var key: String = _id_key(container)
+		var c: Dictionary = collections._containers.get(key,{})
+		if c.get("context") != id or c.get("owner") != id or not collections._members.get(key,{}).is_empty(): return fail("Nonempty pile cannot be released.")
+		for delivery: Dictionary in collections._receipts.values():
+			if delivery.input.get("destination") == container or delivery.input.get("context") == id: return fail("Pile delivery is unfinished.")
+		collections._containers.erase(key); collections._members.erase(key); collections._ordered.erase(key)
+	_contexts[owner.get_instance_id()].contexts.erase(id)
+	_serial += 1
+	if _contexts[owner.get_instance_id()].contexts.is_empty(): _contexts.erase(owner.get_instance_id())
+	_ordinary_proof.clear()
+	return {"ok":true}
+
 ## Narrow dynamic construction custody for an admitted NPC operation. Existing
 ## requester, collection and equipment bindings are preserved. This does not
 ## authorize arbitrary equipment participants or pretend to be an inventory.
 func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, pool: Array, layout := "", loot_profiles: Array = []) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
-	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or pool.is_empty(): return fail("Current composed NPC/ITEM custody required.","unauthorized")
+	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or (pool.is_empty() and loot_profiles.is_empty()): return fail("Current composed NPC/ITEM custody required.","unauthorized")
 	if not core.enemies.construction_current(scope,actor): return fail("Admitted NPC actor required.","unauthorized")
 	for profile in pool:
 		var read := definition(profile)
@@ -216,6 +244,14 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, poo
 	if not loot_profiles.is_empty():
 		if not loot.binding_valid(owner,loot_profiles): return fail("Invalid enemy loot policy.")
 		contexts[actor].loot = loot_profiles.duplicate()
+		var binding: Dictionary = money.custody_binding(definitions)
+		for profile: String in loot_profiles:
+			var required: Dictionary = loot.required_templates(profile)
+			if not required.ok: return required
+			if not required.coin.is_empty() and required.coin not in binding.coins: binding.coins.append(required.coin)
+		binding.operations.append("loot")
+		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
+		contexts[actor].money = binding
 	return {"ok":true}
 
 ## Only the retained confirmed-death coordinator may extend NPC custody. No

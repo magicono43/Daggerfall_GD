@@ -34,7 +34,11 @@ func binding_valid(owner: Object, profiles: Variant) -> bool:
 func required_templates(profile_id: String) -> Dictionary:
 	var profile := definition(profile_id,"profile")
 	if not profile.ok: return profile
-	if not profile.record.value.gold.is_empty(): return failure("required_loot_money_source","NPC monetary source participant is not yet enabled.")
+	if not profile.record.value.gold.is_empty():
+		var a: RefCounted = _authority.get_ref()
+		var money: Dictionary = a.capacity.policy("baseline-money","money")
+		var coin: Dictionary = a.capacity.policy(profile.record.value.gold,"denomination")
+		if not money.ok or not coin.ok or profile.record.value.gold not in money.value.order or coin.value.unit != money.value.unit: return failure("unsupported_loot_money","Selected coin requires the explicit supported accounting/custody mapping.")
 	var pools: Array = profile.record.value.pools.values()
 	for stage in profile.record.value.stages: pools.append(stage.pool)
 	var result: Array = []
@@ -44,10 +48,20 @@ func required_templates(profile_id: String) -> Dictionary:
 		if pool.record.value.provider != "item.generated-v1": continue
 		for candidate in pool.record.value.candidates:
 			if candidate not in result: result.append(candidate)
-	# Existing NPC custody requires an explicit nonempty construction pool. An
-	# entirely empty policy can instead use a declared ordinary eligible template.
-	if result.is_empty(): return failure("required_loot_construction_pool")
-	return {"ok":true,"pool":result}
+	return {"ok":true,"pool":result,"coin":profile.record.value.gold}
+
+## Only an unfinished assignment may authorize its selected denomination/count.
+## Inspection, committed NPCs and native hydration have no issuance grant.
+func coin_request_current(owner: Object, request: Dictionary) -> bool:
+	var a: RefCounted = _authority.get_ref()
+	var s: Dictionary = _states.get(a.operation_key(owner,request),{})
+	if s.is_empty() or not s.resolved or not s.publication.is_empty() or s.input.session != request.get("session") or s.input.context != request.get("context"): return false
+	for selected: Dictionary in s.selected:
+		if selected.provider != "item.coin-v1" or selected.profile != request.get("profile"): continue
+		var amount: Dictionary = a.money.gold_formula_amount(owner,request,selected.quantity)
+		var denomination: Dictionary = a.capacity.policy(selected.profile,"denomination")
+		if amount.ok and denomination.ok and amount.unit == denomination.value.unit and int(amount.value)%int(denomination.value.value) == 0 and int(amount.value)/int(denomination.value.value) == request.get("quantity"): return true
+	return false
 func projection(owner: Object, request: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
 	var auth: Dictionary = a.context(owner,request)
@@ -174,6 +188,7 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 			else: return failure("required_loot_provider",selected.provider+"; resolved selection retained, including authored additions.")
 			if not prepared.ok: return prepared
 			item.record = prepared.record.duplicate(true)
+			if item.record.has("money"): item.record["origin"] = {"owner":auth.custody,"context":request.context,"source":request.source,"generation":request.generation}
 			if not item.record.has("state"):
 				item.record.state = State.ordinary_state()
 				item.record.stack_type = "arrow" if item.record.kind == "ammo" else item.record.kind

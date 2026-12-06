@@ -74,7 +74,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for key in items.get("contexts",{}):
 		var context: Dictionary = items.contexts[key]
 		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
-		if context.pool.is_empty() and not empty_inventory and not payload.contexts.has(context.id): return fail("No-grant ITEM context has no retained corpse association or qualified walking inventory.")
+		var pile: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and payloads.get("base/world",{}).get("piles",{}).get("records",{}).has(context.id)
+		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and context.has("loot") and payloads.get("base/npc",{}).get("operations",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
+		if context.pool.is_empty() and not empty_inventory and not pile and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD pile association.")
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
 		var npc_payload: Dictionary = payloads.get("base/npc",{})

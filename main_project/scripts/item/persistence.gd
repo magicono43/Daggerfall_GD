@@ -288,6 +288,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 	if not p.has("native") and r.state.get("provenance") is Dictionary and r.state.provenance.has("condition-profile"): return failure("unsupported_condition_restore","Explicit per-unit condition profiles need the condition restore participant.")
 	if not r.get("pending_consumers") is Array: return failure("invalid_record","Explicit consumer diagnostic state required.")
 	if r.has("money"):
+		var origin: Variant = r.get("origin")
+		if not origin is Dictionary or origin.size() not in [2,4] or not State.Paths.valid_id(origin.get("owner","")) or not State.Paths.valid_id(origin.get("context","")) or (origin.size() == 4 and (not State.Paths.valid_id(origin.get("source","")) or not State.Paths.valid_id(origin.get("generation","")))): return failure("invalid_money","Original issuance/source provenance required.")
 		var m: Variant = r.money
 		if not m is Dictionary or m.get("form") not in ["coin","letter"]: return failure("invalid_money","Unsupported monetary instrument.")
 		var policy: Dictionary = authority.capacity.policy(r.profile,"denomination" if m.form == "coin" else "letter")
@@ -353,7 +355,7 @@ func _validate(p: Variant) -> Dictionary:
 		if context.has("collections") and (not context.collections is Dictionary or context.collections.size() != 2 or not State.Paths.valid_id(context.collections.get("provider","")) or not context.collections.get("types") is Array): return failure("invalid_custody","Complete collection provider declaration required.")
 		if context.has("loot") and (not preload("res://scripts/data/loot.gd").ids(context.loot) or context.has("capacity") or not context.has("collections")): return failure("invalid_custody","Explicit world loot grants required.")
 		if context.has("money"):
-			if not context.has("collections") or not context.money is Dictionary or context.money.size() != 4 or not State.Paths.valid_id(context.money.get("provider","")) or not State.Paths.valid_id(context.money.get("profile","")) or not context.money.get("coins") is Array or not context.money.get("letters") is Array: return failure("invalid_money","Complete money provider declaration required.")
+			if not context.has("collections") or not context.money is Dictionary or context.money.size() != 4+int(context.money.has("operations")) or not State.Paths.valid_id(context.money.get("provider","")) or not State.Paths.valid_id(context.money.get("profile","")) or not context.money.get("coins") is Array or not context.money.get("letters") is Array: return failure("invalid_money","Complete money provider declaration required.")
 		if context.has("capacity"):
 			if not context.has("collections") or not context.capacity is Dictionary or context.capacity.size() != 6 or context.capacity.get("kind") not in ["carried","wagon"]: return failure("invalid_custody","Typed capacity identity declaration required.")
 			for field in ["profile","actor","access","wagon","exit"]:
@@ -602,6 +604,14 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	authority.capacity.retire()
 	authority.money._receipts = _scope_values(p.money,ticket.scope)
 	authority.money._committed_quotes = p.quotes.duplicate(true)
+	authority.money._cursors.clear(); authority.money._quote_cursors.clear()
+	for key: String in p.money:
+		var receipt: Dictionary = p.money[key]
+		var claim: String = key.get_slice(":",0)+":"+key.get_slice(":",1)
+		authority.money._cursors[claim] = maxi(authority.money._cursors.get(claim,0),int(receipt.input.get("sequence",0)))
+		if receipt.outcome.has("quote"):
+			var q: Dictionary = receipt.outcome.quote
+			authority.money._quote_cursors[claim+":"+q.provider] = maxi(authority.money._quote_cursors.get(claim+":"+q.provider,0),int(q.sequence))
 	if p.has("native"):
 		_native_publication = ticket.duplicate(true)
 		var hydrated: Dictionary = native.hydrate(self,p.native,ticket)

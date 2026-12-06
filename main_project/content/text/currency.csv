@@ -1,0 +1,4 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,currency,en,gold_single,add,en,false,false,,false,Gold coin
+text-catalog-v1,text-token-v1,currency,en,gold_plural,add,en,false,false,,false,Gold coins
+text-catalog-v1,text-token-v1,currency,en,gold_unit,add,en,false,false,,false,gold

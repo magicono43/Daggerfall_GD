@@ -7,20 +7,54 @@ const IDs = preload("res://scripts/item/identity_allocator.gd")
 var _authority: WeakRef
 var _receipts := {}
 var _committed_quotes := {}
+var _cursors := {} # Current requester sequence; no completed operation history.
+var _quote_cursors := {} # Current provider/context quote sequence only.
 func _init(authority: RefCounted) -> void:
 	_authority = weakref(authority)
 func retire() -> void:
 	_receipts.clear()
 	_committed_quotes.clear()
+	_cursors.clear()
+	_quote_cursors.clear()
+func _claim(owner: Object, request: Dictionary) -> String:
+	var auth: Dictionary = _authority.get_ref().context(owner,request)
+	return auth.value.custody+":"+request.context if auth.ok else ""
+func _sequence_current(owner: Object, request: Dictionary) -> bool:
+	return A.integer(request.get("sequence"),1) and request.sequence > _cursors.get(_claim(owner,request),0)
+func release_delivery(owner: Object, request: Dictionary) -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	if not authority.context(owner,request).ok: return A.fail("stale_session")
+	var key := _key(owner,request)
+	var receipt: Dictionary = _receipts.get(key,{})
+	if receipt.is_empty() or receipt.input != request or not receipt.outcome.get("obligations",[]).is_empty(): return A.fail("unfinished_money_delivery")
+	if receipt.outcome.has("quote"):
+		var q: Dictionary = receipt.outcome.quote
+		_committed_quotes.erase(q.provider+":"+q.id)
+	_receipts.erase(key)
+	return {"ok":true}
+static func permits(binding: Dictionary, operation: String) -> bool:
+	return operation in binding.get("operations",["custody","intake","tender"])
+static func custody_binding(definitions: RefCounted) -> Dictionary:
+	var read: Dictionary = definitions.query(Data.DOMAIN,"profiles","baseline-money")
+	return {"profile":"baseline-money","provider":"builtin.physical-coins-v1","coins":read.record.value.order.duplicate(),"letters":[],"operations":["custody"]} if read.ok else {}
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 func binding_valid(owner: Object, value: Variant) -> bool:
-	if not value is Dictionary or value.size() != 4 or not Data.Paths.valid_id(value.get("provider","")) or not Data.Paths.valid_id(value.get("profile","")) or not Data.keys(value.get("coins")) or not Data.keys(value.get("letters")): return false
+	if not value is Dictionary or value.size() != 4+int(value.has("operations")) or not Data.Paths.valid_id(value.get("provider","")) or not Data.Paths.valid_id(value.get("profile","")) or not Data.keys(value.get("coins")) or not Data.keys(value.get("letters")): return false
+	if value.has("operations"):
+		if not Data.keys(value.operations) or value.operations.is_empty(): return false
+		for operation in value.operations:
+			if operation not in ["custody","loot","intake","tender"]: return false
 	var authority: RefCounted = _authority.get_ref()
 	var adapter: RefCounted = authority.definitions._adapters.get(Data.DOMAIN,{}).get("adapter")
-	if adapter == null or not adapter.supports(value.provider,"intake-v1") or not adapter.supports(value.provider,"quote-v1"): return false
+	if adapter == null or not adapter.supports(value.provider,"custody-v1"): return false
 	if not authority.capacity.policy(value.get("profile",""),"money").ok: return false
-	for method in ["money_intake","money_quote","money_complete","money_revision"]:
+	var methods: Array = []
+	if permits(value,"intake") or permits(value,"loot"): methods.append_array(["money_intake","money_revision"])
+	if permits(value,"tender"): methods.append_array(["money_quote","money_complete","money_revision"])
+	if (permits(value,"intake") or permits(value,"loot")) and not adapter.supports(value.provider,"intake-v1"): return false
+	if permits(value,"tender") and not adapter.supports(value.provider,"quote-v1"): return false
+	for method in methods:
 		if not A.signature(owner,method,0 if method == "money_revision" else 1,TYPE_INT if method == "money_revision" else TYPE_DICTIONARY): return false
 	for id in value.coins:
 		if not authority.capacity.policy(id,"denomination").ok: return false
@@ -35,12 +69,13 @@ func _response(owner: Object, method: String, request: Dictionary) -> Dictionary
 func policy(record: Dictionary) -> Dictionary:
 	var m: Dictionary = record.get("money",{})
 	if m.get("form") not in ["coin","letter"]: return A.fail("invalid_money")
+	if record.get("state") != preload("res://scripts/data/item_collections.gd").ordinary_state(): return A.fail("required_money_state_provider")
 	return {"ok":true,"eligible":m.form == "coin","cap":0,"contract":{"provider":"builtin.money-v1","state_rule":"exact-per-unit-v1","contents":{}},"provenance":m.provenance.duplicate(true)}
 func state_check(owner: Object, request: Dictionary, record: Dictionary, action: String) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)
 	if not auth.ok: return auth
-	if not auth.value.has("money"): return A.fail("unauthorized")
+	if not auth.value.has("money") or not permits(auth.value.money,"custody"): return A.fail("unauthorized")
 	var m: Dictionary = record.money
 	if m.profile not in auth.value.money["coins" if m.form == "coin" else "letters"]: return A.fail("unauthorized")
 	if action in ["consume","intake"]: return A.fail("required_money_participant")
@@ -50,15 +85,18 @@ func intake(owner: Object, request: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)
 	if not auth.ok: return auth
-	if not auth.value.has("money") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
+	if not auth.value.has("money") or not permits(auth.value.money,"intake") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
 	for field in request:
-		if field not in ["session","context","request","profile","quantity","face"]: return A.fail("invalid_request")
+		if field not in ["session","context","request","sequence","profile","quantity","face"]: return A.fail("invalid_request")
 	var key := _key(owner,request)
 	if authority.loot.claimed(key) or authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if _receipts.has(key): return _receipts[key].outcome.duplicate(true) if _receipts[key].input == request else A.fail("request_conflict")
+	if not _sequence_current(owner,request): return A.fail("stale_money_sequence")
 	if not authority._begin(request): return A.fail("busy")
 	var result := _intake(owner,request,auth.value)
-	if result.get("committed",false): _receipts[key] = {"input":request.duplicate(true),"outcome":result.duplicate(true)}
+	if result.get("committed",false):
+		_cursors[_claim(owner,request)] = request.sequence
+		_receipts[key] = {"input":request.duplicate(true),"outcome":result.duplicate(true)}
 	return authority._end(result)
 func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
@@ -73,13 +111,14 @@ func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary
 
 func prepare_intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
-	if not auth.has("money"): return A.fail("unauthorized_intake")
+	if not auth.has("money") or not (permits(auth.money,"intake") or permits(auth.money,"loot")): return A.fail("unauthorized_intake")
 	var form: String = "coin" if request.get("profile") in auth.money.coins else "letter"
 	if request.get("profile") not in auth.money["coins" if form == "coin" else "letters"] or not A.integer(request.get("quantity"),1,2147483647): return A.fail("unauthorized_intake")
 	if form == "letter" and (request.quantity != 1 or not A.integer(request.get("face"),1)): return A.fail("invalid_letter")
 	if form == "coin" and request.has("face"): return A.fail("invalid_request")
 	var p: Dictionary = authority.capacity.policy(request.profile,"denomination" if form == "coin" else "letter")
 	if not p.ok: return p
+	if form == "coin" and not A.multiply(request.quantity,p.value.value).ok: return A.fail("overflow")
 	var revision: Variant = owner.money_revision()
 	if not A.integer(revision): return A.fail("provider_failure")
 	var authorized := _response(owner,"money_intake",request)
@@ -88,15 +127,19 @@ func prepare_intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dic
 	if not authority.context(owner,request).ok: return A.fail("stale_session")
 	if owner.money_revision() != revision: return A.fail("stale_admission")
 	var monetary := {"form":form,"profile":request.profile,"unit":p.value.unit,"provenance":p.value.provenance.duplicate(true)}
-	if form == "coin": monetary.value = p.value.value
+	if form == "coin": monetary.value = int(p.value.value)
 	else: monetary.merge({"issuer":p.value.issuer,"remaining":request.face,"provider":p.value.provider,"version":Data.VERSION})
 	var record := {"definition":p.identity.duplicate(true),"profile":request.profile,"kind":"money","category":"semantic","stack_type":"money","material":"","style":"","dye":"","condition":0,"maximum_condition":0,"value":0,"weight_nanokg":p.value.nanokg,"weight_kg":float(p.value.nanokg)/1000000000.0,"quantity":request.quantity,"revision":1,"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"money":monetary,"custody":{"owner":auth.custody,"context":request.context},"identity_category":"stack" if form == "coin" else "item","pending_consumers":["save"]}
+	# DATA's JSON reader admits integral numeric values; live money remains integer.
+	record.weight_nanokg = int(p.value.nanokg); record.quantity = int(request.quantity)
+	record["origin"] = {"owner":auth.custody,"context":request.context}
 	return {"ok":true,"record":record}
 
 ## Gold formula units map through the source's existing monetary policy. No
 ## rounding, silently dropped remainder or invented fractional coin is allowed.
 func prepare_loot_coin(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
+	if not auth.has("money") or not (permits(auth.money,"loot") or permits(auth.money,"intake")): return A.fail("unauthorized_loot_money")
 	var amount := gold_formula_amount(owner,request,request.quantity)
 	if not amount.ok: return amount
 	var denomination: Dictionary = authority.capacity.policy(request.profile,"denomination")
@@ -113,6 +156,7 @@ func wallet(owner: Object, request: Dictionary, container: Dictionary) -> Dictio
 	var found: Dictionary = authority.collections.projection(owner,request,container)
 	if not found.ok: return found
 	var counts := {}
+	var totals := {}
 	var letters: Array = []
 	for r: Dictionary in found.entries:
 		if not r.has("money"): continue
@@ -121,7 +165,12 @@ func wallet(owner: Object, request: Dictionary, container: Dictionary) -> Dictio
 			var sum := A.add(counts.get(r.profile,0),r.quantity)
 			if not sum.ok: return sum
 			counts[r.profile] = sum.value
-	return {"ok":true,"counts":counts,"letters":letters}
+			var value := A.multiply(r.quantity,r.money.value)
+			if not value.ok: return value
+			var total := A.add(totals.get(r.money.unit,0),value.value)
+			if not total.ok: return total
+			totals[r.money.unit] = total.value
+	return {"ok":true,"counts":counts,"totals":totals,"letters":letters}
 
 func gold_formula_amount(owner: Object, request: Dictionary, gold: Variant) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
@@ -139,11 +188,12 @@ func _quote(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
 	if not result.ok: return result
 	var q: Variant = result.get("quote")
 	if result.size() != 2 or not quote_valid(q,auth.money.provider): return A.fail("provider_failure")
+	for field: String in ["sequence","revision","price","fees","coin_offer"]: q[field] = int(q[field])
 	return {"ok":true,"quote":q}
 
 ## Same complete typed quote envelope for live admission and retained facts.
 static func quote_valid(q: Variant, provider: String) -> bool:
-	if not q is Dictionary or q.size() != 17: return false
+	if not q is Dictionary or q.size() != 18 or not A.integer(q.get("sequence"),1): return false
 	for field in ["id","unit","region","institution","provider"]:
 		if not Data.Paths.valid_id(q.get(field,"")): return false
 	if q.provider != provider or not A.integer(q.get("revision")) or not A.integer(q.get("price")) or not A.integer(q.get("fees")) or not A.integer(q.get("coin_offer")) or q.get("tender") not in ["exact","change"] or typeof(q.get("wagon")) != TYPE_BOOL or not Data.keys(q.get("rates")): return false
@@ -197,8 +247,8 @@ func prepare(owner: Object, request: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)
 	if not auth.ok: return auth
-	if not auth.value.has("money") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
-	if request.size() != 3: return A.fail("invalid_request")
+	if not auth.value.has("money") or not permits(auth.value.money,"tender") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
+	if request.size() != 4 or not _sequence_current(owner,request): return A.fail("stale_money_sequence")
 	if not authority._begin(request): return A.fail("busy")
 	return authority._end(_prepare(owner,request,auth.value))
 func _prepare(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary:
@@ -316,7 +366,7 @@ func commit(owner: Object, request: Dictionary, accepted: Dictionary) -> Diction
 	var authority: RefCounted = _authority.get_ref()
 	var auth: Dictionary = authority.context(owner,request)
 	if not auth.ok: return auth
-	if not auth.value.has("money") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
+	if not auth.value.has("money") or not permits(auth.value.money,"tender") or not Data.Paths.valid_id(request.get("request","")): return A.fail("unauthorized")
 	var key := _key(owner,request)
 	if authority.loot.claimed(key) or authority._receipts.has(key) or authority._generation.has(key) or authority.collections._receipts.has(key) or authority.equipment.request_claimed(key) or authority.condition.request_claimed(key): return A.fail("request_conflict")
 	if not authority._begin(request): return A.fail("busy")
@@ -325,10 +375,13 @@ func commit(owner: Object, request: Dictionary, accepted: Dictionary) -> Diction
 		if previous.has("recovery"): return authority._end(A.fail("restored_operation_requires_recovery"))
 		if previous.input != request or previous.accepted != accepted: return authority._end(A.fail("request_conflict"))
 		return authority._end(_acknowledge(owner,key))
+	if not _sequence_current(owner,request): return authority._end(A.fail("stale_money_sequence"))
 	var prepared := _prepare(owner,request,auth.value)
 	if not prepared.ok: return authority._end(prepared)
 	if prepared != accepted: return authority._end({"ok":false,"kind":"renewed_acceptance_required","prepared":prepared})
 	var quote_key: String = auth.value.money.provider+":"+prepared.quote.id
+	var quote_claim: String = _claim(owner,request)+":"+auth.value.money.provider
+	if prepared.quote.sequence <= _quote_cursors.get(quote_claim,0): return authority._end(A.fail("stale_quote_sequence"))
 	if _committed_quotes.has(quote_key): return authority._end(A.fail("quote_already_committed"))
 	var result: Dictionary = authority.collections._commit(owner,request.merged({"action":"tender"},true),prepared.plan,prepared.categories,"tender",_guard.bind(owner,request,prepared))
 	if not result.ok: return authority._end(result)
@@ -340,6 +393,8 @@ func commit(owner: Object, request: Dictionary, accepted: Dictionary) -> Diction
 	result.obligations = ["econ-acknowledgment"]
 	_receipts[key] = {"input":request.duplicate(true),"accepted":accepted.duplicate(true),"outcome":result.duplicate(true)}
 	_committed_quotes[quote_key] = key
+	_cursors[_claim(owner,request)] = request.sequence
+	_quote_cursors[quote_claim] = prepared.quote.sequence
 	return authority._end(_acknowledge(owner,key))
 func _guard(owner: Object, request: Dictionary, accepted: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()

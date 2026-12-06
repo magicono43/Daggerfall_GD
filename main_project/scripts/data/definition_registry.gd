@@ -517,6 +517,7 @@ func item_persistence_compatibility() -> Dictionary:
 		var records := {}
 		for id: String in resource.records:
 			var record: Dictionary = resource.records[id]
+			if key == "item.capacity-tender:profiles" and record.value.get("kind") == "coin-display": continue
 			var fields := {}
 			for field: String in record.fields: fields[field] = _durable_item_source(record.fields[field])
 			var contributors: Array = []

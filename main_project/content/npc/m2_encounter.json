@@ -169,6 +169,75 @@
           "license": "Project-authored composition; DFU data MIT, content/items/DFU_LICENSE.txt"
         }
       }
+    },
+    {
+      "id": "ph-g1-opening-rat",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "slot",
+        "layout": "packs/ph#privateers-hold",
+        "placement": "placement-00001",
+        "record": "record-00216",
+        "archetypes": [
+          "m2-rat"
+        ],
+        "poses": [
+          {
+            "sole": [
+              12.75,
+              0,
+              -43.8
+            ],
+            "forward": [
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "sole": [
+              12.75,
+              0,
+              -38.8
+            ],
+            "forward": [
+              0,
+              0,
+              -1
+            ]
+          },
+          {
+            "sole": [
+              9.75,
+              0,
+              -41.8
+            ],
+            "forward": [
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "sole": [
+              15.75,
+              0,
+              -41.8
+            ],
+            "forward": [
+              -1,
+              0,
+              0
+            ]
+          }
+        ],
+        "required": true,
+        "provenance": {
+          "source": "PH-14 G1 authored encounter using the qualified opening-room poses in the same block of the full PH layout; not a complete creature population",
+          "license": "Project-authored",
+          "version": "m2-melee-native-v1"
+        }
+      }
     }
   ]
 }

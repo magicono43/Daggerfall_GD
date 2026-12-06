@@ -5,6 +5,8 @@ func declare(providers: RefCounted) -> Dictionary:
 	media = providers.media
 	definitions = providers.definitions
 	if media == null: return {"ok":false,"reason":"Inventory art requires the media resolver."}
+	var coin: Dictionary = media.register_target("inventory.coin.gold","image",[],_coin_baseline)
+	if not coin.ok: return coin
 	for key in preload("res://scripts/data/equipment_sounds.gd").KEYS:
 		var checked: Dictionary = media.register_target("inventory.equip."+key,"audio",[],_equip_baseline.bind(key))
 		if not checked.ok: return checked
@@ -28,6 +30,14 @@ func declare(providers: RefCounted) -> Dictionary:
 	return {"ok":true}
 
 var _icons := {}
+func _coin_baseline() -> Dictionary:
+	var source: Dictionary = classic.inventory_icon_source(216,1)
+	if not source.ok: return source
+	source.pixels["ok"] = true
+	var rgba: Dictionary = preload("res://scripts/data/classic_image.gd").new().rgba(source.pixels,source.colors,0)
+	if not rgba.ok: return rgba
+	var image := Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)
+	return {"ok":true,"image":image,"texture":ImageTexture.create_from_image(image)}
 var _equip_clips := {}
 var _equip_voices: Array[WeakRef] = []
 var equip_submissions := 0
@@ -81,6 +91,9 @@ func paperdoll(core: RefCounted, context: Dictionary, equipment: Dictionary) -> 
 	return doll_compositor.compose(core,context,equipment)
 
 func item_icon(record: Dictionary) -> Dictionary:
+	if record.get("money",{}).get("form") == "coin":
+		var display: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
+		return resolve(display.record.value.icon) if display.ok else {"ok":false}
 	var visual: Dictionary = record.get("visual",{})
 	if visual.get("provider") != "classic-item-appearance-v1": return {"ok":false}
 	var key := str(visual)+str(record.get("kind"))

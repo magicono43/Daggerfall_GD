@@ -125,6 +125,13 @@ Preparation starts no implementation or dispatch.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-14 G1 enabling delivery, 2026-12-05:** [Physical gold evidence](evidence/PH-14-G1-2026-12-05.md)
+extends accepted IMP-017/021 through one authored Explore PH source, stock
+inventory, durable WORLD piles and settled native restoration. Later ECON/QUEST
+callers can consume the same scoped ITEM issuance/custody/tender interfaces.
+This does not complete full IMP-037 or waive its prerequisites, all treasure
+markers/population, parent PH-14/20/22 or separately authorized checkpoints.
+
 **2026-12-03 review.** This companion to the
 [recreation work list](PRIVATEERS_HOLD_RECREATION_REVIEW.md) shows **unfinished
 implementation only**. Designs are already approved. Completed component

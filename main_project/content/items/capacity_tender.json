@@ -94,6 +94,31 @@
         "nanokg": null,
         "kind": "weight"
       }
+    },
+    {
+      "id": "display-gold",
+      "value": {
+        "schema": "item-capacity-tender-v1",
+        "kind": "coin-display",
+        "denomination": "gold",
+        "singular": {
+          "collection": "currency",
+          "key": "gold_single"
+        },
+        "plural": {
+          "collection": "currency",
+          "key": "gold_plural"
+        },
+        "unit_label": {
+          "collection": "currency",
+          "key": "gold_unit"
+        },
+        "icon": "inventory.coin.gold",
+        "provenance": {
+          "source": "PH-14 G1 authored text; DFU ItemTemplates index 276 worldTextureArchive 216 record 1, source pixels resolved externally",
+          "license": "Project-authored text; DFU MIT metadata, external classic pixels not redistributed"
+        }
+      }
     }
   ]
 }

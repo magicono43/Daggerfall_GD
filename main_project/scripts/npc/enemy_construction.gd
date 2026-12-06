@@ -58,6 +58,11 @@ func collection_now() -> int:
 	return int(clock.timestamp) if clock.get("ok",false) else -1
 func loot_complete(r: Dictionary) -> Dictionary:
 	return {"ok":construction_current(r.session,r.context)}
+func money_revision() -> int: return 1
+func money_intake(r: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if faults.get("money_unavailable",false): return failure("required_money_provider")
+	return {"ok":true,"authorized":true} if construction_current(r.get("session",""),r.get("context","")) and core.items.loot.coin_request_current(self,r) else failure("unauthorized_money_source")
 
 func collection_revision() -> int: return 1
 func collection_state(_request: Dictionary) -> Dictionary: return failure("required_state_provider")
@@ -212,10 +217,10 @@ func _advance(s: Dictionary) -> Dictionary:
 				if template not in pool: pool.append(template)
 			loot_profiles.append(s.loadout.loot.profile)
 		var layout: String = "" if s.loadout.equipment_layout == "none" else s.loadout.equipment_layout
-		if not pool.is_empty():
+		if not pool.is_empty() or not loot_profiles.is_empty():
 			var bound: Dictionary = core.items.bind_enemy_constructor(self,r.session,s.actor,pool,layout,loot_profiles)
 			if not bound.ok: return bound
-		if not pool.is_empty() and not s.has("inventory"):
+		if (not pool.is_empty() or not loot_profiles.is_empty()) and not s.has("inventory"):
 			var created: Dictionary = core.items.collections.execute(self,{"session":r.session,"context":s.actor,"request":_work_id(s,"inventory"),"action":"create","name":"inventory"})
 			if not created.ok: return created
 			s.inventory = created.collection.id.duplicate(true)

@@ -25,6 +25,14 @@ func text(parent: Control, value: String, rect: Rect2, small := false) -> Label:
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	node.add_theme_font_override("font",art.small_font(ThemeDB.fallback_font) if small else art.popup_font(ThemeDB.fallback_font))
 	node.add_theme_font_size_override("font_size",4 if small else 7)
+	var font: Font = node.get_theme_font("font")
+	if not value.is_empty():
+		var unsupported := false
+		for index in value.length():
+			if value.unicode_at(index) not in [9,10,13,32] and not font.has_char(value.unicode_at(index)): unsupported = true; break
+		if unsupported:
+			var projected: Dictionary = view.shell.host.controller.providers.presentation.literal(value,"small-ui")
+			node.text = projected.text; node.add_theme_font_override("font",projected.font); node.set_meta("text_diagnostics",projected.diagnostics)
 	node.add_theme_color_override("font_color",Color("eee8cd") if small else Color("dede25"))
 	node.add_theme_color_override("font_shadow_color",Color("343526"))
 	node.add_theme_constant_override("shadow_offset_x",1); node.add_theme_constant_override("shadow_offset_y",1)
@@ -88,7 +96,7 @@ func render(stock: RefCounted) -> void:
 	for spec in [["info",36],["equip",58],["remove",80],["use",103]]:
 		var action: String = spec[0]
 		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
-	button(root,"gold","Gold management unavailable",Rect2(226,126,31,14),func(): view.feedback_message("Gold management is not available in this inventory yet."))
+	button(root,"gold","Carried coins · choose a quantity to drop",Rect2(226,126,31,14),view.gold,true,view.category == "gold")
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
 	# DFU uses the default FONT0003 at 0.43 scale, not the narrow FONT0002.
 	details = text(root,"",Rect2(225,145,35/0.43,32/0.43))
@@ -271,6 +279,8 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 				var fit := minf(1.0,54.0/maxf(1,width))
 				readout.scale = Vector2.ONE*fit; readout.size = Vector2(54/fit,7/fit)
 				view._pane_nodes["carry-readout"] = readout
+				var balance := text(root,view.coin_balance_text(),Rect2(165,36,56,10),true)
+				balance.tooltip_text = view.notice; view._pane_nodes["coin-balance"] = balance
 	for index in maxi(16,ceili(entries.size()/2.0)*2):
 		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
 		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])

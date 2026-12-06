@@ -2,6 +2,50 @@
 
 # ITEM capacity and tender v1
 
+## PH-14 G1 current physical-coin extension
+
+The [G1 execution ledger](evidence/PH-14-G1-2026-12-05.md) records current work
+and exact verification status. The following supersedes the historical money
+receipt/lifetime and production-unavailable statements below in this bounded scope.
+
+`money.operations` explicitly selects `custody`, source-scoped `loot`, `intake`
+and/or `tender`. Legacy component declarations without this field retain their
+full-participant meaning. The stock player, pile and native-loader declarations
+receive custody only; no mint, quote, letter or bank permission follows from a
+wallet projection. NPC `loot` intake checks the actual unresolved assignment,
+source/generation and selected denomination/count, and closes at publication.
+Neither a valid empty profile nor a gold-only profile requires a dummy template.
+
+Standalone intake and tender requests include a positive increasing `sequence`
+within their exclusive custody/context. Quotes include their provider/context
+`sequence` separately from mutable offer `revision`. ITEM keeps current cursors,
+and only unfinished delivery/acknowledgement records and quote indexes. Exact
+current-operation retries return the retained result. After acknowledgement the
+requester calls `money.release_delivery(owner, request)`; that removes the receipt
+and associated quote index. Completed request/quote histories are not retained.
+These current-operation cursors expire with the owning scope. A restored pending
+operation rebuilds its cursors from its retained work; no completed payment replay
+is needed. Production native composition rejects unfinished settlement.
+
+Coin `origin` retains its issuing custody/context and, for assigned loot, original
+source/generation. Splits/moves copy it, and compatible merges include this origin
+as well as denomination identity, unit/value, weight and ordinary state. This is
+current possession provenance, not an action or arithmetic replay journal.
+
+Wallet `counts` and per-unit `totals` are checked projections from the sole ITEM
+store. Coin Info reads nominal `money.value`, never generic `record.value`.
+Physical denominations require positive exact weight. Required `coin-display`
+records provide singular/plural/unit text references and image targets through
+ordinary DATA/MOD/text/media publication. Presentation is separate from monetary
+identity and excluded from ITEM's mechanical compatibility signature. No fixed
+exchange ratio, automatic denomination conversion or extra vanilla currency is
+introduced. Missing/wrong-kind required display dependencies reject publication.
+
+Later ECON/QUEST sources must supply actual scoped issuance/settlement authority
+and their own current-operation lifetime. Current possession transfers, capacity,
+quotes and tender continue against the same live records. G1 does not dispatch
+IMP-037 or enable a live merchant, wagon, credit issuer, account or reward engine.
+
 **2026-11-28 IMP-018 Increment 3:** Increment 3 condition changes/retirement continue through collection/capacity commitment and share retained operation identities with tender. A pending source lifecycle cannot be consumed or transferred around its recovery guard. No repair prices, jobs or new ECON settlement are supplied. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
 
 **Increment-4 participant extension:** [ITEM persistence v1](ITEM_PERSISTENCE_CONTRACT.md) adds isolated capture, decimal high-water preservation, durable custody/context/request operation identity, exact-load preflight and gated atomic hydration. Earlier statements that native ITEM capture is pending describe prior delivery scopes. Full SAVE/room orchestration and live-owner gates remain with their named tasks.

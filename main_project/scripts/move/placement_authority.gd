@@ -385,6 +385,55 @@ func ground_context(scope: String) -> Dictionary:
 	if typeof(ready.get("ok")) != TYPE_BOOL or not ready.ok: return {"ok":false,"reason":"Current collision geometry unavailable."}
 	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
 
+## PH-G1 ordinary placement: 0.30 x 0.08 x 0.30 m, 0.65 m forward,
+## at most 1 m down from 0.30 m above the feet. Never relocate laterally.
+func prepare_ground_pile(owner: Object, scope: String) -> Dictionary:
+	if owner != core.world or scope != _actor_scope or not core.snapshot().ready or _committing: return {"ok":false,"kind":"ground_drop_rejected","reason":"Current MOVE placement required."}
+	var pose := sensory_pose(scope,_state.get("ticket",{}))
+	if not pose.ok: return pose
+	var sole: Vector3 = pose.position-Vector3.UP*(float(pose.shape.height)*0.5+0.01)
+	var forward: Vector3 = pose.forward; forward.y = 0
+	var centre: Vector3 = sole+forward.normalized()*0.65+Vector3.UP*0.30
+	var checked := _ground_pile_support(_state.ticket,centre,1.0,[pose.rid])
+	if not checked.ok: return checked
+	var eye: Vector3 = pose.eye
+	var ray := PhysicsRayQueryParameters3D.create(eye,Vector3(checked.position[0],checked.position[1]+0.04,checked.position[2]),0xFFFFFFFF & ~(1<<20),[pose.rid])
+	var hit: Dictionary = assembly.placement_space(_state.ticket).intersect_ray(ray)
+	if not hit.is_empty() and eye.distance_to(hit.position)+0.002 < eye.distance_to(ray.to): return {"ok":false,"kind":"ground_drop_rejected","reason":"The drop position is blocked."}
+	checked.serial = _serial
+	checked.ticket = _state.ticket.duplicate(true)
+	return checked
+
+func _ground_pile_support(ticket: Dictionary, centre: Vector3, depth: float, excluded: Array[RID]) -> Dictionary:
+	var failure := {"ok":false,"kind":"ground_drop_rejected","reason":"No clear reachable ground support for this pile."}
+	var ready: Dictionary = assembly.readiness(ticket)
+	var environment: Dictionary = assembly.actor_environment(ticket)
+	var shape := BoxShape3D.new(); shape.size = Vector3(0.30,0.08,0.30)
+	if not ready.get("activated",false) or not ready.get("collision_ready",false) or not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(centre-shape.size/2,shape.size)): return failure
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null: return failure
+	var query := PhysicsShapeQueryParameters3D.new(); query.shape = shape
+	query.transform.origin = centre; query.margin = 0.001; query.exclude = excluded
+	query.collision_mask = 0xFFFFFFFF & ~(1<<20)
+	if not space.intersect_shape(query,1).is_empty(): return failure
+	query.motion = Vector3.DOWN*depth
+	var cast := space.cast_motion(query)
+	if cast.size() != 2 or cast[0] >= 1.0: return failure
+	query.transform.origin += query.motion*cast[1]; query.motion = Vector3.ZERO
+	var contact := space.get_rest_info(query)
+	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure
+	var support: Dictionary = assembly.corpse_support(ticket,contact)
+	if not support.get("ok",false): return failure
+	var position: Vector3 = centre+Vector3.DOWN*depth*cast[0]
+	return {"ok":true,"position":[position.x,position.y,position.z],"support":support}
+
+func validate_ground_pile(owner: Object, scope: String, ticket: Dictionary, record: Dictionary) -> Dictionary:
+	if owner != core.world or core.world._scope != scope: return {"ok":false,"kind":"ground_drop_rejected"}
+	var p: Array = record.placement
+	var checked := _ground_pile_support(ticket,Vector3(p[0],p[1],p[2]),0.02,[])
+	if checked.ok: checked.support.erase("ticket")
+	return {"ok":true} if checked.ok and checked.support == record.support else {"ok":false,"kind":"ground_drop_rejected","reason":"Saved ground-pile support changed."}
+
 ## Detached posture preparation, revalidated after all external preflight callbacks.
 ## The existing placement capsule supplies standing dimensions. No pose is changed.
 func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary, mechanism: Dictionary = {}) -> Dictionary:

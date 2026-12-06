@@ -6,6 +6,21 @@
 
 # Assigned loot — IMP-021 Increment 1
 
+## PH-14 G1 physical-coin source extension
+
+The [G1 delivery](evidence/PH-14-G1-2026-12-05.md) enables actual NPC mixed,
+gold-only and empty profiles without inventing a construction template. Required
+templates and selected denomination are separate projections. Monetary selection
+must belong to the supported resolved accounting/custody mapping; nonintegral
+conversion rejects without rounding or shortened publication.
+
+NPC money authority checks the actual unfinished source/generation assignment,
+selected denomination and exact converted quantity. Its `loot` capability is
+distinct from custody/intake/tender; committed sources, UI and native loaders have
+no general issuance grant. Current assigned/empty facts and original source
+provenance survive death/custody/native restoration. Completed source delivery
+work is released under the existing assignment lifetime; no death/load reroll.
+
 **IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
 composes original NPC assignment/gear/loot receipts with actual ITEM custody and
 corpse/interaction outcomes. Native hydration neither reassigns contents nor
