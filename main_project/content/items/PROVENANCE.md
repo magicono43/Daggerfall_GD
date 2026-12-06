@@ -226,3 +226,14 @@ mechanics and current state. DFU MIT obligations remain in `DFU_LICENSE.txt`;
 classic bytes and reference files stay external/read-only. See the
 [armor contract](../../../design_docs/development/ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
 and its linked execution evidence for source hashes, focused results and limits.
+
+### A1 mod-support review — 2026-12-05
+
+The [focused review/repairs](../../../design_docs/development/evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md)
+resolves names from the actual base-template identity, validates default dyes at
+their consuming templates, permits unused hidden-armor naming dependencies to be
+omitted, and rejects required labels with no visible literal text. No baseline
+data value, source palette, geometry, dye code, property formula or native schema
+changed. Independent profile/category/material/dye fixture identities and literal
+French text are project-authored disposable test inputs, not new DFU data adoption.
+Existing licenses and external/read-only source obligations remain unchanged.

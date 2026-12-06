@@ -1,5 +1,12 @@
 # PH-15 C2 weapon material presentation
 
+**A1 focused mod-review repairs, 2026-12-05:** Names now follow ITEM's resolved
+base-definition identity rather than assuming the construction-profile ID is the
+base-template ID. Required labels must decode to visible literal text; a bare
+authored record terminator rejects while normal terminated literals remain valid.
+Armor may omit unused naming dependencies when all profiles are hidden. See the
+[focused review](evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md).
+
 **PH-15 A1 armor extension, 2026-12-05:** The same stable `weapon-display`
 service now supplies armor category labels, shared material labels, explicit
 helm/shield disclosure and a typed armor long-name format. The cache includes

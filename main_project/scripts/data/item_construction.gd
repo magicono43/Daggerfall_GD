@@ -107,10 +107,15 @@ func validate_references(resources: Dictionary) -> Array:
 			if body not in policy.bodies: issues.append({"source":id,"reason":"Missing body mapping."})
 		for dye in v.dyes:
 			if dye not in policy.dyes: issues.append({"source":id,"reason":"Missing dye mapping."})
+		var uses_material: bool = v.type == "weapon" or v.styles.keys().any(func(category): return policy.categories.get(category,{}).get("mode") == "material")
 		for material in v.materials:
-			if records.get(material,{}).get("value",{}).get("kind") != "material": issues.append({"source":id,"reason":"Compatible material mapping missing."})
+			var mapped: Dictionary = records.get(material,{}).get("value",{})
+			if mapped.get("kind") != "material": issues.append({"source":id,"reason":"Compatible material mapping missing."})
+			elif uses_material and mapped.dye not in v.dyes: issues.append({"source":id,"reason":"Compatible material default dye is outside template dye inventory: "+material+"/"+mapped.dye})
 		for category in v.styles:
 			if category not in ["neutral","weapon"] and not policy.categories.has(category): issues.append({"source":id,"reason":"Missing category mapping."})
+			var category_policy: Dictionary = policy.categories.get(category,{})
+			if v.type == "armor" and not category_policy.is_empty() and category_policy.mode != "material" and category_policy.dye not in v.dyes: issues.append({"source":id,"reason":"Category default dye is outside template dye inventory: "+category+"/"+category_policy.dye})
 			for variant in v.styles[category].values():
 				if int(variant) >= maxi(1,int(base.value.data.variants)) or int(v.visual.record)+int(variant) > 127: issues.append({"source":id,"reason":"Visual variant outside template inventory."})
 				for archive in v.visual.archives.values():

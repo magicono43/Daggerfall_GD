@@ -626,6 +626,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-combat-v1": script = "res://tests/ph_material_cases.gd" if str(fixture.get("stage","")).begins_with("materials-") else "res://tests/ph_combat_cases.gd"
 		if fixture.get("fixture") == "ph-combat-v1" and str(fixture.get("stage","")).begins_with("materials-review-"): script = "res://tests/ph_material_review_cases.gd"
 		if fixture.get("fixture") == "ph-combat-v1" and str(fixture.get("stage","")).begins_with("armor-"): script = "res://tests/ph_armor_cases.gd"
+		if fixture.get("fixture") == "ph-combat-v1" and str(fixture.get("stage","")).begins_with("armor-review-"): script = "res://tests/ph_armor_review_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "launch-audit-v1": script = "res://tests/launch_audit.gd"
 		if fixture.get("fixture") == "catalog-projections-v1": script = "res://tests/catalog_projection_cases.gd"

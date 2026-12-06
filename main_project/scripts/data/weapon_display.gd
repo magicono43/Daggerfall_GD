@@ -18,7 +18,7 @@ static func validate(v: Dictionary) -> String:
 		if not Paths.valid_id(material) or not text_reference(v.materials[material]): return "Explicit material text reference required."
 	if v.has("armor"):
 		var armor: Variant = v.armor
-		if not armor is Dictionary or armor.size() != 3 or not text_reference(armor.get("format")) or not armor.get("profiles") is Dictionary or armor.profiles.is_empty() or armor.profiles.size() > 256 or not armor.get("categories") is Dictionary or armor.categories.is_empty() or armor.categories.size() > 256: return "Bounded armor display profiles, category text and format required."
+		if not armor is Dictionary or armor.size() != 3 or not text_reference(armor.get("format")) or not armor.get("profiles") is Dictionary or armor.profiles.size() > 256 or not armor.get("categories") is Dictionary or armor.categories.size() > 256: return "Bounded armor display profiles, category text and format required."
 		for profile in armor.profiles:
 			if not Paths.valid_id(profile) or armor.profiles[profile] not in ["ordinary-material","hidden-material"]: return "Explicit armor disclosure required, including helms and shields."
 		for category in armor.categories:
@@ -30,6 +30,11 @@ static func text_reason(resources: Dictionary, ref: Dictionary, required: Array)
 	if v.is_empty() or v.get("optional",true) or v.get("required") != required: return "Required weapon display text/signature missing."
 	var entry: Dictionary = v.get("entries",{}).get(v.get("base",""),{})
 	if not entry.get("usable",false) or entry.get("suppressed",false) or not Tokens.require_structure(entry.get("tokens",[]),[]).ok: return "Usable literal base display text required."
+	if required.is_empty():
+		var literal := ""
+		for token: Dictionary in entry.get("tokens",[]):
+			if token.kind == "text": literal += token.text
+		if literal.strip_edges().is_empty(): return "Required display label must contain visible literal text."
 	return ""
 
 static func references(resources: Dictionary, v: Dictionary) -> Array:
@@ -48,7 +53,9 @@ static func references(resources: Dictionary, v: Dictionary) -> Array:
 		for material in p.materials:
 			if not v.materials.has(material): issues.append({"source":profile,"reason":"Disclosed weapon material name missing: "+material})
 	if v.has("armor"):
-		reason = text_reason(resources,v.armor.format,ARMOR_FORMAT)
+		# Hidden/unlisted profiles return their base name before reading a format.
+		var disclosed: bool = v.armor.profiles.values().has("ordinary-material")
+		reason = text_reason(resources,v.armor.format,ARMOR_FORMAT) if disclosed else ""
 		if not reason.is_empty(): issues.append({"source":"armor-display","reason":reason})
 		var categories: Dictionary = construction.get("policy",{}).get("value",{}).get("categories",{})
 		for category in v.armor.categories:

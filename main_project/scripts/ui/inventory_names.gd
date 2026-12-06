@@ -1,7 +1,10 @@
 extends RefCounted
 ## Pure, bounded name projection. No enchantment payload or knowledge mutation.
 static func resolve(definitions: RefCounted, text: RefCounted, record: Dictionary) -> Dictionary:
-	var base_read: Dictionary = definitions.query("item-spell.inputs","catalog",record.profile)
+	# A construction profile can adapt an independently identified base template.
+	# ITEM retains that resolved identity; profile spelling is not a base-item key.
+	var template: String = record.get("definition",{}).get("record",record.profile)
+	var base_read: Dictionary = definitions.query("item-spell.inputs","catalog",template)
 	if not base_read.ok: return {"ok":false,"base":record.profile,"name":"<Missing item name>","material":""}
 	var base: String = base_read.record.value.data.name
 	var result := {"ok":true,"base":base,"name":base,"material":"","disclosure":"hidden-material"}

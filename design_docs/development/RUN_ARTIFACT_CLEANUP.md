@@ -1,3 +1,19 @@
+## 2026-12-05 PH-15 A1 focused mod-support review
+
+Compacted nine exact task-owned inactive direct-run roots, including isolated
+definition-stage storage. Archived/verified 205 input/runtime entries; removed
+215 files /2,626,497 logical bytes, including ten reproducible shader cache
+entries. Independently checked all 205 recovery entries, 114 retained evidence
+hashes and 448 current runtime-input hashes. All owned launchers returned;
+ordinary engine/decoder inventory was empty before planning and immediately
+before native PowerShell deletion. Exact descendant/no-reparse and recovery/
+evidence checks protected unique inputs and reports. Captures, original failures,
+fixture/source identities and compact logs remain; zero full copied builds or
+exports are retained. No unrelated historical artifact scan or external/reference/
+player storage mutation. Allocated storage was not measured. See the
+[review](evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md) and
+`main_project/tests/.checks/ph-armor-mod-review-audit-20261205/{deletion-plan,cleanup,verification}.json`.
+
 ## 2026-12-05 PH-15 A1 ordinary armor
 
 Compacted fourteen exact task-owned inactive direct-run roots, including an

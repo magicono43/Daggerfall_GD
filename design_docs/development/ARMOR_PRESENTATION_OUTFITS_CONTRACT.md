@@ -49,6 +49,11 @@ Armor-only display records may leave weapon profiles/material labels empty when
 they have no such consumers; unused weapon format text is not required. A reduced
 equipment composition with no armor/weapon construction needs no display service.
 Missing mappings/text that have real disclosed consumers still reject.
+The [focused follow-up review](evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md)
+refines this boundary: all-hidden/unlisted armor needs no unused category labels
+or format text. Required labels must decode to nonblank literal text; a bare
+record terminator is not a visible name. A normal terminal `record_end` remains
+valid after literal authored text.
 
 The bundled baseline discloses all eleven ordinary armor profiles, including
 helms/shields. This intentionally differs from classic default material omission
@@ -64,6 +69,9 @@ The name cache adds category to profile/kind/material, retaining the existing
 session/content-ticket/locale/generation epoch. It reads bounded point records;
 no whole-catalog name lookup or new persistent presentation state is introduced.
 The existing raw CSV import sidecar, text owner and font recovery remain in use.
+Base names follow ITEM's resolved `definition.record`, allowing construction
+profiles to reference independently identified base templates. This remains a
+single point lookup; profile spelling does not determine base identity.
 
 Existing construction and AV mappings supply all source geometry: category-specific
 cuirass, greaves, pauldrons, gauntlets and boots; shared helm variants and shield
@@ -101,6 +109,10 @@ the saved construction pool. It never reads the title's current choice, reconstr
 the suit, regrants possessions, heals condition or reruns equipment transitions.
 Current ITEM facts remain authoritative even when a saved outfit is no longer
 worn or its items have moved within supported custody. No old-save migration.
+Publication also checks that compatible material defaults and nonmaterial armor
+category defaults belong to each consuming template's allowed dyes. Globally
+declared dye support alone is insufficient. Existing supported codes and native
+visual projections remain unchanged; invalid defaults reject during preparation.
 
 | Record | Owner, purpose and consumers | Release condition |
 | --- | --- | --- |
