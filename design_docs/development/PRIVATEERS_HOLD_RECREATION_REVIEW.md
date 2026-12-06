@@ -1,3 +1,12 @@
+**PH-15 A1 implemented and focused-verified, 2026-12-05:** Ordinary Explore PH now offers twelve armor outfits (leather, chain and ten plate materials), all seven body pieces and four shield families through normal ITEM/equipment/UI. Actual loads stay below unchanged capacity. Localized disclosure, source-pixel/full-suit appearance, installed/loose custom materials, equipped cosmetics and independent native readers passed within the bounded scope. Prior C2 default saves remain compatible by an actual cold load. See [delivery/review/deferred gates](evidence/PH-15-A1-2026-12-05.md) and [armor contract](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md). User appearance/feel review, whole PH-15/22 acceptance, named joint/SAVE/milestone obligations and explicitly authorized comprehensive/exports remain open. Earlier prompt-preparation wording below is historical.
+
+**PH-15 A1 armor prompt prepared, 2026-12-05:** The user requested a fresh-agent
+[armor assignment](handoffs/PH-15-A1-ARMOR-CATEGORIES-MATERIALS-PROMPT.md) following
+the weapon work. It covers leather, chain and ten plate materials, all body pieces
+and shield families, bounded fresh-entry outfits, names/disclosure, palettes,
+cosmetic/custom-material overrides and native possession persistence. Preparation
+starts no implementation/checks and changes no delivery or acceptance status.
+
 **PH-15 C2 mod-support review and repairs, 2026-12-05:** Six scoped findings in
 name/disclosure consumers, required services, reachable palettes, raw CSV import
 and font coverage are repaired. [Review and focused evidence](evidence/PH-15-C2-MOD-SUPPORT-REVIEW-2026-12-05.md)

@@ -72,10 +72,44 @@
         },
         "provenance": {
           "disclosure": "PH-15 C2: explicit ordinary physical material only, independent of magical identity, effects and curses; no knowledge write.",
-          "source": "DFU 1.1.1 TextProvider.GetWeaponMaterialName, ItemHelper.ResolveItemLongName, Internal_Strings.csv (MIT; DFU_LICENSE.txt)"
+          "source": "DFU 1.1.1 TextProvider.GetWeaponMaterialName, ItemHelper.ResolveItemLongName, Internal_Strings.csv (MIT; DFU_LICENSE.txt)",
+          "armor": "PH-15 A1 ordinary construction disclosure includes helms/shields, intentionally differing from classic default omission. No magical identification."
         },
         "kind": "weapon-display",
-        "schema": "item-equipment-v1"
+        "schema": "item-equipment-v1",
+        "armor": {
+          "profiles": {
+            "dfu-item-102": "ordinary-material",
+            "dfu-item-103": "ordinary-material",
+            "dfu-item-104": "ordinary-material",
+            "dfu-item-105": "ordinary-material",
+            "dfu-item-106": "ordinary-material",
+            "dfu-item-107": "ordinary-material",
+            "dfu-item-108": "ordinary-material",
+            "dfu-item-109": "ordinary-material",
+            "dfu-item-110": "ordinary-material",
+            "dfu-item-111": "ordinary-material",
+            "dfu-item-112": "ordinary-material"
+          },
+          "categories": {
+            "leather": {
+              "collection": "weapon-materials",
+              "key": "armor-leather"
+            },
+            "chain": {
+              "collection": "weapon-materials",
+              "key": "armor-chain"
+            },
+            "plate": {
+              "collection": "weapon-materials",
+              "key": "armor-plate"
+            }
+          },
+          "format": {
+            "collection": "weapon-materials",
+            "key": "armor-long-name"
+          }
+        }
       },
       "id": "weapon-display"
     }

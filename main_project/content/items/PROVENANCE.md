@@ -190,3 +190,39 @@ controlled test power establishes enchantment/artifact status or destruction.
 Existing DFU-derived construction maxima and art retain their source/license
 records above. No reference/classic input was changed. See
 [condition contract](../../../design_docs/development/ITEM_CONDITION_CONTRACT.md).
+
+## Ordinary armor outfits and disclosure — PH-15 A1, 2026-12-05
+
+The twelve `ph_geometry.json` outfits are explicit project-authored fresh-entry
+selections. Existing template identities 102–112, construction/property tables,
+style inventories, body archives, equipment and protection mappings remain their
+published definitions. Leather and chain are construction categories with no
+native metal material; plate uses the existing shared ten metal definitions.
+All twelve possessions start carried, not implicitly equipped; no loot probability,
+career restriction, capacity, actor attribute or item weight is changed.
+
+The existing `weapon-display` service adds armor category text and a typed armor
+long-name format in `weapon_materials.csv`, reusing metal labels. Ordinary helms
+and shields explicitly disclose their construction category/material for review.
+This intentionally differs from classic default omission; the pinned DFU
+`ItemHelper.ArmorShouldShowMaterial` documents an equivalent all-armor display
+option. Disclosure does not identify magical properties, curses or artifacts.
+
+Read-only source trace: `ItemBuilder.CreateArmor`, `ApplyArmorSettings`,
+`ApplyArmorMaterial`, `SetVariant`, `GetBodyMorphology`; `ItemHelper` inventory
+image/dye dispatch, `ResolveItemLongName` and `ArmorShouldShowMaterial`;
+`DaggerfallUnityItem` armor/shield contribution and coverage; `ItemEnums` armor
+encodings; `DaggerfallUnityEnums.DyeColors`; `ImageProcessing.ChangeDye`,
+`GetDyeColorTable`, `GetMetalColorTable`. Helm variants and shield shapes remain
+shared where the source supplies no distinct leather/chain art. `Chain2` is a
+legacy chain-style alias, not a third category or accepted raw native material.
+
+DFU's Chain/Unchanged/Silver dye aliases all dispatch code 18 to the silver ramp.
+Actual A1 source-index checks compare this only at indices 112–127, retaining
+all other bands, transparent 0 and separate erase mask 255. No speculative
+identity-based recoloring change, source clamping, first-person armor system or
+original-executable parity claim is added. Native supported visual edits preserve
+mechanics and current state. DFU MIT obligations remain in `DFU_LICENSE.txt`;
+classic bytes and reference files stay external/read-only. See the
+[armor contract](../../../design_docs/development/ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
+and its linked execution evidence for source hashes, focused results and limits.

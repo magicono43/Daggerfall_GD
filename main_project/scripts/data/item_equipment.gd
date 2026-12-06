@@ -146,8 +146,10 @@ func validate_references(resources: Dictionary) -> Array:
 	# Material names are required when this composition can supply weapons. A
 	# minimal equipment-only adapter with no construction domain has no such UI
 	# consumer and retains its valid reduced-layout contract.
-	if construction.values().any(func(record: Dictionary): return record.value.get("kind") == "template" and record.value.get("type") == "weapon"):
+	if construction.values().any(func(record: Dictionary): return record.value.get("kind") == "template" and record.value.get("type") in ["weapon","armor"]):
 		required_services["weapon-display"] = "weapon-display"
+	if construction.values().any(func(record: Dictionary): return record.value.get("kind") == "template" and record.value.get("type") == "armor") and not records.get("weapon-display",{}).get("value",{}).has("armor"):
+		issues.append({"source":"armor-display","reason":"Required armor display service missing."})
 	for required in required_services:
 		var expected: String = required_services[required]
 		if records.get(required,{}).get("value",{}).get("kind") != expected:

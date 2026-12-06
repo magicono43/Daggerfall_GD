@@ -1,3 +1,10 @@
+**2026-12-05 PH-15 A1:** Ordinary [armor outfits](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
+exercise existing category geometry, body archives, full-suit layering, exact
+source palettes and independent transparency/erase hits. No armor/shield
+right-record increment, invented helm/shield art or new bitmap replacement
+protocol is introduced. Settled equipped visual edits invalidate the existing
+visual-signature cache while preserving mechanics and equipment.
+
 **2026-12-05 PH-15 C2:** PH-15 C2 shares existing classic dye ramps with first-person override presentation and preserves the doll record/mask/hand mappings. See [weapon material presentation](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
 
 # Stock inventory paper doll — native presentation v1

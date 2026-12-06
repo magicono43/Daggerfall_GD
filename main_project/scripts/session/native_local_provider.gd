@@ -45,8 +45,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	elif saved_scenario.get("capability") == "dungeon-doors-native-v1":
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
-		if not read.ok or scenarios.native_identity(read.record) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability required.")
+		if not read.ok or scenarios.native_identity(read.record,saved_scenario.get("outfit","")) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability and compatible saved outfit required.")
 		_door_scenario = read.record.value.duplicate(true)
+		_door_scenario.requirements.possessions = scenarios.possessions(read.record.value,saved_scenario.get("outfit",""))
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
 	var models: Array = [] if disabled else [p["base/rules"].owners.physical.configuration.player_model]

@@ -104,14 +104,29 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 	var bound := bind_services(ticket.scope,services)
 	if not bound.ok: return bound
 	_fresh_inventory = {"ticket":ticket.duplicate(true),"declaration":declaration.duplicate(true),"kit":kit.duplicate(true),"result":fail("Fresh inventory initialization incomplete.")}
+	# Validate the complete captured outfit before allocating any possession.
+	# Previews consume no random draws or item identities and never heal state.
+	var previews := []
+	for entry: Dictionary in kit.get("entries",[]):
+		var request: Dictionary = Kit.construction(entry).merged({"session":ticket.scope,"context":declaration.id,"request":"slice-preview-"+entry.id})
+		var checked := preview(owner,request)
+		if not checked.ok: return checked
+		previews.append(checked.record)
 	var made: Dictionary = collections.execute(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	if not made.ok: return made
 	var view := {"session":ticket.scope,"context":declaration.id,"actor":declaration.id,"layout":"stock","inventory":made.collection.id.duplicate(true)}
 	var arranged: Dictionary = equipment.initialize_empty(owner,ticket,view)
 	if not arranged.ok: return arranged
+	var plan := {}
+	for index in previews.size():
+		var candidate: Dictionary = previews[index].duplicate(true)
+		candidate.custody = {"owner":declaration.custody,"context":declaration.id,"container":view.inventory}
+		plan["fresh-preview-"+str(index)] = candidate
+	var admission: Dictionary = capacity.validate(owner,{"session":ticket.scope,"context":declaration.id},plan)
+	if not admission.ok: return admission
 	if not kit.is_empty():
 		for entry: Dictionary in kit.entries:
-			var request := {"session":ticket.scope,"context":declaration.id,"request":"slice-kit-"+kit.id+"-"+entry.id,"profile":entry.profile,"body":entry.body,"category":"weapon","material":entry.material,"quantity":1}
+			var request: Dictionary = Kit.construction(entry).merged({"session":ticket.scope,"context":declaration.id,"request":"slice-kit-"+kit.id+"-"+entry.id})
 			var item := construct(owner,request)
 			if not item.ok: return item
 			_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
@@ -359,9 +374,10 @@ func modify(owner: Object, request: Dictionary, id: Dictionary, changes: Diction
 	if not found.ok: return found
 	if not collections.access(owner,request,found.record).ok: return fail("Foreign custody.","unauthorized")
 	var record: Dictionary = found.record
-	# Ordinary provenance/knowledge are retained facts, not special appearance
-	# providers. Equipped or effect-bearing items still require their own owner.
-	if record.category == "semantic" or not ordinary_encounter_record(record) or record.state.equipped: return fail("Special-state appearance owner required.","unsupported")
+	# Cosmetics preserve all equipment/CHAR contributions. Armor may change its
+	# supported visual facts while equipped only at a settled equipment boundary.
+	if record.category == "semantic" or not ordinary_encounter_record(record): return fail("Special-state appearance owner required.","unsupported")
+	if record.state.equipped and (record.kind != "armor" or not equipment.cosmetic_current(record)): return fail("Settled armor appearance owner required.","unsupported")
 	var loaded := _profile(record.profile)
 	if not loaded.ok: return loaded
 	for field in changes:

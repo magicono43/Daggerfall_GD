@@ -1,3 +1,12 @@
+**PH-15 A1 implemented and focused-verified, 2026-12-05:** The bounded [armor delivery](evidence/PH-15-A1-2026-12-05.md) now supplies twelve ordinary fresh-entry outfits, category/material names, complete suits/shields, supported cosmetic/custom material paths and exact cold native possession restore. Actual capacity/career and existing protection owners apply. See the [owner/lifetime contract](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md). This contributes to PH-15/22 without closing either row, parent or milestone; user review, named joint/SAVE and separately authorized comprehensive/export gates remain open. Earlier preparation-only statements retain their historical scope.
+
+**PH-15 A1 armor prompt prepared, 2026-12-05:** The user requested a fresh-agent
+[armor assignment](handoffs/PH-15-A1-ARMOR-CATEGORIES-MATERIALS-PROMPT.md) following
+the weapon work. Reuse delivered construction, equipment/protection, paper-doll,
+text and native custody owners for leather, chain and ten plate materials, with
+bounded ordinary outfits and focused mod-support review/repairs. Preparation
+starts no implementation/checkpoint and changes no prerequisite or acceptance status.
+
 **PH-15 C2 mod-support review and repairs, 2026-12-05:** Six scoped findings in
 name/disclosure consumers, required services, reachable palettes, raw CSV import
 and font coverage are repaired. [Review and focused evidence](evidence/PH-15-C2-MOD-SUPPORT-REVIEW-2026-12-05.md)

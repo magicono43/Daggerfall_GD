@@ -44,7 +44,7 @@ func _name_facts(record: Dictionary) -> Dictionary:
 	if epoch != _name_epoch: _names.clear(); _name_epoch = epoch
 	# Disclosure comes from this locked content generation, never an identified
 	# flag or hidden effects. Cache contains current presentation combinations only.
-	var key := JSON.stringify([record.profile,record.kind,record.material])
+	var key := JSON.stringify([record.profile,record.kind,record.category,record.material])
 	if not _names.has(key): _names[key] = preload("res://scripts/ui/inventory_names.gd").resolve(definitions,text,record)
 	return _names[key].duplicate()
 

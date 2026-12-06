@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('probe','kit','definitions','hands','materials','materials-mod','material-info','material-definitions','material-review','material-review-consumers')][string]$Focus='probe',
+    [ValidateSet('probe','kit','definitions','hands','materials','materials-mod','material-info','material-definitions','material-review','material-review-consumers','armor','armor-mod','armor-definitions','armor-save')][string]$Focus='probe',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -11,7 +11,7 @@ $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-combat-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-$extra=@('tests/ph_geometry_cases.gd','tests/ph_door_cases.gd','tests/ph_combat_cases.gd','tests/ph_material_cases.gd','tests/ph_material_review_cases.gd','tests/item_equipment_cases.gd','tests/item_equipment_mod_cases.gd','content/text/weapon_materials.csv.import','tests/weapon_material_observation.json','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_geometry.ps1','tools/verify_ph_combat.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
+$extra=@('tests/ph_geometry_cases.gd','tests/ph_door_cases.gd','tests/ph_combat_cases.gd','tests/ph_material_cases.gd','tests/ph_material_review_cases.gd','tests/ph_armor_cases.gd','tests/item_equipment_cases.gd','tests/item_equipment_mod_cases.gd','content/text/weapon_materials.csv.import','tests/weapon_material_observation.json','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_geometry.ps1','tools/verify_ph_combat.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -31,6 +31,10 @@ try {
     }
     $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
     $stages=if($Focus -eq 'probe'){@('probe')}elseif($Focus -eq 'definitions'){@('definitions')}elseif($Focus -eq 'hands'){@('hands','hands-mod')}elseif($Focus -eq 'material-info'){@('materials-info')}elseif($Focus -eq 'materials-mod'){@('materials-mod')}elseif($Focus -eq 'materials'){@('materials-writer','materials-reader','materials-mod')}elseif($Focus -eq 'material-review'){@('materials-review-definitions','materials-review-consumers','materials-review-reader')}elseif($Focus -eq 'material-review-consumers'){@('materials-review-consumers','materials-review-reader')}elseif($Focus -eq 'material-definitions'){@('materials-definitions')}else{@('writer','reader')}
+    if($Focus -eq 'armor'){$stages=@('armor-writer','armor-reader')}
+    if($Focus -eq 'armor-mod'){$stages=@('armor-mod-writer','armor-mod-reader')}
+    if($Focus -eq 'armor-definitions'){$stages=@('armor-definitions')}
+    if($Focus -eq 'armor-save'){$stages=@('armor-save-writer','armor-save-reader')}
     foreach($stage in $stages){
         $stageRoot=$run
         # Hand-policy variants need independent startup storage: the second

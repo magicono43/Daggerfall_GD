@@ -20,6 +20,7 @@ var quit_phase := ""
 var quit_consent_scope := ""
 var setup_pending := false
 var message := ""
+var _m2_outfit := "" # Title-only choice; captured by CORE, never used by native load.
 var _save_feedback_text := ""
 var _save_diagnostic := ""
 var _render_pending := false
@@ -56,7 +57,7 @@ func m2_walking() -> bool:
 
 func start_m2(route := "") -> Dictionary:
 	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
-	var selected: Dictionary = core.provider.selection(route)
+	var selected: Dictionary = core.provider.selection(route,_m2_outfit)
 	if selected.is_empty():
 		message = "Required M2 scenario content is unavailable. Repair content and restart."
 		schedule_render()
@@ -1083,6 +1084,17 @@ func render() -> void:
 		if core.provider.has_method("scenario"):
 			var scenario: Dictionary = core.provider.scenario()
 			if scenario.ok:
+				if scenario.record.value.has("outfits"):
+					var outfits: Array = [{"id":"","label":"Weapon materials (default)"}]+scenario.record.value.outfits
+					host.label("Fresh-entry outfit",15)
+					var outfit := OptionButton.new()
+					outfit.name = "FreshEntryOutfit"
+					outfit.tooltip_text = "Fresh entry only. All declared items start carried; use B → Equip to dress the explorer. Loading restores saved possessions."
+					for choice: Dictionary in outfits:
+						outfit.add_item(choice.label)
+						if choice.id == _m2_outfit: outfit.select(outfit.item_count-1)
+					outfit.item_selected.connect(func(index: int): _m2_outfit = outfits[index].id)
+					host.panel.add_child(outfit)
 				host.label(scenario.record.value.description,15)
 				for review: Dictionary in scenario.record.value.get("review_routes",[]):
 					host.button("Survey: "+review.label,func(): start_m2(review.id))

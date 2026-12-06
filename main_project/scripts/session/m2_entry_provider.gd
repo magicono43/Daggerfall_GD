@@ -13,19 +13,21 @@ var timings := {}
 
 func scenario() -> Dictionary:
 	return lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.ENTRY_KEY)
-func selection(route := "") -> Dictionary:
+func selection(route: Variant = "", outfit: Variant = "") -> Dictionary:
+	if not route is String or not outfit is String: return {}
 	var read := scenario()
 	if not read.ok: return {}
 	if route.is_empty(): route = read.record.value.route
 	if route != read.record.value.route and not read.record.value.get("review_routes",[]).any(func(r: Dictionary): return r.id == route): return {}
-	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route}
+	if not outfit.is_empty() and Scenario.possessions(read.record.value,outfit).is_empty(): return {}
+	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route,"outfit":outfit}
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
 func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	if intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.prepare(ticket,intent)
-	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route","")): return unavailable("The selected scenario or review route is missing or changed. Return to title and select again.")
-	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"route":intent.selection.route,"started":Time.get_ticks_usec()}
+	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route",""),intent.selection.get("outfit","")): return unavailable("The selected scenario, outfit or review route is missing or changed. Return to title and select again.")
+	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"route":intent.selection.route,"outfit":intent.selection.outfit,"started":Time.get_ticks_usec()}
 	call_deferred("_prepare_m2",ticket.duplicate(true))
 	return {"pending":true}
 func _prepare_m2(ticket: Dictionary) -> void:
@@ -87,7 +89,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		await shell.host.get_tree().physics_frame
 		if not _current(ticket,"initializing"): return
 		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
-		state["scenario"] = Scenario.native_identity(scenario().record)
+		state["scenario"] = Scenario.native_identity(scenario().record,_entry.outfit)
 		state.knowledge.label = "Privateer's Hold — geometry review / "+str(_entry.route)
 		result = core.world.initialize_fresh(self,ticket,state,_entry.layout)
 	if result.ok:
@@ -104,7 +106,7 @@ func _initialize_m2(ticket: Dictionary) -> void:
 			if result.ok: _fresh_character = result.character
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
-			var kit: Dictionary = v.requirements.possessions if v.requirements.possessions is Dictionary else {}
+			var kit: Dictionary = Scenario.possessions(v,_entry.outfit)
 			if not kit.is_empty(): declaration.pool = preload("res://scripts/data/slice_item_kit.gd").pool(kit)
 			if v.requirements.has("combat"): declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
 			result = core.items.initialize_fresh_inventory(self,ticket,declaration,kit)

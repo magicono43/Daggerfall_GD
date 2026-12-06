@@ -159,6 +159,1336 @@
             "id": "survey-lock",
             "label": "Physical lock — review landing"
           }
+        ],
+        "outfits": [
+          {
+            "id": "ph-armor-leather",
+            "label": "Leather outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-leather",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-109",
+                  "category": "leather",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-109",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-chain",
+            "label": "Chain outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-chain",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "4"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "1"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "6"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "4"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "4"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "1"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-110",
+                  "category": "chain",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-110",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-iron",
+            "label": "Iron plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-iron",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "iron"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "iron"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "iron"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "iron"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "iron"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "iron"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "iron"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-111",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "iron"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-111",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-steel",
+            "label": "Steel plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-steel",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "steel"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "steel"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "steel"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "steel"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "steel"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "steel"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "steel"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-112",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "steel"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-112",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-silver",
+            "label": "Silver plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-silver",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "silver"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "silver"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "silver"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "silver"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "silver"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "silver"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "silver"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-109",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "silver"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-109",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-elven",
+            "label": "Elven plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-elven",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "elven"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "elven"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "elven"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "elven"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "elven"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "elven"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "elven"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-110",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "elven"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-110",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-dwarven",
+            "label": "Dwarven plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-dwarven",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-111",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "dwarven"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-111",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-mithril",
+            "label": "Mithril plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-mithril",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "mithril"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "mithril"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "mithril"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "mithril"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "mithril"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "mithril"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "mithril"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-112",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "mithril"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-112",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-adamantium",
+            "label": "Adamantium plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-adamantium",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "4",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-109",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "adamantium"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-109",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-ebony",
+            "label": "Ebony plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-ebony",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "ebony"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "ebony"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "4",
+                  "material": "ebony"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "ebony"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "ebony"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "ebony"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "ebony"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-110",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "ebony"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-110",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-orcish",
+            "label": "Orcish plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-orcish",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "orcish"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "orcish"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "4",
+                  "material": "orcish"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "orcish"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "orcish"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "orcish"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "orcish"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-111",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "orcish"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-111",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          },
+          {
+            "id": "ph-armor-daedric",
+            "label": "Daedric plate outfit",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-armor-daedric",
+              "entries": [
+                {
+                  "id": "cuirass",
+                  "profile": "dfu-item-102",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "daedric"
+                },
+                {
+                  "id": "gauntlets",
+                  "profile": "dfu-item-103",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "daedric"
+                },
+                {
+                  "id": "greaves",
+                  "profile": "dfu-item-104",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "4",
+                  "material": "daedric"
+                },
+                {
+                  "id": "left-pauldron",
+                  "profile": "dfu-item-105",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "daedric"
+                },
+                {
+                  "id": "right-pauldron",
+                  "profile": "dfu-item-106",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "3",
+                  "material": "daedric"
+                },
+                {
+                  "id": "helm",
+                  "profile": "dfu-item-107",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "2",
+                  "material": "daedric"
+                },
+                {
+                  "id": "boots",
+                  "profile": "dfu-item-108",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "1",
+                  "material": "daedric"
+                },
+                {
+                  "id": "shield",
+                  "profile": "dfu-item-112",
+                  "category": "plate",
+                  "body": "female-human",
+                  "style": "0",
+                  "material": "daedric"
+                },
+                {
+                  "id": "dagger",
+                  "profile": "dfu-item-113",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "mace",
+                  "profile": "dfu-item-124",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "battle-axe",
+                  "profile": "dfu-item-127",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                },
+                {
+                  "id": "claymore",
+                  "profile": "dfu-item-122",
+                  "category": "weapon",
+                  "material": "steel",
+                  "body": "female-human",
+                  "style": "0"
+                }
+              ],
+              "provenance": {
+                "source": "PH-15 A1 authored selection; existing DFU MIT construction/art mappings, see items/PROVENANCE.md.",
+                "placement": "Twelve possessions start carried; equipment starts empty. Equip through stock B inventory. No grants on native load.",
+                "shield": "dfu-item-112",
+                "scope": "Seven body pieces, one declared shield family, four C1 steel weapons; no generation probability change."
+              }
+            }
+          }
         ]
       }
     }

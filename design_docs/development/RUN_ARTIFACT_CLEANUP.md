@@ -1,3 +1,19 @@
+## 2026-12-05 PH-15 A1 ordinary armor
+
+Compacted fourteen exact task-owned inactive direct-run roots, including an
+isolated prior-C2 native reader, after all launchers returned and ordinary
+engine/decoder activity was empty. Archived/verified 162 input/runtime entries;
+removed 182 files /4,380,374 logical bytes, including twenty reproducible shader
+cache entries. Independent post-cleanup checks verified all 162 recovery entries,
+260 retained evidence hashes and 447 current runtime-input hashes. Reports,
+original failures, source identities and reviewed captures remain. Exact
+descendant/no-reparse, recovery/evidence hashes and repeated activity checks
+guarded native PowerShell deletion. No copied project/export/full build is
+retained; no unrelated historical artifact scan or external/reference/player
+storage mutation. Allocated storage was not measured. See the
+[A1 evidence](evidence/PH-15-A1-2026-12-05.md) and
+`main_project/tests/.checks/ph-armor-audit-20261205/{deletion-plan,cleanup,verification}.json`.
+
 ## 2026-12-05 PH-15 C2 mod-support review
 
 Compacted eight exact owned engine roots and the audit root's four single-asset

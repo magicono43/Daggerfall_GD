@@ -10,3 +10,7 @@ text-catalog-v1,text-token-v1,weapon-materials,en,ebony,add,en,false,false,,fals
 text-catalog-v1,text-token-v1,weapon-materials,en,orcish,add,en,false,false,,false,Orcish
 text-catalog-v1,text-token-v1,weapon-materials,en,daedric,add,en,false,false,,false,Daedric
 text-catalog-v1,text-token-v1,weapon-materials,en,long-name,add,en,false,false,material:string:plain|weapon:string:plain,false,{material:string:plain} {weapon:string:plain}
+text-catalog-v1,text-token-v1,weapon-materials,en,armor-leather,add,en,false,false,,false,Leather
+text-catalog-v1,text-token-v1,weapon-materials,en,armor-chain,add,en,false,false,,false,Chain
+text-catalog-v1,text-token-v1,weapon-materials,en,armor-plate,add,en,false,false,,false,Plate
+text-catalog-v1,text-token-v1,weapon-materials,en,armor-long-name,add,en,false,false,armor:string:plain|material:string:plain,false,{material:string:plain} {armor:string:plain}

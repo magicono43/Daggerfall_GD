@@ -1,3 +1,10 @@
+**PH-15 A1, 2026-12-05:** [Selected armor outfit compatibility](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
+resolves the saved declared construction pool independently of the current title
+choice. Current ITEM category/material/style/body/dye, condition, custody and
+equipment restore without grants. Equipment-reference capture now emits stable
+owner/slot order after removal/re-equip; no reference meaning or native schema
+changes. Existing settled boundaries and owner/provider checks remain.
+
 **Current P4 extension, 2026-12-02:** See the [ordinary custody contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md). The issued assignment extends the actual encounter through ordinary possessions, corpse retrieval and settled native custody. Fulfilled assignment/transfer/interaction delivery is released; current source/death/items/custody remain. Current registrations are ITEM `item-state-v2`, NPC `npc-native-v2`, corpse `corpse-native-v2`, interaction `interaction-native-v2`; CHAR v4/MOVE v3/combat v2 and equipment component `item-native-v1` remain. No old-save migration, required-owner substitute, P4/M2 acceptance or comprehensive/export permission is implied. Older unsupported/history/version statements describe their recorded scopes.
 
 **IMP-022 Increment-3 consumer, 2026-11-30:** [Committed-slot workflows](SAVE_SLOT_WORKFLOW_CONTRACT.md) transport an exact catalog reference to CORE preflight and retain the existing ITEM capture participant. They do not change `item-state-v1`, reconstruct ITEM state, rerun grants, or establish missing native equipment/condition/NPC/corpse/interaction readiness. Real multi-owner reconstruction/linking remains IMP-023.

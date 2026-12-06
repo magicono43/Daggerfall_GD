@@ -9,13 +9,28 @@ const ROOT := "res://content/scenarios/"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Kit = preload("res://scripts/data/slice_item_kit.gd")
-static func native_identity(record: Dictionary) -> Dictionary:
+static func possessions(v: Dictionary, outfit: Variant = "") -> Dictionary:
+	if not outfit is String: return {}
+	if outfit.is_empty(): return v.requirements.possessions if v.requirements.possessions is Dictionary else {}
+	for choice: Dictionary in v.get("outfits",[]):
+		if choice.id == outfit: return choice.kit.duplicate(true)
+	return {}
+static func native_identity(record: Dictionary, outfit: Variant = "") -> Dictionary:
+	if not outfit is String: return {}
 	var values := {}; var sources := {}
 	for field in ["schema","layout","location","route","actor","requirements"]:
 		values[field] = record.value[field]
 		sources[field] = record.get("fields",{}).get(field,{})
 	var key: String = record.identity.record
-	return {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-doors-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+	if not outfit.is_empty():
+		var kit := possessions(record.value,outfit)
+		if key != ENTRY_KEY or kit.is_empty(): return {}
+		values.requirements = values.requirements.duplicate(true)
+		values.requirements.possessions = kit
+		sources["outfits"] = record.get("fields",{}).get("outfits",{})
+	var result := {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-doors-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+	if not outfit.is_empty(): result["outfit"] = outfit
+	return result
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -34,7 +49,15 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(id: String, v: Dictionary) -> String:
-	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes"))+int(v.has("outfits")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if v.has("outfits"):
+		if id != ENTRY_KEY or not v.outfits is Array or v.outfits.is_empty() or v.outfits.size() > 16: return "Bounded PH fresh-entry outfits required."
+		var choices := {}
+		for choice: Variant in v.outfits:
+			if not preload("res://scripts/data/enemy_archetypes.gd").keys(choice,["id","label","kit"]) or not Kit.E.IDs.valid_id(choice.id) or choices.has(choice.id) or not choice.label is String or choice.label.is_empty() or choice.label.length() > 128: return "Distinct labelled outfit identity required."
+			var error := Kit.reason(choice.kit)
+			if not error.is_empty(): return error
+			choices[choice.id] = true
 	if v.has("review_routes"):
 		if not v.review_routes is Array or v.review_routes.size() > 16: return "Bounded explicit review routes required."
 		var routes := {}
@@ -105,6 +128,10 @@ func validate_references(resources: Dictionary) -> Array:
 				var kit_error := Kit.reference_reason(resources,v.requirements.possessions)
 				if kit_error.is_empty(): kit_error = Kit.actor_reason(resources,v.requirements.possessions,career)
 				if not kit_error.is_empty(): reason = kit_error
+			for choice: Dictionary in v.get("outfits",[]):
+				var kit_error := Kit.reference_reason(resources,choice.kit)
+				if kit_error.is_empty(): kit_error = Kit.actor_reason(resources,choice.kit,career)
+				if not kit_error.is_empty(): reason = choice.id+": "+kit_error
 			var mechanism: Dictionary = resources.get("loc.mechanisms:layouts",{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{}).get("value",{})
 			if mechanism.get("kind") != "layout" or mechanism.get("layout") != v.layout: reason = "Required nonmagical LOC admission unavailable."
 		if parts.size() != 2 or layout.get("kind") != "layout" or layout.get("data",{}).get("location") != v.location: reason = "Required scenario layout/location absent or changed."

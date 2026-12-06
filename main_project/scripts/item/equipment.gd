@@ -62,6 +62,16 @@ func native_view(owner: Object, value: Dictionary, packet: Dictionary) -> Dictio
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 
+## Visual-only ITEM edits need no protection refresh or equipment lifecycle.
+## Reject while a transition/condition delivery still owns the source.
+func cosmetic_current(record: Dictionary) -> bool:
+	var a: RefCounted = _authority.get_ref()
+	var key: String = a._id_key(record.id)
+	for actor in _actors:
+		if _actors[actor].items.has(key):
+			return not _pending.has(actor) and not a.condition.pending(actor) and _actors[actor].items[key].id == record.id
+	return false
+
 ## Explicit natural identity or an equipped weapon identity. Material/route choice
 ## remains RULE-012; this projection never substitutes after resolution failure.
 func attack_sources(scope: String, actor: String) -> Dictionary:

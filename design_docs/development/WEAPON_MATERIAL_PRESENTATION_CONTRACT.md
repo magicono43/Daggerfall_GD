@@ -1,5 +1,13 @@
 # PH-15 C2 weapon material presentation
 
+**PH-15 A1 armor extension, 2026-12-05:** The same stable `weapon-display`
+service now supplies armor category labels, shared material labels, explicit
+helm/shield disclosure and a typed armor long-name format. The cache includes
+category and `%mat %arm` uses that long name. See the [armor contract](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
+and [focused execution ledger](evidence/PH-15-A1-2026-12-05.md). C2 weapon behavior,
+one-pass literal handling and prior acceptance remain intact; historical
+nonweapon-scope statements below describe C2's original boundary.
+
 **Mod-support review and repairs, 2026-12-05:** The authorized review repaired
 missing/wrong-kind display service validation, literal/format consistency in Info,
 editable text record-end handling, reachable classic fallback/enchanted material

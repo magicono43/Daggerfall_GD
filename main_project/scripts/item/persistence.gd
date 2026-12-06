@@ -137,6 +137,10 @@ func capture_native_checkpoint(owner: Object, scope: String) -> Dictionary:
 			var read: Dictionary = authority.inspect(scope,slot.id)
 			if not read.ok: return read
 			references.append({"kind":"equipment","owner":actor,"slot":slot.slot,"item":slot.id.duplicate(true),"custody":read.record.custody.duplicate(true)})
+	# Equipment dictionaries can acquire another insertion order after removal /
+	# re-equip and native decoding. References are a set, emitted canonically so
+	# capture/restore/capture preserves the same owner projection.
+	references.sort_custom(func(a: Dictionary,b: Dictionary): return a.owner < b.owner if a.owner != b.owner else a.slot < b.slot)
 	var result := _capture(owner,scope,references,component.value)
 	result.native_generation_ready = false
 	return result
