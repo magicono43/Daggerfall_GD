@@ -12,6 +12,7 @@ var _binding_stamp := {} # Current NPC/CORE binding generation, not pose/AI stat
 var _binding_epoch := 0 # Invalidates an in-progress scan after a consumer callback.
 var _pose_stamp := {}
 var _pose_snapshot := {} # Borrowed internally, read-only; released on invalidation.
+var _pose_versions := {} # Matches only the current snapshot, never past poses.
 var _generation := 0
 var _packet := -1
 var _cue_provider: WeakRef
@@ -164,23 +165,41 @@ func _poses() -> Dictionary:
 	var placement: Node = core.enemies.placement
 	var stamp: Dictionary = placement.presentation_stamp(_scope) if placement.has_method("presentation_stamp") else {}
 	if not stamp.is_empty() and stamp == _pose_stamp: return _pose_snapshot
+	var previous := _pose_snapshot
+	var previous_versions := _pose_versions
+	var previous_context := _pose_stamp.duplicate(); previous_context.erase("revision")
 	_clear_poses()
 	var epoch := _binding_epoch
 	var generation := _generation
-	var result := _read_poses()
+	var result := {}; var versions := {}
+	if not stamp.is_empty() and placement.has_method("presentation_versions") and placement.has_method("sensory_poses"):
+		var requested := _requested_poses()
+		versions = placement.presentation_versions(_scope,requested)
+		var context := stamp.duplicate(); context.erase("revision")
+		var same_context := context == previous_context
+		var changed := {}
+		for actor: String in requested:
+			var version: int = versions.get(actor,-1)
+			if same_context and version >= 0 and previous_versions.get(actor,-1) == version and previous.has(actor): result[actor] = previous[actor]
+			else: changed[actor] = requested[actor]
+		if not changed.is_empty(): result.merge(placement.sensory_poses(_scope,changed))
+	else: result = _read_poses()
 	# Provider callbacks must not publish a snapshot from a replaced scope/binding.
 	if not stamp.is_empty() and epoch == _binding_epoch and generation == _generation and placement.presentation_stamp(_scope) == stamp:
-		_pose_snapshot = result; _pose_stamp = stamp
+		_pose_snapshot = result; _pose_stamp = stamp; _pose_versions = versions
 	return result
 func _clear_poses() -> void:
-	_pose_stamp = {}; _pose_snapshot = {}
+	_pose_stamp = {}; _pose_snapshot = {}; _pose_versions = {}
 func _read_poses() -> Dictionary:
-	var requested := {}
-	for actor: String in instances: requested[actor] = instances[actor].binding.layout_ticket
+	var requested := _requested_poses()
 	if core.enemies.placement.has_method("sensory_poses"): return core.enemies.placement.sensory_poses(_scope,requested)
 	var result := {}
 	for actor: String in requested: result[actor] = core.enemies.placement.sensory_pose(_scope,actor,requested[actor])
 	return result
+func _requested_poses() -> Dictionary:
+	var requested := {}
+	for actor: String in instances: requested[actor] = instances[actor].binding.layout_ticket
+	return requested
 func render() -> void:
 	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera == null: return

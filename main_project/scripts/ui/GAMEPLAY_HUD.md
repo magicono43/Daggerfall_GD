@@ -1,5 +1,14 @@
 # Gameplay HUD — PH-22 H1
 
+**Presentation cost follow-up, 2026-12-07:** The stock canvas retains only the
+last submitted style for each currently owned notice label. Equal colour/font/
+size/shadow settings no longer reapply theme overrides when heading or reserves
+change. Current text, wrapping, positions, visibility, scale, font selection and
+DATA profile changes still apply through `present`; no HUD refresh rate changes.
+The small derived style map is replaced with current styles and freed with the
+session canvas. Custom view factories, semantic notice timing and native SAVE
+remain unchanged. See [focused native-label/image checks and profiling](../../../design_docs/development/evidence/PH-RESIDENT-PRESENTATION-2026-12-07.md).
+
 UI-006/007 presentation is composed in the ordinary session shell. The bounded
 UI-007 delivery is brought forward from IMP-026; discovery/maps and the parent
 Implementation remain pending. Godot 4.7.2, Windows focused verification only.

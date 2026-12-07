@@ -9,6 +9,7 @@ var _combat_bodies := {} # Object identity -> stable actor; maintained with cust
 var _body_cells := {} # Current capsule cells only; no past positions or SAVE data.
 var _cell_bodies := {}
 var _pose_revision := 0 # Current physical presentation generation; never SAVE/history.
+var _pose_versions := {} # Current body generation only; removed with that body.
 const BODY_CELL_METRES := 2.0
 var _receipts := {}
 var _busy := false
@@ -26,7 +27,7 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	# Living collision is retired only after the actual current pose is captured.
 	node.collision_layer = 0; node.collision_mask = 0
 	_index_body(actor)
-	_pose_revision += 1
+	_invalidate_pose(actor)
 	return {"ok":true,"sole":[sole.x,sole.y,sole.z],"forward":[pose.forward.x,pose.forward.y,pose.forward.z],"shape":pose.shape.duplicate(true)}
 
 ## Native validation preserves the settled remains centre. It neither repeats
@@ -104,6 +105,7 @@ func _exit_tree() -> void:
 	_bodies.clear(); _combat_bodies.clear(); _receipts.clear()
 	_body_cells.clear(); _cell_bodies.clear()
 	_pose_revision += 1
+	_pose_versions.clear()
 
 func bind(core: RefCounted, locations: Node) -> void:
 	_core = weakref(core)
@@ -278,7 +280,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	_bodies[r.actor] = {"node":actor,"motor":motor,"request":r.duplicate(true),"sequence":0,"last":{},"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
 	_combat_bodies[actor.get_instance_id()] = r.actor
 	_index_body(r.actor)
-	_pose_revision += 1
+	_invalidate_pose(r.actor)
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
 	_busy = false
 	return result
@@ -291,6 +293,7 @@ func remove(scope: String, actor: String) -> void:
 	_bodies[actor].motor.free()
 	_bodies.erase(actor)
 	_pose_revision += 1
+	_pose_versions.erase(actor)
 	if is_instance_valid(body): body.free()
 
 func recheck(r: Dictionary) -> Dictionary:
@@ -334,10 +337,28 @@ func presentation_stamp(scope: String) -> Dictionary:
 	if not state.ready or state.session != scope or not core.gates.safe or core.busy(): return {}
 	var location: Dictionary = assembly.presentation_stamp(scope)
 	if location.is_empty(): return {}
-	return {"owner":get_instance_id(),"session":scope,"state":state.version,"revision":_pose_revision,"location":location}
+	return {"owner":get_instance_id(),"world":get_world_3d().get_instance_id(),"frame":global_transform,"session":scope,"state":state.version,"revision":_pose_revision,"location":location}
 
-## Invocation-local batch: validate each requested binding/body, resolving each
-## identical LOC space once. Returned poses are detached from owned state.
+func _invalidate_pose(actor: String) -> void:
+	_pose_revision += 1
+	_pose_versions[actor] = _pose_revision
+
+## A stamp-qualified AV read can refresh only bodies whose current generation
+## changed. Missing/foreign bodies use -1 and must never establish pose reuse.
+func presentation_versions(scope: String, requested: Dictionary) -> Dictionary:
+	if presentation_stamp(scope).is_empty(): return {}
+	var result := {}
+	for actor: String in requested:
+		var state: Dictionary = _bodies.get(actor,{})
+		# Registered stock bodies are direct children. An unchanged body therefore
+		# shares the stamp's current World3D without repeating native space lookups
+		# for every sleeping resident. Other provider compositions get fresh poses.
+		var valid: bool = not state.is_empty() and state.session == scope and state.layout_ticket == requested[actor] and is_instance_valid(state.node) and state.node.get_parent() == self
+		result[actor] = _pose_versions.get(actor,0) if valid else -1
+	return result
+
+## Invocation-local batch validates each binding/body and resolves each identical
+## LOC space once. Returned poses are detached from owned state.
 func sensory_poses(scope: String, requested: Dictionary) -> Dictionary:
 	var result := {}; var tickets := []; var spaces := []
 	for actor: String in requested:
@@ -566,7 +587,7 @@ func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: D
 		s.position = s.node.global_position
 		_index_body(r.actor)
 	s.node.basis = Basis.looking_at(r.forward,Vector3.UP)
-	if s.node.global_position != start or s.node.basis != basis: _pose_revision += 1
+	if s.node.global_position != start or s.node.basis != basis: _invalidate_pose(r.actor)
 	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":performed.blocked}
 	result.path = performed.path.duplicate()
 	result.shape = {"radius":float(s.motor._shape.shape.radius),"height":float(s.motor._shape.shape.height)}
@@ -586,5 +607,5 @@ func clearance(owner: RefCounted, scope: String, actor: String, ticket: Dictiona
 	s.node.global_position = centre
 	s.position = centre
 	_index_body(actor)
-	if height != previous_height: _pose_revision += 1
+	if height != previous_height: _invalidate_pose(actor)
 	return {"ok":true,"height":height}

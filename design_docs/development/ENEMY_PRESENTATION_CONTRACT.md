@@ -2,6 +2,17 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Individual pose follow-up, 2026-12-07:** MOVE additionally publishes detached
+`presentation_versions(session, requested_bindings)`: one current generation per
+live body, with unavailable/foreign entries marked unreusable. AV refreshes only
+changed bodies when the surrounding MOVE/LOC/CORE context still matches. A
+context, physical parent-frame or binding change revalidates the entire snapshot;
+the existing before/after stamp and callback epoch still fence publication. Versions are removed
+with bodies; AV retains only versions for its current snapshot. Construction and
+native reconstruction use the same generation boundary, with no native schema
+change. Providers lacking this optional capability keep the existing whole-batch
+or point-read path. See [resident presentation evidence](evidence/PH-RESIDENT-PRESENTATION-2026-12-07.md).
+
 **Presentation cost follow-up, 2026-12-07:** AV reuses its detached MOVE physical
 snapshot between animation/render callbacks only while current MOVE/LOC/CORE
 generation stamps and visual bindings match. MOVE changes its generation on

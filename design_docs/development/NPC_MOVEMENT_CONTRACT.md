@@ -53,6 +53,15 @@ See [focused execution](evidence/PH-CROWD-SHARED-READS-2026-12-07.md).
 
 ### Native NPC motor and timed preparation, 2026-12-07
 
+The individual-pose follow-up adds a current generation per registered MOVE
+body. `presentation_versions` supplies a detached narrow map for exact current
+session/layout bindings, allowing AV to retain unchanged resident poses while
+other bodies move. Per-body entries release on removal/tree retirement; restore
+rebuilds them through construction. Existing context stamps still invalidate
+all reuse on LOC/CORE/content or physical parent-frame transitions. This does not
+change gameplay pose, collision, movement, sensing or SAVE reads. See
+[resident presentation evidence](evidence/PH-RESIDENT-PRESENTATION-2026-12-07.md).
+
 The later presentation-cost extension adds a MOVE-owned current pose generation
 for AV only. Construction/native reconstruction, actual position/yaw changes,
 clearance, death collision retirement and removal invalidate it. Its narrow

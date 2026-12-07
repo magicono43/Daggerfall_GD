@@ -7,6 +7,7 @@ var _announcement: Label
 var _popup_clip: Control
 var _popup_labels: Array[Label] = []
 var geometry := {} # Current display rectangles, also exposed to focused checks.
+var _label_styles := {} # Last submitted style per owned label; dies with this view.
 func capabilities() -> Dictionary: return {"contract":"hud-view-v1","targets":Data.TARGETS}
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,16 +50,23 @@ func present(value: Dictionary) -> void:
 		y += height+spacing
 	queue_redraw()
 func style_label(label: Label, text: String, rect: Rect2, id: String) -> void:
-	label.position = rect.position; label.size = rect.size
-	label.text = text; label.visible = not text.is_empty()
-	label.add_theme_color_override("font_color",color_for(id))
+	if label.position != rect.position: label.position = rect.position
+	if label.size != rect.size: label.size = rect.size
+	if label.text != text: label.text = text
+	if label.visible != not text.is_empty(): label.visible = not text.is_empty()
 	var font: Font = model.font if text.to_utf8_buffer().size() == text.length() else model.fallback_font
-	label.add_theme_font_override("font",font)
 	var font_size := maxi(12,roundi(float(model.profile.notices.font_size)*model.scale))
-	label.add_theme_font_size_override("font_size",font_size)
-	label.max_lines_visible = maxi(1,floori(rect.size.y/font.get_height(font_size)))
-	label.add_theme_constant_override("shadow_offset_x",maxi(1,roundi(model.scale)))
-	label.add_theme_constant_override("shadow_offset_y",maxi(1,roundi(model.scale)))
+	var shadow := maxi(1,roundi(model.scale))
+	var style := [color_for(id),font,font_size,shadow]
+	if _label_styles.get(label.get_instance_id(),[]) != style:
+		label.add_theme_color_override("font_color",style[0])
+		label.add_theme_font_override("font",font)
+		label.add_theme_font_size_override("font_size",font_size)
+		label.add_theme_constant_override("shadow_offset_x",shadow)
+		label.add_theme_constant_override("shadow_offset_y",shadow)
+		_label_styles[label.get_instance_id()] = style
+	var lines := maxi(1,floori(rect.size.y/font.get_height(font_size)))
+	if label.max_lines_visible != lines: label.max_lines_visible = lines
 func color_for(key: String) -> Color:
 	var c: Array = model.profile.targets[key].color
 	return Color(c[0],c[1],c[2],c[3])

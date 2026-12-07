@@ -1,3 +1,19 @@
+## 2026-12-07 individual poses and scenery/HUD submissions
+
+Compacted and audited sixteen exact inactive owned population roots after all
+jobs returned and ordinary engine/decoder inventory was empty: 288 files /
+20,295,446 logical bytes removed, 176 recovery members and 378 retained evidence
+hashes verified. Separately classified/removed six cache-only development files /
+670,564 bytes with exact containment/no-reparse checks. Forty-three large JSON
+reports (133,676,072 logical bytes) retain identical hashes/paths under transparent
+NTFS compression; allocated savings unmeasured. Original/current comparison
+sources, initial fixture failures, profiles, generated input archives and reviewed
+captures remain. No copied project/full build/export was created. Earlier roots,
+real player storage and external/reference/base inputs were excluded. See
+[focused execution](evidence/PH-RESIDENT-PRESENTATION-2026-12-07.md) and
+`main_project/tests/.runs/ph-resident-presentation-dev/{final-roots,cleanup-verification,development-cache-cleanup,evidence-compression,final-verification}.json`.
+No broad/export/release-comparison or parent acceptance gate is closed.
+
 ## 2026-12-07 presentation reads and conditional sky reference
 
 Compacted and audited six exact inactive owned population roots after launchers

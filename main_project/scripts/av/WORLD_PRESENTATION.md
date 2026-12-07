@@ -1,5 +1,20 @@
 # World presentation — IMP-024 Increment 1
 
+**Submission follow-up, 2026-12-07:** Independent sprites submit local anchors
+on binding/origin changes and visibility on binding/culling changes. The consumer
+retains only current camera/up/origin inputs and pending visibility changes,
+skipping batch transform preparation/submission when those inputs stay equal.
+Pending visibility work is consumed by a draw; callbacks can retain newly queued
+current changes for the next draw. Exact frame clocks still sample each draw.
+Origin, culling, camera/up
+changes and visibility return still update the
+current transform. Build/rebatch/preset replacement resets submission state so
+new native resources receive initial values. Binding replacement/retirement
+releases it; it is derived AV state, absent from SAVE. Optional diagnostic counts
+retain only the latest render's actual submissions. Existing frame-only image/
+custom-data updates and DATA/customization paths remain. See
+[focused images and measurements](../../../design_docs/development/evidence/PH-RESIDENT-PRESENTATION-2026-12-07.md).
+
 **Frame-cost follow-up, 2026-12-06:** Decorative bindings prepare cumulative
 Float64 frame durations and stable independent phase once, then sample the same
 real presentation clock. Rebinding/preset replacement rebuilds that derived timing.
