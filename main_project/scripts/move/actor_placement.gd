@@ -481,14 +481,27 @@ func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dicti
 	if not measure_motion: return _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
 	var started := Time.get_ticks_usec()
 	var result := _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
+	_record_probe(actor,displacement,started,result)
+	return result
+func _record_probe(actor: String, displacement: Vector3, started: int, result: Dictionary) -> void:
 	if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
 	var sample: Dictionary = motion_costs[actor]
 	sample.calls += 1; sample.long_calls += int(displacement.length() > 0.5); sample.usec += Time.get_ticks_usec()-started
 	var kind: String = result.get("kind","clear" if result.ok else "unavailable")
 	sample.results[kind] = int(sample.results.get(kind,0))+1
-	return result
 func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 	if not _motion_current(owner,scope,actor,ticket): return failure("stale")
+	return _probe_current_motion(scope,actor,displacement,tuning,mode,clearance_height)
+
+## Called only after this operation's admission, with no intervening callback.
+## No authorization token or query result survives this synchronous call.
+func _admitted_probe(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String) -> Dictionary:
+	if not measure_motion: return _probe_current_motion(scope,actor,displacement,tuning,mode)
+	var started := Time.get_ticks_usec()
+	var result := _probe_current_motion(scope,actor,displacement,tuning,mode)
+	_record_probe(actor,displacement,started,result)
+	return result
+func _probe_current_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
@@ -548,7 +561,7 @@ func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dict
 	var valid := _advance_request(owner,r)
 	if not valid.ok: return valid
 	if valid.has("result"): return valid.result
-	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0)
+	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode)
 	return _commit_motion(_bodies[r.actor],r,checked,tuning)
 
 func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
@@ -567,9 +580,13 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 	if not valid.ok: return valid
 	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
 	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
-	var loaded: Dictionary = assembly.actor_environment_facts(r.layout_ticket) if assembly.has_method("actor_environment_facts") else assembly.actor_environment(r.layout_ticket)
+	var pure_facts: bool = assembly.has_method("actor_environment_facts")
+	var loaded: Dictionary = assembly.actor_environment_facts(r.layout_ticket) if pure_facts else assembly.actor_environment(r.layout_ticket)
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
-	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0)
+	# Compact LOC facts are a pure owner projection. Legacy collaborators may
+	# perform callbacks, so retain fresh admission after their handoff.
+	if not pure_facts and not _motion_current(owner,r.session,r.actor,r.layout_ticket): return failure("stale")
+	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode)
 	if checked.ok:
 		var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
 		for position: Vector3 in checked.path:

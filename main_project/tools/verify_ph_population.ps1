@@ -10,6 +10,7 @@ param(
     [switch]$CrowdSkeleton,
     [switch]$ContinuousBands,
     [switch]$EmptySkeleton,
+    [switch]$CompareWorldRendering,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
     [ValidateRange(0,65535)][int]$ProfilePort=0,
@@ -86,6 +87,9 @@ $extra += @('tests/npc_turning_cases.gd')
 $extra += @('tests/enemy_visual_reference.gd')
 $extra += @('tests/enemy_pose_snapshot_cases.gd','tests/view_sky_gating_cases.gd','tests/fixtures/view_color_before_sky_gating.gdshader')
 $extra += @('tests/enemy_pose_incremental_cases.gd','tests/scenery_submission_cases.gd','tests/hud_style_submission_cases.gd')
+$extra += @('tests/world_render_probe.gd')
+$extra += @('tests/world_atlas_reference.gd','tests/fixtures/world_atlas_before_specialization.gd','tests/npc_motion_admission_cases.gd')
+$extra += @('tests/world_shader_specialization_cases.gd')
 $extra += @('tests/ph_turning_mod_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd','tests/npc_direct_motion_cases.gd','tests/npc_projection_cases.gd','tests/npc_fragment_context_cases.gd')
 $extra += @('tests/npc_flat_motion_cases.gd')
@@ -129,6 +133,7 @@ try {
         $fixture.crowd_skeleton=[bool]$CrowdSkeleton
         $fixture.continuous_bands=[bool]$ContinuousBands
         $fixture.empty_skeleton=[bool]$EmptySkeleton
+        $fixture.compare_world_rendering=[bool]$CompareWorldRendering
         $fixture.crowd_count=$CrowdCount
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)

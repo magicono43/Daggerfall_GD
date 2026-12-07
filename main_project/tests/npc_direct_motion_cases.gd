@@ -15,9 +15,9 @@ class Placement extends "res://scripts/move/actor_placement.gd":
 	var probes := 0
 	func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
 		return owner == _core.get_ref() and scope == "course" and actor == "enemy" and ticket == {"id":1}
-	func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
+	func _probe_current_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 		probes += 1
-		return super._probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
+		return super._probe_current_motion(scope,actor,displacement,tuning,mode,clearance_height)
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})

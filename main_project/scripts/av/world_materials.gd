@@ -202,17 +202,21 @@ func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset
 				normals[index] = probe.normal_texture.get_image().duplicate()
 				normals[index].resize(extent.x,extent.y,Image.INTERPOLATE_NEAREST)
 				use_normals = true
-		var key: String = built.material.shader.code.sha256_text()+str(use_normals)
+		var use_emission := false
+		for value: Vector3 in emission:
+			if value != Vector3.ZERO: use_emission = true; break
+		var key: String = built.material.shader.code.sha256_text()+str(use_normals)+str(use_emission)
 		if not _atlas_shaders.has(key):
 			var shader: Shader = built.material.shader.duplicate()
-			shader.code = shader.code.replace("varying flat int binding_index;","uniform vec3 surface_emission[128]; varying flat int binding_index;").replace("ROUGHNESS = 1.0;","ROUGHNESS = 1.0; EMISSION = surface_emission[binding_index];")
+			if use_emission: shader.code = shader.code.replace("varying flat int binding_index;","uniform vec3 surface_emission[128]; varying flat int binding_index;").replace("ROUGHNESS = 1.0;","ROUGHNESS = 1.0; EMISSION = surface_emission[binding_index];")
 			if use_normals:
 				# Derivative cotangent frame supports original pixel UV geometry,
 				# including surfaces without an imported tangent vertex attribute.
 				shader.code = shader.code.replace("void fragment()", "uniform sampler2DArray normal_layers : filter_linear_mipmap_anisotropic, repeat_enable; void fragment()")
 				shader.code = shader.code.replace("ROUGHNESS = 1.0;", "vec2 map_uv = UV/source_sizes[binding_index]; vec3 dp1 = dFdx(VERTEX); vec3 dp2 = dFdy(VERTEX); vec2 duv1 = dFdx(map_uv); vec2 duv2 = dFdy(map_uv); vec3 p2 = cross(dp2,NORMAL); vec3 p1 = cross(NORMAL,dp1); vec3 t = p2*duv1.x+p1*duv2.x; vec3 b = p2*duv1.y+p1*duv2.y; float inv = inversesqrt(max(max(dot(t,t),dot(b,b)),0.0000001)); vec3 mapped = texture(normal_layers,vec3(map_uv,float(binding_index))).rgb*2.0-1.0; NORMAL = normalize(mat3(t*inv,b*inv,NORMAL)*mapped); ROUGHNESS = 1.0;")
 			_atlas_shaders[key] = shader
-		built.material.shader = _atlas_shaders[key]; built.material.set_shader_parameter("surface_emission",emission)
+		built.material.shader = _atlas_shaders[key]
+		if use_emission: built.material.set_shader_parameter("surface_emission",emission)
 		if use_normals:
 			if extent.x*extent.y*normals.size()*4 > 64*1024*1024: return {"ok":false,"kind":"surface_normal_capacity"}
 			for index in normals.size():

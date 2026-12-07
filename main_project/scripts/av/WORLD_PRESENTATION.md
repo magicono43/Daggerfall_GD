@@ -1,5 +1,17 @@
 # World presentation — IMP-024 Increment 1
 
+**Opaque shader follow-up, 2026-12-07:** Classic/Enhanced atlas shader variants
+omit cutout discard code only when the resolved palette has no binary-alpha
+bindings. Cutout and blended/mixed palettes retain their exact per-binding
+threshold/alpha semantics. World materials add emission code only when at least
+one resolved surface contributes nonzero emission. Cache keys include these
+effective requirements plus existing filter/normal-map variants. Context/preset/
+binding replacement recomputes them; source images, UVs, mipmaps, normal maps,
+nonzero emission and material ownership remain unchanged. Mods still select
+validated data, not a new graphics implementation switch. These are derived
+graphics resources, absent from native SAVE. See
+[held images, full-room comparison and matched timing](../../../design_docs/development/evidence/PH-MOVEMENT-WORLD-RENDER-2026-12-07.md).
+
 **Submission follow-up, 2026-12-07:** Independent sprites submit local anchors
 on binding/origin changes and visibility on binding/culling changes. The consumer
 retains only current camera/up/origin inputs and pending visibility changes,

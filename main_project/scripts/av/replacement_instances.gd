@@ -2,6 +2,13 @@ extends RefCounted
 ## Bounded real AV resource consumers. Returned nodes belong to the caller.
 const DUNGEON_SURFACE_PROFILE = "dungeon-atlas-pixel-uv-v1"
 static var _surface_shaders := {}
+const CUTOUT_FRAGMENT := "if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; }"
+
+static func _alpha_shader(code: String, palette: Dictionary) -> String:
+	# Even an unused uniform discard branch limits effective depth prepass use.
+	# Only resolved opaque/blended-only palettes can omit it; mods with actual
+	# cutouts retain the original per-binding threshold and texture sampling.
+	return code if palette.alpha_modes.has(Image.ALPHA_BIT) else code.replace(CUTOUT_FRAGMENT,"")
 
 static func dungeon_palette(textures: Dictionary) -> Dictionary:
 	if textures.is_empty() or textures.size() > 128: return {"ok":false,"kind":"unsupported_image","reason":"Dungeon material requires 1..128 checked source bindings."}
@@ -53,16 +60,18 @@ static func dungeon_material(palette: Dictionary, preset: Dictionary = {"filter"
 	var texture := ImageTexture.create_from_image(palette.image)
 	if texture == null or texture.get_size() != Vector2(palette.image.get_size()): return {"ok":false,"kind":"texture_unavailable","reason":"Required independent atlas creation failed; no fallback."}
 	var blended: bool = palette.blended
-	if not _surface_shaders.has(blended):
+	var key := "nearest:"+str(blended)+":"+str(palette.alpha_modes.has(Image.ALPHA_BIT))
+	if not _surface_shaders.has(key):
 		# Float32 fract(-epsilon) can round to 1. Sample a clamped texel centre
 		# inside this binding, never its white transparent atlas padding or peer.
 		# Scale before flooring so higher-resolution replacements keep their detail.
 		var shader := Shader.new()
 		var alpha_code := "ALPHA = (alpha_modes[binding_index] == 2) ? sampled.a : 1.0;" if blended else ""
 		shader.code = "shader_type spatial; uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_disable; uniform vec4 regions[128]; uniform vec2 source_sizes[128]; uniform int alpha_modes[128]; varying flat int binding_index; void vertex() { binding_index = int(UV2.x + 0.5); } void fragment() { vec4 region = regions[binding_index]; vec2 pixel = region.xy + clamp(floor(fract(UV / source_sizes[binding_index]) * region.zw), vec2(0.0), region.zw - vec2(1.0)) + vec2(0.5); vec4 sampled = texture(albedo_texture, pixel / vec2(textureSize(albedo_texture, 0))); if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; } ALBEDO = sampled.rgb; ROUGHNESS = 1.0; "+alpha_code+" }"
-		_surface_shaders[blended] = shader
+		shader.code = _alpha_shader(shader.code,palette)
+		_surface_shaders[key] = shader
 	var material := ShaderMaterial.new()
-	material.shader = _surface_shaders[blended]
+	material.shader = _surface_shaders[key]
 	material.set_shader_parameter("albedo_texture",texture)
 	material.set_shader_parameter("regions",palette.regions)
 	material.set_shader_parameter("source_sizes",palette.source_sizes)
@@ -87,11 +96,12 @@ static func _smooth_dungeon_material(palette: Dictionary) -> Dictionary:
 		images.append(pixels)
 	var texture := Texture2DArray.new()
 	if texture.create_from_images(images) != OK: return {"ok":false,"kind":"texture_unavailable","reason":"Required isolated mip layer allocation failed."}
-	var key := "smooth:"+str(palette.blended)
+	var key := "smooth:"+str(palette.blended)+":"+str(palette.alpha_modes.has(Image.ALPHA_BIT))
 	if not _surface_shaders.has(key):
 		var shader := Shader.new()
 		var alpha := "ALPHA = alpha_modes[binding_index] == 2 ? sampled.a : 1.0;" if palette.blended else ""
 		shader.code = "shader_type spatial; uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform vec2 source_sizes[128]; uniform int alpha_modes[128]; varying flat int binding_index; void vertex() { binding_index = int(UV2.x + 0.5); } void fragment() { vec4 sampled = texture(albedo_layers, vec3(UV/source_sizes[binding_index],float(binding_index))); if (alpha_modes[binding_index] == 1 && sampled.a < 0.5) { discard; } ALBEDO = sampled.rgb; ROUGHNESS = 1.0; "+alpha+" }"
+		shader.code = _alpha_shader(shader.code,palette)
 		_surface_shaders[key] = shader
 	var material := ShaderMaterial.new()
 	material.shader = _surface_shaders[key]

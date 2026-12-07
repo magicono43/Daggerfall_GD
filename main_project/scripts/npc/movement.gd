@@ -550,13 +550,18 @@ func _advance_actor(actor: String) -> Dictionary:
 		s.sequence += 1; s.done += ns; s.forward = forward
 		last.tactic = tactic.kind
 		# Restoration keeps the same sole, only after a full expanded volume check.
-		if float(last.shape.height) != float(a.body.height):
+		if not native_height_matches(float(last.shape.height),float(a.body.height)):
 			core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(a.body.height),p.surface)
 		if last.travel.length_squared() > 0 and not attempt.get("media_settled",false):
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)
 			if not contact.ok: return contact
 	return _finish(s,last)
+
+## CapsuleShape3D stores float32 height. Compare its actual representable value,
+## preserving genuine one-ULP clearance changes without restoring 0.85 to 0.85.
+static func native_height_matches(actual: float, requested: float) -> bool:
+	return actual == PackedFloat32Array([requested])[0]
 
 func _finish(s: Dictionary, result: Dictionary) -> Dictionary:
 	s.complete = true; s.result = result.duplicate(true)

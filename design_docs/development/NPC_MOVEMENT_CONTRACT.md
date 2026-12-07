@@ -23,6 +23,25 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Atomic admission and native height precision, 2026-12-07
+
+MOVE validates owner/session/body/layout, sequence and current source pose once
+at entry to an ordinary or atomic dry movement operation. Its private admitted
+probe runs the same complete native geometry/current-occupancy checks without
+another ownership traversal. Pure compact LOC environment reads may occur in
+that synchronous operation; legacy collaborator handoffs retain fresh admission
+afterward. Public independent probes always validate afresh. Bounds, collision,
+clearance, retry and callback/RNG ordering remain. No authorization/probe result
+is retained across operations or provider callbacks.
+
+Standing restoration compares current CapsuleShape3D height to the exact float32
+representation of the requested definition height. A standing 0.85 m capsule
+must not repeatedly resize because its getter returns 0.8500000238. This avoids
+no-op volume queries while preserving real representable clearance differences;
+it does not replace checks with an approximate gameplay tolerance. Full-height
+and unfinished-work native boundaries remain; no schema/history is added.
+See [focused movement/render evidence](evidence/PH-MOVEMENT-WORLD-RENDER-2026-12-07.md).
+
 ### Compact reads and current spatial occupancy, 2026-12-07
 
 `sensing.movement_read(scope,actor)` joins the current NPC binding, CHAR

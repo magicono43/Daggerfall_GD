@@ -1,3 +1,18 @@
+## 2026-12-07 movement admission and opaque world shaders
+
+Compacted/audited nine exact inactive owned roots after all jobs returned and
+ordinary engine/decoder inventory was empty. Removed 159 files /10,729,900 logical
+bytes; verified 99 recovery members and 222 retained evidence hashes. Separately
+classified/removed fifteen development shader-cache files /3,228,440 bytes under
+exact containment/no-reparse checks. Twenty-five large JSON files (81,885,055
+logical bytes) retain identical hashes/paths under transparent NTFS compression;
+allocated savings unmeasured. Original source snapshots, profiles, generated
+inputs, logs and reviewed captures remain. No copied project/full build/export
+was created. Earlier roots, real player storage and external/reference/base data
+were excluded. See [focused execution](evidence/PH-MOVEMENT-WORLD-RENDER-2026-12-07.md)
+and `main_project/tests/.runs/ph-move-render-dev/{final-roots,cleanup-verification,development-cache-cleanup,evidence-compression,final-verification}.json`.
+No comprehensive/export/release-comparison or parent acceptance gate is closed.
+
 ## 2026-12-07 individual poses and scenery/HUD submissions
 
 Compacted and audited sixteen exact inactive owned population roots after all

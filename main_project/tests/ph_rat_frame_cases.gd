@@ -76,6 +76,11 @@ func population_gameplay() -> void:
 		EngineDebugger.profiler_enable("servers",true,[512,true])
 	await host.get_tree().create_timer(measured_seconds()).timeout
 	collecting = false; host.set_physics_process(false)
+	observations.world_render = preload("res://tests/world_render_probe.gd").snapshot(host,viewports)
+	write(sandbox.path_join("world-render.json"),JSON.stringify(observations.world_render,"\t"))
+	if _frame_fixture.get("compare_world_rendering",false):
+		observations.world_equivalence = await preload("res://tests/world_render_probe.gd").compare(host,host.controller.providers.view_composition,driver,shell.enemy_visuals,sandbox)
+		check("held real world matches the former atlas shaders",true,observations.world_equivalence.ok)
 	if profile_functions:
 		EngineDebugger.profiler_enable("servers",false)
 		EngineDebugger.send_message("rat-profile:end",[])
