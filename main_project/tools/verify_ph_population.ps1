@@ -1,8 +1,9 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
+    [switch]$RenderPaced,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -12,11 +13,12 @@ $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
 $baselineHash=''
+if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
 if($BaselineRun){
-    if($Focus -notin @('performance','performance-active','performance-mod','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
+    if($Focus -notin @('performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
     $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
     if([IO.Path]::GetDirectoryName($baseline) -cne [IO.Path]::GetFullPath("$project/tests/.runs") -or [IO.Path]::GetFileName($baseline) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$'){throw 'Exact retained population baseline root required.'}
-    $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline 'behavior-trace.json')
+    $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline $(if($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}))
     $baselineHash=(Get-FileHash -LiteralPath $baselineTrace).Hash
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
@@ -57,7 +59,7 @@ if($Focus -in @('reader','retrieve','relevance-reader')){
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
-$extra += 'tests/ph_population_performance_cases.gd'
+$extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
 $extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
@@ -82,6 +84,7 @@ try {
         $stageRoot=$run
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
+        $fixture.render_paced=[bool]$RenderPaced
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()
         $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true
@@ -108,8 +111,9 @@ try {
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
         if($baselineHash){
             if((Get-FileHash -LiteralPath $baselineTrace).Hash -cne $baselineHash){throw 'Behavior baseline changed during the run.'}
-            $traceHash=(Get-FileHash -LiteralPath "$run/behavior-trace.json").Hash
-            $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$baselineHash;actual_sha256=$traceHash;equal=($traceHash -ceq $baselineHash);scope='32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
+            $traceHash=(Get-FileHash -LiteralPath (Join-Path $run $(if($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}))).Hash
+            $traceScope=if($Focus -in @('performance-combat','performance-combat-hidden')){'256 normal fixed ticks: running, sensing, movement, combat contacts, actual poses/vitals and RNG'}else{'32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
+            $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$baselineHash;actual_sha256=$traceHash;equal=($traceHash -ceq $baselineHash);scope=$traceScope}
             $comparison | ConvertTo-Json | Set-Content -LiteralPath "$run/trace-comparison.json"
             if(!$comparison.equal){throw "Gameplay trace differs from retained baseline: $run"}
         }

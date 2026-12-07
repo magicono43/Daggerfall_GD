@@ -987,6 +987,12 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		if not _walkable(target_support.normal,tuning) and candidate.y > start.y+0.00001 and not target_support.get("connector",false):
 			contact_reason = "ordinary_uphill_restricted"
 			break
+		# NPC MOVE precedes player MOVE in this interval. Its newly committed
+		# transforms may not yet be in Godot's physics query snapshot. Reject an
+		# occupied ground fragment without committing it or creating activity debt.
+		var enemies: Variant = core.get("enemies") if core != null else null
+		if is_instance_valid(enemies) and is_instance_valid(enemies.get("placement")) and not enemies.placement.ground_route_clear(_actor_scope,_state.ticket,start,candidate,_shape.shape.height,_shape.shape.radius,p.margin):
+			contact_reason = "actor_occupied"; collisions += 1; break
 		if stepped:
 			_actor.position = candidate # All three full-shape route fragments qualified.
 			steps += 1

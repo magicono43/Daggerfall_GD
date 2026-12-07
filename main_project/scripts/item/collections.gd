@@ -178,6 +178,14 @@ func entry_count(owner: Object, request: Dictionary, container: Dictionary) -> D
 	var admitted := _container(owner,request,container)
 	if not admitted.ok: return admitted
 	return {"ok":true,"count":_ordered[_key(container)].size(),"revision":admitted.record.revision}
+## Detached current membership metadata for WORLD/AV. This read grants no
+## access lease, transfer or assignment authority and copies no item records.
+func contents_summary(scope: String, container: Dictionary) -> Dictionary:
+	if scope.is_empty() or scope != _authority.get_ref()._scope or not _valid_id(container,"container"): return failure("stale_session")
+	var key := _key(container)
+	if not _containers.has(key): return failure("missing_collection")
+	var record: Dictionary = _containers[key]
+	return {"ok":true,"owner":record.owner,"context":record.context,"count":_ordered[key].size(),"revision":record.revision}
 func projection(owner: Object, request: Dictionary, container: Dictionary) -> Dictionary:
 	var auth: Dictionary = _authority.get_ref().context(owner,request)
 	if not auth.ok: return auth

@@ -67,8 +67,15 @@ as source attribution; WORLD's exact admission guard denies new assignments.
 | WORLD one-source preparation and ITEM draws/selections/prepared publication | Finish exact outstanding assignment and required acknowledgement | Successful publication/delivery; or scoped session cleanup after truthful entry failure |
 | MOVE target incarnation/access lease and UI quantity draft | Authorize only the present physical interaction | Target unload/replacement, closure, session retirement or native load; reacquire afterwards |
 
-Dungeon containers remain visible and inspectable when empty and accept supported
-ordinary deposits. They are excluded from player-drop empty-disposal policy.
+**Playtest correction, 2026-12-06:** Generated piles have no physical target or
+billboard when their current ITEM collection is empty. An already open interaction
+keeps its source visible until closure, allowing supported deposits before closing.
+After closure MOVE synchronizes away the empty target and billboard. Initially
+empty sources are hidden immediately. This supersedes G2's empty-inspection policy.
+WORLD source/visit links and ITEM assigned/container facts remain current to prevent
+reroll on refresh or native load; presentation removal does not delete those facts.
+Visibility reads ITEM's detached count/revision summary without copying possessions.
+See the [playtest checks and native continuation evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
 MOVE checks reach and line of sight to the actual source anchor (saved physical
 centre +0.08 m), in addition to the selected query contact. A large cosmetic
 billboard cannot move the interaction endpoint in front of an authored barrier.
@@ -88,7 +95,7 @@ geometry support is checked during reconstruction; a failure there follows CORE
 post-replacement recovery, without claiming rollback or reroll.
 
 Restoration hydrates current state, reconstructs LOC bindings and recreates target
-incarnations. It calls no assignment, grant or transfer. The current
+incarnations only for nonempty piles. It calls no assignment, grant or transfer. The current
 `world-local-native-v1` envelope carries an explicit optional `treasure` component;
 saves predating the required source definitions fail the existing layout/content
 compatibility fences. No migration or acceptance widening is provided.

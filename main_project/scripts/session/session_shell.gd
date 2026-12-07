@@ -273,6 +273,7 @@ func advance_calendar(delta: float) -> bool:
 		if core.gates.session != original_scope: return false
 		if not attacks.ok:
 			message = "Enemy attack requires recovery: "+str(attacks.get("kind","unavailable"))
+			core.diagnostic.emit(message)
 			_attack_recovery_packet = core._calendar_current.duplicate(true)
 			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input"])
 			schedule_render()
@@ -288,6 +289,7 @@ func advance_calendar(delta: float) -> bool:
 			_player_recovery_packet = core._calendar_current.duplicate(true)
 			_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input"])
 			message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
+			core.diagnostic.emit(message)
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	update_costs.player_combat_usec = Time.get_ticks_usec()-phase_started

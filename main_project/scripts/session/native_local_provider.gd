@@ -14,7 +14,7 @@ var _encounter_scenario := {}
 var _door_scenario := {}
 func door_combat_service(actor: String, combat: Dictionary) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
-	return {"role":"nonmagical-player-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(lifecycle(),shell.view,shell.placement,shell.dungeon_assembly)}
+	return {"role":"nonmagical-player-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(lifecycle(),shell.view,shell.placement,shell.dungeon_assembly,true)}
 
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func lifecycle() -> RefCounted: return _shell.get_ref().core
@@ -153,7 +153,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 				elif not _rules.is_empty():
 					var policy_id: String = _rules.physical.configuration.origin.identity.record
 					if not _door_scenario.is_empty(): services.append(core.actors.physical_prevention_service())
-					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly)})
+					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly,true)})
 				services.append(core.world.interaction_service())
 				var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 				if mechanisms != null and not mechanisms.empty(): services.append(mechanisms.service_binding())

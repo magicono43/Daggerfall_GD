@@ -290,11 +290,42 @@ func retire_scope(scope: String) -> void:
 func sensory_pose(scope: String, actor: String, ticket: Dictionary) -> Dictionary:
 	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket or not is_instance_valid(assembly): return failure("stale")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	return _sensory_pose(scope,actor,ticket,space)
+func _sensory_pose(scope: String, actor: String, ticket: Dictionary, space: PhysicsDirectSpaceState3D) -> Dictionary:
+	if not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket: return failure("stale")
 	if space == null: return failure("stale")
 	var node: CharacterBody3D = _bodies[actor].node
 	if not is_instance_valid(node) or node.get_world_3d().direct_space_state != space: return failure("stale")
 	var shape := {"radius":float(_bodies[actor].motor._shape.shape.radius),"height":float(_bodies[actor].motor._shape.shape.height)}
 	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(shape.height)*0.35,"shape":shape,"forward":-node.global_basis.z,"rid":node.get_rid()}
+
+## Invocation-local batch: validate each requested binding/body, resolving each
+## identical LOC space once. No cached poses survive a movement or callback.
+func sensory_poses(scope: String, requested: Dictionary) -> Dictionary:
+	var result := {}; var tickets := []; var spaces := []
+	for actor: String in requested:
+		var ticket: Dictionary = requested[actor]
+		var index := tickets.find(ticket)
+		if index < 0:
+			index = tickets.size(); tickets.append(ticket)
+			spaces.append(assembly.placement_space(ticket) if is_instance_valid(assembly) else null)
+		result[actor] = _sensory_pose(scope,actor,ticket,spaces[index])
+	return result
+
+## Conservative bounds for contact candidates, using actual current capsules.
+## Returned IDs still require ordinary CHAR/COMBAT eligibility/contact checks.
+func contact_candidates(scope: String, ticket: Dictionary, actors: Array, origin: Vector3, reach: float) -> Dictionary:
+	if not origin.is_finite() or not is_finite(reach) or reach < 0 or not is_instance_valid(assembly): return failure("invalid_contact_bounds")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null: return failure("stale")
+	var candidates := []
+	for actor: String in actors:
+		var state: Dictionary = _bodies.get(actor,{})
+		if state.is_empty() or state.session != scope or state.layout_ticket != ticket or not is_instance_valid(state.node) or state.node.get_world_3d().direct_space_state != space: return failure("stale")
+		var shape: CapsuleShape3D = state.motor._shape.shape
+		# Same enclosing-sphere exclusion used by player_contacts.contact().
+		if state.node.global_position.distance_to(origin)-float(shape.height)*0.5 <= reach: candidates.append(actor)
+	return {"ok":true,"actors":candidates}
 
 ## Stable MOVE component binding, distinct from decorative or interaction shapes.
 func combat_colliders(scope: String, actor: String, ticket: Dictionary) -> Dictionary:
@@ -308,6 +339,21 @@ func combat_actor(scope: String, body: Object) -> Dictionary:
 	var actor: String = _combat_bodies.get(body.get_instance_id(),"")
 	if actor.is_empty() or not _bodies.has(actor) or _bodies[actor].session != scope: return failure("absent")
 	return {"ok":true,"actor":actor}
+
+## Same-frame physical occupancy. Godot can defer body transform publication
+## until the next physics frame, so current MOVE poses close that query gap.
+static func capsule_route_overlaps(from: Vector3, to: Vector3, height: float, radius: float, other_position: Vector3, other_height: float, other_radius: float, margin: float) -> bool:
+	var axis := maxf(0,height*0.5-radius)+maxf(0,other_height*0.5-other_radius)
+	var combined := radius+other_radius+margin
+	if maxf(from.x,to.x)+combined < other_position.x or minf(from.x,to.x)-combined > other_position.x or maxf(from.z,to.z)+combined < other_position.z or minf(from.z,to.z)-combined > other_position.z: return false
+	var closest := Geometry3D.get_closest_points_between_segments(from,to,other_position-Vector3.UP*axis,other_position+Vector3.UP*axis)
+	return closest[0].distance_squared_to(closest[1]) < combined*combined
+func ground_route_clear(scope: String, ticket: Dictionary, from: Vector3, to: Vector3, height: float, radius: float, margin: float) -> bool:
+	for state: Dictionary in _bodies.values():
+		if state.session != scope or state.layout_ticket != ticket or not is_instance_valid(state.node) or state.node.collision_layer == 0: continue
+		var shape: CapsuleShape3D = state.motor._shape.shape
+		if capsule_route_overlaps(from,to,height,radius,state.node.global_position,shape.height,shape.radius,margin): return false
+	return true
 
 func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref() if _core != null else null
@@ -337,15 +383,19 @@ func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dicti
 
 func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3) -> Dictionary:
 	var state: Dictionary = _bodies[actor]
+	var core: RefCounted = _core.get_ref()
+	var player: Dictionary = core.placement.sensory_pose(scope,state.layout_ticket) if is_instance_valid(core.placement) and not core.player_actor.is_empty() else {}
 	var path: Array = [position]
 	var pieces: int = maxi(1,ceili(displacement.length()/minf(float(tuning.probe_stride),float(state.body.radius)*0.25)))
 	if pieces > 1024: return failure("segment_capacity")
 	for index in pieces:
+		var previous := position
 		var checked: Dictionary = state.motor.segment(position,displacement/float(pieces),tuning,mode == "ground")
 		if not checked.ok: return checked
 		path.append_array(checked.get("via",[]))
 		position = checked.position
 		path.append(position)
+		if player.get("ok",false) and capsule_route_overlaps(previous,position,state.motor._shape.shape.height,state.motor._shape.shape.radius,player.position,player.shape.height,player.shape.radius,float(tuning.motion_margin)): return failure("occupied")
 		# Newly committed/moved occupants can precede the physics server's broad
 		# phase synchronization. The live MOVE registry closes that same-frame gap.
 		for other in _bodies:

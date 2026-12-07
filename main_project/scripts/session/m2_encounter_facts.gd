@@ -12,7 +12,7 @@ func bind(scope: String, scenario: Dictionary) -> Dictionary:
 	_scope = scope; _scenario = scenario.duplicate(true)
 	if not _context(scope).ok: return fail()
 	var shell: RefCounted = _shell.get_ref()
-	_contact = preload("res://scripts/combat/player_contact_world.gd").new(_core.get_ref(),shell.view,shell.placement,shell.dungeon_assembly)
+	_contact = preload("res://scripts/combat/player_contact_world.gd").new(_core.get_ref(),shell.view,shell.placement,shell.dungeon_assembly,true)
 	if not _core.get_ref().physical.component_settled.is_connected(_settled): _core.get_ref().physical.component_settled.connect(_settled)
 	return {"ok":true}
 func retire() -> void:

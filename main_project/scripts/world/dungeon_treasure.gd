@@ -119,7 +119,15 @@ func loot_complete(event: Dictionary) -> Dictionary:
 	return {"ok":true}
 func target_current(t: Dictionary) -> bool:
 	var r: Dictionary = records.get(t.get("id"),{})
-	return r.get("status") == "assigned" and t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.get("ticket") == _world.get_ref().native_layout_ticket(r.layout)
+	return r.get("status") == "assigned" and visible(r.id) and t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.get("ticket") == _world.get_ref().native_layout_ticket(r.layout)
+func visible(id: String) -> bool:
+	var r: Dictionary = records.get(id,{})
+	if r.get("status") != "assigned": return false
+	# Keep the active remote intact through its last transfer and possible
+	# deposit. Closing it removes an empty target, just like a player drop.
+	if core().interactions._lease.get("target",{}).get("id") == id: return true
+	var contents: Dictionary = core().items.collections.contents_summary(_world.get_ref()._scope,r.container)
+	return contents.ok and contents.owner == id and contents.context == id and contents.count > 0
 func appearance(r: Dictionary) -> String: return r.appearance
 func snapshot() -> Dictionary: return records.duplicate(true)
 func validate(value: Variant, world: Dictionary) -> Dictionary:

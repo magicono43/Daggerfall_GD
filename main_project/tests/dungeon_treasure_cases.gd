@@ -35,7 +35,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var records: Dictionary = core.world.treasure.records
 	var count: int = 7 if stage == "mod-writer" else 9 if stage == "authored" else 8
 	check("Treasure effective source facts",count,records.size())
-	check("Treasure actual visible targets",count-int(stage == "optional"),records.keys().filter(func(id): return shell.interaction_targets.instances.has(id)).size())
+	var nonempty: int = records.values().filter(func(r: Dictionary): return r.status == "assigned" and not core.items.collections._records(r.container).is_empty()).size()
+	check("Treasure actual visible nonempty targets",nonempty,records.keys().filter(func(id): return shell.interaction_targets.instances.has(id)).size())
 	check("Treasure no completed processing retained",true,core.items.loot._states.is_empty() and core.items.loot._source_keys.is_empty() and core.world.treasure._work.is_empty())
 	observations.sources = records.duplicate(true)
 	observations.entry_timings = core.provider.timings.duplicate(true)
@@ -53,7 +54,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("Treasure assigned "+stage+" fact "+r.identity.record,stage == "empty",core.items.loot._assigned[key].empty)
 		var r := focus_record()
 		key(KEY_S,true); await frames(16); key(KEY_S,false); await frames(3)
-		if await open_target(Vector3(r.placement[0],r.placement[1]+0.12,r.placement[2])):
+		if stage == "empty":
+			check("Treasure initially empty source has no visible target",false,shell.interaction_targets.instances.has(r.id))
+		elif await open_target(Vector3(r.placement[0],r.placement[1]+0.12,r.placement[2])):
 			check("Treasure "+stage+" opens actual remote",r.container,shell.inventory_view.context.remote.inventory)
 			await close_inventory_gold()
 		var branch_value := await treasure_branch(stage)
@@ -121,8 +124,11 @@ func source_checks() -> void:
 		var supported: Dictionary = shell.placement.prepare_dungeon_treasure(core.world,core.snapshot().session,ticket,source)
 		check("Treasure actual support "+r.identity.record,true,supported.ok)
 		check("Treasure exact authored horizontal pose "+r.identity.record,true,absf(r.placement[0]-source.position.x) < 0.001 and absf(r.placement[2]-source.position.z) < 0.001)
-		var t: Dictionary = core.interactions._containers[r.id]
-		check("Treasure real WORLD access "+r.identity.record,true,core.world.interaction_access({"session":core.snapshot().session,"actor":core.player_actor,"target":t}).ok)
+		if not core.items.collections._records(r.container).is_empty():
+			var t: Dictionary = core.interactions._containers[r.id]
+			check("Treasure real WORLD access "+r.identity.record,true,core.world.interaction_access({"session":core.snapshot().session,"actor":core.player_actor,"target":t}).ok)
+		else:
+			check("Treasure empty assignment has no target "+r.identity.record,false,core.interactions._containers.has(r.id))
 		var forged := {"session":core.snapshot().session,"context":r.id,"request":"forged-visit","source":r.id,"generation":"different-string","profile":r.profile,"level_mode":r.level_mode,"level":r.level,"body":r.body,"destination":r.container}
 		check("Treasure caller string cannot authorize visit "+r.identity.record,false,core.items.loot.assign(core.world,forged).ok)
 		check("Treasure no post-assignment construction grant "+r.identity.record,[],core.world.treasure.context(r.id,r.profile).pool)
@@ -246,19 +252,22 @@ func treasure_gameplay() -> void:
 		check("Treasure full stock take "+entry.kind,false,core.items.collections._records(r.container).any(func(v): return v.id == entry.id))
 		shell.render(); await frames(2)
 	check("Treasure depleted actual contents",[],core.items.collections._records(r.container))
+	check("Treasure empty active remote remains valid until close",true,core.world.treasure.visible(r.id))
+	var deposit: Dictionary = core.items.collections._records(ui.context.inventory).filter(func(v): return v.kind == "weapon")[0]
+	check("Treasure deposit into active empty remote commits",true,ui.activate(ui._capture(deposit,ui.context)).ok)
+	check("Treasure active deposit keeps original identity",r.container,core.world.treasure.records[r.id].container)
+	var deposited: Dictionary = core.items.collections._records(r.container)[0]
+	check("Treasure deposited item retrieves through stock handler",true,ui.activate(ui._capture(deposited,ui.context.remote)).ok)
+	check("Treasure deposit and retrieval restore empty fact",[],core.items.collections._records(r.container))
+	await stock_capture("dungeon-treasure-empty")
 	await close_inventory_gold(); shell.interaction_targets.synchronize(); await frames(2)
-	check("Treasure empty source survives closure",true,core.world.treasure.records.has(r.id) and shell.interaction_targets.instances.has(r.id))
-	if await open_target(point):
-		check("Treasure empty source supports inspection and deposit",r.container,ui.context.remote.inventory)
-		check("Treasure empty reopen has no new contents",[],core.items.collections._records(r.container))
-		var deposit: Dictionary = core.items.collections._records(ui.context.inventory).filter(func(v): return v.kind == "weapon")[0]
-		check("Treasure deposit into empty source commits",true,ui.activate(ui._capture(deposit,ui.context)).ok)
-		check("Treasure empty deposit keeps original identity",r.container,core.world.treasure.records[r.id].container)
-		var deposited: Dictionary = core.items.collections._records(r.container)[0]
-		check("Treasure deposited item retrieves through stock handler",true,ui.activate(ui._capture(deposited,ui.context.remote)).ok)
-		check("Treasure deposit and retrieval restore empty fact",[],core.items.collections._records(r.container))
-		await stock_capture("dungeon-treasure-empty")
-		await close_inventory_gold()
+	check("Treasure depletion preserves original visit/source fact",true,core.world.treasure.records.has(r.id))
+	check("Treasure emptied pile disappears",false,shell.interaction_targets.instances.has(r.id))
+	check("Treasure emptied pile cannot be interacted with",false,core.interactions._containers.has(r.id))
+	var after_depletion: Dictionary = core.randomness.snapshot()
+	for i in 3: shell.interaction_targets.synchronize(); await frames(1)
+	check("Treasure repeated synchronization cannot recreate depletion",false,shell.interaction_targets.instances.has(r.id))
+	check("Treasure depletion never rerolls",after_depletion,core.randomness.snapshot())
 	check("Treasure complete work released",true,core.items.loot._states.is_empty() and core.items.loot._source_keys.is_empty() and core.items.collections._receipts.is_empty() and core.interactions._moves.is_empty())
 	branches.depleted = await treasure_branch("depleted")
 	write(sandbox.path_join("treasure-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
@@ -272,9 +281,13 @@ func treasure_gameplay() -> void:
 func preserved_stock_paths() -> void:
 	var view: RefCounted = shell.inventory_view
 	check("Treasure preserves actual starting purse",150,coin_entries(view.context.inventory).reduce(func(total: int,r: Dictionary): return total+r.quantity,0))
-	var opponent: Dictionary = core.enemies._operations.values()[0]
-	check("Treasure preserves existing rat loot",["ammo","money","weapon"],sorted_kinds(core.items.collections._records(opponent.inventory)))
-	check("Treasure preserves rat physical gold",12,coin_entries(opponent.inventory)[0].quantity)
+	check("Treasure uses released P1 construction work",{},core.enemies._operations)
+	check("Treasure preserves current population residents",true,not core.enemies._residents.is_empty())
+	var inventories := {}
+	for opponent: Dictionary in core.enemies._residents.values():
+		var inventory: Dictionary = opponent.get("inventory",{})
+		inventories[opponent.actor] = [] if inventory.is_empty() else core.items.collections._records(inventory)
+		if opponent.request.archetype == "dungeon-rat": check("Treasure does not fabricate rat possessions "+opponent.actor,[],inventories[opponent.actor])
 	var sources: Dictionary = core.world.treasure.snapshot()
 	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
 	await pointer_button("gold")
@@ -289,6 +302,9 @@ func preserved_stock_paths() -> void:
 	check("Treasure drops retain their disposable empty policy",{},core.world.piles.records)
 	check("Treasure drop cleanup preserves authored source facts",sources,core.world.treasure.snapshot())
 	check("Treasure player purse remains conserved",150,coin_entries(view.context.inventory).reduce(func(total: int,r: Dictionary): return total+r.quantity,0))
+	for opponent: Dictionary in core.enemies._residents.values():
+		var inventory: Dictionary = opponent.get("inventory",{})
+		check("Treasure leaves actual NPC inventory untouched "+opponent.actor,inventories[opponent.actor],[] if inventory.is_empty() else core.items.collections._records(inventory))
 
 func billboard_barrier_check(r: Dictionary) -> void:
 	# Failure-only presentation extent and real collision obstruction. The
@@ -342,4 +358,7 @@ func treasure_reader() -> void:
 			check("Treasure cold exact "+name_+" "+owner,true,Equal.equal_input(wanted,current))
 			if not Equal.equal_input(wanted,current): observations["mismatch-"+name_+"-"+owner] = {"expected":wanted,"actual":current}
 		check("Treasure cold has no assignment work",true,core.items.loot._states.is_empty() and core.world.treasure._work.is_empty())
+		shell.interaction_targets.synchronize(); await frames(2)
+		for r: Dictionary in core.world.treasure.records.values():
+			if r.status == "assigned": check("Treasure cold visible only with current contents "+name_+" "+r.identity.record,not core.items.collections._records(r.container).is_empty(),shell.interaction_targets.instances.has(r.id))
 		core.gates.release(hold,"treasure-cold-observation")

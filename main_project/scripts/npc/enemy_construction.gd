@@ -482,17 +482,20 @@ func geometry_changed(ticket: Dictionary) -> void:
 			else: _close(s,"retired","layout geometry replaced; no death outcome")
 
 ## Narrow indexed current actor projection; never copies construction/item histories.
+func _sensory_current(scope: String, actor: String) -> bool:
+	if _defeated.has(actor) or not _actors.has(actor): return false
+	var s: Dictionary = _residents[_actors[actor]]
+	return s.request.session == scope and s.available and operation_current(scope,s.request.operation,actor)
 func sensory_actor(scope: String, actor: String) -> Dictionary:
 	if _defeated.has(actor): return failure("defeated")
-	if not _actors.has(actor): return failure("stale")
+	if not _sensory_current(scope,actor): return failure("stale")
 	var s: Dictionary = _residents[_actors[actor]]
-	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
 	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":s.request.layout_ticket.duplicate(true)}
 
 func sensory_roster(scope: String) -> Array:
 	var result: Array = []
 	for actor in _actors:
-		if sensory_actor(scope,actor).ok: result.append(actor)
+		if _sensory_current(scope,actor): result.append(actor)
 	result.sort()
 	return result
 
@@ -511,8 +514,15 @@ func movement_actor(scope: String, actor: String) -> Dictionary:
 
 ## Presentation identity only; missing legacy art means explicit omission, never
 ## a stock species guess or a change to physical admission.
+func visual_roster(scope: String) -> Dictionary:
+	var result := {}
+	for actor: String in _actors:
+		if _sensory_current(scope,actor): result[actor] = _visual_binding(scope,actor,_residents[_actors[actor]])
+	return result
 func visual_actor(scope: String, actor: String) -> Dictionary:
 	if not _actors.has(actor): return failure("stale")
 	var s: Dictionary = _residents[_actors[actor]]
 	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
+	return _visual_binding(scope,actor,s)
+func _visual_binding(scope: String, actor: String, s: Dictionary) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"profile":s.archetype.get("visual","none"),"content":s.content,"layout_ticket":s.request.layout_ticket.duplicate(true)}

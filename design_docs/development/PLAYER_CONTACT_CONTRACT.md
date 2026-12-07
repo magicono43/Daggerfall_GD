@@ -105,8 +105,14 @@ an origin inside a solid blocks dispatch rather than choosing behind it.
 
 ## Collection, observation and recovery
 
-Acquisition walks the complete NPC registry, not an overlap query with a default
-physics result buffer. It deduplicates IDs, coarse-rejects distant primitive
+Acquisition starts from the complete NPC registry, not an overlap query with a default
+physics result buffer. The stock adapter's explicit composition opt-in permits
+MOVE's optional `contact_candidates` to reject capsule enclosing spheres wholly
+outside captured reach before copying collider projections. It validates every
+requested actor's current scope/ticket/world and applies the existing bound; it
+does not grant eligibility or contact. Custom adapters default to their original
+`contact_roster` request and arbitrary supported primitives. Acquisition still
+deduplicates IDs, coarse-rejects distant primitive
 bounds and qualifies every eligible actor. The technical roster boundary is
 65,536 entries (before deduplication), with explicit `contact_roster_overflow`;
 it is not a balance cap. Thin-ray exclusion traversal similarly fails on

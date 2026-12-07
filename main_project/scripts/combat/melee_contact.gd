@@ -51,16 +51,23 @@ static func query(core: RefCounted, scope: String, actor: String, target: String
 	# Disambiguate an origin inside an overlapping rear capsule. Otherwise its
 	# zero-distance point would silently restore the prohibited rear bypass.
 	if source.position.distance_to(near_axis) <= float(intended.shape.radius) and not within_cone(source.forward,relative,angle): return {"ok":true,"kind":"miss"}
-	var eligible := false
+	var eligible_points: Array = []
+	for point: Vector3 in contacts(source.position,intended):
+		var delta: Vector3 = point-source.position
+		if delta.length_squared() <= reach*reach and within_cone(source.forward,delta,angle): eligible_points.append(point)
+	if eligible_points.is_empty(): return {"ok":true,"kind":"miss"}
 	var blockers: Array = []
-	for other in core.enemies.sensory_roster(scope)+[core.player_actor]:
+	var roster: Array = core.enemies.sensory_roster(scope)
+	if core.enemies.placement.has_method("contact_candidates"):
+		var bounded: Dictionary = core.enemies.placement.contact_candidates(scope,ticket,roster,source.position,reach)
+		if not bounded.ok: return bounded
+		roster = bounded.actors
+	for other in roster+[core.player_actor]:
 		if other in [actor,target]: continue
 		var pose: Dictionary = core.placement.sensory_pose(scope,ticket) if other == core.player_actor else core.enemies.placement.sensory_pose(scope,other,ticket)
 		if pose.ok: blockers.append(pose)
-	for point: Vector3 in contacts(source.position,intended):
+	for point: Vector3 in eligible_points:
 		var delta: Vector3 = point-source.position
-		if delta.length_squared() > reach*reach or not within_cone(source.forward,delta,angle): continue
-		eligible = true
 		var blocked := false
 		# Registry closes same-frame physics broad-phase lag for moving actors.
 		for pose: Dictionary in blockers:
@@ -71,4 +78,4 @@ static func query(core: RefCounted, scope: String, actor: String, target: String
 		ray.hit_from_inside = true
 		if not space.intersect_ray(ray).is_empty(): continue
 		return {"ok":true,"kind":"contact","point":point,"origin":source.position,"distance":delta.length()}
-	return {"ok":true,"kind":"blocked" if eligible else "miss"}
+	return {"ok":true,"kind":"blocked"}

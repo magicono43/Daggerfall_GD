@@ -9,8 +9,10 @@ var view: RefCounted:
 	get: return _view.get_ref()
 var placement: Node3D
 var assembly: Node
-func _init(lifecycle: RefCounted, resolved_view: RefCounted, body: Node3D, locations: Node) -> void:
+var _capsule_bounds := false # Explicit composition proof; custom rosters stay full.
+func _init(lifecycle: RefCounted, resolved_view: RefCounted, body: Node3D, locations: Node, capsule_bounds := false) -> void:
 	_core = weakref(lifecycle); _view = weakref(resolved_view); placement = body; assembly = locations
+	_capsule_bounds = capsule_bounds
 func failure() -> Dictionary: return {"ok":false,"kind":"contact_world_unavailable"}
 func contact_capture(r: Dictionary) -> Dictionary:
 	if core.snapshot().session != r.session or not is_instance_valid(placement): return failure()
@@ -29,6 +31,11 @@ func contact_context(r: Dictionary) -> Dictionary:
 func contact_roster(r: Dictionary) -> Dictionary:
 	if not contact_context(r).ok: return failure()
 	return {"ok":true,"actors":core.enemies.sensory_roster(r.session)}
+## Optional bounded-roster extension. Legacy providers keep contact_roster().
+func contact_candidates(r: Dictionary) -> Dictionary:
+	if not _capsule_bounds: return contact_roster({"session":r.get("session",""),"context":r.get("context",{})})
+	if not contact_context(r).ok or not r.get("origin") is Vector3 or not r.origin.is_finite() or not preload("res://scripts/data/enemy_archetypes.gd").number(r.get("reach"),0.01,20): return failure()
+	return core.enemies.placement.contact_candidates(r.session,r.context.ticket,core.enemies.sensory_roster(r.session),r.origin,float(r.reach))
 func contact_actor(r: Dictionary) -> Dictionary:
 	if core.snapshot().session != r.session: return failure()
 	var npc: Dictionary = core.enemies.sensory_actor(r.session,r.actor)

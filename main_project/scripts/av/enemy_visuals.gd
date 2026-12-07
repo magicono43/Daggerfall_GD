@@ -13,6 +13,8 @@ var _packet := -1
 var _cue_provider: WeakRef
 var _controlled_cues := false
 var preferences: RefCounted
+var measure_process := false # Focused fixture diagnostics; no owner/native facts.
+var process_costs := {} # Latest presentation callback only; no history.
 func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
 	preferences = providers.get("combat_preferences")
@@ -23,6 +25,7 @@ func retire_scope(scope: String) -> void:
 	_generation += 1
 	for instance in instances.values(): instance.root.free()
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
+	process_costs.clear()
 func retry() -> void: failures.clear()
 func bind_cues(provider: Object, controlled := false) -> bool:
 	# Only composition may select one explicit provider. Cue packets carry the
@@ -68,16 +71,21 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 	var scope: String = core.snapshot().session
 	if _scope != scope:
 		retire_scope(_scope); _scope = scope; _generation += 1
-	var roster: Array = core.enemies.sensory_roster(scope)
+	var batched: bool = core.enemies.has_method("visual_roster")
+	var bindings: Dictionary = core.enemies.visual_roster(scope) if batched else {}
+	var roster: Array = bindings.keys() if batched else core.enemies.sensory_roster(scope)
+	roster.sort()
 	for actor in instances.keys():
-		var fresh: Dictionary = core.enemies.visual_actor(scope,actor)
+		# A defeated actor can retain its visual while corpse preparation is pending;
+		# the living roster alone must not retire that existing presentation early.
+		var fresh: Dictionary = bindings[actor] if batched and bindings.has(actor) else core.enemies.visual_actor(scope,actor)
 		if not fresh.ok or fresh != instances[actor].binding or core.corpses.current(scope,actor):
 			instances[actor].root.free(); instances.erase(actor); failures.erase(actor); _generation += 1
 	for actor in failures.keys():
 		if actor not in roster: failures.erase(actor)
 	for actor in roster:
 		if instances.has(actor) or failures.has(actor): continue
-		var binding: Dictionary = core.enemies.visual_actor(scope,actor)
+		var binding: Dictionary = bindings[actor] if batched else core.enemies.visual_actor(scope,actor)
 		if not binding.ok or binding.profile == "none": continue
 		var generation := _generation
 		var profile := resources.profile(binding.profile)
@@ -107,9 +115,10 @@ func advance(packet: Dictionary) -> void:
 	if core == null or not core.calendar.ordinary_interval_settled(packet) or not core.calendar_interval_current(packet) or packet.interval == _packet: return
 	_packet = packet.interval
 	synchronize()
+	var poses := _poses()
 	for actor in instances:
 		var instance: Dictionary = instances[actor]
-		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,instance.binding.layout_ticket)
+		var pose: Dictionary = poses[actor]
 		if not pose.ok: continue
 		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
 		var moving: bool = instance.last_sole.is_finite() and sole.distance_squared_to(instance.last_sole) > 0.00000001
@@ -124,13 +133,26 @@ func advance(packet: Dictionary) -> void:
 			instance.cue_ns += int(packet.elapsed_ns)
 			if instance.cue == "hurt" and float(instance.cue_ns)/1e9 >= float(instance.profile.value.states.hurt.directions[0].images.size())/float(instance.profile.value.states.hurt.fps): instance.cue = ""
 func _process(_delta: float) -> void:
-	synchronize(); render()
+	if not measure_process: synchronize(); render(); return
+	var start := Time.get_ticks_usec()
+	synchronize()
+	var synchronized := Time.get_ticks_usec()
+	render()
+	process_costs = {"sync_usec":synchronized-start,"render_usec":Time.get_ticks_usec()-synchronized}
+func _poses() -> Dictionary:
+	var requested := {}
+	for actor: String in instances: requested[actor] = instances[actor].binding.layout_ticket
+	if core.enemies.placement.has_method("sensory_poses"): return core.enemies.placement.sensory_poses(_scope,requested)
+	var result := {}
+	for actor: String in requested: result[actor] = core.enemies.placement.sensory_pose(_scope,actor,requested[actor])
+	return result
 func render() -> void:
 	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera == null: return
+	var poses := _poses()
 	for actor in instances:
 		var instance: Dictionary = instances[actor]
-		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,instance.binding.layout_ticket)
+		var pose: Dictionary = poses[actor]
 		instance.root.visible = enabled and pose.ok
 		if not pose.ok: continue
 		instance.root.global_position = pose.position-Vector3.UP*float(pose.shape.height)*0.5

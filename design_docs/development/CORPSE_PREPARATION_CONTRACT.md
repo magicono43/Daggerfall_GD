@@ -160,3 +160,10 @@ NPC inventory bindings remain empty where needed for exact native cross-links.
 See [population ownership/SAVE boundaries](DUNGEON_POPULATION_CONTRACT.md) and
 [per-type contact/retrieval evidence](evidence/PH-07-P1-2026-12-06.md). This adds no
 quest/special-loot collaborator or full reset acceptance.
+## Playtest recovery diagnostics, 2026-12-06
+
+A changed current corpse-preparation recovery reason emits a CORE diagnostic;
+player/enemy attack recovery also logs its actual hold message before pausing.
+No completed-message receipt/history or native field is introduced. The user's
+unidentified skeletal-warrior message remains unreproduced; these diagnostics
+make recurrence observable. See [evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).

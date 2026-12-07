@@ -183,3 +183,10 @@ MOVE, ITEM and corpse facts. It does not migrate old construction-history saves.
 Unsupported genuinely unfinished work still blocks capture. The P1 execution
 ledger records the exact focused coverage and remaining gates; this is not a new
 acceptance of all enemy or location capabilities.
+## Focused playtest follow-up, 2026-12-06
+
+`sensory_roster` checks current resident bindings without building and discarding
+full sensory dictionaries. `visual_roster` supplies detached current visual
+bindings in one owner pass; point-query behavior remains available. AV preserves
+stable actor order and rechecks bindings after resource/tree callback boundaries.
+See [playtest evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).

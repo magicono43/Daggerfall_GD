@@ -20,6 +20,7 @@ func synchronize() -> void:
 	for pile_owner: RefCounted in [core.world.piles,core.world.treasure]:
 		for r: Dictionary in pile_owner.records.values():
 			if r.get("status","assigned") != "assigned": continue
+			if pile_owner == core.world.treasure and not core.world.treasure.visible(r.id): continue
 			var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
 			if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
 			seen[r.id] = true

@@ -182,7 +182,7 @@ func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483
 func acquire(aim: Dictionary, p: Dictionary) -> Dictionary:
 	var context := _context(aim)
 	if not context.ok: return context
-	var roster := _call("contact_roster",{"session":scope,"context":aim.context})
+	var roster := _call("contact_candidates",{"session":scope,"context":aim.context,"origin":aim.origin,"reach":p.reach}) if world.has_method("contact_candidates") else _call("contact_roster",{"session":scope,"context":aim.context})
 	if not roster.ok: return roster
 	if not roster.get("actors") is Array: return failure("invalid_contact_roster")
 	if roster.actors.size() > MAX_ROSTER: return failure("contact_roster_overflow")

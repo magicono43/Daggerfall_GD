@@ -46,9 +46,11 @@ func roster(scope: String) -> Array:
 		if current(scope,actor): result.append(projection(scope,actor))
 	return result
 func _pending(s: Dictionary, reason: String, failed := true) -> Dictionary:
+	var reason_changed: bool = s.reason != reason
 	s.state = "failed-with-recovery" if failed else "pending-required-work"
 	s.reason = reason; s.revision += 1
 	var result := projection(s.session,s.actor)
+	if reason_changed: _core.get_ref().diagnostic.emit("Remains preparation for "+s.actor+": "+reason)
 	changed.emit(result)
 	return result.merged({"ok":false})
 func _request(s: Dictionary, stage: String, fields: Dictionary) -> Dictionary:

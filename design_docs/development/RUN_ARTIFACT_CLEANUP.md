@@ -1,3 +1,18 @@
+## 2026-12-06 PH playtest combat/loot feedback
+
+Compacted/verified 28 exact inactive task roots after owned launchers returned and
+ordinary engine/decoder inventory was empty. Removed 306 isolated files /
+22,999,144 logical bytes; verified 206 recovery members and 466 retained evidence
+files. Original failures, native/override inputs, source identities, logs and
+reviewed captures remain. Forty-five large JSON files retain identical bytes and
+paths under transparent NTFS compression; measured allocation for that subset
+fell from 150,654,976 to 50,081,792 bytes. No whole-tree allocated savings claim.
+Strict containment/no-reparse, archive hashes and repeated activity checks guarded
+native PowerShell deletion. No copied full builds/exports were created or retained;
+ordinary player storage, external/reference/base data and unrelated roots were
+untouched. See [focused evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md) and
+`main_project/tests/.runs/ph-combat-loot-feedback-dev/{cleanup-verification,evidence-compression,final-verification}.json`.
+
 ## 2026-12-06 PH NPC relevance gating
 
 Compacted 21 exact assignment-owned inactive roots; launcher/manual cleanup

@@ -100,7 +100,9 @@ func require_placement(original: Dictionary, layout_ticket: Dictionary) -> bool:
 	return true
 
 func preferences_boundary_current(value: Dictionary) -> bool:
-	return not _operation.is_empty() and _matches(value, "initializing") and _state.phase == "initializing"
+	# A point query can legitimately be false during other entry phases. Only
+	# attempted stale completions use _matches() and emit a rejection diagnostic.
+	return not _operation.is_empty() and value == ticket() and _state.phase == "initializing"
 
 func fresh_entry_current(owner: Object, value: Dictionary) -> bool:
 	return owner == provider and preferences_boundary_current(value) and _operation.intent.mode == "new" and not _state.ready and not gates.simulation()

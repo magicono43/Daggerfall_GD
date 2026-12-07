@@ -235,3 +235,14 @@ The [population contract](DUNGEON_POPULATION_CONTRACT.md) supplies source-driven
 bodies and bounded support. The existing physical motor, automatic clearance,
 tactics, clocks and saved application preferences remain authoritative. Full
 navigation, flying/swimming and magical-door behavior remain outside P1.
+## Focused running-contact repair, 2026-12-06
+
+Godot's collision-query snapshot can lag current moving CharacterBody transforms
+within a frame. NPC ground probes therefore also test the current player capsule;
+player ground fragments test current NPC capsules before committing a candidate.
+MOVE owns both checks and uses exact swept capsule separation, including rounded
+caps and skin. A blocked fragment remains ordinary occupancy, without technical
+pause or deferred displacement. Static geometry/support and existing native shape
+boundaries retain their original checks. This qualifies the exercised ground
+joint, not a new air/platform/reduced-shape matrix. See
+[reproduction and checks](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).

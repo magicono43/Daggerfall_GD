@@ -637,6 +637,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "opening": script = "res://tests/ph_population_opening_cases.gd"
 			if fixture.get("stage") == "doors": script = "res://tests/ph_population_door_cases.gd"
 			if fixture.get("stage") in ["performance","performance-active","performance-mod"]: script = "res://tests/ph_population_performance_cases.gd"
+			if fixture.get("stage") in ["performance-combat","performance-combat-hidden"]: script = "res://tests/ph_combat_performance_cases.gd"
 			if fixture.get("stage") in ["relevance-writer","relevance-reader","relevance-mod","relevance-definitions"]: script = "res://tests/ph_population_relevance_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1": script = "res://tests/ph_gold_cases.gd"

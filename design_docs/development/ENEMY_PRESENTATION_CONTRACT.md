@@ -187,3 +187,13 @@ replacement is outside scope, hence explicit baseline death omission.
 
 PROJECT-DATA-D01 authorizes this replaceable DFU-informed baseline. No original
 executable comparison or exact-vanilla animation/timing parity is claimed.
+## Focused playtest follow-up, 2026-12-06
+
+AV consumes NPC's detached `visual_roster` and MOVE's invocation-local
+`sensory_poses` batch when available, with original point-query fallbacks for
+controlled/custom providers. Equal layout tickets share one LOC space resolution
+inside that call; each body still validates its own scope, ticket and world.
+There is no cross-frame pose cache or change to animation cadence, art or quality.
+Opt-in diagnostic timers retain only the latest callback's synchronize/render
+CPU durations; they are not gameplay/native state. See
+[playtest evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
