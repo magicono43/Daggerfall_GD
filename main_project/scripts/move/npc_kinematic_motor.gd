@@ -2,6 +2,8 @@ extends "res://scripts/move/placement_authority.gd"
 ## MOVE's NPC kinematic motor. Pure plans use native capsule motion tests;
 ## commitment applies those native results without repeating the same solver.
 ## No query observation, engine floor flag or velocity survives a movement call.
+var _motion_parameters: PhysicsTestMotionParameters3D
+var _motion_result: PhysicsTestMotionResult3D
 func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Node, ticket: Dictionary) -> void:
 	_actor = body; _shape = collider; assembly = locations; _state = {"ticket":ticket.duplicate(true)}
 
@@ -21,10 +23,10 @@ func contact_volume_clear(space: PhysicsDirectSpaceState3D, shape: Shape3D, posi
 
 func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
 	if _actor.is_inside_tree() and _shape.get_parent() == _actor:
-		var parameters := PhysicsTestMotionParameters3D.new()
+		var parameters := _motion_parameters if _motion_parameters != null else PhysicsTestMotionParameters3D.new()
 		parameters.from = Transform3D(_actor.global_basis,from); parameters.motion = motion
 		parameters.margin = float(tuning.motion_margin)*2; parameters.max_collisions = 4
-		var hit := PhysicsTestMotionResult3D.new()
+		var hit := _motion_result if _motion_result != null else PhysicsTestMotionResult3D.new()
 		var blocked := PhysicsServer3D.body_test_motion(_actor.get_rid(),parameters,hit)
 		var travel := hit.get_travel()
 		# Match PhysicsBody3D::move_and_collide's small-recovery slide cancellation.
@@ -38,7 +40,14 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tu
 		if cancel:
 			var normal := motion/length if length > 0.00001 else Vector3.ZERO
 			var projected := normal*travel.dot(normal)
-			if (travel-projected).length() < parameters.margin+precision: travel = projected
+			if (travel-projected).length() < parameters.margin+precision:
+				# A downward tread contact can need a tiny sideways recovery. The
+				# generic slide cancellation can remove it and leave an endpoint
+				# that fails our unchanged full-volume admission on the next tick.
+				# Keep native recovery only when cancellation would do that; never
+				# increase contact tolerance or move an already embedded capsule.
+				var settling := motion.y < 0 and Vector2(motion.x,motion.z).length_squared() < 1e-12
+				if not settling or travel == projected or contact_volume_clear(space,_shape.shape,from+projected,tuning): travel = projected
 		return {"blocked":blocked,"travel":travel,"normal":hit.get_collision_normal() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"point":hit.get_collision_point() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"collider":hit.get_collider() if blocked and hit.get_collision_count() > 0 else null}
 	# Detached shortened/native-restore shapes never alter the live body to query.
 	var q := _query(_shape.shape,from,float(tuning.motion_margin)*2.0)
@@ -193,6 +202,17 @@ func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> 
 	return {"ok":true,"position":followed.position,"path":path,"deflected":deflected}
 
 func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
+	# Scratch allocations belong only to this synchronous plan. Each native call
+	# overwrites its result; callers receive detached vectors/current collider IDs.
+	# Restore the outer scratch for a reentrant controlled composition, then drop
+	# this plan's objects. No physical observation is cached between operations.
+	var previous_parameters := _motion_parameters; var previous_result := _motion_result
+	_motion_parameters = PhysicsTestMotionParameters3D.new(); _motion_result = PhysicsTestMotionResult3D.new()
+	var result := _segment(start,displacement,tuning,grounded)
+	_motion_parameters = previous_parameters; _motion_result = previous_result
+	return result
+
+func _segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
 	if grounded: return ground_route(start,displacement,tuning)
 	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	var hit := _sweep(_actor.get_world_3d().direct_space_state,start,displacement,tuning)

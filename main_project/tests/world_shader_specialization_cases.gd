@@ -37,7 +37,14 @@ func run() -> void:
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for i in uv.size(): uv[i] = uv[i]*24-Vector2(0.0000001,0)
 	arrays[Mesh.ARRAY_TEX_UV] = uv
-	var bindings := PackedVector2Array(); bindings.resize(uv.size()); arrays[Mesh.ARRAY_TEX_UV2] = bindings
+	# Two independently bound triangles exercise flat vertex-stage reads of
+	# different atlas regions/source dimensions, including wrap boundaries.
+	var expanded := []; expanded.resize(Mesh.ARRAY_MAX)
+	var vertices := PackedVector3Array(); var normals := PackedVector3Array(); var coordinates := PackedVector2Array(); var bindings := PackedVector2Array()
+	for index in arrays[Mesh.ARRAY_INDEX].size():
+		var source: int = arrays[Mesh.ARRAY_INDEX][index]
+		vertices.append(arrays[Mesh.ARRAY_VERTEX][source]); normals.append(arrays[Mesh.ARRAY_NORMAL][source]); coordinates.append(uv[source]); bindings.append(Vector2(0 if index < 3 else 1,0))
+	expanded[Mesh.ARRAY_VERTEX] = vertices; expanded[Mesh.ARRAY_NORMAL] = normals; expanded[Mesh.ARRAY_TEX_UV] = coordinates; expanded[Mesh.ARRAY_TEX_UV2] = bindings; arrays = expanded
 	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node := MeshInstance3D.new(); node.mesh = mesh; node.position.z = -3; scene.add_child(node)
 	var cases := []
@@ -49,7 +56,8 @@ func run() -> void:
 		var image := Image.create(8,8,false,Image.FORMAT_RGBA8)
 		for y in 8:
 			for x in 8: image.set_pixel(x,y,Color(0.8 if x < 4 else 0.2,0.4,0.25,0.0 if entry.alpha == Image.ALPHA_BIT and x < 3 else 0.4 if entry.alpha == Image.ALPHA_BLEND else 1.0))
-		var palette := AV.dungeon_palette({"1/0":{"image":image,"source_size":Vector2i(8,8),"alpha":entry.alpha}})
+		var other: Image = image.duplicate(); other.flip_x()
+		var palette := AV.dungeon_palette({"1/0":{"image":image,"source_size":Vector2i(8,8),"alpha":entry.alpha},"2/0":{"image":other,"source_size":Vector2i(16,8),"alpha":entry.alpha}})
 		node.set_meta("world_palette",palette); owner.emitting = entry.emission; owner.mapped = entry.normal
 		var built: Dictionary = owner.prepare(node,[],{}, {"filter":entry.filter,"normal_maps":entry.normal})
 		check(entry.id+" prepares",true,built.ok)

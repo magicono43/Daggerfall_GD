@@ -4,30 +4,65 @@ extends "res://tests/ph_rat_frame_cases.gd"
 var crowd_count := 4
 var stair_course := false
 var stair_target := 0
-var stair_heights := []
 var stair_enemy_starts := {}
+var stair_activity := {}
+var stair_trace := []
+func before_population_entry() -> void:
+	if not stair_course: super.before_population_entry(); return
+	# Stock review equipment prevents a successful pursuit from terminating the
+	# twenty-second benchmark through player death. Enemy stats remain stock.
+	var control := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
+	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
+	var index := choices.find_custom(func(c: Dictionary): return c.id == "ph-armor-daedric")
+	check("stair crowd stock armor outfit exists",true,control != null and index >= 0)
+	if control != null and index >= 0: control.select(index); control.item_selected.emit(index)
+func end_physics(delta: float) -> void:
+	super.end_physics(delta)
+	if not stair_course or not collecting: return
+	if not is_instance_valid(shell.placement._actor) or not rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor])): return
+	for actor: String in rats:
+		var position: Vector3 = observed_bodies[actor].global_position
+		if not stair_activity.has(actor): stair_activity[actor] = {"previous":position,"moving_ticks":0,"travel":0.0,"maximum_y":position.y}
+		var activity: Dictionary = stair_activity[actor]
+		var travel: float = position.distance_to(activity.previous)
+		if travel > 0.0001: activity.moving_ticks += 1
+		activity.travel += travel; activity.previous = position; activity.maximum_y = maxf(activity.maximum_y,position.y)
+	if stair_trace.size() < 1200:
+		var poses := {"player":shell.placement._actor.global_position}
+		for actor: String in rats: poses[actor] = observed_bodies[actor].global_position
+		stair_trace.append(poses)
 func tracked_records() -> Array:
 	var records := super.tracked_records()
 	for index in range(3,crowd_count+1): records.append("pursuit-"+str(index))
 	return records
-func measured_seconds() -> float: return 6.0 if stair_course else 20.0
+func measured_seconds() -> float: return 40.0 if stair_course else 20.0
 func warm_seconds() -> float: return 0.25 if stair_course else super.warm_seconds()
 func minimum_frames() -> int:
-	# The new stair course is six seconds rather than twenty. A frame-count gate
-	# must not inadvertently require a higher minimum FPS from the slow baseline.
+	# Keep a modest sampling floor independent of the performance under test.
 	return 30 if stair_course else super.minimum_frames()
 func check_course_travel() -> void:
 	if not stair_course: super.check_course_travel(); return
 	var climbed := {}
 	for actor: String in rats:
-		climbed[actor] = observed_bodies[actor].global_position.y-float(stair_enemy_starts[actor])
+		climbed[actor] = float(stair_activity[actor].maximum_y)-float(stair_enemy_starts[actor])
 	check("every pursuer actually climbs the source staircase",true,climbed.values().all(func(y: float): return y > 3))
 	observations.stair_climb = climbed
+	observations.stair_activity = stair_activity
+	observations.stair_waypoints = stair_target
+	check("running course traverses both directions on the stairs",true,stair_target >= 4)
+	check("every stair pursuer actually moves for at least five seconds",true,stair_activity.values().all(func(a: Dictionary): return a.moving_ticks >= 300))
+	check("every stair rat retains pursuit for ninety percent of updates",true,rats.all(func(actor: String): return physics_samples.filter(func(s: Dictionary): return s.pursuing.has(actor)).size() >= physics_samples.size()*0.9))
+	check("every final stair capsule remains valid",true,rats.all(func(actor: String):
+		var state: Dictionary = core.enemies.placement._bodies[actor]
+		var profile: Dictionary = core.movement.profile(actor)
+		return profile.ok and state.motor.contact_volume_clear(state.node.get_world_3d().direct_space_state,state.motor._shape.shape,state.node.global_position,profile.value.surface)))
+	write(sandbox.path_join("stair-physical-trace.json"),JSON.stringify(preload("res://scripts/save/native_vectors.gd").encode(stair_trace)))
 	observations.stair_final = {}
 	for actor: String in rats:
 		observations.stair_final[actor] = {"pose":str(observed_bodies[actor].global_position),"movement":str(core.movement._states.get(actor,{}))}
 		var direction: Vector3 = shell.placement._actor.global_position-observed_bodies[actor].global_position; direction.y = 0
 		var profile: Dictionary = core.movement.profile(actor)
+		if not profile.ok: observations.stair_final[actor].profile_error = profile; continue
 		observations.stair_final[actor].probe = str(core.enemies.placement.probe_motion(core.movement,core.snapshot().session,actor,core.world._ticket,direction.normalized()*(4.0/60),profile.value.surface,"ground"))
 		observations.stair_final[actor].sensing = str(core.sensing.movement_intent(core.snapshot().session,actor))
 		if float(climbed[actor]) < 3:
@@ -44,6 +79,7 @@ func check_course_travel() -> void:
 			observations.stair_final[actor].native_recovery = {"travel":str(result.get_travel()),"contacts":[]}
 			for index in result.get_collision_count(): observations.stair_final[actor].native_recovery.contacts.append({"depth":result.get_collision_depth(index),"normal":str(result.get_collision_normal(index)),"point":str(result.get_collision_point(index))})
 func population_gameplay() -> void:
+	if stair_course: await equip_population_armor()
 	var stairs := []
 	for key: String in ["placement-00001/record-00057","placement-00001/record-00102","placement-00001/record-00335","placement-00001/record-00378"]:
 		var b: Dictionary = shell.dungeon_assembly._committed.bindings.get(key,{})
@@ -59,18 +95,30 @@ func population_gameplay() -> void:
 func drive(delta: float) -> void:
 	if not stair_course: super.drive(delta); return
 	process_start = Time.get_ticks_usec()
+func begin_physics(delta: float) -> void:
+	super.begin_physics(delta)
+	if not stair_course: return
+	stair_input()
+	shell.view.advance(delta)
+func stair_input() -> void:
 	if shell._focus_hold != 0: shell.focus_changed(true)
 	if not core.snapshot().ready or not core.gates.simulation(): return
 	var position: Vector3 = shell.placement._actor.global_position
-	if collecting: stair_heights.append(position.y)
 	for actor: String in rats:
 		if not stair_enemy_starts.has(actor): stair_enemy_starts[actor] = observed_bodies[actor].global_position.y
-	var target := Vector3(42,0,-30)
+	# The source stair width is z=-32..-25.6. Leave real capsule clearance
+	# beside each edge rather than descending through the pursuing centre crowd.
+	var targets := [Vector3(39,0,-26.1),Vector3(39,0,-31.5),Vector3(28,0,-31.5),Vector3(28,0,-26.1)]
+	var target: Vector3 = targets[stair_target%targets.size()]
+	if Vector2(position.x-target.x,position.z-target.z).length() < 0.7:
+		stair_target += 1; target = targets[stair_target%targets.size()]
 	var direction := Vector3(target.x-position.x,0,target.z-position.z)
 	var yaw := rad_to_deg(atan2(direction.x,-direction.z))
 	var look := InputEventMouseMotion.new(); look.position = host.get_viewport_rect().get_center()
 	look.relative = Vector2(wrapf(yaw-shell.view.facing.x,-180,180)/float(shell.view._response.mouse_x),0)
 	host.get_viewport().push_input(look)
+	# Repeated real up/down flights keep a crowd moving rather than parking
+	# above the crest while rear pursuers face a last-known clue.
 	key(KEY_W,direction.length() > 0.6); key(KEY_D,false); key(KEY_S,false)
 func before_population_prepare(fixture: Dictionary) -> bool:
 	crowd_count = int(fixture.get("crowd_count",4))

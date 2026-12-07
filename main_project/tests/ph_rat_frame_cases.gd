@@ -42,6 +42,7 @@ func population_gameplay() -> void:
 	if stage == "kiting-crowd":
 		await super.population_gameplay(); return
 	var scope: String = core.snapshot().session
+	if _frame_fixture.get("production_frame_pacing",false): check("natural course retains the stock uncapped engine setting",0,Engine.max_fps)
 	for record: String in tracked_records():
 		var source: Dictionary = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.identity.placement == "placement-00001" and s.identity.record == record)[0]
 		if source.status == "assigned": rats.append(source.actor)
@@ -76,6 +77,23 @@ func population_gameplay() -> void:
 		EngineDebugger.profiler_enable("servers",true,[512,true])
 	await host.get_tree().create_timer(measured_seconds()).timeout
 	collecting = false; host.set_physics_process(false)
+	observations.natural_state = {"message":shell.message,"simulation":core.gates.simulation(),"player_recovery":Vectors.encode(shell._player_recovery_packet),"attack_recovery":Vectors.encode(shell._attack_recovery_packet)}
+	if is_instance_valid(shell.placement._actor):
+		var body: CharacterBody3D = shell.placement._actor
+		observations.natural_state.player_position = str(body.global_position)
+		var query := PhysicsShapeQueryParameters3D.new(); query.shape = shell.placement._shape.shape; query.transform = body.global_transform; query.exclude = [body.get_rid()]; query.margin = 0
+		var space := body.get_world_3d().direct_space_state
+		observations.natural_state.contacts = str(space.collide_shape(query,16))
+		observations.natural_state.overlaps = []
+		for hit: Dictionary in space.intersect_shape(query,16): observations.natural_state.overlaps.append({"record":shell.dungeon_assembly._hit_record(hit.collider,hit.shape),"type":hit.collider.get_class()})
+		var margin: float = shell.ground.profile.surface.motion_margin
+		observations.natural_state.margin = margin
+		observations.natural_state.current_occupancy_clear = shell.placement._current_actor_volume(query.shape,body.position,margin)
+		observations.natural_state.static_volume_clear = shell.placement._volume(space,query.shape,body.position,{"margin":margin})
+		query.margin = margin
+		observations.natural_state.margin_contacts = str(space.collide_shape(query,16))
+		observations.natural_state.margin_overlaps = []
+		for hit: Dictionary in space.intersect_shape(query,16): observations.natural_state.margin_overlaps.append({"record":shell.dungeon_assembly._hit_record(hit.collider,hit.shape),"type":hit.collider.get_class()})
 	observations.world_render = preload("res://tests/world_render_probe.gd").snapshot(host,viewports)
 	write(sandbox.path_join("world-render.json"),JSON.stringify(observations.world_render,"\t"))
 	if _frame_fixture.get("compare_world_rendering",false):
@@ -91,16 +109,20 @@ func population_gameplay() -> void:
 		if view != null: RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(),false)
 	viewports.clear()
 	shell.enemy_visuals.measure_process = false
-	check("timing observers retain the same actual MOVE bodies",true,rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor]) and core.enemies.placement._bodies[actor].node == observed_bodies[actor]))
-	check("lightweight pursuit observations agree with owner projection",true,rats.all(func(actor: String): return raw_pursuit(actor) == not core.sensing.projection(scope,actor).destination.is_empty()))
+	observations.natural_frames = {"frames":frame_samples,"physics":physics_samples,"travel":total_travel,"rats":rats,"physics_hz":Engine.physics_ticks_per_second,"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"profile":profile_functions,"hidden":not shell.enemy_visuals.enabled}
+	observations.natural_frames.skip_world_draw = _frame_fixture.get("skip_world_draw",false)
+	write(sandbox.path_join("natural-frames.json"),JSON.stringify(observations.natural_frames))
+	var bodies_current: bool = is_instance_valid(shell.placement._actor) and rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor]) and core.enemies.placement._bodies.get(actor,{}).get("node") == observed_bodies[actor])
+	check("timing observers retain the same actual MOVE bodies",true,bodies_current)
+	if not bodies_current: return
+	check("lightweight pursuit observations agree with owner projection",true,rats.all(func(actor: String):
+		var projection: Dictionary = core.sensing.projection(scope,actor)
+		return projection.ok and raw_pursuit(actor) == not projection.destination.is_empty()))
 	check("natural course samples rendered frames",true,frame_samples.size() > minimum_frames())
 	check("natural course samples physics updates",true,physics_samples.size() > 300)
 	check_course_travel()
 	check("natural course has both actual pursuers",true,rats.all(func(actor: String): return physics_samples.filter(func(s: Dictionary): return s.pursuing.has(actor)).size() > 300))
 	check("natural course leaves no recovery hold",true,core.gates.simulation() and shell._attack_recovery_packet.is_empty() and shell._player_recovery_packet.is_empty())
-	observations.natural_frames = {"frames":frame_samples,"physics":physics_samples,"travel":total_travel,"rats":rats,"physics_hz":Engine.physics_ticks_per_second,"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"profile":profile_functions,"hidden":not shell.enemy_visuals.enabled}
-	observations.natural_frames.skip_world_draw = _frame_fixture.get("skip_world_draw",false)
-	write(sandbox.path_join("natural-frames.json"),JSON.stringify(observations.natural_frames))
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		host.get_viewport().get_texture().get_image().save_png(sandbox.path_join("natural-rat-room.png"))
@@ -118,6 +140,7 @@ func begin_physics(_delta: float) -> void: physics_start = Time.get_ticks_usec()
 func end_process(_delta: float) -> void: process_usec = Time.get_ticks_usec()-process_start
 func end_physics(_delta: float) -> void:
 	if not collecting: return
+	if not is_instance_valid(shell.placement._actor) or not rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor])): return
 	var observer_start := Time.get_ticks_usec()
 	var elapsed := Time.get_ticks_usec()-physics_start
 	var player: Vector3 = shell.placement._actor.global_position

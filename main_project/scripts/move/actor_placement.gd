@@ -460,6 +460,33 @@ func ground_route_clear(scope: String, ticket: Dictionary, from: Vector3, to: Ve
 ## The physics query snapshot can retain a body's old pose during this packet.
 ## Callers first check current registry capsules, then may exclude only these
 ## exact owned bodies from the stale snapshot; unknown bodies remain blocking.
+func current_route_contact(scope: String, ticket: Dictionary, from: Vector3, to: Vector3, height: float, radius: float, margin: float) -> Dictionary:
+	# Air and ground share current MOVE occupancy, even before native snapshots
+	# publish a newly committed NPC pose. Only an obstructed corridor needs the
+	# bounded first-contact refinement; no contact result survives this query.
+	if ground_route_clear(scope,ticket,from,to,height,radius,margin): return {"blocked":false}
+	if not ground_route_clear(scope,ticket,from,from,height,radius,margin): return {"blocked":true,"fraction":0.0,"normal":Vector3.ZERO,"recovery":true}
+	var low := 0.0; var high := 1.0
+	for index in 16:
+		var mid := (low+high)*0.5
+		if ground_route_clear(scope,ticket,from,from.lerp(to,mid),height,radius,margin): low = mid
+		else: high = mid
+	var endpoint := from.lerp(to,high)
+	var extent := Vector3(radius+margin,height*0.5+margin,radius+margin)
+	var normal := Vector3.ZERO; var opposition := 0.0
+	var bounds := AABB(from.min(endpoint)-extent,(endpoint-from).abs()+extent*2)
+	for actor: String in _nearby_bodies(bounds):
+		var state: Dictionary = _bodies[actor]
+		if state.session != scope or state.layout_ticket != ticket or not is_instance_valid(state.node) or state.node.collision_layer == 0: continue
+		var shape: CapsuleShape3D = state.motor._shape.shape
+		var centre: Vector3 = state.node.global_position
+		if not capsule_route_overlaps(from,endpoint,height,radius,centre,shape.height,shape.radius,margin): continue
+		var axis := maxf(0,height*0.5-radius)+maxf(0,shape.height*0.5-shape.radius)
+		var points := Geometry3D.get_closest_points_between_segments(from,endpoint,centre-Vector3.UP*axis,centre+Vector3.UP*axis)
+		var candidate: Vector3 = (points[0]-points[1]).normalized()
+		if candidate.dot(to-from) < opposition: normal = candidate; opposition = candidate.dot(to-from)
+	return {"blocked":true,"fraction":low,"normal":normal,"recovery":normal.length_squared() < 0.5}
+
 func current_body(scope: String, ticket: Dictionary, node: Object) -> bool:
 	if not is_instance_valid(node): return false
 	var actor: String = _combat_bodies.get(node.get_instance_id(),"")

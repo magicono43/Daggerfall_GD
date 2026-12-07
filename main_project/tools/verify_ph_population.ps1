@@ -11,6 +11,7 @@ param(
     [switch]$ContinuousBands,
     [switch]$EmptySkeleton,
     [switch]$CompareWorldRendering,
+    [switch]$ProductionFramePacing,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
     [ValidateRange(0,65535)][int]$ProfilePort=0,
@@ -28,7 +29,8 @@ $activityHash=''
 $traceName=if($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
 if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
-if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two')){throw 'World drawing isolation is only for the natural-frame rat course.'}
+if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two','frames-crowd')){throw 'World drawing isolation is only for the natural-frame rat course.'}
+if($ProductionFramePacing -and ($Mode -ne 'rendered' -or !$Focus.StartsWith('frames-'))){throw 'Production frame pacing is only for rendered natural-frame diagnostics.'}
 if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','kiting-crowd','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
     if($Focus -notin @('performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
@@ -90,6 +92,8 @@ $extra += @('tests/enemy_pose_incremental_cases.gd','tests/scenery_submission_ca
 $extra += @('tests/world_render_probe.gd')
 $extra += @('tests/world_atlas_reference.gd','tests/fixtures/world_atlas_before_specialization.gd','tests/npc_motion_admission_cases.gd')
 $extra += @('tests/world_shader_specialization_cases.gd')
+$extra += @('tests/npc_stair_settlement_cases.gd')
+$extra += @('tests/air_current_occupancy_cases.gd')
 $extra += @('tests/ph_turning_mod_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd','tests/npc_direct_motion_cases.gd','tests/npc_projection_cases.gd','tests/npc_fragment_context_cases.gd')
 $extra += @('tests/npc_flat_motion_cases.gd')
@@ -137,13 +141,17 @@ try {
         $fixture.crowd_count=$CrowdCount
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
+        $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()
         $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true
         $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
         $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
-        foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$stage-engine.log")){$start.ArgumentList.Add($argument)}
+        foreach($argument in @('--path',$project,'--log-file',"$run/$stage-engine.log")){$start.ArgumentList.Add($argument)}
+        # Default comparisons retain their explicit 60 FPS cap. The diagnostic
+        # switch measures project pacing instead; results record the actual cap.
+        if(!$fixture.production_frame_pacing){$start.ArgumentList.Add('--max-fps');$start.ArgumentList.Add('60')}
         if($ProfilePort){foreach($argument in @('--remote-debug',"tcp://127.0.0.1:$ProfilePort",'--ignore-error-breaks')){$start.ArgumentList.Add($argument)}}
         if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
         $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)

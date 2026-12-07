@@ -2382,3 +2382,18 @@ savings separately. See [focused evidence](evidence/PH-PURSUIT-SCALING-2026-12-0
 and `.runs/ph-pursuit-dev/final-verification.json`, `cleanup-verification.json`
 and `evidence-compression.json`. Crowd performance remains unresolved;
 comprehensive verification and exports remain deferred awaiting authorization.
+
+### 2026-12-07 — large-stair crowd investigation
+
+Compacted and independently verified the 37 exact owned inactive roots listed in
+`tests/.runs/ph-stair-pursuit-dev/owned-roots.json`, after all owning jobs returned
+and ordinary engine/decoder inventory was empty. Combined receipts record 628
+disposable files /38,878,429 logical bytes removed, 406 archived unique input
+members and 901 retained evidence hashes verified. Transparent JSON compression
+retains exact bytes/paths/SHA for 333,534,040 logical bytes; that is not a claim
+of equivalent physical disk savings. Reports, original failures, source
+identities/snapshots, recovery inputs and captures remain. No copied build/export,
+unrelated history, external data or player storage was removed. See
+[focused stair-crowd evidence](evidence/PH-STAIR-CROWD-2026-12-07.md) and that DEV
+root's verification/cleanup receipts. Stair-crowd performance remains below a
+consistent 60 FPS; comprehensive verification and exports remain deferred.

@@ -23,6 +23,32 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Stair settling and request-local scratch, 2026-12-07
+
+Downward native settling retains the engine's small lateral recovery when
+generic slide cancellation would produce a capsule rejected by the existing
+full-volume check. Contact tolerance, deep-overlap rejection, step/slope limits,
+current occupancy and tactical clocks remain unchanged. This repairs erroneous
+stuck endpoints, rather than adding a new movement rule. A synchronous NPC
+segment reuses a single native motion parameter/result pair for its sweeps,
+then releases it on success or rejection; nested controlled calls restore the
+outer pair. No physical query result survives between operations or enters SAVE.
+LOC rejects unmarked connector shapes before its expensive current-layout read;
+positive grants retain every existing scope, binding, physical and source check.
+See [large-stair crowd investigation](evidence/PH-STAIR-CROWD-2026-12-07.md) for
+focused native, occupancy, presentation and real stair-course evidence/limits.
+
+Player air corridors also use MOVE's current registered capsule occupancy. A
+bounded first-contact refinement runs only for obstructed corridors and supplies
+the geometric capsule normal alongside the unchanged native static collision
+checks. A shortened air prefix must satisfy both. This closes a same-packet gap
+where an NPC's new pose was not yet in the native snapshot; grounded movement
+already checked that registry. No contact proof survives the call, and initial
+embedding remains a recovery failure rather than an authorized escape.
+The unsupported ground departure prefix applies that same current occupancy
+check before commitment or walk-off handoff; blocked fragments remain ordinary
+actor collisions without creating an embedded departure.
+
 ### Atomic admission and native height precision, 2026-12-07
 
 MOVE validates owner/session/body/layout, sequence and current source pose once

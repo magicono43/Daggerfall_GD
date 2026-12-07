@@ -118,6 +118,13 @@ func _air_sweep(displacement: Vector3, p: Dictionary) -> Dictionary:
 		q = _query(_shape.shape,start+displacement,p.margin)
 		var endpoint_contact := space.get_rest_info(q)
 		if not endpoint_contact.is_empty(): normal = endpoint_contact.normal
+	var enemies: Variant = core.get("enemies") if core != null else null
+	var residents: Node = enemies.placement if is_instance_valid(enemies) and is_instance_valid(enemies.get("placement")) else null
+	if residents != null and _state.has("ticket") and residents.has_method("current_route_contact"):
+		var current: Dictionary = residents.current_route_contact(_actor_scope,_state.ticket,start,start+displacement,_shape.shape.height,_shape.shape.radius,float(p.margin))
+		if current.blocked and (not blocked or displacement.length()*float(current.fraction) < travel.length()):
+			if current.recovery: return {"hit":true,"normal":Vector3.ZERO,"remainder":Vector3.ZERO,"recovery":true}
+			blocked = true; travel = displacement*float(current.fraction); normal = current.normal
 	if blocked and normal.length_squared() < 0.5:
 		# A short cast can miss contact tolerance. Obtain a real normal from a
 		# longer read-only witness, never extend the committed displacement.
@@ -134,12 +141,12 @@ func _air_sweep(displacement: Vector3, p: Dictionary) -> Dictionary:
 	var backoff := minf(travel.length(),p.margin*2.0/maxf(0.000001,-displacement.normalized().dot(normal)))
 	travel -= displacement.normalized()*backoff
 	var target := start+travel
-	if not _clear_route(space,start,target,p):
+	if not _current_actor_route(_shape.shape,start,target,p.margin) or not _clear_route(space,start,target,p):
 		var low := 0.0
 		var high := 1.0
 		for index in 16:
 			var mid := (low+high)*0.5
-			if _clear_route(space,start,start+travel*mid,p): low = mid
+			if _current_actor_route(_shape.shape,start,start+travel*mid,p.margin) and _clear_route(space,start,start+travel*mid,p): low = mid
 			else: high = mid
 		target = start+travel*low
 	_actor.position = target
@@ -951,6 +958,11 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 			break
 		if not target_support.ok:
 			contact_reason = "target_"+str(target_support.get("reason","support_missing"))
+			# A walk-off prefix needs the same current NPC occupancy proof as
+			# supported ground and subsequent air travel, before native snapshots
+			# necessarily contain the NPCs moved earlier in this packet.
+			if not _current_actor_route(_shape.shape,start,candidate,p.margin):
+				contact_reason = "actor_occupied"; collisions += 1; break
 			# A swept unsupported prefix is real departure, not a blocked ground
 			# frame whose zero average velocity can strand the player on the rim.
 			# Keep the last performed fragment's velocity at the support boundary.
@@ -1183,9 +1195,12 @@ func _query(shape: Shape3D, position: Vector3, margin: float) -> PhysicsShapeQue
 	return query
 
 func _current_actor_volume(shape: CapsuleShape3D, position: Vector3, margin: float) -> bool:
+	return _current_actor_route(shape,position,position,margin)
+
+func _current_actor_route(shape: CapsuleShape3D, from: Vector3, to: Vector3, margin: float) -> bool:
 	var enemies: Variant = core.get("enemies") if core != null else null
 	if not is_instance_valid(enemies) or not is_instance_valid(enemies.get("placement")) or not _state.has("ticket"): return true
-	return enemies.placement.ground_route_clear(_actor_scope,_state.ticket,position,position,shape.height,shape.radius,margin)
+	return enemies.placement.ground_route_clear(_actor_scope,_state.ticket,from,to,shape.height,shape.radius,margin)
 
 func _volume(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, p: Dictionary) -> bool:
 	var query := _query(shape,position,p.margin)
