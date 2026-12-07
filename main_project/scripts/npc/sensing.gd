@@ -8,6 +8,7 @@ var _core: WeakRef
 var _provider: WeakRef
 var _candidate_targets := [] # Optional declared relationship domain; runtime only.
 var _bounded_candidates := false
+var _paired_perception := false # Optional pure provider; no frame-spanning cache.
 var _scope := ""
 var _policy := {}
 var _content := -1
@@ -44,7 +45,7 @@ func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func service_binding() -> Dictionary:
 	return {"role":"npc-sensing","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-perception"],"formula_hooks":[Stealth.HOOK]}
 func bind(scope: String, services: Array) -> Dictionary:
-	_candidate_targets.clear(); _bounded_candidates = false
+	_candidate_targets.clear(); _bounded_candidates = false; _paired_perception = false
 	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
 	if providers.size() > 1: return failure("ambiguous_perception_provider")
 	_scope = scope
@@ -59,6 +60,8 @@ func bind(scope: String, services: Array) -> Dictionary:
 	for method in ["perception_context","perception_relation","perception_outcome"]:
 		if not service.provider.has_method(method): return failure("missing_perception_method")
 	if typeof(service.get("npc_relevance",false)) != TYPE_BOOL or (service.get("npc_relevance",false) and not service.provider.has_method("perception_relevance")): return failure("invalid_relevance_provider")
+	if typeof(service.get("npc_perception_pair",false)) != TYPE_BOOL or (service.get("npc_perception_pair",false) and not service.provider.has_method("perception_pair")): return failure("invalid_pair_provider")
+	_paired_perception = service.get("npc_perception_pair",false)
 	_provider = weakref(service.provider)
 	relevance.bind(scope,service.get("npc_relevance",false))
 	return {"ok":true,"available":true}
@@ -125,6 +128,9 @@ func _pose(actor: String, ticket: Dictionary) -> Dictionary:
 	return core.enemies.placement.sensory_pose(_scope,actor,ticket)
 func _relation(observer: String, target: String) -> Dictionary:
 	var r := _call("perception_relation",{"session":_scope,"observer":observer,"target":target})
+	return _checked_relation(r)
+func _checked_relation(r: Dictionary) -> Dictionary:
+	if typeof(r.get("ok")) != TYPE_BOOL: return failure("invalid_relationship")
 	if not r.ok: return r
 	if not E.keys(r,["ok","allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed","provenance"]): return failure("invalid_relationship")
 	for key in ["allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed"]:
@@ -134,13 +140,13 @@ func _relation(observer: String, target: String) -> Dictionary:
 func _eligible(observer: String, target: String) -> bool:
 	var result := _eligibility(observer,target)
 	return result.ok and result.eligible
-func _eligibility(observer: String, target: String) -> Dictionary:
+func _eligibility(observer: String, target: String, relation: Dictionary = {}) -> Dictionary:
 	if observer == target: return {"ok":true,"eligible":false}
 	var a := _actor(observer)
 	var b := _actor(target)
 	if not a.ok or not b.ok or a.player: return {"ok":true,"eligible":false}
 	if not b.player and a.layout_ticket != b.layout_ticket: return {"ok":true,"eligible":false}
-	var r := _relation(observer,target)
+	var r := _relation(observer,target) if relation.is_empty() else relation
 	if not r.ok: return r
 	if not r.allowed or not r.quest_allowed or r.protection: return {"ok":true,"eligible":false}
 	if _retaliation.get(observer,{}).has(target): return {"ok":true,"eligible":true,"hostile":true}
@@ -158,6 +164,41 @@ func _invalidate_targets(observers: Variant = null) -> Dictionary:
 			_targets.erase(observer)
 			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0
 	return {"ok":true}
+
+func _can_pair(observer: String) -> bool:
+	var player: String = _core.get_ref().player_actor
+	return _paired_perception and _bounded_candidates and _candidate_targets == [player] and _targets.get(observer,player) == player and _retaliation.get(observer,{}).keys().all(func(target): return target == player)
+
+## One explicitly pure provider snapshot followed by current owner eligibility
+## and geometry. No provider handoff occurs before its context is consumed.
+## Broader target domains/retaliation keep the ordinary reassessment path.
+func _observe_pair(observer: String, minute: int, reassess: bool) -> Dictionary:
+	var target: String = _core.get_ref().player_actor
+	var sample := _call("perception_pair",{"session":_scope,"observer":observer,"target":target})
+	if not sample.ok: return sample
+	if not _can_pair(observer): return failure("perception_pair_changed")
+	if not E.keys(sample,["ok","relation","context"]) or not sample.relation is Dictionary or not sample.context is Dictionary: return failure("invalid_pair_sample")
+	var relation := _checked_relation(sample.relation)
+	if not relation.ok: return relation
+	var eligible := _eligibility(observer,target,relation)
+	if not eligible.ok: return eligible
+	if not eligible.eligible:
+		if _targets.has(observer):
+			_targets.erase(observer)
+			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0
+		return {"ok":true}
+	var context := _checked_context(sample.context)
+	if not context.ok: return context
+	var geometry := _geometry(observer,target,true)
+	if not geometry.ok: return geometry
+	geometry.hostile = eligible.hostile
+	if _targets.get(observer,"") != target:
+		var switched := _track(observer,target)
+		switched.visual_sequence = false; switched.previous_visual = {}
+	_targets[observer] = target
+	var result := _observe(observer,target,geometry,minute,context)
+	if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
+	return result
 
 func relationships_changed(owner: Object, scope: String, revision: int) -> Dictionary:
 	if _busy or not _current() or owner != _provider.get_ref() or scope != _scope or revision < _relationship_revision or revision < 1: return failure("unauthorized_or_stale")
@@ -191,9 +232,13 @@ func _geometry(observer: String, target: String, observation_only := false) -> D
 	# a visual ray matters only for sight or a range-eligible Stealth clue; hearing
 	# cannot use an out-of-range acoustic ray. Keep all provider calls and clocks.
 	var visual_needed: bool = not observation_only or sight or distance < float(profile.stealth_range)
-	var acoustic_needed: bool = not observation_only or distance < float(profile.hearing_range)
 	var visual: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false,visual_needed)
-	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true,acoustic_needed)
+	# Like DFU, hearing is only relevant when current sight has not succeeded.
+	# Raw diagnostic queries retain both channels; no range/timer is weakened.
+	var acoustic_needed: bool = not observation_only or (not (sight and visual.get("clear",false)) and distance < float(profile.hearing_range))
+	# LOC is pure here. The successful visual-channel call already validated
+	# the same live space/endpoints, so an unused channel needs no second read.
+	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true) if acoustic_needed else {"ok":true,"clear":false}
 	if not visual.ok or not acoustic.ok: return failure("geometry_unavailable")
 	return {"ok":true,"distance":distance,"visible":sight and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket}
 
@@ -206,6 +251,9 @@ func candidate_score(scope: String, observer: String, target: String) -> Diction
 
 func _context(observer: String, target: String) -> Dictionary:
 	var c := _call("perception_context",{"session":_scope,"observer":observer,"target":target})
+	return _checked_context(c)
+func _checked_context(c: Dictionary) -> Dictionary:
+	if typeof(c.get("ok")) != TYPE_BOOL: return failure("invalid_capabilities")
 	if not c.ok: return c
 	if not E.keys(c,["ok","active","speed_fraction","invisibility","chameleon","shadow","counter","alternate","noise","dungeon","provenance"]): return failure("invalid_capabilities")
 	for key in ["active","invisibility","chameleon","shadow","counter","noise"]:
@@ -303,9 +351,9 @@ func _accept(track: Dictionary, observation: Dictionary) -> void:
 		if track.remaining == 0: track.destination = {}
 	track.reason = "accepted-"+observation.sense
 
-func _observe(observer: String, target: String, geometry: Dictionary, minute: int) -> Dictionary:
+func _observe(observer: String, target: String, geometry: Dictionary, minute: int, supplied_context: Dictionary = {}) -> Dictionary:
 	var track := _track(observer,target)
-	var context := _context(observer,target)
+	var context := _context(observer,target) if supplied_context.is_empty() else supplied_context
 	if not context.ok: track.reason = context.kind; return context
 	if not formula_operation_current(_operation): return failure("ineligible_interval")
 	var hearing: bool = geometry.acoustic and not geometry.visible and (track.prior or (_policy.noise_acquisition and context.noise))
@@ -374,7 +422,8 @@ func advance(packet: Dictionary) -> Dictionary:
 			if track.remaining == 0: track.destination = {}
 	var schedule: Dictionary = relevance.advance(packet,roster,_elapsed)
 	var selected: Array = relevance.scheduled(_scope,packet) if schedule.ok else []
-	var invalidated := _invalidate_targets(selected) if schedule.ok else schedule
+	var paired: Array = selected.filter(_can_pair)
+	var invalidated := _invalidate_targets(selected.filter(func(observer): return observer not in paired)) if schedule.ok else schedule
 	var candidates := roster.duplicate()
 	if not core.player_actor.is_empty(): candidates.append(core.player_actor)
 	candidates.sort()
@@ -385,6 +434,14 @@ func advance(packet: Dictionary) -> Dictionary:
 		var profile := _prepare(observer)
 		if not profile.ok: result = profile; break
 		var reassess: bool = _elapsed >= int(_next_reassessment.get(observer,0))
+		if observer in paired:
+			if _can_pair(observer):
+				result = _observe_pair(observer,minute,reassess)
+				continue
+			# An earlier provider handoff may have introduced another target or
+			# retaliation. Revalidate before taking the ordinary broader path.
+			var refreshed := _invalidate_targets([observer])
+			if not refreshed.ok: result = refreshed; break
 		var best := ""
 		var score := -INF
 		var geometry := {}

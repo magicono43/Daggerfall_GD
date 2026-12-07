@@ -92,6 +92,7 @@ func reset() -> void:
 	if core != null:
 		core.enemies.placement.assembly.free(); core.enemies.placement.free(); core.placement.free()
 	core = Core.new(); sense = Sense.new()
+	core.actors.definitions.policy.band_ns = 0 # Existing classifier checks use the explicit every-interval policy.
 	core.enemies.placement = Poses.new(); core.enemies.placement.assembly = Space.new(); core.placement = Player.new()
 	owner = Relevance.new(core,sense); owner.bind("course",true)
 	core.sensing = sense; sense.relevance = owner
@@ -108,6 +109,22 @@ func active() -> bool: return "enemy" in owner.scheduled("course",sense._last_pa
 func rebuild() -> void: owner.geometry_changed()
 
 func run() -> void:
+	reset()
+	check("legacy effective activation cadence is DFU-inspired",62500000,Policy.band_interval({}))
+	core.actors.definitions.policy.band_ns = 62500000
+	tick(); core.enemies.placement.position.x = 9
+	tick(); check("entry waits only until next activation-band tick",false,active())
+	tick(62500000); check("due activation band admits current nearby actor",true,active())
+	check("due interval actually checks the band",1,owner.diagnostics.band_checks)
+	tick(1); check("active near actor remains continuous between band ticks",true,active())
+	check("intervening update does not resample activation band",0,owner.diagnostics.band_checks)
+	core.enemies.placement.position.x = 60
+	sense._tracks.enemy = {"player":{"remaining":1000000000,"destination":{"position":Vector3.ZERO},"prior":true}}
+	tick(62500000); tick(1)
+	check("pursuit remains continuous outside the timed band",true,active())
+	var cadence_saved: Dictionary = owner.native_capture(); owner.hydrate("course",cadence_saved); owner.bind("course",true)
+	tick(1); check("native continuation keeps pending band phase without new state",0,owner.diagnostics.band_checks)
+	check("negative band interval rejects",true,not Policy.new().validate_record("test",core.actors.definitions.policy.merged({"band_ns":-1},true)).is_empty())
 	reset()
 	check("stock DATA profile validates","",Policy.new().validate_record("dungeon-ground",core.actors.definitions.policy))
 	check("far update settles",true,tick().ok)

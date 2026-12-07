@@ -240,6 +240,26 @@ faction or broader perception providers remain unavailable.
 
 ## PH-07 P1 focused update cost repair, 2026-12-06
 
+**2026-12-07 pure pair follow-up:** Optional perception service capability
+`npc_perception_pair:true` requires pure
+`perception_pair({session,observer,target}) -> {ok,relation,context}`. The children
+use the existing strict boolean/field validators. NPC consumes one snapshot only
+for the declared sole player target, without competing target/retaliation domains;
+broader providers retain the ordinary reassessment path and existing required
+methods. The callback cannot mutate owners, advance clocks, draw RNG or dispatch
+effects. Its validated context is consumed after current eligibility and pure LOC
+geometry, without an intervening provider handoff. No snapshot survives that
+invocation or enters SAVE. The ordinary provider shares its current WORLD/ITEM/
+CHAR proof within this call, never across frames or callbacks.
+
+Current sight/occlusion remains continuous for active observers. Observation-only
+hearing is queried when sight did not succeed, matching DFU's distinction. Raw
+geometry queries retain both channels. A successful pure visual call already
+validated the same live space/endpoints, so an unused acoustic channel requires
+no second LOC read. Illusion/Stealth, pursuit expiry, prediction and reassessment
+clocks remain unchanged. Activation-band cadence is separately owned by
+[relevance](NPC_RELEVANCE_CONTRACT.md). See [focused evidence](evidence/PH-LEAN-PURSUIT-2026-12-07.md).
+
 The ordinary encounter path uses narrow current CHAR capabilities and LOC geometry
 versions, and checks common WORLD/ITEM context once within a synchronous pair of
 callback-free CHAR reads. These results are invocation-local; actor, relationship,

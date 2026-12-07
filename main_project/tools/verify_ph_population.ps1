@@ -8,6 +8,10 @@ param(
     [switch]$SkipWorldDraw,
     [switch]$InstantTurning,
     [switch]$CrowdSkeleton,
+    [switch]$CertifiedMotor,
+    [switch]$ContinuousBands,
+    [switch]$EmptySkeleton,
+    [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateRange(0,65535)][int]$ProfilePort=0,
     [ValidateRange(0,0.25)][double]$MotionStride=0,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -82,6 +86,9 @@ $extra += @('tests/npc_turning_cases.gd')
 $extra += @('tests/enemy_visual_reference.gd')
 $extra += @('tests/ph_turning_mod_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd','tests/npc_direct_motion_cases.gd','tests/npc_projection_cases.gd','tests/npc_fragment_context_cases.gd')
+$extra += @('tests/npc_flat_motion_cases.gd')
+$extra += @('tests/npc_pair_sensing_cases.gd')
+$extra += @('tests/npc_melee_bound_cases.gd','tests/npc_sensory_geometry_cases.gd')
 $extra += @('tests/enemy_visual_revision_cases.gd','tests/enemy_activity_boundary_cases.gd')
 $extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
@@ -112,6 +119,10 @@ try {
         $fixture.skip_world_draw=[bool]$SkipWorldDraw
         $fixture.instant_turning=[bool]$InstantTurning
         $fixture.crowd_skeleton=[bool]$CrowdSkeleton
+        $fixture.certified_motor=[bool]$CertifiedMotor
+        $fixture.continuous_bands=[bool]$ContinuousBands
+        $fixture.empty_skeleton=[bool]$EmptySkeleton
+        $fixture.crowd_count=$CrowdCount
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

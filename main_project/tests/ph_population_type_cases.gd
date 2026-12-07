@@ -4,7 +4,20 @@ extends "res://tests/ph_population_play_cases.gd"
 var review_actor := ""
 var orbit_left := true
 var blocked_steps := 0
+var empty_skeleton := false
+var remains_observations := []
+var remains_observer: Callable
+func finish_population() -> Dictionary:
+	if remains_observer.is_valid() and core.corpses.changed.is_connected(remains_observer): core.corpses.changed.disconnect(remains_observer)
+	remains_observer = Callable()
+	return super.finish_population()
 func before_population_prepare(_fixture: Dictionary) -> bool:
+	empty_skeleton = _fixture.get("empty_skeleton",false)
+	if empty_skeleton:
+		var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/loot.json")).entries.filter(func(e: Dictionary): return e.id == "dungeon-skeleton-table")[0].value
+		table.gold = [0,0]
+		for category: String in table.chances: table.chances[category] = 0
+		write(host.controller.mods.root.path_join("Overrides/empty-skeleton.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"patch","entries":[{"id":"dungeon-skeleton-table","value":table}]}))
 	core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 		var bytes := PackedByteArray(); bytes.resize(32); bytes[0] = 1
 		return preload("res://scripts/rule/seed_derivation.gd").validate_material(bytes)
@@ -27,6 +40,11 @@ func population_gameplay() -> void:
 	var candidates: Array = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.archetype == "dungeon-skeleton")
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return shell.placement.snapshot().position.distance_squared_to(core.enemies.placement.projection(scope,a.actor).position) < shell.placement.snapshot().position.distance_squared_to(core.enemies.placement.projection(scope,b.actor).position))
 	review_actor = candidates[0].actor
+	remains_observer = func(fact: Dictionary):
+		if fact.get("actor") == review_actor:
+			remains_observations.append({"state":fact.state,"ready":fact.ready,"reason":fact.reason,"pending":core.corpses.pending_preparations(scope).has(review_actor),"recovery":core.corpses.recovery_preparations(scope).has(review_actor)})
+	core.corpses.changed.connect(remains_observer)
+	if empty_skeleton: core.corpses.faults.before_ready = true
 	observations.skeleton_initial = core.actors.vital_projection(scope,review_actor)
 	check("seeded source health remains within its unchanged policy",true,observations.skeleton_initial.maximum.health in range(17,67))
 	await perception_occlusion()
@@ -49,13 +67,33 @@ func population_gameplay() -> void:
 	check("stock physical combat confirms source skeleton death",true,core.enemies._defeated.has(review_actor))
 	if not core.enemies._defeated.has(review_actor): return
 	await tick(8)
+	if empty_skeleton:
+		var pending: Dictionary = core.corpses.projection(scope,review_actor)
+		check("actual failed preparation remains recoverable",true,not pending.ready and core.corpses.recovery_preparations(scope).has(review_actor))
+		var rng: Dictionary = core.randomness.snapshot()
+		core.corpses.faults.clear(); shell.render()
+		select_control("Retry remains preparation"); await frames(3)
+		check("stock retry does not redraw loot or combat",rng,core.randomness.snapshot())
+		check("stock retry preserves the assigned corpse container",pending.container,core.corpses.projection(scope,review_actor).container)
 	check("source skeleton has real ordinary remains",true,core.corpses.projection(scope,review_actor).get("ready",false))
+	check("confirmed death preparation is not a recovery failure",true,remains_observations.any(func(s: Dictionary): return s.state == "death-confirmed" and s.pending and not s.recovery))
+	check("completed preparation leaves no recovery UI",false,core.corpses.recovery_preparations(scope).has(review_actor))
+	check("corpse changes notify the actual shell renderer",true,core.corpses.changed.get_connections().any(func(c: Dictionary): return c.callable.get_object() == shell))
+	if empty_skeleton: check("empty skeletal loadout produces ready empty remains",true,core.corpses.projection(scope,review_actor).empty and corpse_contents(review_actor).entries.is_empty())
+	observations.skeletal_preparation = remains_observations
+	core.corpses.changed.disconnect(remains_observer); remains_observer = Callable()
 	check("other source enemies remain live",31,core.enemies.sensory_roster(scope).size())
 	check("actual skeletal defense participated in physical resolution",true,observations.type_contacts.any(func(e: Dictionary): return e.target == review_actor and e.model_id == "dungeon-skeleton"))
 	await drop_unused_review_kit()
 	routes = PopulationRoutes.new(); routes.host = host; routes.shell = shell; routes.core = core; routes.sandbox = sandbox
 	if DisplayServer.get_name() != "headless": await population_corpse_previews("source-skeleton")
-	check("source skeleton corpse activates through stock ray",true,await open_population_remains(review_actor))
+	if empty_skeleton:
+		shell.interaction_targets.synchronize(); await frames(2); aim_remains(review_actor)
+		activate_edge(true); activate_edge(false); shell.render(); await tick(2)
+		check("empty remains are handled normally through stock ray","handled",core.interactions.last_result.get("kind"))
+		check("empty remains explain their lack of loot","There is nothing to take.",core.interactions.last_result.get("reason"))
+		check("empty remains require no loot window",false,shell.inventory_view.active())
+	else: check("source skeleton corpse activates through stock ray",true,await open_population_remains(review_actor))
 	if shell.inventory_view.active():
 		var ui: RefCounted = shell.inventory_view
 		for item: Dictionary in corpse_contents(review_actor).entries:

@@ -6,6 +6,10 @@ const E = preload("res://scripts/data/enemy_archetypes.gd")
 # classic interval, MIT reference. Legacy raw profiles stay byte-for-byte valid
 # for native definition matching; effective defaults belong to DATA, not MOVE.
 const DEFAULT_TURNING := {"mode":"stepped","interval_ns":62500000,"step_degrees":20.0,"moving_tolerance_degrees":5.625,"idle_tolerance_degrees":22.5}
+# Effective optional policy keeps legacy raw definitions/native identities intact.
+# The flat sweep is NPC-only; uncertain terrain falls back to the certified motor.
+static func ground_motor_policy(profile: Dictionary) -> String:
+	return profile.get("ground_motor","flat-sweep")
 static func turning_policy(profile: Dictionary) -> Dictionary:
 	return DEFAULT_TURNING.merged(profile.get("turning",{}),true)
 static func turning_reason(value: Variant) -> String:
@@ -31,6 +35,9 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 		policy.merge(fields.turning,true); result.turning = policy
 	return {"ok":true,"value":result}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("ground_motor"):
+		if v.ground_motor not in ["flat-sweep","certified"]: return "Explicit flat-sweep/certified NPC ground motor required."
+		v = v.duplicate(); v.erase("ground_motor")
 	if v.has("turning"):
 		var invalid := turning_reason(v.turning)
 		if not invalid.is_empty(): return invalid

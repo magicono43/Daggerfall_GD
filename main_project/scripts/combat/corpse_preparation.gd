@@ -91,6 +91,15 @@ func pending_preparations(scope: String) -> Array:
 		if current(scope,actor) and not _deaths[actor].ready: pending.append(actor)
 	return pending
 
+## A freshly confirmed death is scheduled for normal deferred preparation.
+## Only an actual failed/blocked attempt belongs in the recovery UI. SAVE still
+## uses pending_preparations and rejects every unfinished preparation.
+func recovery_preparations(scope: String) -> Array:
+	var pending: Array = []
+	for actor in _deaths:
+		if current(scope,actor) and not _deaths[actor].ready and _deaths[actor].state in ["failed-with-recovery","pending-required-work"]: pending.append(actor)
+	return pending
+
 func retry_preparations(scope: String) -> Dictionary:
 	if scope != _core.get_ref().snapshot().session or _busy: return failure("stale_or_busy")
 	for actor: String in pending_preparations(scope):

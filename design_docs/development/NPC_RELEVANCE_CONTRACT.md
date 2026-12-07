@@ -7,6 +7,18 @@ Execution and outstanding gates belong to the [focused evidence](evidence/PH-NPC
 
 ## Policy and mod publication
 
+**2026-12-07 activation-clock follow-up:** Optional profile field `band_ns`
+accepts 0..1,000,000,000 eligible nanoseconds. DATA's effective default is
+62,500,000 ns, inspired by DFU's classic-clock activation checks. Explicit `0`
+retains every-interval distance classification. This changes proximity response
+to the next due band tick; active LOS, movement, retained pursuit and unfinished
+owner work remain continuous. Far visibility probes retain `probe_ns`.
+Sleeping bodies need current poses only for due band/visibility checks; current
+CHAR restrictions and forced obligations still apply between them. Native phase
+uses existing elapsed time, membership and probe deadlines. No extra saved cursor,
+receipt/history or schema is added, and legacy raw policy identities stay valid.
+See [focused implementation and evidence](evidence/PH-LEAN-PURSUIT-2026-12-07.md).
+
 DATA owns `npc.relevance:profiles`, schema `npc-relevance-v1`, package capability
 `data.npc-relevance-v1`, ordinary add/replace/patch and captured loose overrides.
 The full production composition registers the adapter. Only a committed content

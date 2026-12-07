@@ -35,6 +35,14 @@ static func capsule_blocks(from: Vector3, to: Vector3, pose: Dictionary) -> bool
 	var pair := Geometry3D.get_closest_points_between_segments(from,to,pose.position-Vector3.UP*axis,pose.position+Vector3.UP*axis)
 	return pair[0].distance_squared_to(pair[1]) < pow(float(pose.shape.radius),2)
 
+## Conservative rejection only. The existing sampled surface/cone/occlusion
+## tests still decide admission. Outward float padding cannot extend reach.
+static func beyond_reach(origin: Vector3, pose: Dictionary, reach: float) -> bool:
+	var axis: float = maxf(0,float(pose.shape.height)*0.5-float(pose.shape.radius))
+	var point: Vector3 = pose.position+Vector3.UP*clampf(origin.y-pose.position.y,-axis,axis)
+	var padding: float = (1.0+origin.length()+pose.position.length()+reach)*0.000001
+	return origin.distance_squared_to(point) > pow(reach+float(pose.shape.radius)+padding,2)
+
 static func query(core: RefCounted, scope: String, actor: String, target: String, ticket: Dictionary, profile: Dictionary, start: bool) -> Dictionary:
 	var source: Dictionary = core.enemies.placement.sensory_pose(scope,actor,ticket)
 	var intended: Dictionary = core.placement.sensory_pose(scope,ticket) if target == core.player_actor else core.enemies.placement.sensory_pose(scope,target,ticket)
@@ -44,6 +52,7 @@ static func query(core: RefCounted, scope: String, actor: String, target: String
 	var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(ticket)
 	if space == null: return {"ok":false,"kind":"geometry_unavailable"}
 	var reach: float = float(profile.reach)*float(profile.metres_per_reference)+(float(profile.prediction_metres) if start else 0.0)
+	if beyond_reach(source.position,intended,reach): return {"ok":true,"kind":"miss"}
 	var angle: float = profile.start_degrees if start else profile.commit_degrees
 	var relative: Vector3 = intended.position-source.position
 	var half_axis: float = maxf(0,float(intended.shape.height)*0.5-float(intended.shape.radius))

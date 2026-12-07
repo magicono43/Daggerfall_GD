@@ -104,9 +104,15 @@ static func within_band(delta: Vector3, band: Dictionary, retained: bool, limit:
 	var vertical := Vector2(float(band[prefix+"lower"]),float(band[prefix+"upper"]))
 	return delta.length_squared() < Vector3(limit,0,0).length_squared() and Vector2(delta.x,delta.z).length_squared() <= radius_squared and delta.y >= vertical.x and delta.y <= vertical.y
 
+func _band_due(actor: String, policy: Dictionary, elapsed: int, duration: int) -> bool:
+	var cadence := Data.band_interval(policy)
+	if cadence == 0 or (not _near.has(actor) and not _probes.has(actor)): return true
+	@warning_ignore("integer_division")
+	return elapsed/cadence != maxi(0,elapsed-duration)/cadence
+
 func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	_packet = packet.duplicate(true); _residents = roster.duplicate(); _scheduled.clear()
-	diagnostics = {"residents":roster.size(),"scheduled":0,"near":0,"probes":0}
+	diagnostics = {"residents":roster.size(),"scheduled":0,"near":0,"probes":0,"band_checks":0}
 	if not _enabled:
 		_scheduled = roster.duplicate(); diagnostics.scheduled = roster.size(); return {"ok":true}
 	var sense: RefCounted = _sensing.get_ref()
@@ -122,8 +128,14 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	# Current MOVE snapshots share a LOC-space read inside this scheduling call.
 	# No callbacks can commit actor motion in the pure band/ray loop below.
 	var requested := {}
+	var bands := {}
 	for actor: String in roster:
-		if not _bindings[actor].policy.is_empty() and _bindings[actor].policy.mode != "always": requested[actor] = _bindings[actor].info.layout_ticket
+		var policy: Dictionary = _bindings[actor].policy
+		if policy.is_empty() or policy.mode == "always": continue
+		bands[actor] = _band_due(actor,policy,elapsed,int(packet.elapsed_ns))
+		# An ongoing pursuit/owner obligation still runs every eligible update.
+		# Sleeping bodies only need poses for a due band or visibility check.
+		if bands[actor] or (not _near.has(actor) and not forced.has(actor) and elapsed >= int(_probes.get(actor,0))): requested[actor] = _bindings[actor].info.layout_ticket
 	var batch: bool = core.enemies.placement.has_method("sensory_poses")
 	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
 	for actor: String in roster:
@@ -140,16 +152,25 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
 			if not status.ok or not status.voluntary: conservative = true
 		var ticket: Dictionary = b.info.layout_ticket
+		var pose := {}
+		var near: bool = _near.has(actor)
+		if bands[actor]:
+			if ticket != player_ticket:
+				player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
+				if not player.ok: return player
+			pose = poses[actor] if batch else core.enemies.placement.sensory_pose(_scope,actor,ticket)
+			if not pose.ok: return pose
+			near = within_band(pose.position-player.position,policy.bands[b.band],near,float(policy.distance_limit))
+			if near: _near[actor] = true
+			else: _near.erase(actor)
+			diagnostics.band_checks += 1
+		if conservative or near or forced.has(actor): _scheduled.append(actor); continue
+		if elapsed < int(_probes.get(actor,0)): continue
 		if ticket != player_ticket:
 			player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
 			if not player.ok: return player
-		var pose: Dictionary = poses[actor] if batch else core.enemies.placement.sensory_pose(_scope,actor,ticket)
+		if pose.is_empty(): pose = poses[actor] if batch else core.enemies.placement.sensory_pose(_scope,actor,ticket)
 		if not pose.ok: return pose
-		var near := within_band(pose.position-player.position,policy.bands[b.band],_near.has(actor),float(policy.distance_limit))
-		if near: _near[actor] = true
-		else: _near.erase(actor)
-		if conservative or near or forced.has(actor): _scheduled.append(actor); continue
-		if elapsed < int(_probes.get(actor,0)): continue
 		var probe := _probe(actor,b.sensory,ticket,pose,player)
 		if not probe.ok: return probe
 		# Absolute eligible windows retain cadence without accumulating drift/debt.

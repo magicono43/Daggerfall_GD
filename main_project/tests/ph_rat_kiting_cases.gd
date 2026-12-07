@@ -16,6 +16,13 @@ var visual_reference := preload("res://tests/enemy_visual_reference.gd").new()
 func tracked_records() -> Array: return ["record-00113","record-00114"]
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	profile_functions = _fixture.get("profile_functions",false)
+	if _fixture.get("continuous_bands",false):
+		write(host.controller.mods.root.path_join("Overrides/rat-continuous-bands.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"band_ns":0}}]}))
+	if _fixture.get("certified_motor",false):
+		var entries := []
+		for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries:
+			entries.append({"id":entry.id,"value":{"ground_motor":"certified"}})
+		write(host.controller.mods.root.path_join("Overrides/rat-certified-motor.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":entries}))
 	if _fixture.get("instant_turning",false):
 		var entries := []
 		for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries:

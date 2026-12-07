@@ -23,6 +23,27 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Lean NPC flat-ground path, 2026-12-07
+
+The user authorizes a DFU-inspired lean NPC motor. Optional DATA profile field
+`ground_motor` accepts `flat-sweep` (effective default) or `certified` (old full
+motor). Legacy raw profile/native definition identities remain unchanged. MOVE
+receives the effective choice explicitly; player movement and non-ground modes
+are unchanged. This adds no saved state or physics cache.
+
+On current level static ground, MOVE samples centre/opposing footprint floors at
+the existing bounded stride, requires actual full-capsule downward contact, sweeps
+the entire across route, and qualifies bounded down following. The performed
+across/down segments obey live player/NPC occupancy and loaded/media bounds.
+Same-level actors block before terrain step recovery, following DFU's actor
+obstruction behavior. Uncertain slopes, lips, steps, ceilings, moving supports or
+other terrain retain the detailed motor and ordinary clearance/detour/door path.
+No failed speculative attempt changes pose/heading/sequence. All query facts and
+the selected query mode release at exit; current body/pursuit/custody/native
+lifetimes are unchanged. This is an intentional technical baseline change, not
+an assertion of identical traversal in every edge case or full Unity controller
+parity. See [implementation, focused checks and limitations](evidence/PH-LEAN-PURSUIT-2026-12-07.md).
+
 ### Pursuit cost and atomic direct routes, 2026-12-07
 
 The dry encounter provider may implement optional `movement_plan_context` with
@@ -128,7 +149,7 @@ rounded stair-lip descent and bounded clearance checks. Construction's support-g
 allowance can exceed the player's settled contact tolerance; the first NPC step
 settles within the validated step-down envelope.
 
-Probes subdivide routes by the smaller of profile stride and one quarter radius.
+Certified probes subdivide routes by the smaller of profile stride and one quarter radius.
 Every fragment requires full capsule clearance and, for ground movement, actual
 capsule support, centre/footprint floors and bounded slope/step/drop following.
 MOVE also checks its live actor registry before the physics broad phase catches

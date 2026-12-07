@@ -103,7 +103,7 @@ func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
 	if cue.ok and cue.sound > 0: local_audio.play(core.snapshot().session,"mechanism-"+key+"-"+str(cue.revision)+"-"+kind,int(cue.sound),"door",point)
 
 func native_gameplay_view() -> bool:
-	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.pending_preparations(core.snapshot().session).is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.recovery_preparations(core.snapshot().session).is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
 func show_native_loaded(result: Dictionary) -> void:
 	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
@@ -577,6 +577,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.actors.definitions = host.controller.providers.definitions
 	core.items.definitions = host.controller.providers.definitions
 	core.gates.changed.connect(schedule_render)
+	core.corpses.changed.connect(_corpse_changed)
 	core.state_changed.connect(_session_state_changed)
 	core.terminal.connect(func(result: Dictionary):
 		message = save_outcome(result) if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1" else str(result.reason) if result.kind == "Failed" else ""
@@ -614,6 +615,8 @@ func schedule_render() -> void:
 	if not _render_pending:
 		_render_pending = true
 		host.call_deferred("render")
+
+func _corpse_changed(_fact: Dictionary) -> void: schedule_render()
 
 func synchronize_startup() -> void:
 	var world_materials: RefCounted = host.controller.providers.get("world_materials")
@@ -1130,7 +1133,7 @@ func render() -> void:
 				host.button("Retry item handoff",func():
 					var checked: Dictionary = core.interactions.retry_followups()
 					message = "Item handoff settled." if checked.ok else checked.get("reason","Item handoff remains pending."); schedule_render())
-			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
+			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
 				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
 				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
@@ -1157,7 +1160,7 @@ func render() -> void:
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
 			elif m2_walking(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
-			if not core.corpses.pending_preparations(state.session).is_empty(): render_remains_recovery(state.session)
+			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
 			host.label("Sound and presentation controls are available in Settings.", 15)

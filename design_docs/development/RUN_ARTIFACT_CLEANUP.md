@@ -1,3 +1,19 @@
+## 2026-12-07 lean NPC pursuit and remains recovery
+
+Compacted/verified 19 exact inactive owned roots after launchers returned and
+ordinary engine/decoder inventory was empty. Removed 325 isolated files /
+22,716,395 logical bytes; independently verified 209 recovery members and 381
+retained evidence hashes. Reports, original failures, native/mod inputs, source
+identities, logs and necessary captures remain. Thirty-three large JSON files
+(74,353,124 logical bytes) retain identical hashes/paths under transparent NTFS
+compression; allocated savings were not measured. No copied project/build/export
+was created. Exact containment/no-reparse and archive checks guarded native
+PowerShell cleanup. Reused older writers/witnesses, real player storage and
+external/reference/base data were excluded. See
+[focused evidence](evidence/PH-LEAN-PURSUIT-2026-12-07.md) and
+`main_project/tests/.runs/ph-lean-pursuit-dev/{cleanup-verification,evidence-compression,final-verification}.json`.
+Crowd FPS remains below a satisfactory 60 FPS; no broad/export gate is closed.
+
 ## 2026-12-06 PH playtest combat/loot feedback
 
 Compacted/verified 28 exact inactive task roots after owned launchers returned and

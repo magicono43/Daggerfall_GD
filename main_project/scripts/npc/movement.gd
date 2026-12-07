@@ -233,7 +233,7 @@ func _try_direct(actor: String, a: Dictionary, s: Dictionary, intent: Dictionary
 	var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
 	var forward: Vector3 = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,desired,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
 	var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
-	var result: Dictionary = core.enemies.placement.try_advance_actor(self,request,p.surface,media.bounds)
+	var result: Dictionary = core.enemies.placement.try_advance_actor(self,request,p.surface,media.bounds,Data.ground_motor_policy(p))
 	if result.ok: result.forward = forward
 	return result
 
@@ -311,7 +311,7 @@ func _probe(actor: String, ticket: Dictionary, motion: Vector3, p: Dictionary, m
 	var core: RefCounted = _core.get_ref()
 	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,ticket)
 	if not pose.ok: return pose
-	var physical: Dictionary = core.enemies.placement.probe_motion(self,_scope,actor,ticket,motion,p.surface,mode,clearance_height)
+	var physical: Dictionary = core.enemies.placement.probe_motion(self,_scope,actor,ticket,motion,p.surface,mode,clearance_height,Data.ground_motor_policy(p))
 	if not physical.ok: return physical
 	var medium := _media(actor,ticket,physical.path[0],physical.position,mode,p,true,physical.path,physical.shape)
 	return physical.merged({"media":medium},true) if medium.ok else medium
@@ -500,7 +500,7 @@ func _advance_actor(actor: String) -> Dictionary:
 			var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
 			forward = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,tactic.forward,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
 			var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
-			last = core.enemies.placement.advance_actor(self,request,p.surface)
+			last = core.enemies.placement.advance_actor(self,request,p.surface,Data.ground_motor_policy(p))
 			if not last.ok: return last
 		s.sequence += 1; s.done += ns; s.forward = forward
 		last.tactic = tactic.kind
@@ -538,7 +538,7 @@ func _advance_impulse(actor: String, s: Dictionary, a: Dictionary, c: Dictionary
 		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 		if not pose.ok: return pose
 		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":pose.position,"motion":direction*float(step.distance),"forward":pose.forward,"mode":mode}
-		last = core.enemies.placement.advance_actor(self,request,p.surface)
+		last = core.enemies.placement.advance_actor(self,request,p.surface,Data.ground_motor_policy(p))
 		if not last.ok: return last
 		s.sequence += 1; s.done += ns; impulse.strength = step.remaining
 		if not last.blocked and last.travel.length_squared() > 0:

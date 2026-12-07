@@ -162,6 +162,18 @@ See [population ownership/SAVE boundaries](DUNGEON_POPULATION_CONTRACT.md) and
 quest/special-loot collaborator or full reset acceptance.
 ## Playtest recovery diagnostics, 2026-12-06
 
+**2026-12-07 screenshot/recovery follow-up:** Normal `death-confirmed` work is
+deferred and must not by itself expose a failure/retry view. The new read-only
+`recovery_preparations(scope)` projection lists actual `failed-with-recovery` and
+`pending-required-work` associations only. The shell consumes this projection
+and refreshes on corpse changes through a direct callable (no shell/core closure
+cycle). `pending_preparations` retains every unfinished association for SAVE and
+readiness consumers. Genuine failures remain visible/retriable; no loot, custody,
+death or placement fact is discarded. Empty ready remains produce ordinary empty
+retrieval feedback. The actual source-skeleton zero-loot/failure-retry course and
+limits of the original screenshot diagnosis are in the
+[focused evidence](evidence/PH-LEAN-PURSUIT-2026-12-07.md). No native schema changes.
+
 A changed current corpse-preparation recovery reason emits a CORE diagnostic;
 player/enemy attack recovery also logs its actual hold message before pausing.
 No completed-message receipt/history or native field is introduced. The user's

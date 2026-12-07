@@ -25,7 +25,7 @@ func services() -> Array:
 	for opponent: Dictionary in _scenario.requirements.opponents: slots.append(opponent.slot)
 	return [
 		{"role":"m2-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().actors,"death_prevention":_core.get_ref().actors.ENCOUNTER_PREVENTION},
-		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_movement":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
+		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_movement":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
 		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact}
 	]
 func _context(scope: String) -> Dictionary:
@@ -66,20 +66,24 @@ func attack_door(r: Dictionary) -> Dictionary:
 	return owner.npc_attack_door(r) if owner != null and _actor(r).ok else fail("Current LOC door owner required.")
 func perception_relation(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
+	return _relation_facts(r,pair)
+func _relation_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok or not b.ok or r.observer == r.target: return fail()
 	var core: RefCounted = _core.get_ref()
-	var npc: Dictionary = core.enemies.sensory_actor(_scope,r.observer)
+	var npc: Dictionary = core.enemies.sensory_actor(_scope,r.observer,true)
 	if not npc.ok: return npc
 	var hostile: bool = npc.reaction == "hostile" and r.target == core.player_actor
 	if r.target != core.player_actor:
-		var peer: Dictionary = core.enemies.sensory_actor(_scope,r.target)
+		var peer: Dictionary = core.enemies.sensory_actor(_scope,r.target,true)
 		if not peer.ok: return peer
 		# This bounded ordinary composition has no faction/quest hostility owner.
 		# Different teams alone do not fabricate a hostile relationship.
 	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter; actual unclaimed WORLD/no-effects CHAR facts; inter-enemy hostility unavailable"}
 func perception_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
+	return _perception_facts(r,pair)
+func _perception_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok or not b.ok: return fail()
 	var core: RefCounted = _core.get_ref()
@@ -94,6 +98,12 @@ func perception_context(r: Dictionary) -> Dictionary:
 	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
 		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)
 	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":pair.context.visit,"provenance":"Actual MOVE velocity relative to its RULE-resolved standing walk reference; CHAR no-effects proof; authored dry dungeon"}
+
+## Opt-in pure pair facts. The shared WORLD/ITEM/CHAR proof is evaluated once
+## here, never cached across calls, movement, settings or mod provider changes.
+func perception_pair(r: Dictionary) -> Dictionary:
+	var pair := _pair(r,"observer","target")
+	return {"ok":true,"relation":_relation_facts(r,pair),"context":_perception_facts(r,pair)}
 func perception_prepare_practice(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok or r.actor != _core.get_ref().player_actor: return fail()
 	return _shell.get_ref().ground.retry_activity()
@@ -106,6 +116,8 @@ func _settled(event: Dictionary) -> void:
 	core.sensing.hostile_outcome(self,event.operation)
 func movement_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"actor","target")
+	return _movement_facts(r,pair)
+func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok: return a
 	var core: RefCounted = _core.get_ref()
@@ -121,6 +133,8 @@ func movement_context(r: Dictionary) -> Dictionary:
 	return {"ok":true,"paralyzed":not a.voluntary,"knockback":core.movement.knocked_back(r.actor),"mode":"ground","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; no required effects"}
 func movement_media(r: Dictionary) -> Dictionary:
 	var context := _context(r.get("session",""))
+	return _media_facts(r,context)
+func _media_facts(r: Dictionary, context: Dictionary) -> Dictionary:
 	if not context.ok or r.layout_ticket != _core.get_ref().world.native_layout_ticket(context.layout): return fail()
 	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment(r.layout_ticket)
 	if not env.get("ok",false) or env.get("water") != "dry": return fail("Declared dry LOC media required.")
@@ -129,7 +143,8 @@ func movement_media(r: Dictionary) -> Dictionary:
 ## Opt-in to one complete MOVE probe after the last provider handoff. This has
 ## the same restrictions/media as the ordinary path; it grants no hazard effect.
 func movement_plan_context(r: Dictionary) -> Dictionary:
-	return {"ok":true,"context":movement_context(r),"media":movement_media(r)}
+	var pair := _pair(r,"actor","target")
+	return {"ok":true,"context":_movement_facts(r,pair),"media":_media_facts(r,pair.context)}
 func movement_door(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok: return fail()
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()

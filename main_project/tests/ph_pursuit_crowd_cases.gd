@@ -1,9 +1,15 @@
 extends "res://tests/ph_rat_frame_cases.gd"
 ## Controlled crowd in the real rat-room geometry. The disposable authored block
 ## adds two declared marker identities through DATA; no live actor is teleported.
-func tracked_records() -> Array: return super.tracked_records()+["pursuit-3","pursuit-4"]
+var crowd_count := 4
+func tracked_records() -> Array:
+	var records := super.tracked_records()
+	for index in range(3,crowd_count+1): records.append("pursuit-"+str(index))
+	return records
 func measured_seconds() -> float: return 20.0
 func before_population_prepare(fixture: Dictionary) -> bool:
+	crowd_count = int(fixture.get("crowd_count",4))
+	if crowd_count not in [4,5]: return false
 	if not super.before_population_prepare(fixture): return false
 	var checked: Dictionary = host.controller.providers.check_classic(fixture.classic_source)
 	if not checked.ok or not host.controller.providers.activate_classic(checked).ok: return false
@@ -47,7 +53,7 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 			if source in data.population.sources:
 				var r: Dictionary = by_id[source.record]
 				source.guard.parameters.action = r.get("action",r.get("unused_action",{})).duplicate(true)
-	for index in 2:
+	for index in crowd_count-2:
 		var record: Dictionary = by_id["record-00113"].duplicate(true)
 		record.id = "pursuit-"+str(index+3)
 		record.transform.position = [1280+index*56,-539,320]
@@ -81,8 +87,8 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	return true
 func check_inventory(inventory: Array) -> void:
 	check("classic inventory retains unchanged border markers",17,inventory.size())
-	check("effective crowd declares original plus two authored markers",44,core.world.population.state.sources.size())
+	check("effective crowd declares additional authored markers",40+crowd_count,core.world.population.state.sources.size())
 func population_checks() -> void:
-	check("crowd retains full resident population plus two",34,core.enemies._actors.size())
-	check("crowd has actual independently constructed bodies",34,core.enemies.placement._bodies.size())
+	check("crowd retains full resident population",30+crowd_count,core.enemies._actors.size())
+	check("crowd has actual independently constructed bodies",30+crowd_count,core.enemies.placement._bodies.size())
 	check("crowd releases construction work",{},core.enemies._operations)
