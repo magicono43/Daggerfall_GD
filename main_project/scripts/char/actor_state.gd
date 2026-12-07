@@ -776,7 +776,7 @@ func native_climbing_traits(scope: String, actor: String) -> Dictionary:
 
 func _current_actor(scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
-	return core != null and core.snapshot().session == scope and _actors.has(actor) and _actors[actor].record.session == scope
+	return core != null and core.session_matches(scope) and _actors.has(actor) and _actors[actor].record.session == scope
 
 func vital_projection(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")

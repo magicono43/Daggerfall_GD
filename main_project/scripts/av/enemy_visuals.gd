@@ -169,10 +169,12 @@ func render() -> void:
 		var pose: Dictionary = poses[actor]
 		instance.root.visible = enabled and pose.ok
 		if not pose.ok: continue
-		instance.root.global_position = pose.position-Vector3.UP*float(pose.shape.height)*0.5
+		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
+		if instance.root.global_position != sole: instance.root.global_position = sole
 		instance.overlay.visible = collision_overlay
-		instance.overlay.mesh.radius = pose.shape.radius; instance.overlay.mesh.height = pose.shape.height
-		instance.overlay.position.y = float(pose.shape.height)*0.5
+		if collision_overlay:
+			instance.overlay.mesh.radius = pose.shape.radius; instance.overlay.mesh.height = pose.shape.height
+			instance.overlay.position.y = float(pose.shape.height)*0.5
 		var attack: Dictionary = core.combat.presentation(_scope,actor)
 		var state: String = "attack" if attack.get("active",false) else instance.state
 		if not instance.cue.is_empty(): state = instance.cue
@@ -189,13 +191,16 @@ func render() -> void:
 		var id: String = sequence.images[index]
 		var image: Dictionary = instance.profile.images[id]
 		var sprite: Sprite3D = instance.sprite
-		sprite.texture = image.texture; sprite.flip_h = sequence.mirror
-		var pixels: Vector2 = image.texture.get_size()
-		sprite.pixel_size = image.size.y/pixels.y*float(instance.profile.value.scale)
-		sprite.scale = Vector3(image.size.x/pixels.x/(image.size.y/pixels.y),1,1)
-		var pivot: Vector2 = image.pivot
-		if sequence.mirror: pivot.x = 1.0-pivot.x
-		sprite.offset = Vector2((0.5-pivot.x)*pixels.x,(pivot.y-0.5)*pixels.y)
+		# Image geometry is immutable within this visual binding. Do not submit
+		# the same texture/mesh properties for every sleeping resident each draw.
+		if instance.image != id or instance.direction != direction:
+			sprite.texture = image.texture; sprite.flip_h = sequence.mirror
+			var pixels: Vector2 = image.texture.get_size()
+			sprite.pixel_size = image.size.y/pixels.y*float(instance.profile.value.scale)
+			sprite.scale = Vector3(image.size.x/pixels.x/(image.size.y/pixels.y),1,1)
+			var pivot: Vector2 = image.pivot
+			if sequence.mirror: pivot.x = 1.0-pivot.x
+			sprite.offset = Vector2((0.5-pivot.x)*pixels.x,(pivot.y-0.5)*pixels.y)
 		instance.direction = direction; instance.image = id
 
 func release_cue(owner: Object, actor: String, id: String) -> void:

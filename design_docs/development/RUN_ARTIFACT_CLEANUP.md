@@ -2257,3 +2257,17 @@ and unique settings inputs remain; no copied project/export, unrelated history,
 player storage or external data changed. Allocated savings are unmeasured. See
 [counter evidence](evidence/FPS-COUNTER-2026-12-06.md) and
 `.runs/fps-counter-dev/final-verification.json` / `cleanup-verification.json`.
+
+## 2026-12-06 natural rat frames and stepped turning
+
+Compacted and verified 21 exact owned inactive roots after their launchers returned
+and ordinary engine/decoder inventory was empty. Removed 320 disposable files
+/23,591,686 logical bytes; checked 185 recovery members, 445 retained evidence
+hashes and 478 final runtime inputs. Original diagnostic/fixture failures, reports,
+unique native/mod inputs and reviewed captures remain. Verified archives and
+containment/no-reparse checks guarded deletion; reused earlier writers/references,
+unrelated history, player storage and external data were protected. No copied
+project/export remains or allocated-byte savings are claimed. See the
+[focused evidence](evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md) and
+`.runs/ph-rat-frames-dev/cleanup-verification.json` / `final-verification.json`.
+Comprehensive verification and exports remain deferred awaiting authorization.

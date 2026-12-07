@@ -40,6 +40,20 @@ static func frame(value: Dictionary, seconds: float, id: String, profile: String
 		end += float(value.durations[index])
 		if at < end: return index
 	return 0
+
+## Immutable DATA timing and stable phase need preparation only once per binding.
+static func frame_clock(value: Dictionary, id: String, profile: String) -> Dictionary:
+	var ends := PackedFloat64Array(); var total := 0.0; var phase := 0.0
+	for duration in value.durations: total += float(duration); ends.append(total)
+	if value.phase == "independent":
+		for index in offset(id,profile,value.frames.size()): phase += float(value.durations[index])
+	return {"ends":ends,"total":total,"phase":phase,"static":int(value.static_frame)}
+static func clock_frame(clock: Dictionary, seconds: float) -> int:
+	if clock.static >= 0: return clock.static
+	var at := fposmod(seconds+float(clock.phase),float(clock.total))
+	for index in clock.ends.size():
+		if at < clock.ends[index]: return index
+	return 0
 func prepare(placements: Array, expected: Dictionary) -> Dictionary:
 	if expected != token() or scope.is_empty(): return {"ok":false,"kind":"stale_presentation"}
 	_generation += 1
@@ -106,6 +120,8 @@ func build(instances: Dictionary, profiles: Dictionary, force_independent: bool,
 		var instance: Dictionary = result[id]
 		var profile: Dictionary = profiles[instance.profile]
 		var value: Dictionary = profile.value
+		instance.frame_clock = frame_clock(value,id,instance.profile)
+		instance.drawn_frame = -1
 		var independent: bool = force_independent or value.independent or value.alpha == "blend"
 		if independent:
 			var sprite := Sprite3D.new()
@@ -163,28 +179,33 @@ func advance(seconds: float) -> bool:
 	return true
 func render(camera: Vector3, camera_basis: Basis) -> void:
 	_camera = camera; _camera_basis = camera_basis
+	var camera_facing := camera_basis.orthonormalized()
+	var up := (global_basis.inverse()*Vector3.UP).normalized() if is_inside_tree() else Vector3.UP
 	for id in _instances:
 		var instance: Dictionary = _instances[id]
 		var value: Dictionary = _profiles[instance.profile].value
-		instance.frame = frame(value,elapsed,id,instance.profile)
+		instance.frame = clock_frame(instance.frame_clock,elapsed)
+		var changed_frame: bool = instance.drawn_frame != instance.frame
 		var position: Vector3 = instance.anchor-_origin
 		if instance.path == "independent":
 			var sprite: Sprite3D = instance.sprite
-			sprite.texture = instance.textures[instance.frame]; sprite.position = position; sprite.visible = instance.visible
-			var pixels := sprite.texture.get_size()
-			sprite.pixel_size = value.size[1]/pixels.y
-			sprite.scale = Vector3(value.size[0]/pixels.x/sprite.pixel_size,1,1)
-			sprite.offset = Vector2((0.5-value.pivot[0])*pixels.x,(value.pivot[1]-0.5)*pixels.y)
+			sprite.position = position; sprite.visible = instance.visible
+			if changed_frame:
+				sprite.texture = instance.textures[instance.frame]
+				var pixels := sprite.texture.get_size()
+				sprite.pixel_size = value.size[1]/pixels.y
+				sprite.scale = Vector3(value.size[0]/pixels.x/sprite.pixel_size,1,1)
+				sprite.offset = Vector2((0.5-value.pivot[0])*pixels.x,(value.pivot[1]-0.5)*pixels.y)
 		else:
-			var basis := camera_basis.orthonormalized()
+			var basis := camera_facing
 			if value.facing == "fixed-y":
-				var up := (global_basis.inverse()*Vector3.UP).normalized() if is_inside_tree() else Vector3.UP
 				var toward := camera-position
 				toward -= up*toward.dot(up)
 				basis = Basis.looking_at(-toward.normalized(),up) if toward.length_squared() > 0.000001 else Basis.IDENTITY
 			if not instance.visible: basis = basis.scaled(Vector3.ZERO)
 			instance.batch.multimesh.set_instance_transform(instance.index,Transform3D(basis,position))
-			instance.batch.multimesh.set_instance_custom_data(instance.index,Color(instance.frame,0,0,1))
+			if changed_frame: instance.batch.multimesh.set_instance_custom_data(instance.index,Color(instance.frame,0,0,1))
+		instance.drawn_frame = instance.frame
 func _process(delta: float) -> void:
 	if scope.is_empty(): return
 	# One service clock per CORE session, shared even by blocks loaded later.

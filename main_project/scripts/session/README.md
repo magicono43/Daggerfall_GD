@@ -1,5 +1,13 @@
 # Session shell interfaces
 
+**Frame-cost follow-up, 2026-12-06:** CORE `snapshot()` reuses one detached,
+read-only view of its eight scalar state fields until the next `_commit`.
+Publication invalidates the view before notification. Older consumer-held views
+remain immutable; callbacks see current state. No history is retained.
+`session_matches(scope)` is the equivalent scalar query used by CHAR's hot actor
+guard, preserving its separate actor/session checks. See the
+[frame/turning evidence](../../../design_docs/development/evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md).
+
 IMP-015 increment 4 composes a creation-only optional cinematic requester during
 stock new-character preflight. The provider's `creation_video` and
 `cancel_creation_video` hooks retain CORE's exact operation ticket. The sequence

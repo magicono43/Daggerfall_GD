@@ -1,9 +1,12 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','frames-one','frames-two','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
+    [switch]$HideEnemySprites,
+    [switch]$SkipWorldDraw,
+    [switch]$InstantTurning,
     [ValidateRange(0,65535)][int]$ProfilePort=0,
     [ValidateRange(0,0.25)][double]$MotionStride=0,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -18,6 +21,9 @@ $baselineHash=''
 $activityHash=''
 $traceName=if($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
+if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
+if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two')){throw 'World drawing isolation is only for the natural-frame rat course.'}
+if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
     if($Focus -notin @('performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
     $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
@@ -69,6 +75,11 @@ $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=
 $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
 $extra += @('tests/ph_rat_kiting_cases.gd')
+$extra += @('tests/ph_rat_frame_cases.gd')
+$extra += @('tests/frame_pipeline_cases.gd')
+$extra += @('tests/npc_turning_cases.gd')
+$extra += @('tests/enemy_visual_reference.gd')
+$extra += @('tests/ph_turning_mod_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd')
 $extra += @('tests/enemy_visual_revision_cases.gd','tests/enemy_activity_boundary_cases.gd')
 $extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
@@ -96,6 +107,9 @@ try {
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture.render_paced=[bool]$RenderPaced
+        $fixture.hide_enemy_sprites=[bool]$HideEnemySprites
+        $fixture.skip_world_draw=[bool]$SkipWorldDraw
+        $fixture.instant_turning=[bool]$InstantTurning
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

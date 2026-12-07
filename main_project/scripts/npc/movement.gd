@@ -367,11 +367,17 @@ func _advance_actor(actor: String) -> Dictionary:
 	if _elapsed >= int(s.until): s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = _elapsed+int(p.decision_ns)
 	if _elapsed < int(s.retry): return _finish(s,{"ok":true,"kind":"wait"})
 	var last := {"ok":true,"kind":"hold"}
+	var first_fragment := true
 	while s.done < int(_packet.elapsed_ns):
 		pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 		if not pose.ok: return pose
-		c = _context(actor,intent)
-		if not c.ok: return c
+		# Since the context above, only local bookkeeping and this pure MOVE
+		# projection ran. Reuse it for the first fragment. Later fragments and
+		# the pre-commit check still refresh after every provider/movement handoff.
+		if not first_fragment:
+			c = _context(actor,intent)
+			if not c.ok: return c
+		first_fragment = false
 		if c.paralyzed or c.knockback:
 			s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
 			return _finish(s,{"ok":true,"kind":"forced_state"})
@@ -430,13 +436,16 @@ func _advance_actor(actor: String) -> Dictionary:
 		if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
 		var restrictions := _context(actor,latest)
 		if not restrictions.ok or restrictions != c: return failure("movement_context_changed")
-		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":tactic.forward,"mode":mode}
+		var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
+		var forward: Vector3 = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,tactic.forward,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
+		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
 		last = core.enemies.placement.advance_actor(self,request,p.surface)
 		if not last.ok: return last
-		s.sequence += 1; s.done += ns; s.forward = tactic.forward
+		s.sequence += 1; s.done += ns; s.forward = forward
 		last.tactic = tactic.kind
 		# Restoration keeps the same sole, only after a full expanded volume check.
-		core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(a.body.height),p.surface)
+		if float(last.shape.height) != float(a.body.height):
+			core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(a.body.height),p.surface)
 		if not last.blocked and last.travel.length_squared() > 0:
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)

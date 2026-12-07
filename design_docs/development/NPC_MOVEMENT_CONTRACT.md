@@ -23,6 +23,41 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### DFU-inspired target facing, 2026-12-06
+
+The user authorized slower bounded turning after observing that instantaneous
+target-facing hid side/diagonal frames. MOVE applies RULE `npc_turning.gd` at its
+existing validated heading commitment. Optional `turning` on `npc-movement-v1`
+profiles supplies `mode: stepped|instant`, `interval_ns`, `step_degrees`,
+`moving_tolerance_degrees`, `idle_tolerance_degrees`. Missing blocks use DATA
+defaults: stepped, 62,500,000 eligible ns, 20°, 5.625° moving /22.5° idle tolerance.
+`instant` restores previous target snapping. Nested patches merge supplied fields
+over prior authored values and defaults; replacement stepped blocks are complete.
+Unknown fields, invalid/nonfinite values, intervals outside 1 ms–10 s, steps
+outside 0.01–180° and tolerances outside 0–180° reject publication.
+
+Turning uses crossed absolute eligible windows within each actual MOVE fragment,
+current physical forward and captured desired forward. It clamps the shortest
+horizontal turn by admitted window count; no sleep/pause turns are replayed.
+Existing pursuit, traversal, blocked-wait and attack-hold rules remain. This does
+not import DFU's separate classic turn-in-place movement restriction. AV still
+chooses the eight-direction image every draw from actual MOVE facing.
+
+Existing saved heading and movement `elapsed` completely determine continuation.
+No new native field/schema or turn history is introduced. Raw legacy profiles stay
+unchanged when the block is absent; effective defaults resolve in DATA. Explicit
+authored fields participate in normal native definition comparison. No history
+migration is added. See [source trace and focused gates](evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md).
+
+### Frame-cost follow-up, 2026-12-06
+
+The first traversal fragment reuses its immediately preceding context only across
+local bookkeeping and a pure pose read. Later fragments and pre-commit checks
+refresh after provider/body handoffs. Full-height restoration runs only when the
+actual committed capsule is reduced. LOC activation/readiness reads stay fresh.
+Instant-mode performance traces preserve the prior complete 720-tick gameplay and
+settled activity/RNG results; slower facing is a separately authorized difference.
+
 CORE constructs `npc/movement.gd` beside sensing. A session may declare one ready
 NPC coordination service with `npc_movement:true`. Missing providers leave this
 integration unavailable. This optional seam preserves unrelated accepted fixtures;

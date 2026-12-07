@@ -7,6 +7,8 @@ var _mechanisms: WeakRef
 func bind(core: RefCounted) -> void:
 	_core = weakref(core); core.retiring.connect(retire_scope)
 func _physics_process(_delta: float) -> void: synchronize()
+func _activated(assembly: Node, ticket: Dictionary) -> bool:
+	return assembly.activation_current(ticket) if assembly.has_method("activation_current") else assembly.readiness(ticket).get("activated",false)
 func synchronize() -> void:
 	if _core == null or _core.get_ref() == null: return
 	var core: RefCounted = _core.get_ref()
@@ -22,7 +24,7 @@ func synchronize() -> void:
 			if r.get("status","assigned") != "assigned": continue
 			if pile_owner == core.world.treasure and not core.world.treasure.visible(r.id): continue
 			var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
-			if ticket.is_empty() or not core.placement.assembly.readiness(ticket).get("activated",false): continue
+			if ticket.is_empty() or not _activated(core.placement.assembly,ticket): continue
 			seen[r.id] = true
 			if instances.has(r.id): continue
 			var display: Dictionary = core.placement.assembly.presentation.definition(pile_owner.appearance(r),"billboard")
@@ -47,7 +49,7 @@ func synchronize() -> void:
 					push_error("Required dropped-loot billboard unavailable: "+str(committed)); visuals.free()
 			else: area.free()
 	for s: Dictionary in core.corpses.presentation_roster(core.snapshot().session):
-		if s.placement.is_empty() or not core.enemies.placement.assembly.readiness(s.source.layout_ticket).get("activated",false): continue
+		if s.placement.is_empty() or not _activated(core.enemies.placement.assembly,s.source.layout_ticket): continue
 		seen[s.corpse] = true
 		if instances.has(s.corpse): continue
 		var area := Area3D.new(); area.collision_layer = core.interactions.TARGET_LAYER; area.collision_mask = 0

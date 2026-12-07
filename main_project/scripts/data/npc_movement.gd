@@ -2,13 +2,39 @@ extends RefCounted
 const DOMAIN := "npc.movement"
 const VERSION := "npc-movement-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
+# Optional additive policy. Pinned DFU EnemyMotor.TurnToTarget / GameManager
+# classic interval, MIT reference. Legacy raw profiles stay byte-for-byte valid
+# for native definition matching; effective defaults belong to DATA, not MOVE.
+const DEFAULT_TURNING := {"mode":"stepped","interval_ns":62500000,"step_degrees":20.0,"moving_tolerance_degrees":5.625,"idle_tolerance_degrees":22.5}
+static func turning_policy(profile: Dictionary) -> Dictionary:
+	return DEFAULT_TURNING.merged(profile.get("turning",{}),true)
+static func turning_reason(value: Variant) -> String:
+	if not value is Dictionary or value.get("mode") not in ["instant","stepped"]: return "Explicit instant/stepped turning mode required."
+	for key in value:
+		if key not in DEFAULT_TURNING: return "Unknown turning field."
+	if value.mode == "stepped" and value.size() != DEFAULT_TURNING.size(): return "Complete stepped turning policy required."
+	if value.has("interval_ns") and not E.N.integer(value.interval_ns,1000000,10000000000): return "Bounded turning nanoseconds required."
+	if value.has("step_degrees") and not E.number(value.step_degrees,0.01,180): return "Bounded turning step in degrees required."
+	for key in ["moving_tolerance_degrees","idle_tolerance_degrees"]:
+		if value.has(key) and not E.number(value[key],0,180): return "Bounded turning tolerance in degrees required."
+	return ""
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Movement uses profiles."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"movement.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/movement.json")}]
-func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	var result := previous.merged(fields,true).duplicate(true)
+	if fields.get("turning") is Dictionary:
+		var policy := DEFAULT_TURNING.duplicate(true)
+		if previous.get("turning") is Dictionary: policy.merge(previous.turning,true)
+		policy.merge(fields.turning,true); result.turning = policy
+	return {"ok":true,"value":result}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("turning"):
+		var invalid := turning_reason(v.turning)
+		if not invalid.is_empty(): return invalid
+		v = v.duplicate(); v.erase("turning")
 	if v.has("knockback"):
 		var invalid := preload("res://scripts/rule/knockback.gd").reason(v.knockback)
 		if not invalid.is_empty(): return invalid

@@ -1,0 +1,129 @@
+extends "res://tests/ph_rat_kiting_cases.gd"
+## Natural engine physics/render scheduling. No per-tick state serialization or
+## forced one-update-per-draw pacing in the measured interval.
+var driver: Node
+var tail: Node
+var collecting := false
+var frame_samples := []
+var physics_samples := []
+var last_draw := 0
+var last_physics := 0
+var physics_start := 0
+var process_start := 0
+var process_usec := 0
+var last_player := Vector3.ZERO
+var total_travel := 0.0
+var viewports := []
+var _frame_fixture := {}
+var last_forward := {}
+class Probe extends Node:
+	var process_callback: Callable
+	var physics_callback: Callable
+	func _process(delta: float) -> void:
+		if process_callback.is_valid(): process_callback.call(delta)
+	func _physics_process(delta: float) -> void:
+		if physics_callback.is_valid(): physics_callback.call(delta)
+
+func before_population_prepare(fixture: Dictionary) -> bool:
+	_frame_fixture = fixture
+	return super.before_population_prepare(fixture)
+func population_checks() -> void:
+	var count := 31 if stage == "frames-one" else 32
+	check("natural course retains other residents",count,core.enemies._actors.size())
+	check("natural course retains actual bodies",count,core.enemies.placement._bodies.size())
+	check("construction work released",{},core.enemies._operations)
+func population_gameplay() -> void:
+	var scope: String = core.snapshot().session
+	for record: String in ["record-00113","record-00114"]:
+		var source: Dictionary = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.identity.placement == "placement-00001" and s.identity.record == record)[0]
+		if source.status == "assigned": rats.append(source.actor)
+	circle_centre = Vector3(34.3,0,-7.0)
+	key(KEY_CTRL,true); await tick(1,1.0/60.0); key(KEY_CTRL,false); await tick(2,1.0/60.0)
+	check("counter can be enabled through application setting",true,host.apply_fps_setting(true).ok)
+	shell.enemy_visuals.measure_process = true
+	shell.enemy_visuals.enabled = not _frame_fixture.get("hide_enemy_sprites",false)
+	var composition: Node = host.controller.providers.view_composition
+	if _frame_fixture.get("skip_world_draw",false):
+		composition.world.disable_3d = true; composition.sky.disable_3d = true
+	viewports = [host.get_viewport(),composition.world,composition.sky,composition.world_only,composition.processed]
+	for view: Viewport in viewports:
+		if view != null: RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(),true)
+	driver = Probe.new(); tail = Probe.new()
+	driver.process_priority = -10000; driver.process_physics_priority = -10000
+	tail.process_priority = 10000; tail.process_physics_priority = 10000
+	driver.process_callback = drive; driver.physics_callback = begin_physics
+	tail.process_callback = end_process; tail.physics_callback = end_physics
+	host.add_child(driver); host.add_child(tail)
+	RenderingServer.frame_post_draw.connect(observe_draw)
+	last_player = shell.placement.snapshot().position
+	key(KEY_SHIFT,true)
+	host.set_physics_process(true)
+	# Warm the normal engine scheduler/render pipelines, without traces.
+	await host.get_tree().create_timer(3.0).timeout
+	collecting = true; last_draw = 0; last_physics = Engine.get_physics_frames()
+	last_player = shell.placement.snapshot().position
+	if profile_functions:
+		EngineDebugger.send_message("rat-profile:begin",[])
+		EngineDebugger.profiler_enable("servers",true,[512,true])
+	await host.get_tree().create_timer(12.0).timeout
+	collecting = false; host.set_physics_process(false)
+	if profile_functions:
+		EngineDebugger.profiler_enable("servers",false)
+		EngineDebugger.send_message("rat-profile:end",[])
+	RenderingServer.frame_post_draw.disconnect(observe_draw)
+	driver.free(); tail.free()
+	for code: Key in [KEY_SHIFT,KEY_D,KEY_W,KEY_S]: key(code,false)
+	for view: Viewport in viewports:
+		if view != null: RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(),false)
+	viewports.clear()
+	shell.enemy_visuals.measure_process = false
+	check("natural course samples rendered frames",true,frame_samples.size() > 100)
+	check("natural course samples physics updates",true,physics_samples.size() > 300)
+	check("natural course has actual running travel",true,total_travel > 20)
+	check("natural course has both actual pursuers",true,rats.all(func(actor: String): return physics_samples.filter(func(s: Dictionary): return s.pursuing.has(actor)).size() > 300))
+	check("natural course leaves no recovery hold",true,core.gates.simulation() and shell._attack_recovery_packet.is_empty() and shell._player_recovery_packet.is_empty())
+	observations.natural_frames = {"frames":frame_samples,"physics":physics_samples,"travel":total_travel,"rats":rats,"physics_hz":Engine.physics_ticks_per_second,"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"profile":profile_functions,"hidden":not shell.enemy_visuals.enabled}
+	observations.natural_frames.skip_world_draw = _frame_fixture.get("skip_world_draw",false)
+	write(sandbox.path_join("natural-frames.json"),JSON.stringify(observations.natural_frames))
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		host.get_viewport().get_texture().get_image().save_png(sandbox.path_join("natural-rat-room.png"))
+func drive(_delta: float) -> void:
+	process_start = Time.get_ticks_usec()
+	if shell._focus_hold != 0: shell.focus_changed(true)
+	if not core.snapshot().ready or not core.gates.simulation(): return
+	var delta: Vector3 = circle_centre-shell.placement.snapshot().position; delta.y = 0
+	var yaw := rad_to_deg(atan2(delta.x,-delta.z))
+	var look := InputEventMouseMotion.new(); look.position = host.get_viewport_rect().get_center()
+	look.relative = Vector2(wrapf(yaw-shell.view.facing.x,-180,180)/float(shell.view._response.mouse_x),0)
+	host.get_viewport().push_input(look)
+	key(KEY_D,true); key(KEY_W,delta.length() > 4.2); key(KEY_S,delta.length() < 3.8)
+func begin_physics(_delta: float) -> void: physics_start = Time.get_ticks_usec()
+func end_process(_delta: float) -> void: process_usec = Time.get_ticks_usec()-process_start
+func end_physics(_delta: float) -> void:
+	if not collecting: return
+	var elapsed := Time.get_ticks_usec()-physics_start
+	var player: Vector3 = shell.placement.snapshot().position
+	total_travel += player.distance_to(last_player); last_player = player
+	var pursuing := []; var positions := []; var tactics := {}
+	var heading_steps := {}
+	for actor: String in rats:
+		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,actor,core.world._ticket)
+		positions.append(pose.position)
+		heading_steps[actor] = rad_to_deg(Vector3(last_forward.get(actor,pose.forward)).angle_to(pose.forward))
+		last_forward[actor] = pose.forward
+		if not core.sensing._tracks.get(actor,{}).is_empty() and not core.sensing.projection(core.snapshot().session,actor).destination.is_empty(): pursuing.append(actor)
+		tactics[actor] = core.movement._result.get("actors",{}).get(actor,{}).get("tactic","")
+	physics_samples.append({"usec":elapsed,"phases":shell.update_costs.duplicate(),"pursuing":pursuing,"heading_steps":heading_steps,"separation":positions[0].distance_to(positions[1]) if positions.size() == 2 else -1,"tactics":tactics,"scheduled":core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size()})
+func observe_draw() -> void:
+	if not collecting: return
+	var now := Time.get_ticks_usec(); var physics := Engine.get_physics_frames()
+	var gpu := {}; var cpu := {}
+	var directions := {}
+	for actor: String in rats: directions[actor] = shell.enemy_visuals.instances.get(actor,{}).get("direction",-1)
+	for view: Viewport in viewports:
+		if view == null: continue
+		gpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
+		cpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_cpu(view.get_viewport_rid())
+	if last_draw > 0: frame_samples.append({"usec":now-last_draw,"physics_steps":physics-last_physics,"directions":directions,"script_process_usec":process_usec,"process_monitor":Performance.get_monitor(Performance.TIME_PROCESS),"physics_monitor":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS),"fps":Engine.get_frames_per_second(),"visuals":shell.enemy_visuals.process_costs.duplicate(),"viewport_gpu":gpu,"viewport_cpu":cpu})
+	last_draw = now; last_physics = physics

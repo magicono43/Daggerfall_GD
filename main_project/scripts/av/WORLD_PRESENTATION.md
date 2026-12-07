@@ -1,5 +1,14 @@
 # World presentation — IMP-024 Increment 1
 
+**Frame-cost follow-up, 2026-12-06:** Decorative bindings prepare cumulative
+Float64 frame durations and stable independent phase once, then sample the same
+real presentation clock. Rebinding/preset replacement rebuilds that derived timing.
+GPU frame data and independent sprite geometry update when the frame changes;
+camera/up bases share one pure render call. Current visibility, positions and
+facing still update. No timing values, hashes, loop phase or gameplay clocks
+change. This binding-owned cache releases at replacement/retirement and is never
+saved. See [594 timing comparisons and the real frame course](../../../design_docs/development/evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md).
+
 **PH surface-seam sampling, 2026-12-03:** The nearest dungeon atlas shader
 clamps the floored physical tile coordinate and samples texel centres. This
 prevents float32 boundary rounding from selecting white transparent padding.

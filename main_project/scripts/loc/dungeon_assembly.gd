@@ -838,6 +838,11 @@ func actor_space(ticket: Dictionary) -> Dictionary:
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	return {"ok":true,"activated":view.has("activation_session"),"collision_ready":true,"space":viewport.find_world_3d().direct_space_state}
 
+## Current activation only; passive targets do not need the detached layout or
+## a physics-space handle. Resolve the same fences on every invocation.
+func activation_current(ticket: Dictionary) -> bool:
+	return _view(ticket).has("activation_session")
+
 ## Static authored environmental qualification, separate from collision. The
 ## general WORLD/water providers are not inferred from a ready floor or texture.
 func actor_environment(ticket: Dictionary) -> Dictionary:

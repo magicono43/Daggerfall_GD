@@ -113,6 +113,7 @@ var randomness: RefCounted
 var formulas: RefCounted # Application-owned; CORE only binds current consumers.
 var provider: RefCounted = preload("res://scripts/session/session_provider.gd").new()
 var _state := {"application": "startup", "session": "", "status": "absent", "ready": false, "baseline_ready": false, "operation": "", "phase": "idle", "version": 0}
+var _snapshot_view := {} # One immutable scalar-state projection until next commit.
 var _operation: Dictionary = {}
 var _receipts: Dictionary = {}
 var _serial := 0
@@ -238,9 +239,14 @@ func creation_formula_valid(owner: Object, hook: String, operation: Dictionary) 
 	return owner == creation and hook in preload("res://scripts/rule/actor_formulas.gd").HOOKS and _startup_ready and _state.application == "menu" and _state.session.is_empty() and not busy() and not _blocked and not _publishing and not _finishing and creation.current(operation.get("token",{}))
 
 func snapshot() -> Dictionary:
-	var view := _state.duplicate(true)
-	view.make_read_only()
-	return view
+	if _snapshot_view.is_empty():
+		_snapshot_view = _state.duplicate(true)
+		_snapshot_view.make_read_only()
+	return _snapshot_view
+
+## Point identity query: no detached state construction for hot owner checks.
+func session_matches(scope: String) -> bool:
+	return _state.session == scope
 
 func busy() -> bool:
 	return not _operation.is_empty()
@@ -1118,6 +1124,7 @@ func _commit(fields: Dictionary, reason: String, event := "", context: Dictionar
 		return
 	var previous := snapshot()
 	_state.merge(fields, true)
+	_snapshot_view = {} # Old detached views remain immutable for their consumers.
 	gates.session = _state.session
 	gates.ready = _state.ready
 	if previous == _state and event.is_empty():

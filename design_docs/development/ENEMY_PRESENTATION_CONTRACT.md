@@ -2,6 +2,15 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Frame-cost/turning follow-up, 2026-12-06:** MOVE owns stepped physical yaw;
+AV still selects orientation every draw. Existing image/direction keys suppress
+unchanged texture/size/pivot/mirror submissions. Current sole poses still update;
+hidden debug capsule meshes update when enabled. New bindings initialize all
+properties. No animation clock, cue priority, direction mapping or appearance
+identity changes. Same-frame native Sprite3D comparisons use the former
+unconditional calculations; natural frame timing excludes that fixture overhead.
+See [frame diagnosis and facing trace](evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md).
+
 **Rat-kiting performance follow-up, 2026-12-06:** AV reuses the current visual
 directory when NPC's `visual_stamp(session)` is unchanged. The stamp contains
 only residency/defeat generation, DATA ticket and CORE state/safety/busy fences;

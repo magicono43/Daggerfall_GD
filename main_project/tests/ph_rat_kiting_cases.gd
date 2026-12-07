@@ -10,8 +10,16 @@ var circle_centre := Vector3.ZERO
 var profile_functions := false
 var detailed_trace := []
 var activity_commits := 0
+var visual_checks := 0
+var visual_difference := {}
+var visual_reference := preload("res://tests/enemy_visual_reference.gd").new()
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	profile_functions = _fixture.get("profile_functions",false)
+	if _fixture.get("instant_turning",false):
+		var entries := []
+		for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries:
+			entries.append({"id":entry.id,"value":{"turning":{"mode":"instant"}}})
+		write(host.controller.mods.root.path_join("Overrides/rat-instant-turning.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":entries}))
 	if float(_fixture.get("motion_stride",0)) > 0:
 		var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json"))
 		var entries := []
@@ -21,7 +29,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 			entries.append({"id":entry.id,"value":{"surface":surface}})
 		write(host.controller.mods.root.path_join("Overrides/rat-kiting-stride.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":entries}))
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json")).entries[0].value.data
-	if stage == "kiting-one":
+	if stage in ["kiting-one","frames-one"]:
 		for source: Dictionary in data.population.sources:
 			if source.placement == "placement-00001" and source.record == "record-00114": source.enabled = false
 	data.arrivals.landings.append({"id":"rat-room-review","placement":"placement-00001","record":"record-00201","purpose":"geometry-review","frame":"classic-block-local-v1","forward":[-1,0,0],"guard":{"block":"packs/classic#block-1094","transform":{"frame":"classic-block-local-v1","position":[1408,-539,272],"position_unit":"classic-layout-integer","rotation":[0,0,0],"rotation_unit":"classic-angle-2048","scale":[1,1,1]},"payload_sha256":"761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"},"provenance":{"policy":"source-flat-geometry-review-v1","source_record":14366,"source_role":"decorative-210; nonexecuting review only","qualification":"Source rat room after U tables; no NPC relocation or stat change. Exact player support and clearance required."}})
@@ -79,6 +87,9 @@ func population_gameplay() -> void:
 		var state: Dictionary = Vectors.portable({"player":shell.placement.snapshot().position,"poses":poses,"sensing":core.sensing._tracks,"movement":core.movement._states,"combat":core.combat._states,"rng":core.randomness.snapshot()},scope,core.actors.definitions.content_ticket())
 		trace.append(JSON.stringify(state).sha256_text()); detailed_trace.append(state)
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+		var equivalent: Dictionary = visual_reference.verify(shell.enemy_visuals)
+		visual_checks += equivalent.samples
+		if not equivalent.ok and visual_difference.is_empty(): visual_difference = equivalent
 	measuring = false; core.enemies.placement.measure_motion = false; core.enemies.placement.motion_costs.clear()
 	core.actors.activity_committed.disconnect(activity_observer)
 	if profile_functions:
@@ -89,6 +100,8 @@ func population_gameplay() -> void:
 	check("actual running travels around room",true,samples.reduce(func(total: float,s: Dictionary): return total+s.travel,0.0) > 20.0)
 	check("every compared rat actively pursues",true,rats.all(func(actor: String): return samples.filter(func(s: Dictionary): return s.pursuing.has(actor)).size() > 500))
 	check("sustained kiting has no technical hold",true,core.gates.simulation() and shell._attack_recovery_packet.is_empty() and shell._player_recovery_packet.is_empty())
+	check("native sprite properties match former calculations on each current frame",{},visual_difference)
+	observations.visual_equivalence_samples = visual_checks
 	observations.kiting = {"rats":rats,"samples":samples,"message":shell.message,"centre":str(circle_centre),"activity_commits":activity_commits}
 	write(sandbox.path_join("kiting-behavior-trace.json"),JSON.stringify(trace))
 	write(sandbox.path_join("kiting-behavior-detail.json"),JSON.stringify(detailed_trace))

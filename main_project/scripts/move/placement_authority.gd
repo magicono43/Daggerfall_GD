@@ -383,7 +383,7 @@ func bind_ground(owner: RefCounted) -> bool:
 
 func ground_context(scope: String) -> Dictionary:
 	if not is_instance_valid(_actor) or not is_instance_valid(_shape) or scope != _actor_scope or _state.get("session") != scope: return {"ok":false,"reason":"Committed MOVE body unavailable."}
-	var ready: Dictionary = assembly.readiness(_state.ticket)
+	var ready: Dictionary = assembly.geometry_context(_state.ticket) if assembly.has_method("geometry_context") else assembly.readiness(_state.ticket)
 	if typeof(ready.get("ok")) != TYPE_BOOL or not ready.ok: return {"ok":false,"reason":"Current collision geometry unavailable."}
 	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
 
