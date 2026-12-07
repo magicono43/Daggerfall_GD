@@ -14,6 +14,8 @@ var _serial := 0
 var _visual_revision := 0 # Current visual directory generation, never SAVE/history.
 var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
+var _read_ticket := {} # One detached immutable layout identity; no grants cached.
+var _ticket_source := {} # Last immutable resident binding used by that projection.
 var _defeated := {}
 var persistence: RefCounted
 signal actor_defeated(fact: Dictionary)
@@ -87,7 +89,7 @@ func equipment_complete(r: Dictionary) -> Dictionary:
 	return {"ok":true}
 
 func operation_current(scope: String, operation: String, actor: String) -> bool:
-	var state: Dictionary = _operations.get(operation,_residents.get(operation,{}))
+	var state: Dictionary = _operations[operation] if _operations.has(operation) else (_residents[operation] if _residents.has(operation) else {})
 	if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"]: return false
 	var core: RefCounted = _core.get_ref()
 	return core != null and core.actors.definitions != null and (core.enemy_requester_current(state.owner.get_ref(),scope,state.request.context,state.request.slot) or persistence.native_actor_current(scope,operation,actor)) and core.actors.definitions.content_ticket() == state.content
@@ -380,6 +382,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	s.activated = false
 	if _actors.has(s.actor): _visual_revision += 1
 	_actors.erase(s.actor)
+	_read_ticket = {}; _ticket_source = {}
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
 	if was_available and core.movement != null: core.movement.actor_unavailable(self,s.request.session,s.actor)
@@ -463,6 +466,7 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
 
 func retire_scope(scope: String) -> void:
+	_read_ticket = {}; _ticket_source = {}
 	for actor in _defeated.keys():
 		if _defeated[actor].session == scope: _defeated.erase(actor)
 	for operation in _operations.keys():
@@ -478,6 +482,7 @@ func retire_scope(scope: String) -> void:
 		_instances.erase(s.actor); _residents.erase(operation)
 
 func geometry_changed(ticket: Dictionary) -> void:
+	_read_ticket = {}; _ticket_source = {}
 	var core: RefCounted = _core.get_ref()
 	if core == null: return
 	for s in _operations.values()+_residents.values():
@@ -490,11 +495,27 @@ func _sensory_current(scope: String, actor: String) -> bool:
 	if _defeated.has(actor) or not _actors.has(actor): return false
 	var s: Dictionary = _residents[_actors[actor]]
 	return s.request.session == scope and s.available and operation_current(scope,s.request.operation,actor)
-func sensory_actor(scope: String, actor: String) -> Dictionary:
+func _freeze_ticket(value: Variant) -> void:
+	if value is Dictionary:
+		for child: Variant in value.values(): _freeze_ticket(child)
+		value.make_read_only()
+	elif value is Array:
+		for child: Variant in value: _freeze_ticket(child)
+		value.make_read_only()
+func _ticket_view(ticket: Dictionary) -> Dictionary:
+	# Resident request bindings are immutable. Avoid recursively comparing the
+	# same binding on every current read; replacement bindings still compare value.
+	if not is_same(_ticket_source,ticket):
+		if _read_ticket != ticket:
+			_read_ticket = ticket.duplicate(true); _freeze_ticket(_read_ticket)
+		_ticket_source = ticket
+	return _read_ticket
+
+func sensory_actor(scope: String, actor: String, readonly_ticket := false) -> Dictionary:
 	if _defeated.has(actor): return failure("defeated")
 	if not _sensory_current(scope,actor): return failure("stale")
 	var s: Dictionary = _residents[_actors[actor]]
-	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":s.request.layout_ticket.duplicate(true)}
+	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":_ticket_view(s.request.layout_ticket) if readonly_ticket else s.request.layout_ticket.duplicate(true)}
 
 func sensory_roster(scope: String) -> Array:
 	var result: Array = []
@@ -510,11 +531,12 @@ func scheduling_actor(scope: String, actor: String) -> Dictionary:
 	var s: Dictionary = _residents[_actors[actor]]
 	return current.merged({"archetype":s.request.archetype,"context":s.request.context,"slot":s.request.slot,"attack":s.archetype.get("attack","stock")},true)
 
-func movement_actor(scope: String, actor: String) -> Dictionary:
-	var current := sensory_actor(scope,actor)
+func movement_actor(scope: String, actor: String, dimensions_only := false) -> Dictionary:
+	var current := sensory_actor(scope,actor,dimensions_only)
 	if not current.ok: return current
 	var s: Dictionary = _residents[_actors[actor]]
-	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"physical":s.archetype.get("physical",""),"level":int(s.assignment.level),"body":s.body.duplicate(true)},true)
+	var body: Dictionary = {"height":s.body.height,"radius":s.body.radius} if dimensions_only else s.body.duplicate(true)
+	return current.merged({"movement":s.archetype.get("movement","stock"),"attack":s.archetype.get("attack","stock"),"physical":s.archetype.get("physical",""),"level":int(s.assignment.level),"body":body},true)
 
 ## Presentation identity only; missing legacy art means explicit omission, never
 ## a stock species guess or a change to physical admission.

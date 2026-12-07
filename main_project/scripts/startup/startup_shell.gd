@@ -670,6 +670,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["performance-combat","performance-combat-hidden"]: script = "res://tests/ph_combat_performance_cases.gd"
 			if fixture.get("stage") in ["kiting-one","kiting-two"]: script = "res://tests/ph_rat_kiting_cases.gd"
 			if fixture.get("stage") in ["frames-one","frames-two"]: script = "res://tests/ph_rat_frame_cases.gd"
+			if fixture.get("stage") in ["frames-crowd","kiting-crowd"]: script = "res://tests/ph_pursuit_crowd_cases.gd"
 			if fixture.get("stage") == "turning-mod": script = "res://tests/ph_turning_mod_cases.gd"
 			if fixture.get("stage") in ["relevance-writer","relevance-reader","relevance-mod","relevance-definitions"]: script = "res://tests/ph_population_relevance_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"

@@ -102,7 +102,7 @@ func definition(id: String, kind: String) -> Dictionary:
 func model(actor: String) -> Dictionary:
 	var id := _player_model
 	if actor != _core.get_ref().player_actor:
-		var npc: Dictionary = _core.get_ref().enemies.movement_actor(_scope,actor)
+		var npc: Dictionary = _core.get_ref().enemies.movement_actor(_scope,actor,true)
 		if not npc.ok or npc.physical.is_empty(): return fail("physical_actor_model_unavailable")
 		id = npc.physical
 	var selected := definition(id,"model")

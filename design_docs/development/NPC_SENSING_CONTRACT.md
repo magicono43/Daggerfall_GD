@@ -8,6 +8,15 @@
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**Pursuit projection follow-up, 2026-12-07:** `movement_intent(scope,observer)`
+shares full projection validation/prediction but detaches only the current
+observation and pursuit `remaining` within `track`. MOVE consumes this narrow
+view; full `projection`/memory/SAVE remain unchanged. This is a current read,
+never attack permission or an observation refresh. The pure first-fragment
+reuse boundary and callback invalidation are documented in the
+[movement contract](NPC_MOVEMENT_CONTRACT.md) and
+[focused evidence](evidence/PH-PURSUIT-SCALING-2026-12-07.md).
+
 Status and executed versions belong to the [increment evidence](evidence/IMP-020-INCREMENT-2-2026-11-29.md).
 This extends [construction](NPC_CONSTRUCTION_CONTRACT.md); movement, attacks,
 real MAGIC, death/rest/streaming owners and native NPC SAVE remain separate gates.

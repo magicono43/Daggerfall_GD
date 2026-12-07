@@ -73,10 +73,12 @@ func enemy_operation_current(scope: String, operation: String, actor: String) ->
 
 func enemy_requester_current(owner: Object, scope: String, context: String, slot: String) -> bool:
 	if not is_instance_valid(owner) or scope != _state.session: return false
-	var initializing: bool = owner == provider and fresh_entry_current(owner,_fresh_enemy_ticket)
+	# fresh_entry_current requires !ready; normal hot reads need no fresh-entry
+	# boundary traversal. Keep that full check during covered initialization.
+	var initializing: bool = not _state.ready and owner == provider and fresh_entry_current(owner,_fresh_enemy_ticket)
 	if not initializing and (not _state.ready or not gates.safe or busy()): return false
 	var binding: Dictionary = _enemy_requesters.get(owner.get_instance_id(),{})
-	return not binding.is_empty() and binding.owner.get_ref() == owner and slot in binding.contexts.get(context,[])
+	return not binding.is_empty() and binding.owner.get_ref() == owner and slot in binding.contexts.get(context,{})
 
 func _bind_enemy_requesters(services: Array) -> Dictionary:
 	var pending := {}
@@ -85,9 +87,13 @@ func _bind_enemy_requesters(services: Array) -> Dictionary:
 		if service.owner not in ["LOC","NPC","QUEST"] or service.lifetime != "session" or not service.get("ready",false) or not service.enemy_contexts is Dictionary: return {"ok":false,"reason":"Typed NPC requester context required."}
 		var owner: Object = service.provider
 		if pending.has(owner.get_instance_id()): return {"ok":false,"reason":"Duplicate NPC requester."}
+		var contexts := {}
 		for context in service.enemy_contexts:
 			if not preload("res://scripts/mod/package_library.gd").valid_id(context) or not preload("res://scripts/data/enemy_archetypes.gd").ids(service.enemy_contexts[context]): return {"ok":false,"reason":"Unique authored slot grants required."}
-		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":service.enemy_contexts.duplicate(true)}
+			var slots := {}
+			for slot: String in service.enemy_contexts[context]: slots[slot] = true
+			contexts[context] = slots
+		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":contexts}
 	_enemy_requesters = pending
 	return {"ok":true}
 var creation := preload("res://scripts/char/creation_draft.gd").new() # Runtime CHAR draft, separate from actors and UI instances.

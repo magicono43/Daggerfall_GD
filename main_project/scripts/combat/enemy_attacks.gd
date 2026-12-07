@@ -100,7 +100,7 @@ func _call(method: String, request: Dictionary) -> Dictionary:
 	return value
 func profile(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var actor_info: Dictionary = core.enemies.movement_actor(_scope,actor)
+	var actor_info: Dictionary = core.enemies.movement_actor(_scope,actor,true)
 	if not actor_info.ok: return actor_info
 	var ticket: int = core.actors.definitions.content_ticket()
 	if ticket != _content: _profiles.clear(); _content = ticket
@@ -353,7 +353,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if not proposed.get("available",false): s.packet = _packet.interval; return {"ok":true,"kind":"no_intent"}
 	var intent: Dictionary = proposed.intent
 	if not E.keys(intent,["actor","source","target","purpose","door_revision"]) or intent.actor != actor or not intent.source is Dictionary or not E.IDs.valid_id(intent.target) or intent.target == actor or intent.purpose not in ["actor-melee","door-bash"] or not E.N.integer(intent.door_revision,0,1000000000): return failure("invalid_attack_intent")
-	var info: Dictionary = core.enemies.movement_actor(_scope,actor)
+	var info: Dictionary = core.enemies.movement_actor(_scope,actor,true)
 	if not info.ok: return failure("obsolete_attack_actor")
 	if not admission.is_empty():
 		if info.layout_ticket != admission.ticket: s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":"admission_obsolete"}

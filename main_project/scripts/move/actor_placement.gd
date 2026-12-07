@@ -453,12 +453,40 @@ func _probe_body_motion_checked(scope: String, actor: String, displacement: Vect
 
 ## Each sequence has one physical result. Retrying cannot repeat travel.
 func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dictionary:
+	var valid := _advance_request(owner,r)
+	if not valid.ok: return valid
+	if valid.has("result"): return valid.result
+	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode)
+	return _commit_motion(_bodies[r.actor],r,checked)
+
+func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
 	if not _motion_current(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{})): return failure("stale")
 	var s: Dictionary = _bodies[r.actor]
-	if r.get("sequence") == s.sequence: return s.last.result.duplicate(true) if s.last.get("request") == r else failure("identity_conflict")
+	if r.get("sequence") == s.sequence: return {"ok":true,"result":s.last.result.duplicate(true)} if s.last.get("request") == r else failure("identity_conflict")
 	if r.get("from") != s.node.global_position: return failure("pose_changed")
 	if r.get("sequence") != s.sequence+1 or not r.get("motion") is Vector3 or not r.get("forward") is Vector3 or not r.forward.is_finite() or absf(r.forward.y) > 0.000001 or absf(r.forward.length()-1) > 0.000001: return failure("invalid_motion")
+	return {"ok":true}
+
+## A dry environment is authorized before entry. This entire operation is pure
+## geometry through commitment: no callbacks or cross-frame proof caching.
+## A rejected attempt leaves heading/sequence untouched for ordinary detours.
+func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bounds: AABB) -> Dictionary:
+	var valid := _advance_request(owner,r)
+	if not valid.ok: return valid
+	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
+	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
+	var loaded: Dictionary = assembly.actor_environment(r.layout_ticket)
+	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
 	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode)
+	if checked.ok:
+		var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
+		for position: Vector3 in checked.path:
+			if not loaded.bounds.has_point(position-extent) or not loaded.bounds.has_point(position+extent): checked = failure("outside_loaded_geometry"); break
+			if not bounds.has_point(position-extent) or not bounds.has_point(position+extent): checked = failure("outside_media_scope"); break
+	if not checked.ok: return {"ok":true,"available":true,"committed":false,"checked":checked}
+	return {"ok":true,"available":true,"committed":true,"checked":checked,"result":_commit_motion(_bodies[r.actor],r,checked)}
+
+func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary) -> Dictionary:
 	var start: Vector3 = s.node.global_position
 	if checked.ok:
 		# The complete subdivided full-capsule route was checked synchronously.

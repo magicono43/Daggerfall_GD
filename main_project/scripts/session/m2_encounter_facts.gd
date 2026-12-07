@@ -125,6 +125,11 @@ func movement_media(r: Dictionary) -> Dictionary:
 	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment(r.layout_ticket)
 	if not env.get("ok",false) or env.get("water") != "dry": return fail("Declared dry LOC media required.")
 	return {"ok":true,"revision":context.revision,"bounds":env.bounds,"water":[],"hazards":[],"provenance":"Actual ready LOC authored dry actor environment; no executing action/hazard owner"}
+## Pure route-independent dry facts, consumed only in this synchronous attempt.
+## Opt-in to one complete MOVE probe after the last provider handoff. This has
+## the same restrictions/media as the ordinary path; it grants no hazard effect.
+func movement_plan_context(r: Dictionary) -> Dictionary:
+	return {"ok":true,"context":movement_context(r),"media":movement_media(r)}
 func movement_door(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok: return fail()
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()

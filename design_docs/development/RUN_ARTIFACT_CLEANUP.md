@@ -2271,3 +2271,18 @@ project/export remains or allocated-byte savings are claimed. See the
 [focused evidence](evidence/PH-RAT-FRAMES-AND-TURNING-2026-12-06.md) and
 `.runs/ph-rat-frames-dev/cleanup-verification.json` / `final-verification.json`.
 Comprehensive verification and exports remain deferred awaiting authorization.
+
+## 2026-12-07 pursuit scaling
+
+Compacted and independently verified 37 exact owned inactive roots after their
+launchers returned and ordinary engine/decoder inventory was empty. Removed
+588 disposable files /40,104,263 logical bytes; verified 375 recovery members,
+761 retained evidence hashes and 482 runtime inputs, with explicit scoped reuse
+for the final provider validation/fallback guards. Reports, original failures,
+unique native/mod inputs, source snapshots and necessary captures remain. No
+copied project/export, unrelated history, player storage or external data changed.
+Transparent JSON compression retains exact bytes/paths/SHA and reports allocated
+savings separately. See [focused evidence](evidence/PH-PURSUIT-SCALING-2026-12-07.md)
+and `.runs/ph-pursuit-dev/final-verification.json`, `cleanup-verification.json`
+and `evidence-compression.json`. Crowd performance remains unresolved;
+comprehensive verification and exports remain deferred awaiting authorization.

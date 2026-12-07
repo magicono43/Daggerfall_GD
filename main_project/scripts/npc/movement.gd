@@ -43,14 +43,14 @@ func physical_impulse(owner: Object, r: Dictionary) -> Dictionary:
 		return retained.result.duplicate(true) if retained.request == r else failure("impulse_identity_conflict")
 	if _impulse_receipts.size() >= 65536: return failure("impulse_capacity")
 	var result := {"ok":true,"kind":"ineligible"}
-	var a: Dictionary = core.enemies.movement_actor(_scope,r.actor)
+	var a: Dictionary = core.enemies.movement_actor(_scope,r.actor,true)
 	var living: Dictionary = core.actors.vital_projection(_scope,r.actor)
 	if a.ok and living.ok and not living.zero_health and a.layout_ticket == r.layout:
 		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,r.actor,r.layout)
 		if not pose.ok: return pose
 		if pose.position != r.position: result.kind = "relocated"
 		else:
-			var selected := profile(r.actor)
+			var selected := _profile(r.actor)
 			if not selected.ok: return selected
 			if not selected.value.has("knockback"): result.kind = "unqualified-legacy-policy"
 			else:
@@ -77,7 +77,7 @@ func bash_unavailable(owner: RefCounted, scope: String, actor: String, door: Str
 func attack_intent(actor: String) -> Dictionary:
 	if not current(): return failure("npc_attack_unavailable")
 	var core: RefCounted = _core.get_ref()
-	var intent: Dictionary = core.sensing.projection(_scope,actor)
+	var intent: Dictionary = core.sensing.movement_intent(_scope,actor)
 	if not intent.ok: return intent
 	if intent.target.is_empty() or intent.destination.is_empty(): return {"ok":true,"available":false}
 	var sources: Dictionary = core.items.equipment.attack_sources(_scope,actor)
@@ -91,10 +91,10 @@ func attack_intent(actor: String) -> Dictionary:
 		if not captured.ok: return captured
 		chosen.source = captured.source
 	var bash: Dictionary = _bash_intents.get(actor,{})
-	var policy := profile(actor)
+	var policy := _profile(actor)
 	if not policy.ok: return policy
 	var visible: bool = intent.track.get("observation",{}).get("sense") == "sight" and intent.track.get("observation",{}).get("simulation_ns") == core.sensing._elapsed
-	if not bash.is_empty() and policy.value.bash_doors and not visible and bash.target == intent.target and bash.layout_ticket == core.enemies.movement_actor(_scope,actor).get("layout_ticket"):
+	if not bash.is_empty() and policy.value.bash_doors and not visible and bash.target == intent.target and bash.layout_ticket == core.enemies.movement_actor(_scope,actor,true).get("layout_ticket"):
 		return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":bash.door,"purpose":"door-bash","door_revision":bash.revision}}
 	# Awareness is a decision input, never proof of current physical contact.
 	return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":intent.target,"purpose":"actor-melee","door_revision":0}}
@@ -127,8 +127,13 @@ func _call(method: String, r: Dictionary) -> Dictionary:
 	if not current() or not monitor.errors.is_empty() or not value is Dictionary or typeof(value.get("ok")) != TYPE_BOOL or not value.ok: return failure("provider_failure")
 	return value
 func profile(actor: String) -> Dictionary:
+	var read := _profile(actor)
+	return {"ok":true,"value":read.value.duplicate(true)} if read.ok else read
+
+## Owner-internal borrowed definition. Never passed to a provider or mutated.
+func _profile(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var a: Dictionary = core.enemies.movement_actor(_scope,actor)
+	var a: Dictionary = core.enemies.movement_actor(_scope,actor,true)
 	if not a.ok: return a
 	var content: int = core.actors.definitions.content_ticket()
 	if content != _content: _profiles.clear(); _content = content
@@ -136,9 +141,12 @@ func profile(actor: String) -> Dictionary:
 		var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"profiles",a.movement)
 		if not read.ok: return read
 		_profiles[a.movement] = read.record.value.duplicate(true)
-	return {"ok":true,"value":_profiles[a.movement].duplicate(true)}
+	return {"ok":true,"value":_profiles[a.movement]}
 func _context(actor: String, intent: Dictionary) -> Dictionary:
 	var c := _call("movement_context",{"session":_scope,"actor":actor,"target":intent.target,"observation":intent.track.get("observation",{}),"interval":_packet.duplicate(true)})
+	return _checked_context(c,intent,actor)
+
+func _checked_context(c: Dictionary, intent: Dictionary, actor: String) -> Dictionary:
 	if not c.ok: return c
 	if not E.keys(c,["ok","paralyzed","knockback","mode","attack_movement","attack_multiplier","observed","provenance"]) or c.mode not in ["profile","ground","aquatic","air"] or c.attack_movement not in ["free","hold","reduced"] or not E.number(c.attack_multiplier,0,1) or not c.observed is Dictionary or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_movement_context")
 	for field in ["paralyzed","knockback"]:
@@ -164,6 +172,9 @@ func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode:
 		if not physical.ok: return physical
 		shape = physical.shape
 	var c := _call("movement_media",{"session":_scope,"actor":actor,"layout_ticket":ticket,"from":from,"to":to,"path":points.duplicate(),"shape":shape.duplicate(),"mode":mode,"planning":planning,"contact":contact.duplicate(true)})
+	return _checked_media(c,ticket,points,shape,mode,p,planning)
+
+func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dictionary, mode: String, p: Dictionary, planning: bool) -> Dictionary:
 	if not c.ok: return c
 	if not E.keys(c,["ok","revision","bounds","water","hazards","provenance"]) or not E.N.integer(c.revision,1,1000000000) or not c.bounds is AABB or not c.water is Array or c.water.size() > 64 or not E.ids(c.hazards) or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_medium")
 	for volume in [c.bounds]+c.water:
@@ -185,6 +196,46 @@ func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode:
 		if not enclosed: return failure("water_boundary")
 	if planning and p.hazard_policy == "avoid" and not c.hazards.is_empty(): return failure("hazard_avoided")
 	return c
+
+## Invocation-local context/media read. The selected provider explicitly opts in
+## to route-independent pure facts. No read survives a later provider handoff.
+func _fragment_context(actor: String, a: Dictionary, intent: Dictionary, p: Dictionary) -> Dictionary:
+	if not _provider.get_ref().has_method("movement_plan_context"):
+		var c := _context(actor,intent)
+		return {"ok":true,"context":c,"media":{}} if c.ok else c
+	var plan := _call("movement_plan_context",{"session":_scope,"actor":actor,"target":intent.target,"observation":intent.track.get("observation",{}),"interval":_packet.duplicate(true),"layout_ticket":a.layout_ticket})
+	if not plan.ok: return plan
+	if typeof(plan.get("available")) == TYPE_BOOL and not plan.available and E.keys(plan,["ok","available"]):
+		var c := _context(actor,intent)
+		return {"ok":true,"context":c,"media":{}} if c.ok else c
+	if not E.keys(plan,["ok","context","media"]) or not plan.context is Dictionary or not plan.media is Dictionary: return failure("invalid_movement_plan_context")
+	if typeof(plan.context.get("ok")) != TYPE_BOOL or typeof(plan.media.get("ok")) != TYPE_BOOL: return failure("invalid_movement_plan_context")
+	var restrictions := _checked_context(plan.context,intent,actor)
+	if not restrictions.ok: return restrictions
+	var mode: String = p.mode if restrictions.mode == "profile" else restrictions.mode
+	# Validate the record, not an unplanned route. Nonempty/other-mode media must
+	# reach the ordinary route-specific checks rather than reject the whole domain.
+	var media := _checked_media(plan.media,a.layout_ticket,[],a.body,"ground",p,false)
+	if not media.ok: return media
+	return {"ok":true,"context":restrictions,"media":media if mode == "ground" and media.water.is_empty() and media.hazards.is_empty() else {}}
+
+## Local bookkeeping and RULE draws precede this operation. There is no provider
+## callback from fragment context through the full physical probe/commit.
+func _try_direct(actor: String, a: Dictionary, s: Dictionary, intent: Dictionary, media: Dictionary, p: Dictionary, mode: String, motion: Vector3, ns: int, desired: Vector3, actual: Dictionary, clean_intent: bool) -> Dictionary:
+	if media.is_empty(): return {"ok":true,"available":false}
+	var core: RefCounted = _core.get_ref()
+	# On the first fragment with no pending contact, only owner reads, local
+	# bookkeeping, pure provider facts and RULE draws followed the initial intent.
+	# Later fragments/recovered callbacks still refresh prediction/pursuit.
+	if not clean_intent:
+		var latest: Dictionary = core.sensing.movement_intent(_scope,actor)
+		if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
+	var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
+	var forward: Vector3 = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,desired,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
+	var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
+	var result: Dictionary = core.enemies.placement.try_advance_actor(self,request,p.surface,media.bounds)
+	if result.ok: result.forward = forward
+	return result
 
 func _recover_contact(actor: String, s: Dictionary, p: Dictionary) -> Dictionary:
 	if not s.pending_media.is_empty():
@@ -273,8 +324,8 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	var r := {"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"position":pose.position,"destination":destination}
 	var door := _call("movement_door",r)
 	if not door.ok: return door
-	var fresh: Dictionary = core.enemies.movement_actor(_scope,actor)
-	var pursuit: Dictionary = core.sensing.projection(_scope,actor)
+	var fresh: Dictionary = core.enemies.movement_actor(_scope,actor,true)
+	var pursuit: Dictionary = core.sensing.movement_intent(_scope,actor)
 	if not fresh.ok or fresh.layout_ticket != a.layout_ticket or not pursuit.ok or pursuit.target != intent.target or pursuit.destination.is_empty(): return failure("stale_door_route")
 	if typeof(door.get("found")) != TYPE_BOOL: return failure("invalid_door")
 	if not door.found: return {"ok":true,"kind":"no_door"}
@@ -325,8 +376,8 @@ func advance(packet: Dictionary) -> Dictionary:
 
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var a: Dictionary = core.enemies.movement_actor(_scope,actor)
-	var intent: Dictionary = core.sensing.projection(_scope,actor)
+	var a: Dictionary = core.enemies.movement_actor(_scope,actor,true)
+	var intent: Dictionary = core.sensing.movement_intent(_scope,actor)
 	if not a.ok: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
 	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
 	if not vital.ok: return vital
@@ -335,21 +386,23 @@ func _advance_actor(actor: String) -> Dictionary:
 	var progression: Dictionary = core.actors.enemy_generation_context(_scope,actor)
 	if not progression.ok: return progression
 	a.level = progression.level
-	var read := profile(actor)
+	var read := _profile(actor)
 	if not read.ok: return read
 	var p: Dictionary = read.value
 	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 	if not pose.ok: return pose
 	if not _states.has(actor): _states[actor] = {"target":"","ticket":a.layout_ticket.duplicate(true),"mode":"","enhanced":core.sensing.enhanced,"choice":{},"draws":{},"until":0,"retry":0,"sequence":0,"interval":-1,"done":0,"forward":pose.forward,"doors":{},"pending_media":{},"pending":{},"route":Vector3.ZERO,"has_route":false}
 	var s: Dictionary = _states[actor]
+	var clean_intent: bool = s.pending_media.is_empty() and s.pending.is_empty()
 	var recovered := _recover_contact(actor,s,p)
 	if not recovered.ok: return recovered
 	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
-	var c := _context(actor,intent)
-	if not c.ok: return c
+	var fragment := _fragment_context(actor,a,intent,p)
+	if not fragment.ok: return fragment
+	var c: Dictionary = fragment.context
 	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)
 	if c.paralyzed or c.knockback:
 		s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
@@ -375,8 +428,10 @@ func _advance_actor(actor: String) -> Dictionary:
 		# projection ran. Reuse it for the first fragment. Later fragments and
 		# the pre-commit check still refresh after every provider/movement handoff.
 		if not first_fragment:
-			c = _context(actor,intent)
-			if not c.ok: return c
+			fragment = _fragment_context(actor,a,intent,p)
+			if not fragment.ok: return fragment
+			c = fragment.context
+			clean_intent = false
 		first_fragment = false
 		if c.paralyzed or c.knockback:
 			s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0
@@ -393,54 +448,60 @@ func _advance_actor(actor: String) -> Dictionary:
 		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
 		if mode == "ground": motion.y = 0
 		if tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
-		var checked := _probe(actor,a.layout_ticket,motion,p,mode)
-		if not checked.ok and p.automatic_clearance and float(a.body.height) > float(p.clearance_height) and float(p.clearance_height) >= float(a.body.radius)*2:
-			var smaller := _probe(actor,a.layout_ticket,motion,p,mode,float(p.clearance_height))
-			if smaller.ok:
-				var resized: Dictionary = core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(p.clearance_height),p.surface)
-				if resized.ok: checked = smaller
-		if not checked.ok and tactic.kind == "approach":
-			var direct: Vector3 = destination-pose.position
-			if mode == "ground": direct.y = 0
-			direct = direct.normalized()
-			if s.has_route and pose.position.distance_to(s.route) < 0.3: s.has_route = false
-			if not s.has_route and _provider.get_ref().has_method("movement_route"):
-				var extension := _call("movement_route",{"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"content":_content,"from":pose.position,"destination":intent.destination.duplicate(true),"mode":mode})
-				if not extension.ok: return extension
-				if not extension.get("points") is Array or extension.points.size() > 16: return failure("invalid_route_extension")
-				for point in extension.points:
-					if not point is Vector3 or not point.is_finite() or point.distance_to(pose.position) > 8.0: return failure("invalid_route_extension")
-				if not extension.points.is_empty():
-					var candidate := _probe(actor,a.layout_ticket,extension.points[0]-pose.position,p,mode)
-					if candidate.ok: s.route = candidate.position; s.has_route = true
-			if not s.has_route:
-				for index in int(p.detour_probes):
-					var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
-					var direction := direct.rotated(Vector3.UP,angle)
-					var candidate := _probe(actor,a.layout_ticket,direction*float(p.detour_metres),p,mode)
-					if candidate.ok: s.route = candidate.position; s.has_route = true; break
-			if s.has_route:
-				var route_delta: Vector3 = Vector3(s.route)-pose.position
-				if mode == "ground": route_delta.y = 0
-				motion = route_delta.normalized()*speed*(float(ns)/1e9)
-				checked = _probe(actor,a.layout_ticket,motion,p,mode)
-				if checked.ok: tactic.kind = "detour"
-		if not checked.ok:
-			var door := _doors(actor,s,intent,p,a,destination)
-			if not door.ok: return door
-			s.retry = _elapsed+int(p.retry_ns)
-			return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
-		var actual: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
-		if not actual.ok: return actual
-		var latest: Dictionary = core.sensing.projection(_scope,actor)
-		if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
-		var restrictions := _context(actor,latest)
-		if not restrictions.ok or restrictions != c: return failure("movement_context_changed")
-		var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
-		var forward: Vector3 = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,tactic.forward,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
-		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
-		last = core.enemies.placement.advance_actor(self,request,p.surface)
-		if not last.ok: return last
+		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
+		fragment.media = {} # Authorization is consumed before any fallback callback.
+		if not attempt.ok: return attempt
+		var forward: Vector3 = attempt.get("forward",tactic.forward)
+		var checked: Dictionary = attempt.checked if attempt.get("available",false) else _probe(actor,a.layout_ticket,motion,p,mode)
+		if attempt.get("committed",false): last = attempt.result
+		else:
+			if not checked.ok and p.automatic_clearance and float(a.body.height) > float(p.clearance_height) and float(p.clearance_height) >= float(a.body.radius)*2:
+				var smaller := _probe(actor,a.layout_ticket,motion,p,mode,float(p.clearance_height))
+				if smaller.ok:
+					var resized: Dictionary = core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(p.clearance_height),p.surface)
+					if resized.ok: checked = smaller
+			if not checked.ok and tactic.kind == "approach":
+				var direct: Vector3 = destination-pose.position
+				if mode == "ground": direct.y = 0
+				direct = direct.normalized()
+				if s.has_route and pose.position.distance_to(s.route) < 0.3: s.has_route = false
+				if not s.has_route and _provider.get_ref().has_method("movement_route"):
+					var extension := _call("movement_route",{"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"content":_content,"from":pose.position,"destination":intent.destination.duplicate(true),"mode":mode})
+					if not extension.ok: return extension
+					if not extension.get("points") is Array or extension.points.size() > 16: return failure("invalid_route_extension")
+					for point in extension.points:
+						if not point is Vector3 or not point.is_finite() or point.distance_to(pose.position) > 8.0: return failure("invalid_route_extension")
+					if not extension.points.is_empty():
+						var candidate := _probe(actor,a.layout_ticket,extension.points[0]-pose.position,p,mode)
+						if candidate.ok: s.route = candidate.position; s.has_route = true
+				if not s.has_route:
+					for index in int(p.detour_probes):
+						var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
+						var direction := direct.rotated(Vector3.UP,angle)
+						var candidate := _probe(actor,a.layout_ticket,direction*float(p.detour_metres),p,mode)
+						if candidate.ok: s.route = candidate.position; s.has_route = true; break
+				if s.has_route:
+					var route_delta: Vector3 = Vector3(s.route)-pose.position
+					if mode == "ground": route_delta.y = 0
+					motion = route_delta.normalized()*speed*(float(ns)/1e9)
+					checked = _probe(actor,a.layout_ticket,motion,p,mode)
+					if checked.ok: tactic.kind = "detour"
+			if not checked.ok:
+				var door := _doors(actor,s,intent,p,a,destination)
+				if not door.ok: return door
+				s.retry = _elapsed+int(p.retry_ns)
+				return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
+			var actual: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+			if not actual.ok: return actual
+			var latest: Dictionary = core.sensing.movement_intent(_scope,actor)
+			if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
+			var restrictions := _context(actor,latest)
+			if not restrictions.ok or restrictions != c: return failure("movement_context_changed")
+			var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
+			forward = preload("res://scripts/rule/npc_turning.gd").step(actual.forward,tactic.forward,start_ns,start_ns+ns,Data.turning_policy(p),motion.length_squared() < 1e-12)
+			var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":actual.position,"motion":motion,"forward":forward,"mode":mode}
+			last = core.enemies.placement.advance_actor(self,request,p.surface)
+			if not last.ok: return last
 		s.sequence += 1; s.done += ns; s.forward = forward
 		last.tactic = tactic.kind
 		# Restoration keeps the same sole, only after a full expanded volume check.

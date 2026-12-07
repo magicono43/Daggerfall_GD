@@ -23,7 +23,7 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 	# Surface policy is the same borrowed immutable invocation argument. Do not
 	# recursively hash that policy and the parameter dictionaries per query.
 	var key := [space,position,p.radius,p.height,p.margin,depth,support_hint_ny]
-	if not _supports.has(key): _supports[key] = super._ground_support(space,position,p,tuning,depth,support_hint_ny).duplicate(true)
+	if not _supports.has(key): _supports[key] = super._ground_support(space,position,p,tuning,depth,support_hint_ny)
 	return _supports[key].duplicate(true)
 
 func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Node, ticket: Dictionary) -> void:

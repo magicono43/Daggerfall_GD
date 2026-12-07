@@ -6,6 +6,17 @@
 
 # NPC construction and authored placement — IMP-020 Increment 1
 
+**Pursuit read follow-up, 2026-12-07:** Optional `dimensions_only` on
+`movement_actor` supplies the same current height/radius without body annotations;
+the default public full-body read is unchanged. Narrow MOVE/COMBAT and internal
+sensing reads may borrow a detached recursively read-only layout-ticket view.
+This caches no grants/readiness: every read still validates the current resident,
+CORE requester/scope and content. One current ticket view/source binding is
+replaced on binding changes and released on removal, geometry change or scope
+retirement. Resident request ticket bindings are immutable for their incarnation;
+native rebinding replaces them. Public default ticket projections stay detached
+and mutable. See [focused evidence](evidence/PH-PURSUIT-SCALING-2026-12-07.md).
+
 **Rat-kiting projection follow-up, 2026-12-06:** NPC owns a runtime-only scalar
 visual-directory revision, incremented on actual actor publication/removal,
 confirmed defeat and native association publication. `visual_stamp(session)`

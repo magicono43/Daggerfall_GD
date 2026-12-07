@@ -115,7 +115,7 @@ func _actor(actor: String) -> Dictionary:
 	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
 	if not vital.get("ok",false) or not vital.living: return failure("actor_unavailable")
 	if actor == core.player_actor: return {"ok":true,"actor":actor,"player":true,"team":"player","reaction":"friendly"}
-	var npc: Dictionary = core.enemies.sensory_actor(_scope,actor)
+	var npc: Dictionary = core.enemies.sensory_actor(_scope,actor,true)
 	if not npc.ok or not npc.activated: return failure("actor_unavailable")
 	npc.player = false
 	return npc
@@ -425,6 +425,14 @@ func advance(packet: Dictionary) -> Dictionary:
 	return result
 
 func projection(scope: String, observer: String) -> Dictionary:
+	return _projection(scope,observer,false)
+
+## MOVE needs current pursuit/observation, not detached copies of every sensory
+## memory field. Validation and prediction are identical to the full projection.
+func movement_intent(scope: String, observer: String) -> Dictionary:
+	return _projection(scope,observer,true)
+
+func _projection(scope: String, observer: String, movement_only: bool) -> Dictionary:
 	if _provider == null or not is_instance_valid(_provider.get_ref()): return failure("perception_provider_unavailable")
 	if scope != _scope or not _actor(observer).ok: return failure("stale")
 	var target: String = _targets.get(observer,"")
@@ -449,7 +457,8 @@ func projection(scope: String, observer: String) -> Dictionary:
 				if horizon > 0.0:
 					var offset: Vector3 = (velocity*horizon).limit_length(float(profile.prediction_distance))
 					destination = {"sense":"prediction","precision":"derived","position":track.visual.position+offset,"sample_ns":track.visual.simulation_ns,"age_ns":age,"session":_scope,"method":kind}
-	return {"ok":true,"session":scope,"observer":observer,"target":target,"track":track.duplicate(true),"destination":destination,"attack_authorized":false,"native_restore_available":false}
+	var view: Dictionary = {"remaining":track.get("remaining",0),"observation":track.get("observation",{}).duplicate(true)} if movement_only else track.duplicate(true)
+	return {"ok":true,"session":scope,"observer":observer,"target":target,"track":view,"destination":destination,"attack_authorized":false,"native_restore_available":false}
 
 static func intercept_seconds(relative: Vector3, velocity: Vector3, speed: float) -> float:
 	var a := velocity.length_squared()-speed*speed

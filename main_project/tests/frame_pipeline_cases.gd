@@ -39,6 +39,20 @@ func run() -> void:
 	core._commit({"session":"","status":"absent"},"test retirement")
 	check("retired identity is rejected immediately",false,core.session_matches("current"))
 	check("retirement releases current cached identity","",core.snapshot().session)
+	core._commit({"session":"grant-course","ready":true},"grant fixture")
+	var requester := RefCounted.new()
+	var service := {"provider":requester,"owner":"NPC","lifetime":"session","ready":true,"enemy_contexts":{"dungeon":["alpha","zeta"]}}
+	check("current slot grants bind",true,core._bind_enemy_requesters([service]).ok)
+	check("indexed grant admits last declared slot",true,core.enemy_requester_current(requester,"grant-course","dungeon","zeta"))
+	check("indexed grant rejects undeclared slot",false,core.enemy_requester_current(requester,"grant-course","dungeon","other"))
+	service.enemy_contexts.dungeon.append("later")
+	check("source declaration cannot mutate bound grants",false,core.enemy_requester_current(requester,"grant-course","dungeon","later"))
+	var bad := service.duplicate(true); bad.enemy_contexts.dungeon = ["alpha","alpha"]
+	check("duplicate grant rejects publication",false,core._bind_enemy_requesters([bad]).ok)
+	check("failed publication retains current grants",true,core.enemy_requester_current(requester,"grant-course","dungeon","zeta"))
+	check("foreign grant scope rejects",false,core.enemy_requester_current(requester,"foreign","dungeon","zeta"))
+	core._bind_enemy_requesters([])
+	check("retirement releases grants",false,core.enemy_requester_current(requester,"grant-course","dungeon","zeta"))
 	core.dispose(); observe = Callable(); core = null
 	var cases := 0; var equal := true
 	for durations: Array in [[0.1,0.2,0.3],[1.0/12.0,1.0/12.0,1.0/12.0],[0.001,10.0,0.05]]:

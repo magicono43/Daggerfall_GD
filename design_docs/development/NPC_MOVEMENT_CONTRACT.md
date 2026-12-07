@@ -23,6 +23,34 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Pursuit cost and atomic direct routes, 2026-12-07
+
+The dry encounter provider may implement optional `movement_plan_context` with
+`{ok,context,media}`, using the existing validated movement-context/media shapes,
+or explicitly return `{ok:true,available:false}`. This supplies pure,
+route-independent facts for this synchronous fragment; it cannot advance clocks,
+draw RNG, move actors or dispatch effects. Omission/opt-out retains the ordinary
+path. Only ground mode with empty water/hazard declarations uses the atomic
+direct route. Other modes/media retain ordinary qualification and delivery.
+
+NPC reads these facts before local tactic/RULE work. MOVE's `try_advance_actor`
+checks current scope, owner, from-pose, sequence, heading and the entire existing
+capsule route, including live occupancy and both loaded/media bounds, then commits
+without a provider callback. Rejection changes no pose/heading/sequence and feeds
+the same clearance/detour/door logic. That fallback refreshes after callbacks.
+Later fragments and recovered contact work refresh pursuit/prediction; the first
+fragment may reuse its intent only when no contact callback followed its read.
+Media authorization is discarded before fallback callbacks and never saved.
+Actual post-move media/contact delivery and recovery are unchanged. The ordinary
+rechecking commit path remains. Both use the existing single current physical
+result for exact retry, replaced by the next movement commitment.
+
+Internal MOVE profile reads borrow the owner's content-ticket-qualified cache;
+public queries remain detached. Narrow current dimensions and intent avoid
+copying unrelated annotations/memory. Speeds, cadence, turning, collision stride,
+support/step/ledge rules, pursuit and native schemas are unchanged. See
+[reproduction, measurements and limits](evidence/PH-PURSUIT-SCALING-2026-12-07.md).
+
 ### DFU-inspired target facing, 2026-12-06
 
 The user authorized slower bounded turning after observing that instantaneous

@@ -16,6 +16,8 @@ var total_travel := 0.0
 var viewports := []
 var _frame_fixture := {}
 var last_forward := {}
+var observed_bodies := {}
+func measured_seconds() -> float: return 12.0
 class Probe extends Node:
 	var process_callback: Callable
 	var physics_callback: Callable
@@ -33,10 +35,13 @@ func population_checks() -> void:
 	check("natural course retains actual bodies",count,core.enemies.placement._bodies.size())
 	check("construction work released",{},core.enemies._operations)
 func population_gameplay() -> void:
+	if stage == "kiting-crowd":
+		await super.population_gameplay(); return
 	var scope: String = core.snapshot().session
-	for record: String in ["record-00113","record-00114"]:
+	for record: String in tracked_records():
 		var source: Dictionary = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.identity.placement == "placement-00001" and s.identity.record == record)[0]
 		if source.status == "assigned": rats.append(source.actor)
+	for actor: String in rats: observed_bodies[actor] = core.enemies.placement._bodies[actor].node
 	circle_centre = Vector3(34.3,0,-7.0)
 	key(KEY_CTRL,true); await tick(1,1.0/60.0); key(KEY_CTRL,false); await tick(2,1.0/60.0)
 	check("counter can be enabled through application setting",true,host.apply_fps_setting(true).ok)
@@ -65,7 +70,7 @@ func population_gameplay() -> void:
 	if profile_functions:
 		EngineDebugger.send_message("rat-profile:begin",[])
 		EngineDebugger.profiler_enable("servers",true,[512,true])
-	await host.get_tree().create_timer(12.0).timeout
+	await host.get_tree().create_timer(measured_seconds()).timeout
 	collecting = false; host.set_physics_process(false)
 	if profile_functions:
 		EngineDebugger.profiler_enable("servers",false)
@@ -77,6 +82,8 @@ func population_gameplay() -> void:
 		if view != null: RenderingServer.viewport_set_measure_render_time(view.get_viewport_rid(),false)
 	viewports.clear()
 	shell.enemy_visuals.measure_process = false
+	check("timing observers retain the same actual MOVE bodies",true,rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor]) and core.enemies.placement._bodies[actor].node == observed_bodies[actor]))
+	check("lightweight pursuit observations agree with owner projection",true,rats.all(func(actor: String): return raw_pursuit(actor) == not core.sensing.projection(scope,actor).destination.is_empty()))
 	check("natural course samples rendered frames",true,frame_samples.size() > 100)
 	check("natural course samples physics updates",true,physics_samples.size() > 300)
 	check("natural course has actual running travel",true,total_travel > 20)
@@ -92,7 +99,7 @@ func drive(_delta: float) -> void:
 	process_start = Time.get_ticks_usec()
 	if shell._focus_hold != 0: shell.focus_changed(true)
 	if not core.snapshot().ready or not core.gates.simulation(): return
-	var delta: Vector3 = circle_centre-shell.placement.snapshot().position; delta.y = 0
+	var delta: Vector3 = circle_centre-shell.placement._actor.global_position; delta.y = 0
 	var yaw := rad_to_deg(atan2(delta.x,-delta.z))
 	var look := InputEventMouseMotion.new(); look.position = host.get_viewport_rect().get_center()
 	look.relative = Vector2(wrapf(yaw-shell.view.facing.x,-180,180)/float(shell.view._response.mouse_x),0)
@@ -102,19 +109,25 @@ func begin_physics(_delta: float) -> void: physics_start = Time.get_ticks_usec()
 func end_process(_delta: float) -> void: process_usec = Time.get_ticks_usec()-process_start
 func end_physics(_delta: float) -> void:
 	if not collecting: return
+	var observer_start := Time.get_ticks_usec()
 	var elapsed := Time.get_ticks_usec()-physics_start
-	var player: Vector3 = shell.placement.snapshot().position
+	var player: Vector3 = shell.placement._actor.global_position
 	total_travel += player.distance_to(last_player); last_player = player
 	var pursuing := []; var positions := []; var tactics := {}
 	var heading_steps := {}
 	for actor: String in rats:
-		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,actor,core.world._ticket)
-		positions.append(pose.position)
-		heading_steps[actor] = rad_to_deg(Vector3(last_forward.get(actor,pose.forward)).angle_to(pose.forward))
-		last_forward[actor] = pose.forward
-		if not core.sensing._tracks.get(actor,{}).is_empty() and not core.sensing.projection(core.snapshot().session,actor).destination.is_empty(): pursuing.append(actor)
+		var body: CharacterBody3D = observed_bodies[actor]
+		var forward: Vector3 = -body.global_basis.z
+		positions.append(body.global_position)
+		heading_steps[actor] = rad_to_deg(Vector3(last_forward.get(actor,forward)).angle_to(forward))
+		last_forward[actor] = forward
+		if raw_pursuit(actor): pursuing.append(actor)
 		tactics[actor] = core.movement._result.get("actors",{}).get(actor,{}).get("tactic","")
-	physics_samples.append({"usec":elapsed,"phases":shell.update_costs.duplicate(),"pursuing":pursuing,"heading_steps":heading_steps,"separation":positions[0].distance_to(positions[1]) if positions.size() == 2 else -1,"tactics":tactics,"scheduled":core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size()})
+	physics_samples.append({"usec":elapsed,"phases":shell.update_costs.duplicate(),"pursuing":pursuing,"heading_steps":heading_steps,"separation":positions[0].distance_to(positions[1]) if positions.size() == 2 else -1,"tactics":tactics,"scheduled":core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size(),"observer_usec":Time.get_ticks_usec()-observer_start})
+func raw_pursuit(actor: String) -> bool:
+	var target: String = core.sensing._targets.get(actor,"")
+	var track: Dictionary = core.sensing._tracks.get(actor,{}).get(target,{})
+	return int(track.get("remaining",0)) > 0 and not track.get("destination",{}).is_empty()
 func observe_draw() -> void:
 	if not collecting: return
 	var now := Time.get_ticks_usec(); var physics := Engine.get_physics_frames()

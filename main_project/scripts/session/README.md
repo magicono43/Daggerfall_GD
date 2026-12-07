@@ -1,5 +1,13 @@
 # Session shell interfaces
 
+**Pursuit read follow-up, 2026-12-07:** CORE stores current requester/context slot
+grants as lookup sets after the unchanged descriptor validation. These are current
+permissions, replaced atomically on rebinding and released on session retirement,
+not past-action deduplication records. Every point read retains scope/owner/gate
+checks. Ready sessions skip the fresh-entry check, whose predicate already
+requires not-ready. See the
+[pursuit evidence](../../../design_docs/development/evidence/PH-PURSUIT-SCALING-2026-12-07.md).
+
 **Frame-cost follow-up, 2026-12-06:** CORE `snapshot()` reuses one detached,
 read-only view of its eight scalar state fields until the next `_commit`.
 Publication invalidates the view before notification. Older consumer-held views

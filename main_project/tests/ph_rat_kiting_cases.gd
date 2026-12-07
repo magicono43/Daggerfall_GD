@@ -13,6 +13,7 @@ var activity_commits := 0
 var visual_checks := 0
 var visual_difference := {}
 var visual_reference := preload("res://tests/enemy_visual_reference.gd").new()
+func tracked_records() -> Array: return ["record-00113","record-00114"]
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	profile_functions = _fixture.get("profile_functions",false)
 	if _fixture.get("instant_turning",false):
@@ -54,10 +55,10 @@ func population_gameplay() -> void:
 	check("narrow actor view preserves collision readiness",full.collision_ready,narrow.collision_ready)
 	check("narrow actor view preserves actual space",shell.dungeon_assembly.placement_space(ticket),narrow.space)
 	check("narrow actor view rejects stale ticket",false,shell.dungeon_assembly.actor_space({}).ok)
-	for record: String in ["record-00113","record-00114"]:
+	for record: String in tracked_records():
 		var source: Dictionary = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.identity.placement == "placement-00001" and s.identity.record == record)[0]
 		if source.status == "assigned": rats.append(source.actor)
-	check("comparison selects expected actual rats",1 if stage == "kiting-one" else 2,rats.size())
+	check("comparison selects expected actual rats",1 if stage == "kiting-one" else tracked_records().size(),rats.size())
 	# Same authored centre in both cases; not computed from the remaining rat.
 	circle_centre = Vector3(34.3,0,-7.0)
 	key(KEY_CTRL,true); await tick(1,1.0/60.0); key(KEY_CTRL,false); await tick(2,1.0/60.0)
