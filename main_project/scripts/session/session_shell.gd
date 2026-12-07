@@ -1265,6 +1265,7 @@ func render_settings(top: Dictionary) -> void:
 			message = audio_preferences.message(audio_preferences.select("audio/effects_percent",value)); schedule_render())
 	var composition: Node = host.controller.providers.get("view_composition")
 	var window_id: String = top.get("id","")
+	host.show_fps_setting(func(): return windows.top().get("id","") == window_id)
 	if is_instance_valid(composition): composition.render_settings(host.panel,func(text: String): message = text; schedule_render(),func(): return windows.top().get("id","") == window_id)
 	var world_materials: RefCounted = host.controller.providers.get("world_materials")
 	if world_materials != null:

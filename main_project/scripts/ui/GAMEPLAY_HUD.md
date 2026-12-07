@@ -26,6 +26,25 @@ existing accepted/effective/persisted settings owner. Actual stock View and HUD
 controls use its existing live-application and Retry Save behavior. A failed
 write retains accepted live presentation; it does not claim persistence.
 
+## Optional FPS counter
+
+`presentation/show_fps` is a live application preference, default false. The
+stock **Pause → Settings → Show FPS counter** control applies it through the
+existing accepted/effective/persisted settings owner. A failed write leaves the
+live choice applied with Retry Save feedback; rejection retains the prior choice.
+Compatible existing settings quietly acquire the default on their next load.
+
+`framerate_counter.gd` is a display-resolution application overlay at the top
+right, above menus. It reads `Engine.get_frames_per_second()` and refreshes its
+label at most four times per second using monotonic real time. It shows actual
+engine FPS, rather than an NPC update duration or the reciprocal of that duration.
+Its independent application lifetime keeps it visible during pause/settings,
+title and HUD hiding; it does not advance TIME or AI. Mouse/focus are disabled.
+The off state hides/clears the label, resets the one refresh deadline and disables
+processing. No frame samples/history, session facts or native SAVE fields are
+introduced. Application teardown releases the node. See the
+[focused counter evidence](../../../design_docs/development/evidence/FPS-COUNTER-2026-12-06.md).
+
 All passive target rectangles derive from AV's published **canvas** frame/dock,
 already transformed from physical pixels. Reference units use a 320×240 fitting
 area times effective UI size; stock reserves occupy about 16% of frame height.

@@ -19,6 +19,8 @@ var preference_view: Control
 var authoring_view: Control
 var npc_status: Label
 var npc_setting_message := ""
+var fps_counter: Label
+var fps_setting_message := ""
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_usec()
@@ -190,6 +192,9 @@ func _ready() -> void:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
 	controller.start(inputs)
+	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
+	add_child(fps_counter)
+	fps_counter.load_effective(controller.settings)
 	registered_logger = controller.logger
 	OS.add_logger(registered_logger)
 	render()
@@ -298,6 +303,7 @@ func essential_button(key: String, action: Callable, container: Node = null) -> 
 
 func retry(fallback := false, reset := false) -> void:
 	controller.start(inputs, fallback, reset)
+	if is_instance_valid(fps_counter): fps_counter.load_effective(controller.settings)
 	render()
 
 func render() -> void:
@@ -378,6 +384,30 @@ func render() -> void:
 		button("Translation Import / Export", open_authoring)
 	if controller.menu_entered:
 		show_npc_settings()
+		show_fps_setting()
+
+func show_fps_setting(context_current := Callable()) -> void:
+	var toggle := CheckBox.new()
+	toggle.name = "ShowFramerate"
+	toggle.text = "Show FPS counter"
+	toggle.button_pressed = bool(controller.settings.effective.get("presentation/show_fps",false))
+	panel.add_child(toggle)
+	var status := Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.text = fps_setting_message; status.visible = not status.text.is_empty()
+	panel.add_child(status)
+	toggle.toggled.connect(func(enabled: bool):
+		if context_current.is_valid() and not context_current.call(): return
+		apply_fps_setting(enabled)
+		toggle.set_pressed_no_signal(bool(controller.settings.effective.get("presentation/show_fps",false)))
+		status.text = fps_setting_message; status.visible = true)
+
+func apply_fps_setting(enabled: bool) -> Dictionary:
+	var result: Dictionary = controller.settings.apply({"presentation/show_fps":enabled},fps_counter.apply)
+	if result.get("application") != "accepted" or not result.get("rejected",[]).is_empty(): fps_setting_message = "FPS counter preference rejected."
+	elif not result.ok: fps_setting_message = "FPS counter applied, not saved. Use Retry Save."
+	else: fps_setting_message = "FPS counter preference saved."
+	return result
 
 func show_npc_settings() -> void:
 	for id in ["npc/infighting","npc/enhanced_combat_ai"]:

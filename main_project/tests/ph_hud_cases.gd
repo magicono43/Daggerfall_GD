@@ -35,6 +35,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("save" if stage == "mod" else "run"); host.render(); shell.synchronize_startup()
+	if stage == "framerate-reader":
+		await preload("res://tests/framerate_counter_cases.gd").new().reader(self)
+		return result()
 	if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.connect(observe_hud_draw)
 	if stage == "reader":
 		await reader_checks(); await return_title()
@@ -58,6 +61,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await controlled_checks()
 	elif stage == "boundaries": await controlled_checks()
 	elif stage == "dfu": await preload("res://tests/hud_dfu_checks.gd").new().run(self)
+	elif stage == "framerate": await preload("res://tests/framerate_counter_cases.gd").new().run(self)
 	await return_title()
 	if DisplayServer.get_name() != "headless":
 		RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)

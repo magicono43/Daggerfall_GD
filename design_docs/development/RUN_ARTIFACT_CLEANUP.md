@@ -2245,3 +2245,15 @@ captures remain. No copied project/export, unrelated history, ordinary player
 storage or external data was changed. See the [focused evidence](evidence/PH-RAT-KITING-2026-12-06.md)
 and `.runs/ph-rat-kiting-dev/cleanup-verification.json`, `evidence-compression.json`
 and `final-verification.json`. No comprehensive verification or exports were run.
+
+## 2026-12-06 optional FPS counter
+
+Compacted three exact owned inactive HUD counter roots after all launchers
+returned and ordinary engine/decoder inventory was empty. Verified archives and
+containment/no-reparse checks preceded removal of 28 isolated payload files
+/1,080,961 logical bytes. Independently checked 21 recovery members, 40 retained
+evidence hashes and 451 final runtime inputs. Captures, reports, source identities
+and unique settings inputs remain; no copied project/export, unrelated history,
+player storage or external data changed. Allocated savings are unmeasured. See
+[counter evidence](evidence/FPS-COUNTER-2026-12-06.md) and
+`.runs/fps-counter-dev/final-verification.json` / `cleanup-verification.json`.
