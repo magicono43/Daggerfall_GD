@@ -1,6 +1,6 @@
 extends SceneTree
 ## Current visual identity reuse must invalidate on owner/CORE changes, remains,
-## explicit retry and an owner change during the scan. Poses are never reused.
+## explicit retry and an owner change during the scan.
 var checks := 0
 var failures := []
 class Definitions extends RefCounted:

@@ -10,6 +10,8 @@ var collision_overlay := false
 var _scope := ""
 var _binding_stamp := {} # Current NPC/CORE binding generation, not pose/AI state.
 var _binding_epoch := 0 # Invalidates an in-progress scan after a consumer callback.
+var _pose_stamp := {}
+var _pose_snapshot := {} # Borrowed internally, read-only; released on invalidation.
 var _generation := 0
 var _packet := -1
 var _cue_provider: WeakRef
@@ -25,6 +27,7 @@ func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core.corpses.changed.connect(_corpse_changed)
 func _corpse_changed(_fact: Dictionary) -> void:
 	_binding_epoch += 1; _binding_stamp.clear()
+	_clear_poses()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_generation += 1
@@ -32,8 +35,10 @@ func retire_scope(scope: String) -> void:
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
 	process_costs.clear()
 	_binding_epoch += 1; _binding_stamp.clear()
+	_clear_poses()
 func retry() -> void:
 	failures.clear(); _binding_epoch += 1; _binding_stamp.clear()
+	_clear_poses()
 func bind_cues(provider: Object, controlled := false) -> bool:
 	# Only composition may select one explicit provider. Cue packets carry the
 	# exact visual token; they cannot mutate CHAR or COMBAT in this consumer.
@@ -81,6 +86,8 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 	var stamped: bool = core.enemies.has_method("visual_stamp")
 	var stamp: Dictionary = core.enemies.visual_stamp(scope) if stamped else {}
 	if not stamp.is_empty() and stamp == _binding_stamp: return
+	_clear_poses()
+	_binding_epoch += 1
 	var binding_epoch := _binding_epoch
 	var batched: bool = core.enemies.has_method("visual_roster")
 	var bindings: Dictionary = core.enemies.visual_roster(scope) if batched else {}
@@ -154,6 +161,20 @@ func _process(_delta: float) -> void:
 	render()
 	process_costs = {"sync_usec":synchronized-start,"render_usec":Time.get_ticks_usec()-synchronized}
 func _poses() -> Dictionary:
+	var placement: Node = core.enemies.placement
+	var stamp: Dictionary = placement.presentation_stamp(_scope) if placement.has_method("presentation_stamp") else {}
+	if not stamp.is_empty() and stamp == _pose_stamp: return _pose_snapshot
+	_clear_poses()
+	var epoch := _binding_epoch
+	var generation := _generation
+	var result := _read_poses()
+	# Provider callbacks must not publish a snapshot from a replaced scope/binding.
+	if not stamp.is_empty() and epoch == _binding_epoch and generation == _generation and placement.presentation_stamp(_scope) == stamp:
+		_pose_snapshot = result; _pose_stamp = stamp
+	return result
+func _clear_poses() -> void:
+	_pose_stamp = {}; _pose_snapshot = {}
+func _read_poses() -> Dictionary:
 	var requested := {}
 	for actor: String in instances: requested[actor] = instances[actor].binding.layout_ticket
 	if core.enemies.placement.has_method("sensory_poses"): return core.enemies.placement.sensory_poses(_scope,requested)

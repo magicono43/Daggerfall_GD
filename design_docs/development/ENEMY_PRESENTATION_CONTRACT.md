@@ -2,6 +2,19 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Presentation cost follow-up, 2026-12-07:** AV reuses its detached MOVE physical
+snapshot between animation/render callbacks only while current MOVE/LOC/CORE
+generation stamps and visual bindings match. MOVE changes its generation on
+construction/native reconstruction, actual position or yaw changes (including a
+blocked turn), clearance changes, death collision retirement and removal. LOC
+rechecks content, source availability, scope and activation; CORE must be ready,
+safe and idle. Binding scans, remains events, explicit retry and retirement
+release the snapshot. Provider/binding changes during a read cannot publish it.
+Unstamped providers retain fresh reads. This is internal AV current state, never
+SAVE data, an AI observation cache or a timed update policy. Every draw still
+resolves the live camera, orientation, COMBAT timeline and cue/animation frame.
+See [focused rendering and crowd evidence](evidence/PH-PRESENTATION-COST-2026-12-07.md).
+
 **Frame-cost/turning follow-up, 2026-12-06:** MOVE owns stepped physical yaw;
 AV still selects orientation every draw. Existing image/direction keys suppress
 unchanged texture/size/pivot/mirror submissions. Current sole poses still update;
@@ -214,7 +227,9 @@ AV consumes NPC's detached `visual_roster` and MOVE's invocation-local
 `sensory_poses` batch when available, with original point-query fallbacks for
 controlled/custom providers. Equal layout tickets share one LOC space resolution
 inside that call; each body still validates its own scope, ticket and world.
-There is no cross-frame pose cache or change to animation cadence, art or quality.
+At that delivery there was no cross-frame pose cache. The current qualified
+physical snapshot reuse is defined in the 2026-12-07 presentation-cost extension
+above; animation cadence, art and quality remain unchanged.
 Opt-in diagnostic timers retain only the latest callback's synchronize/render
 CPU durations; they are not gameplay/native state. See
 [playtest evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).

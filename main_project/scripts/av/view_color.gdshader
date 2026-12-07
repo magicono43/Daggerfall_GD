@@ -13,10 +13,11 @@ vec3 linear_rgb(vec3 c) { return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step
 vec3 encoded_rgb(vec3 c) { return mix(c*12.92,1.055*pow(max(c,vec3(0.0)),vec3(1.0/2.4))-0.055,step(vec3(0.0031308),c)); }
 void fragment() {
 	vec4 c = texture(TEXTURE,UV);
-	vec3 sky = texture(sky_color,UV).rgb;
 	// Godot retains the rendered sky RGB with alpha zero in a transparent
 	// target. Recover straight geometry in linear light only when needed.
 	bool separate = !include_sky && (color_mode != 0 || dither_enabled);
+	vec3 sky = vec3(0.0);
+	if (separate) sky = texture(sky_color,UV).rgb;
 	if (separate && c.a > 0.00001) c.rgb = encoded_rgb(max((linear_rgb(c.rgb)-linear_rgb(sky)*(1.0-c.a))/c.a,vec3(0.0)));
 	float vignette = vignette_enabled ? 1.0-vignette_strength*smoothstep(0.2,0.75,length(UV-vec2(0.5))) : 1.0;
 	c.rgb *= vignette;

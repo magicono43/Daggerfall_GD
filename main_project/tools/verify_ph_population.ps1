@@ -84,6 +84,7 @@ $extra += @('tests/ph_rat_frame_cases.gd','tests/ph_pursuit_crowd_cases.gd')
 $extra += @('tests/frame_pipeline_cases.gd')
 $extra += @('tests/npc_turning_cases.gd')
 $extra += @('tests/enemy_visual_reference.gd')
+$extra += @('tests/enemy_pose_snapshot_cases.gd','tests/view_sky_gating_cases.gd','tests/fixtures/view_color_before_sky_gating.gdshader')
 $extra += @('tests/ph_turning_mod_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd','tests/npc_direct_motion_cases.gd','tests/npc_projection_cases.gd','tests/npc_fragment_context_cases.gd')
 $extra += @('tests/npc_flat_motion_cases.gd')
@@ -97,7 +98,7 @@ $extra += @('tests/npc_crowd_read_cases.gd','tests/npc_stock_crowd_facts_cases.g
 $extra += @('tests/npc_melee_bound_cases.gd','tests/npc_sensory_geometry_cases.gd')
 $extra += @('tests/enemy_visual_revision_cases.gd','tests/enemy_activity_boundary_cases.gd')
 $extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
-foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
+foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"

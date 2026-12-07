@@ -34,6 +34,7 @@ var _surface := {}
 var _first_person: Control
 var hud: Control
 var _placeholder: ImageTexture
+var _sky_reference := false # Only geometry-only colour reduction needs this pass.
 var effective_effects := {}
 var _failed_start := {}
 signal changed
@@ -269,7 +270,7 @@ func commit(receipt: Dictionary) -> Dictionary:
 		var next_world := SubViewport.new(); next_world.name = "WorldTarget"; next_world.size = receipt.geometry.source
 		next_world.transparent_bg = true
 		next_world.world_3d = host.get_viewport().find_world_3d(); next_world.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		var next_sky := SubViewport.new(); next_sky.name = "SkyTarget"; next_sky.size = receipt.geometry.source; next_sky.world_3d = next_world.world_3d; next_sky.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var next_sky := SubViewport.new(); next_sky.name = "SkyTarget"; next_sky.size = receipt.geometry.source; next_sky.world_3d = next_world.world_3d; next_sky.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		var next_processed := SubViewport.new(); next_processed.name = "WorldColorTarget"; next_processed.size = receipt.geometry.source; next_processed.disable_3d = true; next_processed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		next_processed.use_hdr_2d = false # Encoded sRGB quantization and exact RGB8 palette output.
 		var next_world_only := SubViewport.new(); next_world_only.name = "WorldOnlyColorTarget"; next_world_only.size = receipt.geometry.source; next_world_only.disable_3d = true; next_world_only.use_hdr_2d = false; next_world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -282,14 +283,13 @@ func commit(receipt: Dictionary) -> Dictionary:
 		camera.reparent(world,true); camera.current = true
 		if is_instance_valid(audio): audio.reparent(world,true)
 		sky_camera = Camera3D.new(); sky_camera.name = "AlignedSkyCamera"; sky_camera.cull_mask = 0; sky.add_child(sky_camera); sky_camera.current = true
-		_align_sky()
 		if is_instance_valid(_first_person): _first_person.reparent(processed,false)
 		compute = Compute.new(); var compositor := Compositor.new(); compositor.compositor_effects = [compute]; camera.compositor = compositor
 		color_stage = TextureRect.new(); color_stage.size = Vector2(world.size); color_stage.texture = world.get_texture(); color_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		color_material = ShaderMaterial.new(); color_material.shader = preload("res://scripts/av/view_color.gdshader"); color_stage.material = color_material
 		var placeholder := Image.create(1,1,false,Image.FORMAT_RGBA8); placeholder.fill(Color.WHITE); _placeholder = ImageTexture.create_from_image(placeholder)
 		color_material.set_shader_parameter("palette_lut",_placeholder)
-		color_material.set_shader_parameter("sky_color",sky.get_texture())
+		color_material.set_shader_parameter("sky_color",_placeholder)
 		world_only.add_child(color_stage)
 		var world_copy := TextureRect.new(); world_copy.texture = world_only.get_texture(); world_copy.size = Vector2(world_only.size); world_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		processed.add_child(world_copy); processed.move_child(world_copy,0)
@@ -346,6 +346,12 @@ func commit(receipt: Dictionary) -> Dictionary:
 	color_material.set_shader_parameter("include_sky",configuration.sky)
 	color_material.set_shader_parameter("vignette_enabled",configuration.vignette and effective.has("vignette"))
 	color_material.set_shader_parameter("dither_enabled",configuration.dithering and effective.has("quantization"))
+	# Optional bypasses can leave requested colour preferences enabled without
+	# a committed shader that needs a separate sky reference.
+	_sky_reference = not configuration.sky and (int(color_material.get_shader_parameter("color_mode")) != 0 or bool(color_material.get_shader_parameter("dither_enabled")))
+	sky.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _sky_reference else SubViewport.UPDATE_DISABLED
+	color_material.set_shader_parameter("sky_color",sky.get_texture() if _sky_reference else _placeholder)
+	if _sky_reference: _align_sky()
 	for key in ["levels","vignette_strength","dither_strength"]: color_material.set_shader_parameter(key,p[key])
 	if not receipt.palette.is_empty(): color_material.set_shader_parameter("palette_lut",receipt.palette.texture)
 	if is_instance_valid(hud): hud.configure_composition(configuration.hud_pixelated,geometry.source,geometry.ui_scale_effective,geometry.hud)
@@ -365,7 +371,7 @@ func _process(_seconds: float) -> void:
 			_failed_start = {} if result.ok else attempt
 			if not result.ok: notice(result)
 	else: _ensure_geometry()
-	_align_sky()
+	if _sky_reference: _align_sky()
 	if compute != null and color_material != null and compute.enabled:
 		var status := compute.status()
 		for bypassed in status.get("bypassed",[]):

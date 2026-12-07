@@ -7,7 +7,8 @@ func verify(visuals: Node3D) -> Dictionary:
 	visuals.render()
 	var camera: Camera3D = preload("res://scripts/av/view_camera.gd").resolve(visuals.get_viewport())
 	if camera == null: return {"ok":false,"kind":"missing_camera","samples":0}
-	var poses: Dictionary = visuals._poses()
+	# Independent live owner reads must catch a stale AV snapshot too.
+	var poses: Dictionary = visuals._read_poses()
 	var expected := Sprite3D.new()
 	var samples := 0; var difference := {}
 	for actor: String in visuals.instances:

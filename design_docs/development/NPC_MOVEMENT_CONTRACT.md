@@ -53,6 +53,15 @@ See [focused execution](evidence/PH-CROWD-SHARED-READS-2026-12-07.md).
 
 ### Native NPC motor and timed preparation, 2026-12-07
 
+The later presentation-cost extension adds a MOVE-owned current pose generation
+for AV only. Construction/native reconstruction, actual position/yaw changes,
+clearance, death collision retirement and removal invalidate it. Its narrow
+`presentation_stamp(session)` also revalidates current LOC content/activation and
+CORE readiness/safety/operation state. AV may reuse detached poses while that
+stamp matches; movement, sensing and collision still read current owner facts.
+This scalar and AV's current snapshot are reconstructed transient state, absent
+from native SAVE. See [presentation evidence](evidence/PH-PRESENTATION-COST-2026-12-07.md).
+
 The user's follow-up supersedes the lean/certified implementation choice below:
 there is now one NPC engine-driven motor, with no `ground_motor` DATA field or
 public old/new switch. `PhysicsServer3D.body_test_motion` supplies full capsule

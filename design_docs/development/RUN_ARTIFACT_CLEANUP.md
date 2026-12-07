@@ -1,3 +1,19 @@
+## 2026-12-07 presentation reads and conditional sky reference
+
+Compacted and audited six exact inactive owned population roots after launchers
+returned and ordinary engine/decoder inventory was empty: 108 files /7,608,848
+logical bytes removed, 66 recovery members and 144 retained evidence hashes
+verified. Separately removed four understood cache-only files /340,856 bytes
+inside the exact development root; its original snapshots, logs, failures and
+reviewed images remain. Eighteen large JSON files (66,774,167 logical bytes)
+retain identical hashes/paths under transparent NTFS compression; allocated
+savings unmeasured. Exact containment/no-reparse, cache classification and archive
+verification guarded native PowerShell cleanup. No copied project/full build/
+export was created. Earlier roots, real player storage and external/reference/
+base inputs were excluded. See [focused execution](evidence/PH-PRESENTATION-COST-2026-12-07.md)
+and `main_project/tests/.runs/ph-presentation-cost-dev/{cleanup-verification,development-cache-cleanup,evidence-compression,final-verification}.json`.
+No comprehensive/export/release-comparison or parent acceptance gate is closed.
+
 ## 2026-12-07 shared crowd reads and current capsule lookup
 
 Compacted/verified 17 exact inactive owned roots after launchers returned and

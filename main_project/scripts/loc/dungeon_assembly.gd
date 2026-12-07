@@ -706,6 +706,14 @@ func readiness(ticket: Dictionary) -> Dictionary:
 	if view.is_empty(): return _result("stale")
 	return {"ok":true,"ticket":ticket.duplicate(true),"layout":view.layout.duplicate(true),"layout_version":view.layout_version,"geometry_version":view.geometry_version,"environment_version":view.get("environment_version",""),"frame":Frame.FRAME,"assembly_ready":true,"geometry_ready":true,"collision_ready":true,"context_ready":view.get("context_ready",false),"context_version":view.get("context_version",""),"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"activation_version":view.get("activation_version",""),"activated":view.has("activation_session")}
 
+## Narrow current-generation fence for AV's detached MOVE pose snapshots.
+## Prepared/native views deliberately cannot establish cross-callback reuse.
+func presentation_stamp(scope: String) -> Dictionary:
+	if _committed.is_empty(): return {}
+	var view := _view(_committed.ticket)
+	if view.is_empty() or view.get("activation_session","") != scope: return {}
+	return {"owner":get_instance_id(),"serial":view.ticket.serial,"content":view.ticket.request.content_ticket,"geometry":view.geometry_version,"activation":view.activation_version}
+
 ## WORLD's hot point read needs versions, not detached entry/readiness records.
 ## Resolve the same live view on every call; no cross-callback readiness cache.
 func geometry_context(ticket: Dictionary) -> Dictionary:

@@ -84,6 +84,14 @@ supplies aim. Transparent world rendering retains sky RGB with zero alpha. The
 color shader uses that coverage plus the sky texture to reconstruct geometry in
 linear light when sky is excluded, reduce its encoded-sRGB color and recompose
 unchanged sky. Partially covered pixels may therefore lie outside the palette.
+The separate sky-reference viewport updates and aligns only when the effective
+committed colour shader excludes sky and applies quantization or dithering.
+Off, sky-inclusive effects and optional quantization bypasses disable that pass
+and bind an inert sampler; the actual world camera still renders its sky.
+Enabling the reference aligns pose/projection immediately, including after
+raster replacement. Rejected preparations retain the committed pass policy.
+The shader samples the reference only in this geometry-reconstruction branch.
+World-only colour, first-person composition and final HUD passes remain separate.
 Depth blur/motion use native geometry depth; bloom weights geometry highlights
 and expands glow coverage independently of the sky-color preference.
 
