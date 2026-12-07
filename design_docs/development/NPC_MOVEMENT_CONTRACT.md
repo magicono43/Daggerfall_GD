@@ -23,6 +23,34 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Compact reads and current spatial occupancy, 2026-12-07
+
+`sensing.movement_read(scope,actor)` joins the current NPC binding, CHAR
+`movement_capabilities` and existing narrow intent in one callback-free read.
+CHAR combines its current perception/definition proof and actual progression
+level without a second scope traversal. Movement can reuse that actor binding for
+its immediate definition read before callbacks; normal intent/restriction/physical
+checks still refresh at later handoffs and commitment. No actor authorization is
+kept with the definition cache. LOC `actor_environment_facts` returns only current
+water/bounds under the same view fences; WORLD `layout_ticket_matches` compares
+the actual binding without cloning it. Full public projections remain unchanged.
+
+MOVE owns a derived spatial lookup for resident capsule AABBs in 2 m cells.
+Construction/native reconstruction, committed motion and clearance synchronously
+update membership. Death removes blocking bucket entries; body removal/tree
+retirement release membership. Queries conservatively collect possible nearby
+bodies, then run the existing current-pose exact capsule tests with caller margins,
+scope, ticket and blocking-layer checks. Large queries and controlled compositions
+without complete indexed construction use the complete registry. There is no
+collision-result cache or changed collision shape/footwork. The index is rebuilt
+from bodies, never serialized or retained as past-position history. An empty
+membership marks a current nonblocking registered body, not a completed receipt.
+
+Pure perception bundles, compact movement reads and spatial membership have
+separate lifetimes; no shared pose is reused across movement or an external
+callback. SAVE formats and full-height/unfinished-work boundaries are unchanged.
+See [focused execution](evidence/PH-CROWD-SHARED-READS-2026-12-07.md).
+
 ### Native NPC motor and timed preparation, 2026-12-07
 
 The user's follow-up supersedes the lean/certified implementation choice below:

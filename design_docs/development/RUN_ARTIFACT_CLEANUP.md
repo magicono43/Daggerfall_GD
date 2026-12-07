@@ -1,3 +1,19 @@
+## 2026-12-07 shared crowd reads and current capsule lookup
+
+Compacted/verified 17 exact inactive owned roots after launchers returned and
+ordinary engine/decoder inventory was empty. Removed 298 isolated files /
+21,497,012 logical bytes; verified 183 recovery members and 368 retained evidence
+hashes. Original failures, bounded original-source comparison, current native/mod
+recovery archives, identities, logs and necessary captures remain. Thirty large
+JSON files (105,263,050 logical bytes) retain identical hashes/paths under
+transparent NTFS compression; allocated savings unmeasured. No copied project,
+full build or export was created/retained. Exact containment/no-reparse and archive
+checks guarded native PowerShell cleanup. Older task roots, real player storage
+and external/reference/base data were excluded. See
+[focused execution](evidence/PH-CROWD-SHARED-READS-2026-12-07.md) and
+`main_project/tests/.runs/ph-crowd-reads-dev/{owned-roots,cleanup-verification,evidence-compression,final-verification}.json`.
+No comprehensive/export/release-comparison or parent acceptance gate is closed.
+
 ## 2026-12-07 engine NPC motor and timed preparation
 
 Compacted/verified 43 exact inactive owned roots after all launchers returned and

@@ -77,6 +77,11 @@ func unclaimed_physical_context(scope: String) -> Dictionary:
 func native_layout_ticket(layout: String) -> Dictionary:
 	return _ticket.duplicate(true) if not _state.is_empty() and _state.layout == layout else {}
 
+## Identity-only comparison for a current synchronous owner request. Geometry
+## readiness is still proved by the caller's LOC query, not this point read.
+func layout_ticket_matches(layout: String, ticket: Dictionary) -> bool:
+	return not _state.is_empty() and _state.layout == layout and _ticket == ticket
+
 func interaction_service() -> Dictionary:
 	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
 

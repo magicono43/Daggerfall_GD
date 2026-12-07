@@ -16,7 +16,7 @@ class Sense extends "res://scripts/npc/sensing.gd":
 	func _actor(actor: String) -> Dictionary:
 		return {"ok":true,"player":actor == "player","layout_ticket":{"id":1},"team":"enemy"}
 	func formula_operation_current(_op: Dictionary) -> bool: return true
-	func _geometry(_a: String, _b: String, _observation_only := false) -> Dictionary:
+	func _geometry(_a: String, _b: String, _observation_only := false, _read: Variant = null) -> Dictionary:
 		geometry_reads += 1
 		return {"ok":true,"distance":100.0,"visible":visible,"acoustic":acoustic,"clue_clear":visible,"position":Vector3(4+geometry_reads,0,0),"ticket":{"id":1}}
 	func _call(method: String, _request: Dictionary) -> Dictionary:

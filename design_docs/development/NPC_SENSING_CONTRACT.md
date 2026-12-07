@@ -23,6 +23,33 @@ real MAGIC, death/rest/streaming owners and native NPC SAVE remain separate gate
 
 ## Composition and authorization
 
+### Pure crowd reads, 2026-12-07
+
+An optional strict service capability `npc_perception_batch:true` requires the
+existing pure `npc_perception_pair:true` fallback and `perception_pairs(request)`.
+NPC requests `{session,observers}` only for observers whose complete current
+candidate domain is the player. The result is `{ok,pairs:{observer:pair_result}}`,
+with exactly the requested unique IDs; each pair retains the existing relationship
+and context validation. The stock encounter provider reads current WORLD/ITEM and
+player capabilities once within this synchronous call, while checking each
+observer separately. No new enemy-count limit or gameplay setting is added.
+
+After the callback, NPC validates current actors and samples geometry for every
+eligible observer. Current target actor/pose facts can be shared within that
+callback-free loop, keyed by the actual layout ticket. An external provider
+handoff or Stealth formula invocation changes a runtime read epoch; geometry
+generation also fences reuse. Remaining prepared facts are then discarded and
+ordinary pairs reread. Broader domains/retaliation and providers without the
+capability retain their ordinary paths. A sampled observer pose can prepare the
+same prediction without another read only on accepted sight with supplied pure
+context. Legacy context callbacks retain the fresh pose read.
+
+NPC owns this invocation-local bundle solely to finish the current observation
+loop. It is released at invalidation or function return; it is not pursuit memory,
+a processing history or native SAVE data. Cadences, continuous sight/hearing,
+Stealth/RNG/practice, target selection and existing pursuit/native facts remain.
+See [focused execution](evidence/PH-CROWD-SHARED-READS-2026-12-07.md).
+
 CORE composes `scripts/npc/sensing.gd`. A session may declare one ready NPC
 service with `npc_perception:true` and the actual provider object. It implements
 pure `perception_context`, `perception_relation` and `perception_outcome` methods.

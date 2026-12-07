@@ -159,6 +159,16 @@ func perception_capabilities(scope: String, actor: String) -> Dictionary:
 	if not entry.derived.skills.has("stealth"): return fail("Live Stealth unavailable.","unavailable")
 	return {"ok":true,"living":entry.record.current.health != 0,"stealth":entry.derived.skills.stealth.live,"revision":entry.record.revision,"content":entry.record.content}
 
+## One synchronous NPC read: the same current perception/definition proof and
+## actual progression level, without a second actor/scope traversal.
+func movement_capabilities(scope: String, actor: String) -> Dictionary:
+	var facts := perception_capabilities(scope,actor)
+	if not facts.ok or not facts.living: return facts
+	var level: Variant = _actors[actor].record.get("progression",{}).get("actual_level")
+	if not _number(level,1,1000000): return fail("Supported actual progression level required.")
+	facts.level = int(level)
+	return facts
+
 ## NPC reports a genuine roll. The scalar cursor prevents duplicate minute awards;
 ## the exact result lives only until the bound NPC consumer releases delivery.
 func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:

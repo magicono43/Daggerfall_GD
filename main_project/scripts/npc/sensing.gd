@@ -9,6 +9,8 @@ var _provider: WeakRef
 var _candidate_targets := [] # Optional declared relationship domain; runtime only.
 var _bounded_candidates := false
 var _paired_perception := false # Optional pure provider; no frame-spanning cache.
+var _batch_perception := false
+var _read_epoch := 0 # Invalidates invocation-local facts at any external handoff.
 var _scope := ""
 var _policy := {}
 var _content := -1
@@ -45,7 +47,8 @@ func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func service_binding() -> Dictionary:
 	return {"role":"npc-sensing","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-perception"],"formula_hooks":[Stealth.HOOK]}
 func bind(scope: String, services: Array) -> Dictionary:
-	_candidate_targets.clear(); _bounded_candidates = false; _paired_perception = false
+	_candidate_targets.clear(); _bounded_candidates = false; _paired_perception = false; _batch_perception = false
+	_read_epoch += 1
 	var providers: Array = services.filter(func(s: Dictionary): return s.get("npc_perception",false))
 	if providers.size() > 1: return failure("ambiguous_perception_provider")
 	_scope = scope
@@ -62,6 +65,8 @@ func bind(scope: String, services: Array) -> Dictionary:
 	if typeof(service.get("npc_relevance",false)) != TYPE_BOOL or (service.get("npc_relevance",false) and not service.provider.has_method("perception_relevance")): return failure("invalid_relevance_provider")
 	if typeof(service.get("npc_perception_pair",false)) != TYPE_BOOL or (service.get("npc_perception_pair",false) and not service.provider.has_method("perception_pair")): return failure("invalid_pair_provider")
 	_paired_perception = service.get("npc_perception_pair",false)
+	if typeof(service.get("npc_perception_batch",false)) != TYPE_BOOL or (service.get("npc_perception_batch",false) and (not _paired_perception or not service.provider.has_method("perception_pairs"))): return failure("invalid_perception_batch")
+	_batch_perception = service.get("npc_perception_batch",false)
 	_provider = weakref(service.provider)
 	relevance.bind(scope,service.get("npc_relevance",false))
 	return {"ok":true,"available":true}
@@ -72,6 +77,7 @@ func _current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return core != null and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and core.gates.safe and not core.busy() and _provider != null and is_instance_valid(_provider.get_ref())
 func _call(method: String, packet: Dictionary) -> Dictionary:
+	_read_epoch += 1
 	if not _current(): return failure("provider_unavailable")
 	var generation := _geometry_generation
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
@@ -140,10 +146,11 @@ func _checked_relation(r: Dictionary) -> Dictionary:
 func _eligible(observer: String, target: String) -> bool:
 	var result := _eligibility(observer,target)
 	return result.ok and result.eligible
-func _eligibility(observer: String, target: String, relation: Dictionary = {}) -> Dictionary:
+func _eligibility(observer: String, target: String, relation: Dictionary = {}, read: Variant = null) -> Dictionary:
 	if observer == target: return {"ok":true,"eligible":false}
 	var a := _actor(observer)
-	var b := _actor(target)
+	var b: Dictionary = read.target_actor if read != null and read.has("target_actor") else _actor(target)
+	if read != null: read.observer = a; read.target_actor = b
 	if not a.ok or not b.ok or a.player: return {"ok":true,"eligible":false}
 	if not b.player and a.layout_ticket != b.layout_ticket: return {"ok":true,"eligible":false}
 	var r := _relation(observer,target) if relation.is_empty() else relation
@@ -172,15 +179,29 @@ func _can_pair(observer: String) -> bool:
 ## One explicitly pure provider snapshot followed by current owner eligibility
 ## and geometry. No provider handoff occurs before its context is consumed.
 ## Broader target domains/retaliation keep the ordinary reassessment path.
-func _observe_pair(observer: String, minute: int, reassess: bool) -> Dictionary:
+func _pair_samples(observers: Array) -> Dictionary:
+	if not _batch_perception or observers.is_empty(): return {"ok":true}
+	var sample := _call("perception_pairs",{"session":_scope,"observers":observers.duplicate()})
+	if not sample.ok: return sample
+	if not E.keys(sample,["ok","pairs"]) or not sample.pairs is Dictionary or sample.pairs.size() != observers.size(): return failure("invalid_perception_batch")
+	for actor: String in observers:
+		if not sample.pairs.get(actor) is Dictionary or typeof(sample.pairs[actor].get("ok")) != TYPE_BOOL: return failure("invalid_perception_batch")
+	return {"ok":true,"pairs":sample.pairs,"epoch":_read_epoch,"geometry":_geometry_generation,"read":{}}
+
+func _observe_pair(observer: String, minute: int, reassess: bool, batch: Dictionary = {}) -> Dictionary:
 	var target: String = _core.get_ref().player_actor
-	var sample := _call("perception_pair",{"session":_scope,"observer":observer,"target":target})
+	# No body movement or callback may occur while shared reads are consumed.
+	# A formula/provider handoff invalidates the rest, which rereads ordinary pairs.
+	var shared: bool = batch.has("pairs") and batch.epoch == _read_epoch and batch.geometry == _geometry_generation
+	if batch.has("pairs") and not shared: batch.clear()
+	var sample: Dictionary = batch.pairs[observer] if shared else _call("perception_pair",{"session":_scope,"observer":observer,"target":target})
 	if not sample.ok: return sample
 	if not _can_pair(observer): return failure("perception_pair_changed")
 	if not E.keys(sample,["ok","relation","context"]) or not sample.relation is Dictionary or not sample.context is Dictionary: return failure("invalid_pair_sample")
 	var relation := _checked_relation(sample.relation)
 	if not relation.ok: return relation
-	var eligible := _eligibility(observer,target,relation)
+	var read: Dictionary = batch.read if shared else {}
+	var eligible := _eligibility(observer,target,relation,read)
 	if not eligible.ok: return eligible
 	if not eligible.eligible:
 		if _targets.has(observer):
@@ -189,7 +210,7 @@ func _observe_pair(observer: String, minute: int, reassess: bool) -> Dictionary:
 		return {"ok":true}
 	var context := _checked_context(sample.context)
 	if not context.ok: return context
-	var geometry := _geometry(observer,target,true)
+	var geometry := _geometry(observer,target,true,read)
 	if not geometry.ok: return geometry
 	geometry.hostile = eligible.hostile
 	if _targets.get(observer,"") != target:
@@ -214,14 +235,15 @@ func _track(observer: String, target: String) -> Dictionary:
 	if not _tracks[observer].has(target):
 		_tracks[observer][target] = {"prior":false,"observation":{},"visual":{},"previous_visual":{},"visual_sequence":false,"destination":{},"remaining":0,"illusion":{},"stealth":{},"reason":"unobserved"}
 	return _tracks[observer][target]
-func _geometry(observer: String, target: String, observation_only := false) -> Dictionary:
+func _geometry(observer: String, target: String, observation_only := false, read: Variant = null) -> Dictionary:
 	var profile: Dictionary = _profiles.get(observer,_policy)
 	if profile.is_empty(): return failure("policy_unavailable")
-	var a := _actor(observer)
+	var a: Dictionary = read.observer if read != null and read.has("observer") else _actor(observer)
 	if not a.ok: return a
 	var o := _pose(observer,a.layout_ticket)
-	var t := _pose(target,a.layout_ticket)
+	var t: Dictionary = read.target_pose if read != null and read.get("ticket") == a.layout_ticket and read.has("target_pose") else _pose(target,a.layout_ticket)
 	if not o.ok or not t.ok: return failure("pose_unavailable")
+	if read != null: read.ticket = a.layout_ticket; read.target_pose = t
 	var delta: Vector3 = t.eye-o.eye
 	var distance: float = o.position.distance_to(t.position)
 	var angle := rad_to_deg(o.forward.angle_to(delta)) if delta.length() > 0.000001 else 0.0
@@ -240,7 +262,7 @@ func _geometry(observer: String, target: String, observation_only := false) -> D
 	# the same live space/endpoints, so an unused channel needs no second read.
 	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true) if acoustic_needed else {"ok":true,"clear":false}
 	if not visual.ok or not acoustic.ok: return failure("geometry_unavailable")
-	return {"ok":true,"distance":distance,"visible":sight and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket}
+	return {"ok":true,"distance":distance,"visible":sight and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket,"observer_pose":o}
 
 func candidate_score(scope: String, observer: String, target: String) -> Dictionary:
 	if scope != _scope or not _eligible(observer,target): return failure("ineligible_candidate")
@@ -314,6 +336,7 @@ func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: 
 	if track.stealth.get("window",-1) == window: return {"ok":true,"detected":track.stealth.roll.failure,"kind":"reused_stealth"}
 	var capability: Dictionary = core.actors.perception_capabilities(_scope,target)
 	if not capability.ok: return capability
+	_read_epoch += 1
 	var chance: Dictionary = core.formulas.invoke(Stealth.HOOK,{"distance":geometry.distance,"classic_scale":_policy.classic_scale,"skill":int(capability.stealth)},core,self,_scope,_operation)
 	if not chance.ok: return chance
 	var roll := _roll(chance.value)
@@ -337,7 +360,7 @@ func _observation(sense: String, precision: String, position: Vector3, minute: i
 		result.centre = Vector3(roundf(position.x/grid)*grid,roundf(position.y/grid)*grid,roundf(position.z/grid)*grid)
 		result.radius = _policy.hearing_radius
 	return result
-func _accept(track: Dictionary, observation: Dictionary) -> void:
+func _accept(track: Dictionary, observation: Dictionary, observer_pose: Dictionary = {}) -> void:
 	track.prior = true
 	track.observation = observation.duplicate(true)
 	if observation.sense == "sight":
@@ -346,7 +369,7 @@ func _accept(track: Dictionary, observation: Dictionary) -> void:
 			if track.visual_sequence and not track.visual.is_empty() and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual.duplicate(true)
 			else: track.previous_visual = {}
 			track.visual = observation.duplicate(true)
-			track.prediction = _predict(track,observation.observer)
+			track.prediction = _predict(track,observation.observer,observer_pose)
 		track.visual_sequence = true
 	else:
 		track.visual_sequence = false; track.erase("prediction")
@@ -382,7 +405,9 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 		accepted.observer = observer
 		accepted.target = target
 		accepted.layout_ticket = geometry.ticket.duplicate(true)
-		_accept(track,accepted)
+		# Supplied context was sampled before this geometry, with no subsequent
+		# provider handoff on accepted sight. Legacy context callbacks reread pose.
+		_accept(track,accepted,geometry.get("observer_pose",{}) if not supplied_context.is_empty() and accepted.sense == "sight" else {})
 		if accepted.sense == "sight" and target == _core.get_ref().player_actor and geometry.get("hostile",false) and not context.dungeon.is_empty():
 			if not _alerts.has(context.dungeon): _alerts[context.dungeon] = {}
 			_alerts[context.dungeon][observer] = {"minute":minute,"decay":int(_policy.alert_minutes)}
@@ -437,6 +462,8 @@ func advance(packet: Dictionary) -> Dictionary:
 	candidates.sort()
 	var result := {"ok":true,"kind":"settled","interval":packet.interval}
 	if not invalidated.ok: result = invalidated
+	var batch := _pair_samples(paired) if result.ok else {}
+	if result.ok and not batch.get("ok",false): result = batch
 	for observer in selected:
 		if not result.ok: break
 		var profile := _prepare(observer)
@@ -444,7 +471,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		var reassess: bool = _elapsed >= int(_next_reassessment.get(observer,0))
 		if observer in paired:
 			if _can_pair(observer):
-				result = _observe_pair(observer,minute,reassess)
+				result = _observe_pair(observer,minute,reassess,batch)
 				continue
 			# An earlier provider handoff may have introduced another target or
 			# retaliation. Revalidate before taking the ordinary broader path.
@@ -497,9 +524,18 @@ func projection(scope: String, observer: String) -> Dictionary:
 func movement_intent(scope: String, observer: String) -> Dictionary:
 	return _projection(scope,observer,true)
 
-func _projection(scope: String, observer: String, movement_only: bool) -> Dictionary:
+## One callback-free owner read for a tactical update. The normal intent API
+## still revalidates after every later callback; this bundle is never retained.
+func movement_read(scope: String, observer: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var actor: Dictionary = core.enemies.movement_actor(scope,observer,true)
+	var vital: Dictionary = core.actors.movement_capabilities(scope,observer) if actor.ok else {"ok":false}
+	var intent := _projection(scope,observer,true,false) if actor.ok and actor.activated and vital.ok and vital.living else failure("actor_unavailable")
+	return {"actor":actor,"vital":vital,"intent":intent}
+
+func _projection(scope: String, observer: String, movement_only: bool, validate_actor := true) -> Dictionary:
 	if _provider == null or not is_instance_valid(_provider.get_ref()): return failure("perception_provider_unavailable")
-	if scope != _scope or not _actor(observer).ok: return failure("stale")
+	if scope != _scope or (validate_actor and not _actor(observer).ok): return failure("stale")
 	var target: String = _targets.get(observer,"")
 	var track: Dictionary = _tracks.get(observer,{}).get(target,{})
 	var destination: Dictionary = track.get("destination",{}).duplicate(true)
@@ -512,14 +548,14 @@ func _projection(scope: String, observer: String, movement_only: bool) -> Dictio
 
 ## One current prediction, prepared only from accepted visual samples. Reads
 ## never refresh it or query hidden target poses. Actual sight stays continuous.
-func _predict(track: Dictionary, observer: String) -> Dictionary:
+func _predict(track: Dictionary, observer: String, observer_pose: Dictionary = {}) -> Dictionary:
 	var result := {"position":track.visual.position,"sample_ns":track.visual.simulation_ns,"method":"sample"}
 	if not enhanced or track.previous_visual.is_empty(): return result
 	var ns: int = int(track.visual.simulation_ns)-int(track.previous_visual.simulation_ns)
 	if ns <= 0: return result
 	var velocity: Vector3 = (track.visual.position-track.previous_visual.position)/(float(ns)/1e9)
 	if velocity.length() > float(_policy.prediction_speed): return result
-	var pose := _pose(observer,track.visual.layout_ticket)
+	var pose := _pose(observer,track.visual.layout_ticket) if observer_pose.is_empty() else observer_pose
 	if not pose.ok: return result
 	var intercept := intercept_seconds(track.visual.position-pose.position,velocity,float(_policy.prediction_pursuer_speed))
 	if intercept > 0 and intercept <= float(_policy.prediction_ns)/1e9 and (velocity*intercept).length() <= float(_policy.prediction_distance):
@@ -645,6 +681,7 @@ func interval_retired(packet: Dictionary) -> bool:
 	return not packet.is_empty() and packet == _retired_interval and _last_packet.is_empty() and packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(packet)
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	_read_epoch += 1; _paired_perception = false; _batch_perception = false
 	relevance.retire()
 	_candidate_targets.clear(); _bounded_candidates = false
 	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1

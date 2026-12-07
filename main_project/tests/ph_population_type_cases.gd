@@ -88,6 +88,7 @@ func population_gameplay() -> void:
 	routes = PopulationRoutes.new(); routes.host = host; routes.shell = shell; routes.core = core; routes.sandbox = sandbox
 	if DisplayServer.get_name() != "headless": await population_corpse_previews("source-skeleton")
 	if empty_skeleton:
+		await approach_empty_remains()
 		shell.interaction_targets.synchronize(); await frames(2); aim_remains(review_actor)
 		activate_edge(true); activate_edge(false); shell.render(); await tick(2)
 		check("empty remains are handled normally through stock ray","handled",core.interactions.last_result.get("kind"))
@@ -102,16 +103,30 @@ func population_gameplay() -> void:
 	check("source skeleton corpse contents depleted",true,corpse_contents(review_actor).entries.is_empty())
 	await save_branch("skeleton-depleted")
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
+func approach_empty_remains() -> void:
+	var corpse: Dictionary = core.corpses.projection(core.snapshot().session,review_actor)
+	var point := Vector3(corpse.placement.position[0],corpse.placement.position[1],corpse.placement.position[2])
+	for step in 40:
+		aim_remains(review_actor)
+		var position: Vector3 = shell.placement.snapshot().position
+		if Vector2(position.x-point.x,position.z-point.z).length() <= 1.1: break
+		key(KEY_W,true); await tick()
+	key(KEY_W,false); await tick()
+	var position: Vector3 = shell.placement.snapshot().position
+	check("stock player walks into empty-remains inspection range",true,Vector2(position.x-point.x,position.z-point.z).length() <= 1.2)
 func kite_step(aim := true) -> void:
 	if core.enemies._defeated.has(review_actor) or core.snapshot().status == "dead" or not core.gates.simulation(): return
 	if aim: face_enemy(review_actor)
 	var before: Vector3 = shell.placement.snapshot().position
 	var enemy: Vector3 = core.enemies.placement.projection(core.snapshot().session,review_actor).position
 	var distance: float = Vector2(before.x-enemy.x,before.z-enemy.z).length()
-	key(KEY_S,distance < 2.5); key(KEY_W,distance > 2.65)
+	# Keep the scripted player inside striking distance even when the enemy is
+	# stopped at cover/a last clue. Waiting outside reach relied on enemy footwork
+	# to complete this test; it stalled identically before the shared-read change.
+	key(KEY_S,distance < 1.65); key(KEY_W,distance > 1.8)
 	key(KEY_A,blocked_steps > 0 and orbit_left); key(KEY_D,blocked_steps > 0 and not orbit_left)
 	await tick()
-	if before.distance_to(shell.placement.snapshot().position) < 0.005 and distance < 2.5:
+	if before.distance_to(shell.placement.snapshot().position) < 0.005 and distance < 1.65:
 		if blocked_steps == 0: orbit_left = not orbit_left
 		blocked_steps = 20
 	elif blocked_steps > 0: blocked_steps -= 1

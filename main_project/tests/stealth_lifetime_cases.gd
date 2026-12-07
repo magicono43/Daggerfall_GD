@@ -29,10 +29,12 @@ class Clock extends RefCounted:
 class Roster extends RefCounted:
 	var enabled := true
 	func sensory_roster(_scope: String) -> Array: return ["watch-a","watch-b"] if enabled else []
-	func sensory_actor(_scope: String, actor: String) -> Dictionary:
+	func sensory_actor(_scope: String, actor: String, _readonly_ticket := false) -> Dictionary:
 		return {"ok":true,"activated":true,"actor":actor,"sensing":"stock","team":"enemy","reaction":"hostile","layout_ticket":{}}
 class Facts extends RefCounted:
 	var speed := 0.1
+	var batch_calls := 0
+	var pair_calls := 0
 	var prepare_fails := false
 	var on_prepare := Callable()
 	func perception_context(_r: Dictionary) -> Dictionary:
@@ -40,13 +42,21 @@ class Facts extends RefCounted:
 	func perception_relation(_r: Dictionary) -> Dictionary:
 		return {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled relationship"}
 	func perception_outcome(_r: Dictionary) -> Dictionary: return {"ok":false}
+	func perception_pair(r: Dictionary) -> Dictionary:
+		pair_calls += 1
+		return {"ok":true,"relation":perception_relation(r),"context":perception_context(r)}
+	func perception_pairs(r: Dictionary) -> Dictionary:
+		batch_calls += 1
+		var pairs := {}
+		for actor: String in r.observers: pairs[actor] = {"ok":true,"relation":perception_relation(r),"context":perception_context(r)}
+		return {"ok":true,"pairs":pairs}
 	func perception_prepare_practice(_r: Dictionary) -> Dictionary:
 		if on_prepare.is_valid():
 			var callback := on_prepare; on_prepare = Callable(); callback.call()
 		return {"ok":not prepare_fails}
 class Senses extends "res://scripts/npc/sensing.gd":
 	var geometry_fails := false
-	func _geometry(_observer: String, _target: String, _observation_only := false) -> Dictionary:
+	func _geometry(_observer: String, _target: String, _observation_only := false, _read: Variant = null) -> Dictionary:
 		if geometry_fails: return {"ok":false,"kind":"geometry_unavailable"}
 		return {"ok":true,"distance":5.0,"visible":false,"acoustic":false,"clue_clear":true,"position":Vector3.ZERO,"ticket":{"request":{"layout":"test-layout","content_ticket":1,"core_ticket":{}}}}
 class Reconstruction extends RefCounted:
@@ -198,6 +208,17 @@ func run() -> void:
 	core.actors.definitions.sense.practice_amount = 0; sensing._content = -1
 	check("zero-use DATA policy settles",true,step(4).ok)
 	check("zero-use report has no residue",[10,true,5],[practice(),pending_empty(),sensing._practice_cursor])
+	drop()
+	setup("stealth-batch")
+	var binding := {"npc_perception":true,"npc_perception_pair":true,"npc_perception_batch":true,"npc_perception_targets":["player"],"owner":"NPC","lifetime":"session","ready":true,"provider":provider}
+	check("explicit pure batch provider binds",true,sensing.bind("stealth-batch",[binding]).ok)
+	check("real Stealth formula settles with a prepared crowd",true,step(0).ok)
+	check("real formula handoff invalidates later prepared pairs",[1,1],[provider.batch_calls,provider.pair_calls])
+	check("batched real roll keeps once-only practice and release",[1,true],[practice(),pending_empty()])
+	binding.npc_perception_batch = 1
+	check("batch capability requires an explicit boolean",false,sensing.bind("stealth-batch",[binding]).ok)
+	binding.npc_perception_batch = true; binding.npc_perception_pair = false
+	check("batch capability requires ordinary pair fallback",false,sensing.bind("stealth-batch",[binding]).ok)
 	drop()
 	await process_frame
 	print(JSON.stringify({"suite":"stealth-lifetime","checks":checks,"failures":failures,"ok":failures.is_empty()}))

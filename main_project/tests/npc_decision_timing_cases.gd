@@ -13,7 +13,7 @@ class Owners extends RefCounted:
 	var sensing := {"_elapsed":100000000}
 class Movement extends "res://scripts/npc/movement.gd":
 	var preparation_ns := 62500000
-	func _profile(_actor: String) -> Dictionary: return {"ok":true,"value":{"preparation_ns":preparation_ns}}
+	func _profile(_actor: String, _supplied_actor: Dictionary = {}) -> Dictionary: return {"ok":true,"value":{"preparation_ns":preparation_ns}}
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})

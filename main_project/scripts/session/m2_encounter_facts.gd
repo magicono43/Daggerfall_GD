@@ -25,7 +25,7 @@ func services() -> Array:
 	for opponent: Dictionary in _scenario.requirements.opponents: slots.append(opponent.slot)
 	return [
 		{"role":"m2-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().actors,"death_prevention":_core.get_ref().actors.ENCOUNTER_PREVENTION},
-		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_movement":true,"npc_decision_preparation":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
+		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_perception_batch":true,"npc_movement":true,"npc_decision_preparation":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
 		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact}
 	]
 func _context(scope: String) -> Dictionary:
@@ -86,8 +86,11 @@ func perception_context(r: Dictionary) -> Dictionary:
 func _perception_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok or not b.ok: return fail()
+	return _perception_target(r.target,b,pair.context)
+
+func _perception_target(target: String, b: Dictionary, context: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if r.target != core.player_actor: return fail("Unsupported perception target.")
+	if target != core.player_actor: return fail("Unsupported perception target.")
 	var shell: RefCounted = _shell.get_ref()
 	var motion: Dictionary = shell.ground.last if shell.ground.last.get("session","") == _scope else {}
 	var gait: Dictionary = motion.get("gait",{})
@@ -97,13 +100,35 @@ func _perception_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var fraction := 0.0
 	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
 		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)
-	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":pair.context.visit,"provenance":"Actual MOVE velocity relative to its RULE-resolved standing walk reference; CHAR no-effects proof; authored dry dungeon"}
+	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":context.visit,"provenance":"Actual MOVE velocity relative to its RULE-resolved standing walk reference; CHAR no-effects proof; authored dry dungeon"}
 
 ## Opt-in pure pair facts. The shared WORLD/ITEM/CHAR proof is evaluated once
 ## here, never cached across calls, movement, settings or mod provider changes.
 func perception_pair(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
 	return {"ok":true,"relation":_relation_facts(r,pair),"context":_perception_facts(r,pair)}
+
+## Pure crowd read: shared WORLD/ITEM/player facts have no intervening writes.
+## NPC consumes these only until its next formula/provider callback, then falls
+## back to ordinary pairs. Individual failures remain individual ordered results.
+func perception_pairs(r: Dictionary) -> Dictionary:
+	if not r.get("observers") is Array: return fail("Explicit unique observer IDs required.")
+	var seen := {}
+	for observer: Variant in r.observers:
+		if not preload("res://scripts/mod/package_library.gd").valid_id(observer) or seen.has(observer): return fail("Explicit unique observer IDs required.")
+		seen[observer] = true
+	var context := _context(r.get("session",""))
+	if not context.ok: return context
+	var core: RefCounted = _core.get_ref()
+	var target: String = core.player_actor
+	var b: Dictionary = core.actors.encounter_capabilities(_scope,target)
+	var shared := _perception_target(target,b,context) if b.ok else fail()
+	var pairs := {}
+	for observer: String in r.observers:
+		var a: Dictionary = core.actors.encounter_capabilities(_scope,observer)
+		var request := {"session":_scope,"observer":observer,"target":target}
+		pairs[observer] = {"ok":true,"relation":_relation_facts(request,{"a":a,"b":b,"context":context}),"context":shared.duplicate() if a.ok and b.ok else fail()}
+	return {"ok":true,"pairs":pairs}
 func perception_prepare_practice(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok or r.actor != _core.get_ref().player_actor: return fail()
 	return _shell.get_ref().ground.retry_activity()
@@ -135,8 +160,8 @@ func movement_media(r: Dictionary) -> Dictionary:
 	var context := _context(r.get("session",""))
 	return _media_facts(r,context)
 func _media_facts(r: Dictionary, context: Dictionary) -> Dictionary:
-	if not context.ok or r.layout_ticket != _core.get_ref().world.native_layout_ticket(context.layout): return fail()
-	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment(r.layout_ticket)
+	if not context.ok or not _core.get_ref().world.layout_ticket_matches(context.layout,r.layout_ticket): return fail()
+	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment_facts(r.layout_ticket)
 	if not env.get("ok",false) or env.get("water") != "dry": return fail("Declared dry LOC media required.")
 	return {"ok":true,"revision":context.revision,"bounds":env.bounds,"water":[],"hazards":[],"provenance":"Actual ready LOC authored dry actor environment; no executing action/hazard owner"}
 ## Pure route-independent dry facts, consumed only in this synchronous attempt.

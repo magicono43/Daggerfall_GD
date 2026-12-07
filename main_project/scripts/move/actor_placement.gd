@@ -6,6 +6,9 @@ var assembly: Node
 var _core: WeakRef
 var _bodies := {}
 var _combat_bodies := {} # Object identity -> stable actor; maintained with custody.
+var _body_cells := {} # Current capsule cells only; no past positions or SAVE data.
+var _cell_bodies := {}
+const BODY_CELL_METRES := 2.0
 var _receipts := {}
 var _busy := false
 var _native_permit := {}
@@ -21,6 +24,7 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	var node: CharacterBody3D = _bodies[actor].node
 	# Living collision is retired only after the actual current pose is captured.
 	node.collision_layer = 0; node.collision_mask = 0
+	_index_body(actor)
 	return {"ok":true,"sole":[sole.x,sole.y,sole.z],"forward":[pose.forward.x,pose.forward.y,pose.forward.z],"shape":pose.shape.duplicate(true)}
 
 ## Native validation preserves the settled remains centre. It neither repeats
@@ -96,6 +100,7 @@ func _exit_tree() -> void:
 	for entry: Dictionary in _bodies.values():
 		if is_instance_valid(entry.motor): entry.motor.free()
 	_bodies.clear(); _combat_bodies.clear(); _receipts.clear()
+	_body_cells.clear(); _cell_bodies.clear()
 
 func bind(core: RefCounted, locations: Node) -> void:
 	_core = weakref(core)
@@ -269,12 +274,14 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	motor.configure(actor,collider,assembly,r.layout_ticket)
 	_bodies[r.actor] = {"node":actor,"motor":motor,"request":r.duplicate(true),"sequence":0,"last":{},"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
 	_combat_bodies[actor.get_instance_id()] = r.actor
+	_index_body(r.actor)
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
 	_busy = false
 	return result
 
 func remove(scope: String, actor: String) -> void:
 	if not _bodies.has(actor) or _bodies[actor].session != scope: return
+	_unindex_body(actor)
 	var body: Node = _bodies[actor].node
 	if is_instance_valid(body): _combat_bodies.erase(body.get_instance_id())
 	_bodies[actor].motor.free()
@@ -362,9 +369,48 @@ static func capsule_route_overlaps(from: Vector3, to: Vector3, height: float, ra
 	if maxf(from.x,to.x)+combined < other_position.x or minf(from.x,to.x)-combined > other_position.x or maxf(from.z,to.z)+combined < other_position.z or minf(from.z,to.z)-combined > other_position.z: return false
 	var closest := Geometry3D.get_closest_points_between_segments(from,to,other_position-Vector3.UP*axis,other_position+Vector3.UP*axis)
 	return closest[0].distance_squared_to(closest[1]) < combined*combined
+## A conservative broad phase owned by MOVE. Capsule movement/resize publishes
+## membership synchronously; each candidate is still tested at its live pose.
+static func _cell_range(bounds: AABB) -> Array:
+	return [Vector3i((bounds.position/BODY_CELL_METRES).floor()),Vector3i((bounds.end/BODY_CELL_METRES).floor())]
+func _unindex_body(actor: String) -> void:
+	for cell: Vector3i in _body_cells.get(actor,[]):
+		_cell_bodies[cell].erase(actor)
+		if _cell_bodies[cell].is_empty(): _cell_bodies.erase(cell)
+	_body_cells.erase(actor)
+func _index_body(actor: String) -> void:
+	var state: Dictionary = _bodies[actor]
+	var shape: CapsuleShape3D = state.motor._shape.shape
+	var extent := Vector3(shape.radius,shape.height*0.5,shape.radius)
+	var limits := _cell_range(AABB(state.node.global_position-extent,extent*2))
+	var cells := []
+	if state.node.collision_layer != 0:
+		for x in range(limits[0].x,limits[1].x+1):
+			for y in range(limits[0].y,limits[1].y+1):
+				for z in range(limits[0].z,limits[1].z+1): cells.append(Vector3i(x,y,z))
+	if _body_cells.has(actor) and cells == _body_cells[actor]: return
+	_unindex_body(actor)
+	_body_cells[actor] = cells
+	for cell: Vector3i in cells:
+		if not _cell_bodies.has(cell): _cell_bodies[cell] = {}
+		_cell_bodies[cell][actor] = true
+func _nearby_bodies(bounds: AABB) -> Array:
+	# Controlled/legacy compositions without indexed construction stay complete.
+	if _body_cells.size() != _bodies.size(): return _bodies.keys()
+	var limits := _cell_range(bounds)
+	var size: Vector3i = limits[1]-limits[0]+Vector3i.ONE
+	if size.x*size.y*size.z >= maxi(1,ceili(_bodies.size()*0.5)): return _bodies.keys()
+	var actors := {}
+	for x in range(limits[0].x,limits[1].x+1):
+		for y in range(limits[0].y,limits[1].y+1):
+			for z in range(limits[0].z,limits[1].z+1):
+				for actor: String in _cell_bodies.get(Vector3i(x,y,z),{}): actors[actor] = true
+	return actors.keys()
 func ground_route_clear(scope: String, ticket: Dictionary, from: Vector3, to: Vector3, height: float, radius: float, margin: float) -> bool:
 	var lo := from.min(to); var hi := from.max(to)
-	for state: Dictionary in _bodies.values():
+	var extent := Vector3(radius+margin,height*0.5+margin,radius+margin)
+	for actor: String in _nearby_bodies(AABB(lo-extent,hi-lo+extent*2)):
+		var state: Dictionary = _bodies[actor]
 		if state.session != scope or state.layout_ticket != ticket or not is_instance_valid(state.node) or state.node.collision_layer == 0: continue
 		var shape: CapsuleShape3D = state.motor._shape.shape
 		var position: Vector3 = state.node.global_position
@@ -441,7 +487,8 @@ func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tun
 	var route_bounds := AABB(checked.path[0],Vector3.ZERO)
 	for point: Vector3 in checked.path: route_bounds = route_bounds.expand(point)
 	var moving_shape: CapsuleShape3D = state.motor._shape.shape
-	for other in _bodies:
+	var query_extent := Vector3(moving_shape.radius+float(tuning.motion_margin),moving_shape.height*0.5+float(tuning.motion_margin),moving_shape.radius+float(tuning.motion_margin))
+	for other in _nearby_bodies(AABB(route_bounds.position-query_extent,route_bounds.size+query_extent*2)):
 		if other == actor or _bodies[other].session != scope: continue
 		var occupied: Dictionary = _bodies[other]
 		if occupied.node.collision_layer == 0: continue
@@ -483,7 +530,7 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 	if not valid.ok: return valid
 	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
 	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
-	var loaded: Dictionary = assembly.actor_environment(r.layout_ticket)
+	var loaded: Dictionary = assembly.actor_environment_facts(r.layout_ticket) if assembly.has_method("actor_environment_facts") else assembly.actor_environment(r.layout_ticket)
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
 	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0)
 	if checked.ok:
@@ -500,6 +547,7 @@ func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: D
 	if checked.ok:
 		performed = s.motor.perform(checked,tuning)
 		s.position = s.node.global_position
+		_index_body(r.actor)
 	s.node.basis = Basis.looking_at(r.forward,Vector3.UP)
 	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":performed.blocked}
 	result.path = performed.path.duplicate()
@@ -518,4 +566,5 @@ func clearance(owner: RefCounted, scope: String, actor: String, ticket: Dictiona
 	shape.height = height
 	s.node.global_position = centre
 	s.position = centre
+	_index_body(actor)
 	return {"ok":true,"height":height}

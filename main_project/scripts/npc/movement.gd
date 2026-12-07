@@ -134,9 +134,11 @@ func profile(actor: String) -> Dictionary:
 	return {"ok":true,"value":read.value.duplicate(true)} if read.ok else read
 
 ## Owner-internal borrowed definition. Never passed to a provider or mutated.
-func _profile(actor: String) -> Dictionary:
+func _profile(actor: String, supplied_actor: Dictionary = {}) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var a: Dictionary = core.enemies.movement_actor(_scope,actor,true)
+	# A caller may reuse its current read only before a callback/commit. No actor
+	# projection or binding authorization is kept with the definition cache.
+	var a: Dictionary = core.enemies.movement_actor(_scope,actor,true) if supplied_actor.is_empty() else supplied_actor
 	if not a.ok: return a
 	var content: int = core.actors.definitions.content_ticket()
 	if content != _content: _profiles.clear(); _content = content
@@ -205,7 +207,8 @@ func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dic
 	for volume in [c.bounds]+c.water:
 		if not volume is AABB or not volume.position.is_finite() or not volume.size.is_finite() or volume.size.x <= 0 or volume.size.y <= 0 or volume.size.z <= 0 or volume.position.abs().length() > 16384 or volume.size.length() > 32768: return failure("invalid_medium_bounds")
 	var extent := Vector3(float(shape.radius),float(shape.height)*0.5,float(shape.radius))
-	var loaded: Dictionary = _core.get_ref().enemies.placement.assembly.actor_environment(ticket)
+	var geometry: Object = _core.get_ref().enemies.placement.assembly
+	var loaded: Dictionary = geometry.actor_environment_facts(ticket) if geometry.has_method("actor_environment_facts") else geometry.actor_environment(ticket)
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
 	for position: Vector3 in points:
 		if not loaded.bounds.has_point(position-extent) or not loaded.bounds.has_point(position+extent): return failure("outside_loaded_geometry")
@@ -410,17 +413,16 @@ func advance(packet: Dictionary) -> Dictionary:
 
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var a: Dictionary = core.enemies.movement_actor(_scope,actor,true)
-	var intent: Dictionary = core.sensing.movement_intent(_scope,actor)
+	var sampled: Dictionary = core.sensing.movement_read(_scope,actor)
+	var a: Dictionary = sampled.actor
+	var intent: Dictionary = sampled.intent
 	if not a.ok: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
-	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
+	var vital: Dictionary = sampled.vital
 	if not vital.ok: return vital
 	if not vital.living: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
 	if not intent.ok: return intent # Technical sensing failure retains the maneuver.
-	var progression: Dictionary = core.actors.enemy_generation_context(_scope,actor)
-	if not progression.ok: return progression
-	a.level = progression.level
-	var read := _profile(actor)
+	a.level = vital.level
+	var read := _profile(actor,a)
 	if not read.ok: return read
 	var p: Dictionary = read.value
 	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)

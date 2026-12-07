@@ -855,6 +855,16 @@ func actor_environment(ticket: Dictionary) -> Dictionary:
 	var maximum := Vector3(high[0],high[1],high[2])
 	return {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum,maximum-minimum),"provenance":environment.provenance.duplicate(true)}
 
+## Narrow current facts for movement. No copied ticket/provenance on a hot point
+## read; the exact same LOC view fences still apply to every invocation.
+func actor_environment_facts(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	var environment: Dictionary = view.get("actor_environment",{})
+	if environment.is_empty(): return _result("actor_environment_unavailable")
+	var low: Array = environment.bounds.minimum; var high: Array = environment.bounds.maximum
+	var minimum := Vector3(low[0],low[1],low[2]); var maximum := Vector3(high[0],high[1],high[2])
+	return {"ok":true,"water":environment.water,"bounds":AABB(minimum,maximum-minimum)}
+
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
