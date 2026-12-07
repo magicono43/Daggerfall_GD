@@ -1,3 +1,20 @@
+## 2026-12-07 engine NPC motor and timed preparation
+
+Compacted/verified 43 exact inactive owned roots after all launchers returned and
+ordinary engine/decoder inventory was empty. Removed 749 isolated files /
+52,943,305 logical bytes; verified 464 recovery members and 894 retained evidence
+hashes. Original failures, source/input identities, native/mod recovery archives,
+logs and necessary captures remain. Seventy-eight large JSON files (133,297,228
+logical bytes) retain identical hashes and paths under transparent NTFS
+compression; allocated savings were not measured. No copied project/full build/
+export was created. Exact containment/no-reparse checks and archive verification
+guarded native PowerShell cleanup; older task roots, real player storage and
+external/reference/base inputs were untouched. See the
+[focused evidence](evidence/PH-ENGINE-PURSUIT-2026-12-07.md) and
+`main_project/tests/.runs/ph-engine-pursuit-dev/{owned-roots,cleanup-verification,evidence-compression,final-verification}.json`.
+Crowd 60 FPS and a valid sustained stair-crowd comparison remain unestablished;
+no comprehensive/export or parent acceptance gate is closed.
+
 ## 2026-12-07 lean NPC pursuit and remains recovery
 
 Compacted/verified 19 exact inactive owned roots after launchers returned and

@@ -23,6 +23,72 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Native NPC motor and timed preparation, 2026-12-07
+
+The user's follow-up supersedes the lean/certified implementation choice below:
+there is now one NPC engine-driven motor, with no `ground_motor` DATA field or
+public old/new switch. `PhysicsServer3D.body_test_motion` supplies full capsule
+travel, contact and recovery. Bounded step/slide/floor following replaces the
+player solver at each 5 cm. Pure planning, current registry occupancy and loaded/
+media bounds run before atomic application of the checked native path. No yield
+or provider handoff can intervene; commitment does not repeat the same native
+solver. Actual path/shape and partial safe travel remain with MOVE and existing
+media/contact recovery. Player movement and unsupported locomotion gates remain.
+
+An atomic dry attempt's validated empty hazard/water proof also completes its
+no-contact classification: no provider handoff occurs between that proof and the
+physical commit. It creates no pending media work or second empty classification
+callback. Ordinary/hazard/wet/fallback/impulse paths retain their fresh post-move
+classification and required delivery. The proof is local to the synchronous
+attempt, never a saved flag or permission reused by the next fragment.
+
+Settled physical capsules are validated without expanding their volume into
+touching walls; native movement retains its collision margin. Continued SAVE
+placement uses the same physical volume and short full-capsule support. Rounded
+cap contact can precede centre crossing at a riser, with a centre-floor ray within
+the declared step height. Bounded secondary settlement handles tread-edge
+separation. This is intentionally different footwork, pending user playtest, not
+exact Unity controller parity.
+
+Native safe endpoints can have microscopic concave-triangle contact. Continued
+volume accepts only complete, unsaturated contact pairs within the smaller of
+1 mm and the movement margin; deep embedding still rejects. Detached SAVE support
+uses a capsule witness inset by that precision, with zero query expansion, because
+`cast_motion` skips initially touching colliders (a riser and floor can share one
+mesh). The exact full saved volume is checked separately; neither saved pose nor
+live body changes. The short support distance and centre-floor requirement remain.
+Continued occupancy uses actual rounded capsules; fresh construction retains its
+conservative padding. Long tactical route proposals reject deflected partial
+paths. Floor settling alone cannot count as forward progress through a door.
+
+Player posture and ground commitment check current registry capsules. A physical
+volume query may resolve an exact registered NPC hit against that body's current
+capsule and exclude an obsolete snapshot hit; true overlap, unknown bodies and
+static walls remain blocking. Only actual query hits need this additional read.
+Conservative primitive bounds prune distant candidates before exact capsule
+separation, with native margins included. No collision observation crosses a
+provider handoff or physics update.
+
+Optional service capability `npc_decision_preparation:true` lets NPC request
+`prepare_observed:false` in `movement_context`/`movement_plan_context` between
+preparation ticks. Providers must still return fresh own movement restrictions
+and media authority; only observed target decision facts may be omitted. NPC
+validates a newly supplied observed fact and retains its honest sample time for
+the current target's preparation window. Other providers keep the original
+fresh behavior. COMBAT permissions, paralysis, impulses, collision and media
+checks remain continuous. Opt-in is part of the current service binding, not SAVE.
+
+DATA optional `preparation_ns` defaults to 62,500,000 ns and `route_ns` to
+750,000,000 ns; both validate in 1 ms–10 s. Existing tactical choice windows remain.
+A useful detour is followed before retrying a direct route or drawing tactics;
+arrival, blockage, timeout and scope/target/mode/settings changes invalidate it.
+NPC owns current `preparation {next_ns,observed}` and `route_until`. They are
+optional validated current facts in native state, released at expiry/invalidation
+or actor/session retirement, without offline time or action histories. Absent
+fields in supported earlier current-state payloads remain valid. Existing native
+full-height, unfinished-contact and aggregate reconstruction gates remain.
+See [focused evidence and outstanding gates](evidence/PH-ENGINE-PURSUIT-2026-12-07.md).
+
 ### Lean NPC flat-ground path, 2026-12-07
 
 The user authorizes a DFU-inspired lean NPC motor. Optional DATA profile field

@@ -123,7 +123,9 @@ func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dicti
 	if continued:
 		var selected: Dictionary = core.movement.profile(r.actor)
 		if not selected.ok: _native_permit.clear(); return selected
-		_native_permit["margin"] = selected.value.surface.motion_margin
+		# A continued native contact is not an overlap of the actual capsule.
+		# Motion uses its skin; restore must not expand a settled body into a wall.
+		_native_permit["margin"] = 0.0
 		_native_permit["surface"] = selected.value.surface.duplicate(true)
 	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
 	if result.ok: release_construction(r) # Native link consumed placement; current body survives.
@@ -194,7 +196,9 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var volume := _query(shape,centre,excluded)
 	if _native_permit.get("request") == r and _native_permit.has("margin"): volume.margin = _native_permit.margin
 	var overlaps := space.intersect_shape(volume,4)
-	if not overlaps.is_empty(): return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
+	if not overlaps.is_empty():
+		var touching: bool = _native_permit.get("request") == r and _native_permit.has("surface") and preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,minf(0.001,float(_native_permit.surface.motion_margin)))
+		if not touching: return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
 	if not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
@@ -226,6 +230,10 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		# Confirmed-dead capsules have retired blocking layers. Their retained
 		# death/placement associations must not act as invisible occupants.
 		if incumbent.node.collision_layer == 0: continue
+		if _native_permit.get("request") == r and _native_permit.has("margin"):
+			var actual_shape: CapsuleShape3D = incumbent.motor._shape.shape
+			if capsule_route_overlaps(centre,centre,shape.height,shape.radius,incumbent.node.global_position,actual_shape.height,actual_shape.radius,0.0): return failure("occupied")
+			continue # Continued contact uses the rounded capsule, not fresh source padding.
 		var delta: Vector3 = centre-incumbent.position
 		if absf(delta.y) < (float(body.height)+float(incumbent.body.height))*0.5 and Vector2(delta.x,delta.z).length() < float(body.radius)+float(incumbent.body.radius)+0.01: return failure("occupied")
 	return {"ok":true,"kind":"valid","position":centre,"sole":sole,"shape":{"radius":body.radius,"height":body.height},"placement_committed":false}
@@ -355,34 +363,54 @@ static func capsule_route_overlaps(from: Vector3, to: Vector3, height: float, ra
 	var closest := Geometry3D.get_closest_points_between_segments(from,to,other_position-Vector3.UP*axis,other_position+Vector3.UP*axis)
 	return closest[0].distance_squared_to(closest[1]) < combined*combined
 func ground_route_clear(scope: String, ticket: Dictionary, from: Vector3, to: Vector3, height: float, radius: float, margin: float) -> bool:
+	var lo := from.min(to); var hi := from.max(to)
 	for state: Dictionary in _bodies.values():
 		if state.session != scope or state.layout_ticket != ticket or not is_instance_valid(state.node) or state.node.collision_layer == 0: continue
 		var shape: CapsuleShape3D = state.motor._shape.shape
-		if capsule_route_overlaps(from,to,height,radius,state.node.global_position,shape.height,shape.radius,margin): return false
+		var position: Vector3 = state.node.global_position
+		var combined := radius+shape.radius+margin
+		if position.x < lo.x-combined or position.x > hi.x+combined or position.z < lo.z-combined or position.z > hi.z+combined: continue
+		if position.y < lo.y-(height+shape.height)*0.5-margin or position.y > hi.y+(height+shape.height)*0.5+margin: continue
+		if capsule_route_overlaps(from,to,height,radius,position,shape.height,shape.radius,margin): return false
 	return true
+
+## The physics query snapshot can retain a body's old pose during this packet.
+## Callers first check current registry capsules, then may exclude only these
+## exact owned bodies from the stale snapshot; unknown bodies remain blocking.
+func current_body(scope: String, ticket: Dictionary, node: Object) -> bool:
+	if not is_instance_valid(node): return false
+	var actor: String = _combat_bodies.get(node.get_instance_id(),"")
+	return _bodies.has(actor) and _bodies[actor].node == node and _bodies[actor].session == scope and _bodies[actor].layout_ticket == ticket
+
+func current_body_overlaps(scope: String, ticket: Dictionary, node: Object, shape: CapsuleShape3D, position: Vector3, margin: float) -> bool:
+	if not current_body(scope,ticket,node): return true
+	var state: Dictionary = _bodies[_combat_bodies[node.get_instance_id()]]
+	if node.collision_layer == 0: return false
+	var other: CapsuleShape3D = state.motor._shape.shape
+	return capsule_route_overlaps(position,position,shape.height,shape.radius,node.global_position,other.height,other.radius,margin)
 
 func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref() if _core != null else null
 	return core != null and owner == core.movement and core.snapshot().session == scope and core.gates.simulation() and _bodies.has(actor) and _bodies[actor].session == scope and _bodies[actor].layout_ticket == ticket and _current(_bodies[actor].request)
 
-## Pure bounded route probe; shares the player's capsule support/step kernel.
-func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0, ground_motor := "certified") -> Dictionary:
-	if not measure_motion: return _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height,ground_motor)
+## Pure bounded native NPC route; planning never moves the physical body.
+func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
+	if not measure_motion: return _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
 	var started := Time.get_ticks_usec()
-	var result := _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height,ground_motor)
+	var result := _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
 	if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
 	var sample: Dictionary = motion_costs[actor]
 	sample.calls += 1; sample.long_calls += int(displacement.length() > 0.5); sample.usec += Time.get_ticks_usec()-started
 	var kind: String = result.get("kind","clear" if result.ok else "unavailable")
 	sample.results[kind] = int(sample.results.get(kind,0))+1
 	return result
-func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0, ground_motor := "certified") -> Dictionary:
+func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 	if not _motion_current(owner,scope,actor,ticket): return failure("stale")
-	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"] or ground_motor not in ["certified","flat-sweep"]: return failure("invalid_segment")
+	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
 	var position: Vector3 = state.node.global_position
-	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position,ground_motor)
+	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position)
 	var original: CollisionShape3D = state.motor._shape
 	if not is_finite(clearance_height) or clearance_height < float(state.body.radius)*2 or clearance_height > float(state.body.height): return failure("invalid_clearance")
 	position += Vector3.UP*(clearance_height-float(original.shape.height))*0.5
@@ -392,93 +420,52 @@ func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	var query_shape := CollisionShape3D.new()
 	query_shape.shape = _shape({"radius":state.body.radius,"height":clearance_height})
 	state.motor._shape = query_shape
-	var result := _probe_body_motion(scope,actor,displacement,tuning,mode,position,ground_motor)
+	var result := _probe_body_motion(scope,actor,displacement,tuning,mode,position)
 	state.motor._shape = original
 	query_shape.free()
 	return result
 
-func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3, ground_motor := "certified") -> Dictionary:
-	var motor: Node3D = _bodies[actor].motor
-	motor.begin_query_scope(tuning,ground_motor)
-	var result := _probe_body_motion_checked(scope,actor,displacement,tuning,mode,position)
-	motor.end_query_scope()
-	return result
-func _probe_body_motion_checked(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3) -> Dictionary:
+func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3) -> Dictionary:
 	var state: Dictionary = _bodies[actor]
 	var core: RefCounted = _core.get_ref()
 	var player: Dictionary = core.placement.sensory_pose(scope,state.layout_ticket) if is_instance_valid(core.placement) and not core.player_actor.is_empty() else {}
-	var path: Array = [position]
-	var pieces: int = maxi(1,ceili(displacement.length()/minf(float(tuning.probe_stride),float(state.body.radius)*0.25)))
-	if pieces > 1024: return failure("segment_capacity")
-	var lean: bool = mode == "ground" and state.motor._ground_motor == "flat-sweep"
-	# These bodies cannot commit/move during this synchronous pure probe. Take
-	# current primitive values once, preserving registry order and exact tests.
-	# Rebuild after every handoff/probe; no occupancy observation crosses a frame.
+	var started: int = Time.get_ticks_usec() if measure_motion else 0
+	var checked: Dictionary = state.motor.segment(position,displacement,tuning,mode == "ground")
+	if measure_motion:
+		if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
+		motion_costs[actor].segments += 1; motion_costs[actor].motor_usec += Time.get_ticks_usec()-started
+	if not checked.ok: return checked
+	# The engine handles static contacts. MOVE's current registry additionally
+	# catches neighboring actors moved earlier in this same physics packet.
 	var occupants := []
-	var travel := displacement.length()
-	# Each kernel fragment follows at most its requested horizontal length.
-	# Vertical following additionally permits a bounded step/drop per fragment.
-	# Float32 roundoff padding only enlarges this candidate set; the original
-	# per-position occupancy test below still decides whether motion is blocked.
-	var roundoff := (1.0+position.length()+travel)*0.000001*float(pieces)
-	var vertical := travel+float(pieces)*(maxf(float(tuning.step_up),float(tuning.step_down))+float(tuning.contact_gap)+float(tuning.motion_margin)*3.0)+roundoff
+	var route_bounds := AABB(checked.path[0],Vector3.ZERO)
+	for point: Vector3 in checked.path: route_bounds = route_bounds.expand(point)
+	var moving_shape: CapsuleShape3D = state.motor._shape.shape
 	for other in _bodies:
 		if other == actor or _bodies[other].session != scope: continue
 		var occupied: Dictionary = _bodies[other]
 		if occupied.node.collision_layer == 0: continue
+		var radius: float = moving_shape.radius+float(occupied.body.radius)+float(tuning.motion_margin)
+		var height: float = (moving_shape.height+occupied.motor._shape.shape.height)*0.5+float(tuning.motion_margin)
 		var centre: Vector3 = occupied.node.global_position
-		var radius: float = float(state.body.radius)+float(occupied.body.radius)+float(tuning.motion_margin)
-		var delta: Vector3 = centre-position
-		if absf(delta.x) > travel+radius+roundoff or absf(delta.z) > travel+radius+roundoff: continue
-		var height: float = occupied.motor._shape.shape.height
-		if absf(delta.y) > vertical+(float(state.motor._shape.shape.height)+height)*0.5: continue
-		occupants.append([centre,height,radius])
-	if lean:
-		# DFU treats other actors as obstacles, rather than searching for a step
-		# onto them. Check current MOVE capsules before expensive terrain recovery;
-		# this also covers bodies not yet visible in the physics broad phase.
-		var sole_y: float = position.y-float(state.motor._shape.shape.height)*0.5
+		if centre.x < route_bounds.position.x-radius or centre.x > route_bounds.end.x+radius or centre.z < route_bounds.position.z-radius or centre.z > route_bounds.end.z+radius: continue
+		if centre.y < route_bounds.position.y-height or centre.y > route_bounds.end.y+height: continue
+		occupants.append([centre,occupied.motor._shape.shape.height,occupied.body.radius])
+	var shape: CapsuleShape3D = state.motor._shape.shape
+	for index in range(1,checked.path.size()):
+		var from: Vector3 = checked.path[index-1]; var to: Vector3 = checked.path[index]
+		if player.get("ok",false) and capsule_route_overlaps(from,to,shape.height,shape.radius,player.position,player.shape.height,player.shape.radius,float(tuning.motion_margin)): return failure("occupied")
 		for occupied: Array in occupants:
-			if absf(sole_y-(Vector3(occupied[0]).y-float(occupied[1])*0.5)) > float(tuning.contact_gap)*2: continue
-			if capsule_route_overlaps(position,position+displacement,state.motor._shape.shape.height,state.motor._shape.shape.radius,occupied[0],occupied[1],float(occupied[2])-float(state.body.radius)-float(tuning.motion_margin),float(tuning.motion_margin)): return failure("occupied")
-	var flat: Dictionary = state.motor.flat_route(position,displacement,tuning) if lean else {}
-	# A failed whole-route fast path must not add another speculative attempt at
-	# every detailed fragment. Query observations still end at this pure probe.
-	state.motor._ground_motor = "certified"
-	if flat.get("ok",false):
-		var flat_path: Array = [position,position+displacement,flat.position]
-		# Check the performed across/down segments, not their diagonal chord.
-		for index in 2:
-			if player.get("ok",false) and capsule_route_overlaps(flat_path[index],flat_path[index+1],state.motor._shape.shape.height,state.motor._shape.shape.radius,player.position,player.shape.height,player.shape.radius,float(tuning.motion_margin)): return failure("occupied")
-			for occupied: Array in occupants:
-				if capsule_route_overlaps(flat_path[index],flat_path[index+1],state.motor._shape.shape.height,state.motor._shape.shape.radius,occupied[0],occupied[1],float(occupied[2])-float(state.body.radius)-float(tuning.motion_margin),float(tuning.motion_margin)): return failure("occupied")
-		return {"ok":true,"position":flat.position,"path":flat_path,"shape":{"radius":float(state.motor._shape.shape.radius),"height":float(state.motor._shape.shape.height)}}
-	for index in pieces:
-		var previous := position
-		var started: int = Time.get_ticks_usec() if measure_motion else 0
-		var checked: Dictionary = state.motor.segment(position,displacement/float(pieces),tuning,mode == "ground")
-		if measure_motion:
-			if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
-			motion_costs[actor].segments += 1; motion_costs[actor].motor_usec += Time.get_ticks_usec()-started
-		if not checked.ok: return checked
-		path.append_array(checked.get("via",[]))
-		position = checked.position
-		path.append(position)
-		if player.get("ok",false) and capsule_route_overlaps(previous,position,state.motor._shape.shape.height,state.motor._shape.shape.radius,player.position,player.shape.height,player.shape.radius,float(tuning.motion_margin)): return failure("occupied")
-		# Newly committed/moved occupants can precede the physics server's broad
-		# phase synchronization. The live MOVE registry closes that same-frame gap.
-		for occupied: Array in occupants:
-			var delta: Vector3 = position-Vector3(occupied[0])
-			if absf(delta.y) < (float(state.motor._shape.shape.height)+float(occupied[1]))*0.5 and Vector2(delta.x,delta.z).length() < float(occupied[2]): return failure("occupied")
-	return {"ok":true,"position":position,"path":path,"shape":{"radius":float(state.motor._shape.shape.radius),"height":float(state.motor._shape.shape.height)}}
+			if capsule_route_overlaps(from,to,shape.height,shape.radius,occupied[0],occupied[1],occupied[2],float(tuning.motion_margin)): return failure("occupied")
+	return {"ok":true,"position":checked.position,"path":checked.path,"deflected":checked.get("deflected",false),"shape":{"radius":float(shape.radius),"height":float(shape.height)}}
 
 ## Each sequence has one physical result. Retrying cannot repeat travel.
-func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, ground_motor := "certified") -> Dictionary:
+func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dictionary:
 	var valid := _advance_request(owner,r)
 	if not valid.ok: return valid
 	if valid.has("result"): return valid.result
-	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0,ground_motor)
-	return _commit_motion(_bodies[r.actor],r,checked)
+	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0)
+	return _commit_motion(_bodies[r.actor],r,checked,tuning)
 
 func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
 	if not _motion_current(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{})): return failure("stale")
@@ -491,32 +478,31 @@ func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
 ## A dry environment is authorized before entry. This entire operation is pure
 ## geometry through commitment: no callbacks or cross-frame proof caching.
 ## A rejected attempt leaves heading/sequence untouched for ordinary detours.
-func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bounds: AABB, ground_motor := "certified") -> Dictionary:
+func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bounds: AABB) -> Dictionary:
 	var valid := _advance_request(owner,r)
 	if not valid.ok: return valid
 	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
 	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
 	var loaded: Dictionary = assembly.actor_environment(r.layout_ticket)
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
-	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0,ground_motor)
+	var checked := probe_motion(owner,r.session,r.actor,r.layout_ticket,r.motion,tuning,r.mode,0.0)
 	if checked.ok:
 		var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
 		for position: Vector3 in checked.path:
 			if not loaded.bounds.has_point(position-extent) or not loaded.bounds.has_point(position+extent): checked = failure("outside_loaded_geometry"); break
 			if not bounds.has_point(position-extent) or not bounds.has_point(position+extent): checked = failure("outside_media_scope"); break
 	if not checked.ok: return {"ok":true,"available":true,"committed":false,"checked":checked}
-	return {"ok":true,"available":true,"committed":true,"checked":checked,"result":_commit_motion(_bodies[r.actor],r,checked)}
+	return {"ok":true,"available":true,"committed":true,"checked":checked,"result":_commit_motion(_bodies[r.actor],r,checked,tuning)}
 
-func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary) -> Dictionary:
+func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: Dictionary) -> Dictionary:
 	var start: Vector3 = s.node.global_position
+	var performed := {"position":start,"path":[start],"blocked":true}
 	if checked.ok:
-		# The complete subdivided full-capsule route was checked synchronously.
-		# MOVE commits only that measured path, never an arbitrary destination.
-		s.node.global_position = checked.position
-		s.position = checked.position
+		performed = s.motor.perform(checked,tuning)
+		s.position = s.node.global_position
 	s.node.basis = Basis.looking_at(r.forward,Vector3.UP)
-	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":not checked.ok}
-	result.path = checked.get("path",[start]).duplicate()
+	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":performed.blocked}
+	result.path = performed.path.duplicate()
 	result.shape = {"radius":float(s.motor._shape.shape.radius),"height":float(s.motor._shape.shape.height)}
 	s.sequence = r.sequence
 	s.last = {"request":r.duplicate(true),"result":result.duplicate(true)}

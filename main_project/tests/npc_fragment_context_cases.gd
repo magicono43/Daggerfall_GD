@@ -14,6 +14,13 @@ class Owners extends RefCounted:
 	var enemies := {"placement":{"assembly":Geometry.new()}}
 	func snapshot() -> Dictionary: return {"session":scope,"ready":true}
 	func busy() -> bool: return false
+class Physical extends RefCounted:
+	var assembly := Geometry.new()
+	var commits := true
+	func try_advance_actor(_owner: RefCounted, _request: Dictionary, _surface: Dictionary, _bounds: AABB) -> Dictionary:
+		return {"ok":true,"available":true,"committed":commits,"checked":{"ok":commits},"result":{"ok":true}}
+	func sensory_pose(_scope: String, _actor: String, _ticket: Dictionary) -> Dictionary: return {"ok":true}
+	func probe_motion(_owner: RefCounted, _scope: String, _actor: String, _ticket: Dictionary, _motion: Vector3, _surface: Dictionary, _mode: String, _height: float) -> Dictionary: return {"ok":true,"deflected":true}
 class Legacy extends RefCounted:
 	var calls := 0
 	func movement_context(_r: Dictionary) -> Dictionary:
@@ -82,6 +89,19 @@ func run() -> void:
 	for mode: String in ["bad-opt-out","empty-context","empty-media","bad-context-ok","bad-media-ok"]:
 		facts.mode = mode
 		check(mode+" rejects without a script error","invalid_movement_plan_context",movement._fragment_context("enemy",actor,intent,policy).kind)
+	var physical := Physical.new(); core.enemies.placement = physical
+	movement._elapsed = 100000000
+	var motion_state := {"sequence":0,"done":0}
+	var actual := {"position":Vector3.ZERO,"forward":Vector3.FORWARD}
+	var dry := {"bounds":AABB(Vector3(-10,-2,-10),Vector3(20,8,20))}
+	var atomic: Dictionary = movement._try_direct("enemy",actor,motion_state,intent,dry,{"surface":{}},"ground",Vector3.RIGHT*0.1,16666667,Vector3.FORWARD,actual,true)
+	check("atomic dry commit finishes its empty media obligation",true,atomic.ok and atomic.media_settled)
+	physical.commits = false
+	atomic = movement._try_direct("enemy",actor,motion_state,intent,dry,{"surface":{}},"ground",Vector3.RIGHT*0.1,16666667,Vector3.FORWARD,actual,true)
+	check("rejected atomic attempt grants no settled media proof",false,atomic.media_settled)
+	atomic = movement._try_direct("enemy",actor,motion_state,intent,{},policy,"ground",Vector3.RIGHT*0.1,16666667,Vector3.FORWARD,actual,true)
+	check("ordinary media path cannot use the dry shortcut",false,atomic.available)
+	check("a partially blocked path cannot become a complete detour","route_deflected",movement._probe("enemy",actor.layout_ticket,Vector3.RIGHT,{"surface":{}},"ground",0.0,true).kind)
 	facts.mode = "retire"
 	check("scope retirement during provider read rejects its result","provider_failure",movement._fragment_context("enemy",actor,intent,policy).kind)
 	print(JSON.stringify({"suite":"npc-fragment-context","ok":failures.is_empty(),"checks":checks,"failures":failures}))

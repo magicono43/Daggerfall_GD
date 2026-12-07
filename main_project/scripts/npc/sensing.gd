@@ -162,7 +162,7 @@ func _invalidate_targets(observers: Variant = null) -> Dictionary:
 		if not eligibility.ok: return eligibility
 		if not eligibility.eligible:
 			_targets.erase(observer)
-			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0
+			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 	return {"ok":true}
 
 func _can_pair(observer: String) -> bool:
@@ -185,7 +185,7 @@ func _observe_pair(observer: String, minute: int, reassess: bool) -> Dictionary:
 	if not eligible.eligible:
 		if _targets.has(observer):
 			_targets.erase(observer)
-			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0
+			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 		return {"ok":true}
 	var context := _checked_context(sample.context)
 	if not context.ok: return context
@@ -194,7 +194,7 @@ func _observe_pair(observer: String, minute: int, reassess: bool) -> Dictionary:
 	geometry.hostile = eligible.hostile
 	if _targets.get(observer,"") != target:
 		var switched := _track(observer,target)
-		switched.visual_sequence = false; switched.previous_visual = {}
+		switched.visual_sequence = false; switched.previous_visual = {}; switched.erase("prediction")
 	_targets[observer] = target
 	var result := _observe(observer,target,geometry,minute,context)
 	if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
@@ -341,18 +341,24 @@ func _accept(track: Dictionary, observation: Dictionary) -> void:
 	track.prior = true
 	track.observation = observation.duplicate(true)
 	if observation.sense == "sight":
-		if track.visual_sequence and not track.visual.is_empty() and track.visual.simulation_ns < observation.simulation_ns and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual.duplicate(true)
-		else: track.previous_visual = {}
-		track.visual = observation.duplicate(true)
+		var due: bool = not track.visual_sequence or track.visual.is_empty() or observation.simulation_ns-int(track.visual.simulation_ns) >= preload("res://scripts/data/sensing_policy.gd").prediction_interval(_policy)
+		if due:
+			if track.visual_sequence and not track.visual.is_empty() and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual.duplicate(true)
+			else: track.previous_visual = {}
+			track.visual = observation.duplicate(true)
+			track.prediction = _predict(track,observation.observer)
 		track.visual_sequence = true
+	else:
+		track.visual_sequence = false; track.erase("prediction")
 	if observation.precision != "presence":
 		track.destination = observation.duplicate(true)
 		track.remaining = maxi(0,int(_policy.pursuit_ns)-(_elapsed-int(observation.simulation_ns)))
-		if track.remaining == 0: track.destination = {}
+		if track.remaining == 0: track.destination = {}; track.erase("prediction"); track.visual_sequence = false
 	track.reason = "accepted-"+observation.sense
 
 func _observe(observer: String, target: String, geometry: Dictionary, minute: int, supplied_context: Dictionary = {}) -> Dictionary:
 	var track := _track(observer,target)
+	if not geometry.visible: track.visual_sequence = false
 	var context := _context(observer,target) if supplied_context.is_empty() else supplied_context
 	if not context.ok: track.reason = context.kind; return context
 	if not formula_operation_current(_operation): return failure("ineligible_interval")
@@ -380,7 +386,7 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 		if accepted.sense == "sight" and target == _core.get_ref().player_actor and geometry.get("hostile",false) and not context.dungeon.is_empty():
 			if not _alerts.has(context.dungeon): _alerts[context.dungeon] = {}
 			_alerts[context.dungeon][observer] = {"minute":minute,"decay":int(_policy.alert_minutes)}
-	else: track.reason = "concealed-or-no-clue"
+	else: track.reason = "concealed-or-no-clue"; track.visual_sequence = false
 	return {"ok":true}
 
 ## CORE supplies a unique accounted eligible interval after TIME commits. Retrying
@@ -416,10 +422,12 @@ func advance(packet: Dictionary) -> Dictionary:
 	_last_interval = packet.interval
 	_elapsed += packet.elapsed_ns
 	_operation = {"session":_scope,"interval":packet.interval,"revision":_revision,"geometry":_geometry_generation}
-	for tracks in _tracks.values():
-		for track in tracks.values():
+	for observer: String in _tracks:
+		var policy: Dictionary = _profiles.get(observer,_policy)
+		for track: Dictionary in _tracks[observer].values():
 			track.remaining = maxi(0,int(track.remaining)-int(packet.elapsed_ns))
-			if track.remaining == 0: track.destination = {}
+			if track.has("prediction") and _elapsed-int(track.prediction.sample_ns) > int(policy.prediction_ns): track.erase("prediction")
+			if track.remaining == 0: track.destination = {}; track.erase("prediction"); track.visual_sequence = false
 	var schedule: Dictionary = relevance.advance(packet,roster,_elapsed)
 	var selected: Array = relevance.scheduled(_scope,packet) if schedule.ok else []
 	var paired: Array = selected.filter(_can_pair)
@@ -469,7 +477,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		if best != _targets.get(observer,""):
 			var switched := _track(observer,best)
 			switched.visual_sequence = false
-			switched.previous_visual = {}
+			switched.previous_visual = {}; switched.erase("prediction")
 		_targets[observer] = best
 		var observed := _observe(observer,best,geometry,minute)
 		if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
@@ -496,26 +504,27 @@ func _projection(scope: String, observer: String, movement_only: bool) -> Dictio
 	var track: Dictionary = _tracks.get(observer,{}).get(target,{})
 	var destination: Dictionary = track.get("destination",{}).duplicate(true)
 	var profile: Dictionary = _profiles.get(observer,_policy)
-	if enhanced and destination.get("sense") == "sight" and not track.get("previous_visual",{}).is_empty() and not track.visual.is_empty():
-		var age: int = _elapsed-int(track.visual.simulation_ns)
-		var delta_ns: int = int(track.visual.simulation_ns)-int(track.previous_visual.simulation_ns)
-		if age >= 0 and age <= int(profile.prediction_ns) and delta_ns > 0:
-			var velocity: Vector3 = (track.visual.position-track.previous_visual.position)/(float(delta_ns)/1e9)
-			if velocity.length() <= float(profile.prediction_speed):
-				var horizon := float(age)/1e9
-				var kind := "extrapolation"
-				var pose := _pose(observer,track.visual.layout_ticket)
-				if pose.ok:
-					var relative: Vector3 = track.visual.position+velocity*horizon-pose.position
-					var intercept := intercept_seconds(relative,velocity,float(profile.prediction_pursuer_speed))
-					if intercept >= 0.0 and horizon+intercept <= float(profile.prediction_ns)/1e9 and (velocity*(horizon+intercept)).length() <= float(profile.prediction_distance):
-						horizon += intercept
-						kind = "intercept"
-				if horizon > 0.0:
-					var offset: Vector3 = (velocity*horizon).limit_length(float(profile.prediction_distance))
-					destination = {"sense":"prediction","precision":"derived","position":track.visual.position+offset,"sample_ns":track.visual.simulation_ns,"age_ns":age,"session":_scope,"method":kind}
+	var prediction: Dictionary = track.get("prediction",{})
+	if enhanced and destination.get("sense") == "sight" and not prediction.is_empty() and _elapsed-int(prediction.sample_ns) <= int(profile.prediction_ns):
+		destination = {"sense":"prediction","precision":"derived","position":prediction.position,"sample_ns":prediction.sample_ns,"age_ns":_elapsed-int(prediction.sample_ns),"session":_scope,"method":prediction.method}
 	var view: Dictionary = {"remaining":track.get("remaining",0),"observation":track.get("observation",{}).duplicate(true)} if movement_only else track.duplicate(true)
 	return {"ok":true,"session":scope,"observer":observer,"target":target,"track":view,"destination":destination,"attack_authorized":false,"native_restore_available":false}
+
+## One current prediction, prepared only from accepted visual samples. Reads
+## never refresh it or query hidden target poses. Actual sight stays continuous.
+func _predict(track: Dictionary, observer: String) -> Dictionary:
+	var result := {"position":track.visual.position,"sample_ns":track.visual.simulation_ns,"method":"sample"}
+	if not enhanced or track.previous_visual.is_empty(): return result
+	var ns: int = int(track.visual.simulation_ns)-int(track.previous_visual.simulation_ns)
+	if ns <= 0: return result
+	var velocity: Vector3 = (track.visual.position-track.previous_visual.position)/(float(ns)/1e9)
+	if velocity.length() > float(_policy.prediction_speed): return result
+	var pose := _pose(observer,track.visual.layout_ticket)
+	if not pose.ok: return result
+	var intercept := intercept_seconds(track.visual.position-pose.position,velocity,float(_policy.prediction_pursuer_speed))
+	if intercept > 0 and intercept <= float(_policy.prediction_ns)/1e9 and (velocity*intercept).length() <= float(_policy.prediction_distance):
+		result.position += velocity*intercept; result.method = "intercept"
+	return result
 
 static func intercept_seconds(relative: Vector3, velocity: Vector3, speed: float) -> float:
 	var a := velocity.length_squared()-speed*speed
@@ -608,7 +617,7 @@ func geometry_changed(_ticket: Dictionary) -> void:
 			_profiles.erase(observer)
 			_next_reassessment.erase(observer)
 		else:
-			for track in _tracks[observer].values(): track.destination = {}; track.remaining = 0
+			for track in _tracks[observer].values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 
 func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
 	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
@@ -624,7 +633,7 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	for observer in _targets.keys():
 		if _targets[observer] == actor: _targets.erase(observer)
 	for tracks in _tracks.values():
-		if tracks.has(actor): tracks[actor].destination = {}; tracks[actor].remaining = 0
+		if tracks.has(actor): tracks[actor].destination = {}; tracks[actor].remaining = 0; tracks[actor].erase("prediction"); tracks[actor].visual_sequence = false
 	# Explicit construction cancellation confirms removal. Geometry residency
 	# retirement deliberately retains original dungeon contributions until expiry.
 	if reason != "retired":

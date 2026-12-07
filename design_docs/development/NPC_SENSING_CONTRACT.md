@@ -238,6 +238,26 @@ while hearing continues past that door; ordinary walls remain occluders. Registr
 are current-layout weak bindings and release at retirement. Missing QUEST, MAGIC,
 faction or broader perception providers remain unavailable.
 
+## Timed visual prediction preparation, 2026-12-07
+
+Current accepted sight, occlusion, pursuit refresh and attack eligibility remain
+continuous. Optional DATA `prediction_interval_ns` (1 ms–10 s, effective default
+62.5 ms) samples visual velocity and prepares one bounded held prediction.
+Consumer projections perform no pose query/intercept calculation. This separates
+DFU's continuous observation from timed prediction; reassessment, illusion and
+Stealth retain their separate existing clocks.
+
+NPC owns optional `track.prediction {position,sample_ns,method}` for movement/aim
+consumers. It is a current gameplay fact, strictly validated and preserved by the
+existing native codec; it is not a query cache or processing receipt. Refresh
+replaces it. Expiry, superseding clue, pursuit/eligibility/geometry retirement and
+actor/session removal release it. Sight loss ends the velocity sequence while
+allowing the existing bounded prediction briefly; reacquisition starts a new
+sequence. Hearing retains precedence. Supported current payloads without this
+additive field remain valid. Raw profile identities remain unchanged when the
+optional interval is absent. No unsupported historical save migration is added.
+See [implementation and focused checks](evidence/PH-ENGINE-PURSUIT-2026-12-07.md).
+
 ## PH-07 P1 focused update cost repair, 2026-12-06
 
 **2026-12-07 pure pair follow-up:** Optional perception service capability

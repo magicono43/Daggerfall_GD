@@ -18,6 +18,10 @@ var _frame_fixture := {}
 var last_forward := {}
 var observed_bodies := {}
 func measured_seconds() -> float: return 12.0
+func warm_seconds() -> float: return 3.0
+func minimum_frames() -> int: return 100
+func check_course_travel() -> void:
+	check("natural course has actual running travel",true,total_travel > 20)
 class Probe extends Node:
 	var process_callback: Callable
 	var physics_callback: Callable
@@ -64,7 +68,7 @@ func population_gameplay() -> void:
 	key(KEY_SHIFT,true)
 	host.set_physics_process(true)
 	# Warm the normal engine scheduler/render pipelines, without traces.
-	await host.get_tree().create_timer(3.0).timeout
+	await host.get_tree().create_timer(warm_seconds()).timeout
 	collecting = true; last_draw = 0; last_physics = Engine.get_physics_frames()
 	last_player = shell.placement.snapshot().position
 	if profile_functions:
@@ -84,9 +88,9 @@ func population_gameplay() -> void:
 	shell.enemy_visuals.measure_process = false
 	check("timing observers retain the same actual MOVE bodies",true,rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor]) and core.enemies.placement._bodies[actor].node == observed_bodies[actor]))
 	check("lightweight pursuit observations agree with owner projection",true,rats.all(func(actor: String): return raw_pursuit(actor) == not core.sensing.projection(scope,actor).destination.is_empty()))
-	check("natural course samples rendered frames",true,frame_samples.size() > 100)
+	check("natural course samples rendered frames",true,frame_samples.size() > minimum_frames())
 	check("natural course samples physics updates",true,physics_samples.size() > 300)
-	check("natural course has actual running travel",true,total_travel > 20)
+	check_course_travel()
 	check("natural course has both actual pursuers",true,rats.all(func(actor: String): return physics_samples.filter(func(s: Dictionary): return s.pursuing.has(actor)).size() > 300))
 	check("natural course leaves no recovery hold",true,core.gates.simulation() and shell._attack_recovery_packet.is_empty() and shell._player_recovery_packet.is_empty())
 	observations.natural_frames = {"frames":frame_samples,"physics":physics_samples,"travel":total_travel,"rats":rats,"physics_hz":Engine.physics_ticks_per_second,"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"profile":profile_functions,"hidden":not shell.enemy_visuals.enabled}

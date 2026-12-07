@@ -5,6 +5,9 @@ var failures := []
 class Owners extends RefCounted:
 	var placement: Node3D
 	var player_actor := ""
+	var enemies: RefCounted
+class Directory extends RefCounted:
+	var placement: Node3D
 class Geometry extends Node:
 	var bounds := AABB(Vector3(-20,-2,-20),Vector3(40,8,40))
 	func actor_environment(ticket: Dictionary) -> Dictionary: return {"ok":ticket == {"id":1},"bounds":bounds}
@@ -12,9 +15,9 @@ class Placement extends "res://scripts/move/actor_placement.gd":
 	var probes := 0
 	func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
 		return owner == _core.get_ref() and scope == "course" and actor == "enemy" and ticket == {"id":1}
-	func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0, ground_motor := "certified") -> Dictionary:
+	func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 		probes += 1
-		return super._probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height,ground_motor)
+		return super._probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
@@ -43,7 +46,6 @@ func run() -> void:
 	var direct: Dictionary = owner.try_advance_actor(core,request,tuning,geometry.bounds)
 	check("direct route commits",true,direct.ok and direct.committed)
 	check("direct route requires one complete physical probe",1,owner.probes)
-	check("performed route releases query observations",[false,{},{}],[motor._query_scope,motor._volumes,motor._supports])
 	var actual: Dictionary = direct.result.duplicate(true); reset(state)
 	var legacy: Dictionary = owner.advance_actor(core,request,tuning)
 	check("direct result exactly matches ordinary checked commitment",legacy,actual)
@@ -56,8 +58,11 @@ func run() -> void:
 	check("changed retry rejects", "identity_conflict",owner.try_advance_actor(core,changed,tuning,geometry.bounds).kind)
 	reset(state); request.motion = Vector3(5,0,0)
 	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
-	check("wall rejects speculative direct attempt",true,direct.ok and not direct.committed and not direct.checked.ok)
-	check("rejection preserves pose sequence and heading",[Vector3(0,0.44,0),0,Basis.IDENTITY],[body.position,state.sequence,body.basis])
+	check("wall permits only safe partial travel",true,direct.ok and direct.committed and body.position.x < 2.7)
+	var repeated := request.duplicate(true); repeated.sequence = 2; repeated.from = body.position; repeated.motion = Vector3(0.1,0,0)
+	var wall_again := owner.try_advance_actor(core,repeated,tuning,geometry.bounds)
+	check("vertical floor settling cannot masquerade as forward door travel",true,wall_again.ok and not wall_again.committed)
+	reset(state)
 	request.motion = Vector3(2,0,0)
 	direct = owner.try_advance_actor(core,request,tuning,AABB(Vector3(-1,-1,-1),Vector3(2,4,2)))
 	check("entire path obeys media bounds", "outside_media_scope",direct.checked.kind)
@@ -68,17 +73,16 @@ func run() -> void:
 	check("stale scope fails before geometry","stale",owner.try_advance_actor(null,request,tuning,geometry.bounds).kind)
 	var bad := request.duplicate(true); bad.forward = Vector3.ZERO
 	check("invalid heading rejects","invalid_motion",owner.try_advance_actor(core,bad,tuning,geometry.bounds).kind)
-	check("every rejection releases query observations",[false,{},{}],[motor._query_scope,motor._volumes,motor._supports])
 	geometry.bounds = AABB(Vector3(-20,-2,-20),Vector3(40,8,40))
 	reset(state); request.motion = Vector3(0.1,0,0)
-	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds,"flat-sweep")
+	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
 	check("lean route commits through the actual owner",true,direct.ok and direct.committed)
 	check("lean owner preserves performed flat pose",true,direct.result.position.distance_to(actual.position) < 0.00001)
-	check("lean route retains full across/down path",3,direct.result.path.size())
-	check("lean query policy released after commitment","certified",motor._ground_motor)
+	check("native route retains across/contact/separation path",4,direct.result.path.size())
 	reset(state); request.motion = Vector3(5,0,0)
-	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds,"flat-sweep")
-	check("lean native sweep cannot cross a thin wall",true,direct.ok and not direct.committed)
+	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
+	check("native sweep cannot cross a thin wall",true,direct.ok and direct.committed and body.position.x < 2.7)
+	reset(state)
 	var other := CharacterBody3D.new(); var other_collider := CollisionShape3D.new(); other_collider.shape = shape.duplicate()
 	other.add_child(other_collider); scene.add_child(other); other.position = Vector3(10,0.44,0)
 	var other_motor := preload("res://scripts/move/actor_motor.gd").new(); scene.add_child(other_motor); other_motor.configure(other,other_collider,null,{})
@@ -86,10 +90,29 @@ func run() -> void:
 	await physics_frame; await physics_frame
 	other.position = Vector3(0.7,0.44,0) # Same-frame movement ahead of server registration.
 	request.motion = Vector3(0.3,0,0)
-	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds,"flat-sweep")
+	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
 	check("lean route respects current neighboring capsules","occupied",direct.checked.kind)
 	check("actor obstruction is not a climbable step",0,state.sequence)
-	check("blocked lean route releases query state",[false,"certified"],[motor._query_scope,motor._ground_motor])
+	other.position = Vector3(10,0.44,0)
+	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
+	check("next route sees current neighboring actor departure",true,direct.ok and direct.committed)
+	await physics_frame; await physics_frame # The deliberately stale neighbor has now departed in physics too.
+	var old_position := body.position
+	request.sequence = 2; request.from = body.position; request.motion = Vector3(1.5,0,0)
+	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
+	check("publication course actually moves beyond old capsule",true,direct.ok and direct.committed and body.position.distance_to(old_position) > 1)
+	var vacated := PhysicsShapeQueryParameters3D.new(); var sphere := SphereShape3D.new(); sphere.radius = 0.1
+	vacated.shape = sphere; vacated.transform.origin = old_position; vacated.margin = 0
+	var hits := scene.get_world_3d().direct_space_state.intersect_shape(vacated,1)
+	check("a lagging query identifies the owned capsule",true,hits.is_empty() or hits[0].collider == body)
+	var directory := Directory.new(); directory.placement = owner; core.enemies = directory
+	owner._combat_bodies[body.get_instance_id()] = "enemy"; owner._combat_bodies[other.get_instance_id()] = "other"
+	var player_motor := preload("res://scripts/move/placement_authority.gd").new()
+	player_motor.core = core; player_motor._actor_scope = "course"; player_motor._state = {"ticket":{"id":1}}
+	check("player volume accepts the current vacated NPC pose",true,player_motor._volume(scene.get_world_3d().direct_space_state,shape,old_position,{"margin":0.001}))
+	check("player posture rejects the current NPC pose despite stale snapshot",false,player_motor._current_actor_volume(shape,body.position,0.001))
+	check("current capsule filtering cannot ignore static walls",false,player_motor._volume(scene.get_world_3d().direct_space_state,shape,Vector3(3,0.44,0),{"margin":0.001}))
+	player_motor.free(); core.enemies = null; directory.placement = null
 	owner._bodies.clear(); scene.free()
 	print(JSON.stringify({"suite":"npc-direct-motion","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)

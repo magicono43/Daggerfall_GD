@@ -3,8 +3,11 @@ var checks := 0
 var failures := []
 class Sense extends "res://scripts/npc/sensing.gd":
 	var position := Vector3.ZERO
+	var pose_reads := 0
 	func _actor(actor: String) -> Dictionary: return {"ok":actor == "observer"}
-	func _pose(_actor_id: String, _ticket: Dictionary) -> Dictionary: return {"ok":true,"position":position}
+	func _pose(_actor_id: String, _ticket: Dictionary) -> Dictionary:
+		pose_reads += 1
+		return {"ok":true,"position":position}
 class Enemies extends "res://scripts/npc/enemy_construction.gd":
 	func _sensory_current(scope: String, actor: String) -> bool: return scope == "course" and actor == "observer"
 class Definitions extends RefCounted:
@@ -41,6 +44,41 @@ func run() -> void:
 		check("narrow observation remains detached",1,sense._tracks.observer.target.observation.layout_ticket.id)
 	check("narrow intent keeps stale-scope rejection",false,sense.movement_intent("stale","observer").ok)
 	check("narrow intent keeps actor validation",false,sense.movement_intent("course","retired").ok)
+	sense._policy = sense._profiles.observer.merged({"pursuit_ns":1000000000},true)
+	var track: Dictionary = sense._tracks.observer.target
+	track.visual_sequence = true
+	var accepted := sight.merged({"observer":"observer","precision":"exact","simulation_ns":160000000,"position":Vector3(4.1,0,0)},true)
+	sense._elapsed = 160000000; sense._accept(track,accepted)
+	var held: Dictionary = sense.movement_intent("course","observer").destination
+	check("accepted sample prepares bounded prediction","prediction",held.sense)
+	var reads: int = sense.pose_reads
+	sense._elapsed += 16666667; accepted.simulation_ns = sense._elapsed; accepted.position.x += 0.05
+	sense._accept(track,accepted)
+	check("continuous sight updates between prediction ticks",accepted.simulation_ns,track.observation.simulation_ns)
+	check("prediction position stays held between ticks",held.position,sense.movement_intent("course","observer").destination.position)
+	check("consumer reads never query pose for prediction",reads,sense.pose_reads)
+	sense._elapsed = 230000000; accepted.simulation_ns = sense._elapsed; accepted.position.x += 0.05
+	sense._accept(track,accepted)
+	check("prediction refreshes when sample interval elapses",230000000,track.prediction.sample_ns)
+	track.visual_sequence = false
+	check("lost sight can retain bounded prior prediction","prediction",sense.movement_intent("course","observer").destination.sense)
+	sense._elapsed = 240000000; accepted.simulation_ns = sense._elapsed; accepted.position.x += 3
+	sense._accept(track,accepted)
+	check("reacquisition does not infer velocity across unseen gap",{},track.previous_visual)
+	check("reacquisition starts from observed position",accepted.position,track.prediction.position)
+	sense._policy.prediction_interval_ns = 125000000
+	sense._elapsed = 310000000; accepted.simulation_ns = sense._elapsed; accepted.position.x += 0.05
+	sense._accept(track,accepted)
+	check("longer published sampling interval holds the prior prediction",240000000,track.prediction.sample_ns)
+	sense._elapsed = 370000000; accepted.simulation_ns = sense._elapsed; accepted.position.x += 0.05
+	sense._accept(track,accepted)
+	check("published sampling interval refreshes when due",370000000,track.prediction.sample_ns)
+	var policy := preload("res://scripts/data/sensing_policy.gd").new()
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
+	stock.prediction_interval_ns = 125000000
+	check("modded prediction interval validates","",policy.validate_record("test",stock))
+	stock.prediction_interval_ns = 0
+	check("invalid prediction interval rejects",true,not policy.validate_record("test",stock).is_empty())
 	var enemies := Enemies.new(core); core.enemies = enemies
 	enemies._actors.observer = "entry"
 	enemies._residents.entry = {"request":{"layout_ticket":{"id":1}},"archetype":{"team":"test","reaction":"hostile","movement":"custom"},"activated":true,"assignment":{"level":7},"body":{"height":2.3,"radius":0.47,"provenance":{"source":"modded"}}}

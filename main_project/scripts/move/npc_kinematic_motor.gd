@@ -1,0 +1,218 @@
+extends "res://scripts/move/placement_authority.gd"
+## MOVE's NPC kinematic motor. Pure plans use native capsule motion tests;
+## commitment applies those native results without repeating the same solver.
+## No query observation, engine floor flag or velocity survives a movement call.
+func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Node, ticket: Dictionary) -> void:
+	_actor = body; _shape = collider; assembly = locations; _state = {"ticket":ticket.duplicate(true)}
+
+## Concave triangle contacts can report a few micrometres of penetration at a
+## native safe endpoint. Keep the engine's bounded contact precision, not an
+## unbounded overlap escape. Unknown or saturated contact sets fail closed.
+static func tiny_contacts(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, tolerance: float) -> bool:
+	var points := space.collide_shape(query,32)
+	if points.is_empty() or points.size() >= 64 or points.size()%2 != 0: return false
+	for index in range(0,points.size(),2):
+		if points[index].distance_to(points[index+1]) > tolerance: return false
+	return true
+
+func contact_volume_clear(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, tuning: Dictionary) -> bool:
+	var query := _query(shape,position,0.0)
+	return space.intersect_shape(query,1).is_empty() or tiny_contacts(space,query,minf(0.001,float(tuning.motion_margin)))
+
+func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
+	if _actor.is_inside_tree() and _shape.get_parent() == _actor:
+		var parameters := PhysicsTestMotionParameters3D.new()
+		parameters.from = Transform3D(_actor.global_basis,from); parameters.motion = motion
+		parameters.margin = float(tuning.motion_margin)*2; parameters.max_collisions = 4
+		var hit := PhysicsTestMotionResult3D.new()
+		var blocked := PhysicsServer3D.body_test_motion(_actor.get_rid(),parameters,hit)
+		var travel := hit.get_travel()
+		# Match PhysicsBody3D::move_and_collide's small-recovery slide cancellation.
+		# test_move alone exposes raw server travel, while commitment cancels it.
+		# Godot MIT, scene/3d/physics/physics_body_3d.cpp (no terrain solver copied).
+		var length := motion.length(); var precision := 0.001
+		var cancel := true
+		if blocked:
+			precision += length*(hit.get_collision_unsafe_fraction()-hit.get_collision_safe_fraction())
+			cancel = hit.get_collision_depth() <= parameters.margin+precision
+		if cancel:
+			var normal := motion/length if length > 0.00001 else Vector3.ZERO
+			var projected := normal*travel.dot(normal)
+			if (travel-projected).length() < parameters.margin+precision: travel = projected
+		return {"blocked":blocked,"travel":travel,"normal":hit.get_collision_normal() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"point":hit.get_collision_point() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"collider":hit.get_collider() if blocked and hit.get_collision_count() > 0 else null}
+	# Detached shortened/native-restore shapes never alter the live body to query.
+	var q := _query(_shape.shape,from,float(tuning.motion_margin)*2.0)
+	q.motion = motion
+	var fractions := space.cast_motion(q)
+	if fractions.size() != 2: return {"blocked":true,"travel":Vector3.ZERO,"normal":Vector3.ZERO,"point":Vector3.ZERO,"collider":null}
+	if fractions[0] >= 1.0: return {"blocked":false,"travel":motion,"normal":Vector3.ZERO,"point":Vector3.ZERO,"collider":null}
+	q.transform.origin += motion*fractions[1]; q.motion = Vector3.ZERO
+	var contact := space.get_rest_info(q)
+	return {"blocked":true,"travel":motion*fractions[0],"normal":contact.get("normal",Vector3.ZERO),"point":contact.get("point",Vector3.ZERO),"collider":instance_from_id(contact.get("collider_id",0)) if contact.get("collider_id",0) else null}
+
+func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	var hit := _sweep(space,position,Vector3.DOWN*depth,tuning)
+	if not _actor.is_inside_tree():
+		# cast_motion ignores a collider already touching the query, including a
+		# single concave mesh containing both a riser and its supporting floor.
+		# Inset only this detached support witness by the bounded native precision;
+		# validate() has separately checked the complete saved capsule volume.
+		var precision := minf(0.001,float(tuning.motion_margin))
+		var witness := CapsuleShape3D.new()
+		witness.radius = _shape.shape.radius-precision
+		witness.height = _shape.shape.height-precision*2
+		var query := _query(witness,position,0.0); query.motion = Vector3.DOWN*depth
+		var fractions := space.cast_motion(query)
+		hit = {"blocked":false,"travel":Vector3.ZERO,"normal":Vector3.ZERO,"point":Vector3.ZERO,"collider":null}
+		if fractions.size() == 2 and fractions[0] < 1.0:
+			query.transform.origin += query.motion*fractions[1]; query.motion = Vector3.ZERO
+			var contact := space.get_rest_info(query)
+			hit = {"blocked":true,"travel":Vector3.DOWN*depth*fractions[0],"normal":contact.get("normal",Vector3.ZERO),"point":contact.get("point",Vector3.ZERO),"collider":instance_from_id(contact.get("collider_id",0)) if contact.get("collider_id",0) else null}
+	if not hit.blocked or not hit.collider is StaticBody3D or hit.normal.y <= 0.001: return {"ok":false,"reason":"missing_static_support"}
+	var floor := _floor(space,position,tuning,depth)
+	if not floor.ok: return floor
+	# A rounded lower cap can rest at a finite tread edge; a cylinder-side wall
+	# contact cannot supply ground support. The centre must still have a floor.
+	if hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))) and not floor.connector and hit.point.y > position.y-_shape.shape.height*0.5+_shape.shape.radius: return {"ok":false,"reason":"wall_support"}
+	return {"ok":true,"normal":floor.normal,"contact_normal":hit.normal,"travel":hit.travel,"ground_y":floor.ground_y,"connector":floor.connector}
+
+func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	# The capsule can rest on the next tread before its centre crosses the riser.
+	# Short restore casts still require real capsule contact, while this floor ray
+	# may reach the preceding tread within the declared step height.
+	var ray := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*(_shape.shape.height*0.5+depth+float(tuning.step_up)))
+	ray.exclude = [_actor.get_rid()]
+	var floor := space.intersect_ray(ray)
+	if floor.is_empty(): return {"ok":false,"reason":"centre_support_missing"}
+	var connector: bool = _connector(floor)
+	if not _walkable(floor.normal,tuning) and not connector: return {"ok":false,"reason":"slope"}
+	return {"ok":true,"normal":floor.normal,"ground_y":floor.position.y,"connector":connector}
+
+func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	return _footing(space,position,tuning,depth)
+
+func _supported_path(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, tuning: Dictionary, lift := 0.0) -> bool:
+	# Long route proposals get bounded centre-floor samples, rather than a full
+	# support/step solver every 5 cm. Native sweeps still cover the whole capsule.
+	var pieces := maxi(1,ceili(from.distance_to(to)/maxf(0.025,minf(_shape.shape.radius*0.5,0.25))))
+	var ray := PhysicsRayQueryParameters3D.new(); ray.exclude = [_actor.get_rid()]
+	# Endpoint support is certified by _follow; only intermediate points remain.
+	for index in range(1,pieces):
+		var point := from.lerp(to,float(index)/float(pieces))
+		ray.from = point; ray.to = point+Vector3.DOWN*(_shape.shape.height*0.5+lift+float(tuning.step_down)+float(tuning.contact_gap)*2)
+		var floor := space.intersect_ray(ray)
+		if floor.is_empty() or (not _walkable(floor.normal,tuning) and not _connector(floor)): return false
+	return true
+
+func _follow(space: PhysicsDirectSpaceState3D, point: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	var followed := _follow_once(space,point,tuning,depth)
+	if not followed.ok: return followed
+	# Separating from an almost vertical rounded-cap contact can put the centre
+	# outside that tread's edge. Settle once onto the preceding floor rather than
+	# retaining a hovering pose that a short native restore cast cannot support.
+	if followed.support.contact_normal.y < 0.5 and not _footing(space,followed.position,tuning,0.08).ok:
+		var settled := _follow_once(space,followed.position,tuning,depth)
+		if not settled.ok: return settled
+		followed.path.append_array(settled.path.slice(1))
+		followed.position = settled.position
+	return followed
+
+func _follow_once(space: PhysicsDirectSpaceState3D, point: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+	var support := _footing(space,point,tuning,depth)
+	if not support.ok: return {"ok":false,"kind":"unsafe_drop"}
+	# Native recovery may include an upward/sideways component at a tread edge.
+	# Keep that vector instead of turning its length into downward displacement.
+	var touch: Vector3 = point+Vector3(support.travel)
+	if support.contact_normal.y > 0.999999 and Vector2(support.travel.x,support.travel.z).length_squared() < 1e-12 and touch.y <= point.y:
+		# This separation reverses only a prefix of the already swept vertical
+		# corridor. It cannot introduce a new ceiling/side contact or overlap.
+		var position := Vector3(point.x,minf(point.y,touch.y+float(tuning.contact_gap)),point.z)
+		return {"ok":true,"position":position,"support":support,"path":[point,touch,position]}
+	var gap_motion: Vector3 = Vector3(support.contact_normal)*float(tuning.contact_gap)*float(support.contact_normal.y)
+	var gap := _sweep(space,touch,gap_motion,tuning)
+	if gap.blocked: return {"ok":false,"kind":"support_clearance"}
+	var correction: Vector3 = support.travel+Vector3(gap.travel)
+	if -correction.y > depth: return {"ok":false,"kind":"unsafe_drop"}
+	return {"ok":true,"position":point+correction,"support":support,"path":[point,touch,point+correction]}
+
+func _step(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
+	var rise: float = tuning.step_up
+	var up := _sweep(space,from,Vector3.UP*rise,tuning)
+	if up.blocked: return {}
+	var raised: Vector3 = from+up.travel
+	var across := _sweep(space,raised,motion,tuning)
+	if across.blocked: return {}
+	var end: Vector3 = raised+across.travel
+	if not _supported_path(space,raised,end,tuning,rise): return {}
+	var followed := _follow(space,end,tuning,rise+float(tuning.step_down)+float(tuning.contact_gap)*2)
+	if not followed.ok or followed.position.y-from.y > rise+float(tuning.contact_gap) or followed.position.y-from.y < -float(tuning.step_down): return {}
+	if followed.position.y-from.y < float(tuning.motion_margin): return {}
+	return {"ok":true,"position":followed.position,"path":[from,raised,end]+followed.path.slice(1)}
+
+func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> Dictionary:
+	var space := _actor.get_world_3d().direct_space_state
+	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	var stationary := displacement.length_squared() < 1e-12
+	# Observe the current floor for direction. Actual full-capsule support is
+	# required after movement, so a second full start cast adds no route proof.
+	var support := _footing(space,start,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2) if stationary else _floor(space,start,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2)
+	if not support.ok: return {"ok":false,"kind":"support_lost"}
+	if stationary: return {"ok":true,"position":start,"path":[start]}
+	var remaining := _surface_tangent(displacement,support.normal)
+	if remaining.length_squared() > 1e-12: remaining = remaining.normalized()*displacement.length()
+	var position := start; var path: Array = [start]; var deflected := false
+	# Bound wall/slope resolution. Each iteration uses the engine's full capsule
+	# contact travel/normal; no independent per-stride terrain reconstruction.
+	for index in 3:
+		if remaining.length_squared() < 1e-12: break
+		var hit := _sweep(space,position,remaining,tuning)
+		if hit.blocked and hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))):
+			var step := _step(space,position,remaining,tuning)
+			if not step.is_empty():
+				path.append_array(step.path.slice(1))
+				return {"ok":true,"position":step.position,"path":path,"deflected":deflected}
+		var travel: Vector3 = hit.travel
+		if travel.length_squared() > 1e-12:
+			var next := position+travel
+			if not _supported_path(space,position,next,tuning): return {"ok":false,"kind":"unsafe_drop"}
+			position = next; path.append(position)
+		if not hit.blocked: break
+		deflected = true
+		var rest: Vector3 = remaining-travel
+		if hit.normal.length_squared() < 0.5: break
+		remaining = rest.slide(hit.normal)
+		if not _walkable(hit.normal,tuning): remaining.y = 0 # Steep walls cannot become ramps.
+		if remaining.dot(displacement) <= 0.00000001: break
+	var followed := _follow(space,position,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2)
+	if not followed.ok: return followed
+	path.append_array(followed.path.slice(1))
+	var requested := Vector2(displacement.x,displacement.z)
+	var progress := Vector2(followed.position.x-start.x,followed.position.z-start.z)
+	# Floor settling/recovery is not forward progress through a blocking door.
+	if requested.length_squared() > 1e-12 and progress.dot(requested.normalized()) < minf(float(tuning.motion_margin),requested.length()*0.1): return {"ok":false,"kind":"blocked"}
+	return {"ok":true,"position":followed.position,"path":path,"deflected":deflected}
+
+func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
+	if grounded: return ground_route(start,displacement,tuning)
+	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	var hit := _sweep(_actor.get_world_3d().direct_space_state,start,displacement,tuning)
+	return {"ok":false,"kind":"blocked"} if hit.blocked else {"ok":true,"position":start+Vector3(hit.travel),"path":[start,start+Vector3(hit.travel)]}
+
+func perform(plan: Dictionary, _tuning: Dictionary) -> Dictionary:
+	var actual: Array = [_actor.global_position]
+	# MOVE validates current scope/from/sequence, media bounds and current actor
+	# occupancy before entering here. No provider handoff or yield can intervene.
+	# The native body-motion result already includes safe travel and recovery;
+	# solving those identical requests again would duplicate collision work.
+	for index in range(1,plan.path.size()):
+		_actor.global_position = plan.path[index]
+		actual.append(_actor.global_position)
+	# Publish the final kinematic transform; direct-space snapshots can still lag,
+	# so MOVE uses its current registry for same-packet actor occupancy.
+	_actor.force_update_transform()
+	return {"position":_actor.global_position,"path":actual,"blocked":false}
+
+func resize(height: float, position: Vector3, tuning: Dictionary) -> bool:
+	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,_actor.global_position,tuning): return false
+	var shape := CapsuleShape3D.new(); shape.radius = _shape.shape.radius; shape.height = height
+	return _volume(_actor.get_world_3d().direct_space_state,shape,position,{"margin":tuning.motion_margin})

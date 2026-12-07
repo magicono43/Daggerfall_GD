@@ -2,13 +2,79 @@ extends "res://tests/ph_rat_frame_cases.gd"
 ## Controlled crowd in the real rat-room geometry. The disposable authored block
 ## adds two declared marker identities through DATA; no live actor is teleported.
 var crowd_count := 4
+var stair_course := false
+var stair_target := 0
+var stair_heights := []
+var stair_enemy_starts := {}
 func tracked_records() -> Array:
 	var records := super.tracked_records()
 	for index in range(3,crowd_count+1): records.append("pursuit-"+str(index))
 	return records
-func measured_seconds() -> float: return 20.0
+func measured_seconds() -> float: return 6.0 if stair_course else 20.0
+func warm_seconds() -> float: return 0.25 if stair_course else super.warm_seconds()
+func minimum_frames() -> int:
+	# The new stair course is six seconds rather than twenty. A frame-count gate
+	# must not inadvertently require a higher minimum FPS from the slow baseline.
+	return 30 if stair_course else super.minimum_frames()
+func check_course_travel() -> void:
+	if not stair_course: super.check_course_travel(); return
+	var climbed := {}
+	for actor: String in rats:
+		climbed[actor] = observed_bodies[actor].global_position.y-float(stair_enemy_starts[actor])
+	check("every pursuer actually climbs the source staircase",true,climbed.values().all(func(y: float): return y > 3))
+	observations.stair_climb = climbed
+	observations.stair_final = {}
+	for actor: String in rats:
+		observations.stair_final[actor] = {"pose":str(observed_bodies[actor].global_position),"movement":str(core.movement._states.get(actor,{}))}
+		var direction: Vector3 = shell.placement._actor.global_position-observed_bodies[actor].global_position; direction.y = 0
+		var profile: Dictionary = core.movement.profile(actor)
+		observations.stair_final[actor].probe = str(core.enemies.placement.probe_motion(core.movement,core.snapshot().session,actor,core.world._ticket,direction.normalized()*(4.0/60),profile.value.surface,"ground"))
+		observations.stair_final[actor].sensing = str(core.sensing.movement_intent(core.snapshot().session,actor))
+		if float(climbed[actor]) < 3:
+			var state: Dictionary = core.enemies.placement._bodies[actor]
+			var space: PhysicsDirectSpaceState3D = state.node.get_world_3d().direct_space_state
+			var query: PhysicsShapeQueryParameters3D = state.motor._query(state.motor._shape.shape,state.node.global_position,0.0)
+			observations.stair_final[actor].overlaps = []
+			for hit: Dictionary in space.intersect_shape(query,8): observations.stair_final[actor].overlaps.append({"record":str(shell.dungeon_assembly._hit_record(hit.collider,hit.shape)),"type":hit.collider.get_class(),"position":str(hit.collider.global_position)})
+			var ray := PhysicsRayQueryParameters3D.create(state.node.global_position+Vector3.UP*2,state.node.global_position+Vector3.DOWN*2); ray.exclude = [state.node.get_rid()]
+			observations.stair_final[actor].floor = str(space.intersect_ray(ray))
+			observations.stair_final[actor].contact_pairs = str(space.collide_shape(query,8))
+			var parameters := PhysicsTestMotionParameters3D.new(); parameters.from = state.node.global_transform; parameters.motion = Vector3.ZERO; parameters.margin = float(profile.value.surface.motion_margin)*2; parameters.recovery_as_collision = true; parameters.max_collisions = 8
+			var result := PhysicsTestMotionResult3D.new(); PhysicsServer3D.body_test_motion(state.node.get_rid(),parameters,result)
+			observations.stair_final[actor].native_recovery = {"travel":str(result.get_travel()),"contacts":[]}
+			for index in result.get_collision_count(): observations.stair_final[actor].native_recovery.contacts.append({"depth":result.get_collision_depth(index),"normal":str(result.get_collision_normal(index)),"point":str(result.get_collision_point(index))})
+func population_gameplay() -> void:
+	var stairs := []
+	for key: String in ["placement-00001/record-00057","placement-00001/record-00102","placement-00001/record-00335","placement-00001/record-00378"]:
+		var b: Dictionary = shell.dungeon_assembly._committed.bindings.get(key,{})
+		if not b.is_empty(): stairs.append({"key":key,"bounds":str(b.bounds),"pose":str(b.transform),"model":b.record.model_id})
+	var floors := []
+	var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(core.world._ticket)
+	for x in [26,30,34,38,42,46]:
+		for z in [-33,-30,-26]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,35,z),Vector3(x,10,z)))
+			floors.append({"x":x,"z":z,"position":str(hit.get("position")),"normal":str(hit.get("normal"))})
+	write(sandbox.path_join("giant-stair-survey.json"),JSON.stringify({"stairs":stairs,"floors":floors}))
+	await super.population_gameplay()
+func drive(delta: float) -> void:
+	if not stair_course: super.drive(delta); return
+	process_start = Time.get_ticks_usec()
+	if shell._focus_hold != 0: shell.focus_changed(true)
+	if not core.snapshot().ready or not core.gates.simulation(): return
+	var position: Vector3 = shell.placement._actor.global_position
+	if collecting: stair_heights.append(position.y)
+	for actor: String in rats:
+		if not stair_enemy_starts.has(actor): stair_enemy_starts[actor] = observed_bodies[actor].global_position.y
+	var target := Vector3(42,0,-30)
+	var direction := Vector3(target.x-position.x,0,target.z-position.z)
+	var yaw := rad_to_deg(atan2(direction.x,-direction.z))
+	var look := InputEventMouseMotion.new(); look.position = host.get_viewport_rect().get_center()
+	look.relative = Vector2(wrapf(yaw-shell.view.facing.x,-180,180)/float(shell.view._response.mouse_x),0)
+	host.get_viewport().push_input(look)
+	key(KEY_W,direction.length() > 0.6); key(KEY_D,false); key(KEY_S,false)
 func before_population_prepare(fixture: Dictionary) -> bool:
 	crowd_count = int(fixture.get("crowd_count",4))
+	stair_course = fixture.get("crowd_terrain","flat") == "stairs"
 	if crowd_count not in [4,5]: return false
 	if not super.before_population_prepare(fixture): return false
 	var checked: Dictionary = host.controller.providers.check_classic(fixture.classic_source)
@@ -63,6 +129,26 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 		source.selection.id = "dungeon-skeleton" if index == 1 and fixture.get("crowd_skeleton",false) else "dungeon-rat"
 		source.provenance = {"source":"Disposable pursuit-density reproduction; copied source marker and original room geometry","qualification":"Authored additional marker, not an original vanilla spawn or player route reproduction"}
 		data.population.sources.append(source)
+	if stair_course:
+		# Spread lanes isolate stair pursuit cost; the flat room retains the
+		# clustered crowd. Every capsule still chooses the same real player target.
+		var positions := [[1120,-611,1040],[1120,-611,1088],[1120,-611,1136],[1120,-611,1184],[1120,-611,1232]]
+		for index in crowd_count:
+			var id: String = tracked_records()[index]
+			var source: Dictionary = data.population.sources.filter(func(s: Dictionary): return s.record == id)[0]
+			var record: Dictionary = block.records.filter(func(r: Dictionary): return r.id == id)[0]
+			record.transform.position = positions[index]; record.transform.rotation = [0,-512,0]
+			source.guard.transform = record.transform.duplicate(true)
+		by_id["record-00201"].transform.position = [1360,-851,1200]
+		for landing: Dictionary in data.arrivals.landings:
+			if landing.id == "rat-room-review":
+				landing.guard.transform = by_id["record-00201"].transform.duplicate(true); landing.forward = [1,0,0]
+	else:
+		# Start on the established running orbit, rather than running radially
+		# out of its centre through five incoming pursuers during scheduler warmup.
+		by_id["record-00201"].transform.position = [1532,-539,280]
+		for landing: Dictionary in data.arrivals.landings:
+			if landing.id == "rat-room-review": landing.guard.transform = by_id["record-00201"].transform.duplicate(true)
 	var reason: String = adapter.validate_record("pursuit-room",adapter.value("block",block))
 	check("authored crowd block validates", "",reason)
 	if not reason.is_empty(): return false

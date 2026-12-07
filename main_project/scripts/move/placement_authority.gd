@@ -460,14 +460,14 @@ func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, t
 	standing.margin = tuning.motion_margin
 	if tuning.camera_radius >= standing.radius or tuning.crouch_height < standing.radius*2 or tuning.crouch_height >= standing.height or tuning.standing_eye+tuning.camera_radius >= standing.height or tuning.crouched_eye+tuning.camera_radius >= tuning.crouch_height: return {"ok":false,"reason":"Posture tuning incompatible with placement dimensions."}
 	var space := _actor.get_world_3d().direct_space_state
-	if not _volume(space,_shape.shape,_actor.position,standing): return {"ok":false,"reason":"Initial capsule overlap requires placement recovery."}
+	if not _current_actor_volume(_shape.shape,_actor.position,standing.margin) or not _volume(space,_shape.shape,_actor.position,standing): return {"ok":false,"reason":"Initial capsule overlap requires placement recovery."}
 	if not mechanism.is_empty(): return preload("res://scripts/move/mechanism_collision.gd").prepare(self,mechanism,desired,tuning)
 	var base: Vector3 = _actor.position-Vector3.UP*_shape.shape.height*0.5
 	var target := standing.duplicate()
 	target.height = tuning.crouch_height if desired == "crouched" else standing.height
 	var actual := desired
 	var center: Vector3 = base+Vector3.UP*target.height*0.5
-	if not _volume(space,_capsule(target),center,standing):
+	if not _current_actor_volume(_capsule(target),center,standing.margin) or not _volume(space,_capsule(target),center,standing):
 		if desired != "standing" or _state.physical.posture != "crouched": return {"ok":false,"reason":"Intended posture volume obstructed."}
 		actual = "crouched"
 		target.height = _shape.shape.height
@@ -1182,8 +1182,28 @@ func _query(shape: Shape3D, position: Vector3, margin: float) -> PhysicsShapeQue
 	if is_instance_valid(_actor): query.exclude = [_actor.get_rid()]
 	return query
 
+func _current_actor_volume(shape: CapsuleShape3D, position: Vector3, margin: float) -> bool:
+	var enemies: Variant = core.get("enemies") if core != null else null
+	if not is_instance_valid(enemies) or not is_instance_valid(enemies.get("placement")) or not _state.has("ticket"): return true
+	return enemies.placement.ground_route_clear(_actor_scope,_state.ticket,position,position,shape.height,shape.radius,margin)
+
 func _volume(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, p: Dictionary) -> bool:
-	return space.intersect_shape(_query(shape,position,p.margin),1).is_empty()
+	var query := _query(shape,position,p.margin)
+	var enemies: Variant = core.get("enemies") if core != null else null
+	var residents: Node = enemies.placement if is_instance_valid(enemies) and is_instance_valid(enemies.get("placement")) else null
+	if not shape is CapsuleShape3D or residents == null or not _state.has("ticket"):
+		return space.intersect_shape(query,1).is_empty()
+	# Posture and committed ground routes separately check the current registry.
+	# Here only an actual query hit needs resolution; do not rescan every resident
+	# for each floor/clearance subquery. Unknown/static bodies remain solid.
+	while true:
+		var hits := space.intersect_shape(query,1)
+		if hits.is_empty(): return true
+		if not residents.current_body(_actor_scope,_state.ticket,hits[0].collider): return false
+		if residents.current_body_overlaps(_actor_scope,_state.ticket,hits[0].collider,shape,position,float(p.margin)): return false
+		if query.exclude.has(hits[0].rid): return false
+		var excluded := query.exclude; excluded.append(hits[0].rid); query.exclude = excluded
+	return false
 
 func _support(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, p: Dictionary) -> Dictionary:
 	var q := _query(shape,position,p.margin)

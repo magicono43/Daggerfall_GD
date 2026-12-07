@@ -2,6 +2,7 @@ extends RefCounted
 const DOMAIN := "npc.sensing"
 const VERSION := "npc-sensing-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
+static func prediction_interval(profile: Dictionary) -> int: return int(profile.get("prediction_interval_ns",62500000))
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":["policies"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "policies" else "Sensing uses policies."
@@ -9,6 +10,9 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"sensing.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/sensing.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("prediction_interval_ns"):
+		if not E.N.integer(v.prediction_interval_ns,1000000,10000000000): return "Bounded prediction sampling nanoseconds required."
+		v = v.duplicate(); v.erase("prediction_interval_ns")
 	if not E.keys(v,["schema","sight_range","full_cone_degrees","hearing_range","hearing_radius","hearing_grid","noise_acquisition","alternate","reassessment_ns","illusion_ns","chameleon_percent","shadow_percent","stealth_range","classic_scale","slow_threshold","slow_even_minutes","stealth_minutes","practice_amount","pursuit_ns","prediction_ns","prediction_distance","prediction_speed","prediction_pursuer_speed","alert_minutes","score_radius","visible_bonus","untargeted_bonus","retaliation","infighting_policy","ally_exception","current_on_tie","provenance"]): return "Complete explicit sensing policy required."
 	for field in ["chameleon_percent","shadow_percent"]:
 		if not E.N.integer(v[field],0,100): return "Bounded illusion percentile required."

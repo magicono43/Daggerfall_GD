@@ -25,7 +25,7 @@ func services() -> Array:
 	for opponent: Dictionary in _scenario.requirements.opponents: slots.append(opponent.slot)
 	return [
 		{"role":"m2-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().actors,"death_prevention":_core.get_ref().actors.ENCOUNTER_PREVENTION},
-		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_movement":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
+		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_movement":true,"npc_decision_preparation":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
 		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact}
 	]
 func _context(scope: String) -> Dictionary:
@@ -124,7 +124,7 @@ func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var observed := {}
 	var seen: Dictionary = r.observation
 	if not r.target.is_empty() and not b.ok: return b
-	if seen.get("sense") == "sight" and seen.get("simulation_ns") == core.sensing._elapsed:
+	if r.get("prepare_observed",true) and seen.get("sense") == "sight" and seen.get("simulation_ns") == core.sensing._elapsed:
 		var target: Dictionary = core.sensing._pose(r.target,seen.layout_ticket)
 		var observer: Dictionary = core.sensing._pose(r.actor,seen.layout_ticket)
 		var level: Dictionary = core.actors.enemy_generation_context(_scope,r.target)

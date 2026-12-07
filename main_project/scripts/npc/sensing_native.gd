@@ -38,7 +38,7 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 		var policy: Dictionary = p.profiles[observer]
 		for target in p.tracks[observer]:
 			var t: Variant = p.tracks[observer][target]
-			if not E.IDs.valid_id(target) or target == observer or not t is Dictionary or not E.keys(t,["prior","observation","visual","previous_visual","visual_sequence","destination","remaining","illusion","stealth","reason"]): return fail()
+			if not E.IDs.valid_id(target) or target == observer or not t is Dictionary or not E.keys(_without_prediction(t),["prior","observation","visual","previous_visual","visual_sequence","destination","remaining","illusion","stealth","reason"]): return fail()
 			if typeof(t.prior) != TYPE_BOOL or typeof(t.visual_sequence) != TYPE_BOOL or not t.reason is String or not N.integer(t.remaining,0,policy.pursuit_ns): return fail()
 			for field in ["observation","visual","previous_visual","destination"]:
 				var o: Dictionary = d.tracks[observer][target][field] if t[field] is Dictionary else {}
@@ -48,6 +48,10 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 			if t.remaining == 0 and not t.destination.is_empty(): return fail()
 			if not t.destination.is_empty() and (t.destination.precision == "presence" or t.remaining != maxi(0,int(policy.pursuit_ns)-(int(p.elapsed)-int(t.destination.simulation_ns)))): return fail()
 			if not t.previous_visual.is_empty() and (t.visual.is_empty() or t.previous_visual.sense != "sight" or t.visual.sense != "sight" or t.previous_visual.simulation_ns >= t.visual.simulation_ns): return fail()
+			if t.has("prediction"):
+				var prediction: Variant = d.tracks[observer][target].prediction
+				if not prediction is Dictionary or not E.keys(prediction,["position","sample_ns","method"]) or not prediction.position is Vector3 or not Frame.bounded(prediction.position) or prediction.method not in ["sample","intercept"] or not N.integer(prediction.sample_ns,0,p.elapsed) or t.visual.is_empty() or prediction.sample_ns != t.visual.simulation_ns or t.remaining == 0: return fail()
+				if prediction.position.distance_to(d.tracks[observer][target].visual.position) > float(policy.prediction_distance)+0.0001: return fail()
 			if not t.illusion is Dictionary or not t.stealth is Dictionary: return fail()
 			if not t.illusion.is_empty():
 				if not E.keys(t.illusion,["window","family","roll","passes"]) or not N.integer(t.illusion.window,0,Limit) or t.illusion.family not in ["chameleon","shadow"] or not roll(t.illusion.roll) or typeof(t.illusion.passes) != TYPE_BOOL: return fail()
@@ -74,3 +78,6 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 			var a: Variant = p.alerts[dungeon][actor]
 			if not E.IDs.valid_id(actor) or not a is Dictionary or not E.keys(a,["minute","decay"]) or not N.integer(a.minute,0,Limit) or not N.integer(a.decay,0,Limit): return fail()
 	return {"ok":true}
+
+static func _without_prediction(track: Dictionary) -> Dictionary:
+	var copy := track.duplicate(); copy.erase("prediction"); return copy
