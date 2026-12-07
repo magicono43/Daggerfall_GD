@@ -246,3 +246,27 @@ pause or deferred displacement. Static geometry/support and existing native shap
 boundaries retain their original checks. This qualifies the exercised ground
 joint, not a new air/platform/reduced-shape matrix. See
 [reproduction and checks](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
+
+## Sustained rat kiting, 2026-12-06
+
+The real source-room one/two-rat course reproduces additional blocked movement and
+detour work while the player circles open floor. See [measurements and remaining
+performance gap](evidence/PH-RAT-KITING-2026-12-06.md). The bounded repair preserves
+the exact 720-tick route/combat/RNG trace; it does not establish smooth 60 FPS.
+
+The MOVE motor may reuse exact clearance/support observations only inside one
+synchronous pure route probe. Query maps release on success/rejection before any
+provider handoff, body commitment or next probe; native support certification is
+unchanged. Current occupant primitive snapshots share only that lifetime and
+preserve collision order/conditions. LOC's optional `actor_space(ticket)` returns
+current activation/collision readiness and borrowed physics space, avoiding a full
+readiness clone and second LOC resolution. MOVE's original provider fallback and
+session/content/native gates remain. No clock, retry, detour, pursuit, tuning or
+SAVE format changes are supplied by these optimizations.
+
+Occupant selection may conservatively exclude bodies outside the probe's maximum
+horizontal displacement plus combined radii, or outside a deliberately enlarged
+vertical travel/step/drop envelope. Float roundoff padding enlarges this set. The
+original exact per-fragment occupancy predicate still decides the result; every
+new probe rebuilds current poses/layers/heights. The stock 5 cm subdivision remains
+unchanged: a tested 7.5 cm override altered small-gap traversal and was rejected.

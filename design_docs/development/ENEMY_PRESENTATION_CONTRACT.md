@@ -2,6 +2,18 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Rat-kiting performance follow-up, 2026-12-06:** AV reuses the current visual
+directory when NPC's `visual_stamp(session)` is unchanged. The stamp contains
+only residency/defeat generation, DATA ticket and CORE state/safety/busy fences;
+it contains no pose, animation or awareness data. NPC increments it on actual
+publication, removal, defeat and native association reconstruction. Corpse-owner
+changes, explicit retry and retirement invalidate AV's shortcut. A consumer epoch
+also rejects publication when such a callback occurs during the scan. Resource
+and tree attachment still recheck binding/generation. Providers without a stamp
+retain polling. Every animation/render call reads current MOVE poses and COMBAT
+timelines. No native schema, gameplay decision or art mapping changes. See
+[measurements and lifecycle checks](evidence/PH-RAT-KITING-2026-12-06.md).
+
 **Full classic visual catalog follow-up, 2026-11-30:** The user authorized
 finishing the remaining mappings. The normal DATA catalog now includes 62 classic
 appearance selectors, 76 profiles and 3,899 addressable frames across 59 archives.

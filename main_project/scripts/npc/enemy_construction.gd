@@ -11,6 +11,7 @@ var _actors := {}
 var _instances := {}
 var _slots := {}
 var _serial := 0
+var _visual_revision := 0 # Current visual directory generation, never SAVE/history.
 var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
 var _defeated := {}
@@ -23,6 +24,7 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
 	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
 	_defeated[actor] = fact
+	_visual_revision += 1
 	var state: Dictionary = _residents[_actors[actor]]
 	var death_pose: Dictionary = placement.capture_death(core.corpses,scope,actor,state.request.layout_ticket)
 	# Death retires this actor's intent, threat and unreleased attack work now,
@@ -342,6 +344,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	var fact := {"session":r.session,"operation":r.operation,"actor":s.actor,"slot":r.slot,"placed_slot":{"layout":s.slot.layout,"placement":s.slot.placement,"record":s.slot.record},"layout_ticket":r.layout_ticket.duplicate(true),"origin":"authored-placement","content":s.content,"definition":s.definition.duplicate(true)}
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
+	_visual_revision += 1
 	_settle_resident(s)
 	actor_available.emit(fact.duplicate(true))
 	if operation_current(r.session,r.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
@@ -375,6 +378,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	var was_available: bool = s.available
 	s.available = false
 	s.activated = false
+	if _actors.has(s.actor): _visual_revision += 1
 	_actors.erase(s.actor)
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
@@ -514,6 +518,12 @@ func movement_actor(scope: String, actor: String) -> Dictionary:
 
 ## Presentation identity only; missing legacy art means explicit omission, never
 ## a stock species guess or a change to physical admission.
+func visual_stamp(scope: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core == null or core.actors.definitions == null: return {}
+	var state: Dictionary = core.snapshot()
+	if state.session != scope: return {}
+	return {"session":scope,"revision":_visual_revision,"content":core.actors.definitions.content_ticket(),"state":state.version,"safe":core.gates.safe,"busy":core.busy()}
 func visual_roster(scope: String) -> Dictionary:
 	var result := {}
 	for actor: String in _actors:

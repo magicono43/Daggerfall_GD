@@ -2231,3 +2231,17 @@ no-reparse checks, verified archives and repeated activity checks guarded native
 PowerShell deletion; unrelated history, external data and player storage remained
 untouched. See [G2 evidence](evidence/PH-14-G2-2026-12-06.md) and
 `main_project/tests/.runs/ph14-g2-audit/cleanup-verification.json`.
+
+## 2026-12-06 sustained rat-room kiting
+
+Compacted and independently verified 19 exact owned inactive roots after all
+launchers returned and ordinary engine/decoder inventory was empty. Removed
+278 isolated payload files /20,307,564 logical bytes; verified 164 recovery members,
+396 retained evidence hashes and 471 final runtime inputs. Forty large JSON
+reports retain exact paths/bytes/SHA through transparent NTFS compression, reducing
+their allocated footprint by 65,212,416 bytes. Reports, source identities, original
+failures, rejected stride experiment, unique native/mod inputs and reviewed
+captures remain. No copied project/export, unrelated history, ordinary player
+storage or external data was changed. See the [focused evidence](evidence/PH-RAT-KITING-2026-12-06.md)
+and `.runs/ph-rat-kiting-dev/cleanup-verification.json`, `evidence-compression.json`
+and `final-verification.json`. No comprehensive verification or exports were run.

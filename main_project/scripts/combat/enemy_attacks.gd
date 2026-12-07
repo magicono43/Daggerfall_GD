@@ -52,15 +52,36 @@ func required_updates() -> Array:
 	return result
 func requires_actor_boundary(packet: Dictionary) -> bool:
 	if not _real_settlement or packet.get("session") != _scope: return false
-	# This cheap guard also preserves performed player activity settlement. It
-	# must not change CHAR batching merely because NPC thinking is asleep.
-	for actor in _core.get_ref().sensing.relevance.residents(_scope,packet):
+	var core: RefCounted = _core.get_ref()
+	var elapsed := int(packet.get("elapsed_ns",0))
+	# Settle performed player work before a possible attack admission/contact.
+	# Sleeping actors cannot admit attacks. Relevance still schedules unfinished
+	# COMBAT obligations, including delivery retries, irrespective of distance.
+	for actor in core.sensing.relevance.scheduled(_scope,packet):
 		var s: Dictionary = _states.get(actor,{})
 		if s.is_empty(): return true
 		var a: Dictionary = s.attack
+		if not a.is_empty() and not a.pending.is_empty(): return true
 		if not a.is_empty() and a.phase not in ["finished","cancelled"]:
-			if a.marker or not a.pending.is_empty() or a.elapsed_ns+int(packet.get("elapsed_ns",0)) >= a.windup_ns: return true
-		elif s.remaining_ns <= int(packet.get("elapsed_ns",0)): return true
+			if not a.marker and not a.cancelled and a.elapsed_ns+elapsed >= a.windup_ns: return true
+			continue # Settled recovery only advances its existing clock.
+		if not s.get("admission",{}).is_empty() or not s.get("draws",{}).is_empty(): return true
+		if int(s.remaining_ns) > elapsed: continue
+		# Use the same DATA opportunity phase as _advance_actor, rather than
+		# treating an expired cooldown as a new opportunity every physics tick.
+		var id: String = core.sensing.relevance.attack_profile(actor)
+		var p: Dictionary
+		if _content == core.actors.definitions.content_ticket() and _profiles.has(id):
+			p = _profiles[id]
+		else:
+			var read := profile(actor)
+			if not read.ok: return true
+			p = read.value
+		var opportunity := int(p.opportunity_ns)
+		var first := opportunity-int(s.phase_ns)
+		if first < int(s.remaining_ns):
+			first += ceili(float(int(s.remaining_ns)-first)/float(opportunity))*opportunity
+		if first <= elapsed: return true
 	return false
 func current() -> bool:
 	var core: RefCounted = _core.get_ref()

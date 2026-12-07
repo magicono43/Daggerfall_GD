@@ -39,6 +39,13 @@ not copied Unity code or a claim of exact original-executable parity.
 
 ## Runtime selection and preserved obligations
 
+The rat-kiting follow-up shares current enemy MOVE pose snapshots within one
+synchronous scheduler call through the existing optional `sensory_poses` batch.
+This avoids resolving the same LOC space for every resident. Point-provider
+fallback, current pose validation and all scheduling/pursuit rules remain intact;
+no pose observation is retained across calls. See the
+[focused performance evidence](evidence/PH-RAT-KITING-2026-12-06.md).
+
 `NPC.sensing.relevance` prepares immutable actor/profile bindings once per current
 content/residency. Every eligible interval checks current CHAR capability, player/
 enemy poses and the band. Bodies stay instantiated and collidable, including

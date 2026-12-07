@@ -6,6 +6,16 @@
 
 # NPC construction and authored placement — IMP-020 Increment 1
 
+**Rat-kiting projection follow-up, 2026-12-06:** NPC owns a runtime-only scalar
+visual-directory revision, incremented on actual actor publication/removal,
+confirmed defeat and native association publication. `visual_stamp(session)`
+combines that revision with current content and CORE eligibility fences. Its sole
+purpose is avoiding unchanged AV identity scans; retirement/replacement makes the
+old consumer shortcut unusable. It is neither a gameplay fact nor a saved history.
+Native restoration publishes current associations without replaying availability,
+death or loot. See [AV lifetime rules](ENEMY_PRESENTATION_CONTRACT.md) and
+[focused evidence](evidence/PH-RAT-KITING-2026-12-06.md).
+
 **IMP-019 Increment 3:** Increment 3 adds explicit physical-model projections and actual CHAR-confirmed NPC defeat facts. Defeat suppresses sensing/attacks without ending the player session; corpse, loot, quest-death and native SAVE remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
 
 The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)

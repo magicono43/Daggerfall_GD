@@ -830,6 +830,14 @@ func placement_space(ticket: Dictionary) -> PhysicsDirectSpaceState3D:
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	return viewport.find_world_3d().direct_space_state
 
+## MOVE's hot actor check needs activation and the same borrowed query space,
+## without cloning the complete entry/readiness record or resolving LOC twice.
+func actor_space(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if view.is_empty(): return _result("stale")
+	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
+	return {"ok":true,"activated":view.has("activation_session"),"collision_ready":true,"space":viewport.find_world_3d().direct_space_state}
+
 ## Static authored environmental qualification, separate from collision. The
 ## general WORLD/water providers are not inferred from a ready floor or texture.
 func actor_environment(ticket: Dictionary) -> Dictionary:

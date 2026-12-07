@@ -1,4 +1,14 @@
-**Relevance scheduling follow-up, 2026-12-06:** The [scheduler](NPC_RELEVANCE_CONTRACT.md) suppresses unrelated tactical admission. COMBAT retains all living resident records, advances sleeping cooldown/phase under actual restrictions, and forces unfinished attack/admission/draw work. Before first COMBAT use a saved cadence origin preserves actor-local timing. Sleeping queues no missed rolls/opportunities; the player activity boundary guard remains unchanged.
+**Rat-kiting boundary repair, 2026-12-06:** The player activity guard now examines
+scheduled actors (including forced unfinished work), rather than all sleeping
+residents. It requests settlement for unknown first-use state, retained admission/
+draws, pending physical delivery, a crossed uncommitted wind-up marker or a possible
+new DATA opportunity after cooldown/phase alignment. An already settled marker's
+recovery only advances its clock. Ordinary MOVE activity batching still settles
+on its own depletion, rate, elapsed, event and save boundaries. No performed debt
+is discarded; current rates, admission/contact timing and RNG remain unchanged.
+See [exact gameplay and final activity comparison](evidence/PH-RAT-KITING-2026-12-06.md).
+
+**Relevance scheduling follow-up, 2026-12-06:** The [scheduler](NPC_RELEVANCE_CONTRACT.md) suppresses unrelated tactical admission. COMBAT retains all living resident records, advances sleeping cooldown/phase under actual restrictions, and forces unfinished attack/admission/draw work. Before first COMBAT use a saved cadence origin preserves actor-local timing. Sleeping queues no missed rolls/opportunities. The originally unchanged player activity guard is superseded by the repair above.
 
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
 

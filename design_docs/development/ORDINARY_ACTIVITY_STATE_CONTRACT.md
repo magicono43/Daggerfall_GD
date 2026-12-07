@@ -38,6 +38,15 @@ DATA/save integrity fingerprints elsewhere remain outside this activity change.
 
 ## Lifetime of tracking
 
+The [rat-kiting repair](evidence/PH-RAT-KITING-2026-12-06.md) removes unnecessary
+enemy-COMBAT requests to settle performed running every frame. Sleeping residents
+and already settled attack recovery are not potential CHAR writes. COMBAT retains
+the pre-admission/contact/retry boundary; MOVE retains its normal activity batching,
+depletion/rate/event boundaries and mandatory save flush. Comparison of the same
+720-tick course checks final actual pools, clocks, fractional remainders, practice,
+breath and RNG exactly. Only technical batch revisions/cursors are excluded;
+there is no change to accounting formulas, current-state format or debt custody.
+
 - A live actor may have one in-flight activity calculation or committed result.
   It is runtime coordination, not a field in the saved actor record.
 - Exact redelivery while acknowledgement is pending returns the same committed

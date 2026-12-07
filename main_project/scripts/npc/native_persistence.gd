@@ -124,6 +124,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			a._residents[key] = s; a._instances[s.actor] = key; a._slots[packet.ticket.scope+":"+s.request.slot] = key
 		a._actors = packet.payload.actors.duplicate(true); a._serial = int(packet.payload.serial)
 		a._defeated = Context.bind_geometry(packet.payload.defeated,packet.ticket.scope,packet.content,layouts)
+		a._visual_revision += 1
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
 	if packet.phase == "link" and _published == packet.ticket:

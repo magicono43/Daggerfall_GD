@@ -8,6 +8,8 @@ var failures := {}
 var enabled := true
 var collision_overlay := false
 var _scope := ""
+var _binding_stamp := {} # Current NPC/CORE binding generation, not pose/AI state.
+var _binding_epoch := 0 # Invalidates an in-progress scan after a consumer callback.
 var _generation := 0
 var _packet := -1
 var _cue_provider: WeakRef
@@ -20,13 +22,18 @@ func bind(owner: RefCounted, providers: RefCounted) -> void:
 	preferences = providers.get("combat_preferences")
 	core.physical.attach_visuals(self)
 	core.retiring.connect(retire_scope)
+	core.corpses.changed.connect(_corpse_changed)
+func _corpse_changed(_fact: Dictionary) -> void:
+	_binding_epoch += 1; _binding_stamp.clear()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_generation += 1
 	for instance in instances.values(): instance.root.free()
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
 	process_costs.clear()
-func retry() -> void: failures.clear()
+	_binding_epoch += 1; _binding_stamp.clear()
+func retry() -> void:
+	failures.clear(); _binding_epoch += 1; _binding_stamp.clear()
 func bind_cues(provider: Object, controlled := false) -> bool:
 	# Only composition may select one explicit provider. Cue packets carry the
 	# exact visual token; they cannot mutate CHAR or COMBAT in this consumer.
@@ -71,6 +78,10 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 	var scope: String = core.snapshot().session
 	if _scope != scope:
 		retire_scope(_scope); _scope = scope; _generation += 1
+	var stamped: bool = core.enemies.has_method("visual_stamp")
+	var stamp: Dictionary = core.enemies.visual_stamp(scope) if stamped else {}
+	if not stamp.is_empty() and stamp == _binding_stamp: return
+	var binding_epoch := _binding_epoch
 	var batched: bool = core.enemies.has_method("visual_roster")
 	var bindings: Dictionary = core.enemies.visual_roster(scope) if batched else {}
 	var roster: Array = bindings.keys() if batched else core.enemies.sensory_roster(scope)
@@ -110,6 +121,9 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content:
 			root.free(); continue
 		instances[actor] = {"root":root,"sprite":sprite,"overlay":overlay,"binding":binding,"profile":profile,"phase":0.0,"state":"idle","last_sole":Vector3.INF,"cue":"","cue_ns":0,"cue_ids":{},"direction":0,"image":""}
+	# Resource/tree/recovery callbacks may replace/retire bindings during a scan.
+	# Publish the shortcut only after the same owner generation is still current.
+	if not stamp.is_empty() and _scope == scope and binding_epoch == _binding_epoch and core.enemies.visual_stamp(scope) == stamp: _binding_stamp = stamp
 func advance(packet: Dictionary) -> void:
 	# Invoked after settled owner work. Exact repeats and holds add no visual time.
 	if core == null or not core.calendar.ordinary_interval_settled(packet) or not core.calendar_interval_current(packet) or packet.interval == _packet: return

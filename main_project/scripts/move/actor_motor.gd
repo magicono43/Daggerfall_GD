@@ -2,6 +2,29 @@ extends "res://scripts/move/placement_authority.gd"
 ## MOVE-only adapter over the existing capsule geometry kernel. No player input,
 ## gait, stamina, camera, air history or player placement receipts are involved.
 ## Constructed per actor by actor_placement, never exposed as a second authority.
+var _query_scope := false
+var _volumes := {}
+var _supports := {}
+var _query_tuning := {}
+
+## A single synchronous pure route probe. No owner/provider handoff, body commit
+## or physics-frame boundary may share these observations with a later probe.
+func begin_query_scope(tuning: Dictionary = {}) -> void:
+	_volumes.clear(); _supports.clear(); _query_tuning = tuning; _query_scope = true
+func end_query_scope() -> void:
+	_query_scope = false; _volumes.clear(); _supports.clear(); _query_tuning = {}
+func _volume(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, p: Dictionary) -> bool:
+	if not _query_scope: return super._volume(space,shape,position,p)
+	var key := [space,shape,position,p.margin]
+	if not _volumes.has(key): _volumes[key] = super._volume(space,shape,position,p)
+	return _volumes[key]
+func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dictionary, tuning: Dictionary, depth: float, support_hint_ny := 1.0, capsule: CapsuleShape3D = null, ticket: Dictionary = {}, excluded: Array[RID] = []) -> Dictionary:
+	if not _query_scope or not is_same(tuning,_query_tuning) or capsule != null or not ticket.is_empty() or not excluded.is_empty(): return super._ground_support(space,position,p,tuning,depth,support_hint_ny,capsule,ticket,excluded)
+	# Surface policy is the same borrowed immutable invocation argument. Do not
+	# recursively hash that policy and the parameter dictionaries per query.
+	var key := [space,position,p.radius,p.height,p.margin,depth,support_hint_ny]
+	if not _supports.has(key): _supports[key] = super._ground_support(space,position,p,tuning,depth,support_hint_ny).duplicate(true)
+	return _supports[key].duplicate(true)
 
 func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Node, ticket: Dictionary) -> void:
 	_actor = body

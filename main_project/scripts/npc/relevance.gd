@@ -119,6 +119,13 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		forced[actor] = true
 	var core: RefCounted = _core.get_ref()
 	var player := {}; var player_ticket := {}
+	# Current MOVE snapshots share a LOC-space read inside this scheduling call.
+	# No callbacks can commit actor motion in the pure band/ray loop below.
+	var requested := {}
+	for actor: String in roster:
+		if not _bindings[actor].policy.is_empty() and _bindings[actor].policy.mode != "always": requested[actor] = _bindings[actor].info.layout_ticket
+	var batch: bool = core.enemies.placement.has_method("sensory_poses")
+	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
 	for actor: String in roster:
 		var b: Dictionary = _bindings[actor]
 		var policy: Dictionary = b.policy
@@ -136,7 +143,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		if ticket != player_ticket:
 			player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
 			if not player.ok: return player
-		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,ticket)
+		var pose: Dictionary = poses[actor] if batch else core.enemies.placement.sensory_pose(_scope,actor,ticket)
 		if not pose.ok: return pose
 		var near := within_band(pose.position-player.position,policy.bands[b.band],_near.has(actor),float(policy.distance_limit))
 		if near: _near[actor] = true
