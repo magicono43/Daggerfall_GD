@@ -10,7 +10,10 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Character profiles required."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/ui","file":"character_sheet.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/ui/character_sheet.json")}]
+	var result: Array = []
+	for file in ["character_sheet.json","character_details.json"]:
+		result.append({"root":"res://content/ui","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/ui/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func rect(v: Variant) -> bool:
 	if not v is Array or v.size() != 4: return false
@@ -19,6 +22,7 @@ static func rect(v: Variant) -> bool:
 	return v[0] >= 0 and v[1] >= 0 and v[2] > 0 and v[3] > 0 and v[0]+v[2] <= 320 and v[1]+v[3] <= 200
 static func words(v: Variant) -> bool: return v is String and not v.strip_edges().is_empty() and v.length() <= 2000
 func validate_record(id: String, v: Dictionary) -> String:
+	if id == "details": return preload("res://scripts/data/character_details.gd").validate(v)
 	if id != "default" or v.size() != 10 or v.get("schema") != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.get("view")): return "Complete Character Sheet profile required."
 	if not rect(v.get("doll")) or not rect(v.get("attribute_rect")) or v.attribute_rect[2] < 3 or v.attribute_rect[3] < 19: return "Bounded Character Sheet geometry required."
 	if not v.get("attributes") is Array or v.attributes.size() != 8 or not preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.all(func(id): return id in v.attributes): return "Eight distinct supported attributes required."
@@ -33,4 +37,5 @@ func validate_record(id: String, v: Dictionary) -> String:
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var record: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{}).get("default",{})
-	return [] if not record.is_empty() and views != null and views.available(record.value.view) else [{"source":DOMAIN,"reason":"Selected Character Sheet view unavailable."}]
+	var details: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{}).get("details",{})
+	return [] if not record.is_empty() and not details.is_empty() and views != null and views.available(record.value.view) else [{"source":DOMAIN,"reason":"Character Sheet details/selected view unavailable."}]

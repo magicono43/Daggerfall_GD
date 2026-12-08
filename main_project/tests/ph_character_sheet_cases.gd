@@ -35,6 +35,12 @@ func install_sheet() -> void:
 	var candidate := sheet_profile.duplicate(true)
 	if stage == "invalid": candidate.doll = [250,0,120,184]
 	write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":candidate}]}))
+	if stage == "mod":
+		var details: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_details.json")).entries[0].value
+		details.attributes.strength.title = "MIGHT"
+		for id in details.skill_attributes: details.skill_attributes[id] = "luck"
+		write(root.path_join("Mods/Sheet/details.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"details","value":details}]}))
+		package.content.append("details.json"); write(root.path_join("Mods/Sheet/mod.json"),JSON.stringify(package))
 	if stage != "invalid":
 		var controls: Dictionary = sheet_profile.controls.duplicate(true); controls.history = [70,165,64,12]
 		write(root.path_join("Overrides/sheet.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"controls":controls}}]}))
@@ -123,21 +129,26 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await press(KEY_TAB)
 	check("keyboard navigation enables focus border",1,view.buttons.history.get_theme_stylebox("focus").border_width_left)
 	view.activate("primary")
-	check("primary dialog uses current career group",view.model.facts.groups.primary.size()+1,view._scroll.get_child(0).get_child_count())
+	check("primary dialog uses current career group",view.model.facts.groups.primary.size(),view._popup_buttons.size())
+	var first_id: String = view.model.facts.groups.primary[0]
+	check("skill rows show effective percentage",str(view.model.facts.skills[first_id].live)+"%",view._popup_buttons[0].get_child(1).text)
+	check("skill rows use resolved governing attribute",view.text("attribute."+view.model.details.skill_attributes[first_id]),view._popup_buttons[0].get_child(2).text)
 	await shot("character-primary-skills")
-	var old_skill: Button = view._scroll.get_child(0).get_child(1)
+	var old_skill: Button = view._popup_buttons[0]
+	var modified: bool = view.model.facts.skills[first_id].live != view.model.facts.skills[first_id].permanent
 	old_skill.pressed.emit()
-	check("skill handler opens permanent/current detail",true,view._popup_kind == "info")
+	check("ordinary skill row dismisses; modified row exposes details","info" if modified else "",view._popup_kind)
 	var detail: Control = view._popup; old_skill.pressed.emit()
 	check("stale skill callback cannot replace current detail",true,detail == view._popup)
 	await pointer(Vector2(4,4)); check("outside click dismisses child only",true,view.active() and not is_instance_valid(view._popup))
 	view.activate("major"); await frames(2); await press(KEY_ENTER)
-	check("keyboard selects a grouped skill detail","info",view._popup_kind); view.dismiss()
+	check("keyboard confirms ordinary grouped skill row","",view._popup_kind); view.dismiss()
 	view.stat("attributes","strength"); await press(KEY_ESCAPE)
 	check("Esc dismisses detail without closing sheet",true,view.active() and not is_instance_valid(view._popup))
 	view.activate("health"); check("health uses qualified Status condition projection",true,view._scroll.get_child(0).get_child(0).text.contains("status is unknown")); view.dismiss()
 	for id in ["level","gold","affiliations","spellbook","log","history"]:
 		view.activate(id); check("button opens truthful details: "+id,true,is_instance_valid(view._popup)); view.dismiss()
+	await dialog_cases(view)
 	view.activate("inventory"); await frames(2); shell.render()
 	check("Inventory navigation opens real admitted view","inventory",shell.windows.top().get("window"))
 	shell.inventory_view.close(); await frames(3)
@@ -213,6 +224,60 @@ func rename_cases(view: Control) -> void:
 	old_edit.text_submitted.emit("Old callback")
 	check("stale name callback cannot commit a newer draft","Renamed Explorer",core.actors.sheet_projection(view.scope,view.model.actor).identity.name)
 	view.dismiss()
+func all_text(node: Node) -> String:
+	var text: String = node.text+"\n" if node is Label else ""
+	for child in node.get_children(): text += all_text(child)
+	return text
+func dialog_cases(view: Control) -> void:
+	var before := facts()
+	var data: Dictionary = view.model.details
+	var Validator = preload("res://scripts/data/character_details.gd")
+	check("stock/installed details validate","",Validator.validate(data))
+	var broken := data.duplicate(true); broken.skill_attributes.axe = "unpublished"
+	check("unknown skill display attribute rejects",false,Validator.validate(broken).is_empty())
+	broken = data.duplicate(true); broken.templates.rating = "{unknown}"
+	check("unsupported macro placeholder rejects",false,Validator.validate(broken).is_empty())
+	broken = data.duplicate(true); broken.attributes.strength.ratings.pop_back()
+	check("incomplete rating tiers reject",false,Validator.validate(broken).is_empty())
+	broken = data.duplicate(true); broken.layout.maximum_width = 160
+	check("layout too narrow for name editor rejects",false,Validator.validate(broken).is_empty())
+	check("literal profile braces remain literal","Literal {braces}",view.phrase("missing-literal-test","Literal {braces}"))
+	for id in data.attributes:
+		view.stat("attributes",id)
+		var actual := all_text(view._popup)
+		check("attribute live value expands: "+id,true,actual.contains(str(view.model.facts.attributes[id].live)) and not actual.contains("%ark") and not actual.contains("{value}"))
+		check("attribute heading resolves: "+id,view.phrase("detail."+id+".title",data.attributes[id].title),view._scroll.get_child(0).get_child(0).text)
+		if id == "agility": check("Agility retains its related-skills explanation",true,actual.contains("agility-related skills."))
+		if stage == "preview": await shot("character-attribute-"+id)
+		view.dismiss()
+	if stage == "mod": check("installed DATA override reaches attribute title","MIGHT",data.attributes.strength.title)
+	view.stat("attributes","strength")
+	check("strength modifier comes from CHAR formula",true,all_text(view._popup).contains(str(view.model.facts.modifiers.damage)))
+	check("capacity comes from CHAR formula",true,all_text(view._popup).contains(str(view.model.facts.modifiers.capacity)))
+	view.dismiss()
+	for tier in ["major","minor","miscellaneous"]:
+		view.skills(tier); await frames(2)
+		check("skill table column count: "+tier,2 if tier == "miscellaneous" else 1,view._scroll.get_child(0).get_child(1).columns)
+		if stage == "preview": await shot("character-skills-"+tier)
+		view.dismiss()
+	var hand: Dictionary = core.physical.hand_damage_projection(view.scope,view.model.actor)
+	check("hand range is qualified from current combat owner",true,hand.ok and hand.range.size() == 2)
+	check("foreign scope cannot read hand range",false,core.physical.hand_damage_projection("foreign",view.model.actor).ok)
+	view.activate("name"); await frames(2)
+	check("rename label and field share inline row",true,view._edit.get_parent() is HBoxContainer)
+	if stage == "preview": await shot("character-name-input")
+	view.dismiss(); view.activate("gold"); await frames(2)
+	check("banking table has four columns",4,view._scroll.get_child(0).get_child(1).columns)
+	check("unknown banking does not fabricate no accounts",true,all_text(view._popup).contains(view.message_text("bank")))
+	if stage == "preview": await shot("character-banking")
+	view.dismiss(); view.popup("Short message."); await frames(2)
+	check("short popup fits content instead of fixed 100px box",true,view._popup.size.y < 60 and view._popup.size.x < 200)
+	await pointer(Vector2(4,4)); check("compact info still dismisses from anywhere",true,view.active() and not is_instance_valid(view._popup))
+	view.popup("Long localized message. ".repeat(100)); await frames(2)
+	check("long text uses bounded scrolling popup",true,view._popup.size.y <= data.layout.maximum_height and view._scroll.get_child(0).size.y > view._scroll.size.y)
+	var wheel := InputEventMouseButton.new(); wheel.pressed = true; wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	view.route(wheel); check("wheel scrolls long detail without dismissal",true,view._scroll.scroll_vertical > 0 and is_instance_valid(view._popup)); view.dismiss()
+	check("dialog inspection preserves gameplay facts",before,facts())
 func native_continuation() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var slot: Dictionary = await save_named("Character Sheet renamed continuation")

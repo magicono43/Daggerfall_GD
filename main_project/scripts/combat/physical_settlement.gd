@@ -93,6 +93,15 @@ func armor_policy() -> Dictionary: return {"enemy_armor_scale":_policy.enemy_arm
 func current(terminal := false) -> bool:
 	var core: RefCounted = _core.get_ref()
 	return available() and core.snapshot().session == _scope and core.gates.safe and not core.busy() and (core.snapshot().ready or (terminal and core.snapshot().status == "dead"))
+## Read-only base range used by the humanoid settlement route, before Strength,
+## swing, target, critical and other per-attack adjustments. Nothing is retained.
+func hand_damage_projection(scope: String, actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if scope != _scope or not current() or core.player_actor != actor: return fail("stale_hand_projection")
+	var facts: Dictionary = core.actors.physical_projection(scope,actor)
+	if not facts.ok: return facts
+	var result: Dictionary = Rule.hand_range(facts.skills["hand-to-hand"],_policy.numeric)
+	return result.merged({"session":scope,"actor":actor,"revision":facts.revision,"content":facts.content}) if result.ok else result
 func definition(id: String, kind: String) -> Dictionary:
 	if not _definitions.has(id):
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",id)

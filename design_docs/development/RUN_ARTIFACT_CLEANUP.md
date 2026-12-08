@@ -1,3 +1,17 @@
+## 2026-12-08 Character Sheet dialog refinement
+
+Compacted seven exact owned inactive preview roots after launchers returned and
+ordinary engine/decoder inventory was empty. Removed67 disposable files /
+2,558,653 logical bytes after verifying49 archived unique-input members and97
+retained evidence hashes. Retained111 files /4,831,641 logical bytes, excluding
+small shared ledgers; allocated storage unmeasured. Containment/no-reparse and
+archive/hash checks guarded removal of isolated runtime storage. Captures, logs,
+original failures, fixture/source identities and unique inputs remain. Earlier
+roots, shared caches, real player storage and external/reference/base sources
+were excluded. See [dialog evidence](evidence/CHARACTER-SHEET-DIALOGS-2026-12-08.md)
+and `main_project/tests/.runs/ph-character-dialog-final-dev/combined-cleanup.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 Character Sheet mod-support review
 
 Compacted12 exact owned inactive review roots after owned launchers returned and

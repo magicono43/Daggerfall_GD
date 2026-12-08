@@ -819,6 +819,10 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 		for id in entry.derived[pair[0]]:
 			var stat: Dictionary = entry.derived[pair[0]][id]
 			pair[1][id] = {"permanent":stat.permanent,"live":stat.live}
+	var modifiers := {}
+	for id in ["damage","capacity","resistance","agility","growth","healing"]:
+		modifiers[id] = entry.derived.formulas[id].value
+	view["modifiers"] = modifiers
 	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
 	return view
 

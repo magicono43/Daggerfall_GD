@@ -7,6 +7,8 @@ other undelivered owners are not supplied or accepted by this screen. See
 [execution evidence](evidence/PH-CHARACTER-SHEET-2026-12-08.md).
 The subsequent [mod-support review](evidence/CHARACTER-SHEET-MOD-SUPPORT-2026-12-08.md)
 records replacement-Inventory compatibility and geometry repairs.
+The [dialog refinement](evidence/CHARACTER-SHEET-DIALOGS-2026-12-08.md) traces the
+additional user screenshots and supplies grouped tables and attribute descriptions.
 
 ## Entry, ownership and presentation
 
@@ -37,6 +39,12 @@ actual level and pending reward count. It excludes raw practice, retained rolls,
 processing records and undisclosed effect identities. Quarter-second live refresh
 reads only vitals and, when revision changes, bounded CHAR sheet facts; it does
 not rebuild possessions, paper-doll layers or the whole DATA catalog each frame.
+The bounded projection also supplies six already-resolved formula results:
+damage, capacity (kg), resistance, agility, growth and healing. These are detached
+integers from CHAR's current derived state, including formula overrides; the UI
+does not recompute a vanilla formula. Growth uses the owner's permanent Endurance
+input, while the overview/rating uses the effective attribute. Current/maximum
+magicka come from the same vital projection.
 Inventory return re-reads ITEM currency/capacity and the cached compositor.
 The source is `world_interaction.player_inventory_context(session, actor)`, a
 detached projection of the existing admitted player binding with a weak requestor.
@@ -59,12 +67,12 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | --- | --- |
 | Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
 | Level | Actual level and current pending reward count. CHAR-013/014/015 advancement/eligibility/allocation are not delivered by this bounded screen; it says so, never computes a DFU percentage or grants rewards. The approved automatic safe-opening trigger, manual claim and mandatory allocation remain future owner integrations. |
-| Gold | Actual ITEM physical coin count; banking explicitly unavailable. |
+| Gold | Actual ITEM physical coin count in the overview. The popup has Region / Account / Loan / Loan Due Date headings; banking remains explicitly unavailable. Unknown accounts do not become a fabricated `None` row. |
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
-| Primary / Major / Minor | Current career's stable skill groups; custom careers use their captured tiers. Skills show effective values and open permanent/current details. |
-| Miscellaneous | Current skills excluded from all three named groups, by stable identity. Raw practice is never shown. |
-| Eight attributes | Permanent/current details, with overview drained/increased color. Individual effect disclosure is not invented from arithmetic differences. |
+| Primary / Major / Minor | Current career's stable skill groups; custom careers use their captured tiers. Rows show effective percentage and a DATA-governed display attribute abbreviation. An ordinary row dismisses the popup; a modified row retains access to permanent/current detail under UI-012-D02. |
+| Miscellaneous | Current skills excluded from all three named groups, by stable identity, in two columns with the same row fields. Raw practice is never shown. |
+| Eight attributes | Centered title, left-aligned flavor description, effective-value rating and actual CHAR modifiers/pools. A difference also shows permanent/current values. Overview drained/increased color remains. Individual effect disclosure is not invented from arithmetic differences. |
 | Inventory | Opens the actual admitted Inventory context above the sheet. Equipment editing stays with ITEM/Inventory; close returns to the sheet. |
 | Spellbook / Log | Explicitly unavailable pending their real UI/gameplay owners. No spell or quest state is fabricated. |
 | History | Explicitly unavailable until CHAR publishes frozen completed history. Current authored PH identity `m2-authored` has no qualified backstory. An opaque biography identity or raw DATA template is not proof of completed history. Creation's draft evaluator is not reused as a live owner or rerun to invent history/rewards. |
@@ -76,6 +84,15 @@ them. Native focus remains available. Grouped skill controls support pointer and
 keyboard/controller Confirm; detail text and long lists scroll. Informational
 details close on a fresh ordinary key or click anywhere. Name entry retains normal
 editing/IME and explicit Enter/Back behavior rather than click-anywhere dismissal.
+The input label and name editor share one inline row. Informational parchment
+fits its content up to the resolved width/height limits, then scrolls; no fixed
+100px-tall empty panel is required for a single sentence. Long labels retain a
+bounded inline editor. Ordinary skill-row clicks dismiss without an extra sound.
+If a group contains Hand-to-Hand, its footer uses COMBAT's read-only
+`hand_damage_projection(session, actor)` and the same resolved RULE `hand_range`
+used by humanoid settlement. This is the base skill range before Strength, swing,
+target, critical and other per-attack adjustments, not promised final damage.
+Foreign scope/actor or unavailable current combat state rejects the read.
 
 ## DATA and mod interfaces
 
@@ -104,6 +121,22 @@ Geometry edits are coordinates within the logical320×200 image. Substantial
 relocation should be paired with a matching `character.frame` asset or whole-view
 replacement; editing hit coordinates does not reconstruct the stone artwork's
 baked frames. The supported attribute reorder explicitly redraws its headings.
+
+`ui.character:profiles/details`, `character-sheet-details-v1`, is a separate
+required presentation record under the existing profile adapter/capability. The
+original default profile remains compatible. It contains all35 stable skill to
+display-attribute mappings, eight titles/descriptions with ten rating words each,
+bounded padding/line-height/maximum dialog dimensions,13 literal templates and
+source/license provenance. Patches replace complete top-level members. Validation
+rejects unknown skills/attributes, incomplete rating arrays, unsupported template
+placeholders, nonfinite/unsupported geometry and a dialog width too narrow for the
+name editor. These mappings/descriptions do not change gameplay skill mechanics.
+Rating bands are presentation-only deciles, clamped safely at the ends rather than
+DFU's upper sentinel overflow. Catalog `detail.<attribute>.title/description`,
+`detail.<attribute>.rating.<0..9>` and `detail.<template>` override the resolved
+record through the same explicit locale/package precedence. Templates use checked
+typed string placeholders in the catalog and one-pass literal substitution in the
+DATA fallback; inserted names/text never become additional macros or code.
 
 `character_views.stage(provider, version, factory)` uses the existing trusted
 package-attested replacement model. `character-sheet-view-v1` requires a fresh

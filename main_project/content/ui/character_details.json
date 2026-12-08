@@ -1,0 +1,205 @@
+{
+  "path": "profiles",
+  "entries": [
+    {
+      "value": {
+        "skill_attributes": {
+          "jumping": "strength",
+          "climbing": "strength",
+          "axe": "strength",
+          "blunt-weapon": "strength",
+          "medical": "intelligence",
+          "orcish": "intelligence",
+          "harpy": "intelligence",
+          "giantish": "intelligence",
+          "dragonish": "intelligence",
+          "nymph": "intelligence",
+          "daedric": "intelligence",
+          "spriggan": "intelligence",
+          "centaurian": "intelligence",
+          "impish": "intelligence",
+          "lockpicking": "intelligence",
+          "etiquette": "personality",
+          "streetwise": "personality",
+          "mercantile": "personality",
+          "pickpocket": "agility",
+          "stealth": "agility",
+          "backstabbing": "agility",
+          "short-blade": "agility",
+          "long-blade": "agility",
+          "hand-to-hand": "agility",
+          "archery": "agility",
+          "critical-strike": "agility",
+          "swimming": "endurance",
+          "dodging": "speed",
+          "running": "speed",
+          "destruction": "willpower",
+          "restoration": "willpower",
+          "illusion": "willpower",
+          "alteration": "willpower",
+          "thaumaturgy": "willpower",
+          "mysticism": "willpower"
+        },
+        "schema": "character-sheet-details-v1",
+        "templates": {
+          "rating": "With your {attribute} of {value}, you are considered {rating}.",
+          "damage": "{value} modifier is factored into your hand-to-hand / weapon damage.",
+          "capacity": "{value} kilograms is your maximum encumbrance.",
+          "magicka": "{current} out of {maximum} spell points are available for casting.",
+          "resistance": "{value} modifier is factored into your magical resistance.",
+          "agility": "{value} modifier is factored into your combat odds.",
+          "growth": "{value} modifier is factored into the number of hit points you gain each level.",
+          "healing": "{value} modifier is factored into your healing rate.",
+          "hand": "{skill} dmg: {minimum}-{maximum}",
+          "region": "Region",
+          "account": "Account",
+          "loan": "Loan",
+          "due": "Loan Due Date"
+        },
+        "attributes": {
+          "strength": {
+            "ratings": [
+              "pathetic",
+              "frail",
+              "weak",
+              "below average",
+              "about average",
+              "fairly strong",
+              "athletic",
+              "very strong",
+              "powerful",
+              "superhuman"
+            ],
+            "title": "STRENGTH",
+            "description": "Strength governs encumbrance, weapon damage\nand the ease of increasing strength-related skills."
+          },
+          "intelligence": {
+            "ratings": [
+              "vegetable-like",
+              "idiotic",
+              "half-witted",
+              "dim",
+              "about average",
+              "cunning",
+              "fairly clever",
+              "very intelligent",
+              "brilliant",
+              "genius"
+            ],
+            "title": "INTELLIGENCE",
+            "description": "Intelligence governs total magic potential\nand the ease of increasing intelligence-related skills."
+          },
+          "willpower": {
+            "ratings": [
+              "inane",
+              "submissive",
+              "passive",
+              "distracted",
+              "unassertive",
+              "stable",
+              "confident",
+              "strong-willed",
+              "very focused",
+              "enlightened"
+            ],
+            "title": "WILLPOWER",
+            "description": "Willpower governs resistance to spell effects\nand the ease of increasing willpower-related skills."
+          },
+          "agility": {
+            "ratings": [
+              "oafish",
+              "bumbling",
+              "clumsy",
+              "awkward",
+              "about average",
+              "spry",
+              "nimble",
+              "dexterous",
+              "very agile",
+              "acrobatic"
+            ],
+            "title": "AGILITY",
+            "description": "Agility governs ability to hit a target,\nto avoid getting hit, and the ease of increasing\nagility-related skills."
+          },
+          "endurance": {
+            "ratings": [
+              "sickly",
+              "pitiable",
+              "unsteady",
+              "erratic",
+              "about average",
+              "above average",
+              "very healthy",
+              "hardy",
+              "titanic",
+              "immortal"
+            ],
+            "title": "ENDURANCE",
+            "description": "Endurance governs hit points, healing rate,\nresistance to poisons and diseases, and fatigue."
+          },
+          "personality": {
+            "ratings": [
+              "abhorrent",
+              "unpopular",
+              "anonymous",
+              "unassuming",
+              "unremarkable",
+              "interesting",
+              "charming",
+              "arresting",
+              "authoritative",
+              "charismatic"
+            ],
+            "title": "PERSONALITY",
+            "description": "Personality governs the ease of increasing\npersonality-related skills."
+          },
+          "speed": {
+            "ratings": [
+              "inactive",
+              "sluggish",
+              "very slow",
+              "slow",
+              "about average",
+              "above average",
+              "fast",
+              "fleet-footed",
+              "lightning-fast",
+              "meteoric"
+            ],
+            "title": "SPEED",
+            "description": "Speed governs movement rate, missile reloading time,\nand all speed-related skills."
+          },
+          "luck": {
+            "ratings": [
+              "cursed",
+              "hopeless",
+              "ill-favored",
+              "unfortunate",
+              "about average",
+              "fairly lucky",
+              "lucky",
+              "fortunate",
+              "very auspicious",
+              "divinely favored"
+            ],
+            "title": "LUCK",
+            "description": "Luck is a powerful modifier to any action you take.\nThere are no skills in which luck is the primary attribute,\nbut your odds of succeeding in any skill trial is modified\nby your luck."
+          }
+        },
+        "layout": {
+          "padding": 14,
+          "line_height": 8,
+          "maximum_height": 180,
+          "maximum_width": 304
+        },
+        "provenance": {
+          "license": "DFU source MIT; classic text vocabulary retained through DFU localization reference. No original pixels or archives bundled.",
+          "source": "DFU 1.1.1-cve-2025 Internal_RSC records 0-7, Internal_Strings stat ratings, DaggerfallSkills.GetPrimaryStat. Presentation only; derived numbers supplied by CHAR / COMBAT."
+        }
+      },
+      "id": "details"
+    }
+  ],
+  "domain": "ui.character",
+  "operation": "add"
+}

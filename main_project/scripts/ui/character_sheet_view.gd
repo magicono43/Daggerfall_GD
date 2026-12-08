@@ -35,11 +35,14 @@ func active() -> bool: return not layer.is_empty() and shell.windows.top().get("
 func text(key: String) -> String:
 	return phrase("label."+key,model.profile.labels.get(key,model.profile.messages.get(key,key)))
 func message_text(key: String) -> String: return phrase("message."+key,model.profile.messages.get(key,key))
-func phrase(key: String, fallback: String) -> String:
+func phrase(key: String, fallback: String, values := {}) -> String:
 	var read: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(shell.core.actors.definitions,"character",key,shell.host.controller.providers.presentation.locale)
-	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return fallback
-	var translated: String = preload("res://scripts/save/presentation.gd").literal(read.tokens,{})
-	return fallback if translated.is_empty() else translated
+	var literal: String = fallback if values.is_empty() else preload("res://scripts/session/status_info.gd").interpolate(fallback,values)
+	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return literal
+	var translated: String = preload("res://scripts/save/presentation.gd").literal(read.tokens,values)
+	return literal if translated.is_empty() else translated
+func detail_text(key: String, values := {}) -> String:
+	return phrase("detail."+key,model.details.templates[key],values)
 func open() -> Dictionary:
 	if not layer.is_empty() or not shell.windows.top().is_empty() or not shell.core.gates.gameplay_input(): return {"ok":false,"kind":"busy"}
 	if shell.host.controller.providers.character_art == null or shell.host.controller.providers.creation_art == null: return {"ok":false,"reason":"Character Sheet art is unavailable."}
@@ -197,7 +200,7 @@ func activate(id: String) -> void:
 			var read: Dictionary = shell.core.status_info.query(shell.host.controller.providers.presentation.locale)
 			popup(read.health if read.ok else message_text("unknown"))
 		"level": popup(text("level")+" "+str(model.facts.level)+"\n"+message_text("pending")+": "+str(model.facts.pending)+"\n"+message_text("level"))
-		"gold": popup(text("gold")+": "+model.values.gold+"\n"+message_text("bank"))
+		"gold": banking()
 		"inventory":
 			var opened: Dictionary = shell.open_inventory()
 			if not opened.ok: popup(opened.get("reason",message_text("unknown")))
@@ -208,54 +211,139 @@ func activate(id: String) -> void:
 			popup(message_text("history"))
 		_: popup(message_text(id))
 func stat(group: String, id: String) -> void:
+	if group == "attributes": attribute_detail(id); return
 	var value: Dictionary = model.facts[group][id]
 	var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
 	popup(title+"\n"+message_text("permanent")+": "+str(value.permanent)+"\n"+message_text("effective")+": "+str(value.live)+("\n"+message_text("details") if value.live != value.permanent else ""))
+func attribute_detail(id: String) -> void:
+	var facts: Dictionary = shell.core.actors.sheet_projection(scope,model.actor)
+	if not facts.ok: popup(message_text("unknown")); return
+	model.facts = facts
+	var value: Dictionary = facts.attributes[id]
+	var data: Dictionary = model.details.attributes[id]
+	var rating_index := clampi(int(value.live/10),0,9)
+	var title := phrase("detail."+id+".title",data.title)
+	var rating := phrase("detail."+id+".rating."+str(rating_index),data.ratings[rating_index])
+	var lines: Array[String] = [phrase("detail."+id+".description",data.description),detail_text("rating",{"attribute":title.to_lower(),"value":str(value.live),"rating":rating})]
+	var keys: Array = {"strength":["damage","capacity"],"intelligence":["magicka"],"willpower":["resistance"],"agility":["agility"],"endurance":["growth","healing"]}.get(id,[])
+	for key: String in keys:
+		if key == "magicka": lines.append(detail_text(key,{"current":str(facts.current.magicka),"maximum":str(facts.maximum.magicka)}))
+		else:
+			var number: int = facts.modifiers[key]
+			lines.append(detail_text(key,{"value":("+" if number > 0 and key != "capacity" else "")+str(number)}))
+	if value.live != value.permanent: lines.append(message_text("permanent")+": "+str(value.permanent)+"; "+message_text("effective")+": "+str(value.live))
+	popup(title)
+	var body := ink(_scroll.get_child(0),"\n".join(lines),Rect2(0,0,_scroll.size.x,8),true)
+	fit_popup()
+func banking() -> void:
+	popup("")
+	var table := GridContainer.new(); table.columns = 4; table.add_theme_constant_override("h_separation",12)
+	_scroll.get_child(0).add_child(table)
+	var width: float = model.details.layout.maximum_width-2*model.details.layout.padding
+	for key in ["region","account","loan","due"]:
+		var cell_width := (width-36)*(0.34 if key == "due" else 0.22)
+		var heading := ink(table,detail_text(key),Rect2(0,0,cell_width,8),true)
+		heading.custom_minimum_size = Vector2(cell_width,maxi(1,heading.get_line_count())*heading.get_line_height())
+	var label := ink(_scroll.get_child(0),message_text("bank"),Rect2(0,0,_scroll.size.x,8),true)
+	fit_popup(maxf(112,table.get_combined_minimum_size().x))
 func skills(tier: String) -> void:
+	var facts: Dictionary = shell.core.actors.sheet_projection(scope,model.actor)
+	if not facts.ok: popup(message_text("unknown")); return
+	model.facts = facts
 	var selected: Array = model.facts.groups.get(tier,[]).duplicate()
 	if tier == "miscellaneous":
 		for id in model.facts.skills:
 			if model.facts.groups.values().all(func(group): return id not in group): selected.append(id)
-	popup(text(tier),"skills")
+	popup("","skills")
+	var table := GridContainer.new(); table.columns = 2 if tier == "miscellaneous" else 1
+	table.add_theme_constant_override("h_separation",8); table.add_theme_constant_override("v_separation",0)
+	_scroll.get_child(0).add_child(table)
+	var cell_width := 128.0
 	for id: String in selected:
-		var button := Button.new(); button.text = model.skill_labels.get(id,{}).get("label",id.capitalize())+": "+str(model.facts.skills[id].live)
-		var caption: String = button.text; button.text = ""; button.tooltip_text = caption; button.custom_minimum_size.y = 11
+		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
+		var measure := ink(table,title,Rect2(0,0,1,8))
+		cell_width = maxf(cell_width,measure.get_theme_font("font").get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+48)
+		table.remove_child(measure); measure.queue_free()
+	cell_width = minf(cell_width,(model.details.layout.maximum_width-2*model.details.layout.padding-8)/table.columns)
+	for id: String in selected:
+		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
+		var amount := str(model.facts.skills[id].live)+"%"
+		var attribute: String = text("attribute."+model.details.skill_attributes[id])
+		var caption: String = title+" "+amount+" "+attribute
+		var button := Button.new(); button.tooltip_text = caption; button.custom_minimum_size = Vector2(cell_width,model.details.layout.line_height)
 		button.add_theme_font_size_override("font_size",7); button.set_meta("accessible_label",caption)
 		for state in ["normal","hover","pressed","focus"]:
 			var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
 			if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _navigation else 0)
 			button.add_theme_stylebox_override(state,style)
-		_scroll.get_child(0).add_child(button)
+		table.add_child(button)
 		_popup_buttons.append(button)
-		var label := ink(button,caption,Rect2(0,0,256,8)); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ink(button,title,Rect2(0,0,cell_width-48,8))
+		ink(button,amount,Rect2(cell_width-46,0,24,8))
+		ink(button,attribute,Rect2(cell_width-21,0,21,8))
 		var generation := _popup_generation
+		var modified: bool = model.facts.skills[id].live != model.facts.skills[id].permanent
 		button.pressed.connect(func():
-			if active() and generation == _popup_generation and _popup_kind == "skills": click(); dismiss(); stat("skills",id))
-	var list: Control = _scroll.get_child(0)
+			if active() and generation == _popup_generation and _popup_kind == "skills":
+				dismiss()
+				if modified: click(); stat("skills",id))
 	for i in selected.size():
-		var button: Button = list.get_child(i+1)
-		button.focus_next = list.get_child((i+1)%selected.size()+1).get_path()
-		button.focus_previous = list.get_child((i+selected.size()-1)%selected.size()+1).get_path()
+		var button: Button = _popup_buttons[i]
+		button.focus_next = _popup_buttons[(i+1)%selected.size()].get_path()
+		button.focus_previous = _popup_buttons[(i+selected.size()-1)%selected.size()].get_path()
 		button.focus_neighbor_top = button.focus_previous; button.focus_neighbor_bottom = button.focus_next
-	if not selected.is_empty(): list.get_child(1).call_deferred("grab_focus")
+	if "hand-to-hand" in selected:
+		var damage: Dictionary = shell.core.physical.hand_damage_projection(scope,model.actor)
+		if damage.ok:
+			var title: String = model.skill_labels["hand-to-hand"].label
+			ink(_scroll.get_child(0),detail_text("hand",{"skill":title,"minimum":str(damage.range[0]),"maximum":str(damage.range[1])}),Rect2(0,0,cell_width,8),true)
+	fit_popup(cell_width*table.columns+8*(table.columns-1))
+	if not selected.is_empty(): _popup_buttons[0].call_deferred("grab_focus")
 func popup(value: String, kind := "info") -> void:
+	if is_instance_valid(_popup): dismiss()
 	_popup_kind = kind; _popup_generation += 1
-	_popup = Panel.new(); _popup.position = Vector2(18,50); _popup.size = Vector2(284,100)
+	_popup = Panel.new()
 	var style: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
 	if style != null: _popup.add_theme_stylebox_override("panel",style)
 	_canvas.add_child(_popup)
-	_scroll = ScrollContainer.new(); _scroll.position = Vector2(14,14); _scroll.size = Vector2(256,72); _scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _scroll.follow_focus = true; _popup.add_child(_scroll)
+	_scroll = ScrollContainer.new(); _scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _scroll.follow_focus = true; _popup.add_child(_scroll)
 	_scroll.focus_mode = Control.FOCUS_ALL; _scroll.focus_next = _scroll.get_path(); _scroll.focus_previous = _scroll.get_path()
 	_scroll.add_theme_stylebox_override("focus",StyleBoxEmpty.new()); _scroll.call_deferred("grab_focus")
-	var list := VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _scroll.add_child(list)
-	var label := ink(list,value,Rect2(0,0,256,8),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.custom_minimum_size.y = label.get_line_count()*label.get_line_height()
+	var list := VBoxContainer.new(); list.add_theme_constant_override("separation",0); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _scroll.add_child(list)
+	var label := ink(list,value,Rect2(0,0,256,8),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.visible = not value.is_empty()
+	fit_popup()
+func fit_popup(content_width := 0.0) -> void:
+	var layout: Dictionary = model.details.layout
+	var list: Control = _scroll.get_child(0)
+	for child: Control in list.get_children():
+		if not child.visible: continue
+		if child is Label:
+			content_width = maxf(content_width,child.get_theme_font("font").get_multiline_string_size(child.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x)
+		else: content_width = maxf(content_width,child.get_combined_minimum_size().x)
+	var width := clampf(content_width,84,layout.maximum_width-2*layout.padding)
+	var height := 0.0
+	for child: Control in list.get_children():
+		if not child.visible: continue
+		if child is Label:
+			child.custom_minimum_size.x = 0; child.size.x = width
+			child.custom_minimum_size.y = maxi(1,child.get_line_count())*maxf(child.get_line_height(),layout.line_height)
+		height += child.get_combined_minimum_size().y
+	_popup.size = Vector2(width+2*layout.padding,minf(height+2*layout.padding,layout.maximum_height))
+	_popup.position = (Vector2(320,200)-_popup.size)/2
+	_scroll.position = Vector2(layout.padding,layout.padding); _scroll.size = _popup.size-Vector2.ONE*2*layout.padding
+	list.size = Vector2(width,height)
 func rename_prompt() -> void:
-	popup(message_text("rename"),"rename"); _name_revision = model.revision
-	_edit = preload("res://scripts/ui/character_name_field.gd").new(); _edit.text = model.values.name; _scroll.get_child(0).add_child(_edit)
-	_edit.custom_minimum_size.y = 12
+	popup("","rename"); _name_revision = model.revision
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation",4); _scroll.get_child(0).add_child(row)
+	var prompt := ink(row,message_text("rename"),Rect2(0,0,1,8),true)
+	prompt.custom_minimum_size.x = minf(prompt.get_theme_font("font").get_string_size(prompt.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x,model.details.layout.maximum_width-2*model.details.layout.padding-144)
+	prompt.size.x = prompt.custom_minimum_size.x
+	prompt.custom_minimum_size.y = maxi(1,prompt.get_line_count())*prompt.get_line_height()
+	_edit = preload("res://scripts/ui/character_name_field.gd").new(); _edit.text = model.values.name; row.add_child(_edit)
+	_edit.custom_minimum_size = Vector2(140,8); _edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal","focus","read_only"]: _edit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	name_font()
+	fit_popup(model.details.layout.maximum_width-2*model.details.layout.padding)
 	var generation := _popup_generation
 	_edit.rejected.connect(func(reason):
 		if generation == _popup_generation: name_error(reason))
@@ -282,10 +370,10 @@ func name_error(reason: String) -> void:
 	if not active() or _popup_kind != "rename" or not is_instance_valid(_edit): return
 	_edit.tooltip_text = reason
 	var list: Control = _scroll.get_child(0)
-	if list.get_child_count() > 2:
-		var old: Control = list.get_child(2); list.remove_child(old); old.queue_free()
+	if list.has_node("NameError"):
+		var old: Control = list.get_node("NameError"); list.remove_child(old); old.queue_free()
 	var label := ink(list,reason,Rect2(0,0,256,24),true)
-	label.custom_minimum_size.y = label.get_line_count()*label.get_line_height()
+	label.name = "NameError"; fit_popup(_scroll.size.x)
 func dismiss() -> void:
 	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
 	_popup = null; _edit = null; _scroll = null; _popup_kind = ""
