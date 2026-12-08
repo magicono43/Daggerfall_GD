@@ -246,7 +246,7 @@ func _fragment_context(actor: String, a: Dictionary, intent: Dictionary, p: Dict
 	# reach the ordinary route-specific checks rather than reject the whole domain.
 	var media := _checked_media(plan.media,a.layout_ticket,[],a.body,"ground",p,false)
 	if not media.ok: return media
-	return {"ok":true,"context":restrictions,"media":media if mode == "ground" and media.water.is_empty() and media.hazards.is_empty() else {}}
+	return {"ok":true,"context":restrictions,"media":media if mode in ["ground","air"] and media.water.is_empty() and media.hazards.is_empty() else {}}
 
 ## Local bookkeeping and RULE draws precede this operation. There is no provider
 ## callback from fragment context through the full physical probe/commit.
@@ -386,6 +386,36 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	if response.ok: s.doors[key] = response.duplicate(true)
 	return response
 
+## DFU-informed up/down-first avoidance, with complete two-leg capsule proof.
+## A vertical waypoint followed by a level crossing gets below headers before
+## approaching an elevated clue again. It grants no door operation or awareness.
+func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3) -> bool:
+	if not p.has("flight"): return false
+	var horizontal := Vector3(destination.x-position.x,0,destination.z-position.z)
+	if horizontal.length_squared() < 0.000001: horizontal = s.forward
+	var across := horizontal.normalized()*minf(float(p.detour_metres),horizontal.length())
+	if across.length() < 0.1: across = horizontal.normalized()*float(p.detour_metres)
+	var preferred := -1.0 if destination.y <= position.y else 1.0
+	for index in int(p.flight.vertical_probes):
+		for sign_y: float in [preferred,-preferred]:
+			var align := position+Vector3.UP*sign_y*float(index+1)*float(p.flight.vertical_step)
+			var crossing := across.limit_length(8.0-position.distance_to(align))
+			var placement: Node = _core.get_ref().enemies.placement
+			# Reject impossible heights once, before bounded lateral combinations.
+			if not placement.probe_air_route(self,_scope,actor,a.layout_ticket,[align],p.surface).ok: continue
+			for lateral in int(p.detour_probes)+1:
+				var angle := 0.0 if lateral == 0 else (1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0
+				var across_at_height := crossing.rotated(Vector3.UP,angle)
+				var points: Array = [align,align+across_at_height]
+				var candidate: Dictionary = placement.probe_air_route(self,_scope,actor,a.layout_ticket,points,p.surface)
+				if not candidate.ok: continue
+				var medium := _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape)
+				if not medium.ok: continue
+				s.route = align; s.has_route = true; s.air_route = [align+across_at_height]
+				s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil((position.distance_to(align)+crossing.length())/float(p.speed)*1e9))+int(p.retry_ns)))
+				return true
+	return false
+
 func advance(packet: Dictionary) -> Dictionary:
 	if _busy or not current(): return failure("ineligible_or_stale")
 	var core: RefCounted = _core.get_ref()
@@ -397,7 +427,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		_elapsed += int(packet.elapsed_ns)
 		for state: Dictionary in _states.values():
 			if _elapsed >= int(state.get("preparation",{}).get("next_ns",0)): state.erase("preparation")
-			if _elapsed >= int(state.get("route_until",0)): state.has_route = false; state.erase("route_until")
+			if _elapsed >= int(state.get("route_until",0)): state.has_route = false; state.erase("air_route"); state.erase("route_until")
 		_result = {}
 	_busy = true
 	var results := {}
@@ -435,16 +465,16 @@ func _advance_actor(actor: String) -> Dictionary:
 	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
-		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 	var fragment := _fragment_context(actor,a,intent,p)
 	if not fragment.ok: return fragment
 	var c: Dictionary = fragment.context
 	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)
 	if c.paralyzed or c.knockback:
-		s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 		return _finish(s,{"ok":true,"kind":"forced_state"})
 	if intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0:
-		s.choice.clear(); s.draws.clear(); s.has_route = false; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.retry = 0; s.erase("preparation"); s.erase("route_until")
 		return _finish(s,{"ok":true,"kind":"pursuit_stopped"})
 	if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
 	var destination: Variant = intent.destination.get("position",intent.destination.get("centre"))
@@ -452,7 +482,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if intent.destination.get("precision") == "area" and pose.position.distance_to(destination) <= float(intent.destination.get("radius",0)): return _finish(s,{"ok":true,"kind":"search_area"})
 	var mode: String = p.mode if c.mode == "profile" else c.mode
 	if s.mode != mode or s.enhanced != core.sensing.enhanced:
-		s.mode = mode; s.enhanced = core.sensing.enhanced; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		s.mode = mode; s.enhanced = core.sensing.enhanced; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 	if _elapsed >= int(s.until): s.choice.clear(); s.draws.clear(); s.until = _elapsed+int(p.decision_ns)
 	if _elapsed < int(s.retry): return _finish(s,{"ok":true,"kind":"wait"})
 	var last := {"ok":true,"kind":"hold"}
@@ -470,13 +500,17 @@ func _advance_actor(actor: String) -> Dictionary:
 			clean_intent = false
 		first_fragment = false
 		if c.paralyzed or c.knockback:
-			s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+			s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 			return _finish(s,{"ok":true,"kind":"forced_state"})
 		if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
 		mode = p.mode if c.mode == "profile" else c.mode
 		if s.mode != mode:
-			s.mode = mode; s.choice.clear(); s.draws.clear(); s.has_route = false; s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
-		if s.has_route and (_elapsed >= int(s.get("route_until",0)) or pose.position.distance_to(s.route) < 0.3): s.has_route = false; s.erase("route_until")
+			s.mode = mode; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		if not s.has_route: s.erase("air_route")
+		if s.has_route and _elapsed >= int(s.get("route_until",0)): s.has_route = false; s.erase("air_route"); s.erase("route_until")
+		if s.has_route and pose.position.distance_to(s.route) < (0.05 if mode == "air" else 0.3):
+			if mode == "air" and not s.get("air_route",[]).is_empty(): s.route = s.air_route.pop_front()
+			else: s.has_route = false; s.erase("air_route"); s.erase("route_until")
 		var route_destination: Vector3 = s.route if s.has_route else destination
 		var tactic: Dictionary
 		if s.has_route:
@@ -491,6 +525,7 @@ func _advance_actor(actor: String) -> Dictionary:
 		if c.attack_movement == "reduced": speed *= float(p.attack_multiplier)*float(c.attack_multiplier)
 		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
 		if mode == "ground": motion.y = 0
+		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))
 		if tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
 		fragment.media = {} # Authorization is consumed before any fallback callback.
@@ -504,12 +539,12 @@ func _advance_actor(actor: String) -> Dictionary:
 				if smaller.ok:
 					var resized: Dictionary = core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(p.clearance_height),p.surface)
 					if resized.ok: checked = smaller
-			if not checked.ok and s.has_route: s.has_route = false; s.erase("route_until")
+			if not checked.ok and s.has_route: s.has_route = false; s.erase("air_route"); s.erase("route_until")
 			if not checked.ok and tactic.kind in ["approach","detour"]:
 				var direct: Vector3 = destination-pose.position
 				if mode == "ground": direct.y = 0
 				direct = direct.normalized()
-				if s.has_route and pose.position.distance_to(s.route) < 0.3: s.has_route = false
+				if s.has_route and pose.position.distance_to(s.route) < 0.3: s.has_route = false; s.erase("air_route")
 				if not s.has_route and _provider.get_ref().has_method("movement_route"):
 					var extension := _call("movement_route",{"session":_scope,"actor":actor,"target":intent.target,"layout_ticket":a.layout_ticket,"content":_content,"from":pose.position,"destination":intent.destination.duplicate(true),"mode":mode})
 					if not extension.ok: return extension
@@ -519,7 +554,12 @@ func _advance_actor(actor: String) -> Dictionary:
 					if not extension.points.is_empty():
 						var candidate := _probe(actor,a.layout_ticket,extension.points[0]-pose.position,p,mode,0.0,true)
 						if candidate.ok and candidate.position.distance_to(pose.position) > 0.3: s.route = candidate.position; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
+				if not s.has_route and mode == "air": _flight_detour(actor,a,s,p,pose.position,destination)
 				if not s.has_route:
+					# Airborne height changes can meet a floor/ceiling before the
+					# horizontal approach is blocked. Lateral avoidance must really
+					# be level; rotating the pitched 3D vector preserves its blocked Y.
+					if mode == "air": direct = Vector3(direct.x,0,direct.z).normalized()
 					for index in int(p.detour_probes):
 						var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
 						var direction := direct.rotated(Vector3.UP,angle)
@@ -529,6 +569,7 @@ func _advance_actor(actor: String) -> Dictionary:
 					var route_delta: Vector3 = Vector3(s.route)-pose.position
 					if mode == "ground": route_delta.y = 0
 					motion = route_delta.normalized()*speed*(float(ns)/1e9)
+					if mode == "air": motion = motion.limit_length(route_delta.length())
 					checked = _probe(actor,a.layout_ticket,motion,p,mode)
 					if checked.ok: tactic.kind = "detour"
 			if not checked.ok:
@@ -596,7 +637,7 @@ func _advance_impulse(actor: String, s: Dictionary, a: Dictionary, c: Dictionary
 			var contact := _recover_contact(actor,s,p)
 			if not contact.ok: return contact
 	if impulse.strength <= 0: _impulses.erase(actor)
-	s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("route_until"); s.erase("preparation")
+	s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.erase("route_until"); s.erase("preparation")
 	return _finish(s,last)
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("stale")
@@ -629,6 +670,10 @@ func native_capture() -> Dictionary:
 		# Completed packet handles cannot authorize work in a new TIME runtime.
 		# Preserve results, maneuvers and clocks; force is eligible next real tick.
 		for state: Dictionary in payload.states.values(): state.interval = -1
+		# Free-space waypoints are transient geometry plans. Preserve current pose,
+		# pursuit, heading and clocks; rebuild the route against incoming geometry.
+		for state: Dictionary in payload.states.values():
+			if state.mode == "air": state.has_route = false; state.route = preload("res://scripts/save/native_vectors.gd").encode(Vector3.ZERO); state.erase("air_route"); state.erase("route_until")
 		for impulse: Dictionary in payload.impulses.values(): impulse.interval = -1
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
@@ -646,7 +691,7 @@ func native_validate(payload: Dictionary) -> Dictionary:
 	for actor in decoded.states:
 		var s: Variant = decoded.states[actor]
 		if not E.IDs.valid_id(actor) or not s is Dictionary or not E.keys(_without_preparation(s),["target","ticket","mode","enhanced","choice","draws","until","retry","sequence","interval","done","forward","doors","pending_media","pending","route","has_route","complete","result"]): return failure("invalid_native_npc_motion_state")
-		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
+		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground","air"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
 		for field in ["choice","draws","doors","pending_media","pending","result"]:
 			if not s[field] is Dictionary: return failure("invalid_native_npc_motion_state")
 		if not s.pending.is_empty() or not s.pending_media.is_empty() or not s.doors.is_empty() or s.result.get("ok") != true: return failure("unfinished_native_npc_motion")

@@ -1,3 +1,19 @@
+## 2026-12-07 PH-07/08 P2 flying bats
+
+Launcher/manual compaction covered 64 exact inactive owned roots: 678 disposable
+files /38,467,778 logical bytes removed, 630 archived unique-input members and
+763 retained evidence hashes verified. Final audit retains 821 files /
+137,521,079 logical bytes, checks 4,510 current runtime/input hashes and reviewed
+capture hashes, and confirms no owned runtime payload/full build remains.
+Allocated storage was not measured. Original failures, source identities, native/
+mod recovery archives and necessary captures remain. Exact containment/no-reparse,
+pre-deletion manifests and ordinary engine/decoder inactivity guarded cleanup.
+Unrelated history, real player storage and external/reference/base inputs were
+excluded; no copied project/export or historical subtree sweep was created.
+See [bounded execution](evidence/PH-07-P2-2026-12-07.md) and
+`main_project/tests/.runs/ph-flight-dev/{owned-roots,cleanup-verification,final-verification}.json`.
+No comprehensive/export or parent acceptance gate is closed.
+
 ## 2026-12-07 player movement preparation
 
 Compacted/audited nine exact inactive owned population/climb roots after all

@@ -2,6 +2,25 @@
 
 # Native reconstruction — IMP-023 Increment 2
 
+**PH-07/08 P2, 2026-12-07:** New ordinary bat-enabled generations support dry
+full-height flying bodies and active air pursuit. MOVE validates loaded bounds,
+complete capsule geometry and current/staged occupancy without ground support.
+COMBAT's native links require saved motion mode, authoritative body locomotion
+and the resolved movement profile to agree. NPC preserves current pose, target,
+clue, vitals, cooldown and relevant tactical state; transient vertical/crossing
+waypoints and runtime handles rebuild. Required source/actor identities and owned
+RNG survive without construction/reroll, activation, damage or death replay.
+Reduced-shape and unsupported unfinished work boundaries remain unchanged.
+Changed locked definitions reject through existing preflight; no old-format
+history migration or compatibility promise is added. See the
+[movement contract](NPC_MOVEMENT_CONTRACT.md) and focused P2 execution evidence.
+
+WORLD's random population-profile compatibility now uses DATA's durable record
+projection, preserving values and provider/file/version precedence while omitting
+absolute roots/publication tokens. This shares the established ITEM source policy.
+The old whole-diagnostic-record guards reject; P2 final native evidence uses
+fresh generations. No root-remapping journal or old-format migration is added.
+
 **Increment-3 integration, 2026-12-01:** Ordinary stock native loads now require
 the [completion contract](SAVE_COMPLETION_CONTRACT.md) before teardown and usable
 entry. This phase coordinator still retains its separate gated review course;

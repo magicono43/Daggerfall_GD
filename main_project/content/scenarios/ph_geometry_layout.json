@@ -1707,15 +1707,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -1863,15 +1862,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -1911,15 +1909,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2190,15 +2187,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2469,15 +2465,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2808,15 +2803,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-giant-bat",
-                  "pending": [
-                    "flying"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-bat",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {

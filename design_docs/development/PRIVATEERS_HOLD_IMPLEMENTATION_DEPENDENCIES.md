@@ -148,6 +148,28 @@ authorization.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-07/08 P2 implemented, 2026-12-07 — user review open:** The six original bats
+now use shared dry flight, full-height open-door alignment, ordinary melee,
+bounded remains/custody and native reconstruction. The stock 17-source random
+ground table is unchanged; 38 residents commit with four exclusions. See
+[focused execution and limits](evidence/PH-07-P2-2026-12-07.md) and
+[mod review](evidence/PH-07-P2-MOD-REVIEW-2026-12-07.md). This is a delivered
+contribution, not completion of PH-07/08/09/10/14/20, IMP-020/024/061 or M2.
+Missing disease/MAGIC/caster/archer and other named real integrations remain
+pending. Comprehensive checks, release comparisons and all exports stay deferred
+awaiting explicit user instruction and authorization.
+
+**PH-07/08 P2 flying-bat prompt prepared, 2026-12-07:** At the user's request, the
+[next bounded assignment](handoffs/PH-07-P2-FLYING-BATS-PROMPT.md) extends delivered
+P1 owners to the six fixed giant bats and reusable free-space movement. It makes
+open-doorway traversal, in-flight native restore and airborne remains explicit
+integration requirements. Stock bats cannot open/bash doors. Current performance
+is accepted for this vertical slice; broader crowd optimization is not this
+increment's goal. Imps, archers and full random-table support remain deferred.
+Preparation establishes no delivered flight prerequisite or new acceptance gate
+and starts no implementation/tests/agent. Comprehensive verification and exports
+retain their explicit-authorization boundary.
+
 **PH-14 G2 delivered for review, 2026-12-06:**
 [Ordinary dungeon treasure](evidence/PH-14-G2-2026-12-06.md) binds all eight stock
 sources through reusable DATA/LOC/WORLD/ITEM/MOVE interfaces and actual native

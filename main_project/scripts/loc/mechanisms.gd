@@ -309,6 +309,9 @@ func _finish_pick() -> Dictionary:
 func _occupied(s: Dictionary, pose: Transform3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new(); query.shape = s.box
 	query.transform = s.node.get_parent().global_transform*pose*Transform3D(Basis.IDENTITY,s.centre)
+	var enemies: Object = assembly.core.get("enemies")
+	var placement: Node = enemies.get("placement") if enemies != null else null
+	if is_instance_valid(placement) and placement.current_box_occupied(scope(),ticket,query.transform,s.box.size): return true
 	query.collision_mask = 0xffffffff & ~TARGET_LAYER; query.exclude = [s.body.get_rid()]
 	# Actual complete solid actor/rigid shapes, never a centre-distance heuristic.
 	var hits: Array = s.node.get_world_3d().direct_space_state.intersect_shape(query,128)

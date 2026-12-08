@@ -60,6 +60,11 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if placement.get("ok") != true or placement.get("blocking") != false or not Context.finite_vector(placement.get("position")) or not Context.finite_vector(placement.get("sole")) or placement.get("layout_ticket") != source.layout_ticket or placement.get("content") != 0 or not placement.get("support") is Dictionary or placement.support.get("ok") != true: return fail("Invalid retained corpse placement/support.")
 		var point: Vector3 = Context.unpack(placement.position)
 		var origin: Vector3 = Context.unpack(source.pose.sole)+Vector3.UP*(float(state.policy.height)*0.5+0.01)
+		if source.body.get("locomotion") == "flying":
+			var shape: Variant = source.pose.get("shape")
+			var e = preload("res://scripts/data/enemy_archetypes.gd")
+			if not e.keys(shape,["height","radius"]) or not e.number(shape.radius,0.05,1.0) or absf(float(shape.radius)-float(source.body.get("radius",0))) > 0.000001 or not e.number(shape.height,float(shape.radius)*2-0.000001,float(source.body.get("height",0))+0.000001): return fail("Invalid captured flying death shape.")
+			origin = Context.unpack(source.pose.sole)+Vector3.UP*(float(source.pose.shape.height)*0.5+0.01)
 		var drop: float = origin.y-point.y
 		if absf(point.x-origin.x) > 0.000001 or absf(point.z-origin.z) > 0.000001 or drop < -0.000001 or drop > float(state.policy.drop)+0.000001 or not N.equal_input(placement.get("shape"),{"radius":state.policy.radius,"height":state.policy.height}) or (Context.unpack(placement.sole)-(point-Vector3.UP*float(state.policy.height)*0.5)).length() > 0.000001: return fail("Corpse pose differs from its captured horizontal death position or bounded support policy.")
 	if contexts != payload.contexts: return fail("Corpse context index differs from retained associations.")

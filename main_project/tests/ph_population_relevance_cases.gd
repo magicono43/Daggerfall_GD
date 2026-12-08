@@ -56,12 +56,12 @@ func population_gameplay() -> void:
 		var value: Dictionary = core.actors.definitions.query("npc.relevance","profiles","dungeon-ground").record.value
 		check("installed relevance interval reaches DATA",125000000,value.probe_ns)
 		check("loose relevance mode wins over installed package","always",value.mode)
-		check("modded always mode schedules every resident",32,core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
-		check("modded always mode creates real cadence for every resident",32,core.combat._states.size())
+		check("modded always mode schedules every resident",enabled_population_count(),core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
+		check("modded always mode creates real cadence for every resident",enabled_population_count(),core.combat._states.size())
 		await super.population_gameplay()
 		return
 	if stage != "relevance-writer": return
-	check("dormant opening retains all body identities",32,core.enemies.placement._bodies.size())
+	check("dormant opening retains all body identities",enabled_population_count(),core.enemies.placement._bodies.size())
 	check("dormant landing schedules no unrelated brains",0,core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
 	check("never-awake actors need no combat phase record",0,core.combat._states.size())
 	await save_relevance_branch("sleeping")

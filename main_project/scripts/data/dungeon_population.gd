@@ -20,7 +20,11 @@ static func reason(v: Variant) -> String:
 		if select.kind != "excluded" and (not E.IDs.valid_id(select.id) or not select.pending.is_empty()): return "Typed supported selection required."
 		if select.kind == "excluded" and (select.id.is_empty() or select.pending.is_empty()): return "Capability exclusion must retain its original type and pending reasons."
 		if select.kind == "profile" and s.role != "random-enemy": return "Random profile requires a random source."
-		if not E.keys(s.support,["lift","depth"]) or not E.number(s.support.lift,0,2) or not E.number(s.support.depth,0.08,4) or s.support.depth < s.support.lift: return "Bounded vertical grounding policy required."
+		var support_fields := ["lift","depth"]
+		if s.support is Dictionary and s.support.has("flying_centre_y"):
+			support_fields.append("flying_centre_y")
+			if not E.number(s.support.flying_centre_y,-2,2): return "Bounded flying marker centre offset required."
+		if not E.keys(s.support,support_fields) or not E.number(s.support.lift,0,2) or not E.number(s.support.depth,0.08,4) or s.support.depth < s.support.lift: return "Bounded source placement policy required."
 		if not s.alternatives is Array or s.alternatives.size() > 15: return "Bounded authored alternatives required."
 		for offset in s.alternatives:
 			if not offset is Array or offset.size() != 3 or offset.any(func(n): return not E.number(n,-2,2)): return "Alternatives are explicit marker-local metre offsets within two metres."
@@ -45,5 +49,5 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 			var b: Dictionary = records.get(a.get("body",""),{}).get("value",{})
 			var m: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
 			var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})
-			if a.get("kind") != "archetype" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]} or b.get("locomotion") != "ground" or b.get("water") != "dry" or a.get("reaction") != "hostile" or m.get("kind") != "model" or m.get("payload") != "none" or m.get("strike") != "none" or m.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": issues.append({"source":s.record,"reason":"Entire candidate closure requires ordinary noncasting ground/melee, art and corpse support: "+id})
+			if a.get("kind") != "archetype" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]} or b.get("locomotion") not in ["ground","flying"] or b.get("water") != "dry" or a.get("reaction") != "hostile" or m.get("kind") != "model" or m.get("payload") != "none" or m.get("strike") != "none" or m.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": issues.append({"source":s.record,"reason":"Entire candidate closure requires qualified ordinary noncasting locomotion/melee, art and corpse support: "+id})
 	return issues

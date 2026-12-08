@@ -1062,6 +1062,60 @@
         },
         "weapon_rules": []
       }
+    },
+    {
+      "id": "dungeon-bat",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 3, SetupDemoEnemy, EnemyMotor and RDBLayout; ENEMY003.CFG",
+          "career_sha256": "4db6c24424db469beb4b450972b3bc8152f63143456768119dd17f60a2934d4f",
+          "license": "DFU MIT mappings; classic career/media external; project-authored owner integration",
+          "difference": "Ordinary innate flying/melee baseline; full 1.6 m height / 0.4 m radius; no opening/bash or fabricated effect provider. Empty source loot. Bounded geometry-safe downward corpse settlement."
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              2,
+              12
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "animals",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
     }
   ],
   "domain": "combat.physical"

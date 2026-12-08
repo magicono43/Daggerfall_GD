@@ -155,7 +155,7 @@ func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 		var level: Dictionary = core.actors.enemy_generation_context(_scope,r.target)
 		if not target.ok or not observer.ok or not level.ok: return fail("Observed owner facts unavailable.")
 		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":false,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
-	return {"ok":true,"paralyzed":not a.voluntary,"knockback":core.movement.knocked_back(r.actor),"mode":"ground","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; no required effects"}
+	return {"ok":true,"paralyzed":not a.voluntary,"knockback":core.movement.knocked_back(r.actor),"mode":"profile","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; resolved locomotion profile; no required effects"}
 func movement_media(r: Dictionary) -> Dictionary:
 	var context := _context(r.get("session",""))
 	return _media_facts(r,context)

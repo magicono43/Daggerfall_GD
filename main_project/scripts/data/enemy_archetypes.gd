@@ -168,6 +168,10 @@ func validate_references(resources: Dictionary) -> Array:
 			if resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{}).get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})
 			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
 			if resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{}).get("schema") != "npc-movement-v1": issues.append({"source":id,"target":v.get("movement","stock"),"reason":"Required movement profile absent."})
+			var selected_body: Dictionary = records.get(v.body,{}).get("value",{})
+			var selected_motion: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{})
+			if selected_body.get("locomotion") == "flying" or selected_motion.get("mode") == "air":
+				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"): issues.append({"source":id,"reason":"Flying body, dry medium and qualified air policy must agree."})
 			for field in ["body","loadout"]:
 				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
 			var spell_refs: Array = v.spells.entries.duplicate()
@@ -190,7 +194,10 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 	var a: Dictionary = records.get(id,{}).get("value",{})
 	var body: Dictionary = records.get(a.get("body",""),{}).get("value",{})
 	var loadout: Dictionary = records.get(a.get("loadout",""),{}).get("value",{})
-	if a.get("kind") != "archetype" or body.get("locomotion") != "ground" or body.get("water") != "dry" or a.get("reaction") != "hostile" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]}: return "Population candidate requires supported ordinary noncasting ground/melee capability."
+	if a.get("kind") != "archetype" or body.get("locomotion") not in ["ground","flying"] or body.get("water") != "dry" or a.get("reaction") != "hostile" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]}: return "Population candidate requires supported ordinary noncasting locomotion/melee capability."
+	var movement: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(a.get("movement","stock"),{}).get("value",{})
+	var expected_mode: String = "air" if body.locomotion == "flying" else "ground"
+	if movement.get("mode") != expected_mode or (expected_mode == "air" and not movement.has("flight")): return "Population locomotion and qualified movement policy must agree."
 	var model: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
 	var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})
 	if model.get("kind") != "model" or model.get("payload") != "none" or model.get("strike") != "none" or model.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": return "Population candidate requires ordinary physical, art and corpse capability."

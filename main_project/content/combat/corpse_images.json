@@ -110,6 +110,34 @@
           "difference": "Project metre presentation extent; MOVE owns support independently."
         }
       }
+    },
+    {
+      "id": "corpse-bat",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 401,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.175,
+          0.55
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.401",
+          "sha256": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+          "mapping": "DFU EnemyBasics Giant Bat CorpseTexture 401/0; MIT mapping; external classic imagery",
+          "mapping_sha256": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c",
+          "license": "External classic pixels remain Bethesda content; no pixels bundled; project-authored mapping tool"
+        }
+      }
     }
   ]
 }

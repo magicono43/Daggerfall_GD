@@ -658,6 +658,7 @@ func synchronize_startup() -> void:
 		enemy_visuals.name = "EnemyVisuals"
 		enemy_placement.add_child(enemy_visuals)
 		enemy_visuals.bind(core,host.controller.providers)
+		enemy_visuals.playback = local_audio
 		corpse_visuals = preload("res://scripts/av/corpse_visuals.gd").new()
 		enemy_placement.add_child(corpse_visuals)
 		corpse_visuals.bind(core,host.controller.providers)

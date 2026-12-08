@@ -1,4 +1,47 @@
-# Reusable dungeon population — PH-07/08 P1
+# Reusable dungeon population — PH-07/08
+
+## P2 innate flight extension, 2026-12-07
+
+**Native profile portability repair:** WORLD's current random-profile guard uses
+DATA's `DefinitionRegistry.persistence_record` projection: resolved identity,
+value and provider/file/version field precedence/contributors. Absolute package
+roots and per-publication omission tokens remain diagnostic data and do not enter
+durable compatibility. The same policy already governs ITEM source compatibility.
+Changing a provider/version, field source or resolved policy still rejects. This
+fixes identical installed content restored under another isolated root; it does
+not relax source guards or reroll selection. Earlier guards computed from whole
+diagnostic records are intentionally incompatible; no migration is supplied.
+
+The issued [P2 assignment](handoffs/PH-07-P2-FLYING-BATS-PROMPT.md) extends the
+same owners to dry, noncasting flying/melee candidates. Publication requires
+body locomotion and movement mode to agree, including a complete bounded flight
+policy. The complete fixed/random candidate closure still rejects unsupported
+media, casting, equipment/effects or loot providers without filtering/reroll.
+
+Six original placement-00001 bat records (00003, 00006, 00103, 00111, 00116,
+00298) select `dungeon-bat`, retaining their guards, transforms and required
+policy. The fresh inventory becomes 21 fixed +17 random =38 residents and four
+explicit imp/archer exclusions. These are effective inventory observations,
+not owner constants. `ground-melee-baseline` keeps rat/thief/orc weights 4/3/2.
+The focused installed example uses a separate explicit bat random profile and
+two placements of an original block; it does not broaden the stock table.
+
+`support.flying_centre_y` is an optional -2..2 m source-height interpretation,
+default zero, used only for a selected flying body. A flying source's marker
+specifies capsule centre plus that declared Y offset; ground sources retain
+their existing vertical support policy. The six stock bats explicitly use zero.
+Full body, dry loaded bounds, real geometry and current/staged player/NPC
+occupancy remain required. There is no ground-support requirement for air and
+no unbounded or lateral fallback. Authored alternatives sweep the full capsule.
+See [the source trace](evidence/PH-07-P2-DFU-TRACE-2026-12-07.md) for the explicit
+Unity-controller centre difference and external-data provenance.
+
+The body/pose, source, vitals, sensing, cooldown, inventory and death facts keep
+the owners and release conditions below. Full-height clear flight supports
+current-state native continuation; transient flight routes rebuild against
+loaded collision. Reduced temporary shapes and unsupported unfinished work
+retain their explicit SAVE rejection. No parent/PH/milestone acceptance follows.
+Earlier P1 counts and ground-only descriptions below record that delivery.
 
 The issued [P1 assignment](handoffs/PH-07-P1-REUSABLE-DUNGEON-ENEMIES-PROMPT.md)
 authorizes ordinary ground/melee population, its real doors/custody/native links,

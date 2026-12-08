@@ -1,5 +1,12 @@
 # M2 P4 — ordinary loot and current custody
 
+**PH-07/08 P2, 2026-12-07:** Ordinary dry flying bats reuse current ITEM/CORPSE
+custody, empty feedback, retrieval and depleted-container persistence. Native
+reconstruction restores the confirmed dead actor/corpse/container association and
+current contents; it does not repeat flight, death, drop search, grants or transfers.
+No completed custody history is added. An explicitly authored bat possession uses
+the same loadout/collection interfaces as stock ground actors.
+
 Implementation under the [issued P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md).
 Results and limits belong to the [execution ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md).
 P1–P3/component acceptance remains intact. P4 user acceptance, P5, M3 and

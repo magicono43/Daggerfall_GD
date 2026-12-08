@@ -4,12 +4,18 @@ const DOMAIN := "av.enemy-visuals"
 const VERSION := "enemy-visuals-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","av.local-audio"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")},{"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")}]
+	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")},{"root":"res://content/npc","file":"flying_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/flying_visuals.json")},{"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("audio"):
+		var audio: Variant = v.audio
+		if v.get("kind") != "profile" or not E.keys(audio,["profile","move","bark","attack","move_ns"]) or not E.IDs.valid_id(audio.profile) or not E.N.integer(audio.move_ns,50000000,10000000000): return "Bounded explicit creature audio policy required."
+		for field in ["move","bark","attack"]:
+			if audio[field] != -1 and not preload("res://scripts/data/combat_feedback.gd").clips([audio[field]]): return "Creature clip must be an ordinal, audio export or explicit -1 omission."
+		v = v.duplicate(); v.erase("audio")
 	if v.has("hurt_blood"):
 		if typeof(v.hurt_blood) != TYPE_BOOL or v.get("kind") != "profile": return "Explicit profile hurt accessibility tag required."
 		v = v.duplicate(); v.erase("hurt_blood")
@@ -55,6 +61,11 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var value: Dictionary = records[id].value
 		if value.kind == "profile":
+			if value.has("audio"):
+				if not resources.get("av.local-audio:profiles",{}).get("records",{}).has(value.audio.profile): issues.append({"source":id,"target":value.audio.profile,"reason":"Required creature local audio policy absent."})
+				for field in ["move","bark","attack"]:
+					var clip: Variant = value.audio[field]
+					if clip is Dictionary and resources.get("media.assets:exports/"+clip.provider,{}).get("records",{}).get(clip.key,{}).get("value",{}).get("type") != "audio": issues.append({"source":id,"reason":"Compatible creature audio export required."})
 			for state in value.states.values():
 				for direction in state.directions:
 					for image in direction.images:

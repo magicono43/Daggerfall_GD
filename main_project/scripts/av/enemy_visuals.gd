@@ -18,6 +18,7 @@ var _packet := -1
 var _cue_provider: WeakRef
 var _controlled_cues := false
 var preferences: RefCounted
+var playback: Node # Existing AV local-audio owner; no gameplay hearing authority.
 var measure_process := false # Focused fixture diagnostics; no owner/native facts.
 var process_costs := {} # Latest presentation callback only; no history.
 func bind(owner: RefCounted, providers: RefCounted) -> void:
@@ -129,6 +130,11 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content:
 			root.free(); continue
 		instances[actor] = {"root":root,"sprite":sprite,"overlay":overlay,"binding":binding,"profile":profile,"phase":0.0,"state":"idle","last_sole":Vector3.INF,"cue":"","cue_ns":0,"cue_ids":{},"direction":0,"image":""}
+		if profile.value.has("audio"):
+			# Hydration binds current awareness silently. No acquisition/attack cue
+			# is replayed because this presentation instance was reconstructed.
+			var intent: Dictionary = core.sensing.movement_intent(scope,actor)
+			instances[actor].audio = {"target":intent.get("target",""),"attack":"","remaining_ns":int(profile.value.audio.move_ns)}
 	# Resource/tree/recovery callbacks may replace/retire bindings during a scan.
 	# Publish the shortcut only after the same owner generation is still current.
 	if not stamp.is_empty() and _scope == scope and binding_epoch == _binding_epoch and core.enemies.visual_stamp(scope) == stamp: _binding_stamp = stamp
@@ -148,12 +154,35 @@ func advance(packet: Dictionary) -> void:
 		var state := "move" if moving else "idle"
 		if instance.state != state: instance.phase = 0.0
 		instance.state = state
+		if instance.has("audio"): _advance_audio(actor,instance,pose,moving,int(packet.elapsed_ns))
 		var directions: Array = instance.profile.value.states[state].directions
 		var duration: float = float(directions[0].images.size())/float(instance.profile.value.states[state].fps)
 		instance.phase = fposmod(instance.phase+float(packet.elapsed_ns)/1e9/duration,1.0)
 		if not instance.cue.is_empty():
 			instance.cue_ns += int(packet.elapsed_ns)
 			if instance.cue == "hurt" and float(instance.cue_ns)/1e9 >= float(instance.profile.value.states.hurt.directions[0].images.size())/float(instance.profile.value.states.hurt.fps): instance.cue = ""
+
+func _advance_audio(actor: String, instance: Dictionary, pose: Dictionary, moving: bool, ns: int) -> void:
+	if not is_instance_valid(playback) or not core.snapshot().ready or not core.gates.simulation(): return
+	var policy: Dictionary = instance.profile.value.audio
+	var state: Dictionary = instance.audio
+	var intent: Dictionary = core.sensing.movement_intent(_scope,actor)
+	var target: String = intent.get("target","")
+	var attack: Dictionary = core.combat.presentation(_scope,actor)
+	var active: String = attack.get("id","") if attack.get("active",false) else ""
+	var cues := []
+	if not target.is_empty() and target != state.target: cues.append("bark")
+	if not active.is_empty() and active != state.attack: cues.append("attack")
+	state.target = target; state.attack = active
+	state.remaining_ns = maxi(0,int(state.remaining_ns)-ns)
+	if moving and state.remaining_ns == 0: cues.append("move"); state.remaining_ns = int(policy.move_ns)
+	if preferences != null and not preferences.value(preferences.VOICES):
+		for kind in ["move","bark","attack"]: playback.stop_source("creature:"+actor+":"+kind)
+		return
+	# Only current cue cursors and active playback exist. Each bounded source ID
+	# is reused, and the audio owner drops it when playback finishes.
+	for kind: String in cues:
+		if policy[kind] != -1: playback.play(_scope,"creature:"+actor+":"+kind,policy[kind],policy.profile,pose.position)
 func _process(_delta: float) -> void:
 	if not measure_process: synchronize(); render(); return
 	var start := Time.get_ticks_usec()

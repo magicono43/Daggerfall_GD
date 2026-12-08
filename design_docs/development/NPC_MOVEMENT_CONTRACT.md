@@ -23,6 +23,55 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### P2 dry innate flight, 2026-12-07
+
+Resolved body `locomotion:flying` and movement `mode:air` plus a complete
+`flight {vertical_step,vertical_probes}` qualify ordinary innate flight.
+`vertical_step` is 0.05..1 m, probes are 1..8, and their product is at most 4 m.
+The stock policy uses 0.4 m /6 probes. DATA rejects incompatible body/profile/
+medium combinations, including undrawn random candidates. The real encounter
+provider returns `mode:profile`; no sprite ID chooses movement.
+
+One MOVE motor sweeps the full capsule in 3D without footing, ground Y, jump,
+fall or stamina state. Existing dry atomic admission now includes air. Every
+segment still checks loaded/media bounds, real collision and current capsule
+occupancy, and synchronously updates spatial and presentation generations.
+`probe_air_route` is a read-only, owner-admitted plan of at most three legs and
+8 m total; it cannot commit pose. NPC validates media, retains only a current
+route, and rechecks execution. Up/down alignment followed by a level crossing
+can pass below a header before resuming an elevated authorized clue. At each
+physically clear candidate height, the same bounded `detour_probes` angular
+alternatives may combine lateral and vertical alignment. This handles an
+off-centre frame approach; separate vertical-only/level-only attempts can both
+fail even when the unchanged capsule fits. Impossible vertical legs reject once
+before angular combinations. Existing
+bounded horizontal detours, retry, facing, tactical/prediction cadences,
+relevance, pause and Enhanced AI remain composed.
+
+Stock bats use normal height 1.6 m /radius 0.4 m, opening=false, bashing=false,
+automatic_clearance=false. Other authored flyers can independently choose the
+existing validated door capabilities. Oversized bodies may remain blocked.
+MOVE-021's approved moving/open ordinary doors are nonblocking; fully closed
+collision restores only when current player/NPC capsules and native occupants
+are clear. Current occupancy covers a same-packet vertical move before the native
+snapshot catches up. No owner pushes, shrinks or teleports a flyer to close.
+
+| New retained fact / owner | Purpose and consumers | Release |
+| --- | --- | --- |
+| Resolved flight policy / DATA, borrowed NPC profile cache | Qualified body/mode and bounded routing for NPC/MOVE/SAVE | Content/cache retirement; definitions remain locked for the run |
+| Current `air_route` waypoints / NPC | Complete an active vertical alignment/crossing for movement | Consumption, obstruction, expiry, target/mode/settings/restriction invalidation or actor/session retirement; omitted from SAVE |
+| Existing MOVE body/sequence/current result | Actual physical pose, occupancy, contact and immediate retry | Next commitment or body retirement; no cumulative flight log |
+
+Current full-height air poses and current pursuit, heading, clocks, vitals,
+cooldown and possessions support owner-native continuation. Body motion mode
+must match the saved body and resolved archetype/profile. Restore validates
+exact free-space bounds/collision/current staged occupancy without support,
+rebuilds routes/handles and emits no new observation, construction or action.
+Unsupported unfinished work and temporary reduced shapes still reject capture.
+The [P2 trace](evidence/PH-07-P2-DFU-TRACE-2026-12-07.md) distinguishes source
+evidence from intentional footwork/height differences; execution has separate
+targeted evidence, with comprehensive checks/exports and acceptance deferred.
+
 ### Operation-local owner preparation, 2026-12-07
 
 MOVE's private admission query returns the current borrowed LOC space and compact

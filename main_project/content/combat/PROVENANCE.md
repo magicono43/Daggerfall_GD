@@ -1,5 +1,17 @@
 # Combat profile provenance
 
+## PH-07/08 P2 bat contribution
+
+`physical.json` adds mobile 3's ordinary natural 2..12 melee model, without a
+fabricated disease/effect provider. `m2_corpses.json` adds the ordinary bat
+preparation policy and source-backed 16 m downward search bound;
+`corpse_images.json` maps CorpseTexture(401,0). The native implementation sweeps
+the full remains box from the captured flying actor centre at exact death X/Z,
+with real first-support validation. Cosmetic sprite extents do not define the
+physical corpse support volume. DFU mappings use existing MIT attribution;
+classic career/media remain external Bethesda content. See
+[the trace](../../../design_docs/development/evidence/PH-07-P2-DFU-TRACE-2026-12-07.md).
+
 `player_attacks.json` is project-authored replaceable DATA under COMBAT-001/002/
 003/004, RULE-015 and PROJECT-DATA-D01. Stock source durations are the approved
 COMBAT-002 weapon table, explicitly mapped to ITEM identities 113–130 at 980

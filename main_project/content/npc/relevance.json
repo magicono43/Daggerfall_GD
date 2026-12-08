@@ -9,7 +9,7 @@
         "schema": "npc-relevance-v1",
         "units": "metres",
         "mode": "distance-or-sight",
-        "archetypes": ["dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief"],
+        "archetypes": ["dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief", "dungeon-bat"],
         "source_index": true,
         "fallback_band": 0,
         "distance_limit": 27.35,

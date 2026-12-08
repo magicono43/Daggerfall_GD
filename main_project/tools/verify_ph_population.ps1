@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -33,7 +33,7 @@ if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two','frames-crowd')
 if($ProductionFramePacing -and ($Mode -ne 'rendered' -or !$Focus.StartsWith('frames-'))){throw 'Production frame pacing is only for rendered natural-frame diagnostics.'}
 if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','kiting-crowd','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
-    if($Focus -notin @('performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
+    if($Focus -notin @('flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
     $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
     if([IO.Path]::GetDirectoryName($baseline) -cne [IO.Path]::GetFullPath("$project/tests/.runs") -or [IO.Path]::GetFileName($baseline) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$'){throw 'Exact retained population baseline root required.'}
     $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline $traceName)
@@ -45,7 +45,7 @@ if($BaselineRun){
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-if($Focus -in @('reader','retrieve','relevance-reader')){
+if($Focus -in @('reader','retrieve','relevance-reader','flight-mod-reader')){
     $source=[IO.Path]::GetFullPath($SourceRun)
     $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
     if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
@@ -95,6 +95,7 @@ $extra += @('tests/world_shader_specialization_cases.gd')
 $extra += @('tests/npc_stair_settlement_cases.gd')
 $extra += @('tests/air_current_occupancy_cases.gd')
 $extra += @('tests/ph_turning_mod_cases.gd')
+$extra += @('tests/ph_population_flight_cases.gd','tests/ph_population_flight_mod_cases.gd','tests/ph_population_flight_play_cases.gd','tests/npc_flight_cases.gd','tests/ph_population_flight_large_cases.gd','tests/npc_flight_placement_cases.gd','tests/npc_flight_contact_cases.gd','tests/population_profile_guard_cases.gd','tests/ph_population_flight_mixed_cases.gd','tests/ph_population_flight_ground_cases.gd')
 $extra += @('tests/npc_motion_query_cases.gd','tests/npc_direct_motion_cases.gd','tests/npc_projection_cases.gd','tests/npc_fragment_context_cases.gd')
 $extra += @('tests/npc_flat_motion_cases.gd')
 $extra += @('tests/npc_kinematic_cases.gd','tests/npc_decision_timing_cases.gd')

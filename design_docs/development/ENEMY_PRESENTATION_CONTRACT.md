@@ -2,6 +2,17 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**PH-07/08 P2 bat voice, 2026-12-07:** An optional resolved visual `audio` block
+contains `profile`, `move`, `bark`, `attack`, `move_ns`. Clips use existing local
+audio clip references (integer or provider/key), with -1 meaning absent; target
+aliases are not this interface. DATA validates the complete audio profile/clip
+closure. Stock mobile 3 uses 124/125/126, routed through existing local audio and
+the Voices preference. AV consumes current sensing target, active attack and
+physical movement; it owns only the current target/attack edge and movement-cue
+countdown per visual instance. These release with the instance, never enter SAVE
+or consume gameplay RNG. Initial synchronization seeds current awareness without
+replaying acquisition. Art/audio does not grant movement, attacks or awareness.
+
 **Individual pose follow-up, 2026-12-07:** MOVE additionally publishes detached
 `presentation_versions(session, requested_bindings)`: one current generation per
 live body, with unavailable/foreign entries marked unreusable. AV refreshes only

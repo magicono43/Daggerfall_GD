@@ -1,5 +1,21 @@
 # Bounded NPC course baseline
 
+## PH-07/08 P2 ordinary flying bat
+
+`dungeon_enemies.json` additionally publishes mobile 3's replaceable ordinary
+archetype/body/empty loadout. Full body is 1.6 m /radius .4 m; `movement.json`
+uses dry air movement with a bounded .4 m x6 vertical search and false opening/
+bashing. `flying_visuals.json` adds existing AV voice clips124/125/126 to the
+already declared classic bat art. `relevance.json` includes this archetype in the
+existing population bands. No stock ground random weight changes.
+
+DFU 1.1.1 mappings are MIT under [DFU_LICENSE.txt](DFU_LICENSE.txt). Career
+ENEMY003.CFG and classic pixels/sounds remain external Bethesda data. Native
+marker-centre placement, local full-capsule detours, centre-origin bounded corpse
+settlement and pending disease are explicit project choices. See the
+[source trace](../../../design_docs/development/evidence/PH-07-P2-DFU-TRACE-2026-12-07.md)
+for exact hashes, values and limits; no original-executable parity is claimed.
+
 Increment 2 adds `sensing.json`, a project-authored, validated replaceable policy,
 and explicit `sensing:"stock"` references on the four course archetypes. Existing
 archetypes-v1 additions without this new field use DATA's labelled legacy stock

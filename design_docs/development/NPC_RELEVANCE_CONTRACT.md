@@ -1,5 +1,11 @@
 # NPC relevance scheduling — PH follow-up
 
+**PH-07/08 P2, 2026-12-07:** The existing `dungeon-ground` policy identity now
+includes the ordinary bat archetype. Its bands, wake rules and scheduling remain
+unchanged. Flying has no exemption from relevance; a current air pose and current
+awareness are consumed through the same owner interfaces. No new dormant actor
+registry, route history or permanent authorization cache is retained.
+
 The user authorized the [DFU-inspired research recommendation](evidence/PH-NPC-ACTIVATION-DFU-COMPARISON-2026-12-06.md)
 on 2026-12-06. This schedules existing NPC sensing, movement and enemy COMBAT;
 it does not own residents, awareness, physical pose, health, inventory or defeat.

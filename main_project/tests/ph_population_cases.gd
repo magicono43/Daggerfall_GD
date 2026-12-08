@@ -16,7 +16,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.set_physics_process(false) # Fixed eligible ticks; actual owners remain composed.
 	observations.transitions = []
 	core.state_changed.connect(func(_old: Dictionary, current: Dictionary, reason: String): observations.transitions.append({"phase":current.phase,"reason":reason}))
-	if stage in ["reader","retrieve","relevance-reader"]:
+	if stage in ["reader","retrieve","relevance-reader","flight-mod-reader"]:
 		await population_reader()
 		return finish_population()
 	before_population_entry()
@@ -38,7 +38,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if b.record.get("type") == "flat" and b.record.get("texture",{}).get("archive") == 199 and b.record.texture.record in [15,16]:
 			inventory.append({"identity":b.identity,"record":b.record,"transform":preload("res://scripts/save/native_vectors.gd").encode(b.transform),"definition":b.definition})
 	var careers := {}
-	for id: String in ["enemy-000","enemy-007","enemy-015","class-10"]:
+	for id: String in ["enemy-000","enemy-003","enemy-007","enemy-015","class-10"]:
 		careers[id] = core.actors.definitions.query("actor.inputs","catalog",id)
 	write(sandbox.path_join("effective-sources.json"),JSON.stringify({"sources":inventory,"careers":careers},"  "))
 	observations.entry = core.provider.timings.duplicate(true)
@@ -140,6 +140,8 @@ func tick(count := 1, delta := 0.05) -> void:
 		observations.update_phase_totals = phases
 		await host.get_tree().physics_frame
 func before_population_prepare(_fixture: Dictionary) -> bool: return true
+func enabled_population_count() -> int:
+	return shell.dungeon_assembly._committed.population.values().filter(func(s: Dictionary): return s.declaration.enabled and s.declaration.selection.kind != "excluded").size()
 func before_population_entry() -> void: pass
 func population_entry_label() -> String: return "Explore Privateer's Hold"
 func expected_population_ready() -> bool: return true
@@ -198,6 +200,7 @@ func native_boundaries(snapshot: Dictionary) -> void:
 	check("read-only native probes preserve outgoing visit",true,Equal.equal_input(before,core.world.population.state))
 
 func population_previews() -> void:
+	check("source art preview has no save-picker cover",true,shell.save_picker == null or not shell.save_picker.active())
 	# Read-only inspection cameras. Actual bodies/feet remain MOVE-owned. This
 	# proves presentation, not player traversal to these source points.
 	var camera := Camera3D.new(); shell.view.camera.get_parent().add_child(camera)
@@ -223,18 +226,20 @@ func population_previews() -> void:
 		var pixels := viewport.get_texture().get_image()
 		check("rendered actual body and art "+key,false,pixels.is_empty())
 		pixels.save_png(sandbox.path_join("population-"+key+".png"))
-	for kind in ["dungeon-rat","dungeon-orc","dungeon-skeleton","dungeon-thief","border-placement-00002","border-placement-00003","border-placement-00004","border-placement-00005"]: check("source preview available "+kind,true,selected.has(kind))
+	for kind in ["dungeon-rat","dungeon-bat","dungeon-orc","dungeon-skeleton","dungeon-thief","border-placement-00002","border-placement-00003","border-placement-00004","border-placement-00005"]: check("source preview available "+kind,true,selected.has(kind))
 	shell.view.camera.make_current(); camera.free()
 	if previous.is_empty(): viewport.remove_meta(binding.KEY)
 	else: viewport.set_meta(binding.KEY,previous)
 func population_checks() -> void:
 	var p: Dictionary = core.world.population.state
+	var declarations: Array = shell.dungeon_assembly._committed.population.values().map(func(s: Dictionary): return s.declaration)
+	var enabled: Array = declarations.filter(func(s: Dictionary): return s.enabled and s.selection.kind != "excluded")
 	check("all source dispositions",42,p.sources.size())
-	check("capability exclusions",10,p.sources.values().filter(func(r: Dictionary): return r.status == "excluded").size())
-	check("all enabled sources assigned",32,p.sources.values().filter(func(r: Dictionary): return r.status == "assigned").size())
+	check("capability exclusions",declarations.filter(func(s: Dictionary): return s.enabled and s.selection.kind == "excluded").size(),p.sources.values().filter(func(r: Dictionary): return r.status == "excluded").size())
+	check("all enabled sources assigned",enabled.size(),p.sources.values().filter(func(r: Dictionary): return r.status == "assigned").size())
 	check("no silently unfilled required source",0,p.sources.values().filter(func(r: Dictionary): return r.status in ["absent","disabled"]).size())
-	check("actual live roster",32,core.enemies._actors.size())
-	check("current CHAR player plus roster",33,core.actors._actors.size())
+	check("actual live roster",enabled.size(),core.enemies._actors.size())
+	check("current CHAR player plus roster",enabled.size()+1,core.actors._actors.size())
 	check("completed NPC work released",{},core.enemies._operations)
 	check("completed MOVE placements released",{},core.enemies.placement._receipts)
 	var fixed := 0; var random := 0; var opening := 0; var by_type := {}
@@ -260,7 +265,7 @@ func population_checks() -> void:
 			var sources: Dictionary = core.items.equipment.attack_sources(core.snapshot().session,r.actor)
 			check("armed type has actual equipped source "+r.id,true,sources.ok and sources.sources.any(func(x): return x.kind == "weapon"))
 		if not core.enemies._defeated.has(r.actor): check("actual recognized art "+r.id,true,shell.enemy_visuals.instances.has(r.actor))
-	check("enabled fixed source count",15,fixed)
+	check("enabled fixed source count",enabled.filter(func(s: Dictionary): return s.role == "fixed-enemy").size(),fixed)
 	check("baseline random source count",17,random)
 	check("no duplicate obsolete opening rat",0,opening)
 	check("eight treasure sources remain",8,core.world.treasure.records.size())
@@ -317,6 +322,12 @@ func population_reader() -> void:
 
 func population_corpse_previews(label: String) -> void:
 	if core.corpses._deaths.is_empty(): return
+	# Ready native owners can still have the load picker covering the world.
+	# Close it through its normal UI before qualifying the restored presentation.
+	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.render(); select_control("Resume")
+	shell.render(); await frames(3)
+	check("native remains preview has no save-picker cover "+label,true,shell.save_picker == null or not shell.save_picker.active())
 	# Inspection cameras show actual restored remains at their MOVE support. They
 	# do not move the player or establish traversal between these points.
 	var camera := Camera3D.new(); shell.view.camera.get_parent().add_child(camera)

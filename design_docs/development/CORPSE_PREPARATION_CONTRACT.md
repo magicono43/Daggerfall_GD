@@ -15,6 +15,20 @@ post-defeat custody continuation. See the
 
 # Corpse preparation — IMP-021 Increment 2
 
+**PH-07/08 P2, 2026-12-07:** MOVE accepts confirmed dry flying source bodies in
+ordinary preparation. Stock bat policy uses art 401/0, a small nonblocking remains
+box and a replaceable 16 m maximum drop, matching DFU's downward search distance.
+The project sweeps the full remains box at the actual death X/Z to first eligible
+static support; the flying search starts at the captured actor centre, as in DFU,
+so an inferred capsule sole inside floor skin is not a false remains origin.
+Walls, steep/absent support, voids and unavailable geometry retain
+recovery rather than creating a floor or moving laterally. Living collision retires
+once after death pose capture. Existing assigned possessions, current death/corpse
+identity, container, equipment cleanup and recovery work retain their original
+owners and release rules. Empty bat possessions are an ordinary ready outcome.
+The [focused source trace](evidence/PH-07-P2-DFU-TRACE-2026-12-07.md) records the
+source and intentional full-volume difference.
+
 **IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
 retains confirmed death, original remains/container identity, performed cleanup,
 contents state and static support. CHAR/NPC/ITEM links must agree. Hydration never

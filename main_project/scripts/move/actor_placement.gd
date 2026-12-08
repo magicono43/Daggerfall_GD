@@ -1,6 +1,6 @@
 extends Node3D
 ## Actor-scoped MOVE placement. Independent capsules never reuse the player body.
-## This bounded path supports dry ground. Other support providers fail explicitly.
+## Dry ground and innate flight share the same current capsule registry.
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 var assembly: Node
 var _core: WeakRef
@@ -66,7 +66,7 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var ticket: Dictionary = s.source.layout_ticket
 	var ready: Dictionary = assembly.readiness(ticket)
 	if not ready.get("activated",false) or not ready.get("collision_ready",false) or s.source.content != ticket.get("request",{}).get("content_ticket"): return failure("death_geometry_unavailable")
-	if s.source.body.locomotion != "ground" or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
+	if s.source.body.locomotion not in ["ground","flying"] or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
 	var pose: Dictionary = s.source.pose
 	if not pose.get("ok",false): return failure("death_pose_unavailable")
 	var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
@@ -75,6 +75,11 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(policy.radius*2,policy.height,policy.radius*2)
 	var centre: Vector3 = sole+Vector3.UP*(policy.height*0.5+0.01)
+	# DFU begins its flying death ground search at the actor pivot. A flying
+	# capsule can rest within motor skin of a floor; its inferred sole is not a
+	# safe tiny-remains origin. Start at the captured full-body centre, then sweep
+	# only downward at exact death X/Z. Ground preparation keeps its sole policy.
+	if s.source.body.locomotion == "flying": centre = sole+Vector3.UP*(float(pose.shape.height)*0.5+0.01)
 	var environment: Dictionary = assembly.actor_environment(ticket)
 	if not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(centre-shape.size*0.5,shape.size)): return failure("corpse_environment_unavailable")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
@@ -168,6 +173,20 @@ func ground_source(r: Dictionary, body: Dictionary, marker: Vector3, policy: Dic
 	if not _current(r): return failure("stale")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
 	if space == null: return failure("actor_environment_unavailable")
+	if body.get("locomotion") == "flying":
+		# Imported flying markers are centres, with a declared source/controller
+		# offset. They never ask a floor ray to invent their initial altitude.
+		var centre := marker+Vector3.UP*float(policy.get("flying_centre_y",0.0))
+		var sole := centre-Vector3.UP*(float(body.height)*0.5+0.01)
+		var original: Vector3 = r.get("source_marker",marker)+Vector3.UP*float(policy.get("flying_centre_y",0.0))
+		if not centre.is_equal_approx(original):
+			var volume := _query(_shape(body),original)
+			if not space.intersect_shape(volume,1).is_empty(): return failure("source_alternative_obstructed")
+			volume.motion = centre-original
+			var cast := space.cast_motion(volume)
+			if cast.size() != 2 or cast[0] < 1: return failure("source_alternative_obstructed")
+		var checked := validate(r,body,sole)
+		return checked if not checked.ok else {"ok":true,"sole":sole}
 	var from := marker+Vector3.UP*float(policy.lift)
 	var original: Vector3 = r.get("source_marker",marker)
 	if marker.distance_squared_to(original) > 0.000001:
@@ -198,7 +217,7 @@ func release_construction(r: Dictionary) -> void:
 
 func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	if not _current(r): return failure("stale")
-	if body.get("locomotion") != "ground" or body.get("water") != "dry": return failure("support_provider_unavailable")
+	if body.get("locomotion") not in ["ground","flying"] or body.get("water") != "dry": return failure("support_provider_unavailable")
 	if not Frame.bounded(sole) or not preload("res://scripts/data/enemy_archetypes.gd").number(body.get("radius"),0.05,1.0) or not preload("res://scripts/data/enemy_archetypes.gd").number(body.get("height"),float(body.radius)*2,3.0): return failure("unsupported_shape_or_pose")
 	var shape := _shape(body)
 	var centre := sole+Vector3.UP*(float(body.height)*0.5+0.01)
@@ -215,7 +234,9 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		var touching: bool = _native_permit.get("request") == r and _native_permit.has("surface") and preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,minf(0.001,float(_native_permit.surface.motion_margin)))
 		if not touching: return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
-	if not support_policy.is_empty():
+	if body.locomotion == "flying":
+		pass # Full volume, bounds and occupants still apply; support does not.
+	elif not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
 		# finite-triangle endpoint tolerance. The dormant capsule never joins the
 		# world, and this query cannot displace a saved actor or relax its volume.
@@ -251,6 +272,10 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 			continue # Continued contact uses the rounded capsule, not fresh source padding.
 		var delta: Vector3 = centre-incumbent.position
 		if absf(delta.y) < (float(body.height)+float(incumbent.body.height))*0.5 and Vector2(delta.x,delta.z).length() < float(body.radius)+float(incumbent.body.radius)+0.01: return failure("occupied")
+	var core: RefCounted = _core.get_ref() if _core != null else null
+	var player_owner: Node = core.placement if core != null else null
+	var player: Dictionary = player_owner.sensory_pose(r.session,r.layout_ticket) if is_instance_valid(player_owner) else {}
+	if player.get("ok",false) and capsule_route_overlaps(centre,centre,shape.height,shape.radius,player.position,player.shape.height,player.shape.radius,0.0): return failure("occupied")
 	return {"ok":true,"kind":"valid","position":centre,"sole":sole,"shape":{"radius":body.radius,"height":body.height},"placement_committed":false}
 
 func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, access: Callable) -> Dictionary:
@@ -497,6 +522,31 @@ func current_body(scope: String, ticket: Dictionary, node: Object) -> bool:
 	var actor: String = _combat_bodies.get(node.get_instance_id(),"")
 	return _bodies.has(actor) and _bodies[actor].node == node and _bodies[actor].session == scope and _bodies[actor].layout_ticket == ticket
 
+## Door closure consults current MOVE poses before a same-packet flight commit
+## necessarily reaches the native snapshot. No occupancy proof is retained.
+func current_box_occupied(scope: String, ticket: Dictionary, transform: Transform3D, size: Vector3) -> bool:
+	var bounds := transform*AABB(-size*0.5,size)
+	for actor: String in _nearby_bodies(bounds.grow(0.005)):
+		var s: Dictionary = _bodies[actor]
+		if s.session != scope or s.layout_ticket != ticket or s.node.collision_layer == 0: continue
+		var shape: CapsuleShape3D = s.motor._shape.shape
+		if _capsule_box(s.node.global_position,shape.height,shape.radius,transform,size): return true
+	var core: RefCounted = _core.get_ref()
+	if is_instance_valid(core.placement):
+		var player: Dictionary = core.placement.sensory_pose(scope,ticket)
+		if player.get("ok",false) and _capsule_box(player.position,player.shape.height,player.shape.radius,transform,size): return true
+	return false
+
+static func _capsule_box(position: Vector3, height: float, radius: float, transform: Transform3D, size: Vector3) -> bool:
+	# Qualified stock doors have unit upright bases. Other boxes conservatively
+	# keep collision pending instead of licensing overlap with an actual body.
+	if transform.basis.y.distance_to(Vector3.UP) > 0.00001 or absf(transform.basis.x.length()-1) > 0.00001 or absf(transform.basis.z.length()-1) > 0.00001: return (transform*AABB(-size*0.5,size)).intersects(AABB(position-Vector3(radius,height*0.5,radius),Vector3(radius*2,height,radius*2)))
+	var p: Vector3 = transform.affine_inverse()*position
+	var half := size*0.5
+	var segment_half := maxf(0,height*0.5-radius)
+	var separation := Vector3(maxf(0,absf(p.x)-half.x),maxf(0,absf(p.y)-half.y-segment_half),maxf(0,absf(p.z)-half.z))
+	return separation.length_squared() <= (radius+0.005)*(radius+0.005)
+
 func current_body_overlaps(scope: String, ticket: Dictionary, node: Object, shape: CapsuleShape3D, position: Vector3, margin: float) -> bool:
 	if not current_body(scope,ticket,node): return true
 	var state: Dictionary = _bodies[_combat_bodies[node.get_instance_id()]]
@@ -542,6 +592,7 @@ func _probe_current_motion(scope: String, actor: String, displacement: Vector3, 
 	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
+	if mode == "air" and state.body.locomotion != "flying": return failure("locomotion_mismatch")
 	var position: Vector3 = state.node.global_position
 	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position,prepared)
 	var original: CollisionShape3D = state.motor._shape
@@ -557,6 +608,27 @@ func _probe_current_motion(scope: String, actor: String, displacement: Vector3, 
 	state.motor._shape = original
 	query_shape.free()
 	return result
+
+## Read-only bounded polyline from the current body. Each leg sweeps the full
+## capsule and current occupancy, including prospective vertical clearance.
+## NPC consumes the detached plan only as a clue; execution always probes again.
+func probe_air_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, points: Array, tuning: Dictionary) -> Dictionary:
+	var admitted := _motion_context(owner,scope,actor,ticket)
+	if not admitted.ok: return admitted
+	var s: Dictionary = _bodies[actor]
+	if s.body.locomotion != "flying" or points.is_empty() or points.size() > 3: return failure("invalid_air_route")
+	var position: Vector3 = s.node.global_position
+	var length := 0.0
+	var path: Array = [position]
+	var shape := {}
+	for point: Variant in points:
+		if not point is Vector3 or not point.is_finite(): return failure("invalid_air_route")
+		length += position.distance_to(point)
+		if length > 8.0: return failure("invalid_air_route")
+		var checked := _probe_body_motion(scope,actor,point-position,tuning,"air",position,admitted)
+		if not checked.ok: return checked
+		path.append_array(checked.path.slice(1)); position = checked.position; shape = checked.shape
+	return {"ok":true,"position":position,"path":path,"shape":shape}
 
 func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3, prepared: Dictionary = {}) -> Dictionary:
 	var state: Dictionary = _bodies[actor]
@@ -621,7 +693,7 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 	var valid := _advance_request(owner,r)
 	if not valid.ok: return valid
 	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
-	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
+	if r.get("mode") not in ["ground","air"] or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
 	var pure_facts: bool = assembly.has_method("actor_environment_facts")
 	var loaded: Dictionary = valid.context.get("environment",{})
 	if loaded.is_empty(): loaded = assembly.actor_environment_facts(r.layout_ticket) if pure_facts else assembly.actor_environment(r.layout_ticket)

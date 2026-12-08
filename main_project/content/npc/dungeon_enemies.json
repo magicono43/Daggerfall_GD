@@ -570,6 +570,107 @@
           "level": 1
         }
       }
+    },
+    {
+      "id": "dungeon-bat",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "vermin",
+        "policy": "monster",
+        "loadout": "dungeon-bat-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 12,
+          "maximum": 26
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 3, SetupDemoEnemy, EnemyMotor and RDBLayout; ENEMY003.CFG",
+          "career_sha256": "4db6c24424db469beb4b450972b3bc8152f63143456768119dd17f60a2934d4f",
+          "license": "DFU MIT mappings; classic career/media external; project-authored owner integration",
+          "difference": "Ordinary innate flying/melee baseline; full 1.6 m height / 0.4 m radius; no opening/bash or fabricated effect provider. Empty source loot. Bounded geometry-safe downward corpse settlement.",
+        "pending_capabilities": ["disease-on-hit"]
+        },
+        "body": "dungeon-bat-body",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "mode": "authored",
+          "minimum": 3,
+          "maximum": 3
+        },
+        "attributes": {
+          "strength": 50,
+          "intelligence": 40,
+          "willpower": 60,
+          "agility": 70,
+          "endurance": 55,
+          "personality": 40,
+          "speed": 70,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "flying-melee",
+        "visual": "classic-3-male",
+        "physical": "dungeon-bat",
+        "corpse": "dungeon-bat",
+        "corpse_form": {
+          "gender": "unspecified",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-bat-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "animals",
+        "height": 1.6,
+        "radius": 0.4,
+        "locomotion": "flying",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 3, SetupDemoEnemy, EnemyMotor and RDBLayout; ENEMY003.CFG",
+          "career_sha256": "4db6c24424db469beb4b450972b3bc8152f63143456768119dd17f60a2934d4f",
+          "license": "DFU MIT mappings; classic career/media external; project-authored owner integration",
+          "difference": "Ordinary innate flying/melee baseline; full 1.6 m height / 0.4 m radius; no opening/bash or fabricated effect provider. Empty source loot. Bounded geometry-safe downward corpse settlement."
+        },
+        "base_weight_classic": 80
+      }
+    },
+    {
+      "id": "dungeon-bat-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 3, SetupDemoEnemy, EnemyMotor and RDBLayout; ENEMY003.CFG",
+          "career_sha256": "4db6c24424db469beb4b450972b3bc8152f63143456768119dd17f60a2934d4f",
+          "license": "DFU MIT mappings; classic career/media external; project-authored owner integration",
+          "difference": "Ordinary innate flying/melee baseline; full 1.6 m height / 0.4 m radius; no opening/bash or fabricated effect provider. Empty source loot. Bounded geometry-safe downward corpse settlement."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none"
+      }
     }
   ]
 }

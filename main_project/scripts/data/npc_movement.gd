@@ -34,6 +34,10 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 		policy.merge(fields.turning,true); result.turning = policy
 	return {"ok":true,"value":result}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("flight"):
+		var flight: Variant = v.flight
+		if v.get("mode") != "air" or not E.keys(flight,["vertical_step","vertical_probes"]) or not E.number(flight.vertical_step,0.05,1) or not E.N.integer(flight.vertical_probes,1,8) or float(flight.vertical_step)*int(flight.vertical_probes) > 4: return "Bounded air-only vertical detour policy required."
+		v = v.duplicate(); v.erase("flight")
 	for field in ["preparation_ns","route_ns"]:
 		if not v.has(field): continue
 		if not E.N.integer(v[field],1000000,10000000000): return "Bounded decision preparation/route nanoseconds required."

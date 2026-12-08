@@ -3,6 +3,7 @@ extends RefCounted
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Sources = preload("res://scripts/loc/dungeon_population.gd")
+const Definitions = preload("res://scripts/data/definition_registry.gd")
 var _world: WeakRef
 var state := {}
 var _entry := {}
@@ -74,7 +75,7 @@ func _select(source: Dictionary) -> Dictionary:
 		return {"ok":true}
 	var p: Dictionary = core().actors.definitions.query("npc.archetypes","catalog",s.selection.id)
 	if not p.ok or p.record.value.kind != "population": return fail("Required population profile absent.")
-	_work.profile = s.selection.id; _work.profile_guard = Hash.digest(p.record)
+	_work.profile = s.selection.id; _work.profile_guard = Hash.digest(Definitions.persistence_record(p.record))
 	var lease: Dictionary = core().population_random_source(self,_entry.scope)
 	if not lease.ok: return lease
 	if not _work.get("_index_ready",false):
@@ -123,7 +124,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 			actors[r.actor] = id
 		if s.selection.kind == "profile":
 			var p: Dictionary = c.actors.definitions.query("npc.archetypes","catalog",s.selection.id)
-			if not p.ok or r.profile != s.selection.id or r.profile_guard != Hash.digest(p.record): return fail("Required saved random profile changed.")
+			if not p.ok or r.profile != s.selection.id or r.profile_guard != Hash.digest(Definitions.persistence_record(p.record)): return fail("Required saved random profile changed.")
 			var index := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
 			if (index == 0 and r.slot_index not in [1,2,3,4,5,6]) or (index != 0 and r.slot_index != index): return fail("Original random slot context differs.")
 			var key: String = r.profile+":"+str(r.slot_index)

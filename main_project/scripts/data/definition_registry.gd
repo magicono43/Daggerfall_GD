@@ -526,7 +526,17 @@ func item_persistence_compatibility() -> Dictionary:
 		signatures[key] = JSON.stringify(records,"",true,true).sha256_text()
 	return {"ok":true,"schema":"item-content-v1","resources":signatures}
 
-func _durable_item_source(source: Dictionary) -> Dictionary:
+static func persistence_record(record: Dictionary) -> Dictionary:
+	# Shared durable compatibility projection for one already resolved record.
+	# Preserve provider/file/version, values and field precedence. Absolute package
+	# roots and per-publication omission tokens are diagnostic freshness only.
+	var fields := {}
+	for field: String in record.fields: fields[field] = _durable_item_source(record.fields[field])
+	var contributors: Array = []
+	for source: Dictionary in record.contributors: contributors.append(_durable_item_source(source))
+	return {"identity":record.identity.duplicate(true),"value":record.value.duplicate(true),"winner":_durable_item_source(record.winner),"fields":fields,"contributors":contributors}
+
+static func _durable_item_source(source: Dictionary) -> Dictionary:
 	# Absolute staging roots and omission tokens identify this publication attempt,
 	# not a package's durable provider identity or the resolved definition bytes.
 	return {"provider":source.get("provider",""),"file":source.get("file",""),"version":source.get("version","")}

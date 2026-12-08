@@ -50,6 +50,10 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 		if not npc.get("actors",{}).has(actor) or (not state.target.is_empty() and not chars.has(state.target)) or state.ticket != layout_ref: return fail("NPC motion actor, target or layout association differs.")
 		var pose: Dictionary = payloads.get("base/movement",{}).get("npcs",{}).get(actor,{})
 		if pose.is_empty() or state.sequence != pose.get("motion",{}).get("sequence",0): return fail("NPC tactical and physical operation sequence differs.")
+		var op: Dictionary = npc.records[npc.actors[actor]]
+		var policy: Dictionary = definitions.query("npc.movement","profiles",op.archetype.get("movement","stock"))
+		var expected: String = "air" if op.body.locomotion == "flying" else "ground"
+		if not policy.ok or policy.record.value.mode != expected or state.mode not in ["",expected] or not N.equal_input(motion.profiles.get(op.archetype.get("movement","stock")),policy.record.value): return fail("NPC flight/body/movement profile association differs.")
 	return {"ok":true}
 
 ## Settled SAVE links current scalar state, never completed minute receipts.

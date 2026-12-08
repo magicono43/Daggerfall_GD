@@ -174,14 +174,15 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if (climb.mode != "secure" and physical.velocity != p.air.velocity) or not N.equal_input(physical.fall_history,{"segment":p.air.segment,"peak":p.air.peak,"origin_y":p.air.origin_y,"protected":protections.keys()}): return fail("Air velocity or fall history differs from actual MOVE state.")
 	elif not physical.fall_history.is_empty(): return fail("Grounded record carries unresolved fall history.")
 	for pose in payload.npcs.values():
-		if not pose is Dictionary or pose.size() != 4+int(pose.has("motion")) or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") != "ground" or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
+		if not pose is Dictionary or pose.size() != 4+int(pose.has("motion")) or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") not in ["ground","flying"] or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
 		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
 		if pose.has("motion"):
 			var m: Variant = pose.motion
 			if not m is Dictionary or not preload("res://scripts/save/native_records.gd").shape(m,"npc-body-motion-v1",["last"],["sequence"]) or m.sequence < 1 or not E.keys(m.last,["request","result"]) or not m.last.request is Dictionary or not m.last.result is Dictionary: return fail("Invalid native NPC physical continuation.")
 			var r: Dictionary = m.last.request
 			var result: Dictionary = m.last.result
-			if not E.keys(r,["session","actor","layout_ticket","sequence","from","motion","forward","mode"]) or r.session != Context.SCOPE or r.sequence != m.sequence or r.mode != "ground" or result.get("ok") != true: return fail("Invalid native NPC motion receipt.")
+			var expected_mode: String = "air" if pose.body.locomotion == "flying" else "ground"
+			if not E.keys(r,["session","actor","layout_ticket","sequence","from","motion","forward","mode"]) or r.session != Context.SCOPE or r.sequence != m.sequence or r.mode != expected_mode or result.get("ok") != true: return fail("Invalid native NPC motion receipt.")
 			for field in ["from","motion","forward"]:
 				if not preload("res://scripts/save/native_vectors.gd").valid(r[field]) or not preload("res://scripts/save/native_vectors.gd").decode(r[field],{}) is Vector3: return fail("Invalid native NPC motion vector.")
 			var observed_forward: Vector3 = preload("res://scripts/save/native_vectors.gd").decode(r.forward,{})

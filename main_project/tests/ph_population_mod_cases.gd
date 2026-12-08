@@ -81,7 +81,7 @@ func check_inventory(inventory: Array) -> void:
 	else: super.check_inventory(inventory)
 func population_checks() -> void:
 	var p: Dictionary = core.world.population.state
-	var expected := 5 if stage == "reuse" else 31
+	var expected := enabled_population_count()
 	check("actual modded source roster",expected,core.enemies._actors.size())
 	check("mod disabled source remains identified",1,p.sources.values().filter(func(r: Dictionary): return r.status == "disabled").size())
 	check("completed mod construction released",{},core.enemies._operations)

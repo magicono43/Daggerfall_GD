@@ -82,7 +82,7 @@ func population_gameplay() -> void:
 	if empty_skeleton: check("empty skeletal loadout produces ready empty remains",true,core.corpses.projection(scope,review_actor).empty and corpse_contents(review_actor).entries.is_empty())
 	observations.skeletal_preparation = remains_observations
 	core.corpses.changed.disconnect(remains_observer); remains_observer = Callable()
-	check("other source enemies remain live",31,core.enemies.sensory_roster(scope).size())
+	check("other source enemies remain live",enabled_population_count()-1,core.enemies.sensory_roster(scope).size())
 	check("actual skeletal defense participated in physical resolution",true,observations.type_contacts.any(func(e: Dictionary): return e.target == review_actor and e.model_id == "dungeon-skeleton"))
 	await drop_unused_review_kit()
 	routes = PopulationRoutes.new(); routes.host = host; routes.shell = shell; routes.core = core; routes.sandbox = sandbox

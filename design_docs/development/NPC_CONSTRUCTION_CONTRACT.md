@@ -6,6 +6,18 @@
 
 # NPC construction and authored placement — IMP-020 Increment 1
 
+**PH-07/08 P2 flight, 2026-12-07:** Dry ordinary flying bodies now use the
+same required-source construction and atomic publication as ground bodies.
+`support.flying_centre_y` is an explicit metre offset from the guarded native
+marker to the capsule centre (default zero, range -2..2). Ground lift/drop
+semantics remain separate. Flying candidates require a resolved air movement
+profile with bounded flight policy. Full dimensions, loaded bounds, static
+geometry and current/staged player/NPC occupancy qualify each candidate; a
+floor is unnecessary. Authored alternatives remain bounded and swept from the
+original marker. No failed source is shrunk, rerolled or made optional. Fulfilled
+construction work releases as before. See [source choices](evidence/PH-07-P2-DFU-TRACE-2026-12-07.md)
+and the [population contract](DUNGEON_POPULATION_CONTRACT.md).
+
 **Pursuit read follow-up, 2026-12-07:** Optional `dimensions_only` on
 `movement_actor` supplies the same current height/radius without body annotations;
 the default public full-body read is unchanged. Narrow MOVE/COMBAT and internal

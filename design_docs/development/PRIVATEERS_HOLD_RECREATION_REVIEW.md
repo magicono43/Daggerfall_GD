@@ -159,6 +159,27 @@ authorization. Source regions are not forced into one connected dungeon.
 
 # Privateer's Hold — recreation and vertical-slice review list
 
+**PH-07/08 P2 implemented, 2026-12-07 — user review open:** All six preserved
+required bats now contribute ordinary dry flying/melee residents, giving 38 fresh
+residents and four remaining imp/archer exclusions. Stock bats cannot open/bash;
+full-height vertical alignment and actual open-door passage extend the shared
+movement path. Existing sensing, relevance, melee, remains/custody and native
+owners remain authoritative. See [bounded execution / human route](evidence/PH-07-P2-2026-12-07.md),
+[source differences](evidence/PH-07-P2-DFU-TRACE-2026-12-07.md) and
+[mod review](evidence/PH-07-P2-MOD-REVIEW-2026-12-07.md). This contributes to
+PH-07/08/09/10/14/20 without completing those rows. Disease, imps, archery,
+remaining PH/joint/milestone and human acceptance stay open. No comprehensive
+checkpoint, release comparison or export is authorized by this delivery.
+
+**PH-07/08 P2 flying-bat prompt prepared, 2026-12-07:** The user accepts current
+performance as sufficient for this vertical slice and requests bats next. The
+[bounded handoff](handoffs/PH-07-P2-FLYING-BATS-PROMPT.md) covers six preserved fixed
+bat sources, reusable flight, reliable open-doorway passage, ordinary combat/
+remains, current native continuation and focused mod checks. Stock bats must not
+open or bash doors; imps/archers remain deferred. Preparation starts no runtime
+work or new agent and changes no feature/parent/joint acceptance or comprehensive/
+export status. The performance acceptance does not establish sustained 60 FPS.
+
 **PH-14 G2 handoff prepared, 2026-12-06:** The [dungeon treasure assignment](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md)
 covers the eight source random-treasure markers, reusable placed-source/ordinary
 generation/custody/native paths, then focused mod review and repairs. The user
@@ -302,7 +323,7 @@ they do not waive approved IMP dependency edges.
 | --- | --- | --- | --- |
 | **PH-07 — Real source population and visit assignment** | Replace the single sentinel with fixed slots and the applicable HumanStronghold random slots. Resolve types once for the authorized population using approved RNG/policy; qualify each actual body/slot and required versus optional failure. Preserve assigned types and deaths on native load, with no reroll from inspection/retry. Declare supported entry-level candidate closure, including extra random species/classes. | LOC/NPC/DATA/RNG; LOC-013, [IMP-020](tasks/IMP-020.md), IMP-061 | PH-01/02/08 |
 | **PH-08 — Proper enemy definitions, art and corpses** | Provide source-backed, replaceable stats, physical models, body dimensions, teams, loadouts, senses, attacks, visuals and remains for each selected type. Existing classic visual profiles already cover all seven fixed types; qualify and reuse them. Finish the additional random candidate set from PH-07. A skeleton/thief/orc must not merely be the course rat with different artwork. | DATA/NPC/CHAR/ITEM/COMBAT/AV; IMP-019/020/021/024 | PH-01; feeds PH-07 |
-| **PH-09 — Flying bats and imps** | Implement actual airborne placement/navigation/contact and target heights through MOVE/NPC. Current ordinary placement/facts explicitly support dry ground. Qualify ceilings, stairs, ledges, doors, melee reach, corpse landing and native continuation; do not give a flying sprite a ground-only capsule and claim the behavior complete. | MOVE/NPC/LOC/AV; NPC-014/015, IMP-020 integration | PH-02/08 |
+| **PH-09 — Flying bats and imps** | Implement actual airborne placement/navigation/contact and target heights through MOVE/NPC. P2 supplies ordinary bats; imps and remaining flight/effect obligations stay open. Qualify ceilings, stairs, ledges, doors, melee reach, corpse landing and native continuation; do not give a flying sprite a ground-only capsule and claim the behavior complete. | MOVE/NPC/LOC/AV; NPC-014/015, IMP-020 integration | PH-02/08 |
 | **PH-10 — Dungeon pursuit, hearing and door AI** | Qualify several live enemies in connected rooms, current hearing/vision, blocked paths, door opening/bashing capabilities and loss/reacquisition. Honor actual door state rather than the current encounter's “no door found” projection. Bound updates with the whole selected population and preserve player desktop responsiveness. | NPC/MOVE/LOC; IMP-020 with real IMP-042 providers | PH-03/07/09 |
 | **PH-11 — Archer and physical ranged combat** | Connect actual bow readiness, release, projectile travel/collision, ammunition, damage and recovery; integrate the source archer's ranged intent and animations. Cover doors/walls, stale targets, friendly bodies where applicable and pause/load boundaries. Existing arrows in loot do not deliver archery. | COMBAT/ITEM/NPC/MOVE/AV; [IMP-041](tasks/IMP-041.md), COMBAT-007/008 | PH-07/08/10/15 |
 | **PH-12 — Imp and selected caster magic** | Supply actual selected spell definitions, casting/delivery, cost, defenses, damage/active effects and readable telegraphs. DFU assigns imps a spell list; selected random human casters also need their real capability. Reuse MAGIC ownership; qualify material immunity/resistance feedback and preserve effect/cooldown state. Do not silently turn casters into melee-only replacements. | MAGIC/COMBAT/NPC/CHAR/AV; [IMP-033](tasks/IMP-033.md), [IMP-034](tasks/IMP-034.md), [IMP-058](tasks/IMP-058.md), IMP-041 | PH-07/08; effect/provider prerequisites |

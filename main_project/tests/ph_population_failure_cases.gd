@@ -28,6 +28,9 @@ func block_before_physics(_old: Dictionary, current: Dictionary, _reason: String
 	var a: Node = shell.dungeon_assembly
 	if a._prepared.is_empty(): return
 	var source: Dictionary = a.enemy_sources(a._prepared.ticket).sources.values().filter(func(s: Dictionary): return s.declaration.enabled and s.declaration.selection.kind != "excluded")[0]
+	if stage == "flight-required":
+		source = a.enemy_sources(a._prepared.ticket).sources.values().filter(func(s: Dictionary): return s.declaration.placement == "placement-00001" and s.declaration.record == "record-00003")[0]
+		check("required obstruction targets the preserved original flying source",[true,"dungeon-bat"],[source.declaration.required,source.declaration.selection.id])
 	var wall := StaticBody3D.new(); var shape := CollisionShape3D.new(); var box := BoxShape3D.new()
 	box.size = Vector3(4,6,4); shape.shape = box; wall.add_child(shape); a._prepared_root.add_child(wall)
 	wall.position = Vector3(source.slot.poses[0].sole[0],source.slot.poses[0].sole[1],source.slot.poses[0].sole[2])+Vector3.UP*0.5
@@ -45,7 +48,7 @@ func population_checks() -> void:
 	var p: Dictionary = core.world.population.state
 	check("optional source settles only after real exhaustion","absent",p.sources[observations.blocked_source].status)
 	check("explicit absent reason","optional-placement-exhausted",p.sources[observations.blocked_source].reason)
-	check("other required sources all placed",31,core.enemies._actors.size())
+	check("other required sources all placed",enabled_population_count()-1,core.enemies._actors.size())
 	check("optional construction processing released",{},core.enemies._operations)
 	check("optional MOVE processing released",{},core.enemies.placement._receipts)
 	for binding: Dictionary in core.items._contexts.values():
