@@ -2,6 +2,15 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Stair/feedback follow-up, 2026-12-07:** The same optional audio interface now
+covers stock rat/orc/skeleton/thief alongside bat. Sensing's
+`presentation_target(scope,actor)` exposes only its current registered target
+cursor, without copying planning observations or granting attack authority.
+Per-instance target/attack cursors/countdown retain the lifetime below. Thief
+class clips are deliberately enabled (DFU normally mutes them). Skeleton classic
+hurt and record 380/2 fragments are non-blood effects. See
+[bounded execution and source choices](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).
+
 **PH-07/08 P2 bat voice, 2026-12-07:** An optional resolved visual `audio` block
 contains `profile`, `move`, `bark`, `attack`, `move_ns`. Clips use existing local
 audio clip references (integer or provider/key), with -1 meaning absent; target

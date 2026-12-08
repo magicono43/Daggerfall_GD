@@ -14,6 +14,8 @@ var _work_scope := ""
 var faults := {} # Failure-only DEV seam; cannot authorize work.
 var persistence: RefCounted
 signal changed(fact: Dictionary)
+## Live false->ready transition only. Native hydration never emits a death cue.
+signal remains_ready(fact: Dictionary)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	persistence = preload("res://scripts/combat/corpse_persistence.gd").new(self)
@@ -45,12 +47,12 @@ func roster(scope: String) -> Array:
 	for actor in _deaths:
 		if current(scope,actor): result.append(projection(scope,actor))
 	return result
-func _pending(s: Dictionary, reason: String, failed := true) -> Dictionary:
+func _pending(s: Dictionary, reason: String, failed := true, detail := "") -> Dictionary:
 	var reason_changed: bool = s.reason != reason
 	s.state = "failed-with-recovery" if failed else "pending-required-work"
 	s.reason = reason; s.revision += 1
 	var result := projection(s.session,s.actor)
-	if reason_changed: _core.get_ref().diagnostic.emit("Remains preparation for "+s.actor+": "+reason)
+	if reason_changed: _core.get_ref().diagnostic.emit("Remains preparation for "+s.actor+": "+reason+("; "+detail if not detail.is_empty() else ""))
 	changed.emit(result)
 	return result.merged({"ok":false})
 func _request(s: Dictionary, stage: String, fields: Dictionary) -> Dictionary:
@@ -112,7 +114,7 @@ func _advance(s: Dictionary) -> Dictionary:
 	if not s.has("policy"): return _pending(s,"required-death-policy")
 	if s.placement.is_empty():
 		var placed: Dictionary = core.enemies.placement.place_corpse(self,s)
-		if not placed.ok: return _pending(s,placed.kind)
+		if not placed.ok: return _pending(s,placed.kind,true,placed.get("reason",""))
 		s.placement = placed.duplicate(true)
 	s.state = "prepared"
 	for obligation: String in s.policy.work:
@@ -167,7 +169,7 @@ func _advance(s: Dictionary) -> Dictionary:
 			s.transfers.erase(stage)
 			if faults.get("after_transfer",false): return _pending(s,"controlled-after-transfer")
 	var final_placement: Dictionary = core.enemies.placement.place_corpse(self,s)
-	if not final_placement.ok: return _pending(s,final_placement.kind)
+	if not final_placement.ok: return _pending(s,final_placement.kind,true,final_placement.get("reason",""))
 	s.placement = final_placement.duplicate(true)
 	if faults.get("before_ready",false): return _pending(s,"controlled-before-ready")
 	var contents: Dictionary = core.items.collections.projection(core.enemies,{"session":s.session,"context":s.corpse},s.container)
@@ -180,6 +182,7 @@ func _advance(s: Dictionary) -> Dictionary:
 		core.items.equipment.release_delivery(core.enemies,s.requests[stage])
 	s.cleanup.clear(); s.transfers.clear(); s.requests.clear(); s.work.clear()
 	changed.emit(projection(s.session,s.actor))
+	if current(s.session,s.actor): remains_ready.emit(projection(s.session,s.actor))
 	return projection(s.session,s.actor)
 ## Only a composed explicitly labelled QUEST participant may submit work. No
 ## script interpreter or general callback permission is implied by this seam.

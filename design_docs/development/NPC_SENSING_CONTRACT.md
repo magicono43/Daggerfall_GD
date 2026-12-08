@@ -339,3 +339,10 @@ published mod ranges govern this choice; callbacks, target order, clocks, memory
 rolls and retry delivery retain their ordering. See the
 [focused measurements and exact gameplay/RNG comparisons](evidence/PH-07-P1-NPC-UPDATE-COST-2026-12-06.md).
 Comprehensive qualification and exports remain deferred.
+**Enemy audio follow-up, 2026-12-07:** `presentation_target(scope,observer)` returns
+only the current registered target ID for AV edge detection. It returns empty
+for stale scope, absent registration or unavailable provider; defeat/retirement
+remove registration. It queries no hidden pose, copies no planning observation,
+refreshes no memory and grants no attack authority. The existing movement intent
+and full projections retain their own validation and semantics. See
+[bounded source/feedback evidence](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).

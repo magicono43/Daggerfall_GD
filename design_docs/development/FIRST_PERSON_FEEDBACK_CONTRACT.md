@@ -10,6 +10,19 @@ No new clips or gameplay RNG draws are introduced. See the
 
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
+**Enemy feedback follow-up, 2026-12-07:** Ordinary slice physical IDs explicitly
+map to rat/bat/orc/skeleton/thief profiles. Armed misses/zero contacts use the
+defender's declared parry alternatives; natural attacks and NPC misses against
+the player use source swing/miss. Positive settled loss retains ordinary impact
+and eligible splatter. Skeleton uses non-blood bone fragments, archive 380 record
+2. Optional profile `body_fall:[clips]` uses the same ordinal/media-export
+validation and reference closure as other clips; empty/omitted means silence.
+CORPSE's live readiness transition supplies the real corpse point, and AV routes
+the chosen cue through world-impact / Effects. Voices does not gate body fall.
+Playback has its existing finite lifetime; native reconstruction is silent and
+no completed fall/attack history enters SAVE. See
+[source trace, checks and limits](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).
+
 **User hand-presentation clarification, 2026-12-05:** Shipped classic profiles
 now declare `mirror_left:[]`. Either selected hand uses the same ordinary artwork
 and per-direction anchor; switching still changes the real COMBAT/ITEM source.

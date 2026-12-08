@@ -1,0 +1,289 @@
+{
+  "domain": "av.combat-feedback",
+  "path": "profiles",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "models": {
+          "humanoid": "humanoid",
+          "monster": "monster",
+          "dungeon-rat": "dungeon-rat",
+          "dungeon-bat": "dungeon-bat",
+          "dungeon-orc": "dungeon-orc",
+          "dungeon-skeleton": "dungeon-skeleton",
+          "dungeon-thief": "dungeon-thief"
+        },
+        "profiles": {
+          "humanoid": {
+            "voice_chance": 40,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "humanoid": true,
+            "anatomy": "Project course humanoid: red blood, metal deflection; explicit Breton male voice baseline",
+            "parry": [
+              428,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434,
+              435,
+              436
+            ],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "light_voice": [
+              390
+            ],
+            "heavy_voice": [
+              391,
+              392
+            ],
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            }
+          },
+          "monster": {
+            "parry": [],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "Project course monster: red blood, no humanoid voice or parry",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            }
+          },
+          "dungeon-rat": {
+            "parry": [],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "DFU EnemyBasics mobile 0 explicit BloodIndex/ParrySounds; red blood.",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "body_fall": [
+              15
+            ]
+          },
+          "dungeon-bat": {
+            "parry": [],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "DFU EnemyBasics mobile 3 explicit BloodIndex/ParrySounds; red blood.",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "body_fall": [
+              15
+            ]
+          },
+          "dungeon-orc": {
+            "parry": [
+              428,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434,
+              435,
+              436
+            ],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "DFU EnemyBasics mobile 7 explicit BloodIndex/ParrySounds; red blood.",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "body_fall": [
+              15
+            ]
+          },
+          "dungeon-skeleton": {
+            "parry": [
+              428,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434,
+              435,
+              436
+            ],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "heavy_voice": [],
+            "anatomy": "DFU EnemyBasics mobile 15 explicit BloodIndex/ParrySounds; bone fragments, non-blood accessibility tag.",
+            "light_voice": [],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": false,
+              "record": 2
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "body_fall": [
+              15
+            ]
+          },
+          "dungeon-thief": {
+            "voice_chance": 40,
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
+            "humanoid": true,
+            "anatomy": "DFU EnemyBasics mobile 138 explicit BloodIndex/ParrySounds; red blood.",
+            "parry": [
+              428,
+              429,
+              430,
+              431,
+              432,
+              433,
+              434,
+              435,
+              436
+            ],
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 0
+            },
+            "light_voice": [
+              390
+            ],
+            "heavy_voice": [
+              391,
+              392
+            ],
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            },
+            "body_fall": [
+              15
+            ]
+          }
+        },
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, MIT, Daggerfall Workshop",
+          "difference": "Actual settled physical loss, final survival and isolated presentation RNG; synthetic course anatomy is explicit, no species inference from art",
+          "vertical_slice": "DFU mobile 0/3/7/15/138 BloodIndex and defender ParrySounds; BodyFall=15 at ready corpse position. NPC missing player and natural attacks use source miss/swing. Native reconstruction is silent. Skeleton bone fragments remain visible with Blood Off."
+        }
+      }
+    }
+  ]
+}

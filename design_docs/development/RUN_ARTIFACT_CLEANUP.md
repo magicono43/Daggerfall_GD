@@ -1,3 +1,20 @@
+## 2026-12-07 stair remains, corridor flight and enemy feedback
+
+Compacted/audited 26 exact inactive owned population roots after all launchers
+returned and ordinary engine/decoder inventory was empty. Removed 245 disposable
+files /4,055,133 logical bytes; verified 230 archived unique-input members and 322
+retained evidence hashes. Two oversized failed-fixture reports preserve identical
+original bytes/hashes in gzip archives (216,091,868 original bytes), with explicit
+pointers at the original paths. Run roots retain 358 files /68,480,023 logical
+bytes; allocated storage was not measured. No copied project/full build/export
+was created or retained. Original failures, inputs, logs and reviewed captures
+remain. Exact containment/no-reparse, manifests, archive verification and ordinary
+activity checks guarded cleanup. Earlier P2 baselines, unrelated roots, real player
+storage and external/reference/base inputs were excluded. See
+[bounded execution](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md) and
+`main_project/tests/.runs/ph-stairs-feedback-dev/{owned-roots,cleanup-verification,final-verification}.json`.
+No comprehensive/export or parent acceptance gate is closed.
+
 ## 2026-12-07 PH-07/08 P2 flying bats
 
 Launcher/manual compaction covered 64 exact inactive owned roots: 678 disposable

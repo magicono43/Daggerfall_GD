@@ -35,6 +35,7 @@ var physical_data := preload("res://scripts/data/physical_combat.gd").new()
 var enemy_data := preload("res://scripts/data/enemy_archetypes.gd").new()
 var relevance_data := preload("res://scripts/data/npc_relevance.gd").new()
 var corpse_data := preload("res://scripts/data/corpses.gd").new()
+var feedback_data := preload("res://scripts/data/combat_feedback.gd").new()
 var _baseline_setup: Dictionary = {}
 
 func _init() -> void:
@@ -77,7 +78,7 @@ func _init() -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/mechanisms.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(corpse_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/first_person_visuals.gd").new(),"",[])
-	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/combat_feedback.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(feedback_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/ground_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/calendar_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/air_policy.gd").new(),"",[])
@@ -117,6 +118,7 @@ func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
 	enemy_data.include_m2 = production_m2
 	relevance_data.include_m2 = production_m2
 	corpse_data.include_m2 = production_m2
+	feedback_data.include_m2 = production_m2
 	var candidate := preload("res://scripts/data/layout_inputs.gd").new()
 	if production_m2: candidate = preload("res://scripts/data/m2_layout_inputs.gd").new()
 	candidate.classic = classic

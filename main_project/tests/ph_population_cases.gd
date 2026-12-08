@@ -16,7 +16,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.set_physics_process(false) # Fixed eligible ticks; actual owners remain composed.
 	observations.transitions = []
 	core.state_changed.connect(func(_old: Dictionary, current: Dictionary, reason: String): observations.transitions.append({"phase":current.phase,"reason":reason}))
-	if stage in ["reader","retrieve","relevance-reader","flight-mod-reader"]:
+	if stage in ["reader","retrieve","relevance-reader","flight-mod-reader","stairs-reader"]:
 		await population_reader()
 		return finish_population()
 	before_population_entry()

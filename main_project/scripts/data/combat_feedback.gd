@@ -2,11 +2,15 @@ extends RefCounted
 const DOMAIN := "av.combat-feedback"
 const VERSION := "combat-feedback-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
+var include_m2 := false
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","combat.physical","av.local-audio"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Combat feedback uses profiles."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/combat","file":"feedback.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/feedback.json")}]
+	var result := []
+	for file in ["feedback.json"]+(["m2_feedback.json"] if include_m2 else []):
+		result.append({"root":"res://content/combat","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("environment"):
@@ -43,6 +47,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if not E.IDs.valid_id(model) or not v.profiles.has(v.models[model]): return "Explicit model feedback mapping required."
 	for id in v.profiles:
 		var p: Variant = v.profiles[id]
+		if p is Dictionary and p.has("body_fall"):
+			if not clips(p.body_fall): return "Bounded optional remains sound alternatives required."
+			p = p.duplicate(); p.erase("body_fall")
 		if not E.keys(p,["blood","parry","impact","light_voice","heavy_voice","voice_chance","heavy_threshold","humanoid","anatomy"]) or typeof(p.humanoid) != TYPE_BOOL or not E.N.integer(p.voice_chance,0,100) or not p.anatomy is String or p.anatomy.is_empty(): return "Explicit anatomy, sounds and voice predicates required."
 		if not E.keys(p.heavy_threshold,["numerator","denominator"]) or not E.N.integer(p.heavy_threshold.denominator,1,1000) or not E.N.integer(p.heavy_threshold.numerator,0,p.heavy_threshold.denominator): return "Bounded rational heavy-voice threshold required."
 		for key in ["parry","impact","light_voice","heavy_voice"]:
@@ -77,6 +84,7 @@ func validate_references(resources: Dictionary) -> Array:
 		for source_clips in v.get("swing_sources",{}).values(): audio.append_array(source_clips)
 		var images: Array = []
 		for p in v.profiles.values():
+			audio.append_array(p.get("body_fall",[]))
 			for key in ["parry","impact","light_voice","heavy_voice"]: audio.append_array(p[key])
 			images.append_array(p.blood.get("images",[]))
 		for mapping in v.get("player_voices",{}).values(): audio.append_array(mapping.light); audio.append_array(mapping.heavy)

@@ -540,6 +540,12 @@ func projection(scope: String, observer: String) -> Dictionary:
 func movement_intent(scope: String, observer: String) -> Dictionary:
 	return _projection(scope,observer,true)
 
+## AV-only current target cursor. Registration is removed on defeat/retirement;
+## this grants no destination, observation, provider call or attack permission.
+func presentation_target(scope: String, observer: String) -> String:
+	if scope != _scope or not _profiles.has(observer) or _provider == null or not is_instance_valid(_provider.get_ref()): return ""
+	return _targets.get(observer,"")
+
 ## One callback-free owner read for a tactical update. The normal intent API
 ## still revalidates after every later callback; this bundle is never retained.
 func movement_read(scope: String, observer: String) -> Dictionary:

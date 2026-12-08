@@ -25,6 +25,13 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ### P2 dry innate flight, 2026-12-07
 
+The user-reported corridor stair follow-up adds a diagonal fallback when bounded
+vertical-then-level avoidance cannot fit a stair tunnel. It uses the same resolved
+height/lateral limits and full capsule/media proof, one current route and the
+existing expiry/clearance/native boundaries. Original source bat 6 climbs original
+stair 57 without automatic crouch or collider shrink. See the
+[focused repair evidence](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).
+
 Resolved body `locomotion:flying` and movement `mode:air` plus a complete
 `flight {vertical_step,vertical_probes}` qualify ordinary innate flight.
 `vertical_step` is 0.05..1 m, probes are 1..8, and their product is at most 4 m.

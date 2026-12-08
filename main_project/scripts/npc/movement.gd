@@ -414,6 +414,20 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 				s.route = align; s.has_route = true; s.air_route = [align+across_at_height]
 				s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil((position.distance_to(align)+crossing.length())/float(p.speed)*1e9))+int(p.retry_ns)))
 				return true
+	# A stair tunnel can admit a rising capsule while rejecting either leg of
+	# an L-shaped route. Try bounded diagonal crossings through the same full
+	# capsule/media proof; neither headroom nor stair support is assumed.
+	for index in int(p.flight.vertical_probes):
+		for sign_y: float in [preferred,-preferred]:
+			for lateral in int(p.detour_probes)+1:
+				var angle := 0.0 if lateral == 0 else (1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0
+				var next := position+across.rotated(Vector3.UP,angle)+Vector3.UP*sign_y*float(index+1)*float(p.flight.vertical_step)
+				var candidate: Dictionary = _core.get_ref().enemies.placement.probe_air_route(self,_scope,actor,a.layout_ticket,[next],p.surface)
+				if not candidate.ok: continue
+				if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
+				s.route = next; s.has_route = true; s.erase("air_route")
+				s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil(position.distance_to(next)/float(p.speed)*1e9))+int(p.retry_ns)))
+				return true
 	return false
 
 func advance(packet: Dictionary) -> Dictionary:

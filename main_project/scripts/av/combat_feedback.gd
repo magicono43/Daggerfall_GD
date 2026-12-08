@@ -39,6 +39,8 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	core.physical.component_settled.connect(present)
 	core.physical.environment_struck.connect(present_environment)
 	core.physical.operation_released.connect(release_operation)
+	var corpses: Object = core.get("corpses")
+	if corpses != null and corpses.has_signal("remains_ready"): corpses.remains_ready.connect(_remains_ready)
 	core.retiring.connect(retire)
 	_flash = ColorRect.new(); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash.hide()
@@ -103,7 +105,10 @@ func present(event: Dictionary) -> void:
 	var p: Dictionary = _policy.profiles[profile_id]
 	var c: Dictionary = event.component
 	var swings: Array = _policy.get("swing_sources",{}).get(event.get("source",{}).get("profile","natural"),_policy.swing)
-	var options: Array = p.impact if c.actual_loss > 0 else p.parry if not p.parry.is_empty() else swings
+	# DFU's ParrySounds belongs to the defender of an armed attack. Natural
+	# attacks and NPC misses against the player use their source swing/miss cue.
+	var parry: bool = not player and event.get("source",{}).get("kind","natural") != "natural" and not p.parry.is_empty()
+	var options: Array = p.impact if c.actual_loss > 0 else p.parry if parry else swings
 	if not options.is_empty(): decision.sound = options[_rng.randi_range(0,options.size()-1)]
 	if c.actual_loss > 0 and not c.death and p.humanoid:
 		decision.heavy = heavy(int(c.actual_loss),int(c.physical.get("maximum",0)),int(p.heavy_threshold.numerator),int(p.heavy_threshold.denominator))
@@ -126,6 +131,23 @@ func present(event: Dictionary) -> void:
 	if not player and c.actual_loss > 0 and (p.blood.record >= 0 or p.blood.has("images")):
 		decision.blood = true
 		_spawn_blood(id,p.blood,event.point)
+func _remains_ready(fact: Dictionary) -> void:
+	if not fact.get("ready",false) or not core.corpses.current(fact.session,fact.actor) or not ensure_scope(fact.session): return
+	var source: Dictionary = core.items.definitions.query("npc.archetypes","catalog",fact.source.archetype.record)
+	if not source.ok: return
+	var model: String = source.record.value.get("physical","")
+	var profile: String = _policy.models.get(model,"")
+	var options: Array = _policy.profiles.get(profile,{}).get("body_fall",[])
+	if options.is_empty(): return
+	var point := Vector3(fact.placement.position[0],fact.placement.position[1],fact.placement.position[2])
+	# No receipt/dedup history: CORPSE publishes this live transition once.
+	# Playback owns the finite voice; reconstruction binds ready state silently.
+	var id: String = "remains:"+fact.corpse
+	_sound(id,options[_rng.randi_range(0,options.size()-1)],int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"))
+	# One useful optional-fault diagnostic, released on the next success or
+	# retirement. A missing clip must not create a per-death processing history.
+	if diagnostics.has(id): diagnostics["body-fall"] = diagnostics[id]; diagnostics.erase(id)
+	else: diagnostics.erase("body-fall")
 func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "") -> void:
 	if not is_instance_valid(playback): return
 	if profile_id.is_empty():

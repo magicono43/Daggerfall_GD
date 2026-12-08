@@ -16,6 +16,9 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	var fields := ["schema","kind","art","female","variants","fallback","radius","height","drop","slope","work","cleanup","provenance"]
+	if v.has("origin"):
+		fields.append("origin")
+		if v.origin not in ["sole","actor-centre"]: return "Explicit supported death sweep origin required."
 	if v.has("target_radius"):
 		fields.append("target_radius")
 	if v.has("interaction"):
@@ -32,6 +35,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if not E.ids(v.work) or v.work.size() > 8: return "Bounded explicit ordered death obligations required; empty declares ordinary non-quest work."
 	if "first-injury" in v.work and "killed" in v.work and v.work.find("first-injury") > v.work.find("killed"): return "First injury precedes killed."
 	return ""
+## One policy interpretation for live placement and native geometric bounds.
+static func uses_actor_centre(policy: Dictionary, body: Dictionary) -> bool:
+	return policy.get("origin","actor-centre" if body.get("locomotion") == "flying" else "sole") == "actor-centre"
+static func origin_height(policy: Dictionary, body: Dictionary, pose: Dictionary) -> float:
+	return float(pose.shape.height if uses_actor_centre(policy,body) else policy.height)*0.5+0.01
 func validate_references(resources: Dictionary) -> Array:
 	var issues: Array = []
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})

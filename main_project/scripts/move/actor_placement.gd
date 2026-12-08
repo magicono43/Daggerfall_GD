@@ -74,12 +74,10 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var policy: Dictionary = s.policy
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(policy.radius*2,policy.height,policy.radius*2)
-	var centre: Vector3 = sole+Vector3.UP*(policy.height*0.5+0.01)
-	# DFU begins its flying death ground search at the actor pivot. A flying
-	# capsule can rest within motor skin of a floor; its inferred sole is not a
-	# safe tiny-remains origin. Start at the captured full-body centre, then sweep
-	# only downward at exact death X/Z. Ground preparation keeps its sole policy.
-	if s.source.body.locomotion == "flying": centre = sole+Vector3.UP*(float(pose.shape.height)*0.5+0.01)
+	# A capsule's inferred sole can intersect a stair nose despite a legal body
+	# pose. Policy may start at its captured centre; exact death X/Z, first real
+	# static support and the bounded full remains volume still govern placement.
+	var centre: Vector3 = sole+Vector3.UP*preload("res://scripts/data/corpses.gd").origin_height(policy,s.source.body,pose)
 	var environment: Dictionary = assembly.actor_environment(ticket)
 	if not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(centre-shape.size*0.5,shape.size)): return failure("corpse_environment_unavailable")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)

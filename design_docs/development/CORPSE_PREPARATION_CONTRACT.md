@@ -15,6 +15,17 @@ post-defeat custody continuation. See the
 
 # Corpse preparation — IMP-021 Increment 2
 
+**Stair remains/feedback follow-up, 2026-12-07:** Optional DATA `origin` is `sole`
+or `actor-centre`; omission preserves prior ground-sole/flying-centre semantics.
+The five supported slice policies explicitly select centre and a 16 m drop.
+Live and native validation share this interpretation and use the captured actual
+capsule height. Exact X/Z, first real static support and the full remains box
+remain mandatory. CORPSE emits `remains_ready` once on the live false→ready
+transition after required cleanup deliveries are released. AV consumes that
+transition for optional body-fall feedback; successful retry, inspection and
+native hydration do not emit another transition. No retained audio receipt,
+history or SAVE field is added. See [focused evidence](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).
+
 **PH-07/08 P2, 2026-12-07:** MOVE accepts confirmed dry flying source bodies in
 ordinary preparation. Stock bat policy uses art 401/0, a small nonblocking remains
 box and a replaceable 16 m maximum drop, matching DFU's downward search distance.

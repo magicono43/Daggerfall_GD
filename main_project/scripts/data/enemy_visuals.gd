@@ -7,14 +7,18 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets","av.local-audio"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/visuals.json")},{"root":"res://content/npc","file":"classic_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/classic_visuals.json")},{"root":"res://content/npc","file":"flying_visuals.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/flying_visuals.json")},{"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")}]
+	var result := []
+	for file in ["visuals.json","classic_visuals.json","flying_visuals.json","enemy_audio.json"]:
+		result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
+	result.append({"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("audio"):
 		var audio: Variant = v.audio
 		if v.get("kind") != "profile" or not E.keys(audio,["profile","move","bark","attack","move_ns"]) or not E.IDs.valid_id(audio.profile) or not E.N.integer(audio.move_ns,50000000,10000000000): return "Bounded explicit creature audio policy required."
 		for field in ["move","bark","attack"]:
-			if audio[field] != -1 and not preload("res://scripts/data/combat_feedback.gd").clips([audio[field]]): return "Creature clip must be an ordinal, audio export or explicit -1 omission."
+			if not silent_clip(audio[field]) and not preload("res://scripts/data/combat_feedback.gd").clips([audio[field]]): return "Creature clip must be an ordinal, audio export or explicit -1 omission."
 		v = v.duplicate(); v.erase("audio")
 	if v.has("hurt_blood"):
 		if typeof(v.hurt_blood) != TYPE_BOOL or v.get("kind") != "profile": return "Explicit profile hurt accessibility tag required."
@@ -80,6 +84,9 @@ func validate_references(resources: Dictionary) -> Array:
 		issue.referring = records[issue.source].identity.duplicate(true)
 		issue.provider = records[issue.source].winner.duplicate(true)
 	return issues
+
+static func silent_clip(value: Variant) -> bool:
+	return (value is int or value is float) and value == -1
 
 static func appearance(definitions: RefCounted, classic_id: int, gender: String) -> Dictionary:
 	# Read-only point selector. NPC/content owner must explicitly bind the result;
