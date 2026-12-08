@@ -39,6 +39,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	core.physical.component_settled.connect(present)
 	core.physical.environment_struck.connect(present_environment)
 	core.physical.operation_released.connect(release_operation)
+	core.enemies.actor_defeated.connect(_silence_defeated)
 	var corpses: Object = core.get("corpses")
 	if corpses != null and corpses.has_signal("remains_ready"): corpses.remains_ready.connect(_remains_ready)
 	core.retiring.connect(retire)
@@ -123,8 +124,8 @@ func present(event: Dictionary) -> void:
 		if not decisions.has(explanation_id):
 			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id); explanation = "This weapon's material is ineffective against this target."
 			ineffective_material.emit(explanation)
-	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,event.point,_policy.get("audio",{}).get("impact","world-impact"))
-	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true,event.point,(_policy.get("audio",{}).get("player_voice","interface") if player else _policy.get("audio",{}).get("voice","creature-voice")))
+	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,event.point,_policy.get("audio",{}).get("impact","world-impact"),event.get("actor","") if event.get("actor","") != core.player_actor else "")
+	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true,event.point,(_policy.get("audio",{}).get("player_voice","interface") if player else _policy.get("audio",{}).get("voice","creature-voice")),"" if player else event.target)
 	if player and c.actual_loss > 0:
 		_flash_remaining = float(_policy.player_flash.duration)
 		_flash_born = int(core._calendar_current.get("interval",-1))
@@ -148,14 +149,21 @@ func _remains_ready(fact: Dictionary) -> void:
 	# retirement. A missing clip must not create a per-death processing history.
 	if diagnostics.has(id): diagnostics["body-fall"] = diagnostics[id]; diagnostics.erase(id)
 	else: diagnostics.erase("body-fall")
-func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "") -> void:
+func _silence_defeated(fact: Dictionary) -> void:
+	if fact.session != _scope: return
+	for index in range(_voices.size()-1,-1,-1):
+		if _voices[index].get("actor","") != fact.actor: continue
+		if is_instance_valid(playback): playback.stop_source(_voices[index].source)
+		_voices.remove_at(index)
+func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "", actor := "") -> void:
 	if not is_instance_valid(playback): return
+	if not actor.is_empty() and core.actors.terminal_projection(_scope,actor).get("dead",false): return
 	if profile_id.is_empty():
 		profile_id = _policy.get("audio",{}).get("swing","player-swing")
 		if is_instance_valid(playback.listener): point = playback.listener.global_position
 	var result: Dictionary = playback.play(_scope,id,sound,profile_id,point,Callable(),false,1.0,false,priority)
 	if not result.ok: diagnostics[id] = result
-	elif voice_cue: _voices.append({"source":id,"voice":true,"player_voice":player_voice})
+	elif voice_cue or not actor.is_empty(): _voices.append({"source":id,"voice":voice_cue,"player_voice":player_voice,"actor":actor})
 func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
 	if _blood.size() >= 16: diagnostics[id] = {"kind":"visual-budget-omitted"}; return
 	var frames: Array[Texture2D] = []
@@ -215,7 +223,7 @@ func _process(_delta: float) -> void:
 	for index in range(_voices.size()-1,-1,-1):
 		var voice: Dictionary = _voices[index]
 		if not is_instance_valid(playback) or not playback.voices.has(voice.source): _voices.remove_at(index); continue
-		if not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): playback.stop_source(voice.source)
+		if voice.voice and not preferences.value(preferences.PLAYER_VOICES if voice.player_voice else preferences.VOICES): playback.stop_source(voice.source)
 	if is_instance_valid(_flash):
 		var flash: Dictionary = _policy.get("player_flash",{})
 		_flash.visible = not flash.is_empty() and _flash_remaining > 0 and preferences.value(preferences.FLASH) != "off"

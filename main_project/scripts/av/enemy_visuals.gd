@@ -1,5 +1,6 @@
 extends Node3D
-## Presentation only: no collider, RNG, owner writes or animation callbacks.
+const AudioSchedule = preload("res://scripts/av/enemy_audio_schedule.gd")
+## Presentation only: no collider, gameplay RNG, owner writes or animation callbacks.
 signal recovery(actor: String, result: Dictionary)
 var core: RefCounted
 var resources := preload("res://scripts/av/enemy_visual_resources.gd").new()
@@ -19,6 +20,7 @@ var _cue_provider: WeakRef
 var _controlled_cues := false
 var preferences: RefCounted
 var playback: Node # Existing AV local-audio owner; no gameplay hearing authority.
+var _audio_rng := RandomNumberGenerator.new()
 var measure_process := false # Focused fixture diagnostics; no owner/native facts.
 var process_costs := {} # Latest presentation callback only; no history.
 func bind(owner: RefCounted, providers: RefCounted) -> void:
@@ -27,13 +29,24 @@ func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core.physical.attach_visuals(self)
 	core.retiring.connect(retire_scope)
 	core.corpses.changed.connect(_corpse_changed)
+	core.enemies.actor_defeated.connect(_silence_defeated)
+	var entropy := Crypto.new().generate_random_bytes(8)
+	_audio_rng.seed = int(entropy.decode_u64(0)) if entropy.size() == 8 else 0
+func _stop_audio(actor: String) -> void:
+	if is_instance_valid(playback):
+		for kind in ["move","bark","attack"]: playback.stop_source("creature:"+actor+":"+kind)
+func _silence_defeated(fact: Dictionary) -> void:
+	if fact.session != _scope: return
+	_stop_audio(fact.actor)
+	if instances.has(fact.actor): instances[fact.actor].erase("audio")
 func _corpse_changed(_fact: Dictionary) -> void:
 	_binding_epoch += 1; _binding_stamp.clear()
 	_clear_poses()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_generation += 1
-	for instance in instances.values(): instance.root.free()
+	for actor: String in instances:
+		_stop_audio(actor); instances[actor].root.free()
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
 	process_costs.clear()
 	_binding_epoch += 1; _binding_stamp.clear()
@@ -100,6 +113,7 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		# the living roster alone must not retire that existing presentation early.
 		var fresh: Dictionary = bindings[actor] if batched and bindings.has(actor) else core.enemies.visual_actor(scope,actor)
 		if not fresh.ok or fresh != instances[actor].binding or core.corpses.current(scope,actor):
+			_stop_audio(actor)
 			instances[actor].root.free(); instances.erase(actor); failures.erase(actor); _generation += 1
 	for actor in failures.keys():
 		if actor not in roster: failures.erase(actor)
@@ -130,10 +144,12 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content:
 			root.free(); continue
 		instances[actor] = {"root":root,"sprite":sprite,"overlay":overlay,"binding":binding,"profile":profile,"phase":0.0,"state":"idle","last_sole":Vector3.INF,"cue":"","cue_ns":0,"cue_ids":{},"direction":0,"image":""}
-		if profile.value.has("audio"):
+		if profile.value.has("audio") and not core.corpses.current(scope,actor):
 			# Hydration binds current awareness silently. No acquisition/attack cue
 			# is replayed because this presentation instance was reconstructed.
-			instances[actor].audio = {"target":core.sensing.presentation_target(scope,actor),"attack":"","remaining_ns":int(profile.value.audio.move_ns)}
+			var attack: Dictionary = core.combat.presentation(scope,actor)
+			var target: String = "" if profile.value.audio.has("attract") else core.sensing.presentation_target(scope,actor)
+			instances[actor].audio = AudioSchedule.initial(profile.value.audio,_audio_rng,target,attack.get("id","") if attack.get("active",false) else "")
 	# Resource/tree/recovery callbacks may replace/retire bindings during a scan.
 	# Publish the shortcut only after the same owner generation is still current.
 	if not stamp.is_empty() and _scope == scope and binding_epoch == _binding_epoch and core.enemies.visual_stamp(scope) == stamp: _binding_stamp = stamp
@@ -163,17 +179,14 @@ func advance(packet: Dictionary) -> void:
 			if instance.cue == "hurt" and float(instance.cue_ns)/1e9 >= float(instance.profile.value.states.hurt.directions[0].images.size())/float(instance.profile.value.states.hurt.fps): instance.cue = ""
 
 func _advance_audio(actor: String, instance: Dictionary, pose: Dictionary, moving: bool, ns: int) -> void:
+	if not instance.has("audio"): return # Confirmed death can precede remains readiness.
 	var policy: Dictionary = instance.profile.value.audio
 	var state: Dictionary = instance.audio
-	var target: String = core.sensing.presentation_target(_scope,actor)
+	var target: String = "" if policy.has("attract") else core.sensing.presentation_target(_scope,actor)
 	var attack: Dictionary = core.combat.presentation(_scope,actor)
 	var active: String = attack.get("id","") if attack.get("active",false) else ""
-	var cues := []
-	if not target.is_empty() and target != state.target: cues.append("bark")
-	if not active.is_empty() and active != state.attack: cues.append("attack")
-	state.target = target; state.attack = active
-	state.remaining_ns = maxi(0,int(state.remaining_ns)-ns)
-	if moving and state.remaining_ns == 0: cues.append("move"); state.remaining_ns = int(policy.move_ns)
+	var near: bool = policy.has("attract") and is_instance_valid(playback.listener) and pose.position.distance_squared_to(playback.listener.global_position) < pow(float(policy.attract.radius_metres),2)
+	var cues := AudioSchedule.advance(policy,state,ns,near,moving,target,active,_audio_rng)
 	if preferences != null and not preferences.value(preferences.VOICES):
 		for kind in ["move","bark","attack"]: playback.stop_source("creature:"+actor+":"+kind)
 		return

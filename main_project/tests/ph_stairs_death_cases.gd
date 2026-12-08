@@ -3,6 +3,8 @@ extends "res://tests/ph_population_type_cases.gd"
 ## A strong existing review outfit controls survival; enemy definitions stay stock.
 var ready_events := []
 var impact_capture := false
+var death_sounds_primed := false
+var other_sound_actor := ""
 class StairRoutes extends "res://tests/ph_movement_cases.gd":
 	func aim_at(point: Vector3) -> void: aim(point)
 func before_population_prepare(_fixture: Dictionary) -> bool:
@@ -30,7 +32,7 @@ func population_gameplay() -> void:
 		if path.is_empty(): return
 		check("stock player walks stair waypoint "+str(destination),true,await walk_population_path(path))
 	var voice: RefCounted = shell.combat_feedback.preferences
-	voice.select(voice.VOICES,false)
+	voice.select(voice.VOICES,true)
 	core.corpses.faults.before_ready = true
 	var on_ready := func(fact: Dictionary):
 		if fact.actor != review_actor: return
@@ -38,6 +40,15 @@ func population_gameplay() -> void:
 		var active: Dictionary = shell.local_audio.voices.get(id,{})
 		ready_events.append({"actor":fact.actor,"placement":fact.placement,"audible":not active.is_empty(),"point":active.get("point"),"profile":active.get("profile"),"serial":active.get("serial")})
 	core.corpses.remains_ready.connect(on_ready)
+	var on_dead := func(fact: Dictionary):
+		if fact.actor != review_actor: return
+		check("real confirmed death interrupts seeded creature sounds",true,death_sounds_primed and not shell.local_audio.voices.has("creature:"+review_actor+":bark") and not shell.local_audio.voices.has("creature:"+review_actor+":attack"))
+		check("real confirmed death interrupts active pain voice",false,shell.local_audio.voices.has("death-pain-probe"))
+		check("defeated actor leaves no tracked voice delivery",true,shell.combat_feedback._voices.all(func(v: Dictionary): return v.get("actor","") != review_actor))
+		check("death leaves another living actor sound intact",true,shell.local_audio.voices.has("creature:"+other_sound_actor+":bark"))
+		shell.local_audio.stop_source("creature:"+other_sound_actor+":bark")
+		voice.select(voice.VOICES,false)
+	core.enemies.actor_defeated.connect(on_dead)
 	var contact := func(e: Dictionary):
 		if e.target == review_actor or e.actor == review_actor:
 			if not observations.has("stair_contacts"): observations.stair_contacts = []
@@ -52,6 +63,21 @@ func population_gameplay() -> void:
 		if core.enemies._defeated.has(review_actor) or core.snapshot().status == "dead" or not core.gates.simulation(): break
 		for step in 10: await kite_step()
 		face_enemy(review_actor)
+		if not death_sounds_primed:
+			var point: Vector3 = core.enemies.placement.projection(scope,review_actor).position
+			for kind: String in ["bark","attack"]:
+				check("controlled voice starts before actual source kill "+kind,true,shell.local_audio.play(scope,"creature:"+review_actor+":"+kind,161,"creature-voice",point,Callable(),true,1.0,false,8).ok)
+			shell.combat_feedback._sound("death-pain-probe",390,8,false,true,point,"creature-voice",review_actor)
+			check("controlled pain voice is active before source death",true,shell.local_audio.voices.has("death-pain-probe"))
+			if shell.local_audio.voices.has("death-pain-probe"):
+				# Controlled loop guarantees the voice remains live until the real
+				# terminal event. Gameplay/death is still ordinary COMBAT/CHAR.
+				var stream: AudioStreamWAV = shell.local_audio.voices["death-pain-probe"].node.stream
+				stream.loop_mode = AudioStreamWAV.LOOP_FORWARD; stream.loop_end = roundi(stream.get_length()*stream.mix_rate)
+			other_sound_actor = core.enemies.sensory_roster(scope).filter(func(id: String): return id != review_actor)[0]
+			var other: Vector3 = core.enemies.placement.projection(scope,other_sound_actor).position
+			check("other live actor sound is active for isolation check",true,shell.local_audio.play(scope,"creature:"+other_sound_actor+":bark",161,"creature-voice",other,Callable(),true,1.0,false,8).ok)
+			death_sounds_primed = true
 		var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_RIGHT; event.pressed = true
 		host.get_viewport().push_input(event); await kite_step(false)
 		var gesture := InputEventMouseMotion.new(); gesture.relative = Vector2(0,160)
@@ -61,10 +87,12 @@ func population_gameplay() -> void:
 		write(sandbox.path_join("stair-death-progress.json"),JSON.stringify({"attempt":attempt,"player":str(shell.placement.snapshot().position),"enemy":str(core.enemies.placement.projection(scope,review_actor)),"ready":core.snapshot().ready,"simulation":core.gates.simulation()}))
 	for code: Key in [KEY_W,KEY_S,KEY_A,KEY_D]: key(code,false)
 	core.physical.component_settled.disconnect(contact)
+	core.enemies.actor_defeated.disconnect(on_dead)
 	check("actual physical contact defeats source stair skeleton",true,core.enemies._defeated.has(review_actor))
 	if not core.enemies._defeated.has(review_actor): core.corpses.remains_ready.disconnect(on_ready); return
 	await tick(2)
 	var pending: Dictionary = core.corpses.projection(scope,review_actor)
+	check("pending remains cannot retain a creature cue scheduler",false,shell.enemy_visuals.instances.get(review_actor,{}).has("audio"))
 	check("controlled before-ready failure emits no body fall",0,ready_events.size())
 	check("pending corpse retains supported giant stair identity","record-00378",pending.placement.support.record.record)
 	check("source death lies above giant stair bottom",true,pending.placement.position[1] > 13)

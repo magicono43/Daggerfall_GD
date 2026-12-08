@@ -10,6 +10,12 @@ No new clips or gameplay RNG draws are introduced. See the
 
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
+**2026-12-08 death audio:** Active NPC pain/contact playback carries a current
+actor tag solely to stop those sounds on confirmed defeat. Expiry, defeat and
+scope retirement release that tag; dead actors cannot emit new owned cues.
+CORPSE body fall remains a separate ready-remains cue. No history or native field
+is added. See [focused evidence](evidence/PH-ENEMY-AUDIO-DOORS-2026-12-08.md).
+
 **Enemy feedback follow-up, 2026-12-07:** Ordinary slice physical IDs explicitly
 map to rat/bat/orc/skeleton/thief profiles. Armed misses/zero contacts use the
 defender's declared parry alternatives; natural attacks and NPC misses against

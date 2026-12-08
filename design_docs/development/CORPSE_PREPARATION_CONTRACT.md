@@ -15,6 +15,12 @@ post-defeat custody continuation. See the
 
 # Corpse preparation — IMP-021 Increment 2
 
+**2026-12-08 audio refinement:** NPC's confirmed-defeat notification stops active
+enemy cues before remains readiness. Pending/rebuilt death visuals cannot attach
+a new creature scheduler. Body fall keeps its separate live ready-remains cue,
+retry and silent native reconstruction rules. See
+[focused evidence](evidence/PH-ENEMY-AUDIO-DOORS-2026-12-08.md).
+
 **Stair remains/feedback follow-up, 2026-12-07:** Optional DATA `origin` is `sole`
 or `actor-centre`; omission preserves prior ground-sole/flying-centre semantics.
 The five supported slice policies explicitly select centre and a 16 m drop.

@@ -11,7 +11,22 @@
           "move": 115,
           "bark": 116,
           "attack": 117,
-          "move_ns": 3000000000
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "attract": {
+            "delay_seconds": [
+              3,
+              9
+            ],
+            "radius_metres": 16,
+            "move_chance": {
+              "numerator": 1,
+              "denominator": 5
+            }
+          }
         }
       }
     },
@@ -23,7 +38,22 @@
           "move": 136,
           "bark": 137,
           "attack": 138,
-          "move_ns": 3000000000
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "attract": {
+            "delay_seconds": [
+              3,
+              9
+            ],
+            "radius_metres": 16,
+            "move_chance": {
+              "numerator": 1,
+              "denominator": 5
+            }
+          }
         }
       }
     },
@@ -35,7 +65,22 @@
           "move": 160,
           "bark": 161,
           "attack": 162,
-          "move_ns": 3000000000
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "attract": {
+            "delay_seconds": [
+              3,
+              9
+            ],
+            "radius_metres": 16,
+            "move_chance": {
+              "numerator": 1,
+              "denominator": 5
+            }
+          }
         },
         "hurt_blood": false
       }
@@ -45,10 +90,14 @@
       "value": {
         "audio": {
           "profile": "creature-voice",
-          "move": 243,
-          "bark": 244,
-          "attack": 245,
-          "move_ns": 3000000000
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 5
+          }
         }
       }
     }

@@ -2,6 +2,18 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**2026-12-08 cue/death correction:** Stock creatures use optional
+`audio.attract:{delay_seconds:[min,max],radius_metres,move_chance:{numerator,denominator}}`
+and `attack_chance:{numerator,denominator}`. Attract applies while stationary or
+moving, independently of awareness. Stock timing is 3–9 seconds, move/bark 20/80,
+with 50% creature attack cues. Thief has silent move/bark and a separate 20% human
+combat grunt. This supersedes the unmuted generic human clips described below.
+Legacy profiles without the optional fields keep their declared schedule.
+Only current timer/attack cursors and isolated cosmetic RNG exist; no SAVE or
+gameplay RNG is involved. Confirmed defeat stops this actor's creature sources
+and prevents new dead-visual schedulers. See
+[source, ownership and focused checks](evidence/PH-ENEMY-AUDIO-DOORS-2026-12-08.md).
+
 **Stair/feedback follow-up, 2026-12-07:** The same optional audio interface now
 covers stock rat/orc/skeleton/thief alongside bat. Sensing's
 `presentation_target(scope,actor)` exposes only its current registered target

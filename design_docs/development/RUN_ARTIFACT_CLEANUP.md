@@ -1,3 +1,18 @@
+## 2026-12-08 enemy cues, death silence and orc doors
+
+Compacted/audited 14 exact inactive owned population roots after all commands
+returned and ordinary engine/decoder inventory was empty. Removed 136 disposable
+files /5,124,912 logical bytes; verified 116 archived unique-input members. Reports,
+original failures, source identities and reviewed captures remain: 234 files /
+43,316,147 logical bytes in run roots (allocated storage unmeasured). Exact
+containment/no-reparse, manifests and verified archives guarded cleanup. No copied
+project/full build/export or owned runtime user/roaming/local tree remains.
+Earlier baselines, unrelated roots, real player storage and external/reference/
+base data were excluded; no historical subtree sweep occurred. See
+[bounded evidence](evidence/PH-ENEMY-AUDIO-DOORS-2026-12-08.md) and
+`main_project/tests/.runs/ph-enemy-audio-doors-dev/{owned-roots,cleanup-verification,final-verification}.json`.
+No comprehensive/export or parent acceptance gate is closed.
+
 ## 2026-12-07 stair remains, corridor flight and enemy feedback
 
 Compacted/audited 26 exact inactive owned population roots after all launchers

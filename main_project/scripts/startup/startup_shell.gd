@@ -675,6 +675,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "stairs-diagnose": script = "res://tests/ph_stairs_feedback_cases.gd"
 			if fixture.get("stage") in ["stairs-writer","stairs-reader"]: script = "res://tests/ph_stairs_death_cases.gd"
 			if fixture.get("stage") == "feedback-mod": script = "res://tests/enemy_slice_feedback_mod_cases.gd"
+			if fixture.get("stage") == "orc-doors": script = "res://tests/ph_orc_door_cases.gd"
 			if fixture.get("stage") in ["performance","performance-active","performance-mod"]: script = "res://tests/ph_population_performance_cases.gd"
 			if fixture.get("stage") in ["performance-combat","performance-combat-hidden"]: script = "res://tests/ph_combat_performance_cases.gd"
 			if fixture.get("stage") in ["kiting-one","kiting-two"]: script = "res://tests/ph_rat_kiting_cases.gd"

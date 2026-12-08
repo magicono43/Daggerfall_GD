@@ -555,6 +555,14 @@ func _advance_actor(actor: String) -> Dictionary:
 					if resized.ok: checked = smaller
 			if not checked.ok and s.has_route: s.has_route = false; s.erase("air_route"); s.erase("route_until")
 			if not checked.ok and tactic.kind in ["approach","detour"]:
+				# A useful closed door takes precedence over skirting its frame.
+				# Keep the first-solid LOC query and existing capability/reach rules.
+				if p.open_doors or p.bash_doors:
+					var door := _doors(actor,s,intent,p,a,destination)
+					if not door.ok: return door
+					if door.get("kind") in ["moving","combat_bash_intent"]:
+						s.retry = _elapsed+int(p.retry_ns)
+						return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
 				var direct: Vector3 = destination-pose.position
 				if mode == "ground": direct.y = 0
 				direct = direct.normalized()
@@ -611,6 +619,17 @@ func _advance_actor(actor: String) -> Dictionary:
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)
 			if not contact.ok: return contact
+		# Successful wall sliding still represents an obstruction. Ask before
+		# lateral drift loses the door ray. Performed media work is settled first;
+		# this callback cannot authorize or erase already committed movement.
+		if checked.get("deflected",false) and tactic.kind in ["approach","detour"] and (p.open_doors or p.bash_doors):
+			var door := _doors(actor,s,intent,p,a,destination)
+			if not door.ok: return door
+			if door.get("kind") in ["moving","combat_bash_intent"]:
+				s.has_route = false; s.erase("air_route"); s.erase("route_until")
+				s.retry = _elapsed+int(p.retry_ns)
+				last.door = door
+				return _finish(s,last)
 	return _finish(s,last)
 
 ## CapsuleShape3D stores float32 height. Compare its actual representable value,

@@ -14,6 +14,8 @@ func run(c: RefCounted) -> void:
 	var cursor: int = feedback._after_cue
 	var sequence: int = cursor
 	var results := []
+	var previous_listener: Camera3D = audio.listener
+	var listener := Camera3D.new(); audio.add_child(listener); audio.listener = listener
 	c.check("presentation target rejects stale scope","",core.sensing.presentation_target("stale",core.enemies._actors.keys()[0]))
 	c.check("presentation target rejects absent registration","",core.sensing.presentation_target(scope,"absent"))
 	for type: String in ["rat","bat","orc","skeleton","thief"]:
@@ -23,18 +25,24 @@ func run(c: RefCounted) -> void:
 		var instance: Dictionary = view.instances[actor]
 		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,actor,core.world._ticket)
 		var clips: Dictionary = instance.profile.value.audio
-		var expected: Array = {"rat":[115,116,117],"bat":[124,125,126],"orc":[136,137,138],"skeleton":[160,161,162],"thief":[243,244,245]}[type]
+		var expected: Array = {"rat":[115,116,117],"bat":[124,125,126],"orc":[136,137,138],"skeleton":[160,161,162],"thief":[-1,-1,390]}[type]
 		c.check("resolved source audio "+type,expected,[int(clips.move),int(clips.bark),int(clips.attack)])
+		c.check("source attack chance "+type,5 if type == "thief" else 2,int(clips.attack_chance.denominator))
 		for kind: String in ["move","bark","attack"]:
+			if preload("res://scripts/data/enemy_visuals.gd").silent_clip(clips[kind]): continue
 			c.check("classic cue decodes "+type+":"+kind,true,audio.prepare_sound(clips[kind]).ok)
+		listener.global_position = pose.position+Vector3.BACK
 		instance.audio.remaining_ns = 0
-		view._advance_audio(actor,instance,pose,true,50000000)
+		view._advance_audio(actor,instance,pose,false,50000000)
 		var move_id := "creature:"+actor+":move"
-		c.check("ordinary AV move cue reaches local playback "+type,true,audio.voices.has(move_id))
-		if audio.voices.has(move_id): c.check("voice uses actual world pose "+type,pose.position,audio.voices[move_id].point)
+		var bark_id := "creature:"+actor+":bark"
+		c.check("stationary AV attract cue reaches playback "+type,type != "thief",audio.voices.has(move_id) or audio.voices.has(bark_id))
+		var cue_id: String = move_id if audio.voices.has(move_id) else bark_id
+		if audio.voices.has(cue_id): c.check("voice uses actual world pose "+type,pose.position,audio.voices[cue_id].point)
 		preferences.select(preferences.VOICES,false)
 		view._advance_audio(actor,instance,pose,true,50000000)
 		c.check("Voices Off stops source voice "+type,false,audio.voices.has(move_id))
+		c.check("Voices Off stops source bark "+type,false,audio.voices.has(bark_id))
 		preferences.select(preferences.VOICES,true)
 		var profile: Dictionary = feedback._policy.profiles[feedback._policy.models["dungeon-"+type]]
 		c.check("source impact record "+type,2 if type == "skeleton" else 0,profile.blood.record)
@@ -48,6 +56,7 @@ func run(c: RefCounted) -> void:
 			var decision: Dictionary = feedback.decisions[JSON.stringify([operation,"one",actor])]
 			c.check("armed/natural source miss choice "+operation,true,decision.sound in (profile.parry if not natural and not profile.parry.is_empty() else feedback._policy.swing_sources.natural))
 			results.append(decision.duplicate(true)); feedback.release_operation(operation)
+	audio.listener = previous_listener; listener.free()
 	# NPC missing the player must use the source miss rather than a generic
 	# humanoid defender parry. This is a controlled settled AV input, not damage.
 	sequence += 1

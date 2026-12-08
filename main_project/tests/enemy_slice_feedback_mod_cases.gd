@@ -15,7 +15,7 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	policy.profiles["dungeon-skeleton"].body_fall = [16]
 	policy.profiles["dungeon-skeleton"].blood.record = 1
 	patch(review_root.path_join("feedback.json"),"av.combat-feedback",[{"id":"stock","value":{"profiles":policy.profiles}}],"profiles")
-	patch(review_root.path_join("voice.json"),"av.enemy-visuals",[{"id":"classic-15-male","value":{"audio":{"profile":"creature-voice","move":115,"bark":116,"attack":117,"move_ns":2000000000}}}])
+	patch(review_root.path_join("voice.json"),"av.enemy-visuals",[{"id":"classic-15-male","value":{"audio":{"profile":"creature-voice","move":115,"bark":116,"attack":117,"move_ns":2000000000,"attack_chance":{"numerator":1,"denominator":1},"attract":{"delay_seconds":[2,4],"radius_metres":12,"move_chance":{"numerator":0,"denominator":1}}}}}])
 	patch(review_root.path_join("corpse.json"),"combat.corpses",[{"id":"dungeon-skeleton","value":{"origin":"sole","drop":2}}],"profiles")
 	var image := Image.create(6,6,false,Image.FORMAT_RGBA8); image.fill(Color.GOLD); image.save_png(review_root.path_join("fragments.png"))
 	var file := FileAccess.open(review_root.path_join("fall.wav.bytes"),FileAccess.WRITE); file.store_buffer(FileAccess.get_file_as_bytes("res://content/media/verification/pcm-16-1-22050.wav.bytes")); file.close()
@@ -29,7 +29,7 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	policy.profiles["dungeon-skeleton"].parry = [428]
 	var loose: String = host.controller.mods.root.path_join("Overrides/feedback-review.json")
 	patch(loose,"av.combat-feedback",[{"id":"stock","value":{"profiles":policy.profiles}}],"profiles")
-	patch(host.controller.mods.root.path_join("Overrides/voice-review.json"),"av.enemy-visuals",[{"id":"classic-15-male","value":{"audio":{"profile":"creature-voice","move":fall,"bark":-1,"attack":162,"move_ns":1000000000}}}])
+	patch(host.controller.mods.root.path_join("Overrides/voice-review.json"),"av.enemy-visuals",[{"id":"classic-15-male","value":{"audio":{"profile":"creature-voice","move":fall,"bark":-1,"attack":162,"move_ns":1000000000,"attack_chance":{"numerator":0,"denominator":1},"attract":{"delay_seconds":[1,2],"radius_metres":8,"move_chance":{"numerator":1,"denominator":1}}}}}])
 	patch(host.controller.mods.root.path_join("Overrides/corpse-review.json"),"combat.corpses",[{"id":"dungeon-skeleton","value":{"origin":"actor-centre","drop":12}}],"profiles")
 	host.controller.mods.rescan()
 	host.controller.select_folder(fixture.classic_source)
@@ -69,6 +69,12 @@ func population_gameplay() -> void:
 	var fall := {"provider":"feedback.review","key":"fall"}
 	check("captured loose visual move wins installed mapping",fall,instance.profile.value.audio.move)
 	check("explicit absent bark remains absent",-1,int(instance.profile.value.audio.bark))
+	check("loose attack chance overrides installed always-on",0,int(instance.profile.value.audio.attack_chance.numerator))
+	check("loose attract range overrides installed",8,int(instance.profile.value.audio.attract.radius_metres))
+	var bad_visual: Dictionary = instance.profile.value.duplicate(true); bad_visual.audio.attack_chance.denominator = 0
+	check("zero cosmetic chance denominator rejects",true,not preload("res://scripts/data/enemy_visuals.gd").new().validate_record("classic-15-male",bad_visual).is_empty())
+	bad_visual = instance.profile.value.duplicate(true); bad_visual.audio.attract.delay_seconds = [9,3]
+	check("reversed attract interval rejects",true,not preload("res://scripts/data/enemy_visuals.gd").new().validate_record("classic-15-male",bad_visual).is_empty())
 	var feedback: Node3D = shell.combat_feedback
 	feedback.ensure_scope(scope)
 	var profile: Dictionary = feedback._policy.profiles["dungeon-skeleton"]
@@ -79,7 +85,10 @@ func population_gameplay() -> void:
 	check("captured loose drop wins installed two metres",12,int(corpse.drop))
 	var rng: Dictionary = core.randomness.snapshot()
 	instance.audio.remaining_ns = 0
+	var prior_listener: Camera3D = shell.local_audio.listener
+	var listener := Camera3D.new(); shell.local_audio.add_child(listener); listener.global_position = pose.position+Vector3.BACK; shell.local_audio.listener = listener
 	view._advance_audio(actor,instance,pose,true,50000000)
+	shell.local_audio.listener = prior_listener; listener.free()
 	check("mod voice export reaches real playback",true,shell.local_audio.voices.has("creature:"+actor+":move"))
 	feedback._spawn_blood("mod-bone-fragments",profile.blood,pose.position)
 	check("mod fragment export reaches actual sprite",6,feedback._blood.back().node.texture.get_width())

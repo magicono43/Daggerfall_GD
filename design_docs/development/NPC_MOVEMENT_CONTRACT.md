@@ -8,6 +8,13 @@
 
 # NPC movement and positioning — IMP-020 Increment 3
 
+**2026-12-08 door approach correction:** A successful deflected capsule step can
+still be blocked by a door. After settling performed media work, NPC checks the
+existing door owner before sliding out of its aperture; complete blockage checks
+opening before local detours. First-solid geometry, reach, capabilities, pursuit,
+locks and COMBAT bash cadence remain authoritative. No new awareness or retained
+door history is added. See [reproduction and targeted checks](evidence/PH-ENEMY-AUDIO-DOORS-2026-12-08.md).
+
 **IMP-019 Increment 4 extension, 2026-11-30:** Explicit movement-profile knockback
 policy and retained physical-intake requests now feed collision-safe force through
 this owner. Active force blocks voluntary travel/new attack starts and preserves

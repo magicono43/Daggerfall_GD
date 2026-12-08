@@ -11,7 +11,22 @@
           "move": 124,
           "bark": 125,
           "attack": 126,
-          "move_ns": 3000000000
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "attract": {
+            "delay_seconds": [
+              3,
+              9
+            ],
+            "radius_metres": 16,
+            "move_chance": {
+              "numerator": 1,
+              "denominator": 5
+            }
+          }
         }
       }
     }
