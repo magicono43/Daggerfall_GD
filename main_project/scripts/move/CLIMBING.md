@@ -1,5 +1,15 @@
 # Climbing and edges — IMP-040 C1
 
+**Player preparation follow-up, 2026-12-07:** LOC validates the same current
+layout/root/body/solid layer/shape/pristine binding before a stock immutable-mesh
+contact query. It prepares the existing source/transform fingerprint only when
+that pure query finds a usable contact. Positive fingerprints and grip identities
+are unchanged; negative observations retain no identity or grant. Independent
+queries validate afresh. Alternate mesh providers preserve identity-before-query
+ordering, and legacy LOC surface overrides retain public dispatch. No grip,
+climbing clock, RNG, traversal or native format changes. See
+[focused evidence](../../../design_docs/development/evidence/PH-PLAYER-PREPARATION-2026-12-07.md).
+
 **Implemented / targeted-verified; user feel review pending.** See the [execution ledger](../../../design_docs/development/evidence/IMP-040-C1-2026-12-03.md).
 The [December 4 feedback](../../../design_docs/development/evidence/IMP-040-C1-FEEDBACK-2026-12-04.md)
 temporarily guarantees skill checks and tunes entry/lips/collars. Thin banners

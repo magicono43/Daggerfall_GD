@@ -25,6 +25,11 @@ var _takeoff_sequence := 0
 var _takeoff_receipt: Dictionary = {}
 var persistence := preload("res://scripts/move/native_persistence.gd").new(self)
 
+## Pure stock query implementation, not a gameplay setting. Existing derived
+## player/LOC providers keep their original query dispatch unless they opt in.
+func prepared_player_queries() -> bool:
+	return get_script().resource_path == "res://scripts/move/placement_authority.gd" and is_instance_valid(assembly) and assembly.has_method("prepared_actor_queries") and assembly.prepared_actor_queries() == true
+
 func sensory_pose(scope: String, ticket: Dictionary) -> Dictionary:
 	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor): return {"ok":false,"kind":"pose_unavailable"}
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
@@ -74,6 +79,17 @@ func air_context(owner: RefCounted, scope: String, tuning: Dictionary) -> Dictio
 	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing: return {"ok":false,"reason":"Unbound air context."}
 	var context := ground_context(scope)
 	if not context.ok: return context
+	return _air_context(context,tuning)
+
+## Called after gait/provider preparation, never reuses the earlier posture's
+## grant. Body and air projections share only this synchronous current LOC read.
+func ground_air_context(owner: RefCounted, scope: String, tuning: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing: return {"ok":false,"reason":"Unbound air context."}
+	var context := ground_context(scope)
+	if not context.ok: return context
+	return {"ok":true,"body":context,"air":_air_context(context.duplicate(true),tuning)}
+
+func _air_context(context: Dictionary, tuning: Dictionary) -> Dictionary:
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	p.margin = tuning.motion_margin
 	var support := _ground_support(_actor.get_world_3d().direct_space_state,_actor.position,p,tuning,tuning.contact_gap*3,float(_ground_last.get("result",{}).get("support_hint_ny",1.0))) if not air.airborne else {"ok":false}
@@ -468,6 +484,12 @@ func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, t
 	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing or desired not in ["standing","crouched"]: return {"ok":false,"reason":"Unbound/reentrant posture request."}
 	var context := ground_context(scope)
 	if not context.ok: return context
+	return _ground_posture_current(scope,desired,tuning,mechanism)
+
+## Admission/body/LOC were checked by this call's public entry point. No
+## callback may separate that check from this private preparation.
+func _ground_posture_current(scope: String, desired: String, tuning: Dictionary, mechanism: Dictionary = {}) -> Dictionary:
+	if desired not in ["standing","crouched"]: return {"ok":false,"reason":"Unbound/reentrant posture request."}
 	if not preload("res://scripts/data/ground_policy.gd").surface_reason(tuning).is_empty(): return {"ok":false,"reason":"Invalid surface tuning."}
 	var standing: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	standing.margin = tuning.motion_margin
@@ -480,7 +502,11 @@ func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, t
 	target.height = tuning.crouch_height if desired == "crouched" else standing.height
 	var actual := desired
 	var center: Vector3 = base+Vector3.UP*target.height*0.5
-	if not _current_actor_volume(_capsule(target),center,standing.margin) or not _volume(space,_capsule(target),center,standing):
+	# Native capsule dimensions use engine precision. Compare exact native
+	# values and the exact centre; even a representable position change retries.
+	var intended := _capsule(target)
+	var same_volume: bool = prepared_player_queries() and center == _actor.position and intended.height == _shape.shape.height and intended.radius == _shape.shape.radius
+	if not same_volume and (not _current_actor_volume(intended,center,standing.margin) or not _volume(space,intended,center,standing)):
 		if desired != "standing" or _state.physical.posture != "crouched": return {"ok":false,"reason":"Intended posture volume obstructed."}
 		actual = "crouched"
 		target.height = _shape.shape.height
@@ -688,7 +714,10 @@ func _cap_floor_normal(space: PhysicsDirectSpaceState3D, start: Vector3, point: 
 	return floor.normal if not floor.is_empty() and _walkable(floor.normal,tuning) else normal
 
 func _clear_route(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, p: Dictionary) -> bool:
-	return _volume(space,_shape.shape,start,p) and _volume(space,_shape.shape,end,p) and _route(space,_shape.shape,start,end,p)
+	if not _volume(space,_shape.shape,start,p) or not _volume(space,_shape.shape,end,p): return false
+	# Both endpoint volumes were just checked. The pure stock sweep needs no
+	# third check of that same start; independent route calls still validate it.
+	return _route_from_clear_start(space,_shape.shape,start,end,p) if prepared_player_queries() else _route(space,_shape.shape,start,end,p)
 
 ## Candidate step route: full shape up, across, down; no endpoint-only teleport.
 func _wall_direction(space: PhysicsDirectSpaceState3D, start: Vector3, requested: Vector3, distance: float, p: Dictionary, tuning: Dictionary, contact_normal: Vector3) -> Dictionary:
@@ -794,7 +823,10 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	var context := ground_context(raw.session)
 	if not context.ok: return context
 	if context.physical.get("mode") != "standing" or context.physical.get("transport") != "foot" or not context.physical.get("fall_history",{}).is_empty(): return {"ok":false,"reason":"Ground request cannot replace active air/special-mode history."}
-	var checked := prepare_ground_posture(owner,raw.session,raw.posture.get("desired",""),raw.posture.get("tuning",{}),raw.posture.get("mechanism",{}).get("packet",{}))
+	var checked: Dictionary
+	if prepared_player_queries() and raw.posture.get("mechanism",{}).is_empty():
+		checked = _ground_posture_current(raw.session,raw.posture.desired,raw.posture.tuning)
+	else: checked = prepare_ground_posture(owner,raw.session,raw.posture.get("desired",""),raw.posture.get("tuning",{}),raw.posture.get("mechanism",{}).get("packet",{}))
 	if not checked.get("ok",false) or checked != raw.posture: return {"ok":false,"reason":"Posture/geometry changed during ground preparation."}
 	var tuning: Dictionary = checked.tuning
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
@@ -1249,6 +1281,9 @@ func _side(value: Dictionary, position: Vector3, radius: float) -> bool:
 ## An initially overlapping volume cannot be certified as an escape corridor.
 func _route(space: PhysicsDirectSpaceState3D, shape: Shape3D, start: Vector3, target: Vector3, p: Dictionary) -> bool:
 	if not _volume(space,shape,start,p): return false
+	return _route_from_clear_start(space,shape,start,target,p)
+
+func _route_from_clear_start(space: PhysicsDirectSpaceState3D, shape: Shape3D, start: Vector3, target: Vector3, p: Dictionary) -> bool:
 	var q := _query(shape,start,p.margin)
 	q.motion = target-start
 	var fractions := space.cast_motion(q)

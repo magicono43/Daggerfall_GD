@@ -627,10 +627,17 @@ func _advance(delta: float) -> Dictionary:
 	var facing: Dictionary = view.capture_facing(scope)
 	if not facing.get("ok",false): return {"ok":false,"reason":"Actual view facing unavailable."}
 	if posture.has("mechanism"): facing.yaw -= rad_to_deg(posture.mechanism.yaw)
-	var body: Dictionary = placement.ground_context(scope)
-	if not body.ok: return body
-	var air_context: Dictionary = placement.air_context(self,scope,profile.surface)
-	if not air_context.ok: return air_context
+	var body: Dictionary
+	var air_context: Dictionary
+	if placement.has_method("prepared_player_queries") and placement.prepared_player_queries() == true:
+		var prepared: Dictionary = placement.ground_air_context(self,scope,profile.surface)
+		if not prepared.ok: return prepared
+		body = prepared.body; air_context = prepared.air
+	else:
+		body = placement.ground_context(scope)
+		if not body.ok: return body
+		air_context = placement.air_context(self,scope,profile.surface)
+		if not air_context.ok: return air_context
 	var forward_intent := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw)))
 	# A crouched approach may enter only if the real standing volume fits. The
 	# desired posture remains with gait and is restored safely after release.

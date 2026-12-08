@@ -1,3 +1,18 @@
+## 2026-12-07 player movement preparation
+
+Compacted/audited nine exact inactive owned population/climb roots after all
+launchers returned and ordinary engine/decoder inventory was empty. Removed
+149 disposable files /9,186,883 logical bytes; verified 95 archived unique input
+members and 209 retained evidence hashes. Reports, failed sustained-motion repeat,
+unique inputs, before-source snapshots and captures remain. Large JSON evidence
+preserves exact hashes/paths under transparent compression (97,591,736 logical
+bytes; allocated savings unmeasured). Earlier/reused roots, real player storage,
+external/classic/reference/base inputs and shared project caches were excluded.
+No copied project/full build/export was created. See
+[focused evidence](evidence/PH-PLAYER-PREPARATION-2026-12-07.md) and
+`main_project/tests/.runs/ph-player-preparation-dev/{owned-roots,verification,cleanup-verification,development-cache-cleanup,evidence-compression}.json`.
+No comprehensive verification, release/export or parent/joint gate is closed.
+
 ## 2026-12-07 deeper operation-local owner preparation
 
 Compacted/audited twelve exact inactive owned population roots after all launchers

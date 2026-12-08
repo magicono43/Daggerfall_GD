@@ -4,6 +4,26 @@
 
 # IMP-012 increment 2 — posture and surfaces
 
+## Focused player preparation consolidation, 2026-12-07
+
+The stock player/LOC implementation declares `prepared_player_queries()` as a
+pure implementation capability, not a setting. Existing custom/derived providers
+retain ordinary dispatch unless they explicitly implement the combined contract.
+The coordinator resolves `ground_air_context(owner,scope,tuning)` only after gait
+and view preparation; the two detached projections share one fresh LOC read.
+It never reuses the earlier posture proposal across provider/formula callbacks.
+
+Ordinary ground commitment shares its freshly admitted body/LOC context with
+private posture preparation. Mechanism preparation retains its original public
+handoff. Posture checks a physically identical target capsule only once when
+native radius/height and the centre are exactly equal; there is no added tolerance.
+Changed dimensions/centres and every independent request still check current
+clearance. A clear-route query validates both endpoint volumes before its full
+sweep, avoiding a third identical start-volume check. Independent `_route` calls
+still validate their start. No result survives an operation, enters SAVE, or
+changes movement limits, timing, collision rules or source-profile resolution.
+See [focused checks and stair measurements](../../../design_docs/development/evidence/PH-PLAYER-PREPARATION-2026-12-07.md).
+
 **Second PH feel pass, 2026-12-03:** Finite capsule contacts use actual bounded
 descent rather than an infinite extension of the centre ray's lower tread.
 Centre support and a real opposing footprint pair are mandatory; a tiny post or

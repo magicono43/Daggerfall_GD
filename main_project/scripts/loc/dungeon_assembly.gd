@@ -936,6 +936,12 @@ func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 ## Stationary mechanisms qualify only at their actual current pose; starting
 ## motion immediately invalidates a grip. NPC/foreign/non-solid hits fail closed.
 func climb_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	var prepared := _climb_surface_binding(ticket,hit)
+	return _climb_surface_identity(prepared) if prepared.ok else {"ok":false}
+
+## Current source/body/shape admission, without preparing a fingerprint for a
+## contact that may not exist. Only the pure stock mesh query can defer that work.
+func _climb_surface_binding(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var current := _view(ticket)
 	var body: Variant = hit.get("collider")
 	if current.is_empty() or not is_instance_valid(body) or not body is StaticBody3D or body.collision_layer == 0: return {"ok":false}
@@ -950,9 +956,27 @@ func climb_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var binding: Dictionary = current.bindings[key]
 	var collision: Object = body.shape_owner_get_owner(body.shape_find_owner(int(hit.get("shape",-1))))
 	if not collision is CollisionShape3D or collision.disabled or collision.shape == null or collision.shape.get_instance_id() != binding.get("geometry_probe",{}).get("immutable_shape") or not collision.shape.get_meta("climb_pristine",false): return {"ok":false}
-	return {"ok":true,"record":binding.identity.duplicate(true),"definition":Hash.digest([binding.identity,preload("res://scripts/loc/mechanisms.gd").resource_identity(binding.get("geometry_provenance",{})),collision.global_transform])}
+	return {"ok":true,"binding":binding,"collision":collision}
+
+func _climb_surface_identity(prepared: Dictionary) -> Dictionary:
+	var binding: Dictionary = prepared.binding
+	return {"ok":true,"record":binding.identity.duplicate(true),"definition":Hash.digest([binding.identity,preload("res://scripts/loc/mechanisms.gd").resource_identity(binding.get("geometry_provenance",{})),prepared.collision.global_transform])}
 
 func climb_contact(ticket: Dictionary, hit: Dictionary, center: Vector3, radius: float, wall_y: float) -> Dictionary:
+	if prepared_actor_queries():
+		var prepared := _climb_surface_binding(ticket,hit)
+		if not prepared.ok: return {}
+		var index: RefCounted = prepared.collision.get_meta("climb_mesh",null)
+		if index == null: return {}
+		var script: Script = index.get_script()
+		if script != null and script.resource_path == "res://scripts/loc/climb_mesh.gd":
+			var contact: Dictionary = index.nearest(center,radius,prepared.collision.global_transform,wall_y)
+			if not contact.is_empty():
+				var identity := _climb_surface_identity(prepared)
+				contact.record = identity.record; contact.definition = identity.definition
+			return contact
+		# An alternate mesh provider may perform callbacks. Preserve its original
+		# public surface dispatch and identity-before-query ordering below.
 	var identity := climb_surface(ticket,hit)
 	if not identity.ok: return {}
 	var body: StaticBody3D = hit.collider
