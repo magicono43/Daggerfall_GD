@@ -51,6 +51,24 @@ var creation_view: RefCounted
 var inventory_view: RefCounted
 var save_picker: RefCounted
 var rest_view: Control
+var status_view: Control
+var _status_failed_provider := ""
+func open_status(stock_fallback := false) -> Dictionary:
+	if status_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
+	if core.actors.definitions == null: return {"ok":false,"kind":"unavailable"}
+	var read: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
+	if not read.ok: return read
+	var selected: String = "stock.status-v1" if stock_fallback else read.record.value.view
+	if status_view.get_meta("provider","") != selected:
+		var created: Dictionary = host.controller.providers.status_views.create(selected)
+		if not created.ok:
+			_status_failed_provider = selected
+			windows.open("status-view-recovery",core.snapshot().session,{"required_choice":true})
+			return {"ok":false,"reason":"The selected Status view failed. Recovery controls are available."}
+		created.view.bind(self); created.view.set_meta("provider",selected)
+		host.add_child(created.view); status_view.free(); status_view = created.view
+	_status_failed_provider = ""
+	return status_view.open()
 var _rest_failed_provider := ""
 func open_rest(stock_fallback := false) -> Dictionary:
 	var read: Dictionary = core.actors.definitions.query("time.rest","policies","dungeon")
@@ -579,6 +597,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	rest_view = preload("res://scripts/ui/rest_view.gd").new()
 	rest_view.shell = self; host.add_child(rest_view)
 	rest_view.set_meta("provider","stock.rest-v1")
+	status_view = preload("res://scripts/ui/status_view.gd").new()
+	status_view.bind(self); status_view.set_meta("provider","stock.status-v1"); host.add_child(status_view)
 	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
 	gameplay_hud.shell = self; host.add_child(gameplay_hud)
 	if is_instance_valid(composition): composition.hud = gameplay_hud
@@ -862,6 +882,7 @@ func dispose() -> void:
 	_movement_audio_ready = Callable()
 	death_view.free()
 	if is_instance_valid(rest_view): rest_view.free()
+	if is_instance_valid(status_view): status_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
 	if is_instance_valid(placement): placement.free()
@@ -963,7 +984,9 @@ func deliver_input() -> Array[Dictionary]:
 			if selected.action == "inventory":
 				var opened := open_inventory()
 				message = "" if opened.ok else str(opened.get("reason",opened.get("kind","unavailable")))
-			elif selected.action == "status": vitals_view.open_details()
+			elif selected.action == "status":
+				var opened: Dictionary = open_status()
+				message = "" if opened.ok else opened.get("reason","Status is unavailable.")
 			elif selected.action == "quicksave": quicksave()
 			elif selected.action == "quickload": quickload()
 			elif selected.action == "rest":
@@ -979,6 +1002,7 @@ func deliver_input() -> Array[Dictionary]:
 func options() -> void:
 	var top := windows.top()
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
+	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
 	if top.get("window") == "save-picker" and save_picker != null:
 		if core.busy() and core.snapshot().phase in ["preflight","confirmation","disclosure"]: core.cancel(core.ticket())
 		else: save_picker.back()
@@ -1019,8 +1043,8 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") in ["rest","rest-blocked"] and quit_phase.is_empty():
-		if windows.top().window == "rest-blocked" and backdrop != null: backdrop.visible = false
+	if windows.top().get("window") in ["rest","rest-blocked","status-info"] and quit_phase.is_empty() and (windows.top().window != "status-info" or not core.busy()):
+		if windows.top().window in ["rest-blocked","status-info"] and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
 		return
@@ -1207,6 +1231,10 @@ func render() -> void:
 		elif top.window == "inventory" and inventory_view != null:
 			inventory_view.render()
 			return
+		elif top.window == "status-view-recovery":
+			host.label("Status view unavailable: "+_status_failed_provider)
+			host.button("Use built-in Status for this opening",func(): windows.close(top.id,true); open_status(true); schedule_render())
+			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
 		elif top.window == "rest-view-recovery":
 			host.label("Rest view unavailable: "+_rest_failed_provider)
 			host.button("Use built-in Rest for this opening",func(): windows.close(top.id,true); open_rest(true); schedule_render())

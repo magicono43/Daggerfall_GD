@@ -538,6 +538,10 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
+	if session_shell.status_view != null and session_shell.status_view.route(event):
+		session_shell.action_input.finish_consumed(event)
+		get_viewport().set_input_as_handled()
+		return
 	if session_shell.rest_view != null and session_shell.rest_view.route(event):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
@@ -689,6 +693,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["relevance-writer","relevance-reader","relevance-mod","relevance-definitions"]: script = "res://tests/ph_population_relevance_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"
+		if fixture.get("fixture") == "ph-status-v1": script = "res://tests/ph_status_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1": script = "res://tests/ph_gold_cases.gd"
 		if fixture.get("fixture") == "ph-gold-stock-v1": script = "res://tests/ph_gold_stock_cases.gd"
 		if fixture.get("fixture") == "dungeon-treasure-v1": script = "res://tests/dungeon_treasure_cases.gd"

@@ -29,6 +29,7 @@ var hud_views := preload("res://scripts/ui/hud_views.gd").new()
 var hud_art: RefCounted
 var rest_art: RefCounted
 var rest_views := preload("res://scripts/ui/rest_views.gd").new()
+var status_views := preload("res://scripts/ui/status_views.gd").new()
 var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
@@ -86,6 +87,9 @@ func _init() -> void:
 	var rest_data := preload("res://scripts/data/rest_policy.gd").new()
 	rest_data.views = rest_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(rest_data,"",[])
+	var status_data := preload("res://scripts/data/status_profile.gd").new()
+	status_data.views = status_views
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(status_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/air_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/climb_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/geometry_solidity.gd").new(),"",[])
@@ -247,6 +251,7 @@ func register_bundled_text() -> Dictionary:
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if rest_art != null: catalog.extra_bundled.append("rest.csv")
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
+	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
 	if item_capacity_tender != null: catalog.extra_bundled.append("currency.csv")
 	if save_publication_text:
@@ -291,6 +296,8 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if not hud.ok: return hud
 	var rest: Dictionary = rest_views.prepare(mods)
 	if not rest.ok: return rest
+	var status: Dictionary = status_views.prepare(mods)
+	if not status.ok: return status
 	# Factories above are trusted callbacks: observe inputs after they return.
 	var identity_started := Time.get_ticks_usec()
 	var inputs: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions) if track_candidate else {"ok":false}
@@ -365,6 +372,7 @@ func dispose() -> void:
 	if hud_art != null: hud_art.dispose()
 	if rest_art != null: rest_art.dispose()
 	rest_views.dispose()
+	status_views.dispose()
 	hud_views.dispose()
 	inventory_views.dispose()
 	if media != null: media.dispose()

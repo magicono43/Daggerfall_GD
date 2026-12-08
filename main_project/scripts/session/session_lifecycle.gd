@@ -143,6 +143,7 @@ var _effects_binding: WeakRef
 var player_actor := ""
 var calendar: RefCounted
 var rest: RefCounted
+var status_info: RefCounted
 var _calendar_owner: WeakRef
 var _calendar_interval := 0
 var _calendar_eligibility := 0
@@ -192,6 +193,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(interactions.retire_scope)
 	rest = preload("res://scripts/time/rest_activity.gd").new(self)
 	retiring.connect(rest.retire)
+	status_info = preload("res://scripts/session/status_info.gd").new(self)
+	retiring.connect(status_info.retire)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -756,6 +759,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},item_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
+	var status_bound: Dictionary = status_info.bind(_state.session,result.services)
+	if not status_bound.ok:
+		_commit({"ready":false,"phase":"replacement"},"Invalid Status section declaration")
+		_cleanup_scope(_state.session,"failure")
+		return true
 	if calendar.definitions != null:
 		var rest_bound: Dictionary = rest.bind(_state.session,result.services)
 		var calendar_services: Array = result.services.duplicate()
@@ -1105,6 +1113,7 @@ func dispose() -> void:
 	completion.dispose()
 	creation.dispose()
 	rest.dispose()
+	status_info.retire(status_info.scope)
 	# Application/test owner invokes after scopes end; break owned subscriptions.
 	calendar.dispose()
 	_calendar_owner = null

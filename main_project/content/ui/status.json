@@ -1,0 +1,19 @@
+{
+  "domain":"ui.status", "path":"profiles", "operation":"add",
+  "entries":[{"id":"default","value":{
+    "schema":"status-profile-v1", "view":"stock.status-v1",
+    "locations":{"packs/classic#place-04310":{"name":"Privateer's Hold","region":""}},
+    "weekdays":["Sundas","Morndas","Tirdas","Middas","Turdas","Fredas","Loredas"],
+    "months":["Morning Star","Sun's Dawn","First Seed","Rain's Hand","Second Seed","Mid Year","Sun's Height","Last Seed","Hearthfire","Frostfall","Sun's Dusk","Evening Star"],
+    "ordinals":["st","nd","rd","th"],
+    "templates":{
+      "location":"You are in {location}.", "location_region":"You are in {location}, {region}.",
+      "unknown_location":"Your location is unknown.",
+      "time":"It is {hour}:{minute} on {weekday} the {day}{ordinal} of {month}.",
+      "legal":"In the eyes of the law of {jurisdiction},\nyou are {standing}.",
+      "unknown_legal":"Your legal standing is unknown.",
+      "healthy":"You are healthy.", "unknown_health":"Disease and poison status is unknown.",
+      "pools":"Health: {health}/{max_health}    Fatigue: {fatigue}/{max_fatigue}\nMagicka: {magicka}/{max_magicka}"
+    }
+  }}]
+}

@@ -1,3 +1,18 @@
+## 2026-12-08 Status information
+
+Compacted15 exact owned inactive Status roots after all launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed168 disposable
+files /9,855,794 logical bytes after verifying108 archived unique-input members
+and133 retained evidence hashes. Reports, original failures, source/fixture
+identities and reviewed captures remain:163 files /6,097,185 logical bytes,
+excluding the small shared ledger; allocated storage unmeasured. No copied
+project/full build/export was created. Exact containment/no-reparse checks,
+manifests and verified ZIPs guarded isolated runtime-storage removal. Earlier/
+unrelated roots, shared caches, real player storage and external/reference/base
+inputs were excluded. See [focused evidence](evidence/PH-STATUS-INFO-2026-12-08.md)
+and `main_project/tests/.runs/ph-status-dev/cleanup-verification.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 rest admission/popup follow-up
 
 Compacted5 exact owned inactive rest roots after all launchers returned and

@@ -75,6 +75,8 @@ func notice_checks() -> void:
 	course.h = self
 	course.notice_cases(shell.gameplay_hud.profile.notices)
 
+func open_exact_vitals() -> void:
+	shell.pause(); shell.render(); select_control("Vitals and effects"); shell.render(); await present_frames()
 func interaction_checks() -> void:
 	var scope: String = core.snapshot().session
 	key(KEY_H,true); key(KEY_B,true); await frames(2)
@@ -82,8 +84,8 @@ func interaction_checks() -> void:
 	check("simultaneous Inventory retains priority over Status","inventory",shell.windows.top().get("window"))
 	await press(KEY_ESCAPE)
 	await press(KEY_H)
-	check("Status dispatch reaches exact details through shortcut priority","vitals_details",shell.windows.top().get("window"))
-	await press(KEY_ESCAPE)
+	check("Status dispatch reaches summary through shortcut priority","status-info",shell.windows.top().get("window"))
+	await press(KEY_ESCAPE); await press(KEY_ESCAPE)
 	await press(KEY_3)
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 	# Reuse only the maintained real-capsule walking helper to reach the cave
@@ -175,8 +177,8 @@ func live_checks() -> void:
 	await press(KEY_SPACE); await frames(40)
 	check("real jump changes projected reserve",true,core.actors.vital_projection(scope,core.player_actor).current.fatigue < fatigue)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-mode-notice")
-	await press(KEY_H)
-	check("stock Status action opens exact values","vitals_details",shell.windows.top().get("window"))
+	await open_exact_vitals()
+	check("stock pause action opens exact values","vitals_details",shell.windows.top().get("window"))
 	check("exact health label accessible",true,shell.vitals_view._details.get_child(0).text.contains("/"))
 	check("details remain display resolution",true,shell.vitals_view._details_scroll.get_viewport() == host.get_viewport())
 	var before_mode: String = core.interactions.mode
@@ -284,8 +286,8 @@ func settings_checks() -> void:
 	check("docked compass stays in dock",true,view.geometry.hud.encloses(shell.gameplay_hud.canvas.geometry.compass))
 	check("dock rejects world input",false,view.world_point(view.geometry.hud.get_center()).ok)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-resized-docked")
-	await press(KEY_H)
-	check("sampled Status still opens native details","vitals_details",shell.windows.top().get("window"))
+	await open_exact_vitals()
+	check("sampled pause still opens native details","vitals_details",shell.windows.top().get("window"))
 	if DisplayServer.get_name() != "headless":
 		shell.render(); await present_frames()
 		var close := button("Close details")
@@ -328,7 +330,7 @@ func controlled_checks() -> void:
 	check("Minimal preserves supported bundled effect icons",true,shell.gameplay_hud.canvas.model.effects[0].texture is Texture2D)
 	check("effects projection cached by revision",1,provider.snapshots)
 	await frames(10); check("unchanged effects do not rebuild",1,provider.snapshots)
-	await press(KEY_H)
+	await open_exact_vitals()
 	check("disclosed overflow exact details reachable",true,shell.vitals_view._details.get_child_count() >= 28)
 	await press(KEY_ESCAPE)
 	# Hard-to-trigger zero capacity/breath view boundary: change only a detached

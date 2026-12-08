@@ -61,6 +61,10 @@ func entry_access(candidate: Dictionary) -> Dictionary:
 func projection(scope: String) -> Dictionary:
 	return {"ok":true,"state":_state.duplicate(true),"geometry":geometry(scope)} if scope == _scope and not _state.is_empty() else fail("Local WORLD context unavailable.")
 
+func status_context(scope: String) -> Dictionary:
+	if scope != _scope or _state.is_empty() or scope != _core.get_ref().snapshot().session: return fail("Current WORLD identity unavailable.")
+	return {"ok":true,"session":scope,"location":_state.location,"layout":_state.layout}
+
 func encounter_context(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("scenario",{}).get("capability") not in ["m2-melee-native-v1","dungeon-doors-native-v1"] or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
 	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}
