@@ -30,6 +30,8 @@ var hud_art: RefCounted
 var rest_art: RefCounted
 var rest_views := preload("res://scripts/ui/rest_views.gd").new()
 var status_views := preload("res://scripts/ui/status_views.gd").new()
+var character_art: RefCounted
+var character_views := preload("res://scripts/ui/character_sheet_views.gd").new()
 var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
@@ -90,6 +92,9 @@ func _init() -> void:
 	var status_data := preload("res://scripts/data/status_profile.gd").new()
 	status_data.views = status_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(status_data,"",[])
+	var character_data := preload("res://scripts/data/character_sheet_profile.gd").new()
+	character_data.views = character_views
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(character_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/air_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/climb_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/geometry_solidity.gd").new(),"",[])
@@ -218,6 +223,9 @@ func enable_media_replacements() -> Dictionary:
 		rest_art = preload("res://scripts/av/rest_art.gd").new()
 		var rest_registered: Dictionary = rest_art.declare(self)
 		if not rest_registered.ok: return rest_registered
+		character_art = preload("res://scripts/av/character_art.gd").new()
+		var character_registered: Dictionary = character_art.declare(self)
+		if not character_registered.ok: return character_registered
 		var hud_registered: Dictionary = hud_art.declare(self)
 		if not hud_registered.ok: return hud_registered
 		if inventory_art != null:
@@ -250,6 +258,7 @@ func register_bundled_text() -> Dictionary:
 	# Catalogs need no classic source; bundled intake also works from an exported PCK.
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if rest_art != null: catalog.extra_bundled.append("rest.csv")
+	if character_art != null: catalog.extra_bundled.append("character.csv")
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
@@ -298,6 +307,8 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if not rest.ok: return rest
 	var status: Dictionary = status_views.prepare(mods)
 	if not status.ok: return status
+	var character: Dictionary = character_views.prepare(mods)
+	if not character.ok: return character
 	# Factories above are trusted callbacks: observe inputs after they return.
 	var identity_started := Time.get_ticks_usec()
 	var inputs: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions) if track_candidate else {"ok":false}
@@ -373,6 +384,8 @@ func dispose() -> void:
 	if rest_art != null: rest_art.dispose()
 	rest_views.dispose()
 	status_views.dispose()
+	if character_art != null: character_art.dispose()
+	character_views.dispose()
 	hud_views.dispose()
 	inventory_views.dispose()
 	if media != null: media.dispose()

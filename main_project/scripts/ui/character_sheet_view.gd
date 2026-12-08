@@ -1,0 +1,329 @@
+extends Control
+## Full-screen inspection. Owner projections are the only source of actor facts.
+const TARGETS := ["name","level","gold","health","affiliations","primary","major","minor","miscellaneous","inventory","spellbook","log","history","exit","attribute/strength","attribute/intelligence","attribute/willpower","attribute/agility","attribute/endurance","attribute/personality","attribute/speed","attribute/luck"]
+var shell: RefCounted
+var layer := ""
+var scope := ""
+var model := {}
+var buttons := {}
+var _canvas: Control
+var _popup: Control
+var _edit: LineEdit
+var _scroll: ScrollContainer
+var _texture: Texture2D
+var _values := {}
+var _attributes := {}
+var _down := {}
+var _size := Vector2.ZERO
+var _scale := -1.0
+var _foreground := false
+var _navigation := false
+var _focus := "name"
+var _popup_kind := ""
+var _popup_generation := 0
+var _popup_buttons: Array[Button] = []
+var _generation := 0
+var _name_revision := 0
+var _poll := 0.0
+func bind(game_shell: RefCounted) -> void: shell = game_shell
+func capabilities() -> Dictionary: return {"contract":"character-sheet-view-v1","targets":TARGETS}
+func _ready() -> void:
+	name = "CharacterSheet"; z_index = 20; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hide()
+	shell.core.retiring.connect(retire)
+func active() -> bool: return not layer.is_empty() and shell.windows.top().get("id") == layer
+func text(key: String) -> String:
+	return phrase("label."+key,model.profile.labels.get(key,model.profile.messages.get(key,key)))
+func message_text(key: String) -> String: return phrase("message."+key,model.profile.messages.get(key,key))
+func phrase(key: String, fallback: String) -> String:
+	var read: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(shell.core.actors.definitions,"character",key,shell.host.controller.providers.presentation.locale)
+	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return fallback
+	var translated: String = preload("res://scripts/save/presentation.gd").literal(read.tokens,{})
+	return fallback if translated.is_empty() else translated
+func open() -> Dictionary:
+	if not layer.is_empty() or not shell.windows.top().is_empty() or not shell.core.gates.gameplay_input(): return {"ok":false,"kind":"busy"}
+	if shell.host.controller.providers.character_art == null or shell.host.controller.providers.creation_art == null: return {"ok":false,"reason":"Character Sheet art is unavailable."}
+	var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+	if not read.ok: return read
+	var art: Dictionary = shell.host.controller.providers.character_art.resolve("character.frame")
+	if not art.ok: return {"ok":false,"reason":"Required character artwork is unavailable."}
+	var opened: Dictionary = shell.windows.open("character-sheet",read.session,{"hide_hud":true})
+	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
+	layer = opened.id; scope = read.session; model = read; _texture = art.texture
+	_down.clear(); _navigation = false; _foreground = false; show(); rebuild()
+	return {"ok":true}
+func close() -> void:
+	if not active(): return
+	shell.windows.close(layer,true); clear(); shell.action_input.native_handoff(); shell.schedule_render()
+func clear() -> void:
+	layer = ""; scope = ""; model.clear(); buttons.clear(); _values.clear(); _attributes.clear(); _down.clear(); _texture = null; hide()
+	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
+	_canvas = null; _popup = null; _edit = null; _scroll = null; _popup_kind = ""
+	_popup_generation += 1; _popup_buttons.clear()
+func retire(session: String) -> void:
+	if session == scope: clear()
+func back() -> void:
+	if is_instance_valid(_popup): dismiss()
+	else: close()
+func click() -> void: shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
+func ink(parent: Control, value: String, rect: Rect2, wrapped := false) -> Label:
+	var node := Label.new()
+	if wrapped: node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.clip_text = true
+	var rendered := value
+	var font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+	for i in value.length():
+		if value.unicode_at(i) not in [10,13,32] and not font.has_char(value.unicode_at(i)):
+			var localized: Dictionary = shell.host.controller.providers.presentation.literal(value,"small-ui")
+			rendered = localized.text; font = localized.font; break
+	node.add_theme_font_override("font",font); node.add_theme_font_size_override("font_size",7)
+	node.add_theme_color_override("font_color",Color("f3ef2c")); node.add_theme_color_override("font_shadow_color",Color("5d4d0c"))
+	node.add_theme_constant_override("shadow_offset_x",1); node.add_theme_constant_override("shadow_offset_y",1); node.add_theme_constant_override("line_spacing",0)
+	# Resolve font metrics before assigning text and geometry: otherwise the
+	# default 16px font can permanently enlarge a classic 8px caption surface.
+	node.text = rendered; node.position = rect.position; node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node); node.size = rect.size; return node
+func control(id: String, rect: Rect2, callback: Callable) -> Button:
+	var node := Button.new(); node.position = rect.position; node.size = rect.size
+	node.add_theme_font_size_override("font_size",7)
+	node.clip_contents = true
+	node.tooltip_text = text(id) if not id.begins_with("attribute/") else id.trim_prefix("attribute/").capitalize()
+	node.set_meta("accessible_label",node.tooltip_text)
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
+		if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _navigation else 0)
+		node.add_theme_stylebox_override(state,style)
+	_canvas.add_child(node); buttons[id] = node
+	var generation := _generation
+	node.pressed.connect(func():
+		if active() and generation == _generation and not is_instance_valid(_popup): click(); callback.call())
+	node.focus_entered.connect(func(): _focus = id)
+	# Reapply after replacing native theme minimums; the original default
+	# button font/style can otherwise leave an 8px classic hit region enlarged.
+	node.size = rect.size
+	return node
+func rebuild() -> void:
+	_generation += 1; buttons.clear(); _values.clear(); _attributes.clear(); _size = Vector2.ZERO; _scale = -1.0
+	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
+	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; add_child(_canvas)
+	var shade := ColorRect.new(); shade.color = Color.BLACK; shade.position = Vector2(-5000,-5000); shade.size = Vector2(10000,10000); _canvas.add_child(shade)
+	var image := TextureRect.new(); image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; image.texture = _texture; image.size = Vector2(320,200); image.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(image)
+	if model.pose.get("ok",false):
+		var doll := TextureRect.new(); doll.name = "PaperDoll"; doll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; doll.texture = model.pose.texture
+		var r: Array = model.profile.doll; doll.position = Vector2(r[0],r[1]); doll.size = Vector2(r[2],r[3]); doll.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(doll)
+	else: ink(_canvas,message_text("unknown"),Rect2(201,75,110,45),true)
+	for id in model.profile.values:
+		var r: Array = model.profile.values[id]
+		# Font fallback metrics may exceed a classic row. Keep its glyphs in the
+		# authored field even when the native Label minimum grows.
+		var field := Control.new(); field.position = Vector2(r[0],r[1]); field.size = Vector2(r[2],r[3]); field.clip_contents = true; field.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(field)
+		var label := ink(field,model.values[id],Rect2(0,0,r[2],r[3])); label.tooltip_text = model.values[id]; _values[id] = label
+	for index in model.profile.attributes.size():
+		var id: String = model.profile.attributes[index]; var r: Array = model.profile.attribute_rect
+		var button := control("attribute/"+id,Rect2(r[0],r[1]+index*model.profile.attribute_step,r[2],r[3]),stat.bind("attributes",id))
+		if id != preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES[index] or not str(model.profile_fields.labels.provider).begins_with("@shipped/") or text("attribute."+id) != model.profile.labels["attribute."+id]:
+			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.size = Vector2(r[2],9); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
+			var heading := ink(button,text("attribute."+id),Rect2(0,0,r[2],8)); heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; heading.clip_text = true
+		var value: Dictionary = model.facts.attributes[id]
+		var label := ink(_canvas,str(value.live),Rect2(r[0],r[1]+11+index*model.profile.attribute_step,r[2],8)); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.clip_text = true
+		_attributes[id] = label
+		if value.live != value.permanent: label.add_theme_color_override("font_color",Color("e34b45") if value.live < value.permanent else Color("71d467"))
+	for id in model.profile.controls:
+		var r: Array = model.profile.controls[id]; var button := control(id,Rect2(r[0],r[1],r[2],r[3]),activate.bind(id))
+		# Custom captions must not leave the old baked caption beneath them.
+		if id not in ["name","level","gold","health"] and (not str(model.profile_fields.labels.provider).begins_with("@shipped/") or text(id) != model.profile.labels[id]):
+			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.position = Vector2.ONE; cover.size = button.size-Vector2(2,2); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
+			var label := ink(button,text(id),Rect2(1,0,button.size.x-2,button.size.y),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; label.clip_text = true
+		elif id in ["name","level","gold","health"] and (not str(model.profile_fields.labels.provider).begins_with("@shipped/") or text(id) != model.profile.labels[id]):
+			var value: Array = model.profile.values[id]
+			var value_rect := Rect2(value[0],value[1],value[2],value[3])
+			var width: float = button.size.x
+			# Reserve inline space only for a value actually inside this row.
+			# A separately positioned value cannot make the caption negative or
+			# extend its backing beyond this control's own geometry.
+			if value_rect.intersects(Rect2(button.position,button.size)) and value[0] > r[0]: width = clampf(value[0]-r[0]-1,0,button.size.x)
+			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.size = Vector2(width,r[3]); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
+			var label := ink(button,text(id)+":",Rect2(0,0,width,r[3])); label.clip_text = true
+	refresh()
+	if buttons.has(_focus): buttons[_focus].call_deferred("grab_focus")
+func refresh() -> void:
+	if layer.is_empty(): return
+	var area := get_viewport_rect().size
+	var scale_: float = shell.host.controller.providers.view_composition.effective_ui_scale()
+	if area == _size and scale_ == _scale: return
+	_size = area; _scale = scale_
+	var fit := minf(area.x/320.0,area.y/240.0); var factor := minf(fit*scale_,fit)
+	_canvas.scale = Vector2(factor,factor*1.2); _canvas.position = (area-Vector2(320,240)*factor)/2
+func _process(delta: float) -> void:
+	if layer.is_empty(): return
+	var state: Dictionary = shell.core.snapshot()
+	if state.session != scope or not state.ready or model.content != shell.core.actors.definitions.content_ticket():
+		if active(): close()
+		else: retire(scope)
+		return
+	visible = active() and shell.quit_phase.is_empty() and not shell.core.busy()
+	if visible and not _foreground:
+		if is_instance_valid(_popup):
+			if _popup_kind == "rename": _edit.grab_focus()
+			elif not _popup_buttons.is_empty(): _popup_buttons[0].grab_focus()
+			else: _scroll.grab_focus()
+		else:
+			var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+			if read.ok: model = read; rebuild()
+	_foreground = visible
+	if not visible: return
+	refresh(); _poll += delta
+	if _poll >= 0.25:
+		_poll = 0
+		var vitals: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
+		if vitals.ok:
+			if vitals.revision != model.revision:
+				var changed: Dictionary = shell.core.actors.sheet_projection(scope,model.actor)
+				if changed.ok:
+					model.facts = changed; model.revision = changed.revision; model.values.name = changed.identity.name; _values.name.text = changed.identity.name
+					for id in _attributes:
+						var stat: Dictionary = changed.attributes[id]
+						_attributes[id].text = str(stat.live)
+						_attributes[id].add_theme_color_override("font_color",Color("f3ef2c") if stat.live == stat.permanent else Color("e34b45") if stat.live < stat.permanent else Color("71d467"))
+			for pool in ["health","fatigue"]:
+				var divisor: int = model.facts.fatigue_scale if pool == "fatigue" else 1
+				_values[pool].text = "%d/%d" % [vitals.current[pool]/divisor,vitals.maximum[pool]/divisor]
+func activate(id: String) -> void:
+	match id:
+		"exit": close()
+		"name": rename_prompt()
+		"health":
+			var read: Dictionary = shell.core.status_info.query(shell.host.controller.providers.presentation.locale)
+			popup(read.health if read.ok else message_text("unknown"))
+		"level": popup(text("level")+" "+str(model.facts.level)+"\n"+message_text("pending")+": "+str(model.facts.pending)+"\n"+message_text("level"))
+		"gold": popup(text("gold")+": "+model.values.gold+"\n"+message_text("bank"))
+		"inventory":
+			var opened: Dictionary = shell.open_inventory()
+			if not opened.ok: popup(opened.get("reason",message_text("unknown")))
+		"primary","major","minor","miscellaneous": skills(id)
+		"history":
+			# A biography identity/raw template is not an owner-qualified, frozen
+			# history. The current authored PH actor has no such projection yet.
+			popup(message_text("history"))
+		_: popup(message_text(id))
+func stat(group: String, id: String) -> void:
+	var value: Dictionary = model.facts[group][id]
+	var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
+	popup(title+"\n"+message_text("permanent")+": "+str(value.permanent)+"\n"+message_text("effective")+": "+str(value.live)+("\n"+message_text("details") if value.live != value.permanent else ""))
+func skills(tier: String) -> void:
+	var selected: Array = model.facts.groups.get(tier,[]).duplicate()
+	if tier == "miscellaneous":
+		for id in model.facts.skills:
+			if model.facts.groups.values().all(func(group): return id not in group): selected.append(id)
+	popup(text(tier),"skills")
+	for id: String in selected:
+		var button := Button.new(); button.text = model.skill_labels.get(id,{}).get("label",id.capitalize())+": "+str(model.facts.skills[id].live)
+		var caption: String = button.text; button.text = ""; button.tooltip_text = caption; button.custom_minimum_size.y = 11
+		button.add_theme_font_size_override("font_size",7); button.set_meta("accessible_label",caption)
+		for state in ["normal","hover","pressed","focus"]:
+			var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
+			if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _navigation else 0)
+			button.add_theme_stylebox_override(state,style)
+		_scroll.get_child(0).add_child(button)
+		_popup_buttons.append(button)
+		var label := ink(button,caption,Rect2(0,0,256,8)); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var generation := _popup_generation
+		button.pressed.connect(func():
+			if active() and generation == _popup_generation and _popup_kind == "skills": click(); dismiss(); stat("skills",id))
+	var list: Control = _scroll.get_child(0)
+	for i in selected.size():
+		var button: Button = list.get_child(i+1)
+		button.focus_next = list.get_child((i+1)%selected.size()+1).get_path()
+		button.focus_previous = list.get_child((i+selected.size()-1)%selected.size()+1).get_path()
+		button.focus_neighbor_top = button.focus_previous; button.focus_neighbor_bottom = button.focus_next
+	if not selected.is_empty(): list.get_child(1).call_deferred("grab_focus")
+func popup(value: String, kind := "info") -> void:
+	_popup_kind = kind; _popup_generation += 1
+	_popup = Panel.new(); _popup.position = Vector2(18,50); _popup.size = Vector2(284,100)
+	var style: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
+	if style != null: _popup.add_theme_stylebox_override("panel",style)
+	_canvas.add_child(_popup)
+	_scroll = ScrollContainer.new(); _scroll.position = Vector2(14,14); _scroll.size = Vector2(256,72); _scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _scroll.follow_focus = true; _popup.add_child(_scroll)
+	_scroll.focus_mode = Control.FOCUS_ALL; _scroll.focus_next = _scroll.get_path(); _scroll.focus_previous = _scroll.get_path()
+	_scroll.add_theme_stylebox_override("focus",StyleBoxEmpty.new()); _scroll.call_deferred("grab_focus")
+	var list := VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _scroll.add_child(list)
+	var label := ink(list,value,Rect2(0,0,256,8),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size.y = label.get_line_count()*label.get_line_height()
+func rename_prompt() -> void:
+	popup(message_text("rename"),"rename"); _name_revision = model.revision
+	_edit = preload("res://scripts/ui/character_name_field.gd").new(); _edit.text = model.values.name; _scroll.get_child(0).add_child(_edit)
+	_edit.custom_minimum_size.y = 12
+	for state in ["normal","focus","read_only"]: _edit.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	name_font()
+	var generation := _popup_generation
+	_edit.rejected.connect(func(reason):
+		if generation == _popup_generation: name_error(reason))
+	_edit.focus_next = _edit.get_path(); _edit.focus_previous = _edit.get_path()
+	_edit.text_submitted.connect(func(_value):
+		if generation == _popup_generation: submit_name())
+	_edit.text_changed.connect(func(_value):
+		if generation == _popup_generation: name_font())
+	_edit.call_deferred("grab_focus"); _edit.call_deferred("select_all")
+func name_font() -> void:
+	var font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+	for i in _edit.text.length():
+		if not font.has_char(_edit.text.unicode_at(i)):
+			font = shell.host.controller.providers.presentation.literal(_edit.text,"small-ui").font; break
+	preload("res://scripts/ui/creation_custom_sheet.gd").ink(_edit,font)
+func submit_name() -> void:
+	if not active() or _popup_kind != "rename" or not is_instance_valid(_edit): return
+	var result: Dictionary = shell.core.actors.rename(scope,model.actor,_name_revision,model.content,_edit.text)
+	if not result.ok:
+		name_error(result.get("reason",message_text("unknown"))); return
+	dismiss(); var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+	if read.ok: model = read; rebuild()
+func name_error(reason: String) -> void:
+	if not active() or _popup_kind != "rename" or not is_instance_valid(_edit): return
+	_edit.tooltip_text = reason
+	var list: Control = _scroll.get_child(0)
+	if list.get_child_count() > 2:
+		var old: Control = list.get_child(2); list.remove_child(old); old.queue_free()
+	var label := ink(list,reason,Rect2(0,0,256,24),true)
+	label.custom_minimum_size.y = label.get_line_count()*label.get_line_height()
+func dismiss() -> void:
+	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
+	_popup = null; _edit = null; _scroll = null; _popup_kind = ""
+	_popup_generation += 1; _popup_buttons.clear()
+func route(event: InputEvent) -> bool:
+	if not active() or shell.core.busy() or not shell.quit_phase.is_empty(): return false
+	if event is InputEventMouseMotion or event is InputEventMouseButton: _navigation = false
+	elif event is InputEventKey and event.pressed and event.physical_keycode in [KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]: _navigation = true
+	elif event is InputEventJoypadButton and event.pressed: _navigation = true
+	for button: Button in buttons.values(): button.get_theme_stylebox("focus").set_border_width_all(1 if _navigation else 0)
+	for button in _popup_buttons: button.get_theme_stylebox("focus").set_border_width_all(1 if _navigation else 0)
+	if _popup_kind == "rename" and is_instance_valid(_edit) and _edit.composition_owned(): return false
+	var value: Dictionary = shell.action_input.physical_binding(event)
+	if value.is_empty(): return false
+	var identity := "%s:%d" % [value.kind,value.code]
+	if not value.pressed: _down.erase(identity); return false
+	if value.echo or _down.has(identity): return true
+	var wheel: bool = value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
+	if not wheel: _down[identity] = true
+	var action: String = value.action
+	if value.kind in ["button","trigger"]:
+		var ui_action: String = shell.host.controller.controls.resolve_ui(value.kind,value.code)
+		if not ui_action.is_empty(): action = ui_action
+	if action == "ui_back" or (value.kind == "key" and value.code == KEY_ESCAPE): back(); return true
+	if _popup_kind == "rename":
+		if (action == "ui_confirm" and value.kind != "mouse") or (value.kind == "key" and value.code in [KEY_ENTER,KEY_KP_ENTER]): submit_name(); return true
+		return false
+	if action == "character": back(); return true
+	if not is_instance_valid(_popup) and action in ["inventory","spellbook","journal"]:
+		click(); activate("log" if action == "journal" else action); return true
+	var confirm: bool = action == "ui_confirm" or (value.kind == "key" and value.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE])
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if confirm and focused is Button and ((not is_instance_valid(_popup) and focused in buttons.values()) or (_popup_kind == "skills" and _scroll.is_ancestor_of(focused))):
+		focused.pressed.emit(); return true
+	if is_instance_valid(_popup):
+		if wheel and is_instance_valid(_scroll):
+			_scroll.scroll_vertical += (1 if value.code == MOUSE_BUTTON_WHEEL_DOWN else -1)*maxi(1,int(_scroll.size.y/4)); return true
+		if _popup_kind == "skills" and event is InputEventMouseButton and _popup.get_global_rect().has_point(event.position): return false
+		var typing: bool = value.kind == "key" and value.code not in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]
+		if typing or action in ["ui_confirm","ui_back"] or (value.kind == "mouse" and value.code in [1,2,3]): dismiss(); return true
+	return false

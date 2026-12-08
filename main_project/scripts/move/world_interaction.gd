@@ -99,6 +99,12 @@ func _bind_services(scope: String, services: Array) -> Dictionary:
 func bind_player(owner: Object, value: Dictionary) -> void:
 	# The shell has already validated the actual player equipment/inventory.
 	_player = weakref(owner); _context = value.duplicate(true); _context.erase("remote"); _context.erase("world_access")
+func player_inventory_context(scope: String, actor: String) -> Dictionary:
+	# Read the existing admitted binding, not private fields of a replaceable UI.
+	# ITEM still validates the requestor/context for every equipment/custody read.
+	var core: RefCounted = _core.get_ref()
+	if core == null or scope != _scope or core.snapshot().session != scope or not core.snapshot().ready or core.player_actor != actor or _context.get("session") != scope or _context.get("actor") != actor or _player == null or _player.get_ref() == null: return {"ok":false,"kind":"stale_inventory_context"}
+	return {"ok":true,"requester":_player,"context":_context.duplicate(true)}
 func policy(id := "ordinary") -> Dictionary:
 	return _core.get_ref().items.definitions.query(Data.DOMAIN,"profiles",id)
 func select_mode(value: String) -> bool:

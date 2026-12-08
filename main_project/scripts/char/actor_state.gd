@@ -802,6 +802,40 @@ func appearance_projection(scope: String, actor: String) -> Dictionary:
 	var identity: Dictionary = _actors[actor].record.identity
 	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
 
+## Bounded read-only sheet facts. No practice counters or processing records.
+func sheet_projection(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok or _enemy_candidates.has(actor): return fail("Current player character required.","stale")
+	var entry: Dictionary = _actors[actor]
+	var career := _career(entry.record.career)
+	if not career.ok: return career
+	var groups: Dictionary = career.tiers.duplicate(true)
+	var custom: Dictionary = entry.record.choices.custom_career
+	if custom.has("tiers"):
+		for group in ["primary","major","minor"]:
+			if custom.tiers.has(group): groups[group] = custom.tiers[group].duplicate()
+	var attributes := {}; var skills := {}
+	for pair in [["attributes",attributes],["skills",skills]]:
+		for id in entry.derived[pair[0]]:
+			var stat: Dictionary = entry.derived[pair[0]][id]
+			pair[1][id] = {"permanent":stat.permanent,"live":stat.live}
+	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
+	return view
+
+## A display-name edit changes no character/save identity or established history.
+## Expected revision/content makes callbacks from an obsolete sheet harmless.
+func rename(scope: String, actor: String, revision: int, content: int, value: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if core == null or core.busy() or core.player_actor != actor or _motion_custody.has(actor): return fail("Character is busy.","busy")
+	var begun := _begin(scope,{},actor)
+	if not begun.ok: return begun
+	if not _actors.has(actor) or _actors[actor].record.session != scope or _actors[actor].record.revision != revision or content != _content: return _end(fail("Character changed; reopen the name prompt.","stale"))
+	var checked: Dictionary = preload("res://scripts/ui/character_name.gd").validate(value)
+	if not checked.ok: return _end(checked)
+	var record: Dictionary = _actors[actor].record
+	if record.identity.name != checked.value: record.identity.name = checked.value; record.revision += 1
+	return _end({"ok":true,"name":record.identity.name,"revision":record.revision})
+
 func presentation_projection(scope: String, actor: String) -> Dictionary:
 	if _enemy_candidates.has(actor): return fail("Enemy presentation uses the NPC construction projection.","unsupported")
 	var view := vital_projection(scope,actor)

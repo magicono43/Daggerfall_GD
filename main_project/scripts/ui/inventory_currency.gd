@@ -10,10 +10,14 @@ static func phrase(view: RefCounted, key: String, values: Dictionary = {}) -> St
 	return read.get("text","")
 static func snapshot(view: RefCounted) -> Dictionary:
 	if view.shell == null or view.context.is_empty() or view.requester == null or view.requester.get_ref() == null: return {"ok":false,"kind":"stale_inventory"}
-	var items: RefCounted = view.shell.core.items
-	var p := policy(view)
+	return snapshot_context(view.shell.core,view.requester.get_ref(),view.context)
+static func snapshot_context(core: RefCounted, owner: Object, context: Dictionary) -> Dictionary:
+	if core == null or not is_instance_valid(owner) or not context.get("inventory") is Dictionary: return {"ok":false,"kind":"stale_inventory"}
+	var items: RefCounted = core.items
+	var found: Dictionary = items.definitions.query("item.capacity-tender","profiles","inventory-currency")
+	var p: Dictionary = found.record.value if found.ok else {}
 	if p.is_empty(): return {"ok":false}
-	var read: Dictionary = items.collections.projection(view.requester.get_ref(),view.context,view.context.inventory)
+	var read: Dictionary = items.collections.projection(owner,context,context.inventory)
 	if not read.ok: return read
 	var records: Array = read.entries.filter(func(r: Dictionary): return r.get("money",{}).get("form") == "coin" and r.profile == p.primary)
 	var count := 0; var weight := 0
@@ -23,7 +27,7 @@ static func snapshot(view: RefCounted) -> Dictionary:
 		var sum := A.add(weight,mass.value)
 		if not sum.ok: return sum
 		count = total.value; weight = sum.value
-	return {"ok":true,"quantity":count,"weight":weight,"records":records,"selection":items.collections.coin_selection(view.context.inventory,p.primary),"profile":p.primary}
+	return {"ok":true,"quantity":count,"weight":weight,"records":records,"selection":items.collections.coin_selection(context.inventory,p.primary),"profile":p.primary}
 static func label(view: RefCounted, profile: String, field: String) -> String:
 	var read: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+profile)
 	var text: Dictionary = view.shell.host.controller.providers.presentation.phrase(read.record.value[field]) if read.ok else {}

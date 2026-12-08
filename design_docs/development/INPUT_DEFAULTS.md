@@ -53,6 +53,12 @@ message chain, retaining the approved default and remapping. Exact vitals/effect
 details remain available through Pause → Vitals and effects and existing effect
 controls. See the [scoped Status contract](STATUS_INFO_CONTRACT.md).
 
+**Character Sheet implementation, 2026-12-08:** N opens the classic overview,
+retaining logical-action remapping. Current owner facts, validated Rename,
+attribute/skill details and Inventory navigation are implemented; undelivered
+progression and related owners remain explicit. See the
+[bounded Character Sheet contract](CHARACTER_SHEET_CONTRACT.md).
+
 Cast Spell opens the spellbook selector, matching GameManager.cs in the DFU reference. Selection/readying and subsequent casting follow MAGIC-003 and UI-014, including automatic self-target policy. Opening the selector alone does not execute a spell.
 
 Toggle crouch changes desired posture once per accepted press and retains MOVE-006's clearance and restore rules. The Hold/Toggle setting remains available. No collision or forced-posture rule changes.

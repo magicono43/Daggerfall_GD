@@ -52,6 +52,21 @@ var inventory_view: RefCounted
 var save_picker: RefCounted
 var rest_view: Control
 var status_view: Control
+var character_view: Control
+func open_character(stock_fallback := false) -> Dictionary:
+	if character_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
+	var read: Dictionary = core.actors.definitions.query("ui.character","profiles","default")
+	if not read.ok: return read
+	var selected: String = "stock.character-v1" if stock_fallback else read.record.value.view
+	if character_view.get_meta("provider","") != selected:
+		var made: Dictionary = host.controller.providers.character_views.create(selected)
+		if not made.ok:
+			var recovery: Dictionary = windows.open("character-view-recovery",core.snapshot().session,{"provider":selected})
+			if recovery.kind != "applied": return {"ok":false,"reason":"Character Sheet view is unavailable."}
+			return {"ok":false,"reason":"Character Sheet replacement failed. Choose built-in view or Cancel."}
+		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
+		character_view.free(); character_view = made.view
+	return character_view.open()
 var _status_failed_provider := ""
 func open_status(stock_fallback := false) -> Dictionary:
 	if status_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
@@ -599,6 +614,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	rest_view.set_meta("provider","stock.rest-v1")
 	status_view = preload("res://scripts/ui/status_view.gd").new()
 	status_view.bind(self); status_view.set_meta("provider","stock.status-v1"); host.add_child(status_view)
+	character_view = preload("res://scripts/ui/character_sheet_view.gd").new()
+	character_view.bind(self); character_view.set_meta("provider","stock.character-v1"); host.add_child(character_view)
 	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
 	gameplay_hud.shell = self; host.add_child(gameplay_hud)
 	if is_instance_valid(composition): composition.hud = gameplay_hud
@@ -883,6 +900,7 @@ func dispose() -> void:
 	death_view.free()
 	if is_instance_valid(rest_view): rest_view.free()
 	if is_instance_valid(status_view): status_view.free()
+	if is_instance_valid(character_view): character_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
 	if is_instance_valid(placement): placement.free()
@@ -987,6 +1005,9 @@ func deliver_input() -> Array[Dictionary]:
 			elif selected.action == "status":
 				var opened: Dictionary = open_status()
 				message = "" if opened.ok else opened.get("reason","Status is unavailable.")
+			elif selected.action == "character":
+				var opened: Dictionary = open_character()
+				message = "" if opened.ok else opened.get("reason","Character Sheet is unavailable.")
 			elif selected.action == "quicksave": quicksave()
 			elif selected.action == "quickload": quickload()
 			elif selected.action == "rest":
@@ -1003,6 +1024,7 @@ func options() -> void:
 	var top := windows.top()
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
+	if top.get("window") == "character-sheet" and not core.busy(): character_view.back(); return
 	if top.get("window") == "save-picker" and save_picker != null:
 		if core.busy() and core.snapshot().phase in ["preflight","confirmation","disclosure"]: core.cancel(core.ticket())
 		else: save_picker.back()
@@ -1043,7 +1065,7 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") in ["rest","rest-blocked","status-info"] and quit_phase.is_empty() and (windows.top().window != "status-info" or not core.busy()):
+	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet"] or not core.busy()):
 		if windows.top().window in ["rest-blocked","status-info"] and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
@@ -1231,6 +1253,10 @@ func render() -> void:
 		elif top.window == "inventory" and inventory_view != null:
 			inventory_view.render()
 			return
+		elif top.window == "character-view-recovery":
+			host.label("The selected Character Sheet view is unavailable.")
+			host.button("Use built-in Character Sheet for this opening",func(): windows.close(top.id,true); open_character(true))
+			host.button("Cancel",func(): windows.close(top.id,true))
 		elif top.window == "status-view-recovery":
 			host.label("Status view unavailable: "+_status_failed_provider)
 			host.button("Use built-in Status for this opening",func(): windows.close(top.id,true); open_status(true); schedule_render())

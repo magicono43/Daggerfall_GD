@@ -218,3 +218,16 @@ body/group/language/weight are explicit facts in `enemy_properties`; the player'
 unarmored protection policy is never an implicit enemy definition. Native NPC
 restore, live defense/motor integration and later enemy behavior remain gated.
 See [the contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md).
+
+## Character Sheet inspection and rename — December8, 2026
+
+`sheet_projection(session, actor)` returns only bounded current display identity,
+permanent/live attributes and skills, career groups, vitals and the resolved
+fatigue scale, actual level and pending reward count. It does not expose raw
+practice, hidden modifier identities or processing histories. It grants nothing.
+`rename(session, actor, expected_revision, content_ticket, text)` uses the shared
+CHAR-007 validator and ordinary scoped CHAR write admission. Stale callbacks and
+invalid text reject; unchanged names create no revision. No receipt/history is
+retained, and existing native character state/save labels capture the current
+name without a schema change. See the
+[bounded UI contract](../../../design_docs/development/CHARACTER_SHEET_CONTRACT.md).

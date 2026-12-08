@@ -1,0 +1,221 @@
+extends "res://tests/ph_geometry_cases.gd"
+## Scoped real PH integration; missing progression/LAW/MAGIC remain explicit.
+func press(code: Key) -> void:
+	key(code,true); await frames(2); key(code,false); await frames(2)
+func shot(name: String) -> void:
+	if DisplayServer.get_name() != "headless": await capture(host,name)
+func pointer(point: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	var event := InputEventMouseButton.new(); event.button_index = button; event.position = point; event.pressed = true
+	host.get_viewport().push_input(event); await host.get_tree().process_frame
+	event.pressed = false; host.get_viewport().push_input(event); await host.get_tree().process_frame
+func facts() -> Dictionary:
+	return {"time":core.calendar.query().timestamp,"vitals":core.actors.vital_projection(core.snapshot().session,core.player_actor).current,"practice":core.actors.activity_projection(core.snapshot().session,core.player_actor).practice.duplicate()}
+var sheet_factory := SheetFactory.new()
+var sheet_path := ""
+var sheet_profile := {}
+class SheetFactory:
+	extends RefCounted
+	var fail_after_probe := false
+	func create() -> Control:
+		if fail_after_probe: return null
+		var v := preload("res://scripts/ui/character_sheet_view.gd").new(); v.set_meta("review_factory",true); return v
+class MissingArt:
+	extends RefCounted
+	func resolve(_target: String) -> Dictionary: return {"ok":false,"reason":"Controlled missing artwork"}
+func result() -> Dictionary:
+	var r := super.result(); r.fixture = "ph-character-v1"; return r
+func install_sheet() -> void:
+	var root: String = host.controller.mods.root
+	var package := manifest("sheet.fixture"); package.content = ["sheet.json"]; package.capabilities = ["data.character-sheet-profile-v1"]
+	write(root.path_join("Mods/Sheet/mod.json"),JSON.stringify(package))
+	sheet_profile = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_sheet.json")).entries[0].value
+	sheet_profile.view = "sheet.fixture"; sheet_profile.labels.history = "Origins"
+	sheet_profile.attributes.reverse()
+	sheet_path = root.path_join("Mods/Sheet/sheet.json")
+	var candidate := sheet_profile.duplicate(true)
+	if stage == "invalid": candidate.doll = [250,0,120,184]
+	write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":candidate}]}))
+	if stage != "invalid":
+		var controls: Dictionary = sheet_profile.controls.duplicate(true); controls.history = [70,165,64,12]
+		write(root.path_join("Overrides/sheet.json"),JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"controls":controls}}]}))
+	host.controller.mods.rescan(); host.controller.mods.edit("sheet.fixture","toggle")
+	check("package-attested Character factory staged",true,host.controller.providers.character_views.stage("sheet.fixture","1.0.0",sheet_factory.create).ok)
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	var review: RefCounted
+	if stage.begins_with("review"):
+		review = preload("res://tests/character_sheet_mod_review.gd").new(); review.install(self)
+	if stage in ["mod","invalid","factory"]: install_sheet()
+	host.controller.select_folder(fixture.classic_source)
+	if review != null: return await review.run(fixture)
+	if stage == "invalid":
+		check("invalid sheet geometry rejects before publication",false,host.controller.prepared_content.ok)
+		check("invalid sheet has no DATA ticket",true,host.controller.providers.definitions.content_ticket() < 0)
+		write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":sheet_profile}]}))
+		host.controller.mods.rescan(); host.controller.check_content()
+		check("corrected profile publishes atomically",true,host.controller.prepared_content.ok); return result()
+	check("real composition publishes",true,host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
+	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	check("actual PH entry ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return result()
+	var scope: String = core.snapshot().session
+	var hold: int = core.gates.acquire("sheet-review",scope,["simulation"])
+	var before := facts()
+	observations.preparation = host.controller.providers.preparation_timings.duplicate()
+	if stage == "logic":
+		check("large admitted whole-kg capacity displays exactly",9007199254740991,preload("res://scripts/ui/character_sheet_model.gd").kilograms(9007199254740991,1000000000))
+		check("large finer quantum floors without multiplication overflow",9007199254740,preload("res://scripts/ui/character_sheet_model.gd").kilograms(9007199254740991,1000000))
+		# Complete real adapter/content composition; one demanding job at a time
+		# for this observational point-read measurement. No invented time budget.
+		var started := Time.get_ticks_usec()
+		var first: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+		var builds: int = host.controller.providers.inventory_art.doll_compositor.builds
+		var reads_ok: bool = first.ok
+		for i in 100: reads_ok = preload("res://scripts/ui/character_sheet_model.gd").read(shell).ok and reads_ok
+		observations.point_queries = {"count":101,"elapsed_usec":Time.get_ticks_usec()-started,"residents":core.enemies.sensory_roster(scope).size(),"content":core.actors.definitions.content_ticket()}
+		check("real repeated sheet reads remain current",true,reads_ok)
+		check("repeated reads reuse current paper-doll composition",builds,host.controller.providers.inventory_art.doll_compositor.builds)
+	if stage == "factory": sheet_factory.fail_after_probe = true
+	await press(KEY_N)
+	if stage == "factory":
+		check("failed runtime factory offers recovery","character-view-recovery",shell.windows.top().get("window"))
+		shell.render(); select_control("Use built-in Character Sheet for this opening"); shell.render(); await frames(2)
+	var view: Control = shell.character_view
+	check("documented N opens Character Sheet","character-sheet",shell.windows.top().get("window"))
+	if not view.active(): observations.reason = shell.message; return result()
+	check("full screen hides HUD",true,core.gates.blocked("hud"))
+	check("opening does not change gameplay facts",before,facts())
+	check("all semantic main controls present",22,view.buttons.size())
+	var bounds_ok := true
+	for id in view.model.profile.controls:
+		var rect: Array = view.model.profile.controls[id]
+		if view.buttons[id].size != Vector2(rect[2],rect[3]): bounds_ok = false
+	check("native theme minimums do not enlarge classic hit regions",true,bounds_ok)
+	var captions_fit := true
+	for button: Button in view.buttons.values():
+		for child in button.get_children():
+			if child is Label and not button.get_global_rect().encloses(child.get_global_rect()): captions_fit = false
+	check("replacement caption surfaces stay inside their controls",true,captions_fit)
+	check("actual name reaches sheet",core.actors.sheet_projection(scope,core.player_actor).identity.name,view._values.name.text)
+	check("fatigue uses owner scale",str(int(view.model.facts.current.fatigue/view.model.facts.fatigue_scale))+"/"+str(int(view.model.facts.maximum.fatigue/view.model.facts.fatigue_scale)),view._values.fatigue.text)
+	check("equipment paper-doll reuses inventory compositor",true,view.model.pose.get("ok",false) and view._canvas.has_node("PaperDoll"))
+	check("real gold available",true,view.model.money.get("ok",false) and view.model.values.gold != "?")
+	check("real encumbrance available",false,view.model.values.encumbrance.contains("?"))
+	check("mouse mode starts without focus border",0,view.buttons.history.get_theme_stylebox("focus").border_width_left)
+	check("canvas covers fitted viewport",true,view._canvas.get_global_rect().get_center().distance_to(host.get_viewport_rect().get_center()) < 1 and view._canvas.scale.x > 1)
+	await shot("character-sheet")
+	if DisplayServer.get_name() == "headless":
+		# Match the maintained Rest fixture: headless has no native pointer hit
+		# surface. The independent rendered command verifies real GUI picking.
+		view.buttons.name.pressed.emit()
+		check("headless Name control signal opens the input prompt","rename",view._popup_kind)
+	else:
+		await pointer(view.buttons.name.get_global_rect().get_center())
+		check("actual Name hit region opens the input prompt","rename",view._popup_kind)
+	view.dismiss()
+	if stage in ["mod","factory"]:
+		check("loose geometry wins through actual control",Vector2(70,165),view.buttons.history.position)
+		check("package caption reaches actual control","Origins",view.buttons.history.tooltip_text)
+		check("attribute reorder preserves stable identity",float(view.model.profile.attribute_rect[1]+7*view.model.profile.attribute_step),view.buttons["attribute/strength"].position.y)
+		check("requested replacement or explicit fallback",true,view.get_meta("review_factory",false) if stage == "mod" else view.get_meta("provider") == "stock.character-v1")
+	await press(KEY_TAB)
+	check("keyboard navigation enables focus border",1,view.buttons.history.get_theme_stylebox("focus").border_width_left)
+	view.activate("primary")
+	check("primary dialog uses current career group",view.model.facts.groups.primary.size()+1,view._scroll.get_child(0).get_child_count())
+	await shot("character-primary-skills")
+	var old_skill: Button = view._scroll.get_child(0).get_child(1)
+	old_skill.pressed.emit()
+	check("skill handler opens permanent/current detail",true,view._popup_kind == "info")
+	var detail: Control = view._popup; old_skill.pressed.emit()
+	check("stale skill callback cannot replace current detail",true,detail == view._popup)
+	await pointer(Vector2(4,4)); check("outside click dismisses child only",true,view.active() and not is_instance_valid(view._popup))
+	view.activate("major"); await frames(2); await press(KEY_ENTER)
+	check("keyboard selects a grouped skill detail","info",view._popup_kind); view.dismiss()
+	view.stat("attributes","strength"); await press(KEY_ESCAPE)
+	check("Esc dismisses detail without closing sheet",true,view.active() and not is_instance_valid(view._popup))
+	view.activate("health"); check("health uses qualified Status condition projection",true,view._scroll.get_child(0).get_child(0).text.contains("status is unknown")); view.dismiss()
+	for id in ["level","gold","affiliations","spellbook","log","history"]:
+		view.activate(id); check("button opens truthful details: "+id,true,is_instance_valid(view._popup)); view.dismiss()
+	view.activate("inventory"); await frames(2); shell.render()
+	check("Inventory navigation opens real admitted view","inventory",shell.windows.top().get("window"))
+	shell.inventory_view.close(); await frames(3)
+	check("closing Inventory returns to Character Sheet",true,view.active())
+	if stage in ["preview","logic"]:
+		view.activate("health"); shell.request("return"); shell.render(); await frames(2)
+		check("CORE confirmation covers sheet","confirmation",core.snapshot().phase)
+		var covered := InputEventMouseButton.new(); covered.pressed = true; covered.button_index = MOUSE_BUTTON_LEFT
+		check("covered sheet yields confirmation input",false,view.route(covered))
+		select_control("Keep Playing"); shell.render(); await frames(2)
+		check("cancel returns to same child popup",true,view.active() and is_instance_valid(view._popup)); view.dismiss()
+		var selected: int = shell.action_input.selected_controller
+		shell.action_input._connected[77] = true; shell.action_input.selected_controller = 77
+		view.buttons.primary.grab_focus()
+		var joy := InputEventJoypadButton.new(); joy.device = 77; joy.button_index = JOY_BUTTON_A; joy.pressed = true
+		view.route(joy); joy.pressed = false; view.route(joy)
+		check("simulated selected controller opens skill list","skills",view._popup_kind)
+		joy.button_index = JOY_BUTTON_B; joy.pressed = true; view.route(joy); joy.pressed = false; view.route(joy)
+		check("simulated Back closes child only",true,view.active() and not is_instance_valid(view._popup))
+		shell.action_input._connected.erase(77); shell.action_input.selected_controller = selected
+	if stage in ["preview","logic"]: await rename_cases(view)
+	view.close()
+	check("close releases sheet snapshot",{},view.model)
+	check("independent simulation hold survives",false,core.gates.simulation())
+	if stage == "factory":
+		await press(KEY_N)
+		check("fallback is scoped to one opening","character-view-recovery",shell.windows.top().get("window"))
+		shell.render(); select_control("Cancel"); shell.render()
+		check("factory cancellation releases recovery window",true,shell.windows.top().is_empty())
+	else:
+		shell.windows.no_ui_pause = true; await press(KEY_N)
+		check("no-UI-pause adds no simulation hold",false,core.gates.blocked_except("simulation","sheet-review",scope))
+		view.close(); shell.windows.no_ui_pause = false
+		var map: Dictionary = host.controller.controls.effective(); var remapped := map.duplicate(true); remapped.actions.character.keyboard[0] = {"kind":"key","code":KEY_P}
+		shell.action_input.configure(remapped)
+		await press(KEY_N); check("old key inactive after remap",false,view.active())
+		await press(KEY_P); check("remapped key opens",true,view.active())
+		await press(KEY_P); check("remapped key closes",false,view.active()); shell.action_input.configure(map)
+	if stage in ["preview","logic"]:
+		var art: RefCounted = host.controller.providers.character_art
+		host.controller.providers.character_art = MissingArt.new()
+		check("controlled missing artwork rejects opening",false,shell.open_character().ok)
+		check("art failure creates no window or pause token",true,shell.windows.top().is_empty() and not core.gates.blocked_except("simulation","sheet-review",scope))
+		host.controller.providers.character_art = art
+	core.gates.release(hold,"sheet-review")
+	if stage == "logic":
+		await native_continuation()
+		check("renamed character survives actual native load","Renamed Explorer",core.actors.sheet_projection(core.snapshot().session,core.player_actor).identity.name)
+	if fixture.get("interactive",false):
+		await press(KEY_N)
+		while is_instance_valid(host): await host.get_tree().process_frame
+	await return_title()
+	check("retirement releases Character Sheet",true,view.model.is_empty() and view.scope.is_empty())
+	return result()
+func rename_cases(view: Control) -> void:
+	var actor: Dictionary = core.actors.sheet_projection(view.scope,view.model.actor)
+	view.activate("name"); view._edit.text = "   "; view.submit_name()
+	check("name field does not truncate code points",0,view._edit.max_length)
+	check("raw multiline paste rejects without normalization",false,view._edit.paste_candidate("bad\nname").ok)
+	await shot("character-rename")
+	check("blank name rejected without closing edit",true,is_instance_valid(view._edit) and view.model.values.name == actor.identity.name)
+	view._edit.text = "x".repeat(32); view.submit_name()
+	check("grapheme limit enforced by CHAR",actor.identity.name,core.actors.sheet_projection(view.scope,view.model.actor).identity.name)
+	view._edit.text = "Renamed Explorer"; await press(KEY_ENTER)
+	check("native Enter commits validated rename","Renamed Explorer",view._values.name.text)
+	var renamed: Dictionary = core.actors.sheet_projection(view.scope,view.model.actor)
+	check("rename preserves biography and character identity",actor.identity.biography,renamed.identity.biography)
+	check("rename preserves permanent/live skills",actor.skills,renamed.skills)
+	check("stale rename callback rejects",false,core.actors.rename(view.scope,view.model.actor,actor.revision,view.model.content,"Stale Name").ok)
+	view.activate("name"); view._edit.text = "Cancelled Name"; await press(KEY_ESCAPE)
+	check("cancel preserves name","Renamed Explorer",core.actors.sheet_projection(view.scope,view.model.actor).identity.name)
+	view.activate("name"); var old_edit: LineEdit = view._edit; view.dismiss(); view.activate("name"); view._edit.text = "Unsubmitted Name"
+	old_edit.text_submitted.emit("Old callback")
+	check("stale name callback cannot commit a newer draft","Renamed Explorer",core.actors.sheet_projection(view.scope,view.model.actor).identity.name)
+	view.dismiss()
+func native_continuation() -> void:
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var slot: Dictionary = await save_named("Character Sheet renamed continuation")
+	check("real settled native generation",false,slot.is_empty())
+	await load_slot(slot)
+	check("native restored session ready",true,core.snapshot().ready)

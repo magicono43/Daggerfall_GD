@@ -1,0 +1,35 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,character,en,label.name,add,en,false,false,,false,Name
+text-catalog-v1,text-token-v1,character,en,label.level,add,en,false,false,,false,Level
+text-catalog-v1,text-token-v1,character,en,label.gold,add,en,false,false,,false,Gold
+text-catalog-v1,text-token-v1,character,en,label.health,add,en,false,false,,false,Health
+text-catalog-v1,text-token-v1,character,en,label.affiliations,add,en,false,false,,false,Affiliations
+text-catalog-v1,text-token-v1,character,en,label.primary,add,en,false,false,,false,Primary
+text-catalog-v1,text-token-v1,character,en,label.major,add,en,false,false,,false,Major
+text-catalog-v1,text-token-v1,character,en,label.minor,add,en,false,false,,false,Minor
+text-catalog-v1,text-token-v1,character,en,label.miscellaneous,add,en,false,false,,false,Miscellaneous
+text-catalog-v1,text-token-v1,character,en,label.inventory,add,en,false,false,,false,Inventory
+text-catalog-v1,text-token-v1,character,en,label.spellbook,add,en,false,false,,false,Spellbook
+text-catalog-v1,text-token-v1,character,en,label.log,add,en,false,false,,false,Log
+text-catalog-v1,text-token-v1,character,en,label.history,add,en,false,false,,false,History
+text-catalog-v1,text-token-v1,character,en,label.exit,add,en,false,false,,false,Exit
+text-catalog-v1,text-token-v1,character,en,message.rename,add,en,false,false,,false,Enter new name:
+text-catalog-v1,text-token-v1,character,en,message.unknown,add,en,false,false,,false,Information is unavailable.
+text-catalog-v1,text-token-v1,character,en,message.level,add,en,false,false,,false,Level advancement and reward allocation are not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.affiliations,add,en,false,false,,false,Affiliation information is not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.spellbook,add,en,false,false,,false,Spellbook is not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.log,add,en,false,false,,false,Quest log is not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.history,add,en,false,false,,false,Character history is not available for this character.
+text-catalog-v1,text-token-v1,character,en,message.bank,add,en,false,false,,false,Banking information is not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.permanent,add,en,false,false,,false,Permanent
+text-catalog-v1,text-token-v1,character,en,message.effective,add,en,false,false,,false,Current
+text-catalog-v1,text-token-v1,character,en,message.pending,add,en,false,false,,false,Pending rewards
+text-catalog-v1,text-token-v1,character,en,message.details,add,en,false,false,,false,Individual modifier details require their disclosure owner.
+text-catalog-v1,text-token-v1,character,en,label.attribute.strength,add,en,false,false,,false,STR
+text-catalog-v1,text-token-v1,character,en,label.attribute.intelligence,add,en,false,false,,false,INT
+text-catalog-v1,text-token-v1,character,en,label.attribute.willpower,add,en,false,false,,false,WIL
+text-catalog-v1,text-token-v1,character,en,label.attribute.agility,add,en,false,false,,false,AGI
+text-catalog-v1,text-token-v1,character,en,label.attribute.endurance,add,en,false,false,,false,END
+text-catalog-v1,text-token-v1,character,en,label.attribute.personality,add,en,false,false,,false,PER
+text-catalog-v1,text-token-v1,character,en,label.attribute.speed,add,en,false,false,,false,SPD
+text-catalog-v1,text-token-v1,character,en,label.attribute.luck,add,en,false,false,,false,LUC

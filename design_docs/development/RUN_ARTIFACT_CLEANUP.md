@@ -1,3 +1,35 @@
+## 2026-12-08 Character Sheet mod-support review
+
+Compacted12 exact owned inactive review roots after owned launchers returned and
+ordinary engine/decoder inventory was empty. Removed193 disposable files /
+7,435,852 logical bytes after verifying163 archived unique-input members and95
+retained evidence hashes. Retained119 files /2,068,046 logical bytes in the roots,
+excluding the small shared ledger; allocated storage unmeasured. Containment,
+no-reparse checks, manifests and verified ZIPs guarded isolated runtime removal.
+Original failures, source/fixture identities, native continuation inputs, logs and
+reviewed captures remain. Earlier/unrelated roots, shared caches, real player
+storage and external/reference/base inputs were excluded. No copied project/full
+build/export was created. See
+[review evidence](evidence/CHARACTER-SHEET-MOD-SUPPORT-2026-12-08.md) and
+`main_project/tests/.runs/ph-character-mod-review-dev/cleanup-verification.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
+## 2026-12-08 Character Sheet
+
+Compacted26 exact owned inactive roots in two batches after owned launchers
+returned and ordinary engine/decoder inventories were empty. Removed261 disposable
+files /13,599,879 logical bytes after verifying189 archived unique-input members
+and203 retained evidence hashes. Retained255 files /4,667,898 logical bytes in the
+roots, excluding small shared ledgers; allocated storage unmeasured. Exact
+containment/no-reparse, manifests and verified ZIPs guarded isolated runtime-tree
+removal. Original failures, source/fixture identities, native continuation inputs,
+logs and reviewed captures remain. Earlier/unrelated runs, shared caches, real
+player storage and external/reference/base inputs were excluded. No copied
+project/full build/export was created. See
+[execution evidence](evidence/PH-CHARACTER-SHEET-2026-12-08.md) and
+`main_project/tests/.runs/ph-character-finish-dev/combined-cleanup.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 Status and Rest mod-support review
 
 Compacted13 exact owned inactive review roots after all launchers returned and

@@ -4,6 +4,15 @@
 
 ## Current stock currency presentation follow-up
 
+**2026-12-08 Character Sheet mod review:** The shared read-only coin snapshot now
+has `snapshot_context(core, requestor, context)`; the stock Inventory wrapper calls
+the same calculation. Character Sheet consumes the interaction coordinator's
+existing admitted context instead of private Inventory-view fields. ITEM's context,
+custody, currency profile and accounting checks remain authoritative; no new balance,
+money rule, processing record or native schema is added. Malformed missing-inventory
+contexts fail without reading a UI implementation. See the
+[focused review](evidence/CHARACTER-SHEET-MOD-SUPPORT-2026-12-08.md).
+
 **2026-12-06 starting purse:** The [fresh-kit/focus change](evidence/PH-14-STARTING-GOLD-FOCUS-2026-12-06.md)
 adds optional scenario-authored `coins` entries. ITEM previews them only against
 the captured fresh-entry ticket, admits their mass with the complete equipment

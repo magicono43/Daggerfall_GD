@@ -1,0 +1,133 @@
+# Character Sheet — bounded playable PH contribution
+
+User authorized December8, 2026: implement the screenshot/DFU Character Sheet,
+reuse Inventory paper-doll rendering, and use the documented binding. This is a
+bounded UI-012/CHAR-007/UI-001/002/003 contribution. Full IMP-039 progression and
+other undelivered owners are not supplied or accepted by this screen. See
+[execution evidence](evidence/PH-CHARACTER-SHEET-2026-12-08.md).
+The subsequent [mod-support review](evidence/CHARACTER-SHEET-MOD-SUPPORT-2026-12-08.md)
+records replacement-Inventory compatibility and geometry repairs.
+
+## Entry, ownership and presentation
+
+**N** is the approved Character Sheet binding in [INPUT_DEFAULTS](INPUT_DEFAULTS.md).
+The existing logical `character` action and current remapping control opening and
+toggle-close. Esc/Back closes the current detail/input first, then the sheet. The
+visible Exit button closes the sheet. Held/echo input cannot activate twice, and
+closing quarantines held gameplay controls until neutral.
+
+One `character-sheet` window owns input/HUD and requests the usual simulation
+pause. No-UI-pause omits only this UI's simulation hold; independent focus/device/
+operation holds remain. Required CORE prompts cover the sheet and retain recovery
+priority. Closing Inventory returns to the covered sheet with a fresh owner read.
+Retirement/load/death discard old scope, model, input and controls. UI state is not
+native SAVE and does not replay after restore.
+
+The stock view displays external `INFO00I0.IMG` through media target
+`character.frame`, native320×200 coordinates,1.2 vertical correction and nearest
+sampling. Higher-resolution replacement images still occupy that logical frame.
+No original pixels are bundled. Current race/gender/head/equipment use the exact
+existing Inventory art/compositor and `inventory.doll.*` media replacement targets;
+the same actor appearance/layout/equipment revision selects the same pose. The
+sheet omits Inventory's armor-value overlays and equipment hit actions.
+
+CHAR `sheet_projection(session, actor)` returns bounded current identity,
+permanent/live attributes and skills, current pools/limits, career/group labels,
+actual level and pending reward count. It excludes raw practice, retained rolls,
+processing records and undisclosed effect identities. Quarter-second live refresh
+reads only vitals and, when revision changes, bounded CHAR sheet facts; it does
+not rebuild possessions, paper-doll layers or the whole DATA catalog each frame.
+Inventory return re-reads ITEM currency/capacity and the cached compositor.
+The source is `world_interaction.player_inventory_context(session, actor)`, a
+detached projection of the existing admitted player binding with a weak requestor.
+ITEM still validates that requestor/context for each equipment, currency and load
+query. The Character Sheet never reads private fields from the selected Inventory
+view. Replacement Inventory implementations need only their published view methods;
+they need not expose the stock `context`/`requester` properties. Binding reads reject
+foreign/retired sessions and actors, and the original interaction binding is cleared
+on rebind/retirement. No second inventory registration or mutable possession store
+is introduced.
+
+Fatigue display divides by CHAR's resolved fatigue scale. ITEM supplies physical
+primary coins and capacity/load accounting; internal nanokg/quantum values become
+whole display kilograms only in UI, following DFU's truncated overview. The sheet
+does not create a separate gold balance or infer unavailable bank accounts.
+
+## Controls and current limits
+
+| Clickable target | Behavior and authority |
+| --- | --- |
+| Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
+| Level | Actual level and current pending reward count. CHAR-013/014/015 advancement/eligibility/allocation are not delivered by this bounded screen; it says so, never computes a DFU percentage or grants rewards. The approved automatic safe-opening trigger, manual claim and mandatory allocation remain future owner integrations. |
+| Gold | Actual ITEM physical coin count; banking explicitly unavailable. |
+| Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
+| Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
+| Primary / Major / Minor | Current career's stable skill groups; custom careers use their captured tiers. Skills show effective values and open permanent/current details. |
+| Miscellaneous | Current skills excluded from all three named groups, by stable identity. Raw practice is never shown. |
+| Eight attributes | Permanent/current details, with overview drained/increased color. Individual effect disclosure is not invented from arithmetic differences. |
+| Inventory | Opens the actual admitted Inventory context above the sheet. Equipment editing stays with ITEM/Inventory; close returns to the sheet. |
+| Spellbook / Log | Explicitly unavailable pending their real UI/gameplay owners. No spell or quest state is fabricated. |
+| History | Explicitly unavailable until CHAR publishes frozen completed history. Current authored PH identity `m2-authored` has no qualified backstory. An opaque biography identity or raw DATA template is not proof of completed history. Creation's draft evaluator is not reused as a live owner or rerun to invent history/rewards. |
+| Exit | Closes the ordinary sheet through the window owner. |
+
+Main button clicks use the shared interface click sound, as observed in DFU.
+Mouse input hides main navigation borders; keyboard/controller navigation enables
+them. Native focus remains available. Grouped skill controls support pointer and
+keyboard/controller Confirm; detail text and long lists scroll. Informational
+details close on a fresh ordinary key or click anywhere. Name entry retains normal
+editing/IME and explicit Enter/Back behavior rather than click-anywhere dismissal.
+
+## DATA and mod interfaces
+
+`ui.character:profiles/default`, `character-sheet-profile-v1`, publishes through
+the ordinary ordered package/captured-loose DATA path. Schema validates the complete
+supported field set, selected view, required controls/labels/messages, eight unique
+attribute identities, finite in-bounds geometry and the full attribute column.
+Native controls require at least3×8 logical pixels, value fields1×8, and the
+attribute column at least3×19; smaller rectangles cannot honor native font/focus
+minimums. Value surfaces clip their glyphs to the declared field, including font
+fallback. Caption width is restricted by the value position only when that value
+actually intersects the caption's control; separate values cannot hide the label
+or enlarge its backing outside the control.
+Top-level patches replace complete members. Unsupported/out-of-bounds candidates
+fail before publication; correction uses ordinary atomic candidate preparation.
+
+The profile exposes stable controls, value fields, paper-doll rectangle, attribute
+order/column and labels/messages. Reordering attributes redraws headings by identity
+so a value cannot inherit another attribute's baked heading. Custom button captions
+cover their old baked label. Text collection `character` provides `label.*` and
+`message.*`, including attribute abbreviations. Explicit locale/package catalog
+entries win; shipped English fallback leaves profile overrides intact. Text is
+literal, without executable interpolation. Classic CSV catalogs have Godot's
+`keep` import metadata; the project text-token adapter reads their raw bytes.
+Geometry edits are coordinates within the logical320×200 image. Substantial
+relocation should be paired with a matching `character.frame` asset or whole-view
+replacement; editing hit coordinates does not reconstruct the stone artwork's
+baked frames. The supported attribute reorder explicitly redraws its headings.
+
+`character_views.stage(provider, version, factory)` uses the existing trusted
+package-attested replacement model. `character-sheet-view-v1` requires a fresh
+detached Control, exact bind/open/active/close/back/refresh/route/retire/capabilities
+signatures, and all22 semantic targets. It checks object argument classes, callback
+errors and freshness before/after capabilities. A runtime creation failure offers
+explicit built-in fallback for that opening or Cancel; no silent provider switch,
+arbitrary script path, new mod language or native dependency is introduced.
+
+## Purpose, release and SAVE
+
+| Record | Purpose / consumers | Release and SAVE boundary |
+| --- | --- | --- |
+| Current sheet model / UI | Detached bounded owner facts, profile and current pose for inspection | Close/replacement/retirement; never SAVE or a read history |
+| Current child detail or name draft / UI | One current interaction, expected actor revision for rename | Dismiss/cancel/success/retirement; no processing receipt or native payload |
+| Rename / CHAR | Validated display-name mutation of current actor identity | One synchronous `_begin`/`_end`; unchanged value creates no revision; stale expected revision rejects. No retained rename receipt or history |
+| View registrations / startup UI | Trusted active-composition factories and semantic capability contract | Existing publication seal/content lock and provider disposal; no session SAVE |
+| Resolved art/compositor / AV | Same existing replacement source identity and current appearance cache as Inventory | Existing AV disposal/invalidation; no proprietary embedded assets or duplicated equipment authority |
+| Existing admitted player context / interaction coordinator | Read-only binding projection consumed by Character Sheet; ITEM authorizes actual reads | Existing `bind_player` replaces it and retirement clears context/weak requestor. No extra stored projection, receipt or SAVE payload |
+
+Existing CHAR native serialization already captures the current display name and
+uses it as save metadata. No SAVE schema/migration is introduced. Only existing
+settled boundaries are supported; this delivery does not add active progression
+allocation restore, bank/guild/quest/effect owners or a completed character-entry
+history pipeline. Future full UI-012 allocation must preserve its approved safety,
+owner commitment and mandatory suspension rules; ordinary sheet pause is not
+evidence of safety.
