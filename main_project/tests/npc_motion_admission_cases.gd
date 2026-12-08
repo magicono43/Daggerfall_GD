@@ -3,9 +3,9 @@ extends "res://tests/npc_direct_motion_cases.gd"
 class Counted extends Placement:
 	var admissions := 0
 	var authorized := true
-	func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
+	func _motion_context(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> Dictionary:
 		admissions += 1
-		return authorized and super._motion_current(owner,scope,actor,ticket)
+		return super._motion_context(owner,scope,actor,ticket) if authorized else {"ok":false}
 class PureGeometry extends Geometry:
 	func actor_environment_facts(ticket: Dictionary) -> Dictionary: return {"ok":ticket == {"id":1},"bounds":bounds}
 class LegacyGeometry extends Geometry:

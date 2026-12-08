@@ -8,6 +8,22 @@
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**Operation-local owner preparation, 2026-12-07:** A current pure perception batch
+shares each observer's CHAR/NPC read between policy preparation and eligibility.
+The existing provider/formula epoch and geometry fences invalidate the entire
+batch before later consumers. Ordinary pairs and broader mod target domains keep
+fresh independent reads. No current actor grant is cached across callbacks/frames.
+
+Opted-in LOC `prepared_actor_queries()` implementations supply
+`sensory_paths(ticket,start,end,excluded,visual_needed,hearing_in_range,sight_in_cone)`
+with `{ok,visual,acoustic}` using the existing channel result shapes. Both channels
+share one live layout/space/endpoints validation. Required rays, door exclusions,
+sight/hearing/Stealth ranges, raw diagnostic channels and hearing precedence stay
+unchanged. Existing custom/derived LOC scripts retain ordinary `sensory_path`
+dispatch unless they explicitly implement that pure contract. Prepared physical
+space/results release before any callback; no SAVE payload or decision cadence
+changes. See [focused evidence](evidence/PH-OWNER-PREPARATION-2026-12-07.md).
+
 **Pursuit projection follow-up, 2026-12-07:** `movement_intent(scope,observer)`
 shares full projection validation/prediction but detaches only the current
 observation and pursuit `remaining` within `track`. MOVE consumes this narrow

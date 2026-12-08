@@ -86,12 +86,12 @@ func _call(method: String, packet: Dictionary) -> Dictionary:
 	OS.remove_logger(monitor)
 	if not monitor.errors.is_empty() or not value is Dictionary or typeof(value.get("ok")) != TYPE_BOOL or not value.ok or not _current() or generation != _geometry_generation: return failure("provider_unavailable")
 	return value
-func _prepare(observer: String) -> Dictionary:
+func _prepare(observer: String, preparation: Variant = null) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if core.actors.definitions == null: return failure("definitions_unavailable")
 	var content: int = core.actors.definitions.content_ticket()
 	if _content != content: _policies.clear(); _profiles.clear()
-	var actor := _actor(observer)
+	var actor := _read_actor(observer,preparation)
 	if not actor.ok or actor.player: return failure("observer_unavailable")
 	var id: String = actor.sensing
 	if _policies.has(id):
@@ -128,6 +128,14 @@ func _actor(actor: String) -> Dictionary:
 	if not npc.ok or not npc.activated: return failure("actor_unavailable")
 	npc.player = false
 	return npc
+
+## Only the current pure perception batch owns this preparation. Its epoch is
+## discarded at a provider/formula handoff; ordinary calls always read afresh.
+func _read_actor(actor: String, read: Variant = null) -> Dictionary:
+	if read == null: return _actor(actor)
+	if not read.has("actors"): read.actors = {}
+	if not read.actors.has(actor): read.actors[actor] = _actor(actor)
+	return read.actors[actor]
 func _pose(actor: String, ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if actor == core.player_actor: return core.placement.sensory_pose(_scope,ticket) if is_instance_valid(core.placement) else failure("pose_unavailable")
@@ -148,7 +156,7 @@ func _eligible(observer: String, target: String) -> bool:
 	return result.ok and result.eligible
 func _eligibility(observer: String, target: String, relation: Dictionary = {}, read: Variant = null) -> Dictionary:
 	if observer == target: return {"ok":true,"eligible":false}
-	var a := _actor(observer)
+	var a := _read_actor(observer,read)
 	var b: Dictionary = read.target_actor if read != null and read.has("target_actor") else _actor(target)
 	if read != null: read.observer = a; read.target_actor = b
 	if not a.ok or not b.ok or a.player: return {"ok":true,"eligible":false}
@@ -254,13 +262,20 @@ func _geometry(observer: String, target: String, observation_only := false, read
 	# a visual ray matters only for sight or a range-eligible Stealth clue; hearing
 	# cannot use an out-of-range acoustic ray. Keep all provider calls and clocks.
 	var visual_needed: bool = not observation_only or sight or distance < float(profile.stealth_range)
-	var visual: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false,visual_needed)
-	# Like DFU, hearing is only relevant when current sight has not succeeded.
-	# Raw diagnostic queries retain both channels; no range/timer is weakened.
-	var acoustic_needed: bool = not observation_only or (not (sight and visual.get("clear",false)) and distance < float(profile.hearing_range))
-	# LOC is pure here. The successful visual-channel call already validated
-	# the same live space/endpoints, so an unused channel needs no second read.
-	var acoustic: Dictionary = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true) if acoustic_needed else {"ok":true,"clear":false}
+	var visual: Dictionary
+	var acoustic: Dictionary
+	if loc.has_method("prepared_actor_queries") and loc.prepared_actor_queries() == true:
+		var channels: Dictionary = loc.sensory_paths(a.layout_ticket,o.eye,t.eye,skip,visual_needed,not observation_only or distance < float(profile.hearing_range),observation_only and sight)
+		if not channels.get("ok",false): return failure("geometry_unavailable")
+		visual = channels.visual; acoustic = channels.acoustic
+	else:
+		visual = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,false,visual_needed)
+		# Like DFU, hearing is only relevant when current sight has not succeeded.
+		# Raw diagnostic queries retain both channels; no range/timer is weakened.
+		var acoustic_needed: bool = not observation_only or (not (sight and visual.get("clear",false)) and distance < float(profile.hearing_range))
+		# LOC is pure here. The successful visual-channel call already validated
+		# the same live space/endpoints, so an unused channel needs no second read.
+		acoustic = loc.sensory_path(a.layout_ticket,o.eye,t.eye,skip,true) if acoustic_needed else {"ok":true,"clear":false}
 	if not visual.ok or not acoustic.ok: return failure("geometry_unavailable")
 	return {"ok":true,"distance":distance,"visible":sight and visual.clear,"acoustic":acoustic.clear and distance < float(profile.hearing_range),"clue_clear":visual.clear,"position":t.position,"ticket":a.layout_ticket,"observer_pose":o}
 
@@ -466,7 +481,8 @@ func advance(packet: Dictionary) -> Dictionary:
 	if result.ok and not batch.get("ok",false): result = batch
 	for observer in selected:
 		if not result.ok: break
-		var profile := _prepare(observer)
+		var read: Variant = batch.read if batch.has("pairs") and batch.epoch == _read_epoch and batch.geometry == _geometry_generation else null
+		var profile := _prepare(observer,read)
 		if not profile.ok: result = profile; break
 		var reassess: bool = _elapsed >= int(_next_reassessment.get(observer,0))
 		if observer in paired:

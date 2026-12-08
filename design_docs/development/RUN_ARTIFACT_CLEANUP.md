@@ -1,3 +1,19 @@
+## 2026-12-07 deeper operation-local owner preparation
+
+Compacted/audited twelve exact inactive owned population roots after all launchers
+returned and ordinary engine/decoder inventory was empty. Removed 204 disposable
+files /12,533,397 logical bytes; verified 132 archived input members and 302 retained
+evidence hashes. Reports, the failed sustained-motion repeat, unique inputs,
+before-source snapshots and captures remain. Large JSON evidence preserves exact
+hashes/paths under transparent compression (140,399,763 logical bytes; allocated
+savings unmeasured). The separate development-cache scan found no additional
+files to remove under exact containment/no-reparse checks. No copied project/full
+build/export was created. Earlier roots, real player storage and external/classic/
+reference/base inputs were excluded. See [focused evidence](evidence/PH-OWNER-PREPARATION-2026-12-07.md)
+and `main_project/tests/.runs/ph-owner-preparation-dev/{owned-roots,verification,cleanup-verification,development-cache-cleanup,evidence-compression}.json`.
+Comprehensive verification, release comparisons, exports and parent/joint
+acceptance remain deferred/open; cleanup closes none of those gates.
+
 ## 2026-12-07 movement admission and opaque world shaders
 
 Compacted/audited nine exact inactive owned roots after all jobs returned and

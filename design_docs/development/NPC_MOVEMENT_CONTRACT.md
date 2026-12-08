@@ -23,6 +23,26 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Operation-local owner preparation, 2026-12-07
+
+MOVE's private admission query returns the current borrowed LOC space and compact
+environment together. The stock LOC implementations resolve one live view for
+activation, collision space and environment. The admitted operation consumes that
+environment and reads the current stock player capsule in the same space; scope,
+ticket and native-world/body checks remain. Physical sweeps, current occupancy,
+loaded/media bounds, sequence retries and commitment are unchanged. Independent
+requests and retries always admit afresh. No context survives a call or enters SAVE.
+
+`prepared_actor_queries() -> true` declares the pure combined LOC query contract:
+`actor_motion_context(ticket)` returns the ordinary actor-space fields plus
+`environment` with the existing compact environment result. The stock dungeon and
+location scripts declare it; existing derived/custom scripts default to the old
+method dispatch unless they explicitly adopt the contract. Custom player pose
+providers retain `sensory_pose` dispatch. This is implementation qualification,
+not a gameplay preference or a replacement for DATA definitions/mod overrides.
+Legacy environment callbacks still require fresh admission after their handoff.
+See [focused evidence](evidence/PH-OWNER-PREPARATION-2026-12-07.md).
+
 ### Stair settling and request-local scratch, 2026-12-07
 
 Downward native settling retains the engine's small lateral recovery when

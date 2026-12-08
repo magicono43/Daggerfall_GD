@@ -115,16 +115,21 @@ func failure(kind: String, reason := "") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason,"placement_committed":false}
 
 func _current(r: Dictionary) -> bool:
-	if not is_inside_tree() or not r.get("layout_ticket") is Dictionary: return false
+	return _current_query(r).ok
+
+func _current_query(r: Dictionary, motion := false) -> Dictionary:
+	if not is_inside_tree() or not r.get("layout_ticket") is Dictionary: return failure("stale")
 	var core: RefCounted = _core.get_ref() if _core != null else null
-	if core == null or not is_instance_valid(assembly): return false
+	if core == null or not is_instance_valid(assembly): return failure("stale")
 	var native: bool = not _native_permit.is_empty() and _native_permit.request == r and core.reconstruction.participant_current(_native_permit.owner,_native_permit.packet) and core.enemies.persistence.native_actor_current(r.get("session",""),r.get("operation",""),r.get("actor",""))
-	if not native and not core.enemy_operation_current(r.get("session",""),r.get("operation",""),r.get("actor","")): return false
+	if not native and not core.enemy_operation_current(r.get("session",""),r.get("operation",""),r.get("actor","")): return failure("stale")
 	if assembly.has_method("actor_space"):
-		var current: Dictionary = assembly.actor_space(r.layout_ticket)
-		return current.get("ok",false) and current.get("activated",false) and current.get("collision_ready",false) and r.get("content") == r.layout_ticket.get("request",{}).get("content_ticket") and get_world_3d().direct_space_state == current.space
+		var combined: bool = motion and assembly.has_method("prepared_actor_queries") and assembly.prepared_actor_queries() == true
+		var current: Dictionary = assembly.actor_motion_context(r.layout_ticket) if combined else assembly.actor_space(r.layout_ticket)
+		if not current.get("ok",false) or not current.get("activated",false) or not current.get("collision_ready",false) or r.get("content") != r.layout_ticket.get("request",{}).get("content_ticket") or get_world_3d().direct_space_state != current.space: return failure("stale")
+		return {"ok":true,"space":current.space,"environment":current.get("environment",{}) if combined else {},"prepared":combined}
 	var ready: Dictionary = assembly.readiness(r.get("layout_ticket",{}))
-	return ready.get("ok",false) and ready.get("activated",false) and ready.get("collision_ready",false) and r.get("content") == r.get("layout_ticket",{}).get("request",{}).get("content_ticket") and get_world_3d().direct_space_state == assembly.placement_space(r.layout_ticket)
+	return {"ok":ready.get("ok",false) and ready.get("activated",false) and ready.get("collision_ready",false) and r.get("content") == r.get("layout_ticket",{}).get("request",{}).get("content_ticket") and get_world_3d().direct_space_state == assembly.placement_space(r.layout_ticket)}
 
 func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, continued := false) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -500,8 +505,12 @@ func current_body_overlaps(scope: String, ticket: Dictionary, node: Object, shap
 	return capsule_route_overlaps(position,position,shape.height,shape.radius,node.global_position,other.height,other.radius,margin)
 
 func _motion_current(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> bool:
+	return _motion_context(owner,scope,actor,ticket).ok
+
+func _motion_context(owner: RefCounted, scope: String, actor: String, ticket: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref() if _core != null else null
-	return core != null and owner == core.movement and core.snapshot().session == scope and core.gates.simulation() and _bodies.has(actor) and _bodies[actor].session == scope and _bodies[actor].layout_ticket == ticket and _current(_bodies[actor].request)
+	if core == null or owner != core.movement or core.snapshot().session != scope or not core.gates.simulation() or not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket: return failure("stale")
+	return _current_query(_bodies[actor].request,true)
 
 ## Pure bounded native NPC route; planning never moves the physical body.
 func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
@@ -517,23 +526,24 @@ func _record_probe(actor: String, displacement: Vector3, started: int, result: D
 	var kind: String = result.get("kind","clear" if result.ok else "unavailable")
 	sample.results[kind] = int(sample.results.get(kind,0))+1
 func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
-	if not _motion_current(owner,scope,actor,ticket): return failure("stale")
-	return _probe_current_motion(scope,actor,displacement,tuning,mode,clearance_height)
+	var prepared := _motion_context(owner,scope,actor,ticket)
+	if not prepared.ok: return failure("stale")
+	return _probe_current_motion(scope,actor,displacement,tuning,mode,clearance_height,prepared)
 
 ## Called only after this operation's admission, with no intervening callback.
 ## No authorization token or query result survives this synchronous call.
-func _admitted_probe(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String) -> Dictionary:
-	if not measure_motion: return _probe_current_motion(scope,actor,displacement,tuning,mode)
+func _admitted_probe(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, prepared: Dictionary = {}) -> Dictionary:
+	if not measure_motion: return _probe_current_motion(scope,actor,displacement,tuning,mode,0.0,prepared)
 	var started := Time.get_ticks_usec()
-	var result := _probe_current_motion(scope,actor,displacement,tuning,mode)
+	var result := _probe_current_motion(scope,actor,displacement,tuning,mode,0.0,prepared)
 	_record_probe(actor,displacement,started,result)
 	return result
-func _probe_current_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
+func _probe_current_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0, prepared: Dictionary = {}) -> Dictionary:
 	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
 	var position: Vector3 = state.node.global_position
-	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position)
+	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position,prepared)
 	var original: CollisionShape3D = state.motor._shape
 	if not is_finite(clearance_height) or clearance_height < float(state.body.radius)*2 or clearance_height > float(state.body.height): return failure("invalid_clearance")
 	position += Vector3.UP*(clearance_height-float(original.shape.height))*0.5
@@ -543,15 +553,19 @@ func _probe_current_motion(scope: String, actor: String, displacement: Vector3, 
 	var query_shape := CollisionShape3D.new()
 	query_shape.shape = _shape({"radius":state.body.radius,"height":clearance_height})
 	state.motor._shape = query_shape
-	var result := _probe_body_motion(scope,actor,displacement,tuning,mode,position)
+	var result := _probe_body_motion(scope,actor,displacement,tuning,mode,position,prepared)
 	state.motor._shape = original
 	query_shape.free()
 	return result
 
-func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3) -> Dictionary:
+func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3, prepared: Dictionary = {}) -> Dictionary:
 	var state: Dictionary = _bodies[actor]
 	var core: RefCounted = _core.get_ref()
-	var player: Dictionary = core.placement.sensory_pose(scope,state.layout_ticket) if is_instance_valid(core.placement) and not core.player_actor.is_empty() else {}
+	var player := {}
+	if is_instance_valid(core.placement) and not core.player_actor.is_empty():
+		var script: Script = core.placement.get_script()
+		var stock: bool = script != null and script.resource_path == "res://scripts/move/placement_authority.gd"
+		player = core.placement._sensory_pose(scope,state.layout_ticket,prepared.space) if prepared.get("prepared",false) and stock else core.placement.sensory_pose(scope,state.layout_ticket)
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
 	var checked: Dictionary = state.motor.segment(position,displacement,tuning,mode == "ground")
 	if measure_motion:
@@ -588,16 +602,17 @@ func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dict
 	var valid := _advance_request(owner,r)
 	if not valid.ok: return valid
 	if valid.has("result"): return valid.result
-	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode)
+	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode,valid.context)
 	return _commit_motion(_bodies[r.actor],r,checked,tuning)
 
 func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
-	if not _motion_current(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{})): return failure("stale")
+	var prepared := _motion_context(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{}))
+	if not prepared.ok: return failure("stale")
 	var s: Dictionary = _bodies[r.actor]
 	if r.get("sequence") == s.sequence: return {"ok":true,"result":s.last.result.duplicate(true)} if s.last.get("request") == r else failure("identity_conflict")
 	if r.get("from") != s.node.global_position: return failure("pose_changed")
 	if r.get("sequence") != s.sequence+1 or not r.get("motion") is Vector3 or not r.get("forward") is Vector3 or not r.forward.is_finite() or absf(r.forward.y) > 0.000001 or absf(r.forward.length()-1) > 0.000001: return failure("invalid_motion")
-	return {"ok":true}
+	return {"ok":true,"context":prepared}
 
 ## A dry environment is authorized before entry. This entire operation is pure
 ## geometry through commitment: no callbacks or cross-frame proof caching.
@@ -608,12 +623,13 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 	if valid.has("result"): return {"ok":true,"available":true,"committed":true,"result":valid.result,"checked":{}}
 	if r.get("mode") != "ground" or not bounds.position.is_finite() or not bounds.size.is_finite() or bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: return failure("invalid_dry_environment")
 	var pure_facts: bool = assembly.has_method("actor_environment_facts")
-	var loaded: Dictionary = assembly.actor_environment_facts(r.layout_ticket) if pure_facts else assembly.actor_environment(r.layout_ticket)
+	var loaded: Dictionary = valid.context.get("environment",{})
+	if loaded.is_empty(): loaded = assembly.actor_environment_facts(r.layout_ticket) if pure_facts else assembly.actor_environment(r.layout_ticket)
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
 	# Compact LOC facts are a pure owner projection. Legacy collaborators may
 	# perform callbacks, so retain fresh admission after their handoff.
 	if not pure_facts and not _motion_current(owner,r.session,r.actor,r.layout_ticket): return failure("stale")
-	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode)
+	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode,valid.context if pure_facts else {})
 	if checked.ok:
 		var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
 		for position: Vector3 in checked.path:

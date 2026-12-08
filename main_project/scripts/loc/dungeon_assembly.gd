@@ -28,6 +28,13 @@ var _prepared_root: Node3D
 var measurements := {}
 var _acoustic_doors := {} # Scope/ticket-qualified explicit LOC classification.
 var mechanism_persistence: RefCounted
+
+## Implementation capability, not a gameplay setting. Existing subclasses may
+## override individual query methods; keep their dispatch unless they explicitly
+## implement this pure combined-read contract themselves. DATA mods are unaffected.
+func prepared_actor_queries() -> bool:
+	return get_script().resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
+
 func mechanism_owner(ticket: Dictionary = {}) -> Node:
 	var root: Node3D = _prepared_root if not ticket.is_empty() and _prepared.get("ticket") == ticket else _live
 	return root.get_node_or_null("Mechanisms") if is_instance_valid(root) else null
@@ -44,6 +51,18 @@ func register_acoustic_door(ticket: Dictionary, body: StaticBody3D) -> bool:
 func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 	var space := placement_space(ticket)
 	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
+	return _sensory_path(space,ticket,start,end,excluded,acoustic,opportunity)
+
+## Both channels belong to one synchronous observation. Resolve the live LOC
+## space/endpoints once; each required ray still queries current physics.
+func sensory_paths(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], visual_needed: bool, hearing_in_range: bool, sight_in_cone: bool) -> Dictionary:
+	var space := placement_space(ticket)
+	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
+	var visual := _sensory_path(space,ticket,start,end,excluded,false,visual_needed)
+	var acoustic := _sensory_path(space,ticket,start,end,excluded,true) if hearing_in_range and not (sight_in_cone and visual.clear) else {"ok":true,"clear":false}
+	return {"ok":true,"visual":visual,"acoustic":acoustic}
+
+func _sensory_path(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 	# Sensing can prove a channel irrelevant from its current published ranges.
 	# Still validate geometry/endpoints; skipped work supplies no positive clue.
 	if not opportunity: return {"ok":true,"clear":false,"source":"LOC-ready-no-sensory-opportunity","acoustic":acoustic}
@@ -846,6 +865,14 @@ func actor_space(ticket: Dictionary) -> Dictionary:
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	return {"ok":true,"activated":view.has("activation_session"),"collision_ready":true,"space":viewport.find_world_3d().direct_space_state}
 
+## Pure MOVE admission preparation. Borrowed space and dry-media facts share
+## exactly this live view; consumers release them before any external handoff.
+func actor_motion_context(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if view.is_empty(): return _result("stale")
+	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
+	return {"ok":true,"activated":view.has("activation_session"),"collision_ready":true,"space":viewport.find_world_3d().direct_space_state,"environment":_environment_facts(view)}
+
 ## Current activation only; passive targets do not need the detached layout or
 ## a physics-space handle. Resolve the same fences on every invocation.
 func activation_current(ticket: Dictionary) -> bool:
@@ -866,7 +893,9 @@ func actor_environment(ticket: Dictionary) -> Dictionary:
 ## Narrow current facts for movement. No copied ticket/provenance on a hot point
 ## read; the exact same LOC view fences still apply to every invocation.
 func actor_environment_facts(ticket: Dictionary) -> Dictionary:
-	var view := _view(ticket)
+	return _environment_facts(_view(ticket))
+
+func _environment_facts(view: Dictionary) -> Dictionary:
 	var environment: Dictionary = view.get("actor_environment",{})
 	if environment.is_empty(): return _result("actor_environment_unavailable")
 	var low: Array = environment.bounds.minimum; var high: Array = environment.bounds.maximum

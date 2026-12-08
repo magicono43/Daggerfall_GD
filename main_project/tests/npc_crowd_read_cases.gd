@@ -4,11 +4,16 @@ var failures := []
 class Gates extends RefCounted:
 	var safe := true
 	func simulation() -> bool: return true
+class Definitions extends RefCounted:
+	func content_ticket() -> int: return 1
+	func query(_domain: String, _path: String, _id: String) -> Dictionary:
+		return {"ok":true,"record":{"value":JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value}}
 class Core extends RefCounted:
 	var player_actor := "player"
 	var scope := "course"
 	var gates := Gates.new()
 	var enemies := {"placement":{"assembly":null}}
+	var actors := {"definitions":Definitions.new()}
 	func snapshot() -> Dictionary: return {"session":scope,"ready":true}
 	func busy() -> bool: return false
 class Space extends Node:
@@ -44,7 +49,7 @@ class Sense extends "res://scripts/npc/sensing.gd":
 	func formula_operation_current(_operation: Dictionary) -> bool: return true
 	func _actor(actor: String) -> Dictionary:
 		actor_reads[actor] = int(actor_reads.get(actor,0))+1
-		return {"ok":target_living or actor != "player","player":actor == "player","layout_ticket":{"id":1},"team":"enemy"}
+		return {"ok":target_living or actor != "player","player":actor == "player","layout_ticket":{"id":1},"team":"enemy","sensing":"stock"}
 	func _pose(actor: String, _ticket: Dictionary) -> Dictionary:
 		pose_reads[actor] = int(pose_reads.get(actor,0))+1
 		var point: Vector3 = player_position if actor == "player" else Vector3.ZERO
@@ -81,12 +86,16 @@ func run() -> void:
 		var batch := sense._pair_samples(actors)
 		check("one complete pure batch "+str(step),true,batch.ok)
 		for actor: String in actors:
+			check("shared preparation succeeds "+str(step)+actor,true,sense._prepare(actor,batch.read).ok)
+			check("ordinary preparation succeeds "+str(step)+actor,true,legacy._prepare(actor).ok)
 			check("batched observation succeeds "+str(step)+actor,true,sense._observe_pair(actor,1,true,batch).ok)
 			check("ordinary pair succeeds "+str(step)+actor,true,legacy._observe_pair(actor,1,true).ok)
 		check("full sensory state stays exact "+str(step),legacy._tracks,sense._tracks)
 		check("targets and reassessment stay exact "+str(step),[legacy._targets,legacy._next_reassessment],[sense._targets,sense._next_reassessment])
 	check("shared target validation once per batch",6,sense.actor_reads.player)
 	check("ordinary target validation once per observer",18,legacy.actor_reads.player)
+	check("observer binding/CHAR validation shared with preparation",[6,6,6],[sense.actor_reads[actors[0]],sense.actor_reads[actors[1]],sense.actor_reads[actors[2]]])
+	check("ordinary preparation retains independent observer validation",[12,12,12],[legacy.actor_reads[actors[0]],legacy.actor_reads[actors[1]],legacy.actor_reads[actors[2]]])
 	check("shared target pose once per visible/hidden batch",5,sense.pose_reads.player)
 	check("ordinary target pose once per eligible observer",15,legacy.pose_reads.player)
 	check("six batches replace eighteen provider calls",[6,0,18],[provider.batch_calls,provider.pair_calls,legacy_provider.pair_calls])

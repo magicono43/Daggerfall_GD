@@ -28,6 +28,12 @@ var persistence := preload("res://scripts/move/native_persistence.gd").new(self)
 func sensory_pose(scope: String, ticket: Dictionary) -> Dictionary:
 	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor): return {"ok":false,"kind":"pose_unavailable"}
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	return _sensory_pose(scope,ticket,space)
+
+## MOVE-internal read after the caller resolved this operation's LOC space.
+## Recheck the actual player binding/body; never retain a physical snapshot.
+func _sensory_pose(scope: String, ticket: Dictionary, space: PhysicsDirectSpaceState3D) -> Dictionary:
+	if scope != _actor_scope or _state.get("ticket") != ticket or not is_instance_valid(_actor): return {"ok":false,"kind":"pose_unavailable"}
 	if space == null or _actor.get_world_3d().direct_space_state != space: return {"ok":false,"kind":"pose_unavailable"}
 	return {"ok":true,"position":_actor.global_position,"eye":_actor.global_position+Vector3.UP*float(_shape.shape.height)*0.35,"shape":{"radius":float(_shape.shape.radius),"height":float(_shape.shape.height)},"forward":-_actor.global_basis.z,"rid":_actor.get_rid()}
 
