@@ -161,3 +161,26 @@ and each root's `status-compaction.json`; `changed-files.txt` records the review
 surface. Cleanup closes no qualification or acceptance gate.
 
 Finished **11:11:12 EST (UTC−05:00)**; elapsed **35.2 minutes**. Bounded Status implementation and focused verification are complete; human review and listed future/comprehensive gates remain open.
+
+## Silent Status follow-up — December8
+
+User requested silent Status popups to match DFU. Removed the shared dialog-click
+dispatch from stock `StatusView.proceed()`. Opening, advancing and closing now
+request no UI click sound; shared audio and other windows are unchanged.
+Focused rendered `preview` passed63 assertions, including real outside clicks,
+keyboard/remapped input, two-page progression and closure. Inspected the current
+health-popup capture; presentation remains unchanged. Sound-dispatch absence was
+verified from the Status entry/handler paths, not through an acoustic recording.
+`git diff --check` passed. Run:
+`main_project/tests/.runs/ph-status-rendered-e13297855ed4444bb43c7ef518f4fb56`.
+After launcher completion and an empty ordinary engine/decoder inventory,
+compacted this exact root:12 disposable files /831,060 bytes,6 archived unique
+inputs and10 retained evidence hashes. Records are under
+`main_project/tests/.runs/ph-status-silent-dev/`; reports and captures remain.
+Broader checks and exports remain deferred pending explicit authorization.
+
+Focused interactive preview:
+
+```powershell
+& 'C:\Users\Kirk\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.exe' -File 'C:\Godot\Projects\Daggerfall_GD\main_project\tools\verify_ph_status.ps1' -Mode rendered -Stage preview -Interactive
+```

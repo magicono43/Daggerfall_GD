@@ -23,6 +23,8 @@ The following such input closes the entire chain. Held input/echo cannot skip
 both stages. Navigation and wheel input can read overflow; a wheel deliberately
 bound to Status remains a proceed action. Input is consumed and held gameplay
 controls are quarantined until neutral on close.
+Stock Status opens, advances and dismisses silently, matching the user's DFU
+correction; it does not request the shared dialog click sound.
 
 One `status-info` window owns its normal UI input/pause token for the entire
 chain. Advancing does not pop/reopen tokens or expose a gameplay frame. The

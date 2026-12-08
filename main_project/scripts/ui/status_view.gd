@@ -40,7 +40,6 @@ func close() -> void:
 func back() -> void: proceed()
 func proceed() -> void:
 	if not active() or shell.core.busy(): return
-	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
 	if stage == 1:
 		stage = 2; message(model.health,"conditions")
 	else: close()
