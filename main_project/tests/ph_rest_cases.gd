@@ -1,0 +1,614 @@
+extends "res://tests/ph_geometry_cases.gd"
+## Bounded production PH rest course. Controlled hooks are explicitly labelled.
+func result() -> Dictionary:
+	var r := super.result(); r.fixture = "ph-rest-v1"; return r
+func press(code: Key) -> void:
+	key(code,true); await frames(2); key(code,false); await frames(2)
+func pools() -> Dictionary: return core.actors.vital_projection(core.snapshot().session,core.player_actor).current
+func medical() -> int: return core.actors.activity_projection(core.snapshot().session,core.player_actor).practice.medical
+func drive(limit := 30000) -> void:
+	for i in limit:
+		if not core.rest.active() or core.rest.projection().phase == "failed": break
+		core.rest.advance(0.05,true)
+func reopen() -> void:
+	if shell.rest_view.active(): shell.rest_view.close()
+	check("rest reopens through stock view",true,shell.rest_view.open().ok)
+func start_owned(mode: String, hours := "1") -> Dictionary:
+	var r: Dictionary = core.rest.start(mode,hours)
+	check("production TIME request starts "+mode,true,r.get("ok",false) and r.get("kind") == "started")
+	return r
+class Hook:
+	extends RefCounted
+	var core: RefCounted
+	var scope := ""
+	var cutoff := -1
+	var blocked := false
+	var query_failed := false
+	var recovery := {}
+	var pending := {}
+	var effects := 0
+	var lost := false
+	var release_failed := false
+	var seen: Array = [] # Test evidence only, never production/save state.
+	var stop_on_apply := false
+	var stop_on_progress := false
+	var reason_id := "restricted"
+	func service(id: String, roles: Array, owner := "CHAR", required := true) -> Dictionary:
+		return {"role":id,"owner":owner,"provider":self,"lifetime":"session","ready":true,"required":required,"rest_participant":{"id":id,"version":1,"roles":roles,"required":required,"fallback":"allow"}}
+	func rest_current(s: String, version: int) -> bool: return s == scope and version == 1
+	func rest_query(p: Dictionary) -> Dictionary:
+		return {"kind":"failed" if query_failed else "blocked" if blocked or (cutoff >= 0 and p.timestamp >= cutoff) else "allowed","reason":reason_id if blocked or cutoff >= 0 else "complete","revision":1,"cutoff":cutoff,"recovery":recovery.duplicate()}
+	func rest_observe(p: Dictionary) -> Dictionary:
+		seen.append({"event":p.event,"elapsed":p.get("elapsed_ms",0)})
+		if stop_on_progress and p.event == "progress" and p.elapsed_ms > 0 and p.elapsed_ms%3600000 == 0: core.rest.stop(p.activity)
+		return {"ok":false} # Controlled failed informational observer.
+	func rest_apply_end(p: Dictionary) -> Dictionary:
+		if not core.rest.end_current(self,p): return {"kind":"stale"}
+		if pending.is_empty(): pending = {"kind":"completed","request":p.duplicate(true)}; effects += 1; seen.append(p.duplicate(true))
+		if stop_on_apply: core.rest.stop(p.activity)
+		if lost: lost = false; return {}
+		return pending.duplicate(true)
+	func rest_end_outcome(p: Dictionary) -> Dictionary:
+		return pending.duplicate(true) if core.rest.end_current(self,p) else {"kind":"stale"}
+	func rest_release_end(p: Dictionary) -> Dictionary:
+		if not core.rest.end_current(self,p): return {"ok":false}
+		if release_failed: release_failed = false; return {"ok":false}
+		pending.clear(); return {"ok":true}
+class Due:
+	extends RefCounted
+	var core: RefCounted
+	var scope := ""
+	var at := 0
+	var done := false
+	var pending := {}
+	var hook: RefCounted
+	var failed_query := false
+	var damage: RefCounted
+	func service() -> Dictionary: return {"role":"controlled-due","owner":"QUEST","provider":self,"lifetime":"session","ready":true,"calendar_due_work":true,"calendar_schedule":{"id":"controlled-due","version":1,"after":[],"interacts":[]}}
+	func calendar_schedule_current(s: String, version: int) -> bool: return s == scope and version == 1
+	func calendar_next_due(p: Dictionary) -> Dictionary:
+		if failed_query: return {"kind":"bad-projection"}
+		return {"kind":"due","timestamp":at,"occurrence":"event","revision":1} if not done and at > p.start and at <= p.endpoint else {"kind":"none"}
+	func calendar_due_current(_p: Dictionary) -> Dictionary: return {"kind":"current","revision":1}
+	func calendar_apply_due(p: Dictionary) -> Dictionary:
+		done = true; hook.blocked = true; pending = p.duplicate(true); pending.kind = "interrupted"
+		if damage != null: damage.apply(core.player_actor,100000)
+		return pending.duplicate(true)
+	func calendar_due_outcome(_p: Dictionary) -> Dictionary: return pending.duplicate(true)
+	func calendar_release_due(_p: Dictionary) -> Dictionary: pending.clear(); return {"ok":true}
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
+	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
+	var started := Time.get_ticks_usec()
+	host.controller.select_folder(fixture.classic_source)
+	observations.prepare_usec = Time.get_ticks_usec()-started
+	check("ordinary complete PH composition publication",stage != "invalid",host.controller.prepared_content.ok)
+	if stage == "invalid":
+		check("malformed candidate never publishes DATA",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+		write(_mod_path,JSON.stringify(_valid_mod))
+		host.controller.mods.rescan(); host.controller.check_content()
+		check("corrected candidate recovers atomically",true,host.controller.prepared_content.ok)
+		observations.invalid_recovered = host.controller.prepared_content.ok
+		return result()
+	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
+	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	if stage == "reader":
+		await native_reader(); await return_title(); return result()
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	check("ordinary PH ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
+	await press(KEY_R)
+	check("stock R opens real rest window","rest",shell.windows.top().get("window"))
+	if shell.windows.top().get("window") != "rest": observations.message = shell.message; return result()
+	observations.capabilities = core.rest.capabilities.duplicate(true)
+	observations.participants = core.rest.participants.inventory.duplicate(true)
+	for choice in ["timed","healed","loiter"]: observations[choice] = core.rest.query(choice)
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-selection-early")
+	await press(OS.find_keycode_from_string(core.rest.policy.shortcuts.timed))
+	check("resolved DFU choice shortcut opens numeric prompt",true,shell.rest_view.prompt)
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-duration-early")
+	await press(KEY_ESCAPE); await press(KEY_ESCAPE)
+	check("Back closes without activity",false,core.rest.active())
+	if stage != "preview":
+		reopen()
+		if stage == "mod": await mod_checks()
+		elif stage == "threat": await threat_checks()
+		elif stage == "ui": await ui_checks()
+		else:
+			await ui_checks()
+			await behavior_checks()
+	if stage == "writer": await native_writer()
+	if fixture.get("interactive",false):
+		await press(KEY_R)
+		while is_instance_valid(host): await host.get_tree().process_frame
+	if stage == "threat":
+		shell.request("return"); await wait_entry(); return result()
+	if shell.rest_view.active(): shell.rest_view.close()
+	await return_title()
+	return result()
+
+func behavior_checks() -> void:
+	var rest: RefCounted = core.rest
+	var scope: String = core.snapshot().session
+	# Controlled full-pool starting fixture after the independent input course.
+	var fixture_actor: Dictionary = core.actors._actors[core.player_actor]
+	for pool in ["health","fatigue","magicka"]: fixture_actor.record.current[pool] = fixture_actor.derived.limits[pool]
+	fixture_actor.record.revision += 1
+	var initial_clock: Dictionary = core.calendar.query()
+	var initial_pools: Dictionary = pools()
+	var initial_practice := medical()
+	var query_started := Time.get_ticks_usec()
+	var content_ticket: int = core.actors.definitions.content_ticket()
+	for i in 100: rest.query("timed")
+	observations.point_queries = {"count":100,"elapsed_usec":Time.get_ticks_usec()-query_started,"real_residents":core.enemies._residents.size(),"content_ticket":content_ticket}
+	check("point queries preserve locked publication",content_ticket,core.actors.definitions.content_ticket())
+	for i in 25: rest.query("timed"); rest.query("loiter"); rest.query("healed")
+	check("pure admission does not spend time",initial_clock,core.calendar.query())
+	check("pure admission does not heal",initial_pools,pools())
+	check("pure admission does not award",initial_practice,medical())
+	for mode in ["timed","loiter"]:
+		for bad in ["-1","1.5","","NaN","99999999999999999999",str(int(rest.policy.modes[mode].limit)+1)]: check("invalid duration rejects "+mode+" "+bad,false,rest.start(mode,bad).ok)
+		check("zero cancels "+mode,"cancelled",rest.start(mode,"0").kind)
+		for valid in ["1",str(int(rest.policy.modes[mode].limit))]: check("duration boundary "+mode+valid,true,rest.duration(mode,valid).ok)
+	check("invalid and zero requests spend nothing",initial_clock,core.calendar.query())
+	check("heal-until already full starts",true,rest.start("healed").ok)
+	check("heal-until full ends at zero",0,rest.projection().elapsed_ms)
+	check("zero-time rest grants no practice",initial_practice,medical())
+	reopen()
+	# Full-pool timed hours are genuine eligible Medical hours.
+	var before_clock: int = core.calendar.query().timestamp
+	var before_medical := medical()
+	start_owned("timed"); drive()
+	check("full timed hour completes",true,rest.projection().get("settled",false))
+	check("one exact clock hour",3600000,core.calendar.query().timestamp-before_clock)
+	check("full-pool timed hour Medical",before_medical+1,medical())
+	check("full pools remain capped",initial_pools,pools())
+	check("acknowledged TIME activity does not retain segments",0,core.calendar._receipts.size()+core.calendar._scheduled_receipts.size())
+	check("acknowledged CHAR hour released",{},core.actors.rest.pending)
+	check("stale hour cannot replay",false,core.actors.rest.apply_hour(rest,{"session":scope}, {},"darkness").ok)
+	reopen()
+	# Controlled deficit setup; production recovery still owns every tested gain.
+	var actor: Dictionary = core.actors._actors[core.player_actor].record
+	actor.current.health -= 4; actor.current.fatigue -= 1000; actor.current.magicka -= 4; actor.revision += 1
+	var breath: Dictionary = actor.breath.duplicate(true)
+	var ordinary: Dictionary = actor.activity.duplicate(true)
+	var rates: Dictionary = rest.query("timed").healing.rates
+	var before := pools(); before_medical = medical(); before_clock = core.calendar.query().timestamp
+	start_owned("timed","2")
+	check("save rejects active rest",false,core.begin_save_capture(core.saves,scope).ok)
+	check("replacement cannot abandon rest","busy",core.request({"id":"controlled-rest-load","mode":"return","origin":scope}).kind)
+	for i in 6: rest.advance(0.05,true)
+	check("counter has actual partial progress",1800000,rest.projection().elapsed_ms)
+	if DisplayServer.get_name() != "headless":
+		var photo: int = core.gates.acquire("controlled-photo",scope,["simulation"])
+		await capture(host,"rest-active-counter"); core.gates.release(photo,"controlled-photo")
+	var hold: int = core.gates.acquire("controlled-independent-pause",scope,["simulation"])
+	var blocked_at: int = core.calendar.query().timestamp
+	for i in 20: rest.advance(10.0,true)
+	check("independent pause blocks fresh rest time",blocked_at,core.calendar.query().timestamp)
+	core.gates.release(hold,"controlled-independent-pause")
+	var covering: Dictionary = shell.windows.open("prompt",scope,{"required_choice":true})
+	for i in 20: rest.advance(10.0,false)
+	check("covering required prompt blocks time",blocked_at,core.calendar.query().timestamp)
+	shell.windows.close(covering.id,true)
+	var id: String = rest.projection().activity
+	check("Stop accepts actual activity",true,rest.stop(id).ok); drive()
+	check("Stop seals actual partial time",1800000,rest.projection().elapsed_ms)
+	check("partial hour grants no pools",before,pools())
+	check("partial hour grants no Medical",before_medical,medical())
+	check("stale Stop rejects",false,rest.stop(id).ok)
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-stopped-message")
+	reopen(); start_owned("timed"); drive()
+	check("new request does not bank previous half hour",before_medical+1,medical())
+	for pool in before: check("coherent current-rate recovery "+pool,mini(int(initial_pools[pool]),int(before[pool])+int(rates[pool])),pools()[pool])
+	check("rest preserves breath",breath,actor.breath)
+	check("ordinary fatigue/practice clocks unchanged by rest",ordinary,actor.activity)
+	reopen(); before = pools(); before_medical = medical(); before_clock = core.calendar.query().timestamp
+	start_owned("loiter"); drive()
+	check("loiter commits exact hour",3600000,core.calendar.query().timestamp-before_clock)
+	check("loiter grants no recovery",before,pools()); check("loiter grants no Medical",before_medical,medical())
+	reopen(); start_owned("healed"); drive()
+	check("heal-until completes recoverable deficits",true,rest.projection().get("settled",false) and pools() == initial_pools)
+	await hook_checks()
+	await recovery_trait_checks()
+	# Current record count stays constant over many real activities.
+	for i in 20: reopen(); start_owned("timed"); drive()
+	check("repeated activities leave no segment records",0,core.calendar._receipts.size()+core.calendar._scheduled_receipts.size())
+	check("repeated activities leave no hour records",{},core.actors.rest.pending)
+	check("scheduler has no completed-pass records",0,core.calendar.scheduler._terminal_passes.size()+core.calendar.scheduler._passes.size())
+	shell.rest_view.close()
+	await frames(3)
+	check("ordinary TIME delivery remains bounded",true,core.calendar.receipt_count() <= 1)
+
+func hook_checks() -> void:
+	var rest: RefCounted = core.rest
+	var scope: String = core.snapshot().session
+	var guard := Hook.new(); guard.core = core; guard.scope = scope
+	var observer := Hook.new(); observer.core = core; observer.scope = scope
+	var end := Hook.new(); end.core = core; end.scope = scope
+	var high := Hook.new(); high.core = core; high.scope = scope; high.blocked = true; high.reason_id = "threat"
+	var low := Hook.new(); low.core = core; low.scope = scope; low.blocked = true
+	rest.participants.bind(scope,[low.service("z-low",["guard"]),high.service("a-high",["guard"])])
+	var priority_policy: Dictionary = rest.policy.duplicate(true)
+	priority_policy.reasons.threat.message = "AAA"; priority_policy.reasons.restricted.message = "ZZZ"
+	var packet := {"session":scope,"timestamp":core.calendar.query().timestamp}
+	check("reason priority is independent of message text","threat",rest.participants.guards(packet,priority_policy).reason)
+	priority_policy.reasons.threat.priority = priority_policy.reasons.restricted.priority
+	check("equal reason priority uses stable reason ID","restricted",rest.participants.guards(packet,priority_policy).reason)
+	high.query_failed = true
+	var optional := high.service("optional-query",["guard"],"CHAR",false)
+	rest.participants.bind(scope,[optional])
+	check("optional failed guard uses declared allow fallback","allowed",rest.participants.guards(packet,rest.policy).kind)
+	optional.rest_participant.fallback = "block"; rest.participants.bind(scope,[optional])
+	check("optional failed guard uses declared block fallback","blocked",rest.participants.guards(packet,rest.policy).kind)
+	check("controlled scoped future consumers bind",true,rest.participants.bind(scope,[guard.service("controlled-guard",["guard"]),observer.service("controlled-observer",["observer"],"CHAR",false),end.service("controlled-char-checkpoint",["checkpoint"])]).ok)
+	reopen(); var before := medical()
+	guard.cutoff = core.calendar.query().timestamp+3600000
+	start_owned("timed","2"); drive()
+	check("exact shared-boundary veto prevents Medical",before,medical())
+	check("cutoff preserves actual hour",3600000,rest.projection().elapsed_ms)
+	check("living interrupted sleep submits checkpoint",1,end.effects)
+	check("checkpoint payload contains actual elapsed",3600000,end.seen.back().elapsed_ms)
+	check("future consumer never mutates levels",1,core.actors._actors[core.player_actor].record.progression.actual_level)
+	check("optional observer failure preserves settlement",true,rest.projection().settled)
+	guard.cutoff = -1; end.seen.clear()
+	reopen(); start_owned("healed"); drive(); check("zero time excluded from future checkpoint",1,end.effects)
+	reopen(); start_owned("loiter"); drive(); check("loiter excluded from future checkpoint",1,end.effects)
+	observer.stop_on_progress = true; before = medical()
+	reopen(); start_owned("timed","2"); drive()
+	check("Stop during committed hour settlement retains its Medical",before+1,medical())
+	check("Stop prevents next uncommitted segment",3600000,rest.projection().elapsed_ms)
+	check("Stop outcome carries checkpoint payload","stopped",end.seen.back().reason)
+	observer.stop_on_progress = false
+	reopen(); guard.query_failed = true
+	check("required failed admission is never safe",false,rest.start("timed","1").ok)
+	guard.query_failed = false; start_owned("timed","1"); guard.query_failed = true
+	for i in 3: rest.advance(0.05,true)
+	check("required continue failure holds explicit recovery","failed",rest.projection().phase)
+	check("technical recovery blocks save",false,core.begin_save_capture(core.saves,scope).ok)
+	guard.query_failed = false; check("query recovery can be retried",true,rest.retry().ok); drive()
+	check("retry does not auto-resume sleep",0,rest.projection().elapsed_ms)
+	# A required future checkpoint loses its return after an assigned effect.
+	reopen(); end.lost = true; end.release_failed = true; var effects: int = end.effects
+	start_owned("timed"); drive()
+	check("lost required end acknowledgement holds recovery","failed",rest.projection().phase)
+	check("lost acknowledgement already mutated once",effects+1,end.effects)
+	check("end reconciliation retry",true,rest.retry().ok); drive()
+	check("failed required release remains recoverable","failed",rest.projection().phase)
+	check("release reconciliation retry",true,rest.retry().ok); drive()
+	check("reconciliation never repeats effect",effects+1,end.effects)
+	check("required end receipt released",{},end.pending)
+	check("settled end callback is stale","stale",end.rest_apply_end(end.seen.back()).kind)
+	check("observer removal releases subscription",true,rest.participants.remove(observer,scope,"controlled-observer"))
+	check("observer registry contains only required consumers",2,rest.participants.entries.size())
+	# Real TIME chronological scheduler settles a labelled due event before CHAR.
+	reopen(); var due := Due.new(); due.core = core; due.scope = scope; due.hook = guard
+	due.at = core.calendar.query().timestamp+3600000
+	check("controlled exact due participant binds",true,core.calendar.scheduler.bind([due.service()]).ok)
+	before = medical(); start_owned("timed","2"); drive()
+	check("due consequence settled before coincident recovery",before,medical())
+	check("due event actually applied",true,due.done)
+	check("due receipt released",{},due.pending)
+	core.calendar.scheduler.retire(); guard.blocked = false
+	# Six versus seven actual elapsed sleep hours; no production advancement.
+	check("controlled reroll binds",true,rest.participants.bind(scope,[end.service("controlled-item-reroll",["reroll"],"ITEM")]).ok)
+	effects = end.effects
+	reopen(); start_owned("timed","6"); drive(); check("six sleep hours do not reroll",effects,end.effects)
+	reopen(); start_owned("timed","7"); drive(); check("seven sleep hours qualify once",effects+1,end.effects)
+	check("reroll payload has seven elapsed sleep hours",7,end.seen.back().completed_sleep_hours)
+	reopen(); start_owned("loiter","3"); drive(); check("loiter excluded from sleep-end reroll",effects+1,end.effects)
+	check("scoped consumers retire",true,rest.participants.bind(scope,[]).ok)
+	# Pure scheduler planning failure can retry from current owner cursors.
+	reopen(); due.done = false; due.failed_query = true; due.at = core.calendar.query().timestamp+300000
+	guard.blocked = false; rest.participants.bind(scope,[guard.service("controlled-guard",["guard"])])
+	core.calendar.scheduler.bind([due.service()]); start_owned("timed")
+	for i in 3: rest.advance(0.05,true)
+	check("failed required due query holds recovery","failed",rest.projection().phase)
+	due.failed_query = false; check("required due query retry authorized",true,rest.retry().ok); drive()
+	check("retry settles one exact due event",true,due.done and rest.projection().get("settled",false))
+	core.calendar.scheduler.retire(); guard.blocked = false; rest.participants.bind(scope,[])
+
+func recovery_trait_checks() -> void:
+	var rest: RefCounted = core.rest
+	var scope: String = core.snapshot().session
+	reopen()
+	var entry: Dictionary = core.actors._actors[core.player_actor]
+	var custom: Dictionary = entry.record.choices.custom_career
+	var old_medical: int = entry.derived.skills.medical.live
+	entry.record.choices.custom_career = {"traits":["no_spell_point_regeneration"]}
+	entry.record.current.magicka -= 2; entry.record.revision += 1
+	var before := medical(); var at: int = core.calendar.query().timestamp
+	start_owned("healed"); drive()
+	check("NoRegen magicka excluded from heal-until target",0,rest.projection().elapsed_ms)
+	check("NoRegen zero time preserves practice",before,medical())
+	check("NoRegen zero time preserves deficit",2,entry.derived.limits.magicka-entry.record.current.magicka)
+	reopen(); start_owned("timed"); drive()
+	check("NoRegen timed hour does not grant magicka",2,entry.derived.limits.magicka-entry.record.current.magicka)
+	check("NoRegen still credits eligible Medical",before+1,medical())
+	entry.record.choices.custom_career = {"traits":["rapid_healing/darkness"]}
+	reopen()
+	var rapid: Dictionary = rest.query("timed").healing
+	check("PH is explicit Darkness independent of lamp brightness","darkness",rapid.context.environment)
+	check("actual Rapid Healing flag is consumed","darkness",rapid.context.rapid)
+	check("Rapid Healing replaces coefficient with 100",4,rapid.rates.health)
+	entry.derived.skills.medical.live = -65
+	check("negative live Medical follows safe truncation/minimum",1,rest.query("timed").healing.rates.health)
+	entry.derived.skills.medical.live = 40
+	check("rates reevaluate current live Medical",6,rest.query("timed").healing.rates.health)
+	entry.derived.skills.medical.live = old_medical
+	entry.record.choices.custom_career = custom
+	entry.record.current.health -= 1; entry.record.revision += 1
+	var restriction := Hook.new(); restriction.core = core; restriction.scope = scope; restriction.recovery = {"health_allowed":false}
+	rest.participants.bind(scope,[restriction.service("controlled-no-health",["guard"])])
+	check("unrecoverable deficit explains and rejects heal-until","unrecoverable",rest.start("healed").get("reason"))
+	check("unrecoverable rejection spends no time",at+3600000,core.calendar.query().timestamp)
+	rest.participants.bind(scope,[])
+	start_owned("healed"); drive()
+	check("new request after restriction removal heals normally",true,rest.projection().get("settled",false))
+
+class Damage:
+	extends RefCounted
+	var core: RefCounted
+	var issued := {}
+	var serial := 0
+	func vital_operation_current(r: Dictionary) -> bool: return r == issued
+	func apply(actor: String, amount: int) -> Dictionary:
+		serial += 1
+		var v: Dictionary = core.actors.vital_projection(core.snapshot().session,actor)
+		issued = {"schema":"vital-intake-v1","session":core.snapshot().session,"actor":actor,"caller":"controlled-rest-damage","operation":"controlled-damage-"+str(serial),"content":v.content,"revision":v.revision,"action":"damage","pool":"health","unit":"points","amount":amount,"attribution":{"source":"controlled-rest-fixture","cause":"fixture-damage","component":"health"}}
+		var result: Dictionary = core.actors.vital_intake(self,issued)
+		if result.get("phase") != "dead" and result.ok: core.actors.acknowledge_vital(self,issued)
+		if result.ok: core.actors.release_vital(self,issued)
+		return result
+func threat_checks() -> void:
+	var scope: String = core.snapshot().session
+	var rest: RefCounted = core.rest
+	var candidates: Array = core.enemies.sensory_roster(scope)
+	var enemy := ""
+	var nearest := INF
+	var player_pose: Dictionary = shell.placement.sensory_pose(scope,core.world._ticket)
+	for id: String in candidates:
+		var read: Dictionary = core.enemies.sensory_actor(scope,id)
+		if not read.ok or not read.activated or read.reaction != "hostile": continue
+		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,id,core.world._ticket)
+		if pose.ok and pose.position.distance_to(player_pose.position) < nearest: enemy = id; nearest = pose.position.distance_to(player_pose.position)
+	check("real source population supplies a hostile test actor",false,enemy.is_empty())
+	if enemy.is_empty(): return
+	var body: CharacterBody3D = core.enemies.placement._bodies[enemy].node
+	var original: Transform3D = body.global_transform
+	var resident: Dictionary = core.enemies._residents[core.enemies._actors[enemy]]
+	# Controlled placement input, real current MOVE/NPC/COMBAT/CHAR query owners.
+	body.global_position = player_pose.position+Vector3(0,0,-2)
+	body.look_at(Vector3(player_pose.position.x,body.global_position.y,player_pose.position.z),Vector3.UP)
+	var before: int = core.calendar.query().timestamp
+	check("adjacent real hostile denied before a new sensing pass","threat",rest.start("timed","1").get("reason"))
+	check("real denial spends no time",before,core.calendar.query().timestamp)
+	var guard := Hook.new(); guard.core = core; guard.scope = scope; guard.blocked = true
+	var original_priority: int = rest.policy.reasons.restricted.priority
+	rest.policy.reasons.restricted.priority = rest.policy.reasons.threat.priority
+	rest.participants.bind(scope,[guard.service("controlled-tie",["guard"])])
+	check("native threat and guard ties use stable reason identity","restricted",rest.query("timed").get("reason"))
+	rest.policy.reasons.restricted.priority = original_priority; rest.participants.bind(scope,[])
+	resident.activated = false
+	check("inactive owner state excludes adjacent actor","allowed",rest.query("timed").get("kind"))
+	resident.activated = true
+	body.global_transform = original
+	start_owned("timed","2")
+	for i in 3: rest.advance(0.05,true)
+	var committed: int = rest.projection().elapsed_ms
+	body.global_position = player_pose.position+Vector3(0,0,-2)
+	drive()
+	check("changed real proximity interrupts before another segment","threat",rest.projection().reason)
+	check("interruption retains exactly prior committed time",committed,rest.projection().elapsed_ms)
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-real-enemy-interruption")
+	shell.rest_view.close()
+	# Settle actual observation intervals without replaying ordinary NPC motion.
+	for i in 30:
+		var packet: Dictionary = core.calendar_interval(shell,20000000)
+		core.calendar.ordinary(shell,packet)
+		var observed: Dictionary = core.sensing.advance(packet)
+		if not observed.ok: observations.sensing_failure = observed; break
+		if core.sensing.history(scope,enemy,core.player_actor).track.get("remaining",0) > 0: break
+	var track: Dictionary = core.sensing.history(scope,enemy,core.player_actor).track
+	check("real sensing establishes pursuit memory",true,track.get("remaining",0) > 0)
+	body.global_transform = original # Return behind the original occluding dungeon.
+	reopen()
+	check("brief occlusion does not clear real pursuit","threat",rest.query("timed").get("reason"))
+	var memory: int = track.get("remaining",0)
+	for i in 20: rest.query("timed")
+	check("queries do not age away the only threat proof",memory,core.sensing.history(scope,enemy,core.player_actor).track.get("remaining",0))
+	var damage := Damage.new(); damage.core = core
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
+	core._vital_bindings.merge(bound.bindings,true)
+	var defeated: Dictionary = damage.apply(enemy,100000)
+	check("actual CHAR lethal request confirms source defeat","dead",defeated.get("phase"))
+	check("defeated source no longer supplies a threat","allowed",rest.query("timed").get("kind"))
+	check("source defeat remains an actual gameplay fact",true,core.enemies._defeated.has(enemy))
+	# Death while resting uses the actual CHAR/CORE death path, with no end awards.
+	var end := Hook.new(); end.core = core; end.scope = scope
+	rest.participants.bind(scope,[end.service("controlled-char-checkpoint",["checkpoint"])])
+	var medical_before := medical()
+	var due := Due.new(); due.core = core; due.scope = scope; due.hook = end; due.damage = damage
+	due.at = core.calendar.query().timestamp+3600000
+	core.calendar.scheduler.bind([due.service()])
+	start_owned("timed","7")
+	drive()
+	check("actual player lethal due input reaches CORE death","dead",core.snapshot().status)
+	check("dead rest settles without progression checkpoint",0,end.effects)
+	check("death seals urgent reason","dead",rest.projection().get("reason"))
+	check("same-instant death precedes recovery and Medical",medical_before,medical())
+	check("death stops at exact committed hour",3600000,rest.projection().get("elapsed_ms"))
+	check("death releases all unfinished rest work",false,rest.active())
+	core.calendar.scheduler.retire()
+	core._vital_bindings.erase(damage.get_instance_id())
+
+func native_values() -> Dictionary:
+	var record: Dictionary = core.actors._actors[core.player_actor].record
+	return {"timestamp":str(core.calendar.query().timestamp),"fraction":core.calendar.query().fraction,"pools":pools(),"practice":record.progression.practice.duplicate(),"breath":record.breath.duplicate(true),"ordinary":record.activity.duplicate(true)}
+func native_writer() -> void:
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	reopen(); start_owned("timed","2")
+	for i in 6: core.rest.advance(0.05,true)
+	core.rest.stop(core.rest.projection().activity); drive(); shell.rest_view.close()
+	var stopped: Dictionary = await save_named("PH rest stopped at thirty minutes")
+	check("settled Stop native generation created",false,stopped.is_empty())
+	var branches: Array = [{"identity":stopped,"values":native_values()}]
+	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	# Reopen before any ordinary physics frame, then complete a real recovery hour.
+	reopen(); start_owned("timed"); drive(); shell.rest_view.close()
+	var completed: Dictionary = await save_named("PH rest completed hour")
+	check("settled completion native generation created",false,completed.is_empty())
+	branches.append({"identity":completed,"values":native_values()})
+	write(sandbox.path_join("rest-native.json"),JSON.stringify({"branches":branches}))
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-native-writer")
+func native_reader() -> void:
+	var expected: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("rest-native.json"))).value
+	var observation_hold: int = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
+	for branch: Dictionary in expected.branches:
+		await load_slot(branch.identity)
+		check("independent cold native rest load ready",true,core.snapshot().ready)
+		if not core.snapshot().ready: observations.load_failure = core.snapshot(); return
+		check("cold load preserves current facts without offline gains",branch["values"],native_values())
+		check("cold load has no resumed rest UI",true,not core.rest.active() and shell.rest_view.layer.is_empty())
+		check("cold load has no pending recovery",{},core.actors.rest.pending)
+		core.gates.release(observation_hold,"controlled-cold-observation")
+		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+		reopen(); var before := medical(); start_owned("timed"); drive()
+		check("fresh request after cold load earns exactly one hour",before+1,medical())
+		if DisplayServer.get_name() != "headless": await capture(host,"rest-cold-completion-"+branch.identity.slot)
+		shell.rest_view.close()
+		observation_hold = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
+	core.gates.release(observation_hold,"controlled-cold-observation")
+
+var _mod_path := ""
+var _valid_mod := {}
+var _factory := RestFactory.new()
+class RestFactory:
+	extends RefCounted
+	var calls := 0
+	func create() -> Control:
+		calls += 1
+		var view := preload("res://scripts/ui/rest_view.gd").new()
+		view.set_meta("controlled_replacement",true)
+		return view
+func install_rest_mod(invalid: bool) -> void:
+	var root: String = host.controller.mods.root
+	var package := manifest("rest.fixture")
+	package.content = ["rest.json"]; package.capabilities = ["data.rest-policy-v1"]
+	write(root.path_join("Mods/Rest/mod.json"),JSON.stringify(package))
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/time/rest.json")).entries[0].value
+	profile.modes.timed.limit = 5; profile.modes.loiter.limit = 4
+	profile.environment = "interior-light"
+	profile.view = "rest.fixture"
+	profile.labels.timed = "Sleep briefly"
+	profile.shortcuts.timed = "B"
+	_valid_mod = {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":profile}]}
+	_mod_path = root.path_join("Mods/Rest/rest.json")
+	var candidate := _valid_mod.duplicate(true)
+	if invalid: candidate.entries[0].value.segment_ms = 0
+	write(_mod_path,JSON.stringify(candidate))
+	if not invalid:
+		var modes: Dictionary = profile.modes.duplicate(true); modes.timed.limit = 2; modes.loiter.limit = 2
+		write(root.path_join("Overrides/rest.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"modes":modes}}]}))
+	host.controller.mods.rescan(); host.controller.mods.edit("rest.fixture","toggle")
+	check("package-attested rest replacement staged",true,host.controller.providers.rest_views.stage("rest.fixture","1.0.0",_factory.create).ok)
+func mod_checks() -> void:
+	var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
+	check("real installed rest policy attribution","rest.fixture",read.record.fields.environment.provider)
+	check("captured loose precedence attribution","@loose",read.record.fields.modes.provider)
+	check("captured loose limit reaches actual owner",2,int(core.rest.policy.modes.timed.limit))
+	check("real mod environment override reaches owner","light",core.rest.environment())
+	check("whole view validated before menu and created for real entry",true,_factory.calls >= 2 and shell.rest_view.get_meta("controlled_replacement",false))
+	check("visible semantic mod label","Sleep briefly",shell.rest_view.buttons.timed.get_meta("accessible_label"))
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	for choice in ["timed","healed","loiter"]:
+		var control: Button = shell.rest_view.buttons[choice]
+		for child in control.get_children():
+			if child is Label:
+				observations["mod_label_"+choice] = {"size":str(child.size),"scale":str(child.scale),"line_height":child.get_line_height(),"spacing":child.get_theme_constant("line_spacing"),"lines":child.get_line_count(),"visible":child.get_visible_line_count()}
+				check("mod label remains inside "+choice,true,control.get_global_rect().encloses(child.get_global_rect()))
+				check("all mod label lines visible for "+choice,child.get_line_count(),child.get_visible_line_count())
+	await press(KEY_B)
+	# All labels, including replacements, remain inside their actual button.
+	check("modded dialog shortcut works",true,shell.rest_view.prompt)
+	if is_instance_valid(shell.rest_view._edit): shell.rest_view._edit.text = "3"; shell.rest_view.submit()
+	check("above loose limit leaves numeric prompt",true,shell.rest_view.prompt and not core.rest.active())
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-real-mod-override")
+	await press(KEY_ESCAPE)
+	var policy_class := preload("res://scripts/data/rest_policy.gd")
+	var bad: Dictionary = read.record.value.duplicate(true); bad.partial_hour = "execute-script"
+	check("unsupported executable partial policy rejects",false,policy_class.reason(bad).is_empty())
+	bad = read.record.value.duplicate(true); bad.modes.timed.pace_seconds = INF
+	check("nonfinite pacing rejects",false,policy_class.reason(bad).is_empty())
+	shell.rest_view.close()
+
+func ui_checks() -> void:
+	var view: Control = shell.rest_view
+	var rest: RefCounted = core.rest
+	var controls: RefCounted = host.controller.controls
+	# Owner-applied binding configuration; no second hard-coded R close path.
+	var original: Dictionary = controls.effective()
+	var remapped := original.duplicate(true)
+	remapped.actions.rest.keyboard[0] = {"kind":"key","code":KEY_P}
+	shell.action_input.configure(remapped)
+	await press(KEY_P)
+	check("remapped Rest closes the same window",false,view.active())
+	await press(KEY_P)
+	check("remapped Rest opens the real path",true,view.active())
+	await press(KEY_P); shell.action_input.configure(original)
+	remapped.actions.rest.keyboard[0] = {"kind":"key","code":KEY_P,"modifier":"%d:%d" % [KEY_CTRL,KEY_LOCATION_LEFT]}
+	check("chord binding applies",true,shell.action_input.configure(remapped))
+	var modifier := InputEventKey.new(); modifier.physical_keycode = KEY_CTRL; modifier.keycode = KEY_CTRL; modifier.location = KEY_LOCATION_LEFT; modifier.pressed = true
+	host.get_viewport().push_input(modifier); await frames(1)
+	await press(KEY_P); check("modified Rest opens",true,view.active())
+	await press(KEY_P); check("modified opening binding also closes",false,view.active())
+	modifier.pressed = false; host.get_viewport().push_input(modifier); await frames(1)
+	shell.action_input.configure(original)
+	await press(KEY_R)
+	await press(KEY_L)
+	check("DFU L selects Loiter numeric prompt",true,view.prompt and view.mode == "loiter")
+	view._edit.text = "0"; view.submit(); check("zero prompt cancels without commitment",false,view.prompt or rest.active())
+	await press(KEY_U)
+	check("DFU U selects zero-time full heal",true,rest.projection().get("settled",false) and rest.projection().elapsed_ms == 0)
+	await press(KEY_ENTER); reopen()
+	await press(KEY_F); view._edit.text = "1"; view.submit()
+	check("numeric Confirm starts actual sleep",true,rest.active())
+	var before: int = core.calendar.query().timestamp
+	# Delayed presentation grants at most one segment, never catch-up loops.
+	rest.advance(30.0,true)
+	check("one delayed frame grants no catch-up hour",true,core.calendar.query().timestamp-before <= 600000)
+	await press(KEY_S)
+	check("DFU S reaches Stop",false,rest.active())
+	check("Stop retains settled truthful result",true,rest.projection().settled)
+	await press(KEY_ENTER); reopen()
+	var composition: Node = host.controller.providers.view_composition
+	var original_scale: float = composition.configuration.ui_scale
+	check("UI scale applies through real preference owner",true,composition.select("ui_scale",0.75).ok)
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	var small: Rect2 = view.buttons.timed.get_global_rect()
+	observations.small_ui = {"rect":str(small),"requested":composition.configuration.ui_scale,"effective":composition.effective_ui_scale(),"view_scale":view._scale,"canvas_scale":str(view._canvas.scale),"viewport":str(view.get_viewport_rect()),"stretch":str(host.get_viewport().get_stretch_transform())}
+	check("larger UI scale applies through real preference owner",true,composition.select("ui_scale",1.5).ok)
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	var enlarged: Rect2 = view.buttons.timed.get_global_rect()
+	observations.large_ui = {"rect":str(enlarged),"requested":composition.configuration.ui_scale,"effective":composition.effective_ui_scale(),"view_scale":view._scale,"canvas_scale":str(view._canvas.scale),"viewport":str(view.get_viewport_rect()),"stretch":str(host.get_viewport().get_stretch_transform())}
+	check("effective UI size enlarges artwork and hit target together",true,enlarged.size.x > small.size.x and enlarged.size.y > small.size.y)
+	check("scaled required control remains on screen",true,host.get_viewport_rect().encloses(enlarged))
+	if DisplayServer.get_name() != "headless":
+		var original_size := DisplayServer.window_get_size()
+		DisplayServer.window_set_size(Vector2i(960,720)); await frames(3)
+		check("resized required controls remain reachable",true,host.get_viewport_rect().encloses(view.buttons.timed.get_global_rect()))
+		await capture(host,"rest-resized-scaled")
+		DisplayServer.window_set_size(original_size); await frames(3)
+	check("UI scale restored through its owner",true,composition.select("ui_scale",original_scale).ok)
+	key(KEY_W,true)
+	var attack := InputEventMouseButton.new(); attack.button_index = MOUSE_BUTTON_RIGHT; attack.pressed = true; attack.position = host.get_viewport_rect().get_center()
+	host.get_viewport().push_input(attack)
+	var attack_serial: int = core.player_combat._serial
+	view.close()
+	var position: Vector3 = shell.placement.snapshot().position
+	await frames(5)
+	check("held movement cannot leak out of rest",position,shell.placement.snapshot().position)
+	check("held attack cannot leak out of rest",attack_serial,core.player_combat._serial)
+	attack.pressed = false; host.get_viewport().push_input(attack)
+	key(KEY_W,false); await frames(2); reopen()

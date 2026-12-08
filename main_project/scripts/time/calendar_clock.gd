@@ -13,6 +13,7 @@ var _timestamp := 0
 var _fraction := 0
 var _receipts: Dictionary = {}
 var _ordinary_receipts: Dictionary = {} # interval -> packed immutable numeric receipt.
+var _ordinary_closed := 0 # Delivered cursor; no historical set.
 var _busy := false
 var _ordinary: WeakRef
 var _activities: Dictionary = {}
@@ -86,6 +87,7 @@ func initialize(ticket: Dictionary, mode: String, restored: Variant = null) -> D
 	_fraction = fraction
 	_receipts.clear()
 	_ordinary_receipts.clear()
+	_ordinary_closed = 0
 	_activities.clear()
 	scheduler.retire()
 	_scheduled_receipts.clear()
@@ -180,7 +182,7 @@ static func validate_snapshot(value: Variant, compatible: String) -> Dictionary:
 
 func _current() -> bool:
 	var core: RefCounted = _core.get_ref()
-	return core != null and definitions != null and definitions.get_instance_id() == _definitions_id and definitions.content_ticket() == _content_ticket and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and core.gates.safe and not core.busy()
+	return core != null and definitions != null and definitions.get_instance_id() == _definitions_id and definitions.content_ticket() == _content_ticket and not _scope.is_empty() and core.snapshot().session == _scope and (core.snapshot().ready or (core.snapshot().status == "dead" and scheduler.active())) and core.gates.safe and not core.busy()
 
 func committing() -> bool:
 	return _busy
@@ -192,6 +194,7 @@ func ordinary(owner: RefCounted, request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core.calendar_source_current(request.provider): return _failure("Retired ordinary provider generation.")
 	var key := "ordinary:"+str(request.interval)
+	if request.interval <= _ordinary_closed: return _failure("Ordinary interval already released.")
 	if _scheduled_receipts.has(key): return _scheduled_retry(key,request)
 	if scheduler.active(): return scheduler.progress(key,request)
 	if _ordinary_receipts.has(request.interval):
@@ -352,6 +355,27 @@ func _outcome(previous: int, endpoint: int, fraction: int, reason: String, opera
 
 func receipt_count() -> int:
 	return _ordinary_receipts.size()+_receipts.size()
+
+## Required consumers accepted the interval; later work owns its own proof.
+func release_ordinary(owner: Object, request: Dictionary) -> Dictionary:
+	if _ordinary == null or _ordinary.get_ref() != owner or request.get("session") != _scope or scheduler.active(): return _failure("Current settled ordinary consumer required.")
+	if not _ordinary_receipts.has(request.get("interval")): return {"ok":request.get("interval",-1) <= _ordinary_closed}
+	var key := "ordinary:"+str(request.interval)
+	_ordinary_receipts.erase(request.interval); _scheduled_receipts.erase(key)
+	_ordinary_closed = maxi(_ordinary_closed,request.interval)
+	scheduler.release_completed(owner)
+	return {"ok":true}
+
+func release_activity(owner: Object, request: Dictionary) -> Dictionary:
+	var binding: WeakRef = _activities.get(request.get("owner"))
+	if binding == null or binding.get_ref() != owner or request.get("session") != _scope or scheduler.active() or _busy: return _failure("Current settled activity consumer required.")
+	var key: String = "activity:"+request.owner+":"+request.operation
+	var receipt: Dictionary = _scheduled_receipts.get(key,_receipts.get(key,{}))
+	if receipt.is_empty(): return {"ok":owner.has_method("calendar_release_current") and owner.calendar_release_current(request)}
+	if receipt.request != request: return _failure("Exact pending advance required.")
+	_receipts.erase(key); _scheduled_receipts.erase(key)
+	scheduler.release_completed(owner)
+	return {"ok":true}
 
 ## Exact nonnegative multiply/divide with prechecked quotient growth. Fast path
 ## for ordinary frames; bounded binary decomposition for long intervals.

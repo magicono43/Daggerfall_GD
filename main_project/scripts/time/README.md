@@ -1,5 +1,15 @@
 # Calendar and clock — IMP-014
 
+**PH-16 R1 current lifetime, 2026-12-08:**
+[Dungeon rest](../../../design_docs/development/REST_ACTIVITY_CONTRACT.md) uses
+the explicit writer under its exact activity hold. `release_activity` forgets a
+settled segment after its consumer accepts it. CORE calls `release_ordinary`
+before minting the next delivered interval, retaining a scalar obsolete-interval
+cursor. MOVE owns its necessary performed proof separately. Historical wording
+below about session-long receipt retention is superseded by this purpose/release
+contract. The scoped rest path is real; absent MAGIC/QUEST and full scheduler
+SAVE/physical-interval qualifications remain absent.
+
 **M2 P2 integration, 2026-12-02:** P2 native continuation preserves the complete saved absolute calendar/fraction and CHAR/MOVE activity endpoints, sub-microsecond remainder and operation serial. Runtime binds to already-restored TIME; it never calls `fresh_actor_clock`, rebases the calendar or advances time to make a save ready. CHAR continued-activity policy comparison now uses the same exact numeric semantics as canonical native preflight. See the
 [P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

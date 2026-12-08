@@ -1,0 +1,84 @@
+extends RefCounted
+## CHAR owns current rates/pools/practice; one result until TIME accepts it.
+var _owner: WeakRef
+var pending := {}
+func _init(owner: RefCounted) -> void: _owner = weakref(owner)
+func fail(reason: String) -> Dictionary: return {"ok":false,"reason":reason}
+func context(scope: String, actor: String, restrictions: Dictionary, environment: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var view: Dictionary = a.vital_projection(scope,actor)
+	if not view.ok or view.zero_health: return fail("Living current actor required.")
+	var record: Dictionary = a._actors[actor].record
+	if not record.required_sources.is_empty() or not record.obligations.is_empty(): return fail("Required effective rest sources are not resolved.")
+	var rapid := "none"
+	var no_magicka := false
+	if not record.choices.custom_career.is_empty():
+		var traits: Array = record.choices.custom_career.traits
+		no_magicka = "no_spell_point_regeneration" in traits
+		for variant in ["light","darkness","general"]:
+			if "rapid_healing/"+variant in traits: rapid = variant
+	else:
+		var career: Dictionary = a._career(record.career)
+		if not career.ok: return career
+		var flags: Dictionary = career.record.value.data.flags
+		no_magicka = (int(flags.ability_spell_points)&8) != 0
+		for pair in [["light",1],["darkness",2],["general",4]]:
+			if int(flags.rapid_healing)&int(pair[1]): rapid = pair[0]
+	var result := {"ok":true,"revision":view.revision,"rapid":rapid,"environment":environment,"health_allowed":true,"fatigue_allowed":true,"magicka_allowed":true,"no_magicka":no_magicka}
+	for key in restrictions:
+		if key not in ["health_allowed","fatigue_allowed","magicka_allowed"] or typeof(restrictions[key]) != TYPE_BOOL: return fail("Unsupported recovery restriction.")
+		result[key] = restrictions[key]
+	return result
+
+func inspect(scope: String, actor: String, restrictions: Dictionary, environment: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c := context(scope,actor,restrictions,environment)
+	if not c.ok: return c
+	var admitted: Dictionary = a._begin(scope,{},actor)
+	if not admitted.ok: return admitted
+	var prepared: Dictionary = a.activity.prepare()
+	if not prepared.ok: return a._end(prepared)
+	var record: Dictionary = a._actors[actor].record
+	var calculated: Dictionary = a.activity.recovery_rates(record,c,c.revision)
+	if not calculated.ok: return a._end(calculated)
+	var full := true
+	var missing := ""
+	for pool in ["health","fatigue","magicka"]:
+		if pool == "magicka" and c.no_magicka: continue
+		if record.current[pool] < calculated.maxima[pool]:
+			full = false
+			if calculated.rates[pool] == 0: missing = pool
+	calculated.merge({"full":full,"unrecoverable":missing,"context":c,"current":record.current.duplicate()})
+	return a._end(calculated)
+
+func apply_hour(owner: Object, request: Dictionary, restrictions: Dictionary, environment: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if owner != core.rest or not owner.recovery_current(request): return fail("Current TIME sleep-hour request required.")
+	if not pending.is_empty(): return pending.result.duplicate(true) if pending.request == request else fail("Previous hour requires acknowledgement.")
+	var c := context(request.session,request.actor,restrictions,environment)
+	if not c.ok: return c
+	var admitted: Dictionary = a._begin(request.session,{},request.actor)
+	if not admitted.ok: return admitted
+	var prepared: Dictionary = a.activity.prepare()
+	if not prepared.ok: return a._end(prepared)
+	var entry: Dictionary = a._actors[request.actor]
+	if a._motion_custody.has(request.actor) or a.activity.unresolved(entry.record) > 0: return a._end(fail("Ordinary work must settle before rest recovery."))
+	var result: Dictionary = a.activity.recover(entry.record,c,c.revision)
+	if result.ok:
+		entry.record.revision += 1
+		result.request = request.duplicate(true)
+		pending = {"request":request.duplicate(true),"result":result.duplicate(true)}
+	return a._end(result)
+
+func release_hour(owner: Object, request: Dictionary) -> Dictionary:
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	if owner != core.rest or not owner.recovery_current(request) or (not pending.is_empty() and pending.request != request): return fail("Current hour consumer required.")
+	pending.clear()
+	return {"ok":true}
+func reconcile_hour(owner: Object, request: Dictionary) -> Dictionary:
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	if owner != core.rest or not owner.recovery_current(request) or pending.get("request") != request: return fail("No assigned current hour result.")
+	return pending.result.duplicate(true)
+func retire(scope: String) -> void:
+	if pending.get("request",{}).get("session") == scope: pending.clear()

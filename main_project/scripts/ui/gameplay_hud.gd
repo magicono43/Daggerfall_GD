@@ -165,6 +165,7 @@ func _process(_delta: float) -> void:
 	var font: Font = art.popup_font(fallback) if art != null else fallback
 	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":shell.vitals_view._model.get("vitals",{}),"vital_config":config,"effects":_effects if config.get("effects_visible",true) else [],"effect_total":_effect_total,"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	packet.labeled_rect = shell.vitals_view.get_global_rect() if not minimal else Rect2()
+	if shell.windows.top().get("window") == "rest": packet.crosshair = false
 	packet.routine_rows = notices.rows(); packet.routine_scroll = notices.scroll_fraction()
 	packet.vital_layers = vital_animation.projection()
 	# Configuration, decoded art and effect details aren't copied/rebuilt per frame.

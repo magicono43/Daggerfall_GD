@@ -50,6 +50,23 @@ var gameplay_hud: Control
 var creation_view: RefCounted
 var inventory_view: RefCounted
 var save_picker: RefCounted
+var rest_view: Control
+var _rest_failed_provider := ""
+func open_rest(stock_fallback := false) -> Dictionary:
+	var read: Dictionary = core.actors.definitions.query("time.rest","policies","dungeon")
+	if not read.ok: return read
+	var selected: String = "stock.rest-v1" if stock_fallback else read.record.value.view
+	if rest_view.get_meta("provider","") != selected:
+		if rest_view.active(): return {"ok":false,"kind":"busy"}
+		var created: Dictionary = host.controller.providers.rest_views.create(selected)
+		if not created.ok:
+			_rest_failed_provider = selected
+			windows.open("rest-view-recovery",core.snapshot().session,{"required_choice":true})
+			return {"ok":false,"reason":"The selected rest view failed. Use the available recovery controls."}
+		created.view.bind(self); created.view.set_meta("provider",selected)
+		host.add_child(created.view); rest_view.free(); rest_view = created.view
+	_rest_failed_provider = ""
+	return rest_view.open()
 var _disclosure_request := {}
 var _native_reveal_scope := ""
 
@@ -218,6 +235,10 @@ var _stock_provider_composed := false
 
 func advance_calendar(delta: float) -> bool:
 	update_costs.clear()
+	if core.rest.active():
+		core.rest.advance(delta,rest_view != null and rest_view.active() and quit_phase.is_empty())
+		if not core.rest.active() and not quit_phase.is_empty(): advance_shutdown()
+		return false # No ordinary interval or MOVE debt for a rest-owned frame.
 	var phase_started := Time.get_ticks_usec()
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
 	# composed clock is required before any eligible physical work can follow.
@@ -555,6 +576,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	vitals_view.core = core
 	vitals_view.windows = windows
 	host.add_child(vitals_view)
+	rest_view = preload("res://scripts/ui/rest_view.gd").new()
+	rest_view.shell = self; host.add_child(rest_view)
+	rest_view.set_meta("provider","stock.rest-v1")
 	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
 	gameplay_hud.shell = self; host.add_child(gameplay_hud)
 	if is_instance_valid(composition): composition.hud = gameplay_hud
@@ -837,6 +861,7 @@ func dispose() -> void:
 	_movement_audio_cue = Callable()
 	_movement_audio_ready = Callable()
 	death_view.free()
+	if is_instance_valid(rest_view): rest_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
 	if is_instance_valid(placement): placement.free()
@@ -941,6 +966,9 @@ func deliver_input() -> Array[Dictionary]:
 			elif selected.action == "status": vitals_view.open_details()
 			elif selected.action == "quicksave": quicksave()
 			elif selected.action == "quickload": quickload()
+			elif selected.action == "rest":
+				var opened: Dictionary = open_rest()
+				message = "" if opened.ok else opened.get("reason","Rest is unavailable.")
 			else: message = "%s support is unavailable." % str(selected.action).capitalize()
 			schedule_render()
 		elif not windows.last_feedback.is_empty():
@@ -950,6 +978,7 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
+	if top.get("window") == "rest": rest_view.back(); return
 	if top.get("window") == "save-picker" and save_picker != null:
 		if core.busy() and core.snapshot().phase in ["preflight","confirmation","disclosure"]: core.cancel(core.ticket())
 		else: save_picker.back()
@@ -990,6 +1019,10 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
+	if windows.top().get("window") == "rest" and quit_phase.is_empty():
+		margin.visible = false
+		view._sync()
+		return
 	margin.visible = not native_view
 	if native_view:
 		host.logging_status = null
@@ -1173,6 +1206,10 @@ func render() -> void:
 		elif top.window == "inventory" and inventory_view != null:
 			inventory_view.render()
 			return
+		elif top.window == "rest-view-recovery":
+			host.label("Rest view unavailable: "+_rest_failed_provider)
+			host.button("Use built-in Rest for this opening",func(): windows.close(top.id,true); open_rest(true); schedule_render())
+			host.button("Back",func(): windows.close(top.id,true))
 		elif top.window == "inventory-quantity" and inventory_view != null:
 			inventory_view.render_quantity()
 			return
@@ -1364,6 +1401,7 @@ func render_settings(top: Dictionary) -> void:
 			windows.open("discard_settings", core.snapshot().session, {"required_choice": true}))
 
 func request_quit() -> void:
+	if core.rest.active(): core.rest.stop(core.rest.projection().activity)
 	if creation_view != null and creation_view.active() and core.busy() and core.snapshot().phase == "preflight": core.cancel(core.ticket())
 	if creation_view != null and creation_view.active(): creation_view.exit()
 	if not quit_phase.is_empty():
@@ -1383,7 +1421,9 @@ func cancel_quit() -> void:
 func advance_shutdown() -> void:
 	if quit_phase.is_empty():
 		return
-	if core.busy() or core.saves.pending():
+	if core.rest.pending():
+		quit_phase = "waiting"
+	elif core.busy() or core.saves.pending():
 		quit_phase = "waiting"
 	elif core.cleanup_blocked():
 		quit_phase = "cleanup_failed"
@@ -1437,6 +1477,9 @@ func render_quit() -> void:
 			host.button("Retry Media Cleanup",advance_shutdown)
 		"waiting":
 			host.label("Finishing current operation. No write or replacement will be forcibly interrupted.")
+			if core.rest.active() and core.rest.projection().phase == "failed":
+				host.label("Rest settlement requires recovery before shutdown.")
+				host.button("Retry rest settlement",func(): core.rest.retry(); advance_shutdown())
 			if core.saves.publication_state().get("recovery_required",false):
 				host.label("Save commitment needs storage recovery before shutdown can release this root.")
 				if not message.is_empty(): host.label(message)

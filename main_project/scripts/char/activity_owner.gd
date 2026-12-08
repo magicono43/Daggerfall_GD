@@ -477,7 +477,7 @@ func continue_episode(owners: Dictionary, r: Dictionary, record: Dictionary, sta
 		e.reason = "fatigue-remains-zero"
 	return episode_result(e,e.phase == "resolved")
 
-func recover(record: Dictionary, context: Dictionary, revision: int) -> Dictionary:
+func recovery_rates(record: Dictionary, context: Dictionary, revision: int) -> Dictionary:
 	if not recovery_context_valid(context) or context.revision != revision: return fail("Current recovery restrictions/environment required.","unavailable")
 	var a: RefCounted = _owner.get_ref()
 	var d: Dictionary = a._actors[record.actor].derived
@@ -491,6 +491,14 @@ func recover(record: Dictionary, context: Dictionary, revision: int) -> Dictiona
 	var rates := {"health":health.value if context.health_allowed else 0,"fatigue":fatigue.value,"magicka":magicka.value}
 	for value: Variant in rates.values():
 		if not F.integer(value,0,LIMIT): return fail("Unsupported recovery result.","overflow")
+	return {"ok":true,"rates":rates,"maxima":d.limits.duplicate(),"medical_live":d.skills.medical.live,"endurance_live":d.attributes.endurance.live}
+
+func recover(record: Dictionary, context: Dictionary, revision: int) -> Dictionary:
+	var calculated := recovery_rates(record,context,revision)
+	if not calculated.ok: return calculated
+	var rates: Dictionary = calculated.rates
+	var d: Dictionary = _owner.get_ref()._actors[record.actor].derived
+	var p: Dictionary = _policy.recovery
 	var before: Dictionary = record.current.duplicate()
 	var applied := {}
 	for pool: String in rates:

@@ -6,6 +6,7 @@ const Paths = preload("res://scripts/mod/package_library.gd")
 const SCHEMA := "actor-state-v1"
 const MAXIMUM := 1000000000
 var definitions: RefCounted
+var rest: RefCounted
 var _core: WeakRef
 var _actors: Dictionary = {}
 const ENCOUNTER_PREVENTION := "m2-no-effects-prevention-v1"
@@ -353,6 +354,7 @@ func acknowledge_activity(owners: Dictionary, request: Dictionary, result: Dicti
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
+	rest = preload("res://scripts/char/rest_recovery.gd").new(self)
 	protection = preload("res://scripts/char/equipment_protection.gd").new(self)
 	activity = Activity.new(self)
 	lethal = preload("res://scripts/char/lethal_events.gd").new(self)
@@ -378,6 +380,7 @@ func service_binding(scope: String) -> Dictionary:
 	return {"role":"actor_baseline","owner":"CHAR","lifetime":"session","required":true,"ready":ready,"provider":self,"formula_hooks":Formula.HOOKS+preload("res://scripts/rule/activity_formulas.gd").HOOKS,"random_purposes":["progression"]}
 
 func _begin(scope: String, ticket: Dictionary, actor: Variant, activity_access := false) -> Dictionary:
+	if not rest.pending.is_empty(): return fail("Rest hour still needs acknowledgement.","busy")
 	if not activity_access and activity.pending.has(actor): return fail("Performed activity still needs acknowledgement.","busy")
 	if _vital_busy or not _operation.is_empty(): return fail("Actor operation already active.","busy")
 	var core: SessionLifecycle = _core.get_ref()
@@ -823,6 +826,7 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
+	rest.retire(scope)
 	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():
@@ -943,7 +947,7 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	var retained: Dictionary = record.get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(request.operation,{})
 	if not retained.is_empty():
 		return retained.result.duplicate(true) if retained.request == request else fail("Operation identity reused with changed intent.","identity_conflict")
-	if _motion_custody.has(request.actor) or activity.pending.has(request.actor): return fail("Settle performed activity before a new vital operation.","busy")
+	if not rest.pending.is_empty() or _motion_custody.has(request.actor) or activity.pending.has(request.actor): return fail("Settle performed activity before a new vital operation.","busy")
 	if not record.get("lethal",{}).get("active",{}).is_empty(): return fail("Lethal resolution pending.","busy")
 	if record.revision != request.revision: return fail("Obsolete actor revision.","stale")
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()

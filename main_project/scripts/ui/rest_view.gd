@@ -1,0 +1,291 @@
+extends Control
+const TARGETS := ["timed","healed","loiter","stop","back","duration","confirm","cancel","elapsed","counter","retry","dismiss"]
+## Stock DFU composition in 320x200 pixels with 1.2 aspect correction.
+## UI submits requests/Stop and reads TIME; it owns no recovery or game clock.
+var shell: RefCounted
+var layer := ""
+var scope := ""
+var mode := ""
+var prompt := false
+var feedback := ""
+var buttons := {}
+var _canvas: Control
+var _counter: Label
+var _elapsed: Label
+var _edit: LineEdit
+var _textures := {}
+var _phase := ""
+var _generation := 0
+var _focus := "timed"
+var _last_size := Vector2.ZERO
+var _scale := -1.0
+var _down := {}
+var _eligibility := {}
+var _poll := 0.0
+var _label_override := false
+var _was_foreground := false
+func bind(game_shell: RefCounted) -> void: shell = game_shell
+func capabilities() -> Dictionary:
+	return {"contract":"rest-view-v1","targets":TARGETS}
+func _ready() -> void:
+	name = "RestWindow"; z_index = 18; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	shell.core.rest.changed.connect(refresh)
+	shell.core.retiring.connect(retire)
+func active() -> bool: return not layer.is_empty() and shell.windows.top().get("id") == layer
+func localized(key: String, fallback: String) -> String:
+	var presentation: RefCounted = shell.host.controller.providers.presentation
+	var read: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(shell.core.actors.definitions,"rest",key,presentation.locale)
+	# Shipped English is an authoring catalog; a policy's literal override still
+	# wins over that fallback. Explicit locale/package text has normal precedence.
+	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return fallback
+	return preload("res://scripts/save/presentation.gd").literal(read.tokens,{})
+func label(id: String) -> String: return localized("label."+id,shell.core.rest.policy.labels.get(id,id))
+func open() -> Dictionary:
+	if not layer.is_empty() or not shell.windows.top().is_empty(): return {"ok":false,"reason":"Close the current window before resting."}
+	var owner: RefCounted = shell.core.rest
+	var admitted: Dictionary = owner.open_menu()
+	if not admitted.ok: return {"ok":false,"reason":"Rest is unavailable for this session."}
+	if shell.ground != null:
+		var prepared: Dictionary = shell.ground.prepare_save_capture(owner.scope)
+		if not prepared.ok: owner.close_menu(); return prepared
+	var art: RefCounted = shell.host.controller.providers.rest_art
+	for key in ["selection","past","remaining"]:
+		var read: Dictionary = art.resolve("rest."+key)
+		if not read.ok: owner.close_menu(); return {"ok":false,"reason":"Required classic rest artwork is unavailable: "+key}
+		_textures[key] = read.texture
+	scope = owner.scope
+	var definition: Dictionary = shell.core.actors.definitions.query("time.rest","policies","dungeon")
+	_label_override = not str(definition.record.fields.labels.provider).begins_with("@shipped/")
+	var opened: Dictionary = shell.windows.open("rest",scope,{"required_choice":true},false)
+	if opened.kind != "applied": owner.close_menu(); return {"ok":false}
+	layer = opened.id; mode = ""; prompt = false; feedback = ""; _phase = ""; _focus = "timed"
+	_was_foreground = false
+	visible = true; _poll_eligibility(); rebuild()
+	return {"ok":true}
+func close() -> void:
+	if not active(): return
+	if shell.core.rest.active(): shell.core.rest.stop(shell.core.rest.projection().activity); return
+	if not shell.core.rest.close_menu().ok: return
+	shell.windows.close(layer,true); layer = ""; scope = ""; visible = false
+	_textures.clear(); buttons.clear(); _eligibility.clear(); _down.clear()
+	if is_instance_valid(_canvas): _canvas.queue_free()
+	_canvas = null; _edit = null
+	# Every held attack/movement control must return to neutral after rest.
+	shell.action_input.native_handoff(); shell.schedule_render()
+func back() -> void:
+	if prompt: prompt = false; feedback = ""; _focus = mode; rebuild()
+	elif not feedback.is_empty() and not shell.core.rest.active(): feedback = ""; _focus = mode; rebuild()
+	else: close()
+func retire(session: String) -> void:
+	if session != scope: return
+	layer = ""; scope = ""; visible = false; buttons.clear(); _textures.clear(); _eligibility.clear(); _down.clear()
+	if is_instance_valid(_canvas): _canvas.queue_free()
+	_canvas = null; _edit = null
+func click() -> void:
+	var art: RefCounted = shell.host.controller.providers.creation_art
+	if art != null: art.play_dialog_click(shell.host)
+func _poll_eligibility() -> void:
+	_eligibility.clear()
+	for choice in ["timed","healed","loiter"]: _eligibility[choice] = shell.core.rest.query(choice)
+func choose(choice: String) -> void:
+	if not active() or shell.core.rest.active(): return
+	mode = choice; feedback = ""
+	var allowed: Dictionary = shell.core.rest.query(choice)
+	if not allowed.ok or allowed.kind != "allowed":
+		feedback = message(allowed.get("reason","unverified")); rebuild(); return
+	if choice == "healed": submit()
+	else: prompt = true; _focus = "duration"; rebuild()
+func submit() -> void:
+	if not active(): return
+	var value: String = _edit.text if is_instance_valid(_edit) else ""
+	var result: Dictionary = shell.core.rest.start(mode,value)
+	if result.get("kind") == "cancelled": prompt = false; feedback = ""; rebuild(); return
+	if not result.ok or result.get("kind") == "blocked":
+		feedback = message(result.get("reason","unverified")); rebuild(value); return
+	prompt = false; feedback = ""; _focus = "stop"; refresh(); rebuild()
+func message(reason: String) -> String:
+	return localized("reason."+reason,shell.core.rest.policy.reasons.get(reason,{"message":reason}).message)
+static func elapsed_text(ms: int) -> String:
+	return "%dh %02dm %02d.%03ds" % [ms/3600000,(ms/60000)%60,(ms/1000)%60,ms%1000]
+func refresh() -> void:
+	if layer.is_empty(): return
+	var p: Dictionary = shell.core.rest.projection()
+	var phase: String = p.get("phase","")
+	if p.get("settled",false) and p.get("reason") == "dead": close(); return
+	if phase != _phase:
+		_phase = phase
+		if phase in ["settled","failed"]: prompt = false; feedback = ""
+		# Advancing/segment/hour are one counter view; don't destroy focused Stop.
+		if phase in ["settled","failed"] or buttons.has("timed"): rebuild()
+	if is_instance_valid(_counter): _counter.text = str(p.get("completed_sleep_hours",0) if p.get("mode") == "healed" else p.get("remaining_hours",0))
+	if is_instance_valid(_elapsed): _elapsed.text = label("elapsed")+": "+elapsed_text(p.get("elapsed_ms",0))
+func _process(delta: float) -> void:
+	if layer.is_empty(): return
+	visible = active() and shell.quit_phase.is_empty()
+	if visible and not _was_foreground:
+		if prompt and is_instance_valid(_edit): _edit.grab_focus()
+		elif buttons.has(_focus): buttons[_focus].grab_focus()
+	_was_foreground = visible
+	if not visible: return
+	var view_scale: float = shell.host.controller.providers.view_composition.effective_ui_scale()
+	if get_viewport_rect().size != _last_size or view_scale != _scale: geometry(view_scale)
+	_poll += delta
+	if _poll > 0.25 and not shell.core.rest.active() and shell.core.rest.projection().is_empty():
+		_poll = 0; _poll_eligibility()
+		for key in _eligibility:
+			if buttons.has(key): buttons[key].tooltip_text = label(key)+("" if _eligibility[key].get("kind") == "allowed" else " - "+message(_eligibility[key].get("reason","unverified")))
+	refresh()
+func geometry(view_scale: float) -> void:
+	_last_size = get_viewport_rect().size; _scale = view_scale
+	if not is_instance_valid(_canvas): return
+	var fit := minf(_last_size.x/320.0,_last_size.y/240.0)
+	# Enlarge the compact controls independently, bounded by their actual content.
+	var factor := minf(fit*view_scale,minf(_last_size.x/252.0,_last_size.y/190.0))
+	_canvas.scale = Vector2(factor,factor*1.2)
+	_canvas.position = (_last_size-Vector2(320,240)*factor)/2
+func ink(parent: Control, text: String, rect: Rect2, wrapped := false) -> Label:
+	var node := Label.new()
+	# Set wrapping before text/size: an unwrapped minimum would permanently
+	# enlarge the detached label before the next layout notification.
+	if wrapped: node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.text = text; node.position = rect.position; node.size = rect.size
+	node.add_theme_font_override("font",shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font))
+	node.add_theme_font_size_override("font_size",7)
+	node.add_theme_color_override("font_color",Color("f3ef2c"))
+	node.add_theme_color_override("font_shadow_color",Color("5d4d0c"))
+	node.add_theme_constant_override("shadow_offset_x",1); node.add_theme_constant_override("shadow_offset_y",1)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE; node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Whole-label fallback uses the existing language presentation owner.
+	var font: Font = node.get_theme_font("font")
+	for index in text.length():
+		if text.unicode_at(index) not in [10,13,32] and not font.has_char(text.unicode_at(index)):
+			var localized: Dictionary = shell.host.controller.providers.presentation.literal(text,"small-ui")
+			node.text = localized.text; node.add_theme_font_override("font",localized.font); break
+	parent.add_child(node); return node
+func button(parent: Control, id: String, text: String, rect: Rect2, callback: Callable, sprite := false) -> Button:
+	var node := Button.new(); node.position = rect.position; node.size = rect.size
+	node.tooltip_text = text; node.set_meta("accessible_label",text)
+	node.add_theme_font_size_override("font_size",7)
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
+		if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1)
+		node.add_theme_stylebox_override(state,style)
+	parent.add_child(node); buttons[id] = node
+	if not sprite: ink(node,text,Rect2(Vector2.ZERO,rect.size))
+	elif _label_override or (id in ["timed","healed","loiter","stop"] and text != shell.core.rest.policy.labels[id]):
+		var atlas := AtlasTexture.new(); atlas.atlas = _textures.selection; atlas.region = Rect2(5,2,40,8)
+		var stone := TextureRect.new(); stone.texture = atlas; stone.position = Vector2.ONE; stone.size = rect.size-Vector2(2,2); stone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; stone.mouse_filter = Control.MOUSE_FILTER_IGNORE; node.add_child(stone)
+		var caption := ink(node,text,Rect2(2,1,rect.size.x-4,rect.size.y-2),true); caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		caption.size = rect.size-Vector2(4,2); caption.clip_text = true
+		# Classic bitmap fonts have fixed glyph metrics. Fit a wrapped caption's
+		# height explicitly; font_size alone cannot shrink those native glyphs.
+		var lines := caption.get_line_count()
+		var text_height := float(lines*caption.get_line_height()+maxi(0,lines-1)*caption.get_theme_constant("line_spacing"))
+		caption.scale.y = minf(1.0,(rect.size.y-2)/maxf(1.0,text_height))
+		caption.size.y = (rect.size.y-2)/caption.scale.y
+	var generation := _generation
+	node.pressed.connect(func():
+		if active() and generation == _generation: click(); callback.call())
+	node.focus_entered.connect(func(): _focus = id)
+	node.size = rect.size
+	return node
+func image_at(id: String, rect: Rect2) -> void:
+	var node := TextureRect.new(); node.texture = _textures[id]; node.position = rect.position; node.size = rect.size
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(node)
+func popup(text: String, numeric: bool, value: String, dismiss := Callable()) -> void:
+	var panel := Panel.new(); panel.position = Vector2(40,97); panel.size = Vector2(240,78 if numeric else 70)
+	var parchment: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
+	if parchment != null: panel.add_theme_stylebox_override("panel",parchment)
+	_canvas.add_child(panel)
+	var words := ink(panel,text,Rect2(10,9,220,35)); words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var scroll := ScrollContainer.new(); scroll.position = Vector2(10,9); scroll.size = Vector2(220,24 if numeric else 35)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; scroll.focus_mode = Control.FOCUS_ALL
+	panel.add_child(scroll); panel.remove_child(words); scroll.add_child(words)
+	words.position = Vector2.ZERO; words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if numeric:
+		_edit = LineEdit.new(); _edit.name = "RestHours"; _edit.text = value; _edit.position = Vector2(98,34); _edit.size = Vector2(44,12)
+		_edit.add_theme_font_override("font",shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)); _edit.add_theme_font_size_override("font_size",7)
+		_edit.add_theme_stylebox_override("normal",StyleBoxEmpty.new()); _edit.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+		_edit.max_length = 16; _edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		panel.add_child(_edit); _edit.size = Vector2(44,12); _edit.text_submitted.connect(func(_text): submit())
+		button(panel,"confirm",label("confirm"),Rect2(70,56,40,12),submit)
+		button(panel,"cancel",label("cancel"),Rect2(128,56,48,12),back)
+		_edit.call_deferred("grab_focus")
+	else: button(panel,"dismiss",label("confirm"),Rect2(100,52,40,12),dismiss if dismiss.is_valid() else close)
+func rebuild(value := "") -> void:
+	if layer.is_empty(): return
+	if is_instance_valid(_edit) and value.is_empty(): value = _edit.text
+	_generation += 1; buttons.clear(); _edit = null; _counter = null; _elapsed = null
+	if is_instance_valid(_canvas): _canvas.free()
+	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_canvas)
+	var shade := ColorRect.new(); shade.color = Color.BLACK; shade.size = Vector2(10000,10000); shade.position = Vector2(-5000,-5000)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP; _canvas.add_child(shade)
+	var p: Dictionary = shell.core.rest.projection()
+	if shell.core.rest.active() or p.get("settled",false):
+		image_at("past" if p.mode == "healed" else "remaining",Rect2(107.5,50,105,41))
+		_counter = ink(_canvas,"",Rect2(111.5,62,16,8))
+		button(_canvas,"stop",label("stop"),Rect2(140.5,76,40,10),func(): shell.core.rest.stop(p.activity),true)
+		_elapsed = ink(_canvas,"",Rect2(10,94,300,10))
+		if p.get("phase") == "failed":
+			popup(message("unverified"),false,"")
+			buttons.dismiss.queue_free(); buttons.erase("dismiss")
+			button(_canvas,"retry",label("retry"),Rect2(90,153,140,14),func(): shell.core.rest.retry(); refresh())
+			_focus = "retry"
+		elif p.get("settled",false):
+			popup(message(p.reason)+"\n"+label("elapsed")+": "+elapsed_text(p.elapsed_ms),false,"")
+			buttons.stop.disabled = true; _focus = "dismiss"
+			_elapsed.visible = false
+	else:
+		var native_size: Vector2 = _textures.selection.get_size()
+		var x: float = (320-native_size.x)/2
+		image_at("selection",Rect2(x,50,native_size.x,native_size.y))
+		for spec in [["timed",4],["healed",53],["loiter",102]]:
+			var choice: String = spec[0]
+			var control := button(_canvas,choice,label(choice),Rect2(x+spec[1],63,48,24),choose.bind(choice),true)
+			var permitted: Dictionary = _eligibility.get(choice,{})
+			if permitted.get("kind") != "allowed": control.tooltip_text += " - "+message(permitted.get("reason","unverified"))
+		button(_canvas,"back",label("back"),Rect2(140,150,40,10),close)
+		if prompt: popup(label("hours")+" (0-"+str(int(shell.core.rest.policy.modes[mode].limit))+")\n"+feedback,true,value)
+		elif not feedback.is_empty():
+			popup(feedback,false,"",func(): feedback = ""; _focus = mode; rebuild())
+			_focus = "dismiss"
+		if prompt or not feedback.is_empty():
+			for key in ["timed","healed","loiter","back"]: buttons[key].disabled = true
+	geometry(shell.host.controller.providers.view_composition.effective_ui_scale())
+	if buttons.has(_focus): buttons[_focus].call_deferred("grab_focus")
+	refresh()
+func route(event: InputEvent) -> bool:
+	if not active() or not shell.quit_phase.is_empty(): return false
+	var binding: Dictionary = shell.action_input.physical_binding(event)
+	if binding.is_empty(): return false
+	var code: int = binding.code
+	var family: String = binding.kind
+	var pressed: bool = binding.pressed
+	var echo: bool = binding.echo
+	var action: String = binding.action
+	if family in ["mouse","trigger"] and action != "rest": return false
+	var identity := family+str(code)
+	if not pressed: _down.erase(identity); return false
+	if echo or _down.has(identity): return true
+	_down[identity] = true
+	if code == KEY_ESCAPE or action in ["rest","ui_back"]: back(); return true
+	if prompt: return false # LineEdit/GUI owns numeric input, Tab and Enter.
+	var p: Dictionary = shell.core.rest.projection()
+	if p.get("phase") == "failed": return false
+	if p.get("settled",false):
+		if code in [KEY_ENTER,KEY_SPACE]: click(); close(); return true
+		return false
+	if not feedback.is_empty():
+		if code in [KEY_ENTER,KEY_SPACE]: feedback = ""; rebuild(); return true
+		return false
+	var shortcuts: Dictionary = shell.core.rest.policy.shortcuts
+	if shell.core.rest.active():
+		if code == OS.find_keycode_from_string(shortcuts.stop): click(); shell.core.rest.stop(p.activity); return true
+	else:
+		for choice in ["timed","healed","loiter"]:
+			if code == OS.find_keycode_from_string(shortcuts[choice]): click(); choose(choice); return true
+	return false

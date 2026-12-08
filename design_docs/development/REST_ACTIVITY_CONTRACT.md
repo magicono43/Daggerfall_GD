@@ -1,0 +1,204 @@
+# PH-16 R1 — bounded dungeon rest contract
+
+This is the issued [PH-16 R1 assignment](handoffs/PH-16-R1-REST-SYSTEM-PROMPT.md),
+a scoped IMP-039 contribution. It does not dispatch/complete parent IMP-039,
+PH-16 as a whole, PH-29, full SAVE, or a milestone. Progression, timed effects,
+quest deadlines, lodging, legal camping and generated encounters retain their
+real-owner integration obligations. See the [execution ledger](evidence/PH-16-R1-2026-12-08.md).
+
+## Normal entry and authority
+
+Explore Privateer's Hold uses the stock remappable `rest` action (R). UI opens a
+selection window; no time, healing, Medical, placement or encounter roll is caused
+by opening, querying or cancelling it. The three modes are `timed`, `healed` and
+`loiter`. Numeric modes accept whole hours, with zero cancelling. Stock limits
+are 99 sleep / 3 loiter. Heal-until has no generic duration limit.
+
+`SessionLifecycle.rest` is TIME's coordinator. `calendar_clock.gd` remains the
+sole timestamp/fraction writer. CORE owns suspension, lifecycle and save admission;
+WORLD/LOC/MOVE supply the actual qualified dungeon, physical poses and geometry.
+NPC supplies current hostility/pursuit, COMBAT current unfinished attacks, CHAR
+current living state/recovery/practice, and RULE the existing recovery formulas.
+UI/AV present projections and sound feedback. No rest teleport, fake effect
+provider, placeholder advancement, practice reset or level award is installed.
+
+The current PH composition explicitly inventories every enabled service in
+`rest.participants.inventory`. It has real CHAR recovery, NPC sensing/movement,
+COMBAT, ITEM, WORLD/LOC and ordinary TIME. There is no enabled production MAGIC,
+QUEST, ECON/LAW rest restriction, calendar encounter generator or CHAR-013 owner.
+`rest.capabilities` identifies inactive end purposes rather than pretending they
+succeeded. A required MAGIC/QUEST/ECON/LAW service without a rest declaration
+fails activation. Declared calendar due work must bind the actual TIME scheduler;
+unsupported physical-interval/native scheduler compositions still fail their
+existing gate. An enabled participant cannot be omitted to make rest appear safe.
+
+## Gates, clock and ordering
+
+The rest menu owns exact-session `time-activity:rest` simulation/input suspension.
+Its UI layer owns input only. TIME can therefore exclude only its legitimate
+activity hold; it never excludes all windows or globally unpauses. Active rest
+also owns `rest:settlement` save/admission restriction. A covering view adds the
+coordinator's `rest:covered` simulation hold, including with no ordinary UI pause.
+Focus loss, pause, loading, device/recovery and other independent holds remain.
+
+The shell contributes no ordinary calendar, AI/movement or CHAR activity interval
+in a rest-owned frame. Prior actual MOVE debt is settled at opening through the
+existing performed-work preparation; there is no fabricated movement or drain.
+NPC pursuit memory uses eligible simulation time and cannot expire merely because
+rest accelerates the calendar. Ordinary AI is not replayed per skipped minute.
+
+One fresh paced request is at most the resolved segment (stock 600,000 game ms).
+It ends earlier at an hour, requested endpoint or a guard cutoff; the TIME
+scheduler splits further for declared exact due work. Delayed frames never loop
+to catch up. Pacing is a presentation gate, capped to 0.05 seconds contribution
+per update; it is not a source of game-time duration. Stop is accepted while
+already-committed settlement is executing, seals no future segment, and lets that
+eligible committed work finish. Required gameplay settles while independently
+paused; new instants do not pass independent holds.
+
+At each endpoint: settle TIME due consequences and required delivery release;
+requery current eligibility; apply the coherent eligible CHAR hour; requery the
+heal-until goal/changed restrictions; then finish or request another segment.
+A veto/death at an hour boundary prevents its recovery and Medical. A valid final
+hour recovers once. Partial elapsed carries across splits of this activity and
+never into a new request. Calendar fractional progress is preserved exactly.
+
+Technical failure retains only unfinished work and offers explicit Retry
+settlement. Pure query recovery does not silently restart sleep. Uncertain
+mutations reconcile their assigned result or obtain explicit `not-applied` /
+`retry_authorized:true` before retrying. A removed required participant fails
+closed. Stop/completion cannot bypass required release. Death supersedes ordinary
+feedback and excludes living-sleep end actions; assigned effects still reconcile.
+Shutdown requests Stop and waits for required settlement, with recovery reachable.
+
+## Current threat policy
+
+`NPC.sensing.rest_threat` is purpose-specific and pure. It scans the current
+resident directory, checked CHAR living/activation state, relationship owner,
+actual MOVE poses and sensing tracks. It does not reinterpret `sensing.alert()`
+as rest permission or depend on an alert's calendar decay.
+
+Stock tuning is 6 native metres for an eligible hostile regardless of sight,
+24 metres for an aware hostile, and any still-active pursuit of this player.
+This is explicit project tuning informed by DFU's proximity/awareness distinction,
+not a Unity-unit conversion or original-executable fidelity claim. Current
+simulation pursuit memory survives brief occlusion. Defeated/inactive actors and
+nonhostile/allied actors are excluded according to current relationship/retaliation
+semantics. The bounded profile has no fabricated pacification or faction owner.
+Untriggered source markers alone do not count as an enemy or encounter opportunity.
+Missing required relationship, actor, body or provider facts fail verification.
+UI receives only structured generic `threat` / `unverified` reasons, never hidden
+enemy identities, counts or positions.
+
+## Recovery and future consumers
+
+CHAR's `rest_recovery.gd` calls shared `activity_owner.recovery_rates/recover`;
+exhaustion is not invoked. Current Medical, Endurance, effective maxima, preset
+or custom-career Rapid Healing and NoRegenSpellPoints are read for each hour.
+Stock PH classification is Darkness irrespective of lamps. Validated
+`interior-light` is an explicit alternate classification; measured brightness
+or arbitrary executable classification is unsupported. Existing `actor.baseline`
+recovery coefficients, Medical amount/cap and RULE hooks remain authoritative.
+All three pools plus Medical commit coherently; breath and ordinary activity
+remainders/clocks are untouched. Full-pool timed hours qualify. Loiter grants
+none of these sleep benefits. NoRegen magicka is excluded from heal-until;
+another missing pool with zero eligible rate explains unrecoverability. The native
+calendar endpoint is a real representational limit, not a sleep timeout.
+
+Session services can declare:
+
+```gdscript
+"rest_participant": {
+  "id": "stable-owner-handle", "version": 1,
+  "roles": ["guard"], "required": true, "fallback": "block"
+}
+```
+
+The actual ready session provider must implement `rest_current(session, version)`.
+Calls use the existing checked callback-error monitor, detached request data,
+current scope/content and declaration version. Supported roles:
+
+| Role | Checked methods and meaning |
+| --- | --- |
+| `guard` | Pure `rest_query(packet)` returns `kind: allowed/blocked/failed`, stable `reason`, positive `revision`, absolute game-ms `cutoff` or -1; optional `recovery` booleans for health/fatigue/magicka permission. The packet identifies session, actor, activity, mode, timestamp, phase and content. Permissions combine with AND; the class's NoRegen flag cannot be overridden away. |
+| `checkpoint` | Required CHAR only; `rest_apply_end`, `rest_end_outcome`, `rest_release_end`. One actual CHAR owner per purpose. Positive-elapsed living sleep completion, Stop and interruption qualify for a request. CHAR-013 must apply its own strict **more than 360 game minutes** and real progression rules; TIME supplies no fake cooldown check or award. |
+| `reroll` | Required MAGIC/ITEM only; same checked end methods. Stock qualification is seven completed elapsed sleep hours, independent of healing-hour credit. Living completion, Stop and interruption can qualify. The actual owner must restrict rerolls to eligible pending equipped effects, never all enchantments. |
+| `observer` | Optional `rest_observe(packet)` receives started/progress/recovery/settled projections. It supplies no required mutation/acknowledgement; failure does not repeat gameplay. |
+
+Guard reasons use configured numeric priority descending, then stable reason ID
+ascending. Message text and registration/dictionary order are not control flow.
+Optional guard failure uses its declared allow/block fallback; required failure
+stops verification. `remove(actual_owner, session, id)` releases registration;
+losing a required service invalidates verification until a coherent rebind.
+Session retirement removes all registrations and subscriptions.
+
+End requests include exact activity/session/actor/mode, original start, actual
+endpoint/elapsed game ms, completed elapsed sleep hours, credited recovery hours,
+terminal reason/phase and purpose. The real consumer checks
+`rest.end_current(actual_owner, original_request)`. Completion echoes the original
+request with `kind:completed`; reconciliation may instead establish exact
+`not-applied` with explicit retry permission. Release returns `ok:true` and is
+idempotent while the original request is current. Popup dismissal is never an
+award boundary. No historical checkpoints wait for a system installed later.
+
+The future CHAR-013 integration must bridge the existing relative
+`time-session-elapsed-v1` advancement-clock input to the absolute restored
+calendar endpoint before claiming its cooldown works across rest/native load.
+This slice retains raw practice and sends the end request only to a delivered
+declared consumer; it does not manufacture or rebase a progression timestamp.
+
+## Record purpose and release
+
+| Owner / record | Purpose and consumers | Release condition / SAVE |
+| --- | --- | --- |
+| TIME rest `_work` | One current mode/endpoints, hour count, phase, stop flag, at most one segment/hour/end request and assigned result, finite remaining end purposes; calendar, CHAR and required end owners consume it | Required work and releases finish; then clear. Active/pending capture and lifecycle replacement reject. Never serialized. |
+| TIME rest `_outcome` | One current UI/optional observer delivery with actual elapsed and reason | Dismissal/window close, next opening or session retirement. No gameplay authority and no native record. |
+| CHAR rest `pending` | One coherent hourly pool/Medical result awaiting TIME acknowledgement | Exact current TIME release. Other CHAR writes wait; no saved hour/tick receipts. |
+| TIME calendar activity receipt | Exact segment result until the initiating owner accepts it | `release_activity(owner, original_request)` after settlement. Lost release return is idempotent under the same current owner request. |
+| TIME ordinary receipt/cursor | Proof for current interval's real consumers | CORE releases previous delivered interval before minting the next. Native MOVE retains its own necessary performed proof. One scalar delivered cursor rejects obsolete intervals; no per-frame historical set. |
+| TIME scheduler operation | Current owner cursors, one candidate per provider, current same-instant precedence, uncertain/release delivery and last pass | Consume `calendar_release_due(original_packet)` before later work; requester release clears terminal pass delivery. No cumulative occurrence/pass ledger. Explicit `recover` re-reads a pure failed plan from current cursors. |
+| End owner pending result | Assigned checkpoint/effect result while TIME still needs it | Checked `rest_release_end`; thereafter only real gameplay facts survive. Absent owners retain nothing. |
+| Enabled service inventory/capabilities | Current composition and diagnostic capability honesty | Rebind or session retirement. Not SAVE and not an event history. |
+
+Actual pools, raw practice, current NPC memory, corpse/death identity and other
+useful owner facts retain their existing gameplay lifetimes. Do not clear them
+when temporary processing work is released.
+
+## DATA, presentation and SAVE
+
+`time.rest:policies/dungeon` / `rest-policy-v1` validates modes, limits, per-segment
+pacing, segment size, supported environment/partial policy, safety, reasons,
+labels, dialog shortcuts, view provider and future end routing. Installed packages
+and captured loose overrides use normal DATA precedence/atomic publication.
+Malformed/unknown executable policies fail; no per-frame catalog rebuilding occurs.
+`rest.csv` publishes text collection `rest`, with `label.*` and `reason.*` keys.
+An explicit localized/catalog override wins; the shipped English authoring
+fallback does not erase a policy's literal label/message override.
+
+Classic REST00I0/REST01I0/REST02I0 images resolve through existing external classic
+access and media targets `rest.selection`, `rest.past`, `rest.remaining` (image).
+No proprietary pixels are copied into the repository. The black backdrop,
+native y=50 panels, classic bitmap font, 1.2 aspect correction and nearest sampling
+are retained. The compact canvas and actual hit regions scale together, bounded
+by the viewport. Modified/localized labels overlay the relevant stone button.
+Counters use actual committed hours and exact subhour elapsed information remains
+visible. Numeric/terminal parchment surfaces support text scrolling and focus;
+required selection controls cannot activate behind their prompt.
+
+The package-attested `rest_views.stage(provider, version, factory)` accepts the
+existing trusted registration model, not a new executable mod runtime. A factory
+returns a fresh unbound Control implementing `rest-view-v1`: bind, open, active,
+close, back, refresh, route, retire and capabilities, with the published twelve
+semantic target IDs. Signature/target validation precedes menu entry. A runtime
+creation failure preserves gameplay and offers an explicit built-in view for that
+opening; it neither changes configured precedence nor begins an activity. Required
+owner validation/Stop/recovery remain mandatory for a replacement view.
+
+Native SAVE is **settled-only**. While rest or required settlement is unfinished,
+save/quicksave cannot capture and load/return/replacement cannot abandon work.
+After completion/Stop/interruption, existing CHAR v4, calendar-clock v1, MOVE v4,
+NPC v3 and current other native owners capture their current facts. No new rest
+payload, migration, cached safe boolean, UI pacing or finished-action history is
+saved. Cold restore has zero offline time and no recovery/checkpoint replay; a
+new request uses fresh threat and restriction queries. General active scheduler
+SAVE and missing real-owner integrations remain unsupported.

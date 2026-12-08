@@ -1,5 +1,14 @@
 # Activity policy qualification — IMP-014 increment 3
 
+**PH-16 R1 lifetime refinement, 2026-12-08:** A consumed range uses the same checked
+`calendar_release_due(original_range_packet)` release as exact work. Retain only
+the current assigned result until release, not a completed-range journal. Rest
+uses actual exact scheduling where enabled, with labelled controlled due/end
+consumers in its focused course. See the
+[current rest contract](../../../design_docs/development/REST_ACTIVITY_CONTRACT.md);
+no real MAGIC/QUEST policy or general physical-interval/native scheduler gate is
+qualified by these fixtures. Older duplicate-history wording below is historical.
+
 The accepted chronological scheduler remains the fallback. No real rest, travel,
 prison, QUEST or MAGIC policy is installed by this increment. The controlled
 affine owner proves the extension through `SessionLifecycle.advance_calendar_request`.

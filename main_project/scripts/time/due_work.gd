@@ -31,7 +31,7 @@ func bind(services: Array) -> Dictionary:
 			if not error.is_empty(): return {"ok":false,"reason":error}
 			for method: String in ["calendar_range_current","calendar_apply_range","calendar_range_outcome"]:
 				if not provider.has_method(method): return {"ok":false,"reason":"Range policy lacks bound owner interface: "+method}
-		for method: String in ["calendar_schedule_current","calendar_next_due","calendar_due_current","calendar_apply_due","calendar_due_outcome"]:
+		for method: String in ["calendar_schedule_current","calendar_next_due","calendar_due_current","calendar_apply_due","calendar_due_outcome","calendar_release_due"]:
 			if not provider.has_method(method): return {"ok":false,"reason":"Missing required scheduler interface: "+method}
 		candidates[d.id] = {"provider":weakref(provider),"declaration":d.duplicate(true)}
 	var sorted: Array = candidates.keys()
@@ -92,6 +92,7 @@ func begin(key: String, request: Dictionary, duration: int, fraction: int, reaso
 	if _serial == Calendar.MAX: return {"ok":false,"kind":"rejected","reason":"Scheduler operation identity exhausted."}
 	_serial += 1
 	_passes.clear()
+	_terminal_passes.clear()
 	operation = {"key":key,"request":request.duplicate(true),"owner":weakref(owner),"serial":_serial,"scope":clock._scope,"start":clock._timestamp,"target":clock._timestamp+duration,"fraction":fraction,"initial_fraction":clock._fraction,"reason":reason,"duration":duration,"scan":0,"candidates":{},"cursors":{},"done":{},"instant_done":[],"instant":-1,"interrupted":false,"failed":false,"uncertain":{},"pass":0,"segment":0,"result":{}}
 	clock._scheduler_hold(true)
 	return process(owner,ticket())
@@ -180,6 +181,7 @@ func process(caller: Object, continuation: Dictionary) -> Dictionary:
 	else:
 		operation.result.continuation = ticket()
 		result.continuation = ticket()
+		_passes.clear() # Only the current consumer's last delivery can be retried.
 		_passes[continuation.pass] = result.duplicate(true)
 	return result
 
@@ -187,6 +189,12 @@ func _process_pass() -> Dictionary:
 	var clock: RefCounted = _clock.get_ref()
 	for work in budget:
 		if not active(): return {"ok":false,"kind":"rejected","reason":"Retired operation."}
+		if clock._core.get_ref().snapshot().status == "dead": operation.interrupted = true
+		if operation.has("release"):
+			var released := _call(operation.release.owner,"calendar_release_due",operation.release)
+			if not released.ok or released.value.get("ok") != true: return _fail("Required due-work delivery release failed.")
+			operation.erase("release"); operation.failed = false
+			continue
 		# Obligations at an already committed instant may settle under independent
 		# pause. Moving to another instant requires all independent gates clear.
 		if not operation.uncertain.is_empty():
@@ -231,7 +239,7 @@ func _process_pass() -> Dictionary:
 			if next.get("kind") != "none":
 				if next.size() != 4 or next.get("kind") != "due" or not Calendar.integer(next.get("timestamp"),operation.start+1,operation.target) or next.timestamp < clock._timestamp or not next.get("occurrence") is String or next.occurrence.is_empty() or next.occurrence.length() > 160 or not Calendar.integer(next.get("revision"),0,Calendar.MAX): return _fail("Invalid next-due projection.")
 				var identity: String = id+":"+next.occurrence
-				if operation.done.has(identity): return _fail("Provider returned a settled occurrence again.")
+				if operation.cursors.get(id,{}).get("occurrence") == next.occurrence: return _fail("Provider returned a settled occurrence again.")
 				if next.timestamp == operation.instant:
 					for completed: String in operation.instant_done:
 						if precedence[id].has(completed): return _fail("Late same-instant predecessor would violate settled order.")
@@ -304,6 +312,7 @@ func _process_pass() -> Dictionary:
 	return _result("pending-budget")
 
 func _ack(packet: Dictionary, value: Dictionary) -> void:
+	operation.release = packet.duplicate(true)
 	if packet.has("coverage"):
 		operation.cursors[packet.owner] = {"timestamp":packet.coverage.range_end,"occurrence":str(packet.coverage.last_index)}
 		operation.instant = packet.coverage.range_end
@@ -314,7 +323,6 @@ func _ack(packet: Dictionary, value: Dictionary) -> void:
 		operation.scan = 0
 		operation.candidates = {}
 		return
-	operation.done[packet.owner+":"+packet.occurrence] = true
 	operation.cursors[packet.owner] = {"timestamp":packet.timestamp,"occurrence":packet.occurrence}
 	operation.instant_done.append(packet.owner)
 	operation.interrupted = operation.interrupted or value.kind == "interrupted"
@@ -370,3 +378,14 @@ func retire() -> void:
 	bindings.clear()
 	order.clear()
 	precedence.clear()
+
+func release_completed(_owner: Object) -> void:
+	if not active() and not _running:
+		_terminal_passes.clear(); _passes.clear()
+
+## Explicit retry after a pure planning failure re-reads from settled owner cursors.
+func recover(caller: Object, continuation: Dictionary) -> Dictionary:
+	if _running or not active() or caller != operation.owner.get_ref() or continuation != ticket(): return {"ok":false}
+	if operation.failed and operation.uncertain.is_empty() and not operation.has("release"):
+		operation.failed = false; operation.scan = 0; operation.candidates = {}
+	return process(caller,continuation)

@@ -1,3 +1,18 @@
+## 2026-12-08 PH-16 R1 dungeon rest
+
+Compacted24 exact inactive owned rest roots after all launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed283 disposable
+files /17,364,563 logical bytes after verifying187 archived unique-input members
+and246 retained evidence hashes. Reports, original failures, source identities,
+fixtures and reviewed captures remain:294 files /3,571,821 logical bytes in run
+roots, excluding the small cleanup ledger; allocated storage unmeasured. No copied
+project/full build/export was created. Exact containment/no-reparse checks,
+pre-deletion manifests and verified archives guarded removal of isolated runtime
+storage. Earlier/unrelated roots, shared caches, real player storage and external/
+reference/base inputs were excluded. See [bounded evidence](evidence/PH-16-R1-2026-12-08.md)
+and `main_project/tests/.runs/ph-rest-dev/{owned-roots,cleanup-verification}.json`.
+No comprehensive/export or parent acceptance gate is closed.
+
 ## 2026-12-08 enemy cues, death silence and orc doors
 
 Compacted/audited 14 exact inactive owned population roots after all commands

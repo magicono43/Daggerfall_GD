@@ -23,6 +23,11 @@ var _real_settlement := false
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
+func rest_quiet() -> bool:
+	if _busy or not retired_obligations.is_empty() or not _outcomes.is_empty(): return false
+	for state: Dictionary in _states.values():
+		if not state.get("attack",{}).is_empty() or not state.get("admission",{}).is_empty() or not state.get("draws",{}).is_empty(): return false
+	return true
 func service_binding() -> Dictionary:
 	return {"role":"enemy-attacks","owner":"COMBAT","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["combat"]}
 func bind(scope: String, services: Array) -> Dictionary:

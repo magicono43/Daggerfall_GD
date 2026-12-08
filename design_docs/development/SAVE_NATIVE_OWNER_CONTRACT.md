@@ -16,6 +16,16 @@
 
 # Native local reconstruction owner records
 
+**PH-16 R1 rest boundary, 2026-12-08:**
+[Rest](REST_ACTIVITY_CONTRACT.md) is settled-only. Active advancement or required
+hour/end/release reconciliation blocks Save/quicksave and lifecycle replacement.
+Completion/Stop/interruption leaves current calendar/fraction, CHAR pools/raw
+practice and real owner facts for the existing native records. No rest payload,
+cached safety, pacing, completed hooks or migration is added; schema versions
+remain unchanged. Cold load performs no offline time/recovery/checkpoint replay.
+General active scheduler and later effects/progression SAVE remain unqualified.
+See the [focused ledger](evidence/PH-16-R1-2026-12-08.md).
+
 **M2 P2 integration, 2026-12-02:** P2 adds the bounded dungeon/scenario variant of `world-local-native-v1`, explicit exact disabled physical/player records within the existing rules schemas, and a bounded retained MOVE gait-direction codec. Existing exterior enabled-combat policy/origin validation stays intact. Saved walking capability, required scenario/content and no-opponent/no-grant constraints are checked before teardown; restore uses the saved pose/history/visit rather than fresh entry. See the
 [P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

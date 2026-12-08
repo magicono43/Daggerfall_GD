@@ -148,6 +148,15 @@ authorization.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-16 R1 bounded contribution, 2026-12-08:** Ordinary PH Rest now has the DFU
+selection/prompt/counter flow, TIME-owned sleep/loiter, CHAR recovery/Medical,
+current NPC/COMBAT guards, scoped future consumers and settled-only continuation.
+See [execution and remaining gates](evidence/PH-16-R1-2026-12-08.md) and the
+[owner/lifetime contract](REST_ACTIVITY_CONTRACT.md). This contributes to
+PH-16/20/22. Full progression/PH-29, real effects/quests/lodging/legal/encounter
+integrations, user review and parent/milestone/comprehensive/export gates remain
+open. IMP-049 remains a later encounter integration, not a circular rest prerequisite.
+
 **PH-07/08 P2 implemented, 2026-12-07 — user review open:** The six original bats
 now use shared dry flight, full-height open-door alignment, ordinary melee,
 bounded remains/custody and native reconstruction. The stock 17-source random

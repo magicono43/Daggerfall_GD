@@ -1,5 +1,18 @@
 # Chronological due work — IMP-014 increment 2
 
+**PH-16 R1 interface/lifetime update, 2026-12-08:** Providers now implement checked
+`calendar_release_due(original_packet) -> {ok:true}` after assigned exact/range
+work is accepted. Failed release holds settlement and supports explicit retry;
+never discard its mutation receipt first. One current cursor per owner and the
+last consumer pass replace cumulative occurrence/pass histories. Requester
+release clears completed pass delivery. `recover(caller, ticket)` can re-read a
+pure failed plan from current settled cursors without replaying mutations.
+The [rest contract](../../../design_docs/development/REST_ACTIVITY_CONTRACT.md)
+supersedes older session-long retention descriptions below. Existing controlled
+providers without this new release interface need adaptation when requalified;
+their historical reports are not current passes. No broad scheduler matrix or
+active scheduler SAVE qualification is claimed here.
+
 The [increment-3 range policy extension](ACTIVITY_POLICIES.md) qualifies explicit
 controlled activity policies alongside this accepted chronological fallback.
 Statements below excluding bulk/holidays describe increment 2's delivered scope.

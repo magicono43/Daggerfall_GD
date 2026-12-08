@@ -262,6 +262,14 @@ Earlier list-pending statements below are historical stages.
 
 # Implementation readiness
 
+**PH-16 R1 scoped execution, 2026-12-08:** See the
+[rest ledger](evidence/PH-16-R1-2026-12-08.md) and
+[owner contract](REST_ACTIVITY_CONTRACT.md). This is a bounded IMP-039 rest
+contribution to ordinary PH play. Full IMP-039 remains not dispatchable; absent
+progression/MAGIC/QUEST/lodging/encounter owners and parent/joint/milestone gates
+are not inferred from its controlled interface fixtures. Comprehensive checks
+and Windows exports await explicit scope authorization.
+
 **IMP-012 increment 2 execution, 2026-11-24:** See [execution evidence](evidence/IMP-012-increment-2-2026-11-24.md). Authorized posture/surface work is
 implemented and machine-qualified in the documented controlled scope; [human review](evidence/IMP-012-INCREMENT-2-REVIEW-2026-11-24.md)
 records all eight checks PASS, reported by the user on 2026-11-24. MOVE-007-D10 selects a reviewed list for special steep dungeon ramps;

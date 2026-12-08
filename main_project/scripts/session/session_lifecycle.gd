@@ -142,6 +142,7 @@ var _prevention_binding: Dictionary = {}
 var _effects_binding: WeakRef
 var player_actor := ""
 var calendar: RefCounted
+var rest: RefCounted
 var _calendar_owner: WeakRef
 var _calendar_interval := 0
 var _calendar_eligibility := 0
@@ -189,6 +190,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(corpses.retire_scope)
 	interactions = preload("res://scripts/move/world_interaction.gd").new(self)
 	retiring.connect(interactions.retire_scope)
+	rest = preload("res://scripts/time/rest_activity.gd").new(self)
+	retiring.connect(rest.retire)
 
 ## Accounted eligible simulation nanoseconds, after CORE rate. MOVE activity
 ## proofs, slow cadence and wall-clock gaps never feed this single writer path.
@@ -203,6 +206,7 @@ func bind_calendar_source(owner: RefCounted) -> bool:
 
 func calendar_interval(owner: RefCounted, eligible_ns: Variant) -> Dictionary:
 	if _calendar_owner == null or _calendar_owner.get_ref() != owner or calendar.committing() or busy() or _publishing or _finishing or not gates.simulation() or not preload("res://scripts/time/calendar.gd").integer(eligible_ns,0,9223372036854775807): return {}
+	if not _calendar_current.is_empty(): calendar.release_ordinary(owner,_calendar_current)
 	_calendar_interval += 1
 	_calendar_current = {"session":_state.session,"interval":_calendar_interval,"elapsed_ns":eligible_ns,"eligibility":_calendar_eligibility,"provider":_calendar_provider_serial}
 	return _calendar_current.duplicate(true)
@@ -302,6 +306,7 @@ func ticket() -> Dictionary:
 	return {} if not busy() else {"id": _operation.intent.id, "generation": _operation.generation, "scope": _operation.scope}
 
 func request(intent: Dictionary) -> Dictionary:
+	if rest.pending(): return {"kind":"busy","reason":"Finish rest and required settlement before replacing this session."}
 	if not _plain_data(intent):
 		return {"kind": "invalid", "reason": "Intent must contain immutable value data, not runtime objects."}
 	var captured := intent.duplicate(true)
@@ -752,7 +757,10 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if calendar.definitions != null:
-		var calendar_bindings: Dictionary = calendar.bind_activities(result.services)
+		var rest_bound: Dictionary = rest.bind(_state.session,result.services)
+		var calendar_services: Array = result.services.duplicate()
+		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
+		var calendar_bindings: Dictionary = calendar.bind_activities(calendar_services) if rest_bound.ok else rest_bound
 		if not calendar_bindings.ok:
 			_commit({"ready":false,"phase":"replacement"},calendar_bindings.reason)
 			_cleanup_scope(_state.session,"failure")
@@ -1096,6 +1104,7 @@ func dispose() -> void:
 	reconstruction.dispose()
 	completion.dispose()
 	creation.dispose()
+	rest.dispose()
 	# Application/test owner invokes after scopes end; break owned subscriptions.
 	calendar.dispose()
 	_calendar_owner = null

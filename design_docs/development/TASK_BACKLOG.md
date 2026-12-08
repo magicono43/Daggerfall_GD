@@ -258,6 +258,13 @@ Earlier list-pending statements below are historical stages.
 
 # Implementation backlog
 
+**PH-16 R1 rest contribution, 2026-12-08:**
+[Execution/deferred evidence](evidence/PH-16-R1-2026-12-08.md) records the issued
+bounded IMP-039 path and its real PH entry, recovery, threat, presentation and
+settled continuation scope. Parent IMP-039 and PH-16/20/22/29 status is unchanged;
+this does not supply full progression or absent real systems, close a milestone,
+or authorize a comprehensive checkpoint/export.
+
 **IMP-012 increment 2 execution, 2026-11-24:** See [execution evidence](evidence/IMP-012-increment-2-2026-11-24.md). Authorized posture/surface work is
 implemented and machine-qualified in the documented controlled scope; [human review](evidence/IMP-012-INCREMENT-2-REVIEW-2026-11-24.md)
 records all eight checks PASS, reported by the user on 2026-11-24. MOVE-007-D10 selects a reviewed list for special steep dungeon ramps;

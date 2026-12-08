@@ -1,0 +1,31 @@
+{
+  "domain": "time.rest", "path": "policies", "operation": "add",
+  "entries": [{"id": "dungeon", "value": {
+    "schema": "rest-policy-v1", "view": "stock.rest-v1", "environment": "interior-darkness",
+    "partial_hour": "discard", "loiter_recovery": false,
+    "segment_ms": 600000, "checkpoint": true, "reroll_hours": 7,
+    "modes": {
+      "timed": {"enabled": true, "limit": 99, "pace_seconds": 0.075},
+      "healed": {"enabled": true, "limit": 0, "pace_seconds": 0.075},
+      "loiter": {"enabled": true, "limit": 3, "pace_seconds": 0.125}
+    },
+    "safety": {"near_metres": 6, "aware_metres": 24, "pursuit": "simulation-memory"},
+    "reasons": {
+      "complete": {"priority": 0, "message": "You have finished resting."},
+      "stopped": {"priority": 10, "message": "You stopped resting."},
+      "restricted": {"priority": 40, "message": "You cannot rest now."},
+      "site": {"priority": 50, "message": "Rest is unavailable at this site."},
+      "clock-limit": {"priority": 80, "message": "The calendar cannot advance further."},
+      "unrecoverable": {"priority": 60, "message": "A required pool cannot recover through rest."},
+      "threat": {"priority": 70, "message": "Enemies are nearby."},
+      "unverified": {"priority": 90, "message": "Unable to verify rest conditions. Required settlement needs recovery."},
+      "dead": {"priority": 100, "message": "You never awaken."}
+    },
+    "labels": {
+      "timed": "Rest for a while", "healed": "Rest until healed", "loiter": "Loiter",
+      "stop": "Stop", "back": "Back", "hours": "How many hours?", "elapsed": "Elapsed",
+      "retry": "Retry settlement", "confirm": "OK", "cancel": "Cancel"
+    },
+    "shortcuts": {"timed": "F", "healed": "U", "loiter": "L", "stop": "S"}
+  }}]
+}

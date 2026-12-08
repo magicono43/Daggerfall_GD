@@ -558,6 +558,9 @@ func retire_scope(scope: String) -> void:
 	_bow = BowRecovery.new(); _bow_restores.clear(); _controlled_bow = false
 	_real_settlement = false; _continuation_packet.clear(); _continuation_done = false
 
+func rest_quiet() -> bool:
+	return not _unfinished() and _active.is_empty() and not _busy and not _calling and _operation.is_empty() and _receipts.is_empty() and _transitions.is_empty() and _bow.projection().is_empty()
+
 func native_capture() -> Dictionary:
 	if not _active.is_empty() or not _receipts.is_empty() or not _transitions.is_empty() or _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
 	if _provider == null and _actor.is_empty() and _profile.is_empty() and _profile_origin.is_empty() and not _contact_enabled and _receipts.is_empty() and _transitions.is_empty() and _active.is_empty() and _serial == 0 and not _drawn and _delay == {"left":0,"right":0}:

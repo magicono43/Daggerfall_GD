@@ -599,6 +599,31 @@ static func intercept_seconds(relative: Vector3, velocity: Vector3, speed: float
 	return result if is_finite(result) else -1.0
 func history(scope: String, observer: String, target: String) -> Dictionary:
 	return {"ok":true,"track":_tracks.get(observer,{}).get(target,{}).duplicate(true)} if scope == _scope else failure("stale")
+## Pure purpose-specific native-metre facts. Pursuit uses simulation memory,
+## never accelerated calendar decay. No hidden facts reach UI.
+func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
+	if scope != _scope or not _current(): return failure("rest_facts_unavailable")
+	var core: RefCounted = _core.get_ref()
+	var blocked := false
+	for enemy: String in core.enemies.sensory_roster(scope):
+		var npc: Dictionary = core.enemies.sensory_actor(scope,enemy,true)
+		var vital: Dictionary = core.actors.perception_capabilities(scope,enemy)
+		if not npc.ok or not vital.ok: return failure("rest_actor_unavailable")
+		if not npc.activated or not vital.living: continue
+		var relation := _relation(enemy,actor)
+		if not relation.ok: return relation
+		var retaliation: bool = _retaliation.get(enemy,{}).has(actor)
+		if not relation.allowed or not relation.quest_allowed or relation.protection or (not relation.hostile and not retaliation) or (relation.ally and not retaliation): continue
+		var player_pose := _pose(actor,npc.layout_ticket)
+		var enemy_pose := _pose(enemy,npc.layout_ticket)
+		if not player_pose.ok or not enemy_pose.ok: return failure("rest_pose_unavailable")
+		var distance: float = player_pose.position.distance_to(enemy_pose.position)
+		var track: Dictionary = _tracks.get(enemy,{}).get(actor,{})
+		var pursuing: bool = track.get("remaining",0) > 0
+		var aware: bool = not track.get("observation",{}).is_empty() and track.get("prior",false)
+		blocked = blocked or distance <= safety.near_metres or pursuing or (aware and distance <= safety.aware_metres)
+	return {"ok":true,"blocked":blocked,"revision":_revision,"relationship_revision":_relationship_revision,"simulation_ns":_elapsed}
+
 func alert(scope: String, dungeon: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
 	var clock: Dictionary = _core.get_ref().calendar.query()

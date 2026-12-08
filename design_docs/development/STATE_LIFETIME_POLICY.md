@@ -2,6 +2,14 @@
 
 # State lifetime policy
 
+**PH-16 R1, 2026-12-08:** The
+[rest contract](REST_ACTIVITY_CONTRACT.md) applies this policy to active rest,
+CHAR hour delivery, required end consumers and the calendar/scheduler paths it
+uses. CORE releases delivered ordinary intervals before minting the next;
+rest releases each settled segment/hour/end result. Only current owner cursors,
+uncertain work and one undismissed UI outcome survive for their stated purpose.
+No active-rest SAVE, completed tick/segment ledger or future-award backlog exists.
+
 User direction, 2026-12-02: tracking exists only while it has a practical purpose.
 Remove it when that purpose ends. This is the standing interpretation of owner
 requests, retained outcomes, retry safety and persistence in current/future work.

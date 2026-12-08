@@ -2,6 +2,15 @@
 
 # Current activity and exhaustion interfaces
 
+**PH-16 R1 rest, 2026-12-08:** `actors.rest` is the checked CHAR rest boundary.
+It reads current career flags/live values, shares RULE recovery arithmetic and
+coherently applies capped pools plus raw Medical per completed eligible sleep
+hour. It does not invoke exhaustion or reset breath/ordinary clocks. One assigned
+hour result lives only until TIME releases it; other CHAR writes wait for that
+acknowledgement. Native capture rejects active/pending rest. See the
+[owner/lifetime contract](../../../design_docs/development/REST_ACTIVITY_CONTRACT.md)
+and [focused evidence](../../../design_docs/development/evidence/PH-16-R1-2026-12-08.md).
+
 Use the [state lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md),
 [ordinary state contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
 and [combat/impact contract](../../../design_docs/development/COMBAT_IMPACT_STATE_CONTRACT.md).

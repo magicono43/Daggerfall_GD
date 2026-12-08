@@ -1,0 +1,20 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,rest,en,label.timed,add,en,false,false,,false,Rest for a while
+text-catalog-v1,text-token-v1,rest,en,label.healed,add,en,false,false,,false,Rest until healed
+text-catalog-v1,text-token-v1,rest,en,label.loiter,add,en,false,false,,false,Loiter
+text-catalog-v1,text-token-v1,rest,en,label.stop,add,en,false,false,,false,Stop
+text-catalog-v1,text-token-v1,rest,en,label.back,add,en,false,false,,false,Back
+text-catalog-v1,text-token-v1,rest,en,label.hours,add,en,false,false,,false,How many hours?
+text-catalog-v1,text-token-v1,rest,en,label.elapsed,add,en,false,false,,false,Elapsed
+text-catalog-v1,text-token-v1,rest,en,label.retry,add,en,false,false,,false,Retry settlement
+text-catalog-v1,text-token-v1,rest,en,label.confirm,add,en,false,false,,false,OK
+text-catalog-v1,text-token-v1,rest,en,label.cancel,add,en,false,false,,false,Cancel
+text-catalog-v1,text-token-v1,rest,en,reason.complete,add,en,false,false,,false,You have finished resting.
+text-catalog-v1,text-token-v1,rest,en,reason.stopped,add,en,false,false,,false,You stopped resting.
+text-catalog-v1,text-token-v1,rest,en,reason.threat,add,en,false,false,,false,Enemies are nearby.
+text-catalog-v1,text-token-v1,rest,en,reason.unverified,add,en,false,false,,false,Unable to verify rest conditions. Required settlement needs recovery.
+text-catalog-v1,text-token-v1,rest,en,reason.unrecoverable,add,en,false,false,,false,A required pool cannot recover through rest.
+text-catalog-v1,text-token-v1,rest,en,reason.dead,add,en,false,false,,false,You never awaken.
+text-catalog-v1,text-token-v1,rest,en,reason.restricted,add,en,false,false,,false,You cannot rest now.
+text-catalog-v1,text-token-v1,rest,en,reason.site,add,en,false,false,,false,Rest is unavailable at this site.
+text-catalog-v1,text-token-v1,rest,en,reason.clock-limit,add,en,false,false,,false,The calendar cannot advance further.

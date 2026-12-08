@@ -159,6 +159,15 @@ authorization. Source regions are not forced into one connected dungeon.
 
 # Privateer's Hold — recreation and vertical-slice review list
 
+**PH-16 R1 scoped rest, 2026-12-08:** The
+[issued assignment](handoffs/PH-16-R1-REST-SYSTEM-PROMPT.md) adds the normal
+remappable Rest route, DFU artwork/flow, real elapsed time/recovery/Medical,
+current threat checks and settled native continuation. See
+[execution/captures/review](evidence/PH-16-R1-2026-12-08.md) and the
+[contract](REST_ACTIVITY_CONTRACT.md). PH-16/20/22 receive this bounded
+contribution; none is accepted as a whole. PH-29 and real future-owner
+integrations remain open; no placeholder level or skill award is supplied.
+
 **PH-07/08 P2 implemented, 2026-12-07 — user review open:** All six preserved
 required bats now contribute ordinary dry flying/melee residents, giving 38 fresh
 residents and four remaining imp/archer exclusions. Stock bats cannot open/bash;

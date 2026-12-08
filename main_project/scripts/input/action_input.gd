@@ -197,6 +197,23 @@ func accept(event: InputEvent) -> bool:
 		_release(_id(value)) # Wheel steps are complete taps; no platform up required.
 	return accepted
 
+## Pure physical binding projection for a modal's opening-action toggle. It uses
+## the same selected device and held modifier identities as gameplay dispatch.
+## It does not admit or queue gameplay intent under the modal's input hold.
+func physical_binding(event: InputEvent) -> Dictionary:
+	var value := _identity(event)
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT] and event.device == selected_controller and _connected.has(event.device):
+		value = {"kind":"trigger","code":event.axis,"location":0,"device":event.device,"pressed":_trigger_down.get(event.axis,false),"echo":false}
+	if value.is_empty(): return {}
+	value.action = _resolve_value(value)
+	return value
+
+func _resolve_value(value: Dictionary) -> String:
+	var modifiers: Array = []
+	for held: Dictionary in _physical.values():
+		if held.kind == "key" and held.code in [KEY_SHIFT,KEY_CTRL,KEY_ALT]: modifiers.append("%d:%d" % [held.code,held.location])
+	return bindings.resolve(value.kind,value.code,value.location,modifiers)
+
 func _accept_value(value: Dictionary) -> bool:
 	var id := _id(value)
 	if not _physical.has(id): return false
@@ -204,11 +221,7 @@ func _accept_value(value: Dictionary) -> bool:
 	if physical.accepted or physical.epoch != _epoch: return false
 	physical.accepted = true # GUI-consumed presses never reach this boundary.
 	if not core.gates.gameplay_input(): return false
-	var modifiers: Array = []
-	for held: Dictionary in _physical.values():
-		if held.kind == "key" and held.code in [KEY_SHIFT,KEY_CTRL,KEY_ALT]:
-			modifiers.append("%d:%d" % [held.code,held.location])
-	var action: String = bindings.resolve(value.kind,value.code,value.location,modifiers)
+	var action := _resolve_value(value)
 	if action.is_empty(): return false
 	physical.action = action
 	last_device = "controller" if value.device >= 0 else "keyboard_mouse"
