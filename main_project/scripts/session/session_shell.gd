@@ -978,7 +978,7 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
-	if top.get("window") == "rest": rest_view.back(); return
+	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "save-picker" and save_picker != null:
 		if core.busy() and core.snapshot().phase in ["preflight","confirmation","disclosure"]: core.cancel(core.ticket())
 		else: save_picker.back()
@@ -1019,7 +1019,8 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") == "rest" and quit_phase.is_empty():
+	if windows.top().get("window") in ["rest","rest-blocked"] and quit_phase.is_empty():
+		if windows.top().window == "rest-blocked" and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
 		return

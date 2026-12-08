@@ -113,6 +113,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		reopen()
 		if stage == "mod": await mod_checks()
 		elif stage == "polish": await polish_checks()
+		elif stage == "followup": await followup_checks()
 		elif stage == "threat": await threat_checks()
 		elif stage == "ui": await ui_checks()
 		else:
@@ -659,6 +660,104 @@ func polish_checks() -> void:
 	confirm.pressed = false; host.get_viewport().push_input(confirm); await host.get_tree().process_frame
 	check("mapped controller Confirm submits inline prompt",false,view.prompt or rest.active())
 	shell.action_input.selected_controller = old_device; shell.action_input._connected.erase(77)
+	view.close()
+
+func followup_checks() -> void:
+	var view: Control = shell.rest_view
+	var rest: RefCounted = core.rest
+	view.close()
+	# Controlled physical input, actual current NPC/CHAR/MOVE safety facts.
+	var scope: String = core.snapshot().session
+	var player: Dictionary = shell.placement.sensory_pose(scope,core.world._ticket)
+	var enemy := ""
+	for id: String in core.enemies.sensory_roster(scope):
+		var read: Dictionary = core.enemies.sensory_actor(scope,id)
+		if read.ok and read.activated and read.reaction == "hostile": enemy = id; break
+	check("real source supplies hostile for admission",false,enemy.is_empty())
+	if enemy.is_empty(): return
+	var body: CharacterBody3D = core.enemies.placement._bodies[enemy].node
+	var original: Transform3D = body.global_transform
+	body.global_position = player.position+Vector3(0,0,2)
+	var before_time: int = core.calendar.query().timestamp
+	var before_pools := pools(); var before_medical := medical()
+	await press(KEY_R); shell.render()
+	check("blocked R opens information only","rest-blocked",shell.windows.top().get("window"))
+	check("blocked attempt has no selection/counter",true,not view.buttons.has("timed") and view._counter == null)
+	check("blocked attempt never starts activity",false,rest.active())
+	check("blocked popup preserves time",before_time,core.calendar.query().timestamp)
+	check("blocked popup preserves pools",before_pools,pools())
+	check("blocked popup preserves practice",before_medical,medical())
+	check("blocked popup keeps gameplay backdrop",false,host.get_node("StartupBackdrop").visible)
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	check("blocked popup retains normal HUD",false,shell.gameplay_hud._last_packet.get("vitals_only",true))
+	await polish_capture("rest-blocked-gameplay")
+	# Click far outside parchment through the actual input route, headless too.
+	var observation_hold: int = core.gates.acquire("controlled-threat-placement",scope,["simulation"])
+	await mouse_at(Vector2(20,20),true)
+	check("outside click dismisses blocked popup",false,view.active())
+	check("outside click cannot activate underlying gameplay",{},rest.projection())
+	body.global_transform = original
+	await press(KEY_R)
+	core.gates.release(observation_hold,"controlled-threat-placement")
+	check("fresh safe R opens selection","rest",shell.windows.top().get("window"))
+	var actor: Dictionary = core.actors._actors[core.player_actor]
+	for pool in ["health","fatigue","magicka"]: actor.record.current[pool] = actor.derived.limits[pool]
+	actor.record.current.health -= 1; actor.record.revision += 1
+	await press(KEY_U)
+	check("heal-until starts at counter zero","0",view._counter.text)
+	# Drive exactly one game segment while preventing additional presentation
+	# frames from requesting a new instant during this controlled observation.
+	while rest.projection().elapsed_ms == 0: rest.advance(0.05,true)
+	var partial: int = rest.projection().elapsed_ms
+	view.refresh()
+	check("partial elapsed is strictly below one game hour",true,partial > 0 and partial < 3600000)
+	check("subhour heal-until counter remains zero","0",view._counter.text)
+	rest.stop(rest.projection().activity); drive(); view.refresh()
+	check("subhour stopped counter remains zero","0",view._counter.text)
+	check("subhour sleep grants no Medical",before_medical,medical())
+	await polish_capture("rest-healed-subhour-zero")
+	await press(KEY_W)
+	check("ordinary key dismisses result",false,view.active())
+	key(KEY_W,false)
+	reopen(); start_owned("healed"); drive(); view.refresh()
+	check("one-point deficit completes at an actual game hour",3600000,rest.projection().elapsed_ms)
+	check("one completed game hour displays one","1",view._counter.text)
+	check("completed game hour earns one Medical",before_medical+1,medical())
+	await polish_capture("rest-healed-whole-hour-one")
+	var before_attack: int = core.player_combat._serial
+	var attack := InputEventMouseButton.new(); attack.button_index = MOUSE_BUTTON_RIGHT; attack.position = Vector2(20,20); attack.pressed = true
+	host.get_viewport().push_input(attack); await frames(2)
+	check("outside right click dismisses result",false,view.active())
+	check("dismissal click does not attack",before_attack,core.player_combat._serial)
+	attack.pressed = false; host.get_viewport().push_input(attack)
+	reopen()
+	for pool in ["health","fatigue","magicka"]: actor.record.current[pool] = actor.derived.limits[pool]
+	actor.record.revision += 1
+	await press(KEY_U)
+	check("already healed finishes with zero actual time",0,rest.projection().elapsed_ms)
+	check("already healed counter remains zero","0",view._counter.text)
+	await mouse_at(Vector2(20,20),true); reopen()
+	await press(KEY_F); await mouse_at(Vector2(20,20),true)
+	check("outside click does not cancel numeric entry",true,view.prompt and not rest.active())
+	await press(KEY_ESCAPE)
+	# Required settlement still needs explicit recovery, not dismiss-anywhere.
+	var failing := Hook.new(); failing.core = core; failing.scope = scope
+	rest.participants.bind(scope,[failing.service("controlled-query-failure",["guard"])])
+	start_owned("timed"); failing.query_failed = true
+	drive(); view.refresh()
+	check("query failure retains required recovery","failed",rest.projection().phase)
+	await mouse_at(Vector2(20,20),true)
+	check("outside click cannot abandon required settlement",true,rest.active() and view.active() and not view._dismiss_action.is_valid())
+	failing.query_failed = false; rest.retry(); drive(); view.refresh()
+	await mouse_at(Vector2(20,20),true); reopen()
+	# A mode-specific veto must still leave independently eligible Loiter usable.
+	var guard := Hook.new(); guard.core = core; guard.scope = scope; guard.recovery = {"health_allowed":false}
+	actor.record.current.health -= 1; actor.record.revision += 1
+	rest.participants.bind(scope,[guard.service("controlled-recovery-only",["guard"])])
+	view.close(); shell.open_rest()
+	check("mode-specific recovery veto retains selection","rest",shell.windows.top().get("window"))
+	check("independent Loiter stays eligible","allowed",rest.query("loiter").get("kind"))
+	rest.participants.bind(scope,[])
 	view.close()
 
 func ui_checks() -> void:

@@ -1,3 +1,18 @@
+## 2026-12-08 rest admission/popup follow-up
+
+Compacted5 exact owned inactive rest roots after all launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed54 disposable
+files /3,337,320 logical bytes after verifying30 archived unique-input members
+and57 retained evidence hashes. Reports, original fixture failure, source/fixture
+identities and reviewed captures remain:67 files /1,212,964 logical bytes,
+excluding the small cleanup ledger; allocated storage unmeasured. No copied
+project/build/export was created. Exact containment/no-reparse checks, manifests
+and verified ZIPs guarded removal of isolated runtime storage. Earlier/unrelated
+roots, shared caches, real player storage and external/reference data were
+excluded. See [focused evidence](evidence/PH-16-R1-POPUP-FOLLOWUP-2026-12-08.md) and
+`main_project/tests/.runs/ph-rest-popup-followup-dev/cleanup-verification.json`.
+No broad/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 DFU rest UI polish
 
 Compacted8 exact owned inactive rest preview roots after all launchers returned

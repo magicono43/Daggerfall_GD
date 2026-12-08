@@ -27,6 +27,8 @@ var _reason_override := false
 var _was_foreground := false
 var _keyboard_navigation := false
 var _popup: Control
+var _dismiss_action := Callable()
+var _admission_only := false
 ## Trusted replacement factories may opt into an exact elapsed readout.
 var show_elapsed := false
 func bind(game_shell: RefCounted) -> void: shell = game_shell
@@ -55,8 +57,17 @@ func open() -> Dictionary:
 	if shell.ground != null:
 		var prepared: Dictionary = shell.ground.prepare_save_capture(owner.scope)
 		if not prepared.ok: owner.close_menu(); return prepared
+	_poll_eligibility()
+	_admission_only = not _eligibility.values().any(func(value): return value.get("ok",false) and value.get("kind") == "allowed")
+	var denied := ""
+	if _admission_only:
+		var reasons: Array = []
+		for value: Dictionary in _eligibility.values(): reasons.append(value.get("reason","unverified"))
+		reasons.sort_custom(func(a,b): return owner.policy.reasons[a].priority > owner.policy.reasons[b].priority if owner.policy.reasons[a].priority != owner.policy.reasons[b].priority else a < b)
+		denied = reasons[0]
 	var art: RefCounted = shell.host.controller.providers.rest_art
 	for key in ["selection","past","remaining"]:
+		if _admission_only: break
 		var read: Dictionary = art.resolve("rest."+key)
 		if not read.ok: owner.close_menu(); return {"ok":false,"reason":"Required classic rest artwork is unavailable: "+key}
 		_textures[key] = read.texture
@@ -64,11 +75,11 @@ func open() -> Dictionary:
 	var definition: Dictionary = shell.core.actors.definitions.query("time.rest","policies","dungeon")
 	_label_override = not str(definition.record.fields.labels.provider).begins_with("@shipped/")
 	_reason_override = not str(definition.record.fields.reasons.provider).begins_with("@shipped/")
-	var opened: Dictionary = shell.windows.open("rest",scope,{"required_choice":true},false)
+	var opened: Dictionary = shell.windows.open("rest-blocked" if _admission_only else "rest",scope,{"required_choice":true},false)
 	if opened.kind != "applied": owner.close_menu(); return {"ok":false}
-	layer = opened.id; mode = ""; prompt = false; feedback = ""; _phase = ""; _focus = "timed"
+	layer = opened.id; mode = ""; prompt = false; feedback = message(denied) if _admission_only else ""; _phase = ""; _focus = "dismiss" if _admission_only else "timed"
 	_was_foreground = false; _keyboard_navigation = false
-	visible = true; _poll_eligibility(); rebuild()
+	visible = true; rebuild()
 	return {"ok":true}
 func close() -> void:
 	if not active(): return
@@ -77,18 +88,19 @@ func close() -> void:
 	shell.windows.close(layer,true); layer = ""; scope = ""; visible = false
 	_textures.clear(); buttons.clear(); _eligibility.clear(); _down.clear()
 	if is_instance_valid(_canvas): _canvas.queue_free()
-	_canvas = null; _edit = null
+	_canvas = null; _edit = null; _dismiss_action = Callable()
 	# Every held attack/movement control must return to neutral after rest.
 	shell.action_input.native_handoff(); shell.schedule_render()
 func back() -> void:
-	if prompt: prompt = false; feedback = ""; _focus = mode; rebuild()
+	if _admission_only: close()
+	elif prompt: prompt = false; feedback = ""; _focus = mode; rebuild()
 	elif not feedback.is_empty() and not shell.core.rest.active(): feedback = ""; _focus = mode; rebuild()
 	else: close()
 func retire(session: String) -> void:
 	if session != scope: return
 	layer = ""; scope = ""; visible = false; buttons.clear(); _textures.clear(); _eligibility.clear(); _down.clear()
 	if is_instance_valid(_canvas): _canvas.queue_free()
-	_canvas = null; _edit = null
+	_canvas = null; _edit = null; _dismiss_action = Callable()
 func click() -> void:
 	var art: RefCounted = shell.host.controller.providers.creation_art
 	if art != null: art.play_dialog_click(shell.host)
@@ -126,6 +138,10 @@ func navigation(enabled: bool) -> void:
 		if style != null: style.set_border_width_all(1 if enabled else 0)
 static func elapsed_text(ms: int) -> String:
 	return "%dh %02dm %02d.%03ds" % [ms/3600000,(ms/60000)%60,(ms/1000)%60,ms%1000]
+static func counter_text(p: Dictionary) -> String:
+	# Count completed game hours, never ceil a partial hour or use wall time.
+	var elapsed: int = maxi(0,int(p.get("elapsed_ms",0)))
+	return str(elapsed/3600000) if p.get("mode") == "healed" else str(p.get("remaining_hours",0))
 func refresh() -> void:
 	if layer.is_empty(): return
 	var p: Dictionary = shell.core.rest.projection()
@@ -136,7 +152,7 @@ func refresh() -> void:
 		if phase in ["settled","failed"]: prompt = false; feedback = ""
 		# Advancing/segment/hour are one counter view; don't destroy focused Stop.
 		if phase in ["settled","failed"] or buttons.has("timed"): rebuild()
-	if is_instance_valid(_counter): _counter.text = str(p.get("completed_sleep_hours",0) if p.get("mode") == "healed" else p.get("remaining_hours",0))
+	if is_instance_valid(_counter): _counter.text = counter_text(p)
 	# Exact owner elapsed remains available to accessibility, tooltips and mod
 	# views without adding a second status panel to the stock DFU composition.
 	if buttons.has("stop"): buttons.stop.tooltip_text = label("stop")+" — "+label("elapsed")+": "+elapsed_text(p.get("elapsed_ms",0))
@@ -246,6 +262,7 @@ func popup(text: String, numeric: bool, value: String, dismiss := Callable()) ->
 		_edit.call_deferred("grab_focus")
 		_edit.call_deferred("select_all")
 	else:
+		_dismiss_action = dismiss if dismiss.is_valid() else close
 		var words := ink(panel,text,Rect2(12,14,width-24,8),true)
 		var needed := float(words.get_line_count()*words.get_line_height()+maxi(0,words.get_line_count()-1)*words.get_theme_constant("line_spacing"))
 		panel.size.y = clampf(needed+28,36,90)
@@ -263,14 +280,16 @@ func popup(text: String, numeric: bool, value: String, dismiss := Callable()) ->
 func rebuild(value := "") -> void:
 	if layer.is_empty(): return
 	if is_instance_valid(_edit) and value.is_empty(): value = _edit.text
-	_generation += 1; buttons.clear(); _edit = null; _counter = null; _elapsed = null; _popup = null
+	_generation += 1; buttons.clear(); _edit = null; _counter = null; _elapsed = null; _popup = null; _dismiss_action = Callable()
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_canvas)
-	var shade := ColorRect.new(); shade.color = Color.BLACK; shade.size = Vector2(10000,10000); shade.position = Vector2(-5000,-5000)
+	var shade := ColorRect.new(); shade.color = Color.TRANSPARENT if _admission_only else Color.BLACK; shade.size = Vector2(10000,10000); shade.position = Vector2(-5000,-5000)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP; _canvas.add_child(shade)
 	var p: Dictionary = shell.core.rest.projection()
-	if shell.core.rest.active() or p.get("settled",false):
+	if _admission_only:
+		popup(feedback,false,""); _focus = "dismiss"
+	elif shell.core.rest.active() or p.get("settled",false):
 		image_at("past" if p.mode == "healed" else "remaining",Rect2(107.5,50,105,41))
 		_counter = ink(_canvas,"",Rect2(111.5,62,16,8))
 		button(_canvas,"stop",label("stop"),Rect2(140.5,76,40,10),func(): shell.core.rest.stop(p.activity),true)
@@ -278,6 +297,7 @@ func rebuild(value := "") -> void:
 		if p.get("phase") == "failed":
 			popup(message("unverified"),false,"")
 			buttons.dismiss.free(); buttons.erase("dismiss")
+			_dismiss_action = Callable() # Required settlement cannot be dismissed.
 			button(_canvas,"retry",label("retry"),Rect2(90,153,140,14),func(): shell.core.rest.retry(); refresh())
 			_focus = "retry"
 		elif p.get("settled",false):
@@ -317,11 +337,17 @@ func route(event: InputEvent) -> bool:
 	if family in ["button","trigger"]:
 		var ui_action: String = shell.host.controller.controls.resolve_ui(family,code)
 		if not ui_action.is_empty(): action = ui_action
-	if family in ["mouse","trigger"] and action not in ["rest","ui_confirm","ui_back"]: return false
+	if family == "mouse" and code not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE] and action != "rest": return false
 	var identity := family+str(code)
 	if not pressed: _down.erase(identity); return false
 	if echo or _down.has(identity): return true
 	_down[identity] = true
+	if _dismiss_action.is_valid():
+		var mouse_click: bool = family == "mouse" and code in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]
+		var typing_key: bool = family == "key" and code not in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]
+		if mouse_click or typing_key or action in ["ui_confirm","ui_back","rest"]:
+			click(); _dismiss_action.call(); return true
+	if family in ["mouse","trigger"] and action not in ["rest","ui_confirm","ui_back"]: return false
 	if code == KEY_ESCAPE or action in ["rest","ui_back"]: back(); return true
 	if prompt:
 		if action == "ui_confirm": submit(); return true

@@ -17,7 +17,7 @@
       "site": {"priority": 50, "message": "Rest is unavailable at this site."},
       "clock-limit": {"priority": 80, "message": "The calendar cannot advance further."},
       "unrecoverable": {"priority": 60, "message": "A required pool cannot recover through rest."},
-      "threat": {"priority": 70, "message": "Enemies are nearby."},
+      "threat": {"priority": 70, "message": "There are enemies nearby."},
       "unverified": {"priority": 90, "message": "Unable to verify rest conditions. Required settlement needs recovery."},
       "dead": {"priority": 100, "message": "You never awaken."}
     },

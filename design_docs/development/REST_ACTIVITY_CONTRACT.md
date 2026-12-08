@@ -188,12 +188,25 @@ the owner projection and Stop/result tooltips; a trusted replacement factory may
 set stock `show_elapsed = true` or present it through its own view.
 
 Stock selection has no Back/Exit button; Esc or the current Rest binding closes
-it. Numeric prompts use a wide shallow parchment surface with inline zero,
+it. Before showing choices, the stock view queries every mode through TIME.
+If none is eligible, it opens a `rest-blocked` information layer over current
+gameplay and the normal HUD, without rest artwork, counter or black backdrop.
+Reason selection uses configured priority and stable identity. A veto affecting
+only one mode leaves independently eligible alternatives available in selection.
+The existing menu simulation/input hold lasts only until this popup closes;
+admission does not start a time activity, spend time, heal or credit practice.
+
+Numeric prompts use a wide shallow parchment surface with inline zero,
 native text editing and Enter submission/Esc cancellation, without a visible
 OK/Cancel row. The bitmap readout mirrors native LineEdit text because that
 control's fixed-atlas clipping otherwise cuts the external font's digits.
-Result parchment has no visible OK button: click, Enter, Space, mapped controller
-Confirm, Esc or the Rest binding dismisses it and closes the rest window. Timed
+Result parchment has no visible OK button: a fresh left/right/middle click
+anywhere on screen, ordinary typing key, mapped controller Confirm/Back, Esc or
+the Rest binding dismisses it and closes the rest window. Releases, repeats,
+modifier-only input, mouse motion and scrolling do not dismiss it; navigation
+and wheel input remain available to read long text. Input is consumed and held
+gameplay controls remain quarantined until neutral. Numeric editing and required
+technical settlement do not enable this informational dismiss action. Timed
 sleep says "You wake up.", loiter "You have finished loitering.", and healed
 completion "You are healed." A stopped heal-until says "You wake up." instead
 of falsely claiming healing. Explicit reason overrides and localized `prompt.*` /
@@ -203,6 +216,11 @@ it while native focus remains usable. Covered controls cannot activate behind
 their prompt. Rebuilding hides and queue-frees the prior canvas so real button/
 text-submission signals cannot free their emitter in the middle of dispatch.
 See [focused polish evidence](evidence/PH-16-R1-UI-POLISH-2026-12-08.md).
+The [popup/admission follow-up](evidence/PH-16-R1-POPUP-FOLLOWUP-2026-12-08.md)
+checks real threat facts, outside clicks and zero/subhour/full-hour counters.
+Heal-until displays the floor of actual elapsed game hours. The user's follow-up
+confirmed that even a tiny recoverable deficit can consume one full game hour;
+hourly recovery and Medical semantics remain unchanged.
 
 The package-attested `rest_views.stage(provider, version, factory)` accepts the
 existing trusted registration model, not a new executable mod runtime. A factory

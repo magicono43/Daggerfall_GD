@@ -16,7 +16,7 @@ text-catalog-v1,text-token-v1,rest,en,result.loiter,add,en,false,false,,false,Yo
 text-catalog-v1,text-token-v1,rest,en,result.healed,add,en,false,false,,false,You are healed.
 text-catalog-v1,text-token-v1,rest,en,reason.complete,add,en,false,false,,false,You have finished resting.
 text-catalog-v1,text-token-v1,rest,en,reason.stopped,add,en,false,false,,false,You stopped resting.
-text-catalog-v1,text-token-v1,rest,en,reason.threat,add,en,false,false,,false,Enemies are nearby.
+text-catalog-v1,text-token-v1,rest,en,reason.threat,add,en,false,false,,false,There are enemies nearby.
 text-catalog-v1,text-token-v1,rest,en,reason.unverified,add,en,false,false,,false,Unable to verify rest conditions. Required settlement needs recovery.
 text-catalog-v1,text-token-v1,rest,en,reason.unrecoverable,add,en,false,false,,false,A required pool cannot recover through rest.
 text-catalog-v1,text-token-v1,rest,en,reason.dead,add,en,false,false,,false,You never awaken.
