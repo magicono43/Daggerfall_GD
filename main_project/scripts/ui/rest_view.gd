@@ -23,7 +23,12 @@ var _down := {}
 var _eligibility := {}
 var _poll := 0.0
 var _label_override := false
+var _reason_override := false
 var _was_foreground := false
+var _keyboard_navigation := false
+var _popup: Control
+## Trusted replacement factories may opt into an exact elapsed readout.
+var show_elapsed := false
 func bind(game_shell: RefCounted) -> void: shell = game_shell
 func capabilities() -> Dictionary:
 	return {"contract":"rest-view-v1","targets":TARGETS}
@@ -58,10 +63,11 @@ func open() -> Dictionary:
 	scope = owner.scope
 	var definition: Dictionary = shell.core.actors.definitions.query("time.rest","policies","dungeon")
 	_label_override = not str(definition.record.fields.labels.provider).begins_with("@shipped/")
+	_reason_override = not str(definition.record.fields.reasons.provider).begins_with("@shipped/")
 	var opened: Dictionary = shell.windows.open("rest",scope,{"required_choice":true},false)
 	if opened.kind != "applied": owner.close_menu(); return {"ok":false}
 	layer = opened.id; mode = ""; prompt = false; feedback = ""; _phase = ""; _focus = "timed"
-	_was_foreground = false
+	_was_foreground = false; _keyboard_navigation = false
 	visible = true; _poll_eligibility(); rebuild()
 	return {"ok":true}
 func close() -> void:
@@ -107,6 +113,17 @@ func submit() -> void:
 	prompt = false; feedback = ""; _focus = "stop"; refresh(); rebuild()
 func message(reason: String) -> String:
 	return localized("reason."+reason,shell.core.rest.policy.reasons.get(reason,{"message":reason}).message)
+func result_text(p: Dictionary) -> String:
+	if _reason_override or p.reason not in ["complete","stopped"]: return message(p.reason)
+	var fallback: String = {"timed":"You wake up.","loiter":"You have finished loitering.","healed":"You are healed."}[p.mode]
+	# A stopped heal-until request must not claim that a deficit was healed.
+	if p.mode == "healed" and p.reason == "stopped": fallback = "You wake up."
+	return localized("result."+("timed" if p.mode == "healed" and p.reason == "stopped" else p.mode),fallback)
+func navigation(enabled: bool) -> void:
+	_keyboard_navigation = enabled
+	for control: Button in buttons.values():
+		var style := control.get_theme_stylebox("focus") as StyleBoxFlat
+		if style != null: style.set_border_width_all(1 if enabled else 0)
 static func elapsed_text(ms: int) -> String:
 	return "%dh %02dm %02d.%03ds" % [ms/3600000,(ms/60000)%60,(ms/1000)%60,ms%1000]
 func refresh() -> void:
@@ -120,6 +137,9 @@ func refresh() -> void:
 		# Advancing/segment/hour are one counter view; don't destroy focused Stop.
 		if phase in ["settled","failed"] or buttons.has("timed"): rebuild()
 	if is_instance_valid(_counter): _counter.text = str(p.get("completed_sleep_hours",0) if p.get("mode") == "healed" else p.get("remaining_hours",0))
+	# Exact owner elapsed remains available to accessibility, tooltips and mod
+	# views without adding a second status panel to the stock DFU composition.
+	if buttons.has("stop"): buttons.stop.tooltip_text = label("stop")+" — "+label("elapsed")+": "+elapsed_text(p.get("elapsed_ms",0))
 	if is_instance_valid(_elapsed): _elapsed.text = label("elapsed")+": "+elapsed_text(p.get("elapsed_ms",0))
 func _process(delta: float) -> void:
 	if layer.is_empty(): return
@@ -142,7 +162,7 @@ func geometry(view_scale: float) -> void:
 	if not is_instance_valid(_canvas): return
 	var fit := minf(_last_size.x/320.0,_last_size.y/240.0)
 	# Enlarge the compact controls independently, bounded by their actual content.
-	var factor := minf(fit*view_scale,minf(_last_size.x/252.0,_last_size.y/190.0))
+	var factor := minf(fit*view_scale,minf(_last_size.x/284.0,_last_size.y/190.0))
 	_canvas.scale = Vector2(factor,factor*1.2)
 	_canvas.position = (_last_size-Vector2(320,240)*factor)/2
 func ink(parent: Control, text: String, rect: Rect2, wrapped := false) -> Label:
@@ -170,7 +190,7 @@ func button(parent: Control, id: String, text: String, rect: Rect2, callback: Ca
 	node.add_theme_font_size_override("font_size",7)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
-		if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1)
+		if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _keyboard_navigation else 0)
 		node.add_theme_stylebox_override(state,style)
 	parent.add_child(node); buttons[id] = node
 	if not sprite: ink(node,text,Rect2(Vector2.ZERO,rect.size))
@@ -196,30 +216,55 @@ func image_at(id: String, rect: Rect2) -> void:
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(node)
 func popup(text: String, numeric: bool, value: String, dismiss := Callable()) -> void:
-	var panel := Panel.new(); panel.position = Vector2(40,97); panel.size = Vector2(240,78 if numeric else 70)
+	var font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+	var width := 284.0 if numeric else clampf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+28,132,284)
+	var panel := Panel.new(); panel.position = Vector2((320-width)/2,82); panel.size = Vector2(width,36)
+	_popup = panel
 	var parchment: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
 	if parchment != null: panel.add_theme_stylebox_override("panel",parchment)
 	_canvas.add_child(panel)
-	var words := ink(panel,text,Rect2(10,9,220,35)); words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var scroll := ScrollContainer.new(); scroll.position = Vector2(10,9); scroll.size = Vector2(220,24 if numeric else 35)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; scroll.focus_mode = Control.FOCUS_ALL
-	panel.add_child(scroll); panel.remove_child(words); scroll.add_child(words)
-	words.position = Vector2.ZERO; words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if numeric:
-		_edit = LineEdit.new(); _edit.name = "RestHours"; _edit.text = value; _edit.position = Vector2(98,34); _edit.size = Vector2(44,12)
-		_edit.add_theme_font_override("font",shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)); _edit.add_theme_font_size_override("font_size",7)
+		var words := ink(panel,text,Rect2(14,14,width-28,8)); words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var advance := minf(font.get_string_size(text+" ",HORIZONTAL_ALIGNMENT_LEFT,-1,7).x,width-64)
+		_edit = LineEdit.new(); _edit.name = "RestHours"; _edit.text = "0" if value.is_empty() else value
+		_edit.position = Vector2(14+advance,11); _edit.size = Vector2(40,14)
+		_edit.add_theme_font_override("font",font); _edit.add_theme_font_size_override("font_size",7)
+		# LineEdit retains native editing/IME/focus/submission. Render its value
+		# through the same bitmap Label path as the prompt: LineEdit's glyph
+		# clipping otherwise cuts this external fixed-atlas font's digits.
+		for color in ["font_color","font_selected_color","caret_color","selection_color"]: _edit.add_theme_color_override(color,Color.TRANSPARENT)
 		_edit.add_theme_stylebox_override("normal",StyleBoxEmpty.new()); _edit.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-		_edit.max_length = 16; _edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		panel.add_child(_edit); _edit.size = Vector2(44,12); _edit.text_submitted.connect(func(_text): submit())
-		button(panel,"confirm",label("confirm"),Rect2(70,56,40,12),submit)
-		button(panel,"cancel",label("cancel"),Rect2(128,56,48,12),back)
+		_edit.max_length = 8; _edit.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_edit.tooltip_text = label("hours")+" 0-"+str(int(shell.core.rest.policy.modes[mode].limit))+"; "+label("confirm")+": Enter; "+label("cancel")+": Esc"
+		panel.add_child(_edit); _edit.size = Vector2(40,14); _edit.text_submitted.connect(func(_text): submit())
+		var readout := ink(panel,_edit.text,Rect2(14+advance,14,40,8)); readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; readout.clip_text = true
+		readout.name = "RestHourReadout"
+		_edit.text_changed.connect(func(contents): readout.text = contents)
+		if not feedback.is_empty():
+			panel.size.y = 56
+			ink(panel,feedback,Rect2(14,30,width-28,20),true)
 		_edit.call_deferred("grab_focus")
-	else: button(panel,"dismiss",label("confirm"),Rect2(100,52,40,12),dismiss if dismiss.is_valid() else close)
+		_edit.call_deferred("select_all")
+	else:
+		var words := ink(panel,text,Rect2(12,14,width-24,8),true)
+		var needed := float(words.get_line_count()*words.get_line_height()+maxi(0,words.get_line_count()-1)*words.get_theme_constant("line_spacing"))
+		panel.size.y = clampf(needed+28,36,90)
+		var scroll := ScrollContainer.new(); scroll.position = Vector2(12,14); scroll.size = Vector2(width-24,panel.size.y-28)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true
+		panel.add_child(scroll); panel.remove_child(words); scroll.add_child(words)
+		words.position = Vector2.ZERO; words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var control := button(panel,"dismiss","",Rect2(Vector2.ZERO,panel.size),dismiss if dismiss.is_valid() else close)
+		control.set_meta("accessible_label",text+" — "+label("confirm")); control.tooltip_text = label("confirm")
+		# Keep the scroll surface above the click target so wheel/drag scrolling
+		# still works for long localized text. A plain click uses the same dismiss.
+		panel.move_child(control,0)
+		scroll.gui_input.connect(func(event):
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed: control.pressed.emit())
 func rebuild(value := "") -> void:
 	if layer.is_empty(): return
 	if is_instance_valid(_edit) and value.is_empty(): value = _edit.text
-	_generation += 1; buttons.clear(); _edit = null; _counter = null; _elapsed = null
-	if is_instance_valid(_canvas): _canvas.free()
+	_generation += 1; buttons.clear(); _edit = null; _counter = null; _elapsed = null; _popup = null
+	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = Control.new(); _canvas.size = Vector2(320,200); _canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_canvas)
 	var shade := ColorRect.new(); shade.color = Color.BLACK; shade.size = Vector2(10000,10000); shade.position = Vector2(-5000,-5000)
@@ -229,16 +274,16 @@ func rebuild(value := "") -> void:
 		image_at("past" if p.mode == "healed" else "remaining",Rect2(107.5,50,105,41))
 		_counter = ink(_canvas,"",Rect2(111.5,62,16,8))
 		button(_canvas,"stop",label("stop"),Rect2(140.5,76,40,10),func(): shell.core.rest.stop(p.activity),true)
-		_elapsed = ink(_canvas,"",Rect2(10,94,300,10))
+		if show_elapsed and not p.get("settled",false): _elapsed = ink(_canvas,"",Rect2(10,94,300,10))
 		if p.get("phase") == "failed":
 			popup(message("unverified"),false,"")
-			buttons.dismiss.queue_free(); buttons.erase("dismiss")
+			buttons.dismiss.free(); buttons.erase("dismiss")
 			button(_canvas,"retry",label("retry"),Rect2(90,153,140,14),func(): shell.core.rest.retry(); refresh())
 			_focus = "retry"
 		elif p.get("settled",false):
-			popup(message(p.reason)+"\n"+label("elapsed")+": "+elapsed_text(p.elapsed_ms),false,"")
+			popup(result_text(p),false,"")
+			buttons.dismiss.tooltip_text = label("elapsed")+": "+elapsed_text(p.elapsed_ms)
 			buttons.stop.disabled = true; _focus = "dismiss"
-			_elapsed.visible = false
 	else:
 		var native_size: Vector2 = _textures.selection.get_size()
 		var x: float = (320-native_size.x)/2
@@ -248,18 +293,20 @@ func rebuild(value := "") -> void:
 			var control := button(_canvas,choice,label(choice),Rect2(x+spec[1],63,48,24),choose.bind(choice),true)
 			var permitted: Dictionary = _eligibility.get(choice,{})
 			if permitted.get("kind") != "allowed": control.tooltip_text += " - "+message(permitted.get("reason","unverified"))
-		button(_canvas,"back",label("back"),Rect2(140,150,40,10),close)
-		if prompt: popup(label("hours")+" (0-"+str(int(shell.core.rest.policy.modes[mode].limit))+")\n"+feedback,true,value)
+		if prompt: popup(localized("prompt."+mode,"Loiter how many hours :" if mode == "loiter" else "Rest how many hours :"),true,value)
 		elif not feedback.is_empty():
 			popup(feedback,false,"",func(): feedback = ""; _focus = mode; rebuild())
 			_focus = "dismiss"
 		if prompt or not feedback.is_empty():
-			for key in ["timed","healed","loiter","back"]: buttons[key].disabled = true
+			for key in ["timed","healed","loiter"]: buttons[key].disabled = true
 	geometry(shell.host.controller.providers.view_composition.effective_ui_scale())
 	if buttons.has(_focus): buttons[_focus].call_deferred("grab_focus")
 	refresh()
 func route(event: InputEvent) -> bool:
 	if not active() or not shell.quit_phase.is_empty(): return false
+	if event is InputEventMouseMotion or event is InputEventMouseButton: navigation(false)
+	elif event is InputEventKey and event.pressed and event.physical_keycode in [KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]: navigation(true)
+	elif event is InputEventJoypadButton and event.pressed: navigation(true)
 	var binding: Dictionary = shell.action_input.physical_binding(event)
 	if binding.is_empty(): return false
 	var code: int = binding.code
@@ -267,17 +314,22 @@ func route(event: InputEvent) -> bool:
 	var pressed: bool = binding.pressed
 	var echo: bool = binding.echo
 	var action: String = binding.action
-	if family in ["mouse","trigger"] and action != "rest": return false
+	if family in ["button","trigger"]:
+		var ui_action: String = shell.host.controller.controls.resolve_ui(family,code)
+		if not ui_action.is_empty(): action = ui_action
+	if family in ["mouse","trigger"] and action not in ["rest","ui_confirm","ui_back"]: return false
 	var identity := family+str(code)
 	if not pressed: _down.erase(identity); return false
 	if echo or _down.has(identity): return true
 	_down[identity] = true
 	if code == KEY_ESCAPE or action in ["rest","ui_back"]: back(); return true
-	if prompt: return false # LineEdit/GUI owns numeric input, Tab and Enter.
+	if prompt:
+		if action == "ui_confirm": submit(); return true
+		return false # LineEdit/GUI owns numeric input, Tab and Enter.
 	var p: Dictionary = shell.core.rest.projection()
 	if p.get("phase") == "failed": return false
 	if p.get("settled",false):
-		if code in [KEY_ENTER,KEY_SPACE]: click(); close(); return true
+		if code in [KEY_ENTER,KEY_SPACE] or action == "ui_confirm": click(); close(); return true
 		return false
 	if not feedback.is_empty():
 		if code in [KEY_ENTER,KEY_SPACE]: feedback = ""; rebuild(); return true

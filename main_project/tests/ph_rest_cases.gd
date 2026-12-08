@@ -112,6 +112,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage != "preview":
 		reopen()
 		if stage == "mod": await mod_checks()
+		elif stage == "polish": await polish_checks()
 		elif stage == "threat": await threat_checks()
 		elif stage == "ui": await ui_checks()
 		else:
@@ -542,6 +543,123 @@ func mod_checks() -> void:
 	bad = read.record.value.duplicate(true); bad.modes.timed.pace_seconds = INF
 	check("nonfinite pacing rejects",false,policy_class.reason(bad).is_empty())
 	shell.rest_view.close()
+
+func mouse_at(point: Vector2, click := false) -> void:
+	var motion := InputEventMouseMotion.new(); motion.position = point; motion.global_position = point
+	host.get_viewport().push_input(motion)
+	await host.get_tree().process_frame
+	if click:
+		var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_LEFT; event.position = point; event.global_position = point; event.pressed = true
+		host.get_viewport().push_input(event); await host.get_tree().process_frame
+		event.pressed = false; host.get_viewport().push_input(event); await host.get_tree().process_frame
+func polish_capture(name: String) -> void:
+	if DisplayServer.get_name() != "headless": await capture(host,name)
+func polish_checks() -> void:
+	var view: Control = shell.rest_view
+	var rest: RefCounted = core.rest
+	check("stock selection has no visible Back/Exit button",false,view.buttons.has("back"))
+	check("opening shortcut does not show navigation borders",false,view._keyboard_navigation)
+	await press(KEY_TAB)
+	check("Tab enables navigation focus",true,view._keyboard_navigation)
+	check("keyboard focus style is visible",1,view.buttons.timed.get_theme_stylebox("focus").border_width_left)
+	await mouse_at(view.buttons.timed.get_global_rect().get_center())
+	check("mouse motion clears keyboard decoration",0,view.buttons.timed.get_theme_stylebox("focus").border_width_left)
+	await polish_capture("rest-polish-selection")
+	if DisplayServer.get_name() == "headless": view.buttons.timed.pressed.emit()
+	else: await mouse_at(view.buttons.timed.get_global_rect().get_center(),true)
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	check("actual selection handler opens timed prompt",true,view.prompt and view.mode == "timed")
+	check("inline numeric prompt begins at zero","0",view._edit.text)
+	check("numeric prompt has no visible OK/Cancel row",false,view.buttons.has("confirm") or view.buttons.has("cancel"))
+	check("inline input remains focused",true,view._edit.has_focus())
+	await polish_capture("rest-polish-rest-prompt")
+	var typed := InputEventKey.new(); typed.physical_keycode = KEY_2; typed.keycode = KEY_2; typed.unicode = 50; typed.pressed = true
+	host.get_viewport().push_input(typed); await host.get_tree().process_frame
+	typed.pressed = false; host.get_viewport().push_input(typed); await host.get_tree().process_frame
+	check("native typing replaces initial zero","2",view._edit.text)
+	check("bitmap readout follows native text handler","2",view._popup.get_node("RestHourReadout").text)
+	await press(KEY_ESCAPE)
+	check("Esc cancels prompt to choices",true,view.active() and not view.prompt and not rest.active())
+	await press(KEY_L)
+	await polish_capture("rest-polish-loiter-prompt")
+	view._edit.text = "1"; await press(KEY_ENTER)
+	check("Enter submits real Loiter handler",true,rest.active() and rest.projection().mode == "loiter")
+	check("active stock view has no granular elapsed panel",true,view._elapsed == null and view._popup == null)
+	check("rest HUD requests vitals only",true,shell.gameplay_hud._last_packet.get("vitals_only",false))
+	await polish_capture("rest-polish-active")
+	view.show_elapsed = true; view.rebuild()
+	check("replacement can opt into exact elapsed presentation",true,is_instance_valid(view._elapsed))
+	view.show_elapsed = false; view.rebuild()
+	drive(); view.refresh()
+	check("Loiter completion text","You have finished loitering.",view.result_text(rest.projection()))
+	await polish_capture("rest-polish-loiter-result")
+	if DisplayServer.get_name() == "headless": view.buttons.dismiss.pressed.emit()
+	else: await mouse_at(view.buttons.dismiss.get_global_rect().get_center(),true)
+	check("result control dismissal closes entire rest window",false,view.active())
+	check("dismissal releases presentation outcome",{},rest.projection())
+	reopen(); await press(KEY_F); view._edit.text = "2"; await press(KEY_ENTER)
+	for i in 3: rest.advance(0.05,true)
+	await press(KEY_S)
+	check("stopped sleep wording","You wake up.",view.result_text(rest.projection()))
+	check("stopped exact elapsed still available",true,rest.projection().elapsed_ms > 0 and view.buttons.dismiss.tooltip_text.contains("Elapsed"))
+	await polish_capture("rest-polish-wake-result")
+	await press(KEY_ENTER)
+	check("Enter result dismissal closes entire rest window",false,view.active())
+	# Controlled full pools isolate the zero-time healed presentation.
+	reopen()
+	var actor: Dictionary = core.actors._actors[core.player_actor]
+	for pool in ["health","fatigue","magicka"]: actor.record.current[pool] = actor.derived.limits[pool]
+	actor.record.revision += 1
+	observations.presentation_control = "Full pools only for zero-time healed popup; normal TIME/CHAR handlers throughout."
+	await press(KEY_U)
+	check("already healed result is truthful zero time",0,rest.projection().elapsed_ms)
+	check("healed result wording","You are healed.",view.result_text(rest.projection()))
+	await polish_capture("rest-polish-healed-result")
+	await press(KEY_ESCAPE)
+	check("Esc result dismissal closes entire window",false,view.active())
+	reopen(); await press(KEY_R)
+	check("opening binding closes selection",false,view.active())
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	check("ordinary HUD returns after closing",false,shell.gameplay_hud._last_packet.get("vitals_only",true))
+	reopen(); view.feedback = "A long localized message. ".repeat(40); view.rebuild()
+	check("long feedback remains within viewport",true,host.get_viewport_rect().encloses(view._popup.get_global_rect()))
+	var scroller: ScrollContainer
+	for child in view._popup.get_children():
+		if child is ScrollContainer: scroller = child
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		scroller.scroll_vertical = 40
+		check("headless overflow has logical scroll range",true,scroller.get_v_scroll_bar().max_value > scroller.size.y and scroller.scroll_vertical > 0)
+	else:
+		await mouse_at(scroller.get_global_rect().get_center())
+		var wheel := InputEventMouseButton.new(); wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN; wheel.position = scroller.get_global_rect().get_center(); wheel.pressed = true
+		host.get_viewport().push_input(wheel); await host.get_tree().process_frame
+		check("overflow message has usable mouse-wheel scrolling",true,scroller.get_v_scroll_bar().max_value > scroller.size.y and scroller.scroll_vertical > 0)
+	var composition: Node = host.controller.providers.view_composition
+	var original_scale: float = composition.configuration.ui_scale
+	check("large UI scale accepted through preference owner",true,composition.select("ui_scale",1.5).ok)
+	await host.get_tree().process_frame; await host.get_tree().process_frame
+	check("long popup fits at large UI scale",true,host.get_viewport_rect().encloses(view._popup.get_global_rect()))
+	if DisplayServer.get_name() != "headless":
+		var original_size := DisplayServer.window_get_size()
+		DisplayServer.window_set_size(Vector2i(960,720))
+		await host.get_tree().process_frame; await host.get_tree().process_frame; await host.get_tree().process_frame
+		check("long popup fits resized viewport",true,host.get_viewport_rect().encloses(view._popup.get_global_rect()))
+		DisplayServer.window_set_size(original_size)
+	composition.select("ui_scale",original_scale)
+	await press(KEY_ENTER)
+	check("blocked feedback returns to selection",true,view.active() and view.feedback.is_empty())
+	# Controlled selected-device input tests the current remappable UI handler;
+	# this is not physical-controller qualification.
+	var old_device: int = shell.action_input.selected_controller
+	shell.action_input._connected[77] = true; shell.action_input.selected_controller = 77
+	view.choose("loiter"); view._edit.text = "0"
+	var confirm := InputEventJoypadButton.new(); confirm.device = 77; confirm.button_index = JOY_BUTTON_A; confirm.pressed = true
+	host.get_viewport().push_input(confirm); await host.get_tree().process_frame
+	confirm.pressed = false; host.get_viewport().push_input(confirm); await host.get_tree().process_frame
+	check("mapped controller Confirm submits inline prompt",false,view.prompt or rest.active())
+	shell.action_input.selected_controller = old_device; shell.action_input._connected.erase(77)
+	view.close()
 
 func ui_checks() -> void:
 	var view: Control = shell.rest_view

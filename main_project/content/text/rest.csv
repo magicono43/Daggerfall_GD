@@ -9,6 +9,11 @@ text-catalog-v1,text-token-v1,rest,en,label.elapsed,add,en,false,false,,false,El
 text-catalog-v1,text-token-v1,rest,en,label.retry,add,en,false,false,,false,Retry settlement
 text-catalog-v1,text-token-v1,rest,en,label.confirm,add,en,false,false,,false,OK
 text-catalog-v1,text-token-v1,rest,en,label.cancel,add,en,false,false,,false,Cancel
+text-catalog-v1,text-token-v1,rest,en,prompt.timed,add,en,false,false,,false,Rest how many hours :
+text-catalog-v1,text-token-v1,rest,en,prompt.loiter,add,en,false,false,,false,Loiter how many hours :
+text-catalog-v1,text-token-v1,rest,en,result.timed,add,en,false,false,,false,You wake up.
+text-catalog-v1,text-token-v1,rest,en,result.loiter,add,en,false,false,,false,You have finished loitering.
+text-catalog-v1,text-token-v1,rest,en,result.healed,add,en,false,false,,false,You are healed.
 text-catalog-v1,text-token-v1,rest,en,reason.complete,add,en,false,false,,false,You have finished resting.
 text-catalog-v1,text-token-v1,rest,en,reason.stopped,add,en,false,false,,false,You stopped resting.
 text-catalog-v1,text-token-v1,rest,en,reason.threat,add,en,false,false,,false,Enemies are nearby.

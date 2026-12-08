@@ -48,6 +48,9 @@ func present(value: Dictionary) -> void:
 		if i == 0: y -= (height+spacing)*float(model.get("routine_scroll",0))
 		label.position.y = y; label.size.y = height
 		y += height+spacing
+	if model.get("vitals_only",false):
+		_announcement.hide()
+		for label: Label in _popup_labels: label.hide()
 	queue_redraw()
 func style_label(label: Label, text: String, rect: Rect2, id: String) -> void:
 	if label.position != rect.position: label.position = rect.position
@@ -98,6 +101,7 @@ func _draw() -> void:
 		else: draw_crosshair(r,c)
 	if model.compass: draw_compass(geometry.compass)
 	if model.minimal and not model.vitals.is_empty(): draw_vitals()
+	if model.get("vitals_only",false): return
 	var mode_rect: Rect2 = geometry.mode
 	var icon: Texture2D = model.textures.get(model.mode)
 	if icon != null: draw_texture_rect(icon,mode_rect,false,color_for("mode"))

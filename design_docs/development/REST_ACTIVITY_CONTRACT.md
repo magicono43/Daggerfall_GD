@@ -181,9 +181,28 @@ No proprietary pixels are copied into the repository. The black backdrop,
 native y=50 panels, classic bitmap font, 1.2 aspect correction and nearest sampling
 are retained. The compact canvas and actual hit regions scale together, bounded
 by the viewport. Modified/localized labels overlay the relevant stone button.
-Counters use actual committed hours and exact subhour elapsed information remains
-visible. Numeric/terminal parchment surfaces support text scrolling and focus;
-required selection controls cannot activate behind their prompt.
+Counters use actual committed hours. The user's December8 DFU screenshot polish
+supersedes the earlier always-visible exact elapsed readout: stock presentation
+shows only the counter/Stop panel and vitals. Exact subhour elapsed remains in
+the owner projection and Stop/result tooltips; a trusted replacement factory may
+set stock `show_elapsed = true` or present it through its own view.
+
+Stock selection has no Back/Exit button; Esc or the current Rest binding closes
+it. Numeric prompts use a wide shallow parchment surface with inline zero,
+native text editing and Enter submission/Esc cancellation, without a visible
+OK/Cancel row. The bitmap readout mirrors native LineEdit text because that
+control's fixed-atlas clipping otherwise cuts the external font's digits.
+Result parchment has no visible OK button: click, Enter, Space, mapped controller
+Confirm, Esc or the Rest binding dismisses it and closes the rest window. Timed
+sleep says "You wake up.", loiter "You have finished loitering.", and healed
+completion "You are healed." A stopped heal-until says "You wake up." instead
+of falsely claiming healing. Explicit reason overrides and localized `prompt.*` /
+`result.*` text remain supported. Long message text scrolls and fits the viewport.
+Keyboard/controller navigation shows focus decoration; mouse motion/click hides
+it while native focus remains usable. Covered controls cannot activate behind
+their prompt. Rebuilding hides and queue-frees the prior canvas so real button/
+text-submission signals cannot free their emitter in the middle of dispatch.
+See [focused polish evidence](evidence/PH-16-R1-UI-POLISH-2026-12-08.md).
 
 The package-attested `rest_views.stage(provider, version, factory)` accepts the
 existing trusted registration model, not a new executable mod runtime. A factory
@@ -193,6 +212,8 @@ semantic target IDs. Signature/target validation precedes menu entry. A runtime
 creation failure preserves gameplay and offers an explicit built-in view for that
 opening; it neither changes configured precedence nor begins an activity. Required
 owner validation/Stop/recovery remain mandatory for a replacement view.
+Targets describe semantics, not mandatory visible buttons: stock Back/Confirm/
+Cancel use the current input handlers, and elapsed can be a tooltip/readout.
 
 Native SAVE is **settled-only**. While rest or required settlement is unfinished,
 save/quicksave cannot capture and load/return/replacement cannot abandon work.

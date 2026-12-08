@@ -1,3 +1,18 @@
+## 2026-12-08 DFU rest UI polish
+
+Compacted8 exact owned inactive rest preview roots after all launchers returned
+and an ordinary non-elevated engine/decoder inventory was empty. Removed78
+disposable files /4,196,897 logical bytes after verifying48 archived unique-input
+members and100 retained evidence hashes. Reports, original failures, fixture/
+source identities and reviewed captures remain:116 files /1,279,448 logical bytes,
+excluding the small cleanup ledger; allocated storage unmeasured. No copied
+project/build/export was created. Exact containment/no-reparse checks, manifests
+and verified archives guarded removal of isolated runtime storage. Earlier/
+unrelated roots, shared caches, real settings/saves and external/reference data
+were excluded. See [focused polish evidence](evidence/PH-16-R1-UI-POLISH-2026-12-08.md)
+and `main_project/tests/.runs/ph-rest-ui-polish-dev/cleanup-verification.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 PH-16 R1 dungeon rest
 
 Compacted24 exact inactive owned rest roots after all launchers returned and
