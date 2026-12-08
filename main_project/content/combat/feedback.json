@@ -295,6 +295,7 @@
           "swing": 0
         },
         "audio": {
+          "draw": "player-swing",
           "swing": "player-swing",
           "impact": "world-impact",
           "voice": "creature-voice",

@@ -18,7 +18,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		v = v.duplicate(); v.erase("environment")
 	if v.has("audio"):
 		var audio: Variant = v.audio.duplicate() if v.audio is Dictionary else v.audio
-		if audio is Dictionary: audio.erase("player_voice")
+		if audio is Dictionary: audio.erase("player_voice"); audio.erase("draw")
 		if not E.keys(audio,["swing","impact","voice"]): return "Explicit combat audio profiles required."
 		for id in v.audio.values():
 			if not E.IDs.valid_id(id): return "Invalid combat audio profile."

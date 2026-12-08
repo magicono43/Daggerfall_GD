@@ -1,3 +1,17 @@
+## 2026-12-08 weapon draw audio repair
+
+Compacted10 exact owned inactive roots after launchers returned and ordinary
+engine/decoder inventory was empty. Removed119 disposable files /7,716,448 logical
+bytes after verifying83 archived unique-input members and78 retained evidence
+hashes. Retained98 files /13,496,129 logical bytes, excluding the small shared
+ledger; allocated storage unmeasured. Containment/no-reparse and archive/hash
+checks guarded isolated runtime removal. Reports, failures, identities, captures
+and unique inputs remain. Earlier/unrelated roots, real player storage, shared
+caches and external/reference/base data were excluded. See
+[repair evidence](evidence/PH-WEAPON-DRAW-AUDIO-2026-12-08.md) and
+`main_project/tests/.runs/ph-weapon-draw-dev/cleanup-verification.json`.
+No comprehensive/export or parent gate is closed.
+
 ## 2026-12-08 Character Sheet dialog refinement
 
 Compacted seven exact owned inactive preview roots after launchers returned and

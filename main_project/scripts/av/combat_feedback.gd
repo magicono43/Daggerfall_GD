@@ -9,6 +9,7 @@ var preferences: RefCounted
 var decisions := {}
 var _operations := {}
 var _swing_id := ""
+var _draw_serial := 0 # Unique active playback IDs, not a receipt/dedup history.
 var diagnostics := {}
 var explanation := ""
 var _scope := ""
@@ -39,6 +40,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	core.physical.component_settled.connect(present)
 	core.physical.environment_struck.connect(present_environment)
 	core.physical.operation_released.connect(release_operation)
+	core.player_combat.weapon_readied.connect(weapon_readied)
 	core.enemies.actor_defeated.connect(_silence_defeated)
 	var corpses: Object = core.get("corpses")
 	if corpses != null and corpses.has_signal("remains_ready"): corpses.remains_ready.connect(_remains_ready)
@@ -63,6 +65,7 @@ func retire(scope: String) -> void:
 	for voice in _voices:
 		if is_instance_valid(playback): playback.stop_source(voice.source)
 	_blood.clear(); _voices.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); _operations.clear(); _swing_id = ""; diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
+	_draw_serial = 0
 	_flash_remaining = 0
 	if is_instance_valid(_flash): _flash.hide()
 static func heavy(loss: int, maximum: int, numerator := 1, denominator := 4) -> bool: return maximum > 0 and loss > 0 and denominator*loss >= numerator*maximum
@@ -71,6 +74,25 @@ static func classification(c: Dictionary) -> String:
 	if c.actual_loss > 0: return "lethal-injury" if c.death else "injury"
 	if c.get("restored",0) > 0: return "prevention"
 	return c.kind if c.kind in ["miss","zero","interrupted"] else "no-physical-loss"
+func weapon_readied(event: Dictionary) -> void:
+	if event.get("session") != core.snapshot().session or event.get("actor") != core.player_actor or not core.player_combat.drawn_intent(): return
+	if not event.get("source") is Dictionary or event.source.get("kind") != "weapon": return
+	var selected: Dictionary = core.player_combat.source()
+	if not selected.ok or not core.player_combat.same_source(event.source,selected.source) or not ensure_scope(event.session): return
+	if providers.inventory_art == null or not is_instance_valid(playback): return
+	# DFU GetEquipSound supplies both equip and unsheathe. Reuse that validated
+	# family mapping and its existing media target; natural hands remain silent.
+	var key: String = providers.inventory_art.equip_sound({"kind":"weapon","profile":event.source.profile},"")
+	if key.is_empty(): return
+	_draw_serial += 1
+	var id := "weapon-draw:"+str(_draw_serial)
+	var point: Vector3 = playback.listener.global_position if is_instance_valid(playback.listener) else Vector3.ZERO
+	var audio: Dictionary = _policy.get("audio",{})
+	var submitted: Dictionary = playback.play(event.session,id,{"target":"inventory.equip."+key},audio.get("draw",audio.get("swing","player-swing")),point,Callable(),false,1.0,false,int(_policy.priorities.swing))
+	if submitted.ok:
+		diagnostics.erase("weapon-draw")
+		_voices.append({"source":id,"voice":false,"player_voice":false,"actor":""})
+	else: diagnostics["weapon-draw"] = submitted # One useful current fault only.
 func present_environment(event: Dictionary) -> void:
 	# LOC already publishes its ordinary door-bash cue. Do not layer a second
 	# impact over it or turn an open/moving/direct-only mechanism into a wall.

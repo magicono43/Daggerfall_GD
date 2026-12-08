@@ -38,6 +38,9 @@ var _continuation_packet := {}
 var _continuation_done := false
 signal input_reset
 signal changed
+## Live successful draw transition only. Not emitted by restore, passive
+## visibility changes, equipment reconciliation, hand switching or sheathing.
+signal weapon_readied(event: Dictionary)
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -77,6 +80,8 @@ func participates(scope: String, actor: String) -> bool: return available() and 
 func current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return available() and core.snapshot().session == _scope and core.snapshot().ready and core.player_actor == _actor and not core.busy()
+## Scalar presentation check; do not copy an attack/contact tree for this fact.
+func drawn_intent() -> bool: return current() and _drawn
 func _call(method: String, request: Dictionary) -> Dictionary:
 	if _real_settlement and method in ["player_attack_marker","player_attack_contact"]:
 		if _calling: return failure("player_provider_reentry")
@@ -148,6 +153,7 @@ static func same_source(captured: Dictionary, actual: Dictionary) -> bool:
 		if captured.get(key) != actual.get(key): return false
 	return actual.get("condition",1) > 0
 func request_ready() -> Dictionary:
+	var was_drawn := _drawn
 	var r := _restrictions()
 	if not r.ok: return r
 	if not _core.get_ref().gates.gameplay_input() or _unfinished() or _cooling() or r.paralyzed or r.climbing or r.casting or r.disabled: return failure("ready_rejected")
@@ -157,6 +163,10 @@ func request_ready() -> Dictionary:
 		_drawn = true
 	else: _drawn = not _drawn
 	input_reset.emit(); changed.emit()
+	if not was_drawn and _drawn and current():
+		var selected := source()
+		if selected.ok:
+			weapon_readied.emit({"session":_scope,"actor":_actor,"source":selected.source.duplicate(true)})
 	return {"ok":true,"drawn":_drawn}
 func request_hand() -> Dictionary:
 	var r := _restrictions()

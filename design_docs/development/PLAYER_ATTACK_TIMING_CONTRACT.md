@@ -49,6 +49,13 @@ retaining its existing delay, without an
 added default penalty. Active attack/cooldown and movement/spell restrictions
 block switching. Clearing a gate never starts a queued request.
 
+The [weapon-draw audio repair](evidence/PH-WEAPON-DRAW-AUDIO-2026-12-08.md)
+adds only a live optional presentation notification after a successful
+sheathed-to-drawn request. It captures the actual ITEM source; AV maps the already
+validated equip family. Requests during equipment delay remain allowed under
+COMBAT-001, with unchanged hidden/attack-unavailable behavior until preparation
+finishes. No other draw, hand, spell, attack, delay or restore semantics change.
+
 ## ITEM preparation boundary
 
 ITEM remains the custody and equipment writer. Its validated

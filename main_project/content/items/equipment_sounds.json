@@ -2,7 +2,7 @@
   "domain":"item.equipment", "path":"profiles", "operation":"add",
   "entries":[{"id":"equip-sounds","value":{
     "schema":"item-equipment-v1", "kind":"equip-sounds",
-    "provenance":{"source":"Pinned DFU DaggerfallUnityItem.GetEquipSound and SoundClips; MIT","selectors":"DAGGER.SND archive ordinals; UI presentation after a completed equip only"},
+    "provenance":{"source":"Pinned DFU DaggerfallUnityItem.GetEquipSound, WeaponManager.ToggleSheath/SetWeapon and SoundClips; MIT","selectors":"DAGGER.SND archive ordinals; completed Inventory equip and live successful weapon unsheathe; natural hands and sheathing silent"},
     "clips":{"short-blade":377,"long-blade":378,"two-handed-blade":379,"staff":380,"clothing":381,"jewellery":383,"mace":413,"flail":414,"axe":415,"bow":416,"leather":417,"chain":418,"plate":419},
     "weapons":{"dfu-item-113":"short-blade","dfu-item-114":"short-blade","dfu-item-115":"staff","dfu-item-116":"short-blade","dfu-item-117":"short-blade","dfu-item-118":"long-blade","dfu-item-119":"long-blade","dfu-item-120":"long-blade","dfu-item-121":"long-blade","dfu-item-122":"two-handed-blade","dfu-item-123":"two-handed-blade","dfu-item-124":"mace","dfu-item-125":"flail","dfu-item-126":"mace","dfu-item-127":"axe","dfu-item-128":"axe","dfu-item-129":"bow","dfu-item-130":"bow"},
     "armor":{"leather":"leather","chain":"chain","plate":"plate"},

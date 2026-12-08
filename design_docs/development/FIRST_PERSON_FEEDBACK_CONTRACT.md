@@ -10,6 +10,32 @@ No new clips or gameplay RNG draws are introduced. See the
 
 # First-person presentation and settled feedback — IMP-019 Increment 4
 
+**2026-12-08 weapon unsheathe audio:** COMBAT's successful live sheathed-to-drawn
+`request_ready` transition emits one `weapon_readied` packet with current session,
+actor and ITEM-selected source. Rejected requests, sheathing, selected-hand
+changes, temporary visibility restoration and native reconstruction emit no cue.
+AV rechecks the current scope/player/drawn source and uses the existing
+`item.equipment:profiles/equip-sounds` weapon-family map and
+`inventory.equip.<family>` media target. Natural/empty/shield hands remain silent.
+Short blades use377, long blades378, two-handed blades379, staff380,
+mace/hammer413, flail414, axe415 and bow416 (DAGGER.SND ordinals), following pinned
+DFU `WeaponManager.SetWeapon/ToggleSheath`, `FPSWeapon.PlayActivateSound` and
+`DaggerfallUnityItem.GetEquipSound`. No second selector table or gameplay source
+authority is introduced. Package/captured-loose DATA and media replacements apply.
+
+Optional feedback `audio.draw` selects a local audio profile; omission inherits
+`audio.swing` / the existing player-swing default. The stock listener routing uses
+Effects volume/mute and the eligible simulation clock, sharing the existing swing
+priority. Each fresh draw has an ID unique among live voices; the scalar cursor
+resets on scope retirement and is not a receipt/history. Local audio releases
+finite playback on completion/retirement. AV's existing active-voice list also
+tracks draw cues, stopping them before a local AV retirement resets its cursor;
+rebinding presentation does not replay drawn intent. Completed voice metadata is
+removed by the existing expiry loop. A missing optional cue retains only one
+current `weapon-draw` diagnostic until success or retirement, never a gameplay
+hold or queued replay. No draw receipt, voice or cursor enters native SAVE. See
+[repair evidence](evidence/PH-WEAPON-DRAW-AUDIO-2026-12-08.md).
+
 **2026-12-08 death audio:** Active NPC pain/contact playback carries a current
 actor tag solely to stop those sounds on confirmed defeat. Expiry, defeat and
 scope retirement release that tag; dead actors cannot emit new owned cues.

@@ -699,6 +699,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"
 		if fixture.get("fixture") == "ph-status-v1": script = "res://tests/ph_status_cases.gd"
 		if fixture.get("fixture") == "ph-character-v1": script = "res://tests/ph_character_sheet_cases.gd"
+		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"
 		if fixture.get("fixture") == "popup-mod-review-v1": script = "res://tests/popup_mod_review_cases.gd"
 		if fixture.get("fixture") == "ph-gold-v1": script = "res://tests/ph_gold_cases.gd"
 		if fixture.get("fixture") == "ph-gold-stock-v1": script = "res://tests/ph_gold_stock_cases.gd"
