@@ -5,6 +5,8 @@ currently delivered facts and checked hooks for later owners. This is a scoped
 CORE-018/UI-001/002/003 contribution, not full LAW/MAGIC/WORLD geography delivery
 or acceptance of a parent feature/milestone. See
 [execution evidence](evidence/PH-STATUS-INFO-2026-12-08.md).
+The subsequent [Status/Rest mod-support review](evidence/STATUS-REST-MOD-SUPPORT-2026-12-08.md)
+records focused extension-boundary repairs and their verification limits.
 
 ## Entry and current facts
 
@@ -78,6 +80,8 @@ Required methods:
 
 Checked callback/error monitoring, post-read provider validation, current actor/
 session/content checks and one scalar binding epoch reject stale publication.
+Only declared bounded section fields are detached; unrelated provider fields are
+ignored rather than recursively copied into a popup query.
 Reentrant rebinding is rejected. Synchronous retirement during a read produces a
 stale result safely. `remove(actual_owner, session, section)` releases only that
 owner's binding; the section then becomes unknown (or ordinary WORLD identity can
@@ -93,7 +97,10 @@ gameplay or disclosure qualification.
 `ui.status:profiles/default` uses `status-profile-v1`. Validated fields are
 `schema`, selected `view`, bounded stable `locations` display map, seven weekday
 labels, twelve month labels, four ordinal suffixes and complete message templates.
-Supported interpolation names are validated. Substitution is literal/one pass;
+Interpolation names are validated against values supplied to that specific
+template: location/region, clock/date, legal standing or pools respectively.
+Unknown/healthy templates accept no placeholders. A placeholder known to a
+different template is rejected before publication. Substitution is literal/one pass;
 inserted player/mod strings cannot become new placeholders or executable markup.
 
 `content/text/status.csv` publishes collection `status`: message template keys
@@ -108,7 +115,8 @@ Control implementing `status-view-v1` with `summary`, `conditions`, `proceed`,
 `dismiss` semantic targets and exact bind/open/active/close/back/refresh/route/
 retire/capabilities signatures. Factories/capabilities are checked before menu
 entry; object argument classes are validated. No arbitrary script path or new
-mod language/runtime is loaded. Runtime creation failure has explicit built-in
+mod language/runtime is loaded. A queued-for-deletion instance is not fresh.
+Runtime creation failure has explicit built-in
 fallback/Cancel controls; choosing fallback affects that opening, not configured
 precedence or owner facts. The stock view uses the existing external font,
 parchment, sound, nearest sampling and1.2 aspect correction.

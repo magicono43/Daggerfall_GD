@@ -1,3 +1,18 @@
+## 2026-12-08 Status and Rest mod-support review
+
+Compacted13 exact owned inactive review roots after all launchers returned and
+ordinary engine/decoder inventory was empty. Removed208 disposable files /
+5,937,323 logical bytes after verifying166 archived unique-input members and117
+retained evidence hashes. Retained143 files /1,338,467 logical bytes in the roots,
+excluding the small shared ledger; allocated storage unmeasured. Containment,
+no-reparse checks, manifests and verified archives guarded isolated runtime-tree
+removal. Reports, original failures, source/fixture identities and reviewed
+captures remain. Earlier/unrelated roots, real player storage and external/
+reference/base inputs were excluded. No copied project/build/export was created.
+See [review evidence](evidence/STATUS-REST-MOD-SUPPORT-2026-12-08.md) and
+`main_project/tests/.runs/popup-mod-review-dev/cleanup-verification.json`.
+No comprehensive/export, human acceptance or parent gate is closed.
+
 ## 2026-12-08 Status information
 
 Compacted15 exact owned inactive Status roots after all launchers returned and

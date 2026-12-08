@@ -4,7 +4,7 @@ text-catalog-v1,text-token-v1,rest,en,label.healed,add,en,false,false,,false,Res
 text-catalog-v1,text-token-v1,rest,en,label.loiter,add,en,false,false,,false,Loiter
 text-catalog-v1,text-token-v1,rest,en,label.stop,add,en,false,false,,false,Stop
 text-catalog-v1,text-token-v1,rest,en,label.back,add,en,false,false,,false,Back
-text-catalog-v1,text-token-v1,rest,en,label.hours,add,en,false,false,,false,How many hours?
+text-catalog-v1,text-token-v1,rest,en,label.hours,add,en,false,false,,false,how many hours :
 text-catalog-v1,text-token-v1,rest,en,label.elapsed,add,en,false,false,,false,Elapsed
 text-catalog-v1,text-token-v1,rest,en,label.retry,add,en,false,false,,false,Retry settlement
 text-catalog-v1,text-token-v1,rest,en,label.confirm,add,en,false,false,,false,OK

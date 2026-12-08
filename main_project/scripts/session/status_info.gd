@@ -63,7 +63,13 @@ func _section(section: String, packet: Dictionary) -> Dictionary:
 				valid = value.messages.is_empty() if value.healthy else not value.messages.is_empty()
 				for message in value.messages:
 					if not Data.words(message,1000): valid = false
-	return value.duplicate(true) if valid else {"kind":"unknown"}
+	if not valid: return {"kind":"unknown"}
+	# Project only bounded fields consumed by this section; extra owner state
+	# must not turn a popup query into a deep copy of an arbitrary graph.
+	var projection := {"kind":"known","revision":value.revision}
+	for key in {"location":["name","region"],"legal":["jurisdiction","standing"],"conditions":["healthy","messages"]}[section]:
+		projection[key] = value[key].duplicate() if value[key] is Array else value[key]
+	return projection
 static func interpolate(template: String, values: Dictionary) -> String:
 	# Substitute once; player/mod-supplied values cannot become new placeholders.
 	var result := ""; var cursor := 0

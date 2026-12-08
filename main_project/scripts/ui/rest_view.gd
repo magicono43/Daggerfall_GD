@@ -41,13 +41,16 @@ func _ready() -> void:
 	shell.core.rest.changed.connect(refresh)
 	shell.core.retiring.connect(retire)
 func active() -> bool: return not layer.is_empty() and shell.windows.top().get("id") == layer
-func localized(key: String, fallback: String) -> String:
+func explicit_text(key: String) -> String:
 	var presentation: RefCounted = shell.host.controller.providers.presentation
 	var read: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(shell.core.actors.definitions,"rest",key,presentation.locale)
 	# Shipped English is an authoring catalog; a policy's literal override still
 	# wins over that fallback. Explicit locale/package text has normal precedence.
-	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return fallback
+	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return ""
 	return preload("res://scripts/save/presentation.gd").literal(read.tokens,{})
+func localized(key: String, fallback: String) -> String:
+	var translated := explicit_text(key)
+	return fallback if translated.is_empty() else translated
 func label(id: String) -> String: return localized("label."+id,shell.core.rest.policy.labels.get(id,id))
 func open() -> Dictionary:
 	if not layer.is_empty() or not shell.windows.top().is_empty(): return {"ok":false,"reason":"Close the current window before resting."}
@@ -126,11 +129,15 @@ func submit() -> void:
 func message(reason: String) -> String:
 	return localized("reason."+reason,shell.core.rest.policy.reasons.get(reason,{"message":reason}).message)
 func result_text(p: Dictionary) -> String:
-	if _reason_override or p.reason not in ["complete","stopped"]: return message(p.reason)
+	if p.reason not in ["complete","stopped"]: return message(p.reason)
+	var result_key: String = "timed" if p.mode == "healed" and p.reason == "stopped" else p.mode
+	var translated := explicit_text("result."+result_key)
+	if not translated.is_empty(): return translated
+	if _reason_override or not explicit_text("reason."+p.reason).is_empty(): return message(p.reason)
 	var fallback: String = {"timed":"You wake up.","loiter":"You have finished loitering.","healed":"You are healed."}[p.mode]
 	# A stopped heal-until request must not claim that a deficit was healed.
 	if p.mode == "healed" and p.reason == "stopped": fallback = "You wake up."
-	return localized("result."+("timed" if p.mode == "healed" and p.reason == "stopped" else p.mode),fallback)
+	return fallback
 func navigation(enabled: bool) -> void:
 	_keyboard_navigation = enabled
 	for control: Button in buttons.values():
@@ -211,8 +218,11 @@ func button(parent: Control, id: String, text: String, rect: Rect2, callback: Ca
 	parent.add_child(node); buttons[id] = node
 	if not sprite: ink(node,text,Rect2(Vector2.ZERO,rect.size))
 	elif _label_override or (id in ["timed","healed","loiter","stop"] and text != shell.core.rest.policy.labels[id]):
-		var atlas := AtlasTexture.new(); atlas.atlas = _textures.selection; atlas.region = Rect2(5,2,40,8)
-		var stone := TextureRect.new(); stone.texture = atlas; stone.position = Vector2.ONE; stone.size = rect.size-Vector2(2,2); stone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; stone.mouse_filter = Control.MOUSE_FILTER_IGNORE; node.add_child(stone)
+		var atlas := AtlasTexture.new(); atlas.atlas = _textures.selection
+		var raster_scale: Vector2 = _textures.selection.get_size()/Vector2(154,41)
+		atlas.region = Rect2(Vector2(5,2)*raster_scale,Vector2(40,8)*raster_scale)
+		var stone := TextureRect.new(); stone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stone.texture = atlas; stone.position = Vector2.ONE; stone.size = rect.size-Vector2(2,2); stone.mouse_filter = Control.MOUSE_FILTER_IGNORE; node.add_child(stone)
 		var caption := ink(node,text,Rect2(2,1,rect.size.x-4,rect.size.y-2),true); caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		caption.size = rect.size-Vector2(4,2); caption.clip_text = true
 		# Classic bitmap fonts have fixed glyph metrics. Fit a wrapped caption's
@@ -228,8 +238,9 @@ func button(parent: Control, id: String, text: String, rect: Rect2, callback: Ca
 	node.size = rect.size
 	return node
 func image_at(id: String, rect: Rect2) -> void:
-	var node := TextureRect.new(); node.texture = _textures[id]; node.position = rect.position; node.size = rect.size
-	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var node := TextureRect.new(); node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.texture = _textures[id]; node.position = rect.position; node.size = rect.size
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(node)
 func popup(text: String, numeric: bool, value: String, dismiss := Callable()) -> void:
 	var font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
@@ -240,10 +251,20 @@ func popup(text: String, numeric: bool, value: String, dismiss := Callable()) ->
 	if parchment != null: panel.add_theme_stylebox_override("panel",parchment)
 	_canvas.add_child(panel)
 	if numeric:
-		var words := ink(panel,text,Rect2(14,14,width-28,8)); words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var advance := minf(font.get_string_size(text+" ",HORIZONTAL_ALIGNMENT_LEFT,-1,7).x,width-64)
+		var words := ink(panel,text,Rect2(14,14,width-28,8),true); words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var advance := words.get_theme_font("font").get_string_size(text+" ",HORIZONTAL_ALIGNMENT_LEFT,-1,7).x
+		var row_y := 11.0
+		if advance > width-68 or text.contains("\n"):
+			var needed := float(words.get_line_count()*words.get_line_height()+maxi(0,words.get_line_count()-1)*words.get_theme_constant("line_spacing"))
+			var height := minf(44,needed)
+			var scroll := ScrollContainer.new(); scroll.position = Vector2(14,14); scroll.size = Vector2(width-28,height)
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true
+			panel.add_child(scroll); panel.remove_child(words); scroll.add_child(words)
+			words.position = Vector2.ZERO; words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			advance = 0; row_y = 14+height+3
+		panel.size.y = row_y+25
 		_edit = LineEdit.new(); _edit.name = "RestHours"; _edit.text = "0" if value.is_empty() else value
-		_edit.position = Vector2(14+advance,11); _edit.size = Vector2(40,14)
+		_edit.position = Vector2(14+advance,row_y); _edit.size = Vector2(40,14)
 		_edit.add_theme_font_override("font",font); _edit.add_theme_font_size_override("font_size",7)
 		# LineEdit retains native editing/IME/focus/submission. Render its value
 		# through the same bitmap Label path as the prompt: LineEdit's glyph
@@ -253,12 +274,12 @@ func popup(text: String, numeric: bool, value: String, dismiss := Callable()) ->
 		_edit.max_length = 8; _edit.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_edit.tooltip_text = label("hours")+" 0-"+str(int(shell.core.rest.policy.modes[mode].limit))+"; "+label("confirm")+": Enter; "+label("cancel")+": Esc"
 		panel.add_child(_edit); _edit.size = Vector2(40,14); _edit.text_submitted.connect(func(_text): submit())
-		var readout := ink(panel,_edit.text,Rect2(14+advance,14,40,8)); readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; readout.clip_text = true
+		var readout := ink(panel,_edit.text,Rect2(14+advance,row_y+3,40,8)); readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; readout.clip_text = true
 		readout.name = "RestHourReadout"
 		_edit.text_changed.connect(func(contents): readout.text = contents)
 		if not feedback.is_empty():
-			panel.size.y = 56
-			ink(panel,feedback,Rect2(14,30,width-28,20),true)
+			panel.size.y += 20
+			ink(panel,feedback,Rect2(14,row_y+19,width-28,20),true)
 		_edit.call_deferred("grab_focus")
 		_edit.call_deferred("select_all")
 	else:
@@ -305,15 +326,15 @@ func rebuild(value := "") -> void:
 			buttons.dismiss.tooltip_text = label("elapsed")+": "+elapsed_text(p.elapsed_ms)
 			buttons.stop.disabled = true; _focus = "dismiss"
 	else:
-		var native_size: Vector2 = _textures.selection.get_size()
-		var x: float = (320-native_size.x)/2
-		image_at("selection",Rect2(x,50,native_size.x,native_size.y))
+		# Media raster resolution does not redefine the view's logical geometry.
+		var x := 83.0
+		image_at("selection",Rect2(x,50,154,41))
 		for spec in [["timed",4],["healed",53],["loiter",102]]:
 			var choice: String = spec[0]
 			var control := button(_canvas,choice,label(choice),Rect2(x+spec[1],63,48,24),choose.bind(choice),true)
 			var permitted: Dictionary = _eligibility.get(choice,{})
 			if permitted.get("kind") != "allowed": control.tooltip_text += " - "+message(permitted.get("reason","unverified"))
-		if prompt: popup(localized("prompt."+mode,"Loiter how many hours :" if mode == "loiter" else "Rest how many hours :"),true,value)
+		if prompt: popup(localized("prompt."+mode,("Loiter " if mode == "loiter" else "Rest ")+label("hours")),true,value)
 		elif not feedback.is_empty():
 			popup(feedback,false,"",func(): feedback = ""; _focus = mode; rebuild())
 			_focus = "dismiss"

@@ -573,6 +573,10 @@ func polish_checks() -> void:
 	check("inline numeric prompt begins at zero","0",view._edit.text)
 	check("numeric prompt has no visible OK/Cancel row",false,view.buttons.has("confirm") or view.buttons.has("cancel"))
 	check("inline input remains focused",true,view._edit.has_focus())
+	var question: Label
+	for child in view._popup.get_children():
+		if child is Label and child.name != "RestHourReadout": question = child
+	check("stock timed question preserves full wording","Rest how many hours :",question.text if question != null else "")
 	await polish_capture("rest-polish-rest-prompt")
 	var typed := InputEventKey.new(); typed.physical_keycode = KEY_2; typed.keycode = KEY_2; typed.unicode = 50; typed.pressed = true
 	host.get_viewport().push_input(typed); await host.get_tree().process_frame

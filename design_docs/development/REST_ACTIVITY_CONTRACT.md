@@ -174,6 +174,12 @@ Malformed/unknown executable policies fail; no per-frame catalog rebuilding occu
 `rest.csv` publishes text collection `rest`, with `label.*` and `reason.*` keys.
 An explicit localized/catalog override wins; the shipped English authoring
 fallback does not erase a policy's literal label/message override.
+`label.hours` supplies the visible question suffix (stock `how many hours :`)
+after Rest/Loiter; an explicit `prompt.timed`/`prompt.loiter` catalog entry can
+replace the whole question. Completed/stopped results prefer explicit mode-specific
+`result.*` catalog text, then explicit reason text/policy reasons, then stock
+mode-specific wording. Editing an unrelated reason cannot mask an explicit
+result catalog override. Actual failure/interruption reasons retain their identity.
 
 Classic REST00I0/REST01I0/REST02I0 images resolve through existing external classic
 access and media targets `rest.selection`, `rest.past`, `rest.remaining` (image).
@@ -181,6 +187,8 @@ No proprietary pixels are copied into the repository. The black backdrop,
 native y=50 panels, classic bitmap font, 1.2 aspect correction and nearest sampling
 are retained. The compact canvas and actual hit regions scale together, bounded
 by the viewport. Modified/localized labels overlay the relevant stone button.
+The selection panel is logically154×41 regardless of replacement raster size;
+hit regions and sampled label backing use that same logical geometry.
 Counters use actual committed hours. The user's December8 DFU screenshot polish
 supersedes the earlier always-visible exact elapsed readout: stock presentation
 shows only the counter/Stop panel and vitals. Exact subhour elapsed remains in
@@ -200,6 +208,8 @@ Numeric prompts use a wide shallow parchment surface with inline zero,
 native text editing and Enter submission/Esc cancellation, without a visible
 OK/Cancel row. The bitmap readout mirrors native LineEdit text because that
 control's fixed-atlas clipping otherwise cuts the external font's digits.
+Long questions wrap/scroll above a separate numeric row in a bounded parchment;
+the stock short question remains inline.
 Result parchment has no visible OK button: a fresh left/right/middle click
 anywhere on screen, ordinary typing key, mapped controller Confirm/Back, Esc or
 the Rest binding dismisses it and closes the rest window. Releases, repeats,
@@ -230,6 +240,8 @@ semantic target IDs. Signature/target validation precedes menu entry. A runtime
 creation failure preserves gameplay and offers an explicit built-in view for that
 opening; it neither changes configured precedence nor begins an activity. Required
 owner validation/Stop/recovery remain mandatory for a replacement view.
+Object argument classes and capability callback errors are checked, and a view
+already queued for deletion is rejected as not fresh.
 Targets describe semantics, not mandatory visible buttons: stock Back/Confirm/
 Cancel use the current input handlers, and elapsed can be a tooltip/readout.
 
@@ -241,3 +253,10 @@ payload, migration, cached safe boolean, UI pacing or finished-action history is
 saved. Cold restore has zero offline time and no recovery/checkpoint replay; a
 new request uses fresh threat and restriction queries. General active scheduler
 SAVE and missing real-owner integrations remain unsupported.
+
+The [December8 Status/Rest mod-support review](evidence/STATUS-REST-MOD-SUPPORT-2026-12-08.md)
+records focused repairs. Rest participant binding rejects reentrant replacement;
+callbacks check `rest_current` both before and after delivery and compare a scalar
+registration epoch. Retirement invalidates the outstanding result before optional
+guard fallback or iteration can authorize it. Epochs describe current bindings,
+are not request histories, and have no native SAVE payload.

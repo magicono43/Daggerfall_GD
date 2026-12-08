@@ -31,7 +31,7 @@ func create(provider: String) -> Dictionary:
 	if not monitor.errors.is_empty() or not candidate is Control:
 		if candidate is Control and candidate.get_parent() == null and not candidate.is_inside_tree(): candidate.free()
 		return {"ok":false,"kind":"invalid_status_view","provider":provider}
-	if candidate.get_parent() != null or candidate.is_inside_tree(): return {"ok":false,"kind":"status_view_requires_fresh_instance","provider":provider}
+	if candidate.get_parent() != null or candidate.is_inside_tree() or candidate.is_queued_for_deletion(): return {"ok":false,"kind":"status_view_requires_fresh_instance","provider":provider}
 	for method in ["bind","open","active","close","back","refresh","route","retire","capabilities"]:
 		if not candidate.has_method(method): candidate.free(); return {"ok":false,"kind":"incompatible_status_view","provider":provider}
 	var expected := {"bind":[[TYPE_OBJECT],TYPE_NIL],"open":[[],TYPE_DICTIONARY],"active":[[],TYPE_BOOL],"close":[[],TYPE_NIL],"back":[[],TYPE_NIL],"refresh":[[],TYPE_NIL],"route":[[TYPE_OBJECT],TYPE_BOOL],"retire":[[TYPE_STRING],TYPE_NIL],"capabilities":[[],TYPE_DICTIONARY]}
@@ -46,6 +46,8 @@ func create(provider: String) -> Dictionary:
 	OS.add_logger(monitor)
 	var capabilities: Variant = candidate.capabilities()
 	OS.remove_logger(monitor)
+	if not is_instance_valid(candidate): return {"ok":false,"kind":"invalid_status_view","provider":provider}
+	if candidate.get_parent() != null or candidate.is_inside_tree() or candidate.is_queued_for_deletion(): return {"ok":false,"kind":"status_view_requires_fresh_instance","provider":provider}
 	if not monitor.errors.is_empty() or capabilities != {"contract":CONTRACT,"targets":TARGETS}:
 		candidate.free(); return {"ok":false,"kind":"incompatible_status_targets","provider":provider}
 	return {"ok":true,"view":candidate}

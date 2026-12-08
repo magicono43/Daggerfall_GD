@@ -3,6 +3,11 @@ extends RefCounted
 const DOMAIN := "ui.status"
 const VERSION := "status-profile-v1"
 const KEYS := ["location","location_region","unknown_location","time","legal","unknown_legal","healthy","unknown_health","pools"]
+const VALUES := {
+	"location":["location","region"], "location_region":["location","region"],
+	"time":["hour","minute","weekday","day","ordinal","month","year"],
+	"legal":["jurisdiction","standing"],
+	"pools":["health","max_health","fatigue","max_fatigue","magicka","max_magicka"]}
 var views: RefCounted
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
@@ -26,7 +31,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if not words(v.templates[key],2000): return "Readable Status template required."
 		var pattern := RegEx.create_from_string("\\{([^{}]+)\\}")
 		for match_ in pattern.search_all(v.templates[key]):
-			if match_.get_string(1) not in ["location","region","hour","minute","weekday","day","ordinal","month","year","jurisdiction","standing","health","max_health","fatigue","max_fatigue","magicka","max_magicka"]: return "Unknown Status placeholder."
+			if match_.get_string(1) not in VALUES.get(key,[]): return "Unavailable Status placeholder for " + key + "."
 		var remainder := pattern.sub(v.templates[key],"",true)
 		if remainder.contains("{") or remainder.contains("}"): return "Malformed Status placeholder."
 	return ""

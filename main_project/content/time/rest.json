@@ -23,7 +23,7 @@
     },
     "labels": {
       "timed": "Rest for a while", "healed": "Rest until healed", "loiter": "Loiter",
-      "stop": "Stop", "back": "Back", "hours": "How many hours?", "elapsed": "Elapsed",
+      "stop": "Stop", "back": "Back", "hours": "how many hours :", "elapsed": "Elapsed",
       "retry": "Retry settlement", "confirm": "OK", "cancel": "Cancel"
     },
     "shortcuts": {"timed": "F", "healed": "U", "loiter": "L", "stop": "S"}

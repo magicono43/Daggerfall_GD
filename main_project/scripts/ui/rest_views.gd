@@ -31,7 +31,7 @@ func create(provider: String) -> Dictionary:
 	if not monitor.errors.is_empty() or not candidate is Control:
 		if candidate is Control and candidate.get_parent() == null and not candidate.is_inside_tree(): candidate.free()
 		return {"ok":false,"kind":"invalid_rest_view","provider":provider}
-	if candidate.get_parent() != null or candidate.is_inside_tree(): return {"ok":false,"kind":"rest_view_requires_fresh_instance","provider":provider}
+	if candidate.get_parent() != null or candidate.is_inside_tree() or candidate.is_queued_for_deletion(): return {"ok":false,"kind":"rest_view_requires_fresh_instance","provider":provider}
 	for method in ["bind","open","active","close","back","refresh","route","retire","capabilities"]:
 		if not candidate.has_method(method): candidate.free(); return {"ok":false,"kind":"incompatible_rest_view","provider":provider}
 	var expected := {"bind":[[TYPE_OBJECT],TYPE_NIL],"open":[[],TYPE_DICTIONARY],"active":[[],TYPE_BOOL],"close":[[],TYPE_NIL],"back":[[],TYPE_NIL],"refresh":[[],TYPE_NIL],"route":[[TYPE_OBJECT],TYPE_BOOL],"retire":[[TYPE_STRING],TYPE_NIL],"capabilities":[[],TYPE_DICTIONARY]}
@@ -41,7 +41,14 @@ func create(provider: String) -> Dictionary:
 		var types: Array = method.args.map(func(arg): return arg.type)
 		if types != signature[0] or method["return"].type != signature[1] or not method.default_args.is_empty() or (int(method.flags)&METHOD_FLAG_VARARG) != 0:
 			candidate.free(); return {"ok":false,"kind":"incompatible_rest_signature","provider":provider}
-	if candidate.capabilities() != {"contract":CONTRACT,"targets":TARGETS}:
+		if method.name in ["bind","route"] and method.args[0].class_name != (&"RefCounted" if method.name == "bind" else &"InputEvent"):
+			candidate.free(); return {"ok":false,"kind":"incompatible_rest_object_argument","provider":provider}
+	OS.add_logger(monitor)
+	var capabilities: Variant = candidate.capabilities()
+	OS.remove_logger(monitor)
+	if not is_instance_valid(candidate): return {"ok":false,"kind":"invalid_rest_view","provider":provider}
+	if candidate.get_parent() != null or candidate.is_inside_tree() or candidate.is_queued_for_deletion(): return {"ok":false,"kind":"rest_view_requires_fresh_instance","provider":provider}
+	if not monitor.errors.is_empty() or capabilities != {"contract":CONTRACT,"targets":TARGETS}:
 		candidate.free(); return {"ok":false,"kind":"incompatible_rest_targets","provider":provider}
 	return {"ok":true,"view":candidate}
 func dispose() -> void: _staged.clear(); _factories.clear()
