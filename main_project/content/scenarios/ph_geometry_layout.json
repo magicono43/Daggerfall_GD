@@ -2076,18 +2076,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-imp",
-                  "pending": [
-                    "flying",
-                    "casting",
-                    "material-defense",
-                    "effects"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-imp",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2414,18 +2410,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-imp",
-                  "pending": [
-                    "flying",
-                    "casting",
-                    "material-defense",
-                    "effects"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-imp",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2572,18 +2564,14 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-imp",
-                  "pending": [
-                    "flying",
-                    "casting",
-                    "material-defense",
-                    "effects"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-imp",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0
                 },
                 "alternatives": [],
                 "provenance": {
@@ -2976,7 +2964,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3036,7 +3025,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3096,7 +3086,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3156,7 +3147,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3216,7 +3208,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3276,7 +3269,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3336,7 +3330,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3396,7 +3391,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3456,7 +3452,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3516,7 +3513,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3576,7 +3574,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3636,7 +3635,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3696,7 +3696,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3756,7 +3757,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3816,7 +3818,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3876,7 +3879,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3936,7 +3940,8 @@
                 },
                 "support": {
                   "lift": 0.5,
-                  "depth": 4
+                  "depth": 4,
+                  "flying_centre_y": 0.4
                 },
                 "alternatives": [
                   [0.5, 0, 0],
@@ -3962,7 +3967,7 @@
             ],
             "provenance": {
               "source": "Pinned MAPS location 50049, HumanStronghold (2); 25 fixed and 17 random markers from five original blocks",
-              "difference": "Ground/melee project profile replaces full HumanStronghold selection explicitly; no full classic closure claim. QUEST integration unavailable; nonempty claims reject."
+              "difference": "Native project population includes rare supported casters instead of the full HumanStronghold table; no full classic closure claim. Random markers declare a +0.4m flying-centre offset for the 1.6m Imp capsule, preserving the raw source marker and checked clearance; ground actors retain floor grounding. QUEST integration unavailable; nonempty claims reject."
             }
           }
         },

@@ -1,5 +1,11 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Autonomous NPC extension, 2026-12-09:** the explicit shared caster API now also
+serves the actual NPC tactical owner. Actor-scoped requests, exact interval
+admission offsets, retained-target release checks and current combat exclusivity
+are documented in the [enemy spellcasting contract](ENEMY_SPELLCASTING_CONTRACT.md).
+The MAGIC native schemas remain unchanged; NPC owns its separate cadence payload.
+
 **Projectile/impact extension, 2026-12-09:** Real release/contact now supplies
 optional elemental sprites and sounds through the
 [presentation contract](MAGIC_SPELL_PRESENTATION_CONTRACT.md). Shared explicit

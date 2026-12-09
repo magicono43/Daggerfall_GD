@@ -1,0 +1,44 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "ground-melee-baseline",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 2,
+        "correlation": "classic-flags",
+        "candidates": [
+          {
+            "archetype": "dungeon-rat",
+            "weight": 4
+          },
+          {
+            "archetype": "dungeon-thief",
+            "weight": 3
+          },
+          {
+            "archetype": "dungeon-orc",
+            "weight": 2
+          },
+          {
+            "archetype": "dungeon-imp",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-orc-shaman",
+            "weight": 1
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "population": "Existing stable profile now includes rare supported casters with weight 1 each; native authored encounter mix."
+        }
+      }
+    }
+  ]
+}

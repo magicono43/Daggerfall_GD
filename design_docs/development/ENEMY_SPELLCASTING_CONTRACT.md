@@ -1,0 +1,133 @@
+# Autonomous enemy spellcasting
+
+User-authorized extension of IMP-041/NPC-016 on 2026-12-09. This is a bounded
+spellcasting delivery using the delivered MAGIC selection, casting, immediate
+health and spell presentation owners. Physical bows/ammunition, timed buffs,
+unsupported effect families and parent IMP acceptance remain outside this slice.
+
+## Authority and data
+
+NPC's `enemy_spells` owner chooses an assigned, useful and affordable spell.
+CORE supplies eligible intervals and named RNG (`npc-tactics` for uniform spell
+choice, `combat` for exact start odds). MAGIC owns admission, full/reduced/free
+payment policy, wind-up, interruption, recovery, captured delivery and health
+effects. CHAR owns health/magicka/death. AV reads owner phases and notifications.
+An explicitly bound current coordinator opts into `npc_spellcasting`; a package
+cannot claim that executable capability or impersonate the coordinator.
+
+`npc.archetypes` optionally names `spellcasting`, defaulting to explicit disabled
+semantics when absent/`none`. Existing assigned explicit or tiered spell lists
+remain authoritative. `npc.spellcasting:profiles` version `npc-spellcasting-v1`
+contains tactics and spell-purpose records. All spells in every assigned tier
+must resolve completely through MAGIC's candidate point interface and immediate
+health models. No unsupported classic component is truncated or substituted.
+Purpose records support `harm` and `heal-self`; the latter declares missing-health
+and percentage thresholds. Utility is a pure MAGIC query over supported family,
+recipient, chance, safe magnitude and current health; it reads no hidden defenses
+and consumes no RNG. Mixed immediate health spells may qualify when a matching
+component is useful. Timed benefit/refresh utility requires its future real owner.
+
+Tactics declare unique category order (`ranged`, `close`, `self`, `melee`), exact
+opportunity period/odds, strict range/yaw, bounded accepted-observation lead,
+visible-ally risk and casting movement. Stock ranged uses 1/40 per 62.5ms,
+strictly 6 < distance < 51.2 metres and yaw <22.5 degrees. Close/self use authored
+1/16 tuning at that cadence. There is no extra fixed ranged cooldown. At most
+one cast is admitted per actor per settled frame; failed selected start chances
+do not fall through to melee within that same frame. Busy actors and sleeping
+relevance bands accumulate no attack debt. Physical ranged preference awaits its
+real bow/ammunition provider; no synthetic bow route is advertised.
+Omitting `melee` from the policy also blocks later physical fallback. Casting
+`stop`/`slow` map to MOVE's actual hold/reduced modes; the spell multiplier is
+applied once without adding the physical attack multiplier.
+
+Publication uses normal shipped → ordered packages → loose overrides, atomic
+validation and session content locking. `patch` changes named records; resource
+`replace` requires the complete replacement resource. Stable IDs, not labels or
+list positions, bind the consumer. Current-policy caches live only within the
+locked session. No runtime mod loader, untrusted script privilege or dependency
+is added.
+
+## Selection and release
+
+The normal shell runs TIME, sensing, spell decisions, enemy melee, player combat,
+MAGIC, NPC movement and presentation in that order. MAGIC and melee both refuse
+an actor already committed to the other action. Actual configured casting
+movement applies while casting; forced physical motion remains its existing owner.
+
+Offensive selection requires a fresh accepted visual sample, current target
+eligibility, current physical range/facing and a checked capsule/radius lane.
+Pursuit/hearing memory alone cannot authorize ranged fire. Enhanced lead uses
+only accepted visual samples within configured time/speed/distance bounds.
+Visible friendly blockers withhold selection; release rechecks the retained
+identity, current aim, lane and usefulness before payment. Release cannot choose a
+replacement action or retarget. Released flights always use actual physical
+contact, captured source/power/payment and the common health/retaliation path;
+later source removal does not create a second release or refund.
+
+Imp and Orc Shaman are replaceable baseline archetypes. DFU EnemyBasics/mobile
+1/21 informs level, health, armor, damage, body type and media selection; external
+MONSTER.BSA career bytes inform attributes with hashes in content provenance.
+Their small native damage/heal loadouts deliberately replace unsupported classic
+spell lists. Rare weight-1 candidates extend the existing stable PH random
+profile. No exact vanilla spell parity, special loot or unsupported defenses is
+claimed. Imp's Steel physical minimum is declared through the existing physical
+model. Classic media stay external; DFU mapping attribution is MIT under the NPC
+content license. Body dimensions and spell magnitudes are authored tuning.
+The three original fixed PH Imp markers now bind this supported native baseline;
+the physical archer remains explicitly excluded. Both caster types participate
+in the resolved relevance bands. Random markers explicitly offset flying centres
+by +0.4m to clear the authored Imp capsule, while fixed Imps retain original
+marker centres. Raw source guards/parameters and required clearance remain.
+
+Optional AV `states.cast` uses the same directions/strike structure as attack,
+driven by MAGIC wind-up/recovery. Absent cast art falls back to attack art.
+Orc Shaman uses DFU Spell/RangedAttack1 records20–24 and sequence 0,0,1,2,3,3,3;
+Imp uses the primary-attack fallback. AV grants no release/damage authority.
+The already delivered elemental projectile, impact and local-audio policies
+present actual releases/contacts; native reconstruction emits no synthetic cue.
+
+## State purpose and release
+
+| Record | Owner and purpose | Required consumers and release |
+| --- | --- | --- |
+| Per-resident assignment/policy cache | NPC; current locked actor setup | Tactical point queries; remove on actor/scope retirement |
+| Fractional opportunity phase | NPC; next current opportunity | Live AI and native SAVE; remove on actor retirement |
+| One roster/index and selected decision | NPC; finish an outstanding technical retry | Same interval only; release immediately when settled/retired |
+| Wind-up intended target/category/cast | NPC; prevent retargeting and recheck release | MAGIC release guard; release at payment/release, cancellation or retirement |
+| Current frame claims/offset list | NPC; exclusive admission and fractional timing | COMBAT/MAGIC within that interval; remove after later owners settle |
+| Admission offset | MAGIC; prevent time before admission from progressing cast | Same interval's MAGIC step; erase when consumed/cancelled |
+| Paid cast/recovery/flight | MAGIC; actual unfinished action | Existing delivery/health/AV/native consumers; existing completion/expiry rules |
+
+Actual NPC residency removal retires its learned book and useless recovery.
+A committing in-step cast survives only long enough to supply a new flight's
+exact remaining elapsed time; its independent paid flight remains authoritative.
+The public NPC readiness projection reads MAGIC preparation, never capability
+metadata or the legacy false CHAR construction field.
+
+No cumulative choice/roll/request receipts or completed action trees are retained.
+Technical faults hold simulation/input/SAVE and retain only the selected stage.
+Retry finishes the same TIME packet without reselection, chance reroll, duplicate
+admission/payment or fresh elapsed time, then continues later owners once.
+
+## Native boundary
+
+`base/enemy-spells` / `npc-spellcasting-native-v1` stores only actor → fractional
+phase, policy ID and compatibility signature. It links to living saved NPCs,
+their assigned policy and actual assigned MAGIC knowledge. Autonomous grants
+also require their current cadence. A missing participant is tolerated only for older
+generations without autonomous-caster archetypes; a declared missing/corrupt
+record has no recovery substitution. Changed tactics signatures reject.
+
+MAGIC's existing native schema stores current learned grants, paid recovery and
+released flights. Unpaid wind-up is cancelled and its AI preparation is removed;
+eligibility is recomputed from restored observations on a fresh opportunity.
+No uncommitted selection/roll/phase tree is serialized. Capturing a genuinely
+unfinished technical decision or unapplied admission offset is blocked.
+
+## Verification boundary
+
+Focused evidence and the separately requested mod review are recorded in
+[the delivery ledger](evidence/ENEMY-SPELLCASTING-2026-12-09.md). Controlled
+encounters prove owner integration, not whole-catalog parity or milestone
+acceptance. Comprehensive regression/platform/corpus sweeps and Windows exports
+remain deferred, awaiting explicit user instruction and authorization.

@@ -94,6 +94,7 @@ func _forced() -> Dictionary:
 			if int(track.remaining) > 0 and not track.destination.is_empty(): result[actor] = true; break
 	for actor: String in core.movement.required_updates(): result[actor] = true
 	for actor: String in core.combat.required_updates(): result[actor] = true
+	for actor: String in core.enemy_spells.required_updates(): result[actor] = true
 	return result
 
 static func within_band(delta: Vector3, band: Dictionary, retained: bool, limit: float) -> bool:

@@ -95,11 +95,11 @@ static func orientation(forward: Vector3, toward_camera: Vector3) -> int:
 	return posmod(int(floor(sector+0.5)),8)
 static func frame_index(direction: Dictionary, state: String, phase: float, attack: Dictionary) -> int:
 	var count: int = direction.images.size()
-	if state == "attack":
+	if state in ["attack","cast"]:
 		var strike: int = direction.strike
 		if attack.elapsed_ns < attack.windup_ns:
 			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
-		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/float(attack.recovery_ns),0,1)*(count-strike)))
+		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/maxf(1,float(attack.recovery_ns)),0,1)*(count-strike)))
 	return mini(count-1,int(clampf(phase,0,0.999999)*count))
 func synchronize(native_packet: Dictionary = {}) -> void:
 	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
@@ -265,10 +265,15 @@ func render() -> void:
 			instance.overlay.position.y = float(pose.shape.height)*0.5
 		var attack: Dictionary = core.combat.presentation(_scope,actor)
 		var state: String = "attack" if attack.get("active",false) else instance.state
+		var cast: Dictionary = core.casting.presentation(actor)
+		if cast.get("visible",false):
+			attack = cast.cast
+			state = "cast" if instance.profile.value.states.has("cast") else "attack"
+		var living_state := state
 		if not instance.cue.is_empty(): state = instance.cue
 		# Classic hurt frames include baked-in blood. Without an authored clean
 		# alternative use the ordinary living pose; keep attack timing/priority.
-		if state == "hurt" and preferences != null and not preferences.value(preferences.BLOOD) and instance.profile.value.get("hurt_blood",true): state = "attack" if attack.get("active",false) else instance.state
+		if state == "hurt" and preferences != null and not preferences.value(preferences.BLOOD) and instance.profile.value.get("hurt_blood",true): state = living_state
 		if state == "death" and instance.profile.value.death == "omit": instance.root.hide(); continue
 		var value: Dictionary = instance.profile.value.states[state]
 		var direction := orientation(pose.forward,camera.global_position-pose.position)

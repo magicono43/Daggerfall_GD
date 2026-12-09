@@ -387,6 +387,8 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
 	if was_available and core.movement != null: core.movement.actor_unavailable(self,s.request.session,s.actor)
 	if was_available and core.combat != null: core.combat.actor_unavailable(self,s.request.session,s.actor)
+	if was_available and core.enemy_spells != null: core.enemy_spells.actor_unavailable(s.request.session,s.actor)
+	if was_available and core.magic != null: core.magic.release_npc(self,s.request.session,s.actor)
 	if was_available and phase != "retired" and core.physical != null: core.physical.actor_unavailable(self,s.request.session,s.actor)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before
 	# its required acknowledgment. Keep private CHAR preparation until that retained
@@ -433,7 +435,7 @@ func cancel(owner: Object, scope: String, operation: String) -> Dictionary:
 func projection(scope: String, operation: String) -> Dictionary:
 	var s: Dictionary = _operations.get(operation,_residents.get(operation,{}))
 	if s.is_empty() or s.request.session != scope: return failure("stale")
-	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":false}
+	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":_core.get_ref().casting.readied(s.actor)}
 
 func _settle_resident(s: Dictionary) -> void:
 	# Definitions and assigned maxima remain current facts. Delivery trees end here.
@@ -530,6 +532,13 @@ func scheduling_actor(scope: String, actor: String) -> Dictionary:
 	if not current.ok: return current
 	var s: Dictionary = _residents[_actors[actor]]
 	return current.merged({"archetype":s.request.archetype,"context":s.request.context,"slot":s.request.slot,"attack":s.archetype.get("attack","stock")},true)
+
+## Assigned spells/tactics only. No duplicate CHAR maxima or learned-book owner.
+func spell_assignment(scope: String, actor: String) -> Dictionary:
+	var current := sensory_actor(scope,actor,true)
+	if not current.ok: return current
+	var s: Dictionary = _residents[_actors[actor]]
+	return {"ok":true,"archetype":s.request.archetype,"policy":s.archetype.get("spellcasting","none"),"spells":Data.spells_at(s.archetype,int(s.assignment.level)),"layout_ticket":current.layout_ticket}
 
 func movement_actor(scope: String, actor: String, dimensions_only := false) -> Dictionary:
 	var current := sensory_actor(scope,actor,dimensions_only)

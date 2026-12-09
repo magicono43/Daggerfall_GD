@@ -16,6 +16,7 @@ var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
 var casting: RefCounted
+var enemy_spells: RefCounted
 var health_effects: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
@@ -192,6 +193,9 @@ func _init(material_provider: Callable = Callable()) -> void:
 	casting = preload("res://scripts/magic/casting.gd").new(self)
 	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
 	casting.bind_health_receiver(health_effects)
+	enemy_spells = preload("res://scripts/npc/spellcasting.gd").new(self)
+	retiring.connect(enemy_spells.retire_scope)
+	enemies.actor_defeated.connect(enemy_spells.actor_defeated)
 	enemies.actor_defeated.connect(casting.actor_defeated)
 	retiring.connect(casting.retire)
 	retiring.connect(health_effects.retire)
@@ -760,6 +764,12 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if movement_binding.available: bound_services.append(movement.service_binding())
+	var spell_binding: Dictionary = _bind_runtime_owner(enemy_spells,result.services)
+	if not spell_binding.ok:
+		_commit({"ready":false,"phase":"replacement"},spell_binding.kind)
+		_cleanup_scope(_state.session,"failure")
+		return true
+	if spell_binding.available: bound_services.append(enemy_spells.service_binding())
 	if sensory_binding.available: bound_services.append(sensing.service_binding())
 	var composed_bindings := validate_bindings(bound_services)
 	if not composed_bindings.ok:
@@ -817,6 +827,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	random_services.append(enemies.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	if magic.definitions != null: random_services.append(health_effects.service_binding())
+	if spell_binding.available: random_services.append(enemy_spells.service_binding())
 	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)
 	var activity_bindings := _validate_activity_bindings(result.services)
 	if not activity_bindings.ok:

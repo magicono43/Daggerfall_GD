@@ -29,7 +29,9 @@ var _hold := 0
 var last_result := {}
 var _av_sequence := 0 # Scoped notification cursor; no completed-cast receipts.
 var _av_current := {} # Only during synchronous presentation notification.
+var _admission_offsets := {} # Newly admitted AI time, until this interval consumes it.
 signal changed(actor: String)
+signal started(event: Dictionary)
 signal released(event: Dictionary)
 signal presentation_cue(event: Dictionary)
 signal routine_notice(session: String, descriptor: Dictionary)
@@ -59,19 +61,29 @@ func _core_state(_previous: Dictionary, current: Dictionary, _reason: String) ->
 func actor_died(scope: String, actor: String) -> void:
 	if scope != _scope: return
 	_ready.erase(actor)
-	if _casts.get(actor,{}).get("phase") == "windup": _casts.erase(actor)
+	if _casts.get(actor,{}).get("phase") == "windup":
+		_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
 func retire_caster(scope: String, actor: String) -> void:
 	actor_died(scope,actor)
 	if scope == _scope: _last.erase(actor)
-func actor_defeated(fact: Dictionary) -> void: actor_died(fact.session,fact.actor)
+func npc_removed(owner: Object, scope: String, actor: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.enemies or scope != _scope or actor == c.player_actor or c.enemies.sensory_actor(scope,actor).ok: return
+	retire_caster(scope,actor)
+	# In-step committing/recovery still supplies the newly released flight's
+	# exact elapsed remainder. That consumer removes it at this step's finish.
+	if _step.is_empty() and _casts.get(actor,{}).get("phase") == "recovery": _casts.erase(actor)
+func actor_defeated(fact: Dictionary) -> void: npc_removed(_core.get_ref().enemies,fact.session,fact.actor)
 func fail(kind: String, reason: String) -> Dictionary: return D.fail(kind,reason)
 func service_binding() -> Dictionary:
 	return {"role":"magic-casting","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"vital_intake":"magic-casting","rest_participant":{"id":"magic-casting","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func bind_health_receiver(owner: RefCounted) -> void:
 	if owner != _core.get_ref().health_effects or not _scope.is_empty(): return
 	_receiver = weakref(owner); _receiver_id = owner.ID; _controlled = false
-func _requester_current(owner: Object) -> bool:
-	return owner == _core.get_ref().provider and (not _controlled or (_requester != null and owner == _requester.get_ref()))
+func _requester_current(owner: Object, actor := "", action := "") -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner == c.enemy_spells: return not _controlled and owner.authorized(actor,action)
+	return owner == c.provider and (not _controlled or (_requester != null and owner == _requester.get_ref()))
 func effect_request_current(payload: Dictionary) -> bool:
 	if payload.get("session") != _scope or _scope != _core.get_ref().snapshot().session or payload.get("receiver") != _receiver_id: return false
 	var flight: Dictionary = _flights.get(payload.get("cast"),{})
@@ -175,6 +187,7 @@ func _admission(selection: Dictionary, template: String, readiness := false) -> 
 	var q := quote(actor,selection.settings)
 	if not q.ok: return q
 	var r := conditions(actor)
+	if selection.session != c.snapshot().session or not _valid(selection).ok: return fail("stale_selection","Caster/source retired during restriction validation.")
 	if not r.ok: return r
 	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
 	if not r.living: return fail("dead","A living caster is required.")
@@ -189,13 +202,20 @@ func _admission(selection: Dictionary, template: String, readiness := false) -> 
 func selection_intent(raw: Dictionary) -> Dictionary:
 	var selection := raw.duplicate(true); selection.erase("sequence")
 	return ready(_core.get_ref().magic,selection)
+func delivery_policy() -> Dictionary:
+	return _policy.flight.duplicate(true) if _load().ok else {}
+func npc_affordable(selection: Dictionary, template: String) -> Dictionary:
+	var result := _admission(selection,template,true)
+	if result.ok: return {"ok":true,"allowed":true}
+	if result.get("kind") in ["insufficient_magicka","dead","silenced","restricted","source_blocked","stale_selection"]: return {"ok":true,"allowed":false}
+	return result
 ## NPC coordinator supplies its stable template selector and explicit release aim.
 ## It may prepare any actor's actually granted entry, never player skills/grants.
 func ready(owner: Object, selection: Dictionary, template := "", aim := {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not D.IDs.valid_id(selection.get("actor")): return fail("invalid_caster","Explicit caster identity required.")
 	var player: bool = selection.get("actor") == c.player_actor
-	if _busy or not _step.is_empty() or not _work.is_empty() or (owner != c.magic if player else not _requester_current(owner)): return fail("unauthorized_cast","Current source owner/requester required.")
+	if _busy or not _step.is_empty() or not _work.is_empty() or (owner != c.magic if player else not _requester_current(owner,selection.actor,"ready")): return fail("unauthorized_cast","Current source owner/requester required.")
 	if not player and (not D.IDs.valid_id(template) or not valid_aim(aim)): return fail("invalid_npc_aim","NPC casts require explicit own template and release aim.")
 	var actor: String = selection.get("actor","")
 	if _casts.has(actor): return fail("casting_busy","Cast wind-up/recovery is still active; requests are not queued.")
@@ -211,7 +231,7 @@ func ready(owner: Object, selection: Dictionary, template := "", aim := {}) -> D
 static func valid_aim(a: Variant) -> bool:
 	return D.keys(a,["origin","direction"]) and a.origin is Vector3 and a.origin.is_finite() and a.direction is Vector3 and a.direction.is_finite() and absf(a.direction.length()-1.0) < 0.00001
 func update_npc_aim(owner: Object, scope: String, actor: String, cast: String, aim: Dictionary) -> Dictionary:
-	if _busy or scope != _scope or scope != _core.get_ref().snapshot().session or not _requester_current(owner) or _casts.get(actor,{}).get("id") != cast or _casts.get(actor,{}).get("phase") != "windup" or not _ready.has(actor) or not valid_aim(aim) or actor == _core.get_ref().player_actor: return fail("invalid_npc_aim","Current NPC requester, session/cast and explicit release aim required.")
+	if _busy or scope != _scope or scope != _core.get_ref().snapshot().session or not _requester_current(owner,actor,"aim") or _casts.get(actor,{}).get("id") != cast or _casts.get(actor,{}).get("phase") != "windup" or not _ready.has(actor) or not valid_aim(aim) or actor == _core.get_ref().player_actor: return fail("invalid_npc_aim","Current NPC requester, session/cast and explicit release aim required.")
 	_ready[actor].aim = aim.duplicate(true)
 	return {"ok":true}
 func ready_context(scope: String, actor: String) -> Dictionary:
@@ -228,7 +248,7 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not D.keys(request,["session","actor","ready","origin","sequence"]) or not D.IDs.valid_id(request.actor) or not request.ready is Dictionary or request.session != _scope or request.session != c.snapshot().session or request.origin not in ["input","selection","coordinator"] or not D.N.integer(request.sequence,1,9007199254740990): return fail("stale_cast_request","Exact current scoped cast request required.")
 	var actor: String = request.actor
-	var coordinator: bool = _requester_current(owner)
+	var coordinator: bool = _requester_current(owner,actor,"attempt")
 	if (request.origin == "coordinator" and not coordinator) or (request.origin != "coordinator" and (owner != c.magic or actor != c.player_actor)): return fail("unauthorized_cast","Current caster requester required.")
 	if not _ready.has(actor) or request.ready != _ready[actor].handoff: return fail("stale_cast_request","This request's source selection was replaced or retired.")
 	if int(request.sequence) <= int(_ready[actor].requests[request.origin]): return fail("stale_cast_request","This deliberate cast request was already consumed.")
@@ -236,7 +256,7 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	if _busy or not _step.is_empty() or _casts.has(actor) or not _work.is_empty() or not c.gates.gameplay_input(): return fail("casting_busy","Casting is busy or gameplay input is suspended.")
 	if not _ready.has(actor): return fail("no_ready_spell","No spell is readied.")
 	if actor == c.player_actor and c.player_combat.spell_transition_busy(c.snapshot().session,actor): return fail("physical_action_busy","Finish the current weapon action/recovery before casting.")
-	if actor != c.player_actor and c.combat.projection(c.snapshot().session,actor).get("active",false): return fail("physical_action_busy","The NPC's current melee action must finish before casting.")
+	if actor != c.player_actor and c.combat.presentation(c.snapshot().session,actor).get("active",false): return fail("physical_action_busy","The NPC's current melee action must finish before casting.")
 	var r: Dictionary = _ready[actor]; r.automatic = false
 	var admitted := _admission(r.selection,r.template)
 	if not admitted.ok: last_result = admitted; return admitted
@@ -250,9 +270,14 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	_serial += 1
 	var timing: Dictionary = _policy.timing.player if actor == c.player_actor else _policy.timing.npc
 	_casts[actor] = {"id":"cast-"+str(_serial),"actor":actor,"phase":"windup","elapsed_ns":0,"windup_ns":int(timing.windup_ms)*1000000,"recovery_ns":int(timing.recovery_ms)*1000000,"health":admitted.conditions.health,"selection":r.selection.duplicate(true)}
+	var cast_id: String = _casts[actor].id
+	var offset: Dictionary = c.enemy_spells.admission_offset(self,actor) if owner == c.enemy_spells else {}
+	if not offset.is_empty(): _admission_offsets[cast_id] = offset
+	started.emit({"session":_scope,"actor":actor,"cast":cast_id,"request":request.duplicate(true)})
 	changed.emit(actor)
+	if _scope != c.snapshot().session or not _casts.has(actor): return fail("interrupted","The admitted unpaid cast was retired.")
 	var result := {"ok":true,"kind":"windup","cast":_casts[actor].id}
-	if int(timing.windup_ms) == 0:
+	if int(timing.windup_ms) == 0 and offset.is_empty():
 		_immediate = actor
 		result = _release(_casts[actor])
 		if result.ok and _casts.has(actor) and int(timing.recovery_ms) == 0: _casts.erase(actor)
@@ -277,11 +302,12 @@ func invalidate(selection: Dictionary) -> void:
 	var actor: String = selection.actor
 	if _ready.get(actor,{}).get("selection") == selection:
 		_ready.erase(actor)
-		if _casts.get(actor,{}).get("phase") == "windup": _casts.erase(actor)
+		if _casts.get(actor,{}).get("phase") == "windup":
+			_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
 	if _last.get(actor) == selection: _last.erase(actor)
 func advance(packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if not c.calendar_interval_current(packet) or not c.gates.simulation(): return fail("stale_interval","Eligible exact CORE interval required.")
+	if not (c.calendar_interval_current(packet) or c.combat.settled_interval(packet) or c.enemy_spells.settled_interval(packet)) or not c.gates.simulation(): return fail("stale_interval","Eligible exact CORE interval required.")
 	if int(packet.interval) <= _packet: return {"ok":true,"kind":"already-advanced"}
 	if not _step.is_empty() or not _work.is_empty(): return fail("release_recovery","Finish the outstanding interval first.")
 	if _casts.is_empty() and _flights.is_empty(): _packet = int(packet.interval); return {"ok":true}
@@ -289,6 +315,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	_step = {"packet":packet.duplicate(true),"flights":_flights.keys(),"flight_index":0,"actors":actors,"actor_index":0,"actor_phase":"start"}
 	return _recover(_run_step())
 func _recover(result: Dictionary) -> Dictionary:
+	if result.get("kind") == "retired_interval": return result
 	var pending: bool = not _step.is_empty() or not _work.is_empty() or not _immediate.is_empty()
 	if not result.ok and pending and _hold == 0: _hold = _core.get_ref().gates.acquire("magic-release",_scope,["simulation","input","save"])
 	if (result.ok or not pending) and _hold != 0: _core.get_ref().gates.release(_hold,"magic-release"); _hold = 0
@@ -302,8 +329,10 @@ func retry_timing() -> Dictionary:
 	return _recover(result)
 func _run_step() -> Dictionary:
 	var ns: int = _step.packet.elapsed_ns
+	var packet: Dictionary = _step.packet
 	while _step.flight_index < _step.flights.size():
 		var moved := _fly(_step.flights[_step.flight_index],ns)
+		if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during delivery.")
 		if not moved.ok: return moved
 		_step.flight_index += 1
 		if _core.get_ref().snapshot().status == "dead": _packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
@@ -314,15 +343,20 @@ func _run_step() -> Dictionary:
 		if _step.actor_phase == "start":
 			if cast.phase == "windup":
 				var status := conditions(actor); var valid := _valid(cast.selection)
+				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during restriction validation.")
 				if not status.ok: return status
 				if not valid.ok or not status.living or (_policy.interrupt.paralyzed and status.paralyzed) or (_policy.interrupt.climbing and status.climbing) or (_policy.interrupt.damage and status.health < cast.health):
-					_casts.erase(actor)
+					_admission_offsets.erase(cast.id); _casts.erase(actor)
 					if not valid.ok or not status.living: _ready.erase(actor)
 					last_result = fail("interrupted","Unpaid cast wind-up was interrupted."); feedback(actor,last_result); changed.emit(actor); continue
-			cast.elapsed_ns += ns; _step.actor_phase = "release"
+			var elapsed := ns
+			var offset: Dictionary = _admission_offsets.get(cast.id,{})
+			if offset.get("interval") == _step.packet.interval: elapsed = maxi(0,ns-int(offset.offset_ns))
+			cast.elapsed_ns += elapsed; _admission_offsets.erase(cast.id); _step.actor_phase = "release"
 		if _step.actor_phase == "release":
 			if (cast.phase == "windup" and cast.elapsed_ns >= cast.windup_ns) or not _work.is_empty():
 				var result := retry_release() if not _work.is_empty() else _release(cast)
+				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during release.")
 				last_result = result
 				if not result.ok: feedback(actor,result)
 				if not result.ok and _casts.has(actor): return result
@@ -332,9 +366,10 @@ func _run_step() -> Dictionary:
 		if _step.actor_phase == "flight":
 			if _flights.has(cast.id) and cast.id not in _step.flights:
 				var flown := _fly(cast.id,maxi(0,cast.elapsed_ns-cast.windup_ns))
+				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during initial flight.")
 				if not flown.ok: return flown
 			_step.actor_phase = "finish"
-		if cast.phase == "recovery" and cast.elapsed_ns >= cast.windup_ns+cast.recovery_ns: _casts.erase(actor); changed.emit(actor)
+		if cast.phase == "recovery" and (cast.elapsed_ns >= cast.windup_ns+cast.recovery_ns or (actor != _core.get_ref().player_actor and not _core.get_ref().enemies.sensory_actor(_scope,actor).ok)): _casts.erase(actor); changed.emit(actor)
 		_step.actor_index += 1; _step.actor_phase = "start"
 	_packet = int(_step.packet.interval); _step.clear()
 	return {"ok":true}
@@ -342,12 +377,21 @@ func _release(cast: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = cast.actor
 	if not c.provider.has_method("magic_actor_boundary"): return fail("actor_boundary_unavailable","Required caster activity settlement owner unavailable.")
 	var boundary: Dictionary = c.provider.magic_actor_boundary({"session":_scope,"actor":actor})
+	if cast.selection.session != _scope or _scope != c.snapshot().session or _casts.get(actor,{}).get("id") != cast.id: return fail("retired_interval","The unpaid caster retired during activity settlement.")
 	if not boundary.get("ok",false): return boundary
 	var r: Dictionary = _ready.get(actor,{})
 	var read := _admission(cast.selection,r.get("template",""))
 	if not read.ok: _casts.erase(actor); return read
 	var practice := practice_awards(read.quote,int(read.debit),actor)
 	if not practice.ok: _casts.erase(actor); return practice
+	if actor != c.player_actor:
+		var tactical: Dictionary = c.enemy_spells.release_aim(self,cast)
+		if not tactical.ok: return tactical
+		if tactical.get("managed",false):
+			if not tactical.get("eligible",false):
+				_casts.erase(actor); changed.emit(actor)
+				return fail("npc_release_cancelled","The retained NPC spell target or shot is no longer eligible.")
+			r.aim = tactical.aim
 	var delivery: Dictionary = world.prepare(actor,cast.selection.settings,r.aim,_policy.flight)
 	if not delivery.ok:
 		if delivery.get("kind") in ["no_touch_target","invalid_release_aim"]: _casts.erase(actor)
@@ -433,6 +477,7 @@ func _continue_release() -> Dictionary:
 	_work.clear(); released.emit(event); changed.emit(actor)
 	_cue("release",visual)
 	if not visual.flight: _cue("impact",visual)
+	if actor != c.player_actor and _step.is_empty() and not c.enemies.sensory_actor(_scope,actor).ok: _casts.erase(actor)
 	return {"ok":true,"kind":"released","cast":cast.id,"controlled":_controlled}
 func _fly(id: String, ns: int) -> Dictionary:
 	if not _flights.has(id) or ns <= 0: return {"ok":true}
@@ -577,4 +622,4 @@ func retire(scope: String) -> void:
 	if not _work.is_empty(): tickets[_work.cast.id] = _work.prepared.ticket
 	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false
-	_av_sequence = 0; _av_current = {}
+	_av_sequence = 0; _av_current = {}; _admission_offsets.clear()

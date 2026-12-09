@@ -1,0 +1,240 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-imp",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "entries": [
+            "enemy-magic-dart",
+            "enemy-shock-touch"
+          ],
+          "tiers": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "magic",
+        "policy": "monster",
+        "loadout": "dungeon-imp-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 11,
+          "maximum": 18
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 1,
+          "career_sha256": "59a33256aed6fc28485615b9253493286fcc56096e45bf6eb32cfe1f7ce27fc2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "body": "dungeon-imp-body",
+        "kind": "archetype",
+        "base_armor": 3,
+        "level": {
+          "mode": "authored",
+          "minimum": 2,
+          "maximum": 2
+        },
+        "attributes": {
+          "strength": 40,
+          "intelligence": 65,
+          "willpower": 70,
+          "agility": 80,
+          "endurance": 55,
+          "personality": 50,
+          "speed": 70,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "flying-melee",
+        "visual": "classic-1-male",
+        "physical": "dungeon-imp",
+        "corpse": "dungeon-imp",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-imp-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "daedra",
+        "height": 1.6,
+        "radius": 0.4,
+        "locomotion": "flying",
+        "language": "daedric",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 1,
+          "career_sha256": "59a33256aed6fc28485615b9253493286fcc56096e45bf6eb32cfe1f7ce27fc2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "base_weight_classic": 40
+      }
+    },
+    {
+      "id": "dungeon-imp-loadout",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "loadout",
+        "quality": "fixed",
+        "equipment_layout": "none",
+        "entries": [],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 1,
+          "career_sha256": "59a33256aed6fc28485615b9253493286fcc56096e45bf6eb32cfe1f7ce27fc2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ],
+          "loadout": "Empty ordinary possessions; no fabricated source special loot."
+        }
+      }
+    },
+    {
+      "id": "dungeon-orc-shaman",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "entries": [
+            "enemy-fire-dart",
+            "enemy-shock-touch",
+            "enemy-lesser-heal"
+          ],
+          "tiers": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "orcs",
+        "policy": "monster",
+        "loadout": "dungeon-orc-shaman-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 18,
+          "maximum": 74
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 21,
+          "career_sha256": "f3cbf7582634b7ae9926c17d5b0a5dc7dbda9c449c6b645fc804941e605b85e2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "body": "dungeon-orc-shaman-body",
+        "kind": "archetype",
+        "base_armor": 7,
+        "level": {
+          "mode": "authored",
+          "minimum": 13,
+          "maximum": 13
+        },
+        "attributes": {
+          "strength": 90,
+          "intelligence": 70,
+          "willpower": 80,
+          "agility": 50,
+          "endurance": 75,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-21-male",
+        "physical": "dungeon-orc-shaman",
+        "corpse": "dungeon-orc-shaman",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-orc-shaman-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.85,
+        "radius": 0.35,
+        "locomotion": "ground",
+        "language": "orcish",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 21,
+          "career_sha256": "f3cbf7582634b7ae9926c17d5b0a5dc7dbda9c449c6b645fc804941e605b85e2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "base_weight_classic": 400
+      }
+    },
+    {
+      "id": "dungeon-orc-shaman-loadout",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "loadout",
+        "quality": "fixed",
+        "equipment_layout": "none",
+        "entries": [],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 21,
+          "career_sha256": "f3cbf7582634b7ae9926c17d5b0a5dc7dbda9c449c6b645fc804941e605b85e2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ],
+          "loadout": "Empty ordinary possessions; no fabricated source special loot."
+        }
+      }
+    }
+  ]
+}

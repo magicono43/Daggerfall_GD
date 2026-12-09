@@ -8,7 +8,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["visuals.json","classic_visuals.json","flying_visuals.json","enemy_audio.json"]:
+	for file in ["visuals.json","classic_visuals.json","flying_visuals.json","enemy_audio.json","caster_images.json","casting_visuals.json"]:
 		result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	result.append({"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")})
 	return result
@@ -52,17 +52,18 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		"profile":
 			if not E.keys(v,["schema","kind","scale","sampling","states","death","provenance"]) or not E.number(v.scale,0.01,16) or v.sampling not in ["nearest","linear"] or v.death not in ["omit","cue"]: return "Explicit bounded sprite profile required; models/shaders are unsupported."
 			var required := ["idle","move","attack","hurt"]
+			if v.states is Dictionary and v.states.has("cast"): required.append("cast")
 			if v.death == "cue": required.append("death")
 			if not E.keys(v.states,required): return "Complete supported states required."
 			for state in v.states:
 				var value: Variant = v.states[state]
-				if not E.keys(value,["directions"] if state == "attack" else ["fps","directions"]): return "Only looping/cue states declare fps; attacks use captured COMBAT phases."
-				if state != "attack" and not E.number(value.fps,0.1,120): return "Finite bounded fps required."
+				if not E.keys(value,["directions"] if state in ["attack","cast"] else ["fps","directions"]): return "Only looping/cue states declare fps; attacks/casts use owner phases."
+				if state not in ["attack","cast"] and not E.number(value.fps,0.1,120): return "Finite bounded fps required."
 				if not value.directions is Array or value.directions.size() != 8: return "Eight explicit directions required."
 				for direction in value.directions:
 					if not E.keys(direction,["images","mirror","strike"]) or typeof(direction.mirror) != TYPE_BOOL or not direction.images is Array or direction.images.is_empty() or direction.images.size() > 256: return "Bounded sequence and explicit mirroring required."
-					if not E.N.integer(direction.strike,1 if state == "attack" else 0,direction.images.size()-1): return "Attack requires a visible strike after wind-up; other states require index zero."
-					if state != "attack" and direction.strike != 0: return "Strike belongs only to attack."
+					if not E.N.integer(direction.strike,1 if state in ["attack","cast"] else 0,direction.images.size()-1): return "Attack/cast requires a visible release after wind-up; other states require index zero."
+					if state not in ["attack","cast"] and direction.strike != 0: return "Strike belongs only to attack/cast."
 					for id in direction.images:
 						if not E.IDs.valid_id(id): return "Stable image identities required."
 		_: return "Unsupported visual definition kind."

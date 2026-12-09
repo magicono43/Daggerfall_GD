@@ -177,6 +177,10 @@ func enable_magic_selection() -> Dictionary:
 	spell_cues.media = media
 	registered = register_content_adapter(spell_cues,"",[])
 	if not registered.ok: return registered
+	var enemy_casting := preload("res://scripts/data/npc_spellcasting.gd").new()
+	enemy_casting.magic_definitions = magic_data
+	registered = register_content_adapter(enemy_casting,"",[])
+	if not registered.ok: return registered
 	profile.views = spellbook_views
 	registered = register_content_adapter(profile,"",[])
 	if not registered.ok: return registered

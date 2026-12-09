@@ -546,6 +546,49 @@ func presentation_target(scope: String, observer: String) -> String:
 	if scope != _scope or not _profiles.has(observer) or _provider == null or not is_instance_valid(_provider.get_ref()): return ""
 	return _targets.get(observer,"")
 
+## Tactical authorization from a fresh accepted visual sample, never pursuit alone.
+## Release may query the retained identity; changing AI target does not retarget it.
+func spell_observation(scope: String, observer: String, target: String) -> Dictionary:
+	if scope != _scope or not _current(): return failure("stale_spell_observation")
+	var eligible := _eligibility(observer,target)
+	if not eligible.ok: return eligible
+	if not eligible.eligible: return {"ok":true,"eligible":false}
+	var track: Dictionary = _tracks.get(observer,{}).get(target,{})
+	var visual: Dictionary = track.get("visual",{})
+	var observation: Dictionary = track.get("observation",{})
+	# Prediction samples are deliberately throttled. Current accepted sight is
+	# the authorization; its older velocity samples must not suppress firing.
+	if not track.get("visual_sequence",false) or observation.get("sense") != "sight" or observation.get("simulation_ns",-1) != _elapsed: return {"ok":true,"eligible":false}
+	var geometry := _geometry(observer,target,true)
+	if not geometry.ok: return geometry
+	if not geometry.visible: return {"ok":true,"eligible":false}
+	var velocity := Vector3.ZERO
+	var previous: Dictionary = track.get("previous_visual",{})
+	var policy: Dictionary = _profiles.get(observer,_policy)
+	var ns: int = int(visual.simulation_ns)-int(previous.get("simulation_ns",visual.simulation_ns))
+	if ns > 0 and ns <= int(policy.prediction_ns) and _elapsed-int(visual.simulation_ns) <= int(policy.prediction_ns):
+		var proposed: Vector3 = (visual.position-previous.position)/(float(ns)/1e9)
+		if proposed.length() <= float(policy.prediction_speed): velocity = proposed
+	return {"ok":true,"eligible":true,"position":visual.position,"velocity":velocity,"sample_ns":visual.simulation_ns}
+
+## Friendly bodies can be visible without being hostile target candidates. This
+## read never creates a track or rolls to reveal a concealed friendly actor.
+func visible_ally(scope: String, observer: String, actor: String) -> Dictionary:
+	if scope != _scope or not _current(): return failure("stale_ally_observation")
+	var relation := _relation(observer,actor)
+	if not relation.ok: return relation
+	if not relation.ally: return {"ok":true,"visible":false,"ally":false}
+	var context := _context(observer,actor)
+	if not context.ok: return context
+	if not context.active: return {"ok":true,"visible":false,"ally":true}
+	if not context.counter:
+		if context.invisibility: return {"ok":true,"visible":false,"ally":true}
+		if context.chameleon or context.shadow:
+			var track: Dictionary = _tracks.get(observer,{}).get(actor,{})
+			if not track.get("visual_sequence",false) or track.get("observation",{}).get("sense") != "sight" or track.get("observation",{}).get("simulation_ns",-1) != _elapsed: return {"ok":true,"visible":false,"ally":true}
+	var geometry := _geometry(observer,actor,true)
+	return geometry if not geometry.ok else {"ok":true,"visible":geometry.visible,"ally":true}
+
 ## One callback-free owner read for a tactical update. The normal intent API
 ## still revalidates after every later callback; this bundle is never retained.
 func movement_read(scope: String, observer: String) -> Dictionary:

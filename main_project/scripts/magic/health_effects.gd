@@ -59,6 +59,31 @@ func compatibility(spell: Dictionary) -> Dictionary:
 	if not costs.ok: return costs
 	return {"ok":true,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"costs":costs.fingerprint})}
 func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
+## Pure AI utility: no defense knowledge, assigned rolls, practice or vital writes.
+## Only current supported family applicability is exposed, never hidden defender stats.
+func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope != c.snapshot().session or not c.snapshot().ready: return fail("Current AI utility scope required.")
+	var power: Dictionary = c.actors.magic_context(scope,caster,[])
+	var vital: Dictionary = c.actors.vital_projection(scope,target)
+	if not power.ok: return power
+	if not vital.ok or vital.zero_health: return {"ok":true,"useful":false}
+	if purpose.purpose == "heal-self":
+		if caster != target or vital.maximum.health-int(vital.current.health) < int(purpose.missing_health) or int(vital.current.health)*100 >= int(vital.maximum.health)*int(purpose.below_percent): return {"ok":true,"useful":false}
+	var useful := false
+	for entry: Dictionary in spell.effects:
+		var read := model(entry.effect)
+		if not read.ok: return read
+		# The whole executable bundle must be safe, even when an earlier component
+		# is useful. Do not select a mixed spell that preparation would reject.
+		if not entry.settings.has("magnitude") or not Math.magnitude_bound(entry.settings.magnitude,int(power.level)): return {"ok":true,"useful":false}
+		var p: Dictionary = read.value
+		if p.action != ("heal" if purpose.purpose == "heal-self" else "damage"): continue
+		if (p.recipients == "living-self" and caster != target) or (p.recipients == "living-others" and caster == target): continue
+		if entry.settings.has("chance") and Math.chance(entry.settings.chance,int(power.level)) == 0: continue
+		var m: Dictionary = entry.settings.magnitude
+		if Math.magnitude(m,int(power.level),int(m.base_max),int(m.plus_max)) > 0: useful = true
+	return {"ok":true,"useful":useful}
 func _ticket(payload: Dictionary) -> Dictionary: return {"session":payload.session,"cast":payload.cast,"receiver":ID}
 func delivery_prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()

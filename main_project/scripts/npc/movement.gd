@@ -190,6 +190,11 @@ func _checked_context(c: Dictionary, intent: Dictionary, actor: String) -> Dicti
 		var permission: Dictionary = combat.movement_permission(actor)
 		c.attack_movement = permission.mode
 		c.attack_multiplier = permission.multiplier
+	var spell_permission: Dictionary = _core.get_ref().enemy_spells.movement_permission(actor)
+	if spell_permission.mode != "free":
+		c.attack_movement = "hold" if spell_permission.mode == "stop" else "reduced"
+		c.attack_multiplier = spell_permission.multiplier
+		c["casting"] = true # Owner-derived; not an extra provider intake field.
 	return c
 
 func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode: String, p: Dictionary, planning := true, path: Array = [], shape: Dictionary = {}, contact: Dictionary = {}) -> Dictionary:
@@ -433,7 +438,7 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 func advance(packet: Dictionary) -> Dictionary:
 	if _busy or not current(): return failure("ineligible_or_stale")
 	var core: RefCounted = _core.get_ref()
-	if not core.calendar.ordinary_interval_settled(packet) or not core.calendar_interval_current(packet) or core.sensing._last_packet != packet: return failure("unsettled_interval")
+	if not core.calendar.ordinary_interval_settled(packet) or not (core.calendar_interval_current(packet) or core.combat.settled_interval(packet)) or core.sensing._last_packet != packet: return failure("unsettled_interval")
 	if packet == _packet and _result.get("ok",false): return _result.duplicate(true)
 	if packet != _packet:
 		if packet.interval <= int(_packet.get("interval",-1)) or packet.elapsed_ns <= 0 or packet.elapsed_ns > 1000000000: return failure("interval_capacity_or_stale")
@@ -536,7 +541,7 @@ func _advance_actor(actor: String) -> Dictionary:
 		if not tactic.ok: return tactic
 		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
 		var speed: float = float(p.speed)*float(tactic.multiplier)
-		if c.attack_movement == "reduced": speed *= float(p.attack_multiplier)*float(c.attack_multiplier)
+		if c.attack_movement == "reduced": speed *= float(c.attack_multiplier)*(1.0 if c.get("casting",false) else float(p.attack_multiplier))
 		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
 		if mode == "ground": motion.y = 0
 		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))

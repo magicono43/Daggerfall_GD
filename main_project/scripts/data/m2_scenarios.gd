@@ -137,6 +137,9 @@ func validate_references(resources: Dictionary) -> Array:
 			var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(archetype.get("corpse",""),{}).get("value",{})
 			if motion.get("mode") != "ground" or motion.get("open_doors") != false or motion.get("bash_doors") != false or corpse.get("work") != []: reason = "Encounter requires supported ground movement without door/quest-death collaborators."
 			if slot.get("kind") != "slot" or slot.get("layout") != v.layout or opponent.archetype not in slot.get("archetypes",[]) or archetype.get("kind") != "archetype" or archetype.get("reaction") != "hostile" or archetype.get("spells") != {"mode":"explicit","tiers":[],"entries":[]} or body.get("locomotion") != "ground" or body.get("water") != "dry" or loadout.get("entries") != [] or loadout.get("equipment_layout") != "none": reason = "Encounter requires real hostile ground actor, explicit empty spells and ordinary unequipped loadout facts and matching slot."
+			if id == ENTRY_KEY:
+				reason = preload("res://scripts/data/enemy_archetypes.gd").population_archetype_reason(resources,opponent.archetype)
+				if slot.get("kind") != "slot" or slot.get("layout") != v.layout or opponent.archetype not in slot.get("archetypes",[]): reason = "Encounter requires its explicit qualified actor and matching layout/slot."
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model,archetype.get("physical","")])
 			if not combat_error.is_empty(): reason = combat_error
 		if id == ENTRY_KEY:

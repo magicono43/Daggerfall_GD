@@ -1,0 +1,879 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "classic-1-male",
+      "value": {
+        "death": "omit",
+        "hurt_blood": true,
+        "kind": "profile",
+        "provenance": {
+          "classic_id": 1,
+          "corrections": [],
+          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "sha256": "62b333323a00be3565948ca2f7f2151488b2d37ec8d3908f05404d1dae62b44c",
+          "source": "TEXTURE.256",
+          "casting": "DFU Spell state: primary attack fallback for Imp; special RangedAttack1 records for Orc Shaman. MAGIC phase drives visual only."
+        },
+        "sampling": "nearest",
+        "scale": 1.0,
+        "schema": "enemy-visuals-v1",
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-256-5-0",
+                  "mobile-256-5-1",
+                  "mobile-256-5-2",
+                  "mobile-256-5-3",
+                  "mobile-256-5-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-6-0",
+                  "mobile-256-6-1",
+                  "mobile-256-6-2",
+                  "mobile-256-6-3",
+                  "mobile-256-6-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-7-0",
+                  "mobile-256-7-1",
+                  "mobile-256-7-2",
+                  "mobile-256-7-3",
+                  "mobile-256-7-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-8-0",
+                  "mobile-256-8-1",
+                  "mobile-256-8-2",
+                  "mobile-256-8-3",
+                  "mobile-256-8-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-9-0",
+                  "mobile-256-9-1",
+                  "mobile-256-9-2",
+                  "mobile-256-9-3",
+                  "mobile-256-9-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-8-0",
+                  "mobile-256-8-1",
+                  "mobile-256-8-2",
+                  "mobile-256-8-3",
+                  "mobile-256-8-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-7-0",
+                  "mobile-256-7-1",
+                  "mobile-256-7-2",
+                  "mobile-256-7-3",
+                  "mobile-256-7-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-6-0",
+                  "mobile-256-6-1",
+                  "mobile-256-6-2",
+                  "mobile-256-6-3",
+                  "mobile-256-6-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-256-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-256-0-0",
+                  "mobile-256-0-1",
+                  "mobile-256-0-2",
+                  "mobile-256-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-1-0",
+                  "mobile-256-1-1",
+                  "mobile-256-1-2",
+                  "mobile-256-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-2-0",
+                  "mobile-256-2-1",
+                  "mobile-256-2-2",
+                  "mobile-256-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-3-0",
+                  "mobile-256-3-1",
+                  "mobile-256-3-2",
+                  "mobile-256-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-4-0",
+                  "mobile-256-4-1",
+                  "mobile-256-4-2",
+                  "mobile-256-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-3-0",
+                  "mobile-256-3-1",
+                  "mobile-256-3-2",
+                  "mobile-256-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-2-0",
+                  "mobile-256-2-1",
+                  "mobile-256-2-2",
+                  "mobile-256-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-1-0",
+                  "mobile-256-1-1",
+                  "mobile-256-1-2",
+                  "mobile-256-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 10
+          },
+          "move": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-256-0-0",
+                  "mobile-256-0-1",
+                  "mobile-256-0-2",
+                  "mobile-256-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-1-0",
+                  "mobile-256-1-1",
+                  "mobile-256-1-2",
+                  "mobile-256-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-2-0",
+                  "mobile-256-2-1",
+                  "mobile-256-2-2",
+                  "mobile-256-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-3-0",
+                  "mobile-256-3-1",
+                  "mobile-256-3-2",
+                  "mobile-256-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-4-0",
+                  "mobile-256-4-1",
+                  "mobile-256-4-2",
+                  "mobile-256-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-3-0",
+                  "mobile-256-3-1",
+                  "mobile-256-3-2",
+                  "mobile-256-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-2-0",
+                  "mobile-256-2-1",
+                  "mobile-256-2-2",
+                  "mobile-256-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-256-1-0",
+                  "mobile-256-1-1",
+                  "mobile-256-1-2",
+                  "mobile-256-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 10
+          },
+          "cast": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-256-5-0",
+                  "mobile-256-5-1",
+                  "mobile-256-5-2",
+                  "mobile-256-5-3",
+                  "mobile-256-5-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-6-0",
+                  "mobile-256-6-1",
+                  "mobile-256-6-2",
+                  "mobile-256-6-3",
+                  "mobile-256-6-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-7-0",
+                  "mobile-256-7-1",
+                  "mobile-256-7-2",
+                  "mobile-256-7-3",
+                  "mobile-256-7-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-8-0",
+                  "mobile-256-8-1",
+                  "mobile-256-8-2",
+                  "mobile-256-8-3",
+                  "mobile-256-8-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-9-0",
+                  "mobile-256-9-1",
+                  "mobile-256-9-2",
+                  "mobile-256-9-3",
+                  "mobile-256-9-1"
+                ],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-8-0",
+                  "mobile-256-8-1",
+                  "mobile-256-8-2",
+                  "mobile-256-8-3",
+                  "mobile-256-8-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-7-0",
+                  "mobile-256-7-1",
+                  "mobile-256-7-2",
+                  "mobile-256-7-3",
+                  "mobile-256-7-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": [
+                  "mobile-256-6-0",
+                  "mobile-256-6-1",
+                  "mobile-256-6-2",
+                  "mobile-256-6-3",
+                  "mobile-256-6-1"
+                ],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "classic-21-male",
+      "value": {
+        "death": "omit",
+        "hurt_blood": true,
+        "kind": "profile",
+        "provenance": {
+          "classic_id": 21,
+          "corrections": [],
+          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "sha256": "912783da167643bf8b31be4d621d45bef6c66272d4f87a195340fc6e4bf93228",
+          "source": "TEXTURE.276",
+          "casting": "DFU Spell state: primary attack fallback for Imp; special RangedAttack1 records for Orc Shaman. MAGIC phase drives visual only."
+        },
+        "sampling": "nearest",
+        "scale": 1.0,
+        "schema": "enemy-visuals-v1",
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-276-5-0",
+                  "mobile-276-5-1",
+                  "mobile-276-5-3",
+                  "mobile-276-5-2",
+                  "mobile-276-5-1",
+                  "mobile-276-5-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-6-0",
+                  "mobile-276-6-1",
+                  "mobile-276-6-3",
+                  "mobile-276-6-2",
+                  "mobile-276-6-1",
+                  "mobile-276-6-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-7-0",
+                  "mobile-276-7-1",
+                  "mobile-276-7-3",
+                  "mobile-276-7-2",
+                  "mobile-276-7-1",
+                  "mobile-276-7-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-8-0",
+                  "mobile-276-8-1",
+                  "mobile-276-8-3",
+                  "mobile-276-8-2",
+                  "mobile-276-8-1",
+                  "mobile-276-8-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-9-0",
+                  "mobile-276-9-1",
+                  "mobile-276-9-3",
+                  "mobile-276-9-2",
+                  "mobile-276-9-1",
+                  "mobile-276-9-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-8-0",
+                  "mobile-276-8-1",
+                  "mobile-276-8-3",
+                  "mobile-276-8-2",
+                  "mobile-276-8-1",
+                  "mobile-276-8-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-7-0",
+                  "mobile-276-7-1",
+                  "mobile-276-7-3",
+                  "mobile-276-7-2",
+                  "mobile-276-7-1",
+                  "mobile-276-7-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-276-6-0",
+                  "mobile-276-6-1",
+                  "mobile-276-6-3",
+                  "mobile-276-6-2",
+                  "mobile-276-6-1",
+                  "mobile-276-6-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-276-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-276-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "move": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-276-0-0",
+                  "mobile-276-0-1",
+                  "mobile-276-0-2",
+                  "mobile-276-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-1-0",
+                  "mobile-276-1-1",
+                  "mobile-276-1-2",
+                  "mobile-276-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-2-0",
+                  "mobile-276-2-1",
+                  "mobile-276-2-2",
+                  "mobile-276-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-3-0",
+                  "mobile-276-3-1",
+                  "mobile-276-3-2",
+                  "mobile-276-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-4-0",
+                  "mobile-276-4-1",
+                  "mobile-276-4-2",
+                  "mobile-276-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-3-0",
+                  "mobile-276-3-1",
+                  "mobile-276-3-2",
+                  "mobile-276-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-2-0",
+                  "mobile-276-2-1",
+                  "mobile-276-2-2",
+                  "mobile-276-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-276-1-0",
+                  "mobile-276-1-1",
+                  "mobile-276-1-2",
+                  "mobile-276-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 6
+          },
+          "cast": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-276-20-0",
+                  "mobile-276-20-0",
+                  "mobile-276-20-1",
+                  "mobile-276-20-2",
+                  "mobile-276-20-3",
+                  "mobile-276-20-3",
+                  "mobile-276-20-3"
+                ],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-21-0",
+                  "mobile-276-21-0",
+                  "mobile-276-21-1",
+                  "mobile-276-21-2",
+                  "mobile-276-21-3",
+                  "mobile-276-21-3",
+                  "mobile-276-21-3"
+                ],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-22-0",
+                  "mobile-276-22-0",
+                  "mobile-276-22-1",
+                  "mobile-276-22-2",
+                  "mobile-276-22-3",
+                  "mobile-276-22-3",
+                  "mobile-276-22-3"
+                ],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-23-0",
+                  "mobile-276-23-0",
+                  "mobile-276-23-1",
+                  "mobile-276-23-2",
+                  "mobile-276-23-3",
+                  "mobile-276-23-3",
+                  "mobile-276-23-3"
+                ],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-24-0",
+                  "mobile-276-24-0",
+                  "mobile-276-24-1",
+                  "mobile-276-24-2",
+                  "mobile-276-24-3",
+                  "mobile-276-24-3",
+                  "mobile-276-24-3"
+                ],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-23-0",
+                  "mobile-276-23-0",
+                  "mobile-276-23-1",
+                  "mobile-276-23-2",
+                  "mobile-276-23-3",
+                  "mobile-276-23-3",
+                  "mobile-276-23-3"
+                ],
+                "mirror": true,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-22-0",
+                  "mobile-276-22-0",
+                  "mobile-276-22-1",
+                  "mobile-276-22-2",
+                  "mobile-276-22-3",
+                  "mobile-276-22-3",
+                  "mobile-276-22-3"
+                ],
+                "mirror": true,
+                "strike": 4
+              },
+              {
+                "images": [
+                  "mobile-276-21-0",
+                  "mobile-276-21-0",
+                  "mobile-276-21-1",
+                  "mobile-276-21-2",
+                  "mobile-276-21-3",
+                  "mobile-276-21-3",
+                  "mobile-276-21-3"
+                ],
+                "mirror": true,
+                "strike": 4
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

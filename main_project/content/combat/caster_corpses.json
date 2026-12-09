@@ -1,0 +1,69 @@
+{
+  "domain": "combat.corpses",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-imp",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-imp",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 1,
+          "career_sha256": "59a33256aed6fc28485615b9253493286fcc56096e45bf6eb32cfe1f7ce27fc2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-orc-shaman",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-orc",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 45,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 21,
+          "career_sha256": "f3cbf7582634b7ae9926c17d5b0a5dc7dbda9c449c6b645fc804941e605b85e2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    }
+  ]
+}

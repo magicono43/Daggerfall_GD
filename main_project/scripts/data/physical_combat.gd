@@ -11,7 +11,7 @@ func validate_resource_path(path: String) -> String: return "" if path == "profi
 func bundled_contributions() -> Array:
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json"))
 	if not include_weapons: document.entries = document.entries.filter(func(e: Dictionary): return e.value.kind != "weapon")
-	return [{"root":"res://content/combat","file":"physical.json","version":VERSION,"bytes":JSON.stringify(document).to_utf8_buffer()}]
+	return [{"root":"res://content/combat","file":"physical.json","version":VERSION,"bytes":JSON.stringify(document).to_utf8_buffer()},{"root":"res://content/combat","file":"caster_physical.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/caster_physical.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func runtime(v: Variant) -> Variant:
 	# Trusted conversion only AFTER validate_record succeeds. This is not an

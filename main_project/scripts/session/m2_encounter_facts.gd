@@ -26,7 +26,8 @@ func services() -> Array:
 	return [
 		{"role":"m2-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().actors,"death_prevention":_core.get_ref().actors.ENCOUNTER_PREVENTION},
 		{"role":"m2-encounter-npc","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"npc_perception":true,"npc_perception_pair":true,"npc_perception_batch":true,"npc_movement":true,"npc_decision_preparation":true,"npc_relevance":true,"npc_perception_targets":[_scenario.actor.actor]},
-		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact}
+		{"role":"m2-encounter-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_attack_resolution":true,"player_combat":true,"actor":_scenario.actor.actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":_contact},
+		{"role":"m2-enemy-spellcasting-context","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":_core.get_ref().provider,"npc_spellcasting":true}
 	]
 func _context(scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -74,12 +75,14 @@ func _relation_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var npc: Dictionary = core.enemies.sensory_actor(_scope,r.observer,true)
 	if not npc.ok: return npc
 	var hostile: bool = npc.reaction == "hostile" and r.target == core.player_actor
+	var ally := false
 	if r.target != core.player_actor:
 		var peer: Dictionary = core.enemies.sensory_actor(_scope,r.target,true)
 		if not peer.ok: return peer
+		ally = npc.team != "none" and npc.team == peer.team
 		# This bounded ordinary composition has no faction/quest hostility owner.
 		# Different teams alone do not fabricate a hostile relationship.
-	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter; actual unclaimed WORLD/no-effects CHAR facts; inter-enemy hostility unavailable"}
+	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":ally,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter and shared non-none team allies; actual unclaimed WORLD/no-effects CHAR facts; inter-enemy hostility unavailable"}
 func perception_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
 	return _perception_facts(r,pair)
@@ -90,7 +93,9 @@ func _perception_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 
 func _perception_target(target: String, b: Dictionary, context: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if target != core.player_actor: return fail("Unsupported perception target.")
+	if target != core.player_actor:
+		if not core.enemies.sensory_actor(_scope,target,true).ok: return fail("Unsupported perception target.")
+		return {"ok":true,"active":b.living,"speed_fraction":0.0,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":context.visit,"provenance":"Actual resident NPC/CHAR no-effects proof for friendly line-of-fire visibility; no detection or hearing event fabricated"}
 	var shell: RefCounted = _shell.get_ref()
 	var motion: Dictionary = shell.ground.last if shell.ground.last.get("session","") == _scope else {}
 	var gait: Dictionary = motion.get("gait",{})

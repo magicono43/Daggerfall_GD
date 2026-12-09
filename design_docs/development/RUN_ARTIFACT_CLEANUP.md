@@ -2180,6 +2180,16 @@ The [execution evidence](evidence/IMP-009-increment-2-2026-11-21.md) and its fin
 audit identify the verified builds and readable summaries. Older records below
 retain their historical cleanup outcomes.
 
+## Enemy spellcasting review cleanup, 2026-12-09
+
+The bounded enemy casting/mod review removed 55 inactive disposable runtime
+roots (7,873,330 logical bytes), preserving root reports/identities/captures and
+hash-verified input archives. No completed full builds were retained. Exact
+target/activity/restore checks and the metadata-only largest-consumer inventory
+are linked in the [delivery ledger](evidence/ENEMY-SPELLCASTING-2026-12-09.md#artifact-cleanup).
+The pre-existing unrelated retention backlog was inventoried, not deleted.
+The final invalid-candidate course has its separate compact cleanup record there.
+
 ## Default retention policy
 
 ### Standing authorization and permission prompts

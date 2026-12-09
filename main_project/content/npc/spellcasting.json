@@ -1,0 +1,114 @@
+{
+  "domain": "npc.spellcasting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock-caster",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "tactics",
+        "order": [
+          "ranged",
+          "close",
+          "self",
+          "melee"
+        ],
+        "opportunity_ns": 62500000,
+        "ranged": {
+          "minimum": 6,
+          "maximum": 51.2,
+          "yaw": 22.5,
+          "odds": {
+            "numerator": 1,
+            "denominator": 40
+          }
+        },
+        "close": {
+          "yaw": 22.5,
+          "odds": {
+            "numerator": 1,
+            "denominator": 16
+          }
+        },
+        "self": {
+          "odds": {
+            "numerator": 1,
+            "denominator": 16
+          }
+        },
+        "lead": {
+          "enabled": true,
+          "seconds": 1,
+          "distance": 4,
+          "speed": 12
+        },
+        "ally_risk": "visible-blocker",
+        "movement": {
+          "mode": "stop",
+          "multiplier": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "tuning": "Exact stock ranged 1/40 per 62.5ms; close/self 1/16 is explicit native tuning. No separate fixed ranged cooldown."
+        }
+      }
+    },
+    {
+      "id": "enemy-magic-dart",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-fire-dart",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-shock-touch",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-lesser-heal",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "heal-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        },
+        "below_percent": 65,
+        "missing_health": 1
+      }
+    }
+  ]
+}

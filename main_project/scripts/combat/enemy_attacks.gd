@@ -141,6 +141,7 @@ func _restrictions(actor: String) -> Dictionary:
 		if typeof(value[field]) != TYPE_BOOL: return failure("invalid_attack_restrictions")
 	value.knockback = value.knockback or _core.get_ref().movement.knocked_back(actor)
 	return value
+func tactical_restrictions(actor: String) -> Dictionary: return _restrictions(actor)
 func _source_valid(actor: String, source: Dictionary) -> Dictionary:
 	if _real_settlement: return _core.get_ref().physical.source_valid(actor,source)
 	var read: Dictionary = _core.get_ref().items.equipment.attack_sources(_scope,actor)
@@ -241,7 +242,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	# Exact retained replay may cross a pause/focus eligibility generation. It
 	# cannot cross another TIME packet, modify input, progress twice or reroll.
-	var replay: bool = packet == _packet and packet == core._calendar_current
+	var replay: bool = (packet == _packet and packet == core._calendar_current) or core.enemy_spells.settled_interval(packet)
 	if not core.calendar.ordinary_interval_settled(packet) or (not replay and (not core.calendar_interval_current(packet) or core.sensing._last_packet != packet)): return failure("unsettled_attack_interval")
 	if packet == _packet and _result.get("ok",false): return _result.duplicate(true)
 	if packet != _packet:
@@ -350,7 +351,7 @@ func _advance_actor(actor: String) -> Dictionary:
 		if a.phase in ["finished","cancelled"] and a.pending.is_empty(): s.attack = {}
 		s.packet = _packet.interval
 		return {"ok":true,"kind":a.phase}
-	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet:
+	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet or core.casting.casting(actor) or core.enemy_spells.blocks_melee(actor,_packet):
 		s.packet = _packet.interval; return {"ok":true,"kind":"waiting"}
 	var admission: Dictionary = s.get("admission",{})
 	var proposed: Dictionary = core.movement.attack_intent(actor) if admission.is_empty() else {"ok":true,"available":true,"intent":admission.intent.duplicate(true)}

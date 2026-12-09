@@ -26,11 +26,18 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
+	# Absent only in generations written before autonomous casting existed.
+	# A declared record has no omission/corruption recovery; caster links below
+	# require it whenever a saved actor actually owns this new capability.
+	if core.magic.definitions != null: profile["base/enemy-spells"] = {"owner":core.enemy_spells.persistence,"schema":"npc-spellcasting-native-v1","required":false,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:
 	var p: Dictionary = request.payloads
 	if not p.has_all(["base/item","base/character","base/movement","base/world","base/rules"]): return unavailable("Complete native local owner records required.")
+	if not p.has("base/enemy-spells"):
+		for record: Dictionary in p.get("base/npc",{}).get("records",{}).values():
+			if record.get("archetype",{}).get("spellcasting","none") != "none": return unavailable("Saved autonomous casters require their current tactical cadence.")
 	if int(p.get("base/time",{}).get("rate_units",0))%preload("res://scripts/data/calendar_policy.gd").RATE_SCALE != 0: return unavailable("Fractional calendar rates require a qualified fractional physical-activity bridge.")
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]

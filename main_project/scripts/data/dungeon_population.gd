@@ -45,9 +45,4 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 		for id: String in closure(s,records):
 			var boundary := E.population_archetype_reason(resources,id)
 			if not boundary.is_empty(): issues.append({"source":s.record,"reason":boundary})
-			var a: Dictionary = records.get(id,{}).get("value",{})
-			var b: Dictionary = records.get(a.get("body",""),{}).get("value",{})
-			var m: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
-			var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})
-			if a.get("kind") != "archetype" or a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]} or b.get("locomotion") not in ["ground","flying"] or b.get("water") != "dry" or a.get("reaction") != "hostile" or m.get("kind") != "model" or m.get("payload") != "none" or m.get("strike") != "none" or m.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": issues.append({"source":s.record,"reason":"Entire candidate closure requires qualified ordinary noncasting locomotion/melee, art and corpse support: "+id})
 	return issues

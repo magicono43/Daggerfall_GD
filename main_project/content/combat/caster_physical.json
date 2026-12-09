@@ -1,0 +1,125 @@
+{
+  "domain": "combat.physical",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-imp",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 1,
+          "career_sha256": "59a33256aed6fc28485615b9253493286fcc56096e45bf6eb32cfe1f7ce27fc2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              2,
+              15
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 1,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "daedra",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-orc-shaman",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mobile": 21,
+          "career_sha256": "f3cbf7582634b7ae9926c17d5b0a5dc7dbda9c449c6b645fc804941e605b85e2",
+          "pending_capabilities": [
+            "source-special-loot",
+            "source-special-defenses"
+          ]
+        },
+        "components": [
+          {
+            "id": "first",
+            "active": true,
+            "range": [
+              2,
+              20
+            ]
+          },
+          {
+            "id": "second",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "third",
+            "active": false,
+            "range": [
+              0,
+              0
+            ]
+          }
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    }
+  ]
+}

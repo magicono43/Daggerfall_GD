@@ -1,0 +1,135 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "enemy-magic-dart",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Magic Dart",
+        "variant": "enemy",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "lesser-damage-health",
+            "variant": "lesser-damage-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 2,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-fire-dart",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Fire Dart",
+        "variant": "enemy",
+        "target": "projectile",
+        "element": "fire",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "lesser-damage-health",
+            "variant": "lesser-damage-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 3,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-shock-touch",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shock Touch",
+        "variant": "enemy",
+        "target": "touch",
+        "element": "shock",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "lesser-damage-health",
+            "variant": "lesser-damage-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 3,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    },
+    {
+      "id": "enemy-lesser-heal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Lesser Healing",
+        "variant": "enemy",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "lesser-heal-health",
+            "variant": "lesser-heal-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 10,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending."
+        }
+      }
+    }
+  ]
+}

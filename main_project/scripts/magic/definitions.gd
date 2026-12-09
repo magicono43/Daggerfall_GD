@@ -29,7 +29,9 @@ func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/magic","file":"definitions.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/definitions.json")}]
+	var result := []
+	for file in ["definitions.json","enemy_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 
@@ -163,12 +165,21 @@ func validate_references(resources: Dictionary) -> Array:
 ## order. The exact ticket prevents use across rebuilds; finish releases staging.
 ## This is not a published query or permission to learn/cast.
 func validate_candidate_spell(ticket: int, id: String) -> Dictionary:
+	var checked := candidate_spell_settings(ticket,id)
+	return {"ok":true} if checked.ok else checked
+## Detached complete settings for another DATA validator, only for this candidate.
+## Does not publish definitions, teach a spell or authorize a runtime cast.
+func candidate_spell_settings(ticket: int, id: String) -> Dictionary:
 	if ticket != _ticket or _pending.is_empty(): return fail("unvalidated_magic","Required current MAGIC candidate is unavailable.")
 	var checked: Dictionary
-	if _pending.spells.has(id): checked = _check_spell(_pending.spells[id].value,_pending,true)
+	var spell := {}
+	if _pending.spells.has(id):
+		spell = _pending.spells[id].value
+		checked = _check_spell(spell,_pending,true)
 	elif _pending.sources.has(id): checked = _convert(id,_pending.sources[id],_pending,true)
 	else: return fail("missing_spell","Required stable spell identity absent: "+id)
-	return {"ok":true} if checked.ok else checked
+	if not checked.ok: return checked
+	return {"ok":true,"spell":checked.get("spell",spell).duplicate(true)}
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 	_index.clear()
 	if valid and not _pending.is_empty():

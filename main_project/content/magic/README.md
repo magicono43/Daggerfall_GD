@@ -145,3 +145,13 @@ The maintained representative package/loose-override exercise is
 [review/evidence ledger](../../../design_docs/development/evidence/MAGIC-MOD-SUPPORT-2026-12-09.md)
 for the exact verified scope and remaining gates. Comprehensive/corpus checks
 and every Windows export await explicit user instruction and authorization.
+# Autonomous enemy casting
+
+`enemy_spells.json` supplies four small native immediate-health baseline spells.
+NPC archetypes assign stable spell IDs; `npc.spellcasting` declares supported
+purpose/usefulness and tactics. The NPC owner uses actual MAGIC affordability,
+full/reduced/free payment policy, wind-up, release, recovery and delivery, then
+the common elemental AV/audio observer. See the
+[enemy contract](../../../design_docs/development/ENEMY_SPELLCASTING_CONTRACT.md)
+and [execution/mod review evidence](../../../design_docs/development/evidence/ENEMY-SPELLCASTING-2026-12-09.md).
+No additional effect or runtime scripting capability is implied.

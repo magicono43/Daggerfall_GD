@@ -1,0 +1,63 @@
+extends RefCounted
+## NPC tactics/purpose declarations; MAGIC still owns complete executable spells.
+const E = preload("res://scripts/data/enemy_archetypes.gd")
+const DOMAIN := "npc.spellcasting"
+const VERSION := "npc-spellcasting-v1"
+const CATEGORIES := ["ranged","close","self","melee"]
+var magic_definitions: RefCounted
+var _ticket := -1
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health"],"reference_projection":{E.DOMAIN:"values","magic.health":"values"}}
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/npc","file":"spellcasting.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/spellcasting.json")}]
+func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC spellcasting uses profiles."
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void: _ticket = ticket
+func finish_candidate(_resources: Dictionary, _valid: bool) -> void: _ticket = -1
+static func odds(v: Variant) -> bool:
+	return E.keys(v,["numerator","denominator"]) and E.N.integer(v.denominator,1,1000000) and E.N.integer(v.numerator,0,v.denominator)
+func validate_record(_id: String, v: Dictionary) -> String:
+	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "NPC spellcasting schema/provenance required."
+	if v.get("kind") == "tactics":
+		if not E.keys(v,["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]) or not E.ids(v.order) or v.order.is_empty() or not v.order.all(func(c): return c in CATEGORIES) or not E.N.integer(v.opportunity_ns,1000000,1000000000): return "Explicit bounded tactical order/opportunity required."
+		if not E.keys(v.ranged,["minimum","maximum","yaw","odds"]) or not E.number(v.ranged.minimum,0,128) or not E.number(v.ranged.maximum,v.ranged.minimum+0.001,256) or not E.number(v.ranged.yaw,0.01,180) or not odds(v.ranged.odds): return "Bounded ranged distance/facing/exact odds required."
+		if not E.keys(v.close,["yaw","odds"]) or not E.number(v.close.yaw,0.01,180) or not odds(v.close.odds) or not E.keys(v["self"],["odds"]) or not odds(v["self"].odds): return "Explicit close/self opportunity odds required."
+		if not E.keys(v.lead,["enabled","seconds","distance","speed"]) or not v.lead.enabled is bool or not E.number(v.lead.seconds,0,5) or not E.number(v.lead.distance,0,32) or not E.number(v.lead.speed,0,64): return "Bounded accepted-observation lead required."
+		if v.ally_risk not in ["visible-blocker","ignore"] or not E.keys(v.movement,["mode","multiplier"]) or v.movement.mode not in ["free","stop","slow"] or not E.number(v.movement.multiplier,0,1): return "Explicit ally risk/casting movement policy required."
+	elif v.get("kind") == "spell":
+		var fields := ["schema","kind","purpose","provenance"]
+		if v.get("purpose") == "heal-self":
+			fields.append_array(["below_percent","missing_health"])
+			if not E.N.integer(v.get("below_percent"),1,100) or not E.N.integer(v.get("missing_health"),1,1000000000): return "Bounded self-healing usefulness thresholds required."
+		if not E.keys(v,fields) or v.purpose not in ["harm","heal-self"]: return "Supported explicit spell purpose required; timed buffs remain unavailable."
+	else: return "Unknown NPC spellcasting record kind."
+	return ""
+func validate_references(resources: Dictionary) -> Array:
+	var rows: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
+	var archetypes: Dictionary = resources.get(E.DOMAIN+":catalog",{}).get("records",{})
+	var models: Dictionary = resources.get("magic.health:profiles",{}).get("records",{})
+	var issues := []; var checked := {}
+	for id: String in archetypes:
+		var a: Dictionary = archetypes[id].value
+		if a.get("kind") != "archetype" or a.get("spellcasting","none") == "none": continue
+		var policy: String = a.spellcasting
+		if rows.get(policy,{}).get("value",{}).get("kind") != "tactics": issues.append({"source":id,"target":policy,"reason":"Required NPC casting tactics absent."})
+		var spells: Array = a.spells.entries.duplicate()
+		for tier: Array in a.spells.tiers: spells.append_array(tier)
+		if spells.is_empty(): issues.append({"source":id,"reason":"Enabled NPC caster requires an assigned spell loadout."})
+		for spell: String in spells:
+			if checked.has(spell): continue
+			checked[spell] = true
+			var purpose: Dictionary = rows.get(spell,{}).get("value",{})
+			var read: Dictionary = magic_definitions.candidate_spell_settings(_ticket,spell) if magic_definitions != null else {"ok":false,"reason":"Required MAGIC candidate unavailable."}
+			if purpose.get("kind") != "spell" or not read.ok:
+				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
+			var value: Dictionary = read.spell
+			var action: String = "heal" if purpose.purpose == "heal-self" else "damage"
+			var meaningful := false
+			for entry: Dictionary in value.effects:
+				var model: Dictionary = models.get(entry.effect,{}).get("value",{})
+				if model.get("kind") != "effect": issues.append({"source":id,"target":spell,"reason":"AI utility requires qualified immediate-health effect models."})
+				elif model.value.action == action: meaningful = true
+			if not meaningful or ((value.target == "self") != (purpose.purpose == "heal-self")): issues.append({"source":id,"target":spell,"reason":"Assigned purpose and complete spell delivery/effect family disagree."})
+	return issues

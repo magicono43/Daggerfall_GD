@@ -170,7 +170,7 @@ func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
 
 func native_gameplay_view() -> bool:
 	if core.casting._hold != 0 or not core.casting._step.is_empty() or not core.casting._work.is_empty(): return false
-	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.recovery_preparations(core.snapshot().session).is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.recovery_preparations(core.snapshot().session).is_empty() and _enemy_spell_recovery_packet.is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
 func show_native_loaded(result: Dictionary) -> void:
 	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
@@ -201,6 +201,7 @@ var spell_presentation: Node3D
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
+var _enemy_spell_recovery_packet := {}
 
 ## Mode/entry providers bind an actual admitted actor inventory. This creates
 ## no possessions and grants no broader access to remote collections.
@@ -286,6 +287,7 @@ var _stock_provider_composed := false
 
 func advance_calendar(delta: float) -> bool:
 	update_costs.clear()
+	if not _enemy_spell_recovery_packet.is_empty(): return false
 	if core.rest.active():
 		core.rest.advance(delta,rest_view != null and rest_view.active() and quit_phase.is_empty())
 		if not core.rest.active() and not quit_phase.is_empty(): advance_shutdown()
@@ -340,6 +342,19 @@ func advance_calendar(delta: float) -> bool:
 			return false
 	update_costs.sensing_usec = Time.get_ticks_usec()-phase_started
 	phase_started = Time.get_ticks_usec()
+	if core.enemy_spells.available() and core.gates.simulation():
+		var tactical: Dictionary = core.enemy_spells.advance(core._calendar_current.duplicate(true))
+		if core.snapshot().session != original_scope: return false
+		if not tactical.ok:
+			_enemy_spell_recovery_packet = core._calendar_current.duplicate(true)
+			message = "Enemy spell decision requires recovery: "+str(tactical.get("kind","unavailable"))
+			schedule_render(); return false
+	update_costs.enemy_spells_usec = Time.get_ticks_usec()-phase_started
+	return _after_enemy_spell_decisions(original_scope,core._calendar_current.duplicate(true))
+
+func _after_enemy_spell_decisions(original_scope: String, packet: Dictionary) -> bool:
+	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
+	var phase_started := Time.get_ticks_usec()
 	if core.combat.available() and core.gates.simulation():
 		var attacks: Dictionary = _advance_enemy_attack(core._calendar_current.duplicate(true))
 		if core.gates.session != original_scope: return false
@@ -351,7 +366,11 @@ func advance_calendar(delta: float) -> bool:
 			schedule_render()
 			return false
 	update_costs.enemy_combat_usec = Time.get_ticks_usec()-phase_started
-	phase_started = Time.get_ticks_usec()
+	return _after_enemy_attacks(original_scope,packet)
+
+func _after_enemy_attacks(original_scope: String, packet: Dictionary) -> bool:
+	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
+	var phase_started := Time.get_ticks_usec()
 	# Player timing joins after enemy COMBAT and before NPC MOVE. Existing enemy
 	# sensing/cadence order stays intact; each owner sees the same settled packet.
 	if core.player_combat.available() and core.gates.simulation():
@@ -365,12 +384,25 @@ func advance_calendar(delta: float) -> bool:
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	update_costs.player_combat_usec = Time.get_ticks_usec()-phase_started
+	return _after_player_attacks(original_scope,packet)
+
+func _after_player_attacks(original_scope: String, packet: Dictionary) -> bool:
+	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
 	if core.magic.definitions != null and core.gates.simulation():
-		var settled: Dictionary = ground.retry_activity() if ground != null and not core.casting._casts.is_empty() else {"ok":true}
+		var settled: Dictionary = ground.retry_activity() if ground != null and (not core.casting._casts.is_empty() or not core.casting._flights.is_empty()) else {"ok":true}
 		var magic_tick: Dictionary = core.casting.advance(core._calendar_current.duplicate(true)) if settled.get("ok",false) else settled
 		if not magic_tick.ok:
 			message = magic_tick.get("reason","Magic timing/delivery requires recovery."); schedule_render(); return false
 	return _after_magic_interval(original_scope,core._calendar_current.duplicate(true))
+
+func retry_enemy_spell_decisions() -> void:
+	var packet: Dictionary = _enemy_spell_recovery_packet.duplicate(true)
+	var recovered: Dictionary = core.enemy_spells.retry()
+	if recovered.ok:
+		_enemy_spell_recovery_packet.clear()
+		_after_enemy_spell_decisions(packet.session,packet)
+	else: message = recovered.get("reason",recovered.get("kind","Enemy spell decision remains unfinished."))
+	schedule_render()
 
 func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	var phase_started := Time.get_ticks_usec()
@@ -388,6 +420,7 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(packet)
 	if is_instance_valid(combat_feedback): combat_feedback.advance(packet)
 	if is_instance_valid(spell_presentation): spell_presentation.advance(packet)
+	core.enemy_spells.finish_interval(self,packet)
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
 
@@ -417,7 +450,12 @@ func retry_player_attacks() -> Dictionary:
 	core.gates.release(_player_recovery_hold,"player-attack-recovery"); _player_recovery_hold = 0
 	var result: Dictionary = core.player_combat.advance_continuation(_player_recovery_packet) if _player_recovery_packet.get("contract") == "combat-continuation-v1" else _advance_player_attack(_player_recovery_packet)
 	if _player_recovery_packet.get("session") != core.snapshot().session: return result
-	if result.ok: _player_recovery_packet.clear(); message = ""
+	if result.ok:
+		var packet := _player_recovery_packet.duplicate(true)
+		_player_recovery_packet.clear(); message = ""
+		if packet.get("contract") != "combat-continuation-v1":
+			player_combat_input.after_interval(packet)
+			_after_player_attacks(packet.session,packet)
 	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
 	schedule_render()
 	return result
@@ -430,21 +468,10 @@ func retry_enemy_attacks() -> Dictionary:
 	var result: Dictionary = _advance_enemy_attack(_attack_recovery_packet)
 	if core.snapshot().session != original_scope: return result
 	if result.ok:
-		# No voluntary motion occurred in the interrupted packet. Reassess from
-		# actual MOVE pose on a fresh interval, without a catch-up displacement.
+		# Later owners finish this exact admitted TIME interval once.
 		var settled_packet := _attack_recovery_packet.duplicate(true)
 		_attack_recovery_packet.clear(); message = ""
-		# The earlier enemy owner failed before player timing saw this already
-		# settled TIME interval. Recover that later owner once; do not lose eligible
-		# preparation/attack time or turn recovery into fresh input recognition.
-		if core.player_combat.available():
-			var player: Dictionary = _advance_player_attack(settled_packet)
-			if core.snapshot().session != original_scope: return player
-			if not player.ok:
-				_player_recovery_packet = settled_packet
-				_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input"])
-				message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
-				result = player
+		if not _after_enemy_attacks(original_scope,settled_packet): result = {"ok":false,"kind":"later_owner_recovery","reason":message}
 	else:
 		_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",core.snapshot().session,["simulation","input"])
 		message = "Enemy attack recovery remains pending: "+str(result.get("kind","unavailable"))
@@ -638,6 +665,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host.add_child(interaction_targets); interaction_targets.bind(core)
 	player_combat_input = preload("res://scripts/input/player_combat_input.gd").new(core.player_combat,action_input,view)
 	core.retiring.connect(func(scope: String):
+		if _enemy_spell_recovery_packet.get("session") == scope: _enemy_spell_recovery_packet.clear()
 		if _player_recovery_packet.get("session") == scope:
 			core.gates.release(_player_recovery_hold,"player-attack-recovery")
 			_player_recovery_hold = 0; _player_recovery_packet.clear())
@@ -1273,6 +1301,7 @@ func render() -> void:
 			if not _attack_recovery_packet.is_empty():
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
+			if not _enemy_spell_recovery_packet.is_empty(): host.button("Retry enemy spell decision",retry_enemy_spell_decisions)
 			if not _player_recovery_packet.is_empty():
 				host.button("Retry player attack",retry_player_attacks)
 				host.button("Cancel remaining attack work",func(): core.player_combat.cancel("recovery_cancelled"); retry_player_attacks())

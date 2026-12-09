@@ -1,3 +1,9 @@
+**Enemy spellcasting extension, 2026-12-09:** the normal tactical phase now precedes
+melee admission and uses the actual shared MAGIC pipeline. Melee/casting exclude
+one another, and technical recovery continues later owners through the same TIME
+packet. See the [bounded contract](ENEMY_SPELLCASTING_CONTRACT.md); bows/ammunition
+and parent acceptance remain pending.
+
 **Rat-kiting boundary repair, 2026-12-06:** The player activity guard now examines
 scheduled actors (including forced unfinished work), rather than all sleeping
 residents. It requests settlement for unknown first-use state, retained admission/

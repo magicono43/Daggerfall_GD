@@ -20,7 +20,7 @@ func _init(core: RefCounted) -> void:
 func fail(kind: String, reason: String) -> Dictionary: return Data.fail(kind,reason)
 func retire(scope: String) -> void:
 	if scope != _scope: return
-	_scope = ""; _actors.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
+	_scope = ""; _actors.clear(); _npc_entries.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
 	persistence.retire()
 func _current(scope: String, actor: String) -> bool:
 	var c: RefCounted = _core.get_ref()
@@ -48,15 +48,29 @@ func initialize(owner: Object, ticket: Dictionary, actor: String, grants: Array)
 ## Bounded NPC coordinator hook; no AI selection or guessed classic grants.
 func initialize_npc(owner: Object, scope: String, actor: String, grants: Array) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if owner != c.provider or not _current(scope,actor) or actor == c.player_actor or not c.enemies.sensory_actor(scope,actor).ok or not _handoff.is_empty() or _actors.has(actor): return fail("unauthorized_grant","Current NPC coordinator and actual resident actor required.")
+	var authorized: bool = owner == c.provider or (owner == c.enemy_spells and owner.authorized(actor,"grant"))
+	if not authorized or not _current(scope,actor) or actor == c.player_actor or not c.enemies.sensory_actor(scope,actor).ok or not _handoff.is_empty() or _actors.has(actor): return fail("unauthorized_grant","Current NPC coordinator and actual resident actor required.")
 	return _initialize(scope,actor,grants)
 ## Actual coordinator revocation/retirement, including protected NPC grants.
 ## Independently paid delivery keeps its own captured source/power facts.
 func release_npc(owner: Object, scope: String, actor: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if owner != c.provider or scope != _scope or scope != c.snapshot().session or actor == c.player_actor or not _handoff.is_empty(): return fail("unauthorized_grant","Current NPC coordinator scope required.")
-	c.casting.retire_caster(scope,actor); _actors.erase(actor)
+	var removed: bool = owner == c.enemies and not c.enemies.sensory_actor(scope,actor).ok
+	var authorized: bool = removed or owner == c.provider or (owner == c.enemy_spells and owner.authorized(actor,"retire"))
+	if not authorized or scope != _scope or scope != c.snapshot().session or actor == c.player_actor or not _handoff.is_empty(): return fail("unauthorized_grant","Current NPC coordinator scope required.")
+	c.casting.retire_caster(scope,actor); _actors.erase(actor); _npc_entries.erase(actor)
+	if removed: c.casting.npc_removed(owner,scope,actor)
 	return {"ok":true}
+## Current actor-book lookup, rebuilt only when that knowledge revision changes.
+var _npc_entries := {}
+func npc_selection(scope: String, actor: String, spell: String) -> Dictionary:
+	if not _current(scope,actor) or actor == _core.get_ref().player_actor: return fail("stale_npc_selection","Current NPC knowledge required.")
+	var s := _state(actor)
+	if _npc_entries.get(actor,{}).get("revision",-1) != s.revision:
+		var entries := {}
+		for id: String in s.order: entries[s.entries[id].spell] = id
+		_npc_entries[actor] = {"revision":s.revision,"entries":entries}
+	return capture(scope,actor,_npc_entries[actor].entries.get(spell,""))
 func _initialize(scope: String, actor: String, grants: Array) -> Dictionary:
 	var entries := {}; var order := []; var serial := _serial
 	var known := {}

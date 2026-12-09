@@ -1,0 +1,329 @@
+extends RefCounted
+## One tactical opportunity at a time. MAGIC owns cast phases/payment/delivery.
+const Data = preload("res://scripts/data/npc_spellcasting.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+var _core: WeakRef
+var _provider: WeakRef
+var _scope := ""
+var _bindings := {} # Immutable current resident assignment only.
+var _policies := {}
+var _purposes := {}
+var _states := {} # Current fractional cadence; intent exists only until release.
+var _packet := {}
+var _operation := {} # Unfinished roster/index only until this interval settles.
+var _decision := {} # One selected opportunity/result needed for technical retry.
+var _claims := {} # Only this interval's spell choices, including failed starts.
+var _calling_actor := ""
+var _calling_action := ""
+var _busy := false
+var _hold := 0
+var last_result := {}
+var faults := {} # Isolated verification only; no content or SAVE interface.
+var persistence: RefCounted
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/npc/spellcasting_native.gd").new(self)
+	core.casting.started.connect(_started)
+	core.casting.released.connect(_released)
+func fail(kind: String, reason := "") -> Dictionary: return {"ok":false,"kind":kind,"reason":reason}
+func service_binding() -> Dictionary:
+	return {"role":"npc-spellcasting","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":self,"random_purposes":["npc-tactics","combat"]}
+func bind(scope: String, services: Array) -> Dictionary:
+	if _scope != scope: retire_scope(_scope)
+	_scope = scope; _provider = null
+	var c: RefCounted = _core.get_ref()
+	var selected: Array = services.filter(func(s: Dictionary): return s.get("npc_spellcasting",false))
+	if selected.is_empty() or c.magic.definitions == null: return {"ok":true,"available":false}
+	if selected.size() != 1 or selected[0].get("provider") != c.provider or selected[0].get("owner") != "NPC" or selected[0].get("lifetime") != "session" or selected[0].get("ready") != true or not c.combat.available(): return fail("invalid_npc_spellcasting_context")
+	_provider = weakref(c.provider)
+	# Native MAGIC discards unpaid wind-up. Its old uncast preparation must not
+	# become an implicit new tactical attempt after hydration.
+	for actor: String in _states:
+		if c.casting.readied(actor) and not c.casting.casting(actor): c.casting.cancel(scope,actor,c.casting.ready_context(scope,actor))
+	return {"ok":true,"available":true}
+func available() -> bool: return _provider != null and _provider.get_ref() == _core.get_ref().provider
+func native_capture() -> Dictionary:
+	if _busy or not _operation.is_empty() or not _decision.is_empty(): return fail("unsettled_npc_spellcasting")
+	return {"ok":true,"payload":persistence.capture_state()}
+func current() -> bool:
+	var c: RefCounted = _core.get_ref()
+	return available() and _scope == c.snapshot().session and c.snapshot().ready and not c.busy()
+func authorized(actor: String, action: String) -> bool:
+	return current() and _calling_actor == actor and _calling_action == action
+func _call_magic(action: String, actor: String, args: Array) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	_calling_actor = actor; _calling_action = action
+	var value: Dictionary
+	match action:
+		"grant": value = c.magic.initialize_npc(self,_scope,actor,args[0])
+		"retire": value = c.magic.release_npc(self,_scope,actor)
+		"ready": value = c.casting.ready(self,args[0],args[1],args[2])
+		"attempt": value = c.casting.attempt(self,args[0])
+		_: value = fail("unsupported_npc_magic_request")
+	_calling_actor = ""; _calling_action = ""
+	return value
+func _policy(id: String) -> Dictionary:
+	if not _policies.has(id):
+		var read: Dictionary = _core.get_ref().magic.definitions.query(Data.DOMAIN,"profiles",id)
+		if not read.ok or read.record.value.kind != "tactics": return fail("npc_casting_policy_unavailable")
+		_policies[id] = read.record.value
+	return {"ok":true,"value":_policies[id]}
+func _purpose(spell: String) -> Dictionary:
+	if not _purposes.has(spell):
+		var read: Dictionary = _core.get_ref().magic.definitions.query(Data.DOMAIN,"profiles",spell)
+		if not read.ok or read.record.value.kind != "spell": return fail("npc_spell_purpose_unavailable")
+		_purposes[spell] = read.record.value
+	return {"ok":true,"value":_purposes[spell]}
+func _binding(actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _bindings.has(actor):
+		var read: Dictionary = c.enemies.spell_assignment(_scope,actor)
+		if not read.ok: return read
+		_bindings[actor] = read
+	var b: Dictionary = _bindings[actor]
+	if b.policy == "none": return {"ok":true,"enabled":false}
+	var policy := _policy(b.policy)
+	if not policy.ok: return policy
+	if not c.magic.initialized(_scope,actor):
+		var grants := []
+		for spell: String in b.spells: grants.append({"spell":spell,"source":"enemy-ai","protected":true})
+		var granted := _call_magic("grant",actor,[grants])
+		if not granted.ok: return granted
+	if not _states.has(actor): _states[actor] = {"phase_ns":0,"policy":b.policy,"signature":Hash.digest(policy.value),"intent":{},"progressed":-1,"offsets":[],"offset_index":0}
+	return {"ok":true,"enabled":true,"binding":b,"policy":policy.value}
+func required_updates() -> Array:
+	var result := []
+	for actor: String in _states:
+		if not _states[actor].intent.is_empty() or _core.get_ref().casting.casting(actor): result.append(actor)
+	if not _decision.is_empty() and _decision.actor not in result: result.append(_decision.actor)
+	return result
+func blocks_melee(actor: String, packet: Dictionary) -> bool:
+	if packet.is_empty() or packet != _packet: return false
+	if _states.has(actor) and "melee" not in _policies[_states[actor].policy].order: return true
+	return _claims.has(actor)
+func movement_permission(actor: String) -> Dictionary:
+	if _states.has(actor) and _core.get_ref().casting.casting(actor): return _policies[_states[actor].policy].movement.duplicate()
+	return {"mode":"free","multiplier":1.0}
+func admission_offset(owner: Object, actor: String) -> Dictionary:
+	if owner != _core.get_ref().casting or not authorized(actor,"attempt") or _decision.is_empty(): return {}
+	return {"interval":_packet.interval,"offset_ns":_decision.offset_ns}
+func _started(event: Dictionary) -> void:
+	if event.session != _scope or not authorized(event.actor,"attempt") or _decision.get("request") != event.request or not _states.has(event.actor): return
+	_states[event.actor].intent.cast = event.cast
+	_decision["started"] = event.cast
+func _released(event: Dictionary) -> void:
+	if event.session == _scope and _states.get(event.actor,{}).get("intent",{}).get("cast") == event.cast: _states[event.actor].intent.clear()
+func _draw(purpose: String, bound: int) -> Dictionary:
+	var lease: Dictionary = _core.get_ref().randomness.source(_scope,self,purpose)
+	return lease.source.bounded(bound) if lease.ok else lease
+static func facing(pose: Dictionary, target: Vector3, degrees: float) -> bool:
+	var delta := Vector3(target.x-pose.position.x,0,target.z-pose.position.z)
+	return delta.length_squared() < 0.00000001 or pose.forward.dot(delta.normalized()) > cos(deg_to_rad(degrees))
+func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var ctx: Dictionary = c.casting.world.context()
+	if not ctx.ok: return ctx
+	if not ctx.poses.has(actor) or not ctx.poses.has(target): return {"ok":true,"eligible":false}
+	var own: Dictionary = ctx.poses[actor]; var victim: Dictionary = ctx.poses[target]
+	if category == "self": return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":own.forward}}
+	var sight: Dictionary = c.sensing.spell_observation(_scope,actor,target)
+	if not sight.ok or not sight.eligible: return sight
+	var distance: float = own.position.distance_to(victim.position)
+	if category == "ranged" and (distance <= float(policy.ranged.minimum) or distance >= float(policy.ranged.maximum)): return {"ok":true,"eligible":false}
+	if not facing(own,victim.position,float(policy.ranged.yaw if category == "ranged" else policy.close.yaw)): return {"ok":true,"eligible":false}
+	var point: Vector3 = victim.position
+	var flight: Dictionary = c.casting.delivery_policy()
+	if flight.is_empty(): return fail("npc_delivery_policy_unavailable")
+	if category == "ranged" and c.sensing.enhanced and policy.lead.enabled and sight.velocity.length() <= float(policy.lead.speed):
+		var seconds: float = c.sensing.intercept_seconds(point-own.eye,sight.velocity,float(flight.speed))
+		if seconds > 0 and seconds <= float(policy.lead.seconds) and (sight.velocity*seconds).length() <= float(policy.lead.distance): point += sight.velocity*seconds
+	var direction: Vector3 = (point-own.eye).normalized()
+	if direction.length_squared() < 0.9: return {"ok":true,"eligible":false}
+	var aim := {"origin":own.eye,"direction":direction}
+	if category == "close":
+		var contact: Dictionary = c.casting.world.prepare(actor,spell,aim,flight)
+		if not contact.ok: return {"ok":true,"eligible":false} if contact.get("kind") == "no_touch_target" else contact
+		return {"ok":true,"eligible":target in contact.targets,"aim":aim}
+	# Predict with actual spell radius. Invisible friendly bodies are unknown
+	# tactical blockers, while the real released sweep always includes them.
+	var planning: Dictionary = ctx.duplicate()
+	planning.poses = ctx.poses.duplicate()
+	for other: String in ctx.poses:
+		if other in [actor,target]: continue
+		var friendly: Dictionary = c.sensing.visible_ally(_scope,actor,other)
+		if not friendly.ok: return friendly
+		if friendly.ally and (policy.ally_risk == "ignore" or not friendly.visible): planning.poses.erase(other)
+	var end: Vector3 = own.eye+direction*(own.eye.distance_to(point)+float(victim.shape.height)+float(flight.radius))
+	var hit: Dictionary = c.casting.world.sweep(planning,actor,own.eye,end,float(flight.radius))
+	# Leading can put the present capsule behind the aim point. Validate the
+	# intended actor lane first; its later motion is handled by real delivery.
+	if hit.actor != target and point == victim.position: return {"ok":true,"eligible":false}
+	if point != victim.position:
+		var lane: Dictionary = c.casting.world.sweep(planning,actor,own.eye,victim.position,float(flight.radius))
+		if lane.actor != target: return {"ok":true,"eligible":false}
+		if hit.hit and hit.actor != target: return {"ok":true,"eligible":false}
+	return {"ok":true,"eligible":true,"aim":aim}
+func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var intent: Dictionary = c.sensing.movement_intent(_scope,actor)
+	if not intent.ok: return intent
+	if intent.target.is_empty() or intent.track.get("remaining",0) <= 0: return {"ok":true,"candidates":[]}
+	var categories := {"ranged":[],"close":[],"self":[]}
+	var ids: Array = b.spells.duplicate(); ids.sort()
+	for spell: String in ids:
+		var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
+		if not selected.ok: return selected
+		var metadata := _purpose(spell)
+		if not metadata.ok: return metadata
+		var settings: Dictionary = selected.intent.settings
+		var category := "self" if settings.target == "self" else "ranged" if settings.target in ["projectile","area-range"] else "close"
+		var target: String = actor if category == "self" else intent.target
+		var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value)
+		if not useful.ok: return useful
+		if not useful.useful: continue
+		var affordable: Dictionary = c.casting.npc_affordable(selected.intent,b.archetype)
+		if not affordable.ok: return affordable
+		if not affordable.allowed: continue
+		var shot := _aim(actor,target,category,settings,p)
+		if not shot.ok: return shot
+		if shot.eligible: categories[category].append({"selection":selected.intent,"target":target,"category":category,"aim":shot.aim})
+	for category: String in p.order:
+		if category == "melee": return {"ok":true,"candidates":[]}
+		if not categories[category].is_empty(): return {"ok":true,"candidates":categories[category]}
+	return {"ok":true,"candidates":[]}
+func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
+	var actor: String = cast.actor
+	if owner != _core.get_ref().casting or not _states.has(actor): return {"ok":true,"managed":false}
+	var intent: Dictionary = _states[actor].intent
+	if intent.is_empty() or intent.get("cast") != cast.id: return {"ok":true,"managed":false}
+	var restrictions: Dictionary = _core.get_ref().combat.tactical_restrictions(actor)
+	if not _states.has(actor) or _states[actor].intent != intent or cast.selection.session != _scope: return fail("retired_npc_spell_release")
+	if not restrictions.ok: return restrictions
+	# block_start includes this very cast. Release checks interruption/physical
+	# restrictions; it must not reject its own successful admission as busy.
+	if restrictions.disabled or restrictions.paralyzed or restrictions.interrupt or restrictions.knockback: return {"ok":true,"managed":true,"eligible":false}
+	var p: Dictionary = _policies[_states[actor].policy]
+	var useful: Dictionary = _core.get_ref().health_effects.ai_useful(_scope,actor,intent.target,cast.selection.settings,_purposes[intent.spell])
+	if not useful.ok: return useful
+	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
+	var shot := _aim(actor,intent.target,intent.category,cast.selection.settings,p)
+	return shot.merged({"managed":true})
+func _progress_actor(actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var bound := _binding(actor)
+	if not bound.ok or not bound.enabled: return bound
+	var s: Dictionary = _states[actor]; var p: Dictionary = bound.policy
+	var restrictions: Dictionary = c.combat.tactical_restrictions(actor)
+	if not restrictions.ok: return restrictions
+	if s.progressed != _packet.interval:
+		s.offsets = []; s.offset_index = 0; s.progressed = _packet.interval
+		if not restrictions.paralyzed and not restrictions.disabled:
+			var first: int = int(p.opportunity_ns)-int(s.phase_ns)
+			for offset in range(first,int(_packet.elapsed_ns)+1,int(p.opportunity_ns)): s.offsets.append(offset)
+			s.phase_ns = (int(s.phase_ns)+int(_packet.elapsed_ns))%int(p.opportunity_ns)
+	if _decision.get("actor") == actor and _decision.has("started"):
+		_decision.clear(); return {"ok":true} # Exact lost admission acknowledgement.
+	if c.casting.casting(actor) or c.combat.presentation(_scope,actor).get("active",false): return {"ok":true}
+	if _decision.is_empty() and not s.intent.is_empty(): s.intent.clear()
+	if restrictions.paralyzed or restrictions.disabled or restrictions.knockback or restrictions.block_start or restrictions.interrupt: return {"ok":true}
+	while s.offset_index < s.offsets.size():
+		if _decision.is_empty():
+			var candidates := _candidates(actor,bound.binding,p)
+			if not candidates.ok: return candidates
+			if candidates.candidates.is_empty(): break
+			_decision = {"actor":actor,"offset_ns":s.offsets[s.offset_index],"stage":"choice","candidates":candidates.candidates}
+		if _decision.stage == "choice":
+			var choice := _draw("npc-tactics",_decision.candidates.size())
+			if not choice.ok: return choice
+			_decision.chosen = _decision.candidates[int(choice.value)]; _decision.erase("candidates"); _decision.stage = "gate"
+			if faults.get("after_choice",false): return fail("controlled_choice_ack_failure")
+		_claims[actor] = true
+		if _decision.stage == "gate":
+			var odds: Dictionary = p[_decision.chosen.category].odds
+			var gate := _draw("combat",int(odds.denominator))
+			if not gate.ok: return gate
+			if int(gate.value) >= int(odds.numerator): _decision.clear(); s.offset_index += 1; continue
+			_decision.stage = "ready"
+		if _decision.stage == "ready":
+			var chosen: Dictionary = _decision.chosen
+			var ready := _call_magic("ready",actor,[chosen.selection,bound.binding.archetype,chosen.aim])
+			if not current() or not _states.has(actor) or _decision.is_empty(): return fail("retired_npc_spell_decision")
+			if not ready.ok:
+				if _ordinary(ready): _decision.clear(); break
+				return ready
+			_decision.request = {"session":_scope,"actor":actor,"ready":ready.handoff,"origin":"coordinator","sequence":1}
+			s.intent = {"cast":"","spell":chosen.selection.spell,"target":chosen.target,"category":chosen.category}
+			_decision.stage = "attempt"
+			if faults.get("after_ready",false): return fail("controlled_ready_ack_failure")
+		if _decision.stage == "attempt":
+			if not _decision.has("started"):
+				var started := _call_magic("attempt",actor,[_decision.request])
+				if not current() or not _states.has(actor) or _decision.is_empty(): return fail("retired_npc_spell_decision")
+				if not started.ok and not _decision.has("started"):
+					if _ordinary(started): s.intent.clear(); _decision.clear(); break
+					return started
+			if faults.get("after_start",false): return fail("controlled_start_ack_failure")
+			_decision.clear(); break # At most one admitted action in this interval.
+	return {"ok":true}
+static func _ordinary(r: Dictionary) -> bool:
+	return r.get("kind") in ["insufficient_magicka","blocked","source_blocked","interrupted","invalid_release_aim","no_touch_target","stale_selection","stale_cast_request","physical_action_busy","casting_busy","dead","silenced","restricted"]
+func advance(packet: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not available(): return {"ok":true,"kind":"unavailable"}
+	if _busy or not current() or not c.calendar_interval_current(packet) or not c.calendar.ordinary_interval_settled(packet) or c.sensing._last_packet != packet: return fail("stale_npc_spell_interval")
+	if packet == _packet: return last_result.duplicate(true)
+	if not _operation.is_empty(): return fail("pending_npc_spell_interval")
+	_packet = packet.duplicate(true); _claims.clear()
+	var roster: Array = c.enemies.sensory_roster(_scope)
+	for actor: String in _bindings.keys():
+		if actor not in roster: actor_unavailable(_scope,actor)
+	_operation = {"actors":c.sensing.relevance.scheduled(_scope,packet),"index":0}
+	return _recover(_run())
+func _run() -> Dictionary:
+	_busy = true
+	var scope := _scope
+	while int(_operation.index) < _operation.actors.size():
+		var actor: String = _operation.actors[int(_operation.index)]
+		if not _core.get_ref().enemies.sensory_actor(scope,actor).ok:
+			actor_unavailable(scope,actor); _operation.index += 1; continue
+		var result := _progress_actor(actor)
+		if _scope != scope or _operation.is_empty(): _busy = false; return fail("retired_npc_spell_decision")
+		if not _core.get_ref().enemies.sensory_actor(scope,actor).ok:
+			actor_unavailable(scope,actor); _operation.index += 1; continue
+		if not result.ok: _busy = false; return result
+		_operation.index += 1
+	_operation.clear(); _decision.clear(); _busy = false
+	return {"ok":true,"kind":"settled"}
+func _recover(result: Dictionary) -> Dictionary:
+	if not current(): return result
+	last_result = result.duplicate(true)
+	if not result.ok and _hold == 0: _hold = _core.get_ref().gates.acquire("npc-spellcasting",_scope,["simulation","input","save"])
+	if result.ok and _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
+	return result
+func retry() -> Dictionary:
+	if _busy or _operation.is_empty() or not current(): return fail("no_npc_spell_recovery")
+	# Permit only this retained request; no new eligible time or opportunity.
+	if _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
+	return _recover(_run())
+func settled_interval(packet: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return current() and not _busy and _operation.is_empty() and last_result.get("ok",false) and packet == _packet and packet == c._calendar_current and c.calendar.ordinary_interval_settled(packet)
+func finish_interval(owner: Object, packet: Dictionary) -> void:
+	var c: RefCounted = _core.get_ref()
+	if c._calendar_owner == null or owner != c._calendar_owner.get_ref() or packet != _packet or not _operation.is_empty(): return
+	_claims.clear()
+	for actor: String in _states:
+		var s: Dictionary = _states[actor]
+		s.offsets.clear(); s.offset_index = 0
+		if not s.intent.is_empty() and not c.casting.casting(actor): s.intent.clear()
+func actor_defeated(event: Dictionary) -> void: actor_unavailable(event.session,event.actor)
+func actor_unavailable(scope: String, actor: String) -> void:
+	if scope != _scope: return
+	if _bindings.has(actor) and _bindings[actor].policy != "none" and current(): _call_magic("retire",actor,[])
+	_bindings.erase(actor); _states.erase(actor); _claims.erase(actor)
+	if _decision.get("actor") == actor: _decision.clear()
+func retire_scope(scope: String) -> void:
+	if scope != _scope: return
+	if _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
+	_scope = ""; _provider = null; _bindings.clear(); _policies.clear(); _purposes.clear(); _states.clear(); _claims.clear(); _packet.clear(); _operation.clear(); _decision.clear()
+	_calling_actor = ""; _calling_action = ""; _busy = false; last_result.clear()

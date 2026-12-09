@@ -1,0 +1,34 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "corpse-imp",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 406,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          1.1,
+          0.55
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
+          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
+          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "mapping": "DFU Imp CorpseTexture 406/5; authored replaceable metre size."
+        }
+      }
+    }
+  ]
+}

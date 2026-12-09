@@ -200,8 +200,9 @@ func _ready() -> void:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
-	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1"]:
-		_magic_fixture = load(("res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd") if fixture.fixture == "spell-presentation-v1" else "res://tests/magic_mod_support_cases.gd" if fixture.fixture == "magic-mod-support-v1" else "res://tests/magic_health_cases.gd" if fixture.fixture == "magic-health-v1" else "res://tests/magic_casting_cases.gd" if fixture.fixture == "magic-casting-v1" else "res://tests/magic_selection_cases.gd").new()
+	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1","enemy-spellcasting-v1"]:
+		var magic_script: String = {"magic-selection-v1":"magic_selection","magic-casting-v1":"magic_casting","magic-health-v1":"magic_health","magic-mod-support-v1":"magic_mod_support","enemy-spellcasting-v1":"enemy_spellcasting_mod" if fixture.get("stage") in ["mod-review","mod-invalid"] else "enemy_spellcasting"}.get(fixture.fixture,"spell_presentation_mod" if str(fixture.get("stage","" )).begins_with("mod-") else "spell_presentation")
+		_magic_fixture = load("res://tests/"+magic_script+"_cases.gd").new()
 		_magic_fixture.configure(self)
 	controller.start(inputs)
 	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
@@ -717,6 +718,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-character-v1": script = "res://tests/ph_character_sheet_cases.gd"
 		if fixture.get("fixture") == "magic-selection-v1": script = "res://tests/magic_selection_cases.gd"
 		if fixture.get("fixture") == "magic-casting-v1": script = "res://tests/magic_casting_cases.gd"
+		if fixture.get("fixture") == "enemy-spellcasting-v1": script = "res://tests/enemy_spellcasting_mod_cases.gd" if fixture.get("stage") in ["mod-review","mod-invalid"] else "res://tests/enemy_spellcasting_cases.gd"
 		if fixture.get("fixture") == "magic-health-v1": script = "res://tests/magic_health_cases.gd"
 		if fixture.get("fixture") == "magic-mod-support-v1": script = "res://tests/magic_mod_support_cases.gd"
 		if fixture.get("fixture") == "spell-presentation-v1": script = "res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd"
