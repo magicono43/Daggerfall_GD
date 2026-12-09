@@ -228,12 +228,13 @@ task; its required real interfaces still have to exist. This list starts no work
    directly as PH-01/02, then source definitions/ground population, basic kit and
    presentation work where their consumers exist. These do not need a quest,
    settlement, banking or new-character implementation first.
-2. **IMP-033 → IMP-058** is the most useful later-task branch. Increment 1
-   definitions/selection is delivered for review through ordinary PH with the
-   [bounded contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md) and
-   [targeted ledger](evidence/IMP-033-INCREMENT-1-2026-12-08.md). This is no
-   readiness/casting/effect or PH-12/27 completion. Spell delivery,
-   then effect defense/lifetime/restore, unlock the current full-task dependency
+2. **IMP-033 → IMP-058** is the most useful later-task branch. Definitions,
+   selection and the [bounded casting pipeline](MAGIC_CASTING_PIPELINE_CONTRACT.md)
+   now supply controlled delivery, release/payment/recovery, native continuation,
+   HUD hands and NPC coordinator interfaces. See the
+   [current ledger](evidence/IMP-033-CASTING-2026-12-09.md). Real effect/defense
+   admission, selected effect families and autonomous NPC casting remain open;
+   this is no PH-12/27 completion. Their actual integrations unlock the dependency
    paths for doors/mechanisms, archery/enemy casting and rest. Add the needed
    **IMP-034** families for imp spells, healing/disease and enabled item effects.
 3. **IMP-025** is an independent useful branch for a real dungeon exit/exterior

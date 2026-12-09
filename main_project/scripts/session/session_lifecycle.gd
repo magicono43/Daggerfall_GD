@@ -15,6 +15,7 @@ var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
+var casting: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
@@ -187,6 +188,9 @@ func _init(material_provider: Callable = Callable()) -> void:
 	combat = preload("res://scripts/combat/enemy_attacks.gd").new(self)
 	retiring.connect(combat.retire_scope)
 	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
+	casting = preload("res://scripts/magic/casting.gd").new(self)
+	enemies.actor_defeated.connect(casting.actor_defeated)
+	retiring.connect(casting.retire)
 	retiring.connect(player_combat.retire_scope)
 	physical = preload("res://scripts/combat/physical_settlement.gd").new(self)
 	retiring.connect(physical.retire_scope)
@@ -726,6 +730,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	var bound_services: Array = result.services.duplicate()
+	if magic.definitions != null: bound_services.append(casting.service_binding())
 	var physical_binding: Dictionary = _bind_runtime_owner(physical,result.services)
 	if not physical_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
@@ -768,7 +773,9 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if calendar.definitions != null:
-		var rest_bound: Dictionary = rest.bind(_state.session,result.services)
+		var rest_services: Array = result.services.duplicate()
+		if magic.definitions != null: rest_services.append(casting.service_binding())
+		var rest_bound: Dictionary = rest.bind(_state.session,rest_services)
 		var calendar_services: Array = result.services.duplicate()
 		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
 		var calendar_bindings: Dictionary = calendar.bind_activities(calendar_services) if rest_bound.ok else rest_bound

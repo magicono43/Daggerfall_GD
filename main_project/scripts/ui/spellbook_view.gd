@@ -9,6 +9,7 @@ var model := {}
 var profile := {}
 var buttons := {}
 var selected := ""
+var _cost_stamp := ""
 var intent := {}
 var sort_mode := "manual"
 var _sort_cursor := 0
@@ -30,7 +31,7 @@ var _poll := 0.0
 var _size := Vector2.ZERO
 var _scale := -1.0
 func bind(game_shell: RefCounted) -> void: shell = game_shell
-func capabilities() -> Dictionary: return {"contract":"spellbook-view-v1","targets":TARGETS}
+func capabilities() -> Dictionary: return {"contract":"spellbook-view-v2","targets":TARGETS}
 func _ready() -> void:
 	name = "Spellbook"; z_index = 25; mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hide(); shell.core.retiring.connect(retire)
@@ -134,6 +135,14 @@ func focus_list(generation: int) -> void:
 	if active() and generation == _generation and _confirm.is_empty() and is_instance_valid(_list): _list.grab_focus()
 func rebuild_rows() -> void:
 	_rows = model.entries.duplicate(true)
+	if sort_mode == "cost":
+		var priced := {}
+		for row: Dictionary in _rows:
+			var captured: Dictionary = shell.core.magic.capture(scope,model.actor,row.id)
+			var q: Dictionary = shell.core.magic.current_quote(captured.intent) if captured.ok else captured
+			if not q.ok: sort_mode = "manual"; notice = phrase("messages","cost_sort"); break
+			priced[row.id] = int(q.cost)
+		if sort_mode == "cost": _rows.sort_custom(func(a: Dictionary,b: Dictionary): return priced[a.id] < priced[b.id] if priced[a.id] != priced[b.id] else a.id < b.id)
 	if sort_mode == "name": _rows.sort_custom(func(a: Dictionary,b: Dictionary):
 		var comparison: int = a.name.naturalnocasecmp_to(b.name)
 		return comparison < 0 if comparison != 0 else a.id < b.id)
@@ -187,8 +196,7 @@ func activate(id: String) -> void:
 	if id == "sort":
 		_sort_cursor = (_sort_cursor+1)%profile.sorts.size()
 		var next: String = profile.sorts[_sort_cursor]
-		if next == "cost": notice = phrase("messages","cost_sort"); set_ink(_notice,notice_text()); return
-		sort_mode = next; notice = phrase("messages",next); rebuild_rows(); shell.host.controller.providers.spellbook_art.play(shell.host,"edit"); return
+		sort_mode = next; notice = "" if next == "cost" else phrase("messages",next); rebuild_rows(); shell.host.controller.providers.spellbook_art.play(shell.host,"edit"); return
 	if intent.is_empty(): return
 	var result := {}
 	match id:
@@ -196,6 +204,14 @@ func activate(id: String) -> void:
 		"up","down": result = shell.core.magic.move(intent.duplicate(true),-1 if id == "up" else 1)
 		"forget": confirm_forget(); return
 	if result.is_empty(): return
+	if id == "ready" and result.ok and result.get("kind") == "readied":
+		close()
+		# Successful authoritative readiness returns through gameplay, including
+		# Character Sheet origin; held menu activation is quarantined first.
+		if shell.character_view.active(): shell.character_view.close()
+		shell.action_input.native_handoff()
+		shell.core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
+		return
 	notice = result.get("reason","")
 	if result.ok and id in ["up","down"]: sort_mode = "manual"; _sort_cursor = profile.sorts.find("manual"); shell.host.controller.providers.spellbook_art.play(shell.host,"edit")
 	reload()
@@ -240,6 +256,12 @@ func _process(delta: float) -> void:
 		_poll = 0; var read: Dictionary = shell.core.magic.revision(scope,model.actor)
 		if read.ok:
 			if read.revision != model.revision or read.access != model.access or read.content != model.content: reload()
+			var live: Dictionary = shell.core.actors.magic_context(scope,model.actor,preload("res://scripts/data/casting_rules.gd").SCHOOLS)
+			var stamp: String = JSON.stringify(live.get("skills",{}))
+			if stamp != _cost_stamp:
+				_cost_stamp = stamp
+				if sort_mode == "cost": rebuild_rows()
+				else: details()
 		else: notice = read.get("reason","Required content unavailable."); set_ink(_notice,notice)
 func route(event: InputEvent) -> bool:
 	if not active() or shell.core.busy() or not shell.quit_phase.is_empty(): return false

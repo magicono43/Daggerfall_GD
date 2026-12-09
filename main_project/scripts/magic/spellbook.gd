@@ -43,6 +43,20 @@ func access(scope: String, actor: String) -> Dictionary:
 func initialize(owner: Object, ticket: Dictionary, actor: String, grants: Array) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.fresh_entry_current(owner,ticket) or not c.actors.vital_projection(ticket.scope,actor).ok or not _handoff.is_empty() or _actors.has(actor): return fail("unauthorized_grant","Current fresh entry and clean knowledge required.")
+	return _initialize(ticket.scope,actor,grants)
+## Bounded NPC coordinator hook; no AI selection or guessed classic grants.
+func initialize_npc(owner: Object, scope: String, actor: String, grants: Array) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.provider or not _current(scope,actor) or actor == c.player_actor or not c.enemies.sensory_actor(scope,actor).ok or not _handoff.is_empty() or _actors.has(actor): return fail("unauthorized_grant","Current NPC coordinator and actual resident actor required.")
+	return _initialize(scope,actor,grants)
+## Actual coordinator revocation/retirement, including protected NPC grants.
+## Independently paid delivery keeps its own captured source/power facts.
+func release_npc(owner: Object, scope: String, actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.provider or scope != _scope or scope != c.snapshot().session or actor == c.player_actor or not _handoff.is_empty(): return fail("unauthorized_grant","Current NPC coordinator scope required.")
+	c.casting.retire_caster(scope,actor); _actors.erase(actor)
+	return {"ok":true}
+func _initialize(scope: String, actor: String, grants: Array) -> Dictionary:
 	var entries := {}; var order := []; var serial := _serial
 	var known := {}
 	for grant in grants:
@@ -55,7 +69,7 @@ func initialize(owner: Object, ticket: Dictionary, actor: String, grants: Array)
 		var id := "learned-"+serial
 		entries[id] = {"id":id,"spell":grant.spell,"variant":read.spell.variant,"settings":read.spell.duplicate(true),"fingerprint":read.fingerprint,"source":{"kind":"learned","grant":grant.source,"protected":grant.protected},"revision":1}
 		order.append(id); known[grant.spell] = true
-	_start(ticket.scope); _serial = serial; _actors[actor] = {"revision":1,"entries":entries,"order":order}
+	_start(scope); _serial = serial; _actors[actor] = {"revision":1,"entries":entries,"order":order}
 	return {"ok":true,"count":entries.size()}
 func browse(scope: String, actor: String) -> Dictionary:
 	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
@@ -87,8 +101,8 @@ func validate(intent: Dictionary) -> Dictionary:
 func current_quote(intent: Dictionary) -> Dictionary:
 	var checked := validate(intent)
 	if not checked.ok: return checked
-	if _quote == null or _quote.get_ref() == null: return fail("quote_unavailable","Current casting cost is unavailable (MAGIC-003 / RULE-018).")
-	var result: Variant = _quote.get_ref().selection_quote(intent.duplicate(true))
+	var source: RefCounted = _quote.get_ref() if _quote != null and _quote.get_ref() != null else _core.get_ref().casting
+	var result: Variant = source.selection_quote(intent.duplicate(true))
 	if not validate(intent).ok or not result is Dictionary or result.get("ok") != true or not Data.N.integer(result.get("cost"),0,2147483647): return fail("quote_unavailable","No qualified current quote.")
 	return result.duplicate(true)
 func bind_selection_consumers(owner: Object, scope: String, ready: RefCounted, quote: RefCounted = null) -> Dictionary:
@@ -109,6 +123,7 @@ func submit(intent: Dictionary) -> Dictionary:
 		var delivered: Variant = _consumer.get_ref().selection_intent(_handoff.duplicate(true))
 		# Increment 1 can qualify captured intent, never a ready gameplay flag.
 		if delivered is Dictionary and delivered.get("captured") == true: result = result.merged({"captured":true,"controlled":true})
+	else: result = _core.get_ref().casting.selection_intent(_handoff.duplicate(true))
 	var current := validate(intent)
 	_handoff.clear()
 	return result if current.ok else current
@@ -126,5 +141,6 @@ func forget(intent: Dictionary, confirmed: bool) -> Dictionary:
 	if not confirmed or not _handoff.is_empty(): return fail("confirmation_required","Confirm the exact selected learned entry.")
 	var s := _state(intent.actor); var e: Dictionary = s.entries[intent.entry]
 	if e.source.kind != "learned" or e.source.protected: return fail("protected_entry","This source cannot be forgotten as ordinary learned knowledge.")
+	_core.get_ref().casting.invalidate(intent)
 	s.entries.erase(intent.entry); s.order.erase(intent.entry); s.revision += 1; _actors[intent.actor] = s
 	return {"ok":true}

@@ -53,13 +53,13 @@ func physical_restrictions(r: Dictionary) -> Dictionary:
 	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"interrupt":false,"provenance":"Actual CHAR voluntary state; validated no-effects encounter"} if a.ok else a
 func player_attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":false,"climbing":false,"casting":false,"ready_spell":false,"disabled":not a.voluntary,"provenance":"Actual CHAR state and explicitly unsupported spell/climb owners"} if a.ok else a
-func player_abort_ready_spell(_r: Dictionary) -> Dictionary: return fail("No spell owner composed.")
+	return {"ok":true,"paralyzed":false,"climbing":_shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"casting":_core.get_ref().casting.casting(r.actor),"ready_spell":_core.get_ref().casting.readied(r.actor),"disabled":not a.voluntary,"provenance":"Actual CHAR/MOVE/MAGIC; validated no-effects encounter"} if a.ok else a
+func player_abort_ready_spell(r: Dictionary) -> Dictionary: return _core.get_ref().casting.cancel(r.get("session",""),r.get("actor",""),_core.get_ref().casting.ready_context(r.get("session",""),r.get("actor","")))
 func player_attack_marker(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":false,"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
 func attack_resolve(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_door(r: Dictionary) -> Dictionary:
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()

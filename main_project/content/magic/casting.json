@@ -1,0 +1,23 @@
+{
+  "domain":"magic.casting","path":"profiles","operation":"add","entries":[
+    {"id":"default","value":{"schema":"magic-casting-v1","kind":"policy","provenance":{"authority":"MAGIC-003/004/005, RULE-018, COMBAT-014","timing":"DFU FPSSpellCasting six-frame sequence at .04s; explicit native .20s windup/.08s recovery, not animation callbacks","hands":"DFU WeaponBasics.GetMagicAnimFilename / FPSSpellCasting, MIT; external classic pixels remain external"},"value":{
+      "minimum":5,"skill_origin":110,"skill_divisor":400,
+      "targets":{"self":1,"touch":1,"projectile":1.5,"area-self":2,"area-range":2.5},
+      "automatic":{"self":true,"touch":false,"projectile":false,"area-self":false,"area-range":false},
+      "timing":{"player":{"windup_ms":200,"recovery_ms":80},"npc":{"windup_ms":200,"recovery_ms":80}},
+      "interrupt":{"climbing":true,"paralyzed":true,"damage":false},
+      "practice":{"mode":"per-effect","numerator":1,"denominator":1},"spells":{},"enemies":{},
+      "flight":{"speed":25,"radius":0.45,"lifetime_ms":8000,"area_radius":4,"touch_reach":3,"touch_radius":0.25},
+      "hands":{
+        "fire":{"file":"FIRE00C6.CIF","frames":[0,1,2,3,4,5,0],"small":[0,4,5],"small_offset":0.134,"images":[]},
+        "cold":{"file":"FRST00C6.CIF","frames":[0,1,2,3,4,5,0],"small":[0,5],"small_offset":0.134,"images":[]},
+        "poison":{"file":"POIS00C6.CIF","frames":[0,1,2,3,4,5,0],"small":[0,5],"small_offset":0.134,"images":[]},
+        "shock":{"file":"SHOK00C6.CIF","frames":[0,1,2,3,4,5,0],"small":[0,5],"small_offset":0.134,"images":[]},
+        "magic":{"file":"MJIC00C6.CIF","frames":[0,1,2,3,4,5,0],"small":[0,5],"small_offset":0.134,"images":[]}
+      }
+    }}},
+    {"id":"heal-health","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"restoration","components":{"magnitude":{"offset":0,"a":20,"b":28}},"fixed":0},"provenance":{"source":"DFU HealHealth.SetProperties / MakeEffectCosts(20,28)","license":"MIT","executable":false}}},
+    {"id":"damage-health","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"destruction","components":{"magnitude":{"offset":0,"a":20,"b":28}},"fixed":0},"provenance":{"source":"DFU DamageHealth.SetProperties / MakeEffectCosts(20,28)","license":"MIT","executable":false}}},
+    {"id":"free-action","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"restoration","components":{"duration":{"offset":0,"a":20,"b":8}},"fixed":0},"provenance":{"source":"DFU FreeAction.SetProperties / MakeEffectCosts(20,8)","license":"MIT","executable":false}}}
+  ]
+}

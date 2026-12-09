@@ -1,3 +1,21 @@
+## 2026-12-09 IMP-033 casting pipeline
+
+Compacted 32 exact owned inactive roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Removed 601 disposable files /30,000,851
+logical bytes after verifying 517 archived unique-input members and 370 retained
+evidence hashes. Independent post-cleanup checks verified archives, evidence and
+absent payloads. Retained 401 files /14,390,466 logical bytes, excluding the small
+shared audit; allocated storage unmeasured. Original failures, reports, identities,
+native/mod/settings inputs and reviewed captures remain. Exact containment and
+no-reparse checks guarded removal. No copied build/export, unrelated history,
+real player storage or external/reference/base data was removed. See
+[focused evidence](evidence/IMP-033-CASTING-2026-12-09.md) and
+`main_project/tests/.runs/magic-casting-dev/cleanup-verification.json` /
+`selection-cleanup-verification.json`. The metadata-only retention sample is
+23,324,388,839 logical bytes /173,432 files, with no reparse traversal; its eight
+largest older consumers remain protected in `retention.json`. No comprehensive,
+export, acceptance or parent gate is closed.
+
 ## 2026-12-08 IMP-033 Increment 1
 
 Compacted 28 exact owned inactive roots after all launchers returned and ordinary

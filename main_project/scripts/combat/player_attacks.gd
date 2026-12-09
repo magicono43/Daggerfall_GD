@@ -82,6 +82,8 @@ func current() -> bool:
 	return available() and core.snapshot().session == _scope and core.snapshot().ready and core.player_actor == _actor and not core.busy()
 ## Scalar presentation check; do not copy an attack/contact tree for this fact.
 func drawn_intent() -> bool: return current() and _drawn
+func spell_transition_busy(scope: String, actor: String) -> bool:
+	return scope == _scope and actor == _actor and (_unfinished() or _cooling())
 func _call(method: String, request: Dictionary) -> Dictionary:
 	if _real_settlement and method in ["player_attack_marker","player_attack_contact"]:
 		if _calling: return failure("player_provider_reentry")

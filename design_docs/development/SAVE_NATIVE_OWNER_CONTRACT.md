@@ -16,6 +16,18 @@
 
 # Native local reconstruction owner records
 
+**IMP-033 casting extension, 2026-12-09:** Required `base/magic` now uses
+`magic-knowledge-native-v2` with `magic-casting-native-v1` current state. It retains
+knowledge, valid preparation, a useful recast reference, cast high-water, paid
+recovery and same-location released flight. Unpaid wind-up is canceled on load;
+fresh scoped input is required, with no automatic attempt or repeated payment,
+practice or delivery. Required content/receiver compatibility and CHAR actor links
+validate before replacement; unfinished technical work blocks capture. Captured
+paid recovery/flight can outlive a forgotten grant. No v1 migration, real-effect
+SAVE support or comprehensive/export qualification is supplied. See the
+[current contract](MAGIC_CASTING_PIPELINE_CONTRACT.md) and
+[targeted ledger](evidence/IMP-033-CASTING-2026-12-09.md).
+
 **IMP-033 Increment1 knowledge extension, 2026-12-08:** The composed local profile
 requires `base/magic` / `magic-knowledge-native-v1`, including explicit empty
 knowledge. MAGIC captures current learned entry/spell/variant/settings, source and

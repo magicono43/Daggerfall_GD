@@ -1,0 +1,516 @@
+extends RefCounted
+## Current preparation, one unfinished release/caster, released delivery and recast.
+## Completed casts leave only useful recast/recovery state, never a receipt history.
+const D = preload("res://scripts/magic/definitions.gd")
+const Rules = preload("res://scripts/data/casting_rules.gd")
+const Costs = preload("res://scripts/rule/spell_cost.gd")
+var _core: WeakRef
+var world: RefCounted
+var _scope := ""
+var _serial := 0
+var _automatic_sequence := 0 # Scoped UI handoff cursor; never restored input.
+var _packet := -1
+var _ready := {}
+var _casts := {}
+var _last := {}
+var _flights := {}
+var _policy := {}
+var _models := {}
+var _content := -1
+var _receiver: WeakRef # Explicit application composition, not a session receipt.
+var _receiver_id := ""
+var _requester: WeakRef
+var _busy := false
+var _work := {} # Exact payment/practice/delivery obligation until completion.
+var _step := {} # One unfinished CORE interval, only until its consumers finish.
+var _immediate := "" # Zero-windup cast awaiting technical release recovery only.
+var _hold := 0
+var last_result := {}
+signal changed(actor: String)
+signal released(event: Dictionary)
+signal routine_notice(session: String, descriptor: Dictionary)
+func feedback(actor: String, result: Dictionary) -> void:
+	if actor != _core.get_ref().player_actor or result.get("reason","").is_empty(): return
+	routine_notice.emit(_core.get_ref().snapshot().session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	core.state_changed.connect(_core_state)
+func _core_state(_previous: Dictionary, current: Dictionary, _reason: String) -> void:
+	if current.session == _scope and current.status == "dead": actor_died(_scope,_core.get_ref().player_actor)
+func actor_died(scope: String, actor: String) -> void:
+	if scope != _scope: return
+	_ready.erase(actor)
+	if _casts.get(actor,{}).get("phase") == "windup": _casts.erase(actor)
+func retire_caster(scope: String, actor: String) -> void:
+	actor_died(scope,actor)
+	if scope == _scope: _last.erase(actor)
+func actor_defeated(fact: Dictionary) -> void: actor_died(fact.session,fact.actor)
+func fail(kind: String, reason: String) -> Dictionary: return D.fail(kind,reason)
+func service_binding() -> Dictionary:
+	return {"role":"magic-casting","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"vital_intake":"magic-casting","rest_participant":{"id":"magic-casting","version":1,"required":true,"fallback":"block","roles":["guard"]}}
+## This guard covers only current casting/delivery work. It is not a timed-effect
+## participant or a healthy-condition proof. Uncast readiness does not veto rest.
+func rest_current(scope: String, version: int) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return version == 1 and c.snapshot().session == scope and c.snapshot().ready and c.magic.definitions != null
+func rest_quiet() -> bool:
+	return not _busy and _casts.is_empty() and _flights.is_empty() and _work.is_empty() and _step.is_empty() and _immediate.is_empty() and _hold == 0
+func rest_query(_packet: Dictionary) -> Dictionary:
+	var quiet := rest_quiet()
+	return {"kind":"allowed" if quiet else "blocked","revision":maxi(1,_serial),"reason":"complete" if quiet else "restricted","cutoff":-1}
+## Only the actual entry coordinator installs a controlled receiver. Real effect
+## admission requires IMP-058; this does not advertise an executable family.
+func install_receiver(owner: Object, id: String, receiver: RefCounted, controlled: bool) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.provider or c.busy() or c.snapshot().ready or not _scope.is_empty() or not _receiver_id.is_empty() or not controlled or not D.IDs.valid_id(id): return fail("receiver_unavailable","One explicit pre-entry controlled receiver composition is required.")
+	for method in ["delivery_prepare","delivery_commit","delivery_finish","delivery_cancel","delivery_restore"]:
+		var count: int = 2 if method == "delivery_prepare" else 3 if method in ["delivery_commit","delivery_restore"] else 1
+		if receiver == null or not preload("res://scripts/item/accounting.gd").signature(receiver,method,count,TYPE_DICTIONARY): return fail("receiver_unavailable","Complete typed delivery prepare/commit/release contract required.")
+		for signature: Dictionary in receiver.get_method_list():
+			if signature.name == method:
+				for argument: Dictionary in signature.args:
+					if argument.type != TYPE_DICTIONARY: return fail("receiver_unavailable","Delivery arguments must be explicit dictionaries.")
+	_receiver = weakref(receiver); _receiver_id = id; _requester = weakref(owner)
+	return {"ok":true,"controlled":true}
+func _receive(method: String, args: Array) -> Dictionary:
+	if not receiver_available(): return fail("receiver_unavailable","The required delivery receiver is unavailable.")
+	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
+	OS.add_logger(monitor)
+	var result: Variant = _receiver.get_ref().callv(method,args)
+	OS.remove_logger(monitor)
+	return result if monitor.errors.is_empty() and result is Dictionary and result.get("ok") is bool and preload("res://scripts/save/bounded_json.gd").plain(result) else fail("receiver_callback_failed","Delivery callback failed; preserve the current phase for recovery.")
+func receiver_available() -> bool: return _receiver != null and _receiver.get_ref() != null
+func _load() -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if c.magic.definitions == null: return fail("casting_unavailable","MAGIC content is unavailable.")
+	var ticket: int = c.magic.definitions.content_ticket()
+	if ticket == _content: return {"ok":true}
+	var p: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles","default")
+	if not p.ok: return p
+	_policy = p.record.value.value; _models.clear(); _content = ticket
+	return {"ok":true}
+func model(effect: String) -> Dictionary:
+	if _models.has(effect): return {"ok":true,"value":_models[effect]}
+	var read: Dictionary = _core.get_ref().magic.definitions.query(Rules.DOMAIN,"profiles",effect)
+	if not read.ok or read.record.value.kind != "effect": return fail("missing_cost_model","Required complete effect cost model unavailable.")
+	_models[effect] = read.record.value.value
+	return {"ok":true,"value":_models[effect]}
+func _valid(selection: Dictionary) -> Dictionary: return _core.get_ref().magic.validate(selection)
+func selection_quote(selection: Dictionary) -> Dictionary:
+	var checked := _valid(selection)
+	if not checked.ok: return checked
+	return quote(selection.actor,selection.settings)
+func quote(actor: String, spell: Dictionary) -> Dictionary:
+	var checked := _load()
+	if not checked.ok: return checked
+	var models := {}; var schools := []
+	for e: Dictionary in spell.effects:
+		var read := model(e.effect)
+		if not read.ok: return read
+		models[e.effect] = read.value; schools.append(read.value.school)
+	var context: Dictionary = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
+	if not context.ok: return context
+	var result := Costs.quote(spell,models,context.skills,_policy)
+	return result.merged({"context":context}) if result.ok else result
+func conditions(actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not c.provider.has_method("magic_restrictions"): return fail("restrictions_unavailable","Required caster restriction owner unavailable.")
+	var result: Variant = c.provider.magic_restrictions({"session":c.snapshot().session,"actor":actor})
+	if not result is Dictionary or not D.keys(result,["ok","living","silenced","paralyzed","climbing","health","provenance"]) or result.ok != true or not D.N.integer(result.health,0,1000000000) or not result.provenance is String or result.provenance.is_empty(): return fail("restrictions_unavailable","Complete caster restrictions required.")
+	for flag in ["living","silenced","paralyzed","climbing"]:
+		if not result[flag] is bool: return fail("restrictions_unavailable","Explicit restriction flags required.")
+	return result
+func _admission(selection: Dictionary, template: String, readiness := false) -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
+	var checked := _valid(selection)
+	if not checked.ok: return checked
+	if not receiver_available(): return fail("effect_admission_unavailable","Casting requires a qualified payload receiver. Real effects are not delivered yet.")
+	if actor == c.player_actor:
+		var access: Dictionary = c.magic.access(selection.session,actor)
+		if not access.get("allowed",false): return fail("source_blocked",access.get("reason","Spell source unavailable."))
+	var q := quote(actor,selection.settings)
+	if not q.ok: return q
+	var r := conditions(actor)
+	if not r.ok: return r
+	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
+	if not r.living: return fail("dead","A living caster is required.")
+	if r.silenced: return fail("silenced","Silence prevents casting; free payment is not a bypass.")
+	if (_policy.interrupt.paralyzed and r.paralyzed) or (_policy.interrupt.climbing and r.climbing): return fail("restricted","Current casting restrictions prevent this attempt.")
+	var resolved: Dictionary = {"mode":"full","source":"player"} if actor == c.player_actor else Rules.npc_policy(_policy,template,selection.spell)
+	var mode: String = resolved.mode
+	var m: int = q.context.magicka
+	var payment: Dictionary = Rules.payment(mode,m,int(q.cost))
+	if not payment.allowed: return fail("insufficient_magicka","Current magicka is insufficient; the selection remains available.")
+	return {"ok":true,"quote":q,"conditions":r,"mode":mode,"mode_source":resolved.source,"debit":payment.debit,"preparation":readiness}
+func selection_intent(raw: Dictionary) -> Dictionary:
+	var selection := raw.duplicate(true); selection.erase("sequence")
+	return ready(_core.get_ref().magic,selection)
+## NPC coordinator supplies its stable template selector and explicit release aim.
+## It may prepare any actor's actually granted entry, never player skills/grants.
+func ready(owner: Object, selection: Dictionary, template := "", aim := {}) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not D.IDs.valid_id(selection.get("actor")): return fail("invalid_caster","Explicit caster identity required.")
+	var player: bool = selection.get("actor") == c.player_actor
+	if _busy or not _step.is_empty() or not _work.is_empty() or (owner != c.magic if player else (_requester == null or owner != _requester.get_ref())): return fail("unauthorized_cast","Current source owner/requester required.")
+	if not player and (not D.IDs.valid_id(template) or not valid_aim(aim)): return fail("invalid_npc_aim","NPC casts require explicit own template and release aim.")
+	var actor: String = selection.get("actor","")
+	if _casts.has(actor): return fail("casting_busy","Cast wind-up/recovery is still active; requests are not queued.")
+	var read := _admission(selection,template,true)
+	if not read.ok: return read
+	_scope = selection.session
+	var automatic: bool = player and _policy.spells.get(selection.spell,{}).get("automatic",_policy.automatic[selection.settings.target])
+	_automatic_sequence += 1
+	var handoff := {"session":_scope,"actor":actor,"entry":selection.entry,"sequence":_automatic_sequence}
+	_ready[actor] = {"selection":selection.duplicate(true),"template":template,"aim":aim.duplicate(true),"automatic":automatic,"handoff":handoff,"requests":{"input":0,"selection":0,"coordinator":0}}
+	changed.emit(actor)
+	return {"ok":true,"kind":"readied","actor":actor,"automatic":automatic,"handoff":handoff.duplicate(true),"cost":read.quote.cost,"reason":"Spell readied. Casting pipeline uses a controlled payload receiver."}
+static func valid_aim(a: Variant) -> bool:
+	return D.keys(a,["origin","direction"]) and a.origin is Vector3 and a.origin.is_finite() and a.direction is Vector3 and a.direction.is_finite() and absf(a.direction.length()-1.0) < 0.00001
+func update_npc_aim(owner: Object, scope: String, actor: String, cast: String, aim: Dictionary) -> Dictionary:
+	if _busy or scope != _scope or scope != _core.get_ref().snapshot().session or _requester == null or owner != _requester.get_ref() or _casts.get(actor,{}).get("id") != cast or _casts.get(actor,{}).get("phase") != "windup" or not _ready.has(actor) or not valid_aim(aim) or actor == _core.get_ref().player_actor: return fail("invalid_npc_aim","Current NPC requester, session/cast and explicit release aim required.")
+	_ready[actor].aim = aim.duplicate(true)
+	return {"ok":true}
+func ready_context(scope: String, actor: String) -> Dictionary:
+	if scope != _core.get_ref().snapshot().session or scope != _scope or not _ready.has(actor): return {}
+	return _ready[actor].handoff.duplicate(true)
+func cancel(scope: String, actor: String, context: Dictionary) -> Dictionary:
+	if scope != _core.get_ref().snapshot().session or (not _scope.is_empty() and scope != _scope) or (_ready.has(actor) and context != _ready[actor].handoff): return fail("stale_cancel","The canceled preparation is no longer current.")
+	if _busy or _casts.has(actor): return fail("casting_busy","Actual casting cannot be canceled as an uncast selection.")
+	_ready.erase(actor); changed.emit(actor)
+	return {"ok":true,"kind":"cancelled"}
+func casting(actor: String) -> bool: return _casts.has(actor)
+func readied(actor: String) -> bool: return _ready.has(actor)
+func attempt(owner: Object, request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not D.keys(request,["session","actor","ready","origin","sequence"]) or not D.IDs.valid_id(request.actor) or not request.ready is Dictionary or request.session != _scope or request.session != c.snapshot().session or request.origin not in ["input","selection","coordinator"] or not D.N.integer(request.sequence,1,9007199254740990): return fail("stale_cast_request","Exact current scoped cast request required.")
+	var actor: String = request.actor
+	var coordinator: bool = _requester != null and owner == _requester.get_ref() and owner == c.provider
+	if (request.origin == "coordinator" and not coordinator) or (request.origin != "coordinator" and (owner != c.magic or actor != c.player_actor)): return fail("unauthorized_cast","Current caster requester required.")
+	if not _ready.has(actor) or request.ready != _ready[actor].handoff: return fail("stale_cast_request","This request's source selection was replaced or retired.")
+	if int(request.sequence) <= int(_ready[actor].requests[request.origin]): return fail("stale_cast_request","This deliberate cast request was already consumed.")
+	_ready[actor].requests[request.origin] = int(request.sequence)
+	if _busy or not _step.is_empty() or _casts.has(actor) or not _work.is_empty() or not c.gates.gameplay_input(): return fail("casting_busy","Casting is busy or gameplay input is suspended.")
+	if not _ready.has(actor): return fail("no_ready_spell","No spell is readied.")
+	if actor == c.player_actor and c.player_combat.spell_transition_busy(c.snapshot().session,actor): return fail("physical_action_busy","Finish the current weapon action/recovery before casting.")
+	if actor != c.player_actor and c.combat.projection(c.snapshot().session,actor).get("active",false): return fail("physical_action_busy","The NPC's current melee action must finish before casting.")
+	var r: Dictionary = _ready[actor]; r.automatic = false
+	var admitted := _admission(r.selection,r.template)
+	if not admitted.ok: last_result = admitted; return admitted
+	if world == null: return fail("delivery_unavailable","Required checked delivery world is unavailable.")
+	# Touch gets actual release validation again after wind-up. This early query
+	# supports MOVE-018 first refusal without probing hidden defenses.
+	if r.selection.settings.target == "touch":
+		var touch: Dictionary = world.prepare(actor,r.selection.settings,r.aim,_policy.flight)
+		if not touch.ok: return touch
+	if _serial >= 9007199254740990: return fail("sequence_exhausted","Cast identity exhausted.")
+	_serial += 1
+	var timing: Dictionary = _policy.timing.player if actor == c.player_actor else _policy.timing.npc
+	_casts[actor] = {"id":"cast-"+str(_serial),"actor":actor,"phase":"windup","elapsed_ns":0,"windup_ns":int(timing.windup_ms)*1000000,"recovery_ns":int(timing.recovery_ms)*1000000,"health":admitted.conditions.health,"selection":r.selection.duplicate(true)}
+	changed.emit(actor)
+	var result := {"ok":true,"kind":"windup","cast":_casts[actor].id}
+	if int(timing.windup_ms) == 0:
+		_immediate = actor
+		result = _release(_casts[actor])
+		if result.ok and _casts.has(actor) and int(timing.recovery_ms) == 0: _casts.erase(actor)
+		if result.ok or not _casts.has(actor): _immediate = ""
+		result = _recover(result) if not _immediate.is_empty() or not _work.is_empty() else result
+	return result
+func automatic_handoff(handoff := {}) -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var r: Dictionary = _ready.get(c.player_actor,{})
+	if r.is_empty() or not r.automatic: return {"ok":true,"kind":"none"}
+	if handoff.is_empty() or handoff != r.handoff or handoff.session != c.snapshot().session: return fail("stale_handoff","This selection's UI handoff is no longer current.")
+	_ready[c.player_actor].automatic = false
+	var result := attempt(c.magic,{"session":_scope,"actor":c.player_actor,"ready":handoff,"origin":"selection","sequence":handoff.sequence}) if c.gates.gameplay_input() else fail("automatic_blocked","Selection's one automatic attempt was suspended; fresh input is required.")
+	if not result.ok: feedback(c.player_actor,result)
+	return result
+func recast() -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _last.has(c.player_actor): return fail("no_last_spell","No ordinary released spell is available to recast.")
+	var result := ready(c.magic,_last[c.player_actor])
+	if result.ok and result.automatic: return automatic_handoff(result.handoff)
+	return result
+func invalidate(selection: Dictionary) -> void:
+	var actor: String = selection.actor
+	if _ready.get(actor,{}).get("selection") == selection:
+		_ready.erase(actor)
+		if _casts.get(actor,{}).get("phase") == "windup": _casts.erase(actor)
+	if _last.get(actor) == selection: _last.erase(actor)
+func advance(packet: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not c.calendar_interval_current(packet) or not c.gates.simulation(): return fail("stale_interval","Eligible exact CORE interval required.")
+	if int(packet.interval) <= _packet: return {"ok":true,"kind":"already-advanced"}
+	if not _step.is_empty() or not _work.is_empty(): return fail("release_recovery","Finish the outstanding interval first.")
+	if _casts.is_empty() and _flights.is_empty(): _packet = int(packet.interval); return {"ok":true}
+	var actors: Array = _casts.keys(); actors.sort()
+	_step = {"packet":packet.duplicate(true),"flights":_flights.keys(),"flight_index":0,"actors":actors,"actor_index":0,"actor_phase":"start"}
+	return _recover(_run_step())
+func _recover(result: Dictionary) -> Dictionary:
+	var pending: bool = not _step.is_empty() or not _work.is_empty() or not _immediate.is_empty()
+	if not result.ok and pending and _hold == 0: _hold = _core.get_ref().gates.acquire("magic-release",_scope,["simulation","input","save"])
+	if (result.ok or not pending) and _hold != 0: _core.get_ref().gates.release(_hold,"magic-release"); _hold = 0
+	return result
+func retry_timing() -> Dictionary:
+	if _busy: return fail("busy","Magic publication is active.")
+	var result := _run_step() if not _step.is_empty() else retry_release() if not _work.is_empty() else _release(_casts[_immediate]) if not _immediate.is_empty() and _casts.has(_immediate) else {"ok":true}
+	if not _immediate.is_empty() and (result.ok or not _casts.has(_immediate)):
+		if _casts.has(_immediate) and _casts[_immediate].recovery_ns == 0: _casts.erase(_immediate)
+		_immediate = ""
+	return _recover(result)
+func _run_step() -> Dictionary:
+	var ns: int = _step.packet.elapsed_ns
+	while _step.flight_index < _step.flights.size():
+		var moved := _fly(_step.flights[_step.flight_index],ns)
+		if not moved.ok: return moved
+		_step.flight_index += 1
+	while _step.actor_index < _step.actors.size():
+		var actor: String = _step.actors[_step.actor_index]
+		if not _casts.has(actor): _step.actor_index += 1; _step.actor_phase = "start"; continue
+		var cast: Dictionary = _casts[actor]
+		if _step.actor_phase == "start":
+			if cast.phase == "windup":
+				var status := conditions(actor); var valid := _valid(cast.selection)
+				if not status.ok: return status
+				if not valid.ok or not status.living or (_policy.interrupt.paralyzed and status.paralyzed) or (_policy.interrupt.climbing and status.climbing) or (_policy.interrupt.damage and status.health < cast.health):
+					_casts.erase(actor)
+					if not valid.ok or not status.living: _ready.erase(actor)
+					last_result = fail("interrupted","Unpaid cast wind-up was interrupted."); feedback(actor,last_result); changed.emit(actor); continue
+			cast.elapsed_ns += ns; _step.actor_phase = "release"
+		if _step.actor_phase == "release":
+			if (cast.phase == "windup" and cast.elapsed_ns >= cast.windup_ns) or not _work.is_empty():
+				var result := retry_release() if not _work.is_empty() else _release(cast)
+				last_result = result
+				if not result.ok: feedback(actor,result)
+				if not result.ok and _casts.has(actor): return result
+				if not _casts.has(actor): continue
+			_step.actor_phase = "flight"
+		if _step.actor_phase == "flight":
+			if _flights.has(cast.id) and cast.id not in _step.flights:
+				var flown := _fly(cast.id,maxi(0,cast.elapsed_ns-cast.windup_ns))
+				if not flown.ok: return flown
+			_step.actor_phase = "finish"
+		if cast.phase == "recovery" and cast.elapsed_ns >= cast.windup_ns+cast.recovery_ns: _casts.erase(actor); changed.emit(actor)
+		_step.actor_index += 1; _step.actor_phase = "start"
+	_packet = int(_step.packet.interval); _step.clear()
+	return {"ok":true}
+func _release(cast: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var actor: String = cast.actor
+	if not c.provider.has_method("magic_actor_boundary"): return fail("actor_boundary_unavailable","Required caster activity settlement owner unavailable.")
+	var boundary: Dictionary = c.provider.magic_actor_boundary({"session":_scope,"actor":actor})
+	if not boundary.get("ok",false): return boundary
+	var r: Dictionary = _ready.get(actor,{})
+	var read := _admission(cast.selection,r.get("template",""))
+	if not read.ok: _casts.erase(actor); return read
+	var practice := practice_awards(read.quote,int(read.debit),actor)
+	if not practice.ok: _casts.erase(actor); return practice
+	var delivery: Dictionary = world.prepare(actor,cast.selection.settings,r.aim,_policy.flight)
+	if not delivery.ok:
+		if delivery.get("kind") in ["no_touch_target","invalid_release_aim"]: _casts.erase(actor)
+		return delivery
+	var payload := {"session":_scope,"cast":cast.id,"caster":actor,"selection":cast.selection.duplicate(true),"power":read.quote.context.duplicate(true),"controlled":true,"receiver":_receiver_id}
+	_busy = true
+	var prepared: Dictionary = _receive("delivery_prepare",[payload.duplicate(true),delivery.duplicate(true)])
+	_busy = false
+	if not D.keys(prepared,["ok","ticket"]) or not prepared.get("ok",false) or prepared.get("ticket") != {"session":payload.session,"cast":cast.id,"receiver":_receiver_id}:
+		_receive("delivery_cancel",[{"session":payload.session,"cast":cast.id,"receiver":_receiver_id}]); _casts.erase(actor)
+		return fail("delivery_preparation_failed","No cost or delivery committed: payload preparation failed.")
+	var fresh := _admission(cast.selection,r.get("template",""))
+	if not fresh.ok or fresh.quote.context != read.quote.context or fresh.conditions != read.conditions:
+		_receive("delivery_cancel",[prepared.ticket]); _casts.erase(actor)
+		return fail("release_context_changed","Preparation changed required caster context; no payment committed.")
+	_work = {"cast":cast.duplicate(true),"payload":payload,"delivery":delivery,"prepared":prepared,"quote":read.quote,"awards":practice.awards,"debit":read.debit,"phase":"payment","request":{}}
+	return retry_release()
+func practice_awards(quote: Dictionary, debit: int, actor: String) -> Dictionary:
+	var awards := {}
+	if actor != _core.get_ref().player_actor: return {"ok":true,"awards":awards}
+	for school in quote.schools:
+		var mode: String = _policy.practice.mode
+		var amount: int = int((debit if mode == "actual-debit" else int(quote.cost) if mode == "calculated-cost" else 1)*int(_policy.practice.numerator)/int(_policy.practice.denominator))
+		var total: int = int(awards.get(school,0))+amount if mode == "per-effect" else maxi(int(awards.get(school,0)),amount)
+		if total > 1000000: return fail("unsupported_practice_amount","Calculated practice exceeds CHAR's supported action domain; no release/payment committed.")
+		awards[school] = total
+	return {"ok":true,"awards":awards}
+func vital_operation_current(r: Dictionary) -> bool:
+	return not _work.is_empty() and _work.get("request") == r and _work.phase == "payment"
+func practice_current(r: Dictionary) -> bool: return not _work.is_empty() and _work.get("practice") == r and _work.phase == "practice"
+func retry_release() -> Dictionary:
+	if _busy or _work.is_empty(): return fail("no_release","No outstanding release.")
+	_busy = true
+	var result := _continue_release()
+	_busy = false
+	return result
+func _continue_release() -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var cast: Dictionary = _work.cast; var actor: String = cast.actor
+	if _work.phase == "payment":
+		var vital: Dictionary = c.actors.vital_projection(_scope,actor)
+		_work.request = {"schema":"vital-intake-v1","session":_scope,"actor":actor,"caller":"magic-casting","operation":cast.id,"content":vital.content,"revision":vital.revision,"pool":"magicka","unit":"points","action":"spend","amount":_work.debit,"attribution":{"source":actor,"cause":cast.id,"component":"spell-cost"}}
+		var paid: Dictionary = c.actors.vital_intake(self,_work.request)
+		if _work.is_empty() or c.snapshot().session != _scope: return fail("retired_release","The paid operation's scope retired; no replacement-session delivery is permitted.")
+		if not paid.get("ok",false): return paid
+		_work.phase = "delivery"; _casts[actor].phase = "committing"
+	if _work.phase == "delivery":
+		if _work.delivery.kind == "flight":
+			_flights[cast.id] = {"payload":_work.payload.duplicate(true),"prepared":_work.prepared.duplicate(true),"flight":_work.delivery.duplicate(true),"remaining_ns":int(_policy.flight.lifetime_ms)*1000000}
+		else:
+			var delivered: Dictionary = _receive("delivery_commit",[_work.prepared.ticket,_work.payload.duplicate(true),_work.delivery.duplicate(true)])
+			if _work.is_empty() or c.snapshot().session != _scope: return fail("retired_release","Delivery's scope retired.")
+			if not delivered.get("ok",false): return fail("delivery_recovery","Paid release requires same-ticket delivery recovery; no refund or replay.")
+		_work.phase = "practice"
+	if _work.phase == "practice":
+		if actor == c.player_actor and not c.actors.vital_projection(_scope,actor).get("zero_health",true):
+			_work["practice"] = {"session":_scope,"actor":actor,"cast":cast.id,"awards":_work.awards}
+			var practiced: Dictionary = c.actors.magic_practice(self,_work.practice)
+			if not practiced.ok: return practiced
+			if c.magic.validate(cast.selection).ok: _last[actor] = cast.selection.duplicate(true)
+		_work.phase = "vital-finish"
+		_work.erase("awards"); _work.erase("practice")
+		_work.quote = {"cost":_work.quote.cost}; _work.payload = {}; _work.delivery = {"kind":_work.delivery.kind}; _work.cast = {"id":cast.id,"actor":actor}
+	if _work.phase == "vital-finish":
+		var acknowledged: Dictionary = c.actors.acknowledge_vital(self,_work.request)
+		if not acknowledged.ok: return acknowledged
+		var freed: Dictionary = c.actors.release_vital(self,_work.request)
+		if not freed.ok: return freed
+		_work.erase("request")
+		_work.phase = "receiver-finish"
+	if _work.delivery.kind != "flight":
+		var finished := _receive("delivery_finish",[_work.prepared.ticket])
+		if not finished.get("ok",false): return fail("delivery_cleanup_recovery","Delivered release awaits receiver cleanup; payment and practice are already complete.")
+	var event := {"session":_scope,"actor":actor,"cast":cast.id,"cost":_work.quote.cost,"spent":_work.debit,"controlled":true}
+	_casts[actor].phase = "recovery"; _ready.erase(actor)
+	_work.clear(); released.emit(event); changed.emit(actor)
+	return {"ok":true,"kind":"released","cast":cast.id,"controlled":true}
+func _fly(id: String, ns: int) -> Dictionary:
+	if not _flights.has(id) or ns <= 0: return {"ok":true}
+	var flight: Dictionary = _flights[id]
+	if flight.get("expired",false):
+		var cleanup := _receive("delivery_cancel",[flight.prepared.ticket])
+		if not cleanup.get("ok",false): return fail("expiry_recovery","Released flight expiry cleanup remains unfinished.")
+		_flights.erase(id); return {"ok":true}
+	var contact: Dictionary = flight.get("impact",{})
+	if contact.is_empty():
+		var step: int = mini(ns,int(flight.remaining_ns))
+		contact = world.flight(flight.payload.caster,flight.flight,step/1000000000.0)
+		if not contact.ok: return contact
+		flight.flight = contact.flight; flight.remaining_ns -= step
+		if contact.get("impact",false): flight["impact"] = contact.duplicate(true)
+	if contact.get("impact",false):
+		if not contact.get("committed",false):
+			var delivered: Dictionary = _receive("delivery_commit",[flight.prepared.ticket,flight.payload.duplicate(true),contact.delivery])
+			if not delivered.get("ok",false): return fail("impact_recovery","Released impact requires its exact-ticket recovery.")
+			flight.impact["committed"] = true
+		var finished := _receive("delivery_finish",[flight.prepared.ticket])
+		if not finished.get("ok",false): return fail("impact_cleanup_recovery","Impact cleanup remains unfinished.")
+		_flights.erase(id)
+	elif flight.remaining_ns == 0:
+		flight["expired"] = true
+		var expired := _receive("delivery_cancel",[flight.prepared.ticket])
+		if not expired.get("ok",false): return fail("expiry_recovery","Released flight expiry cleanup remains unfinished.")
+		_flights.erase(id)
+	return {"ok":true}
+func presentation(actor: String) -> Dictionary:
+	var cast: Dictionary = _casts.get(actor,{})
+	var timing := {}
+	for key in ["id","phase","elapsed_ns","windup_ns","recovery_ns"]:
+		if cast.has(key): timing[key] = cast[key]
+	return {"visible":not cast.is_empty(),"session":_scope,"cast":timing,"policy":_policy.get("hands",{}).get(cast.get("selection",{}).get("settings",{}).get("element",""),{}).duplicate(true)}
+func native_state() -> Dictionary:
+	var p := {"schema":"magic-casting-native-v1","serial":_serial,"ready":_ready.duplicate(true),"casts":_casts.duplicate(true),"last":_last.duplicate(true),"flights":_flights.duplicate(true),"receiver":_receiver_id if not _ready.is_empty() or not _casts.is_empty() or not _last.is_empty() or not _flights.is_empty() else ""}
+	for r: Dictionary in p.ready.values():
+		r.erase("handoff")
+		r.erase("requests")
+		if not r.aim.is_empty(): r.aim = {"origin":preload("res://scripts/combat/magic_contact_world.gd").vector(r.aim.origin),"direction":preload("res://scripts/combat/magic_contact_world.gd").vector(r.aim.direction)}
+	return p
+static func numeric_vector(v: Variant) -> bool:
+	if not v is Array or v.size() != 3: return false
+	for n in v:
+		if not Rules.number(n,-10000000,10000000): return false
+	return true
+func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
+	if not D.keys(p,["schema","serial","ready","casts","last","flights","receiver"]) or p.schema != "magic-casting-native-v1" or not D.N.integer(p.serial,0,9007199254740990): return fail("invalid_casting_state","Complete current casting state required.")
+	for field in ["ready","casts","last","flights"]:
+		if not p[field] is Dictionary: return fail("invalid_casting_state","Explicit current owner maps required.")
+	if p.receiver == "" and (not p.ready.is_empty() or not p.casts.is_empty() or not p.last.is_empty() or not p.flights.is_empty()): return fail("missing_delivery_receiver","Current casting facts require their delivery contract.")
+	if not p.receiver is String or (not p.receiver.is_empty() and (p.receiver != _receiver_id or not receiver_available())): return fail("missing_delivery_receiver","Required controlled delivery contract is unavailable.")
+	var cast_ids := {}
+	for field in ["ready","casts","last"]:
+		for actor: String in p[field]:
+			var recovery: bool = field == "casts" and p[field][actor] is Dictionary and p[field][actor].get("phase") == "recovery"
+			if not recovery and not actors.has(actor): return fail("missing_casting_actor","Casting references unknown learned actor state.")
+			var value: Variant = p[field][actor]
+			if not value is Dictionary: return fail("invalid_casting_state","Malformed current caster state.")
+			var selection: Variant = value if field == "last" else value.get("selection")
+			if not valid_selection_shape(selection): return fail("invalid_casting_state","Exact source selection required.")
+			if selection.actor != actor: return fail("invalid_casting_state","Captured actor attribution mismatch.")
+			if recovery:
+				var definition: Dictionary = _core.get_ref().magic.definition(selection.spell)
+				if not definition.ok or definition.fingerprint != selection.fingerprint or definition.spell != selection.settings: return fail("incompatible_payload","Required paid recovery definition/provider changed.")
+			else:
+				var entry: Dictionary = actors[actor].entries.get(selection.get("entry"),{})
+				if entry.is_empty() or selection.spell != entry.spell or selection.variant != entry.variant or selection.settings != entry.settings or selection.fingerprint != entry.fingerprint or selection.source != entry.source or selection.entry_revision != entry.revision: return fail("invalid_casting_state","Required selected knowledge/settings/source changed.")
+			if field == "ready":
+				if not D.keys(value,["selection","template","aim","automatic"]) or not value.automatic is bool or not value.template is String or not value.aim is Dictionary: return fail("invalid_casting_state","Complete uncast preparation required.")
+				if not value.aim.is_empty() and (not D.keys(value.aim,["origin","direction"]) or not numeric_vector(value.aim.origin) or not numeric_vector(value.aim.direction) or absf(preload("res://scripts/combat/magic_contact_world.gd").point(value.aim.direction).length()-1.0) > 0.00001): return fail("invalid_casting_state","Invalid saved NPC aim.")
+			if field == "casts":
+				if not D.keys(value,["id","actor","phase","elapsed_ns","windup_ns","recovery_ns","health","selection"]) or value.actor != actor or value.phase not in ["windup","recovery"] or not cast_id(value.id,int(p.serial)): return fail("invalid_casting_state","Complete live cast phase required.")
+				if cast_ids.has(value.id): return fail("invalid_casting_state","A cast cannot belong to two casters.")
+				cast_ids[value.id] = actor
+				for key in ["elapsed_ns","windup_ns","recovery_ns","health"]:
+					if not D.N.integer(value[key],0,120000000000): return fail("invalid_casting_state","Invalid eligible phase timing.")
+				if value.elapsed_ns >= value.windup_ns+value.recovery_ns and value.phase == "recovery": return fail("invalid_casting_state","Completed recovery must be released.")
+				if (value.phase == "windup" and (value.elapsed_ns >= value.windup_ns or p.ready.get(actor,{}).get("selection") != selection)) or (value.phase == "recovery" and value.elapsed_ns < value.windup_ns): return fail("invalid_casting_state","Saved casting phase is incoherent.")
+	for id: String in p.flights:
+		var f: Variant = p.flights[id]
+		if not cast_id(id,int(p.serial)) or not D.keys(f,["payload","prepared","flight","remaining_ns"]) or not D.N.integer(f.remaining_ns,1,60000000000): return fail("invalid_casting_state","Complete live released flight required.")
+		var flight: Variant = f.flight
+		if not D.keys(flight,["ok","kind","mode","position","direction","radius","speed","area_radius"]) or flight.kind != "flight" or flight.mode not in ["projectile","area-range"] or not numeric_vector(flight.position) or not numeric_vector(flight.direction): return fail("invalid_casting_state","Invalid saved flight geometry.")
+		if flight.ok != true or absf(preload("res://scripts/combat/magic_contact_world.gd").point(flight.direction).length()-1.0) > 0.00001: return fail("invalid_casting_state","Saved released direction must be normalized.")
+		for key in ["radius","speed","area_radius"]:
+			if not Rules.number(flight[key],0.001,60000): return fail("invalid_casting_state","Invalid saved flight dimension.")
+		if not D.keys(f.prepared,["ok","ticket"]) or f.prepared.ok != true or not D.keys(f.prepared.ticket,["session","cast","receiver"]) or f.prepared.ticket.cast != id or f.prepared.ticket.receiver != p.receiver: return fail("invalid_casting_state","Required released delivery ticket mismatch.")
+		if not D.keys(f.payload,["session","cast","caster","selection","power","controlled","receiver"]) or f.payload.cast != id or f.payload.receiver != p.receiver or f.payload.controlled != true: return fail("invalid_casting_state","Complete captured source/power required.")
+		if f.prepared.ticket.session != f.payload.session or not D.IDs.valid_id(f.payload.session): return fail("invalid_casting_state","Required released scope attribution mismatch.")
+		if cast_ids.has(id) and cast_ids[id] != f.payload.caster: return fail("invalid_casting_state","Released flight/cast attribution mismatch.")
+		if not valid_selection_shape(f.payload.selection) or f.payload.selection.actor != f.payload.caster or f.payload.selection.settings.target != flight.mode: return fail("invalid_casting_state","Captured caster/target attribution mismatch.")
+		var spell: Dictionary = _core.get_ref().magic.definition(f.payload.selection.get("spell",""))
+		if not spell.ok or spell.fingerprint != f.payload.selection.get("fingerprint") or spell.spell != f.payload.selection.get("settings"): return fail("incompatible_payload","Required released effect/provider/settings unavailable.")
+		if not f.payload.power is Dictionary or not f.payload.power.get("skills") is Dictionary or not D.N.integer(f.payload.power.get("level"),1,1000000): return fail("invalid_casting_state","Required captured caster power missing.")
+	return {"ok":true}
+static func valid_selection_shape(s: Variant) -> bool:
+	if not D.keys(s,["schema","session","actor","entry","spell","variant","source","settings","entry_revision","content","fingerprint"]) or s.schema != "magic-selection-v1" or not s.settings is Dictionary or not s.source is Dictionary: return false
+	for key in ["session","actor","entry","spell","variant"]:
+		if not D.IDs.valid_id(s[key]): return false
+	return D.N.integer(s.content,0,9007199254740990) and D.N.integer(s.entry_revision,1,9007199254740990)
+static func cast_id(id: Variant, serial: int) -> bool:
+	if not id is String or not id.begins_with("cast-"): return false
+	var suffix: String = id.trim_prefix("cast-")
+	return suffix.is_valid_int() and str(int(suffix)) == suffix and int(suffix) > 0 and int(suffix) <= serial
+func restore_native(scope: String, p: Dictionary) -> Dictionary:
+	_scope = scope; _serial = int(p.serial); _packet = -1
+	_ready = p.ready.duplicate(true); _casts = p.casts.duplicate(true); _last = p.last.duplicate(true); _flights = p.flights.duplicate(true)
+	var c: RefCounted = _core.get_ref()
+	for field in [_ready,_casts,_last]:
+		for actor: String in field:
+			var selection: Dictionary = field[actor] if field == _last else field[actor].selection
+			selection.session = scope; selection.content = c.magic.definitions.content_ticket()
+	for actor: String in _ready:
+		_ready[actor].automatic = false
+		_automatic_sequence += 1
+		_ready[actor]["handoff"] = {"session":scope,"actor":actor,"entry":_ready[actor].selection.entry,"sequence":_automatic_sequence}
+		_ready[actor]["requests"] = {"input":0,"selection":0,"coordinator":0}
+		var aim: Dictionary = _ready[actor].aim
+		if not aim.is_empty(): _ready[actor].aim = {"origin":preload("res://scripts/combat/magic_contact_world.gd").point(aim.origin),"direction":preload("res://scripts/combat/magic_contact_world.gd").point(aim.direction)}
+	for actor: String in _casts.keys():
+		if _casts[actor].phase == "windup": _casts.erase(actor)
+	for flight: Dictionary in _flights.values():
+		flight.payload.session = scope
+		flight.prepared.ticket.session = scope
+		var restored: Dictionary = _receive("delivery_restore",[flight.prepared.ticket,flight.payload.duplicate(true),flight.flight.duplicate(true)])
+		if not restored.get("ok",false): return fail("delivery_restore_failed","Required released payload reconstruction failed.")
+	return _load()
+func retire(scope: String) -> void:
+	if scope != _scope: return
+	if _hold != 0: _core.get_ref().gates.release(_hold,"magic-release"); _hold = 0
+	var tickets := {}
+	for flight: Dictionary in _flights.values(): tickets[flight.payload.cast] = flight.prepared.ticket
+	if not _work.is_empty(): tickets[_work.cast.id] = _work.prepared.ticket
+	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
+	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false

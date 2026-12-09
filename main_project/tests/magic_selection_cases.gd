@@ -224,7 +224,7 @@ func invalid_candidates() -> void:
 func knowledge_native() -> void:
 	var expected: Dictionary = core.magic._actors.duplicate(true)
 	var serial: String = core.magic._serial
-	var payload := {"schema":"magic-knowledge-native-v1","serial":serial,"actors":expected.duplicate(true)}
+	var payload := {"schema":"magic-knowledge-native-v2","serial":serial,"actors":expected.duplicate(true),"casting":core.casting.native_state()}
 	check("actual current knowledge validates for canonical native transport",true,core.magic.persistence.save_validate(payload).ok)
 	var damaged := payload.duplicate(true); damaged.erase("actors")
 	check("missing required knowledge cannot silently become empty",false,core.magic.persistence.save_validate(damaged).ok)

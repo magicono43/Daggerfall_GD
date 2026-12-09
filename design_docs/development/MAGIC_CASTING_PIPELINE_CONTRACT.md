@@ -1,0 +1,191 @@
+# IMP-033 — Casting pipeline and first-person hands
+
+Scope authorized December 8, 2026: continue the definitions/selection layer with
+the casting pipeline, HUD hands and a shared enemy-caster API, qualifying delivery
+with **controlled recording payloads**. The user explicitly selected this scope
+instead of adding real healing/damage, effect defenses and enemy AI integration.
+This extends [selection](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md) through the
+approved IMP-033 readiness/commitment/delivery boundaries. Verification status and
+exact limits belong to the accompanying execution ledger. Parent acceptance,
+IMP-058/034 and actual IMP-041 AI spell selection remain separate.
+
+## Authority and source choices
+
+MAGIC-003/004/005, RULE-018, COMBAT-001/014 and MOVE-018 govern the behavior.
+Current state and temporary unfinished delivery follow the state lifetime policy.
+The old MAGIC-004 title/history wording does not authorize a cumulative cast log.
+DATA remains locked after menu entry. Main code is GDScript; no new native adapter,
+runtime language, package loading mechanism or source mutation is introduced.
+
+Pinned DFU 1.1.1 evidence:
+
+- `Game/FPSSpellCasting.cs`: records 0,1,2,3,4,5,0, mirrored right hand,
+  native reference 300 by 200, small-frame offset 0.134, frames 0/5 small and
+  fire frame 4 also small. Source cadence is 0.04 seconds with release frame 5.
+- `Utility/WeaponBasics.cs#GetMagicAnimFilename`: Fire `FIRE00C6.CIF`, Cold
+  `FRST00C6.CIF`, Poison `POIS00C6.CIF`, Shock `SHOK00C6.CIF`, Magic `MJIC00C6.CIF`.
+  Each record uses frame zero, external `ART_PAL.COL`, transparent palette index 0.
+- `Game/Formulas/FormulaHelper.cs#CalculateEffectCosts/GetEffectComponentCosts`
+  and `MagicAndEffects/EntityEffect.cs#MakeEffectCosts`: staged component, skill,
+  target and floor arithmetic. Heal/Damage Health use magnitude A=20/B=28;
+  Free Action uses duration A=20/B=8, with zero offset. Derived metadata remains
+  under the existing DFU MIT notice in `content/magic/DFU_LICENSE.txt`.
+
+The project adopts explicit **200 ms unpaid wind-up / 80 ms recovery** for both
+player and NPC baseline profiles, as replaceable native data informed by that
+sequence. It does not adopt DFU's early payment or animation callback authority,
+claim original-executable parity, or infer exact Unity first-coroutine timing.
+Existing native geometry uses one reference unit per metre, consistent with the
+current physical-contact baseline. Touch/flight/area defaults remain the approved
+3/.25, 25/.45/8 seconds, and 4 metre initial values.
+
+## Publication and pure cost quotes
+
+`magic.casting:profiles` / `magic-casting-v1` supplies explicit effect school and
+complete component/fixed-cost models, quote parameters, target multipliers,
+automatic target policies and per-spell overrides, player/NPC timing profiles,
+climbing/paralysis/damage interruption flags, practice policy, NPC affordability
+selectors, flight dimensions and replaceable hand art. Add/replace/patch and
+captured loose precedence use ordinary DATA publication. Required references and
+malformed settings fail publication rather than becoming free/partial spells.
+
+RULE's `spell_cost.gd` prices ordered active effects without RNG or mutation.
+Magnitude midpoints and increase/divisor truncate before component totals;
+skill reduction is nonnegative, then target multiplication truncates before the
+minimum. Empty drafts remain uncastable. A non-scaling effect requires an explicit
+fixed cost. Native spells retain more than three entries and repeated schools.
+CHAR supplies narrow current caster skill/level/pool projections; NPC quotes never
+substitute player context. This increment does not implement the distinct classic
+item-enchantment, enchantment-capacity or merchant/service cost models.
+
+NPC mode precedence is actual CHAR template plus particular spell, then template,
+then spell-wide NPC override, then full-cost default. Full requires M>=C/debits C;
+positive requires M>0/debits min(M,C), even for C=0; free debits zero. The explicit
+template must match the actor's actual CHAR template. Instance selectors, item and
+innate source permissions, player free/silence exemptions and AI policy are not
+silently inferred. Free NPC payment does not bypass silence or content checks.
+
+## Preparation, input and release
+
+MAGIC owns current readiness per caster. A validated replacement is installed
+coherently; failed replacement preserves the prior selection. Readying and
+canceling spend nothing. Player self selection defaults to one automatic attempt;
+other routes await activation. NPC selection never supplies an AI cast decision.
+
+Successful stock Ready closes the selector and Character Sheet to gameplay,
+quarantines held selection input, then consumes an exact session/entry/sequence UI
+handoff. Stale callbacks cannot act on a replacement selection/session. A suspended
+automatic attempt is consumed and needs fresh input. Q re-enters normal readiness;
+C cancels only uncast preparation. Ready Weapon cancels uncast readiness and draws
+weapons; actual wind-up/recovery rejects it without queuing. One activation cannot
+also interact. Only ordinary absent touch contact permits environmental fallthrough.
+
+Whole spellbook replacements now require `spellbook-view-v2`, including successful
+Ready closure and the scoped gameplay handoff. Older v1 views fail capability
+selection and fall back through the existing view registry. The stock view ID and
+the separate DATA `spellbook-profile-v1` schema remain unchanged.
+
+Actual casting is busy from wind-up through recovery. Eligible CORE intervals,
+not animation callbacks or wall time, advance it. Release rechecks current source,
+restrictions, cost, affordability and release aim, then prepares delivery without
+mutation. Only successful preparation permits CHAR payment. Ordinary later miss,
+empty area, wall impact or expiry remains paid. Release grants player practice
+once and updates one useful ordinary recast reference. Baseline practice is one
+point per active effect school, including repeats; validated alternatives support
+distinct-school or calculated-cost/actual-debit amounts with an explicit ratio.
+The actual entry provider settles performed MOVE/CHAR activity before release
+admission, including zero-wind-up casts that reach this boundary synchronously.
+
+Default wind-up stops on source invalidation, death, paralysis or climbing;
+ordinary damage alone does not interrupt. Interrupted/failed unpaid attempts keep
+only still-valid preparation and require fresh input. Already released flights
+are independent of later source removal. Post-release recovery is not recalled.
+Pause freezes both phases. Hiding or replacing hands cannot shorten gameplay.
+
+The required casting service also supplies a narrowly scoped Rest guard. Unpaid
+wind-up, paid recovery, released flight and technical work veto accelerated rest
+through the existing participant interface. Uncast readiness does not veto it.
+This guard supplies no condition-health, elapsed-effect or recovery capability.
+
+## Checked delivery and controlled receiver boundary
+
+`combat/magic_contact_world.gd` reads actual MOVE capsules, player release ray,
+explicit NPC release aim and ready LOC collision. NPC aim must originate at its
+own current eye. Touch excludes caster and rear acquisition, respects true reach
+and obstruction. Ranged flight sweeps the complete traveled sphere segment,
+checks initial overlap, resolves nearest actor/world contact, and gives solid
+world effectively tied contacts priority. Current actor capsules close broadphase
+lag; physical blocking is distinct from later effect applicability.
+
+One-shot areas deduplicate stable actors, qualify unobstructed in-radius contacts,
+freeze and sort candidates by distance/identity. Caster-area excludes caster;
+ranged areas may include it. There is no default strength division or gameplay
+recipient cap. Controlled receivers address living actors only. Real family
+relationship/corpse applicability, hidden defenses, reflection, lingering/homing/
+piercing/falloff profiles and legal consequences remain their actual owners.
+
+Only the actual entry coordinator can explicitly install the controlled receiver
+contract. Its pure preparation returns a stable cast/receiver ticket; commitment
+records delivery; finish releases that temporary record. Technical failure retains
+the same ticket and already-paid result. Recovery cannot blindly pay, apply or
+award practice again. An unfinished impact retains its frozen contact rather
+than moving/reacquiring/rerolling. Whole interval work is released after its final
+consumer; no completed-cast receipt set is retained. Real effect-family admission
+still requires IMP-058 and the applicable IMP-034 providers.
+
+The shared NPC hooks initialize explicitly authored knowledge for an actual
+resident via its coordinator, prepare a granted selection, update explicit aim,
+request a cast, revoke grants and observe current state. They neither teach baseline enemies
+spells nor replace NPC AI's eligibility, selection, cadence or retry ownership.
+
+Requests carry session, actor, the exact current `ready_context`, origin and a
+strictly increasing sequence for that origin. Three scalar cursors live only in
+the current preparation and end on replacement/cancel/release/retirement. A failed
+or interrupted attempt cannot be restarted by repeating its old request. Native
+restore creates a new scoped context with fresh cursors and no automatic attempt.
+NPC aim updates also require the current session and cast ID. Cancellation uses
+the captured preparation context, so an old callback cannot erase a new selection.
+
+Receiver tickets include **session + cast + receiver**. Reconstructed tickets
+bind to the new scope; an outgoing ticket cannot cancel a reconstructed delivery.
+The coordinator's `release_npc` removes only its NPC knowledge/preparation. Paid
+recovery and independently released payloads retain captured definitions/source
+facts rather than requiring a forgotten/revoked learned entry to remain owned.
+
+## Presentation and state lifetime
+
+The casting-hands child uses the existing first-person world/HUD composition,
+including framing/color processing and docked HUD bounds. It samples authoritative
+phase progress, mirrors the right hand and preserves logical dimensions for
+higher-resolution replacements. Optional classic art failure is a current
+diagnostic, not permission to skip recovery or execute another release.
+
+| Record | Owner / consumers | Release |
+| --- | --- | --- |
+| Locked policy/models and art cache | DATA/RULE/AV, quote and presentation | Candidate/source replacement or application disposal |
+| Current ready selection | MAGIC; input/UI/cast admission/SAVE | Replace, cancel, invalidation, successful release or session retirement |
+| Automatic UI handoff | MAGIC/UI | Exactly consumed/blocked, replaced or retired; never restored |
+| Active cast/recovery | MAGIC; input, AV and SAVE | Unpaid cancellation or recovery completion |
+| Payment/practice/delivery work | MAGIC and CHAR/receiver | Required same-cast result delivered and CHAR receipt released |
+| Current CORE interval work | MAGIC | All frozen flight/caster consumers complete |
+| Released flight/pending impact | MAGIC/COMBAT/receiver | Impact finishes, lifetime expires or applicable location teardown |
+| Last ordinary released spell | MAGIC; Q/SAVE | New ordinary release, knowledge invalidation or session retirement |
+| NPC grants | MAGIC; NPC requester/SAVE | Actual grant lifetime or session teardown; no inferred AI receipt |
+
+## Native boundary
+
+`base/magic` advances to **magic-knowledge-native-v2** with required
+`magic-casting-native-v1` current state. Missing required state rejects explicitly;
+there is no old-save migration. Native saves preserve learned state, current ready
+source/settings, one recast reference per actor, cast high-water, remaining
+post-release recovery and same-location released flight/power/lifetime. Unpaid
+wind-up is canceled on load with valid readiness retained and fresh input required.
+UI handoffs, physical holds, highlights and quotes are not restored actions.
+
+Required content/provider/source compatibility is checked before replacement.
+Reconstruction restores inactive delivery tickets without fresh payment, practice,
+release or impact. Actual collision resumes only after ordinary world/actor/entry
+readiness. Unsettled technical release/impact/interval work gates SAVE; it is not
+serialized as an ordinary successful snapshot. Full effect/defense/lingering-area
+persistence remains IMP-058/034. No comprehensive checkpoint or Windows export is
+authorized by this delivery.

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Trusted package-attested UI registration; never loads a mod script path.
-const CONTRACT := "spellbook-view-v1"
+const CONTRACT := "spellbook-view-v2"
 const TARGETS = preload("res://scripts/ui/spellbook_view.gd").TARGETS
 var _staged: Array = []
 var _factories := {}

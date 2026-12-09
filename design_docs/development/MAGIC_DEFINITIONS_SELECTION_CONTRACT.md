@@ -1,5 +1,15 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Current extension, 2026-12-09:** The user subsequently authorized the
+[casting pipeline and HUD hands](MAGIC_CASTING_PIPELINE_CONTRACT.md) with
+controlled recording payloads. It supplies current cost/readiness/commitment and
+ordinary delivery interfaces; required native magic advances to v2. The absence
+statements below describe the first increment. Real effect families, defenses,
+conditions and autonomous enemy casting remain unavailable. See the
+[current execution ledger](evidence/IMP-033-CASTING-2026-12-09.md).
+Whole replacement views now require `spellbook-view-v2` for successful Ready
+closure/gameplay handoff; the separate DATA profile schema stays v1.
+
 Authority: [issued assignment](handoffs/IMP-033-INCREMENT-1-PROMPT.md),
 MAGIC-001/002, learned browsing in MAGIC-011 and the UI-014 selector. This is
 definitions and selection only. MAGIC-003/RULE-018 readiness/current cost,

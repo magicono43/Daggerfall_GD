@@ -1,0 +1,106 @@
+extends RefCounted
+## Checked MAGIC geometry over the actual MOVE capsules and ready LOC space.
+## No effect/defense query occurs here. Controlled payloads address living actors.
+const D = preload("res://scripts/magic/definitions.gd")
+const Contact = preload("res://scripts/combat/melee_contact.gd")
+var _shell: WeakRef
+func _init(shell: RefCounted) -> void: _shell = weakref(shell)
+func fail(reason: String) -> Dictionary: return D.fail("magic_geometry_unavailable",reason)
+static func vector(v: Vector3) -> Array: return [v.x,v.y,v.z]
+static func point(v: Array) -> Vector3: return Vector3(v[0],v[1],v[2])
+func context() -> Dictionary:
+	var shell: RefCounted = _shell.get_ref(); var core: RefCounted = shell.core; var scope: String = core.snapshot().session
+	var player: Dictionary = shell.placement.ground_context(scope)
+	if not player.ok: return fail("Required current MOVE/LOC context unavailable.")
+	var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(player.ticket)
+	if space == null: return fail("Collision is not ready; it cannot be treated as empty space.")
+	var poses := {}; var excluded: Array[RID] = []
+	for actor in [core.player_actor]+core.enemies.sensory_roster(scope):
+		var pose: Dictionary = shell.placement.sensory_pose(scope,player.ticket) if actor == core.player_actor else core.enemies.placement.sensory_pose(scope,actor,player.ticket)
+		if not pose.ok: return fail("Required actor contact pose unavailable.")
+		poses[actor] = pose; excluded.append(pose.rid)
+	return {"ok":true,"space":space,"poses":poses,"exclude":excluded,"scope":scope}
+func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
+	var ctx := context()
+	if not ctx.ok: return ctx
+	if not ctx.poses.has(actor): return fail("Current caster pose unavailable.")
+	var pose: Dictionary = ctx.poses[actor]; var aim: Dictionary
+	if actor == _shell.get_ref().core.player_actor:
+		aim = _shell.get_ref().view.ray_context(ctx.scope)
+		if not aim.ok: return aim
+	else:
+		if not preload("res://scripts/magic/casting.gd").valid_aim(npc_aim) or npc_aim.origin.distance_to(pose.get("eye",pose.position)) > 0.0001: return D.fail("invalid_release_aim","NPC release aim must originate at its own current MOVE eye; request again with current aim.")
+		aim = {"origin":npc_aim.origin,"direction":npc_aim.direction}
+	var mode: String = spell.target
+	if mode == "self": return {"ok":true,"kind":"contact","targets":[actor],"origin":vector(pose.position),"mode":mode}
+	if mode == "area-self": return area(ctx,pose.position,float(policy.area_radius),actor,true,mode)
+	if mode == "touch":
+		var hit := sweep(ctx,actor,aim.origin,aim.origin+aim.direction*float(policy.touch_reach),float(policy.touch_radius),true)
+		if hit.actor.is_empty(): return D.fail("no_touch_target","No potentially eligible unobstructed actor is in touch range.")
+		return {"ok":true,"kind":"contact","targets":[hit.actor],"origin":vector(hit.point),"mode":mode}
+	return {"ok":true,"kind":"flight","mode":mode,"position":vector(aim.origin),"direction":vector(aim.direction),"radius":float(policy.radius),"speed":float(policy.speed),"area_radius":float(policy.area_radius)}
+## Earliest swept sphere/capsule entry, including initial overlap. Bisection uses
+## the convex capsule distance; support width never extends true touch reach.
+static func capsule_fraction(start: Vector3, end: Vector3, pose: Dictionary, radius: float) -> float:
+	var axis: float = maxf(0,float(pose.shape.height)*0.5-float(pose.shape.radius))
+	var low: Vector3 = pose.position-Vector3.UP*axis; var high: Vector3 = pose.position+Vector3.UP*axis
+	var total: float = float(pose.shape.radius)+radius
+	if Geometry3D.get_closest_point_to_segment(start,low,high).distance_squared_to(start) <= total*total: return 0.0
+	var pair := Geometry3D.get_closest_points_between_segments(start,end,low,high)
+	if pair[0].distance_squared_to(pair[1]) > total*total: return 2.0
+	var length: float = start.distance_squared_to(end)
+	if length <= 1e-16: return 2.0
+	var left := 0.0; var right: float = clampf((pair[0]-start).dot(end-start)/length,0,1)
+	for i in 32:
+		var middle: float = (left+right)*0.5; var p: Vector3 = start.lerp(end,middle)
+		if Geometry3D.get_closest_point_to_segment(p,low,high).distance_squared_to(p) <= total*total: right = middle
+		else: left = middle
+	return right
+func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius: float, touch := false) -> Dictionary:
+	var sphere := SphereShape3D.new(); sphere.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new(); query.shape = sphere; query.transform = Transform3D(Basis(),start); query.motion = end-start; query.exclude = ctx.exclude; query.margin = 0.0
+	var fraction := 2.0; var actor := ""
+	if not ctx.space.intersect_shape(query,1).is_empty(): fraction = 0.0
+	else:
+		var motion: PackedFloat32Array = ctx.space.cast_motion(query)
+		if motion.size() == 2 and motion[0] < 1.0: fraction = float(motion[0])
+	var ids: Array = ctx.poses.keys(); ids.sort()
+	for id: String in ids:
+		if id == caster: continue
+		var pose: Dictionary = ctx.poses[id]
+		if touch and (pose.position-start).dot((end-start).normalized()) < 0: continue
+		var at := capsule_fraction(start,end,pose,radius)
+		if at > 1.0 or at >= fraction-0.000001: continue # Solid world wins ties.
+		if touch:
+			var contact: Vector3 = start.lerp(end,at)
+			var potential := false
+			for witness: Vector3 in Contact.contacts(start,pose):
+				if witness.distance_squared_to(start) > start.distance_squared_to(end) or (witness-start).dot(end-start) < 0: continue
+				var ray := PhysicsRayQueryParameters3D.create(start,witness,0xffffffff,[ctx.poses[caster].rid,pose.rid]); ray.hit_from_inside = true
+				if ctx.space.intersect_ray(ray).is_empty(): potential = true; break
+			if not potential: continue
+		fraction = at; actor = id
+	return {"hit":fraction <= 1.0,"actor":actor,"point":start.lerp(end,minf(1,fraction)),"fraction":fraction}
+func area(ctx: Dictionary, origin: Vector3, radius: float, caster: String, exclude_caster: bool, mode: String) -> Dictionary:
+	var candidates := []
+	for actor: String in ctx.poses:
+		if exclude_caster and actor == caster: continue
+		var pose: Dictionary = ctx.poses[actor]; var distance := INF
+		for witness: Vector3 in Contact.contacts(origin,pose):
+			if witness.distance_squared_to(origin) > radius*radius: continue
+			# Areas are shielded by solid WORLD/doors, not by the caster's own
+			# capsule or another recipient. Actor blocking remains flight-specific.
+			var ray := PhysicsRayQueryParameters3D.create(origin,witness,0xffffffff,ctx.exclude); ray.hit_from_inside = true
+			if ctx.space.intersect_ray(ray).is_empty(): distance = minf(distance,origin.distance_squared_to(witness))
+		if distance != INF: candidates.append({"actor":actor,"distance":distance})
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return a.distance < b.distance if a.distance != b.distance else a.actor < b.actor)
+	return {"ok":true,"kind":"contact","targets":candidates.map(func(c: Dictionary): return c.actor),"origin":vector(origin),"mode":mode}
+func flight(caster: String, f: Dictionary, seconds: float) -> Dictionary:
+	var ctx := context()
+	if not ctx.ok: return ctx
+	var start := point(f.position); var end := start+point(f.direction)*float(f.speed)*seconds
+	var hit := sweep(ctx,caster,start,end,float(f.radius))
+	var next: Dictionary = f.duplicate(true); next.position = vector(hit.point)
+	if not hit.hit: return {"ok":true,"impact":false,"flight":next}
+	var delivered: Dictionary = area(ctx,hit.point,float(f.area_radius),caster,false,f.mode) if f.mode == "area-range" else {"ok":true,"kind":"contact","targets":[] if hit.actor.is_empty() else [hit.actor],"origin":vector(hit.point),"mode":f.mode}
+	return {"ok":true,"impact":true,"flight":next,"delivery":delivered}

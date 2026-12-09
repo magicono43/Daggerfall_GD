@@ -1,6 +1,6 @@
 extends RefCounted
 ## Settled learned knowledge only. No UI draft, input, quote or completed intent.
-const VERSION := "magic-knowledge-native-v1"
+const VERSION := "magic-knowledge-native-v2"
 const Data = preload("res://scripts/magic/definitions.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -13,18 +13,18 @@ func retire() -> void: _published.clear()
 func fail(reason: String) -> Dictionary: return Data.fail("invalid_magic_knowledge",reason)
 func save_revision(_scope: String) -> String:
 	var a: RefCounted = _owner.get_ref()
-	return Hash.digest({"actors":a._actors,"serial":a._serial,"handoff":a._handoff})
+	return Hash.digest({"actors":a._actors,"serial":a._serial,"handoff":a._handoff,"casting":a._core.get_ref().casting.native_state()})
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
-	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty(): return fail("Settled current MAGIC capture required.")
+	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty(): return fail("Settled current MAGIC capture required.")
 	var actors: Dictionary = a._actors.duplicate(true)
 	if not actors.has(c.player_actor): actors[c.player_actor] = a._state(c.player_actor).duplicate(true)
-	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors}
+	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors,"casting":c.casting.native_state()}
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 func save_validate(p: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
-	if not Plain.plain(p) or not Data.keys(p,["schema","serial","actors"]) or p.schema != VERSION or not IDs.valid(p.serial,true) or not p.actors is Dictionary or p.actors.is_empty(): return fail("Required current knowledge schema/state missing. Older generations need a separately supported migration.")
+	if not Plain.plain(p) or not Data.keys(p,["schema","serial","actors","casting"]) or p.schema != VERSION or not IDs.valid(p.serial,true) or not p.actors is Dictionary or p.actors.is_empty(): return fail("Required current knowledge schema/state missing. Older generations need a separately supported migration.")
 	var claimed := {}
 	for actor in p.actors:
 		if not Data.IDs.valid_id(actor): return fail("Invalid learned actor identity.")
@@ -42,7 +42,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 			var read: Dictionary = a.definition(e.spell)
 			if not read.ok: return read
 			if read.fingerprint != e.fingerprint or read.spell != e.settings or read.spell.variant != e.variant: return fail("Required spell/settings/provider compatibility changed; no implicit migration.")
-	return {"ok":true}
+	return a._core.get_ref().casting.validate_native(p.casting,p.actors)
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	var refs := []; var identities := []
 	for actor: String in p.actors:
@@ -55,6 +55,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not p.get("actors",{}).has(payloads.get("base/character",{}).get("player","")): return fail("Required player knowledge missing.")
 	for actor: String in p.get("actors",{}):
 		if not chars.has(actor): return fail("Learned state references a missing CHAR actor.")
+	for actor: String in p.get("casting",{}).get("casts",{}):
+		if not chars.has(actor): return fail("Paid recovery references a missing CHAR actor.")
 	return {"ok":true}
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var checked := save_validate(packet.payload)
@@ -67,6 +69,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		var checked := save_validate(packet.payload)
 		if not checked.ok: return checked
 		a._scope = packet.ticket.scope; a._actors = packet.payload.actors.duplicate(true); a._serial = packet.payload.serial
+		var restored: Dictionary = c.casting.restore_native(packet.ticket.scope,packet.payload.casting)
+		if not restored.ok: return restored
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
 	if packet.phase == "link" and _published == packet.ticket:

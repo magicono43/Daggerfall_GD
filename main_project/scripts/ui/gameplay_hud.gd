@@ -34,6 +34,7 @@ func _ready() -> void:
 	shell.core.retiring.connect(retire)
 	shell.core.interactions.routine_notice.connect(notify)
 	shell.player_combat_input.routine_notice.connect(notify)
+	shell.core.casting.routine_notice.connect(notify)
 	set_process(true)
 
 func bind(session: String) -> bool:

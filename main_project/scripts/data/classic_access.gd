@@ -174,7 +174,7 @@ func activate(checked: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "Source change requires application restart.", "kind": "restart_required"}
 	_active = _prepared
 	_active_source = _prepared_source
-	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear()
+	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_prepared = {}
 	_prepared_source = ""
 	_prepared_ticket = 0
@@ -310,6 +310,24 @@ func inventory_icon_source(archive: int, record: int) -> Dictionary:
 var _mobile_sources := {}
 var _mobile_palette := {}
 var _weapon_sources := {}
+var _casting_sources := {}
+
+## Five pinned casting CIFs; external source stays read-only, transparent zero.
+func casting_image(file: String, record: int) -> Dictionary:
+	if not ready() or file not in ["FIRE00C6.CIF","FRST00C6.CIF","POIS00C6.CIF","SHOK00C6.CIF","MJIC00C6.CIF"] or record < 0 or record > 5: return {"ok":false,"kind":"casting_source_unavailable"}
+	if not _casting_sources.has(file):
+		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join(file))
+		if bytes.is_empty() or bytes.size() > 16777216: return {"ok":false,"kind":"missing_casting_source"}
+		_casting_sources[file] = {"bytes":bytes,"sha256":ActorFormats.sha256(bytes)}
+	var codec := preload("res://scripts/data/classic_image.gd").new()
+	var pixels := codec.decode(_casting_sources[file].bytes,file,record,0)
+	if not pixels.ok: return pixels
+	if _mobile_palette.is_empty():
+		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
+		_mobile_palette = codec.palette(bytes); _mobile_palette["sha256"] = ActorFormats.sha256(bytes)
+	var rgba := codec.rgba(pixels,_mobile_palette,0)
+	if not rgba.ok: return rgba
+	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"file":file,"record":record,"frame":0,"sha256":_casting_sources[file].sha256,"palette":"ART_PAL.COL","palette_sha256":_mobile_palette.sha256,"alpha_index":0}}
 
 ## Checked classic weapon media; filenames are bounded and source is the active
 ## root. Remapping is supplied by validated DATA, never inferred from item names.
@@ -515,7 +533,7 @@ func creation_appearance(file: String) -> Dictionary:
 	return {"ok":true,"source":file,"sha256":ActorFormats.sha256(bytes),"first_frame":{"width":decoded.width,"height":decoded.height},"scope":"Mapping and first frame; full face selection remains CHAR-007."}
 
 func dispose() -> void:
-	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear()
+	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_portrait_files.clear(); _portrait_palette.clear(); _portrait_source = ""
 	discard_prepared()
 	for reader: RefCounted in _active.values():

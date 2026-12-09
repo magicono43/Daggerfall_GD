@@ -1,5 +1,16 @@
 # PH-16 R1 — bounded dungeon rest contract
 
+**IMP-033 casting composition, 2026-12-09:** Readiness, payment, recovery and
+released delivery now have a real MAGIC owner, with controlled recording
+receivers for qualification. This supplies no timed effect, condition, magical
+rest recovery or healthy-condition proof. Required effect-provider checks remain
+open. A required MAGIC casting guard vetoes accelerated rest while casts,
+recovery, released flights or technical work remain; uncast readiness alone does
+not veto rest. It uses the existing participant interface. See the
+[casting contract](MAGIC_CASTING_PIPELINE_CONTRACT.md) and
+[focused evidence](evidence/IMP-033-CASTING-2026-12-09.md). The earlier knowledge-only
+note records its original increment.
+
 **IMP-033 Increment1 composition note, 2026-12-08:** MAGIC now owns definitions
 and learned knowledge/selection, with a settled native knowledge participant.
 It supplies no timed effect, condition, recovery or rest participant. The existing

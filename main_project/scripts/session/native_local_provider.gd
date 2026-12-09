@@ -23,7 +23,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
-	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v1"]
+	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v2"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	return profile
@@ -219,7 +219,19 @@ func player_attack_restrictions(request: Dictionary) -> Dictionary:
 	if not actor.ok: return actor
 	var proof: Dictionary = lifecycle().actors.encounter_capabilities(request.session,request.actor)
 	if not proof.ok: return proof
-	return {"ok":true,"paralyzed":false,"climbing":_shell.get_ref().ground.climbing.active(),"casting":false,"ready_spell":false,"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR/MOVE state"}
-func player_abort_ready_spell(_request: Dictionary) -> Dictionary: return unavailable("No spell owner is composed.")
+	return {"ok":true,"paralyzed":false,"climbing":_shell.get_ref().ground.climbing.active(),"casting":lifecycle().casting.casting(request.actor),"ready_spell":lifecycle().casting.readied(request.actor),"disabled":not actor.voluntary_allowed,"provenance":"Qualified no-effects local native profile; actual CHAR/MOVE/MAGIC state"}
+func player_abort_ready_spell(request: Dictionary) -> Dictionary: return lifecycle().casting.cancel(request.get("session",""),request.get("actor",""),lifecycle().casting.ready_context(request.get("session",""),request.get("actor","")))
+func magic_restrictions(request: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	var actor: Dictionary = core.actors.encounter_capabilities(request.get("session",""),request.get("actor",""))
+	if not actor.ok: return actor
+	var vital: Dictionary = core.actors.vital_projection(request.session,request.actor)
+	return {"ok":true,"living":actor.living,"silenced":false,"paralyzed":false,"climbing":request.actor == core.player_actor and _shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"health":vital.current.health,"provenance":"Bounded no-effects encounter capability; actual CHAR/MOVE. No condition-family capability advertised."}
+func magic_actor_boundary(request: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	if request.get("session") != core.snapshot().session: return unavailable("Current caster boundary required.")
+	if request.get("actor") == core.player_actor:
+		return _shell.get_ref().ground.retry_activity() if _shell.get_ref().ground != null else unavailable("The actual MOVE activity owner is required.")
+	return core.actors.encounter_capabilities(request.session,request.get("actor",""))
 func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")
 func player_attack_contact(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

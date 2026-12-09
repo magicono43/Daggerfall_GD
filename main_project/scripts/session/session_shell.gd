@@ -54,6 +54,7 @@ var rest_view: Control
 var status_view: Control
 var character_view: Control
 var spellbook_view: Control
+var player_magic_input: RefCounted
 func open_spellbook(stock_fallback := false) -> Dictionary:
 	if spellbook_view.active() or core.magic.definitions == null: return {"ok":false,"kind":"unavailable","reason":"Magic selector is unavailable."}
 	var read: Dictionary = core.magic.definitions.query("ui.spellbook","profiles","default")
@@ -168,6 +169,7 @@ func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
 	if cue.ok and cue.sound > 0: local_audio.play(core.snapshot().session,"mechanism-"+key+"-"+str(cue.revision)+"-"+kind,int(cue.sound),"door",point)
 
 func native_gameplay_view() -> bool:
+	if core.casting._hold != 0 or not core.casting._step.is_empty() or not core.casting._work.is_empty(): return false
 	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.recovery_preparations(core.snapshot().session).is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
 func show_native_loaded(result: Dictionary) -> void:
@@ -362,22 +364,37 @@ func advance_calendar(delta: float) -> bool:
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	update_costs.player_combat_usec = Time.get_ticks_usec()-phase_started
-	phase_started = Time.get_ticks_usec()
+	if core.magic.definitions != null and core.gates.simulation():
+		var settled: Dictionary = ground.retry_activity() if ground != null and not core.casting._casts.is_empty() else {"ok":true}
+		var magic_tick: Dictionary = core.casting.advance(core._calendar_current.duplicate(true)) if settled.get("ok",false) else settled
+		if not magic_tick.ok:
+			message = magic_tick.get("reason","Magic timing/delivery requires recovery."); schedule_render(); return false
+	return _after_magic_interval(original_scope,core._calendar_current.duplicate(true))
+
+func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
+	var phase_started := Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
 		# A confirmed defeat during COMBAT can retire this exact sensing packet.
 		# No NPC MOVE work has run yet. Reassess on the next real interval instead
 		# of moving on stale intent or treating that known retirement as a failure.
-		var motion: Dictionary = {"ok":true,"kind":"sensing-interval-retired"} if core.sensing.interval_retired(core._calendar_current) else core.movement.advance(core._calendar_current.duplicate(true))
+		var motion: Dictionary = {"ok":true,"kind":"sensing-interval-retired"} if core.sensing.interval_retired(packet) else core.movement.advance(packet)
 		if not motion.ok:
 			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
 	update_costs.movement_usec = Time.get_ticks_usec()-phase_started
 	phase_started = Time.get_ticks_usec()
-	if is_instance_valid(enemy_visuals): enemy_visuals.advance(core._calendar_current.duplicate(true))
-	if is_instance_valid(combat_feedback): combat_feedback.advance(core._calendar_current.duplicate(true))
+	if is_instance_valid(enemy_visuals): enemy_visuals.advance(packet)
+	if is_instance_valid(combat_feedback): combat_feedback.advance(packet)
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
+
+func retry_magic_timing() -> void:
+	var packet: Dictionary = core.casting._step.get("packet",{}).duplicate(true)
+	var result: Dictionary = core.casting.retry_timing()
+	if result.ok and not packet.is_empty() and packet.session == core.snapshot().session: _after_magic_interval(packet.session,packet)
+	message = "" if result.ok else result.get("reason","Magic recovery remains pending.")
+	schedule_render()
 
 func _advance_enemy_attack(packet: Dictionary) -> Dictionary:
 	# Incoming hits also write the player's CHAR record. Retire performed MOVE
@@ -633,6 +650,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	character_view.bind(self); character_view.set_meta("provider","stock.character-v1"); host.add_child(character_view)
 	spellbook_view = preload("res://scripts/ui/spellbook_view.gd").new()
 	spellbook_view.bind(self); spellbook_view.set_meta("provider","stock.spellbook-v1"); host.add_child(spellbook_view)
+	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
+	player_magic_input = preload("res://scripts/input/player_magic_input.gd").new(self)
 	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
 	gameplay_hud.shell = self; host.add_child(gameplay_hud)
 	if is_instance_valid(composition): composition.hud = gameplay_hud
@@ -901,6 +920,7 @@ func return_to_setup() -> void:
 			setup_pending = false
 
 func dispose() -> void:
+	if player_magic_input != null: player_magic_input.dispose()
 	if save_picker != null: save_picker.dispose()
 	if creation_view != null: creation_view.dispose()
 	if inventory_view != null: inventory_view.dispose()
@@ -1009,6 +1029,7 @@ func deliver_input() -> Array[Dictionary]:
 			core.gates.hud_preference = not core.gates.hud_preference
 			schedule_render()
 			return {"kind":"applied"}
+		if player_magic_input.edge(edge): return {"kind":"magic_request","result":player_magic_input.last_result.duplicate(true)}
 		if player_combat_input.edge(edge): return {"kind":"player_combat_request","result":player_combat_input.last_result.duplicate(true)}
 		if core.interactions.edge(edge): return {"kind":"world_interaction","result":core.interactions.last_result.duplicate(true)}
 		if ground != null and ground.edge(edge): return {"kind":"ground_request"}
@@ -1250,6 +1271,9 @@ func render() -> void:
 			if not _player_recovery_packet.is_empty():
 				host.button("Retry player attack",retry_player_attacks)
 				host.button("Cancel remaining attack work",func(): core.player_combat.cancel("recovery_cancelled"); retry_player_attacks())
+			if not core.casting._work.is_empty() or not core.casting._step.is_empty() or not core.casting._immediate.is_empty():
+				host.label("Magic release requires recovery.")
+				host.button("Retry magic release",retry_magic_timing)
 			elif core.calendar.pending():
 				host.label("Required calendar settlement is pending.")
 				if core.calendar.scheduler.operation.failed:

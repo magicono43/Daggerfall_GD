@@ -21,6 +21,7 @@ var _sway := Vector2.ZERO
 var _required_hold := 0
 var _failed_profiles := {}
 var faults := {} # Failure-only qualification seam, never an application setting.
+var casting_hands: Control
 signal recovery(result: Dictionary)
 func retry() -> void:
 	_textures.clear(); _models.clear(); _failed_profiles.clear(); _model_key = ""; diagnostic.clear()
@@ -42,6 +43,8 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	core.retiring.connect(retire)
+	casting_hands = preload("res://scripts/av/casting_hands.gd").new()
+	add_child(casting_hands); casting_hands.bind(core,providers)
 func retire(scope: String) -> void:
 	if scope != _scope: return
 	_release_required()

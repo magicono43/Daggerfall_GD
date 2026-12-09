@@ -796,6 +796,36 @@ func vital_projection(scope: String, actor: String) -> Dictionary:
 	var entry: Dictionary = _actors[actor]
 	return {"ok":true,"actor":actor,"session":scope,"content":entry.record.content,"revision":entry.record.revision,"current":entry.record.current.duplicate(),"maximum":entry.derived.limits.duplicate(),"units":entry.derived.units.duplicate(),"pending_outcomes":Activity.unresolved(entry.record),"zero_health":entry.record.current.health == 0,"zero_fatigue":entry.record.current.fatigue == 0}
 
+## Current caster power/cost inputs, detached without copying processing records.
+func magic_context(scope: String, actor: String, schools: Array) -> Dictionary:
+	var vital := vital_projection(scope,actor)
+	if not vital.ok: return vital
+	var entry: Dictionary = _actors[actor]; var skills := {}
+	for school in schools:
+		if not entry.derived.skills.has(school): return fail("Unknown caster school.")
+		skills[school] = entry.derived.skills[school].live
+	return {"ok":true,"skills":skills,"level":entry.record.progression.actual_level,"revision":vital.revision,"magicka":vital.current.magicka,"living":not vital.zero_health,"template":entry.record.career if _enemy_candidates.has(actor) else ""}
+
+## MAGIC owns the one unfinished release; CHAR publishes validated practice once.
+## No separate CHAR receipt survives the synchronous owner handoff.
+func magic_practice(owner: Object, request: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.casting or not owner.practice_current(request): return fail("Exact MAGIC release practice required.")
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	var checked: Dictionary = activity.prepare()
+	if not checked.ok: return _end(checked)
+	var record: Dictionary = _actors[request.actor].record; var awards := {}
+	if record.current.health <= 0: return _end(fail("Living caster required."))
+	for school in request.awards:
+		if not record.progression.practice.has(school) or not Formula.integer(request.awards[school],0,1000000): return _end(fail("Invalid spell practice."))
+		var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice[school],request.awards[school],int(activity._policy.activity.practice_cap))
+		if not award.ok: return _end(award)
+		awards[school] = award
+	for school in awards: record.progression.practice[school] = awards[school].after
+	record.revision += 1
+	return _end({"ok":true,"awards":awards})
+
 func appearance_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
