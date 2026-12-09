@@ -5,7 +5,7 @@
     "controls":{"forget":[3,152,38,9],"up":[48,152,38,9],"sort":[90,152,38,9],"down":[132,152,38,9],"ready":[174,152,38,9],"exit":[216,149,43,15]},
     "fields":{"list":[5,13,125,130],"details":[138,40,118,104],"name":[123,2,133,10],"icon":[149.25,14,16,16],"target":[182,14,25,16],"element":[223,14,16,16],"notice":[3,166,253,34]},
     "labels":{"forget":"Delete","up":"Up","sort":"Sort","down":"Down","ready":"Ready","exit":"Exit"},
-    "messages":{"empty":"No learned spells. Browsing does not grant knowledge.","cost":"Current cost unavailable","ready":"Readiness is unavailable (MAGIC-003); no spell was readied or cast.","forget":"Forget this exact learned spell?","protected":"This grant is protected.","manual":"Manual order","name":"Name order","cost_sort":"Current-cost sorting is unavailable without qualified quotes.","review":"DISPOSABLE REVIEW — controlled definitions only. No casting."},
+    "messages":{"empty":"No learned spells. Browsing does not grant knowledge.","cost":"Current cost unavailable","ready":"Choose Ready to prepare the selected spell.","forget":"Forget this exact learned spell?","protected":"This grant is protected.","manual":"Manual order","name":"Name order","cost_sort":"Current-cost sorting is unavailable without qualified quotes.","review":"DISPOSABLE REVIEW — controlled definitions only. No casting."},
     "sorts":["manual","name","cost"]
   }}]
 }

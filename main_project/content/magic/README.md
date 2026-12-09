@@ -1,0 +1,127 @@
+# Modding the delivered spell systems
+
+These are DATA contributions. Keep original/classic files read-only. Declare the
+corresponding capability and contribution files in the package manifest. Normal
+resolution is shipped content → enabled packages in resolved order → captured
+`Overrides/` files. `add` requires a new ID; `patch` requires an existing ID;
+`replace` replaces the whole logical resource and must preserve all required
+references. There is no record-deletion or implicit list-merge operation.
+
+| Domain / path | Schema / capability | Supported customization |
+| --- | --- | --- |
+| `magic.definitions` / `catalog` | `magic-definitions-v1` / `data.magic-definitions-v1` | Effect/variant IDs, labels, supported settings/targets/elements, explicit classic mappings, recipes/eligibility metadata, native spells, book-access policy |
+| `magic.casting` / `profiles` | `magic-casting-v1` / `data.magic-casting-v1` | School/component cost models; complete quote, timing, interruption, practice, automatic-selection, NPC payment, delivery and hand-art policy |
+| `magic.health` / `profiles` | `magic-health-v1` / `data.magic-health-v1` | Immediate heal/damage aliases, recipients, save modifier, racial/NPC defense parameters and supported innate absorption |
+| `ui.spellbook` / `profiles` | `spellbook-profile-v1` / `data.spellbook-profile-v1` | Stock view selection, complete control/field geometry, captions/messages and ordered supported sorts |
+| `item-spell.inputs` / `catalog` | `item-spell-inputs-v1` / `data.item-spell-inputs-v1` | Structurally validated classic spell source records; MAGIC performs separate complete conversion/provider checks |
+| `session.scenarios` / `catalog` | `m2-scenario-v1` / `data.m2-scenario-v1` | Ordinary PH `magic.grants` and its actual ITEM-owned kit `supplies` |
+
+An envelope has `domain`, `path`, `operation` and `entries:[{id,value}]`.
+Patches merge **top-level record fields only**. Supplying `effects`, `labels`,
+`value`, `magic` or another object/list replaces that whole field; include its
+complete required contents. In particular the `value` inside casting/health
+policy records is a complete policy object, not a dotted-path/deep patch.
+Contributor/field provenance remains available through DATA queries.
+
+## Add a usable healing or damage spell
+
+Use the bundled files as shape examples. A new family alias needs three matching
+records: an `effect` in definitions, a casting cost model, and a health model.
+The health action must match `magic.heal-health` or `magic.damage-health` provider
+version `1.0.0`; school must match the cost model. Use your own stable effect and
+variant IDs. Magnitude is required; optional chance is supported. Duration and
+other effect families are unavailable in these immediate executors. Setting
+service-eligibility metadata does not implement spellmaking/enchanting/potions.
+
+Add a native spell referencing those exact effect/variant IDs and complete
+settings, or add/use a supported converted classic source. Repeated ordered
+effects and more than three native entries are supported. Native spell IDs and
+converted source IDs share the `spell`/`summary` lookup space and **must be
+distinct**. Patch a source in its own domain to change its conversion; adding a
+native spell with the same source ID is an error. Display labels/order do not
+select identities, providers or classic mappings.
+
+PH grants use `magic:{grants:[{spell,source,protected}]}`. `spell` can be either
+a native spell ID or an exact supported classic-source ID. `source` is the stable
+grant identity and `protected` controls ordinary forgetting. Required grants are
+validated through MAGIC's complete candidate index before menu publication.
+Unsupported/malformed components reject the complete required grant; optional
+source records can remain diagnostic failures. Numeric classic legacy lookup can
+be ambiguous and requires an exact source context; never choose the first match.
+
+The existing `access` policy controls `require_spellbook` and actual ITEM template
+IDs. Disabling the requirement does not create items or knowledge. Changing the
+carried access item also requires a matching kit supply/construction profile and
+access-template policy. Losing the item blocks access without erasing learned
+entries. The delivered supply is a mundane access item, without general readable,
+enchanted, equipped or random-book behavior.
+
+## Values, presentation and NPCs
+
+Magnitude is an inclusive base draw plus an independent inclusive increase draw
+times `floor(captured caster level / per_level)`. Chance is base plus increase
+times that quotient, clamped to0–100, with a logical draw even at endpoints.
+Positive divisors and ordered nonnegative magnitude endpoints are required.
+Unsupported immediate-family settings and unsafe magnitude reject before payment.
+Self mode bypasses
+the numeric save; a caster in a ranged blast has no identity-only exemption.
+
+Costs use staged RULE-018 arithmetic, live school skills, target multiplication
+and the configured minimum. A model's `fixed` value supplies its basis only when
+it has no scaling components. Timing fields are eligible milliseconds; delivery
+dimensions are metres, speed is metres/second, and lifetime is milliseconds.
+Presentation never authorizes payment, effects or RNG.
+
+NPC payment precedence is template+spell → template → spell → default full.
+The actual CHAR template must match. `full`, `positive` and `free` change payment,
+while ordinary source/restriction checks still apply. The shared coordinator API
+uses real grants, each actor's own captured power, actual contact and the same
+health receiver. It supplies no autonomous spell selection/cadence or automatic
+baseline spell grants. Current ordinary NPC innate defenses are explicitly neutral
+unless overridden; no complete DFU monster immunity table is claimed.
+
+Stock spellbook fields/controls use259×200 logical bounds. Supported sorts are
+`manual`, `name`, `cost`, with manual required. Details wrap/scroll at the authored
+width. The `spellbook` text collection can override its declared captions/messages.
+Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
+close sounds through the normal media resolver. Atlas layout stays69 icon cells /
+five target-element rows; higher resolution replacements preserve that geometry.
+
+Casting hands keep the validated seven-step sequence over six source records.
+Each element can supply six image-export references in `hands.images`, including
+captured `@loose` exports; logical frame extents still come from the selected
+classic hand file. Small-frame membership/offset is data. Diagnostics identify
+the selected texture and its separate baseline geometry source. Replacing/hiding
+art does not change casting. Traveling/impact spell VFX remain later work.
+
+Whole spellbook views use the existing package-attested pre-startup factory API
+and `spellbook-view-v2` signatures/targets. Select a distinct provider ID in the
+profile; `stock.spellbook-v1` is reserved. Runtime factory failure offers the stock
+view or cancellation. A data file cannot load a script path, grant consent, replace
+first-party health executors or register arbitrary executable effect families.
+Restricted/trusted effect-provider integration remains separate qualification.
+
+## Publication and native saves
+
+Pre-menu package changes rebuild and validate candidates atomically. Loose inputs
+are captured for the application; editing them requires restart. Actual menu entry
+locks all definitions for the rest of that run, including returns to title.
+Candidate reference tickets/index staging end when validation finishes. Current
+owner facts and unfinished work have their documented useful lifetimes; no
+completed cast/effect receipt history is retained.
+
+Current saves require `magic-knowledge-native-v3` / `magic-casting-native-v2`.
+Required spell/provider/settings and released effect-rule compatibility validate
+before session replacement. Definitions include display/provenance fields in
+their strict fingerprint, so some cosmetic definition edits also invalidate old
+knowledge; stable IDs alone are not a migration. UI profiles and hand art use
+their own presentation paths. No compatibility migration or live effect replay
+is supplied. Unfinished application blocks capture; supported current pools,
+knowledge, book custody and released flight restore without casting again.
+
+The maintained representative package/loose-override exercise is
+`tests/magic_mod_support_cases.gd`, launched with
+`tools/verify_magic_mod_support.ps1`. See the repository's
+[review/evidence ledger](../../../design_docs/development/evidence/MAGIC-MOD-SUPPORT-2026-12-09.md)
+for the exact verified scope and remaining gates. Comprehensive/corpus checks
+and every Windows export await explicit user instruction and authorization.

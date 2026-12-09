@@ -1,5 +1,15 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Mod support review/repairs, 2026-12-09:** Native and converted classic spell
+lookup IDs must be distinct. PH required grants now use MAGIC's current complete
+candidate check for both kinds before publication; failed staging is released
+without installing an index. Stock Details respects authored width and scrolls
+complete wrapped text, readiness hints reflect the delivered owner, and the stock
+whole-view provider ID is reserved. See the
+[review/evidence](evidence/MAGIC-MOD-SUPPORT-2026-12-09.md) and
+[content authoring guide](../../main_project/content/magic/README.md).
+Parent acceptance and comprehensive/export gates remain open.
+
 **Immediate-health extension, 2026-12-09:** Startup now explicitly composes real
 `magic.heal-health` / `magic.damage-health` v1 providers for magnitude and optional
 chance. Unsupported duration/other families remain unavailable. Ordinary PH

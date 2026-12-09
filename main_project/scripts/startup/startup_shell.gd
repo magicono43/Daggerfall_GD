@@ -69,8 +69,10 @@ func _ready() -> void:
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
 	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry","m2-persistence"]: ordinary_composition = true
 	controller.providers.production_m2 = ordinary_composition
+	var scenario_data: RefCounted
 	if ordinary_composition:
-		var registered: Dictionary = controller.providers.register_content_adapter(preload("res://scripts/data/m2_scenarios.gd").new(),"",[])
+		scenario_data = preload("res://scripts/data/m2_scenarios.gd").new()
+		var registered: Dictionary = controller.providers.register_content_adapter(scenario_data,"",[])
 		if not registered.ok:
 			label("M2 scenario registration failed: "+registered.reason)
 			return
@@ -147,6 +149,7 @@ func _ready() -> void:
 		if not registered.ok:
 			label("Magic selection registration failed: "+registered.get("reason",registered.get("kind","unknown")))
 			return
+		scenario_data.magic_definitions = controller.providers.magic_data
 	if ordinary_composition or fixture.get("mode") in ["actor-inputs","item-spell-inputs","faction-quest-inputs","geography-inputs"]:
 		var registered: Dictionary = controller.providers.enable_actor_inputs()
 		if not registered.ok:
@@ -197,8 +200,8 @@ func _ready() -> void:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
-	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1"]:
-		_magic_fixture = load("res://tests/magic_health_cases.gd" if fixture.fixture == "magic-health-v1" else "res://tests/magic_casting_cases.gd" if fixture.fixture == "magic-casting-v1" else "res://tests/magic_selection_cases.gd").new()
+	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1"]:
+		_magic_fixture = load("res://tests/magic_mod_support_cases.gd" if fixture.fixture == "magic-mod-support-v1" else "res://tests/magic_health_cases.gd" if fixture.fixture == "magic-health-v1" else "res://tests/magic_casting_cases.gd" if fixture.fixture == "magic-casting-v1" else "res://tests/magic_selection_cases.gd").new()
 		_magic_fixture.configure(self)
 	controller.start(inputs)
 	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
@@ -715,6 +718,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "magic-selection-v1": script = "res://tests/magic_selection_cases.gd"
 		if fixture.get("fixture") == "magic-casting-v1": script = "res://tests/magic_casting_cases.gd"
 		if fixture.get("fixture") == "magic-health-v1": script = "res://tests/magic_health_cases.gd"
+		if fixture.get("fixture") == "magic-mod-support-v1": script = "res://tests/magic_mod_support_cases.gd"
 		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"
 		if fixture.get("fixture") == "ph-attack-look-v1": script = "res://tests/ph_attack_look_cases.gd"
 		if fixture.get("fixture") == "popup-mod-review-v1": script = "res://tests/popup_mod_review_cases.gd"

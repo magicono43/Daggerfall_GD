@@ -1,3 +1,21 @@
+## 2026-12-09 magic/spell mod support review
+
+Compacted10 exact owned inactive roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Removed185 disposable files /2,908,986 logical
+bytes after verifying173 archived unique-input members and91 retained evidence
+hashes. Independent post-cleanup checks verified archives, evidence and absent
+payloads. Retained100 files /1,348,663 logical bytes, excluding the small shared
+audit; allocated storage unmeasured. Original failures, reports, source identities,
+native/mod/settings inputs and reviewed captures remain. Exact containment and
+no-reparse checks guarded removal. No full build/export, unrelated run, player
+storage or external/reference/base data was removed. See the
+[focused review](evidence/MAGIC-MOD-SUPPORT-2026-12-09.md) and
+`main_project/tests/.runs/magic-mod-support-dev/cleanup-verification.json` /
+`selection-cleanup-verification.json`. The metadata-only retention sample is
+23,330,411,738 logical bytes /173,793 files with no reparse traversal; its eight
+largest older consumers remain protected in `retention.json`. No comprehensive /
+export, human acceptance or parent gate is closed.
+
 ## 2026-12-09 immediate healing and damage
 
 Compacted22 exact owned inactive roots after all launchers returned and ordinary

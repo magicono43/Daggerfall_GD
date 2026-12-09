@@ -6,6 +6,10 @@ const KEY := "m2-walking-room"
 const MELEE_KEY := "m2-melee-room"
 const ENTRY_KEY := "privateers-hold-geometry"
 const ROOT := "res://content/scenarios/"
+var magic_definitions: RefCounted # Explicit composition; semantic references stay with MAGIC.
+var _magic_ticket := -1 # Current DATA candidate only, released at finish.
+func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void: _magic_ticket = ticket
+func finish_candidate(_resources: Dictionary, _valid: bool) -> void: _magic_ticket = -1
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Kit = preload("res://scripts/data/slice_item_kit.gd")
@@ -45,7 +49,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.capacity-tender","magic.definitions"],"reference_projection":{"layout.inputs":"values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.capacity-tender"],"reference_projection":{"layout.inputs":"values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -137,7 +141,8 @@ func validate_references(resources: Dictionary) -> Array:
 			if not combat_error.is_empty(): reason = combat_error
 		if id == ENTRY_KEY:
 			for grant: Dictionary in v.get("magic",{}).get("grants",[]):
-				if resources.get("magic.definitions:catalog",{}).get("records",{}).get(grant.spell,{}).get("value",{}).get("kind") != "spell": reason = "Required authored starter spell unavailable."
+				var checked: Dictionary = magic_definitions.validate_candidate_spell(_magic_ticket,grant.spell) if magic_definitions != null else {"ok":false,"reason":"Required MAGIC reference validator unavailable."}
+				if not checked.ok: reason = "Required authored starter spell "+grant.spell+": "+str(checked.get("reason","Unavailable spell."))
 			if v.requirements.get("population",false) and not layout.get("data",{}).has("population"): reason = "Required layout population unavailable."
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model])
 			if not combat_error.is_empty(): reason = combat_error

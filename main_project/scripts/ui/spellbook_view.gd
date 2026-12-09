@@ -162,13 +162,26 @@ func highlight(id: String) -> void:
 	if not captured.ok: notice = captured.get("reason",captured.kind); return
 	selected = id; intent = captured.intent; notice = ""; details()
 	if _row_indexes.has(id): _list.select(_row_indexes[id]); _list.ensure_current_is_visible()
+func detail_label(parent: Control, value: String, minimum_height: float) -> Label:
+	var label := ink(parent,value,Rect2(0,0,r("details").size.x,minimum_height),true)
+	label.custom_minimum_size = Vector2(0,minimum_height)
+	# Scrollbar appearance can reduce the container's actual content width.
+	# Refit on its resolved size so every wrapped line belongs to the scroll area.
+	label.resized.connect(fit_detail_label.bind(label,minimum_height))
+	fit_detail_label(label,minimum_height)
+	return label
+func fit_detail_label(label: Label, minimum_height: float) -> void:
+	var count := maxi(1,label.get_line_count())
+	var needed: float = count*label.get_line_height()+maxi(0,count-1)*label.get_theme_constant("line_spacing")
+	var height := maxf(minimum_height,needed)
+	if not is_equal_approx(label.custom_minimum_size.y,height): label.custom_minimum_size.y = height
 func details() -> void:
 	for child in _details.get_children(): _details.remove_child(child); child.queue_free()
 	_name.text = ""
 	for image in _icons.values(): image.texture = null
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",8); _details.add_child(lines)
 	if intent.is_empty():
-		var empty := ink(lines,phrase("messages","empty") if _rows.is_empty() else "Select a spell to inspect.",Rect2(0,0,104,60),true); empty.custom_minimum_size = Vector2(98,60)
+		detail_label(lines,phrase("messages","empty") if _rows.is_empty() else "Select a spell to inspect.",60)
 	else:
 		var spell: Dictionary = intent.settings
 		set_ink(_name,spell.name)
@@ -176,14 +189,14 @@ func details() -> void:
 		_icons.icon.texture = art.icon("icon",int(spell.icon)); _icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
 		_icons.target.tooltip_text = spell.target; _icons.element.tooltip_text = spell.element
 		var quote: Dictionary = shell.core.magic.current_quote(intent)
-		var cost := ink(lines,str(quote.cost) if quote.ok else phrase("messages","cost"),Rect2(0,0,104,20),true); cost.custom_minimum_size = Vector2(98,20)
+		detail_label(lines,str(quote.cost) if quote.ok else phrase("messages","cost"),20)
 		for e: Dictionary in spell.effects:
 			var read: Dictionary = shell.core.magic.definitions.point_query(Data.DOMAIN,{"op":"effect","id":e.effect})
 			var value: String = read.record.value.label if read.ok else e.effect
 			for component: String in e.settings:
 				var s: Dictionary = e.settings[component]
 				value += "\n"+component.capitalize()+": "+("%d–%d + %d–%d / %d" % [s.base_min,s.base_max,s.plus_min,s.plus_max,s.per_level] if component == "magnitude" else "%d + %d / %d" % [s.base,s.plus,s.per_level])
-			var label := ink(lines,value,Rect2(0,0,104,45),true); label.custom_minimum_size = Vector2(98,45); label.tooltip_text = value
+			detail_label(lines,value,45)
 	set_ink(_notice,notice_text())
 func notice_text() -> String:
 	var reason: String = notice

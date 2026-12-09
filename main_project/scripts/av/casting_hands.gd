@@ -35,18 +35,20 @@ func _process(_seconds: float) -> void:
 		if not read.ok: diagnostic = read; queue_redraw(); return
 		var logical: Vector2 = read.image.get_size()
 		var texture: Texture2D = ImageTexture.create_from_image(read.image)
+		var provenance: Dictionary = read.provenance
 		if not p.images.is_empty():
 			var ref: Dictionary = p.images[sampled_frame]
 			var replacement: Dictionary = providers.media.export_resource(ref.provider,ref.key,"image")
 			if not replacement.ok: diagnostic = replacement; queue_redraw(); return
 			texture = ImageTexture.create_from_image(replacement.resource.image)
-		_textures[key] = {"texture":texture,"logical":logical,"provenance":read.provenance}
+			provenance = replacement.provenance
+		_textures[key] = {"texture":texture,"logical":logical,"provenance":provenance,"geometry":read.provenance}
 	_texture = _textures[key].texture
 	var extent: Vector2 = _textures[key].logical*Vector2(size.x/300.0,size.y/200.0)
 	var offset: float = float(p.small_offset) if sampled_frame in p.small else 0.0
 	_left = Rect2(Vector2(size.x*offset,size.y-extent.y),extent)
 	_right = Rect2(Vector2(size.x*(1.0-offset),size.y-extent.y),Vector2(-extent.x,extent.y))
-	diagnostic = {"ok":true,"frame":sampled_frame,"cast":state.cast.id,"provenance":_textures[key].provenance,"controlled_payload":true}
+	diagnostic = {"ok":true,"frame":sampled_frame,"cast":state.cast.id,"provenance":_textures[key].provenance,"geometry":_textures[key].geometry}
 	queue_redraw()
 func _draw() -> void:
 	if _texture == null: return

@@ -19,6 +19,15 @@ add/replace/patch, captured loose precedence and locked publication remain in us
 Magnitude is required; optional on-cast chance is supported. Duration components
 are rejected by this immediate family. Free Action remains unavailable.
 
+The [December9 mod review](evidence/MAGIC-MOD-SUPPORT-2026-12-09.md) repairs shared
+native/classic identity collisions and required PH grant validation, plus affected
+presentation controls. Native aliases and exact converted source IDs can be
+granted after complete current candidate checks. That reference ticket/index
+staging exists only through DATA validation and is released at candidate finish;
+it is not gameplay or SAVE state. See the
+[authoring guide](../../main_project/content/magic/README.md) for schemas,
+top-level patch semantics, trust and compatibility limits.
+
 `HealthEffectRules` owns supported operation, school, living-recipient selectors,
 save adjustment and resistance parameters. Native ordinary NPC innate tolerances
 are explicitly neutral unless a template override is authored; this is a

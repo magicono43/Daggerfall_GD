@@ -266,11 +266,11 @@ func npc_real_checks() -> void:
 		check("resisted effect reports its ordinary outcome","resisted",resolutions.back().kind)
 	check("damage caster grants released",true,core.magic.release_npc(core.provider,scope,caster).ok)
 	observations.npc_route = selected
-func real_native_checks() -> void:
+func real_native_checks(release_ms := 200) -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	refill()
 	check("real projectile starts for native continuation",true,begin_spell("starter-fire-dart").ok)
-	check("real projectile releases for native continuation",true,tick(200).ok)
+	check("real projectile releases for native continuation",true,tick(release_ms).ok)
 	var magic: RefCounted = core.casting
 	check("real prepared flight exists",1,magic._flights.size())
 	if magic._flights.is_empty(): return

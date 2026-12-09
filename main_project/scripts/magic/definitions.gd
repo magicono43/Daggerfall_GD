@@ -34,11 +34,11 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 
 ## Provider declarations are capabilities, never factories/no-op effect handlers.
-## Real families later supply an admitted runtime owner. Controlled declarations
-## must identify themselves and cannot authorize production execution.
+## External runtime families require their own qualification. First-party health
+## is composed separately; controlled declarations cannot authorize execution.
 func stage_provider(id: String, version: String, owner: RefCounted, controlled := false) -> Dictionary:
 	if _sealed: return fail("registration_closed","Restart to register effect providers.")
-	if not controlled: return fail("runtime_provider_unqualified","Real effect-family admission is not delivered by this increment. Controlled conversion providers must identify themselves.")
+	if not controlled: return fail("runtime_provider_unqualified","External runtime effect providers require qualification. Controlled conversion providers must identify themselves.")
 	if id in ["magic.heal-health","magic.damage-health"]: return fail("reserved_provider","First-party health providers cannot be replaced by controlled declarations.")
 	if not IDs.valid_id(id) or not IDs.valid_version(version) or owner == null or _staged.has(id): return fail("invalid_provider","Unique explicit provider identity/version required.")
 	_staged[id] = {"version":version,"owner":weakref(owner),"controlled":controlled}
@@ -142,6 +142,7 @@ func _build(resources: Dictionary) -> Dictionary:
 	for id: String in resources.get(Inputs.DOMAIN+":catalog",{}).get("records",{}):
 		var record: Dictionary = resources[Inputs.DOMAIN+":catalog"].records[id]
 		if record.value.kind != "spell_source": continue
+		if index.spells.has(id): issues.append({"source":DOMAIN+":catalog#"+id,"target":Inputs.DOMAIN+":catalog#"+id,"reason":"Native and converted classic spells must have distinct stable IDs: "+id})
 		index.sources[id] = record
 		var key: String = str(int(record.value.data.legacy_index))
 		if not index.legacy.has(key): index.legacy[key] = []
@@ -157,6 +158,17 @@ func validate_references(resources: Dictionary) -> Array:
 	_pending = built.index if built.issues.is_empty() else {}
 	measurements = {"index_validate_usec":Time.get_ticks_usec()-started}
 	return built.issues
+## Reference-phase validation against this candidate's one checked index.
+## DATA validates magic.definitions before session.scenarios in sorted domain
+## order. The exact ticket prevents use across rebuilds; finish releases staging.
+## This is not a published query or permission to learn/cast.
+func validate_candidate_spell(ticket: int, id: String) -> Dictionary:
+	if ticket != _ticket or _pending.is_empty(): return fail("unvalidated_magic","Required current MAGIC candidate is unavailable.")
+	var checked: Dictionary
+	if _pending.spells.has(id): checked = _check_spell(_pending.spells[id].value,_pending,true)
+	elif _pending.sources.has(id): checked = _convert(id,_pending.sources[id],_pending,true)
+	else: return fail("missing_spell","Required stable spell identity absent: "+id)
+	return {"ok":true} if checked.ok else checked
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 	_index.clear()
 	if valid and not _pending.is_empty():

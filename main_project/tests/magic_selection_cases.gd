@@ -127,11 +127,12 @@ func conversion_checks() -> void:
 	var fixed: Dictionary = registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-12"})
 	check("no-component effects remain active",true,fixed.ok and fixed.spell.effects.size() == 2 and fixed.spell.effects[0].settings.is_empty())
 	var metadata: Dictionary = registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-13","require_provider":false})
-	check("definition conversion reports missing runtime provider",true,metadata.ok and not metadata.provider_available and not metadata.runtime_usable)
+	check("definition conversion reports support without granting cast permission",true,metadata.ok and metadata.provider_available and not metadata.runtime_usable)
 	check("unused zero divisors stay nonoperative",["magnitude"],metadata.spell.effects[0].settings.keys())
-	check("required runtime conversion refuses data-only provider","unavailable_provider",registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-13"}).kind)
+	var runtime_health: Dictionary = registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-13"})
+	check("required health conversion uses its qualified first-party provider",true,runtime_health.ok and runtime_health.provider_available and runtime_health.semantic_ready and not runtime_health.controlled)
 	for i in [14,15]: check("invalid supported chance/magnitude divisor "+str(i),"invalid_parameters",registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-%02d" % i}).kind)
-	check("data declaration is not a real effect provider",false,registry.point_query(Magic.DOMAIN,{"op":"effect","id":"heal-health"}).availability.available)
+	check("effect definition query does not authorize casting",false,registry.point_query(Magic.DOMAIN,{"op":"effect","id":"heal-health"}).runtime_usable)
 	var content: int = registry.content_ticket(); var builds: int = host.controller.providers.magic_data.builds
 	var start := Time.get_ticks_usec(); var okay := true
 	for i in 1000: okay = registry.point_query(Magic.DOMAIN,{"op":"spell","id":"review-source-00"}).ok and okay

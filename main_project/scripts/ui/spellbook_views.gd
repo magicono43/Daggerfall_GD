@@ -7,6 +7,7 @@ var _factories := {}
 var _sealed := false
 func stage(provider: String, version: String, factory: Callable) -> Dictionary:
 	if _sealed: return {"ok":false,"kind":"registration_closed"}
+	if provider == "stock.spellbook-v1": return {"ok":false,"kind":"reserved_provider","provider":provider}
 	_staged.append({"provider":provider,"version":version,"factory":factory}); return {"ok":true}
 func available(provider: String) -> bool: return provider == "stock.spellbook-v1" or _factories.has(provider)
 func prepare(mods: RefCounted) -> Dictionary:

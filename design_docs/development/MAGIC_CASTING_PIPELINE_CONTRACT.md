@@ -1,5 +1,13 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Mod support review/repairs, 2026-12-09:** Replacement hands now report the actual
+selected texture's provenance separately from classic logical-geometry provenance,
+without claiming a controlled payload. Supported DATA timing/cost/NPC payment,
+whole-view and hand replacements are exercised by the
+[focused mod review](evidence/MAGIC-MOD-SUPPORT-2026-12-09.md). See the
+[authoring guide](../../main_project/content/magic/README.md) for the bounded
+extension points. Casting authority, SAVE formats and deferred gates are unchanged.
+
 **Real-health extension, 2026-12-09:** The subsequent user assignment enables
 first-party immediate healing/damage, numeric saves and supported innate
 absorption through this pipeline and the same explicit NPC coordinator API.
