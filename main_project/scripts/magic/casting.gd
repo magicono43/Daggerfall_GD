@@ -27,12 +27,30 @@ var _step := {} # One unfinished CORE interval, only until its consumers finish.
 var _immediate := "" # Zero-windup cast awaiting technical release recovery only.
 var _hold := 0
 var last_result := {}
+var _av_sequence := 0 # Scoped notification cursor; no completed-cast receipts.
+var _av_current := {} # Only during synchronous presentation notification.
 signal changed(actor: String)
 signal released(event: Dictionary)
+signal presentation_cue(event: Dictionary)
 signal routine_notice(session: String, descriptor: Dictionary)
 func feedback(actor: String, result: Dictionary) -> void:
 	if actor != _core.get_ref().player_actor or result.get("reason","").is_empty(): return
 	routine_notice.emit(_core.get_ref().snapshot().session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
+func cue_current(event: Dictionary) -> bool: return not event.is_empty() and event == _av_current and event.session == _core.get_ref().snapshot().session
+func _cue(kind: String, descriptor: Dictionary) -> void:
+	if descriptor.get("session") != _core.get_ref().snapshot().session: return
+	_av_sequence += 1
+	_av_current = descriptor.merged({"kind":kind,"sequence":_av_sequence,"interval":int(_core.get_ref()._calendar_current.get("interval",-1))},true)
+	presentation_cue.emit(_av_current.duplicate(true)); _av_current = {}
+## Narrow current facts for AV. No captured settings/power, rolls or receipts.
+func visible_flights() -> Dictionary:
+	var result := {}
+	if _scope != _core.get_ref().snapshot().session or not _core.get_ref().snapshot().ready: return result
+	for id: String in _flights:
+		var f: Dictionary = _flights[id]
+		if f.has("impact") or f.get("expired",false): continue
+		result[id] = {"session":_scope,"cast":id,"caster":f.payload.caster,"spell":f.payload.selection.spell,"element":f.payload.selection.settings.element,"mode":f.flight.mode,"position":f.flight.position.duplicate(),"remaining_ns":f.remaining_ns}
+	return result
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	core.state_changed.connect(_core_state)
@@ -334,6 +352,8 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not delivery.ok:
 		if delivery.get("kind") in ["no_touch_target","invalid_release_aim"]: _casts.erase(actor)
 		return delivery
+	var source_origin: Array = delivery.get("source_origin",delivery.get("position",delivery.get("origin",[])))
+	delivery.erase("source_origin") # Presentation context never changes payload/native flight shapes.
 	var effect_rules: String = ""
 	if not _controlled:
 		var supported: Dictionary = c.health_effects.compatibility(cast.selection.settings)
@@ -350,7 +370,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not fresh.ok or fresh.quote.context != read.quote.context or fresh.conditions != read.conditions:
 		_receive("delivery_cancel",[prepared.ticket]); _casts.erase(actor)
 		return fail("release_context_changed","Preparation changed required caster context; no payment committed.")
-	_work = {"cast":cast.duplicate(true),"payload":payload,"delivery":delivery,"prepared":prepared,"quote":read.quote,"awards":practice.awards,"debit":read.debit,"phase":"payment","request":{}}
+	_work = {"cast":cast.duplicate(true),"payload":payload,"delivery":delivery,"prepared":prepared,"quote":read.quote,"awards":practice.awards,"debit":read.debit,"phase":"payment","request":{},"av":{"session":_scope,"cast":cast.id,"caster":actor,"spell":cast.selection.spell,"element":cast.selection.settings.element,"mode":cast.selection.settings.target,"source":source_origin.duplicate(),"point":delivery.get("origin",source_origin).duplicate(),"flight":delivery.kind == "flight"}}
 	return retry_release()
 func practice_awards(quote: Dictionary, debit: int, actor: String) -> Dictionary:
 	var awards := {}
@@ -408,8 +428,11 @@ func _continue_release() -> Dictionary:
 		var finished := _receive("delivery_finish",[_work.prepared.ticket])
 		if not finished.get("ok",false): return fail("delivery_cleanup_recovery","Delivered release awaits receiver cleanup; payment and practice are already complete.")
 	var event := {"session":_scope,"actor":actor,"cast":cast.id,"cost":_work.quote.cost,"spent":_work.debit,"controlled":_controlled}
+	var visual: Dictionary = _work.av.duplicate(true)
 	_casts[actor].phase = "recovery"; _ready.erase(actor)
 	_work.clear(); released.emit(event); changed.emit(actor)
+	_cue("release",visual)
+	if not visual.flight: _cue("impact",visual)
 	return {"ok":true,"kind":"released","cast":cast.id,"controlled":_controlled}
 func _fly(id: String, ns: int) -> Dictionary:
 	if not _flights.has(id) or ns <= 0: return {"ok":true}
@@ -430,6 +453,7 @@ func _fly(id: String, ns: int) -> Dictionary:
 			var delivered: Dictionary = _receive("delivery_commit",[flight.prepared.ticket,flight.payload.duplicate(true),contact.delivery])
 			if not delivered.get("ok",false): return fail("impact_recovery","Released impact requires its exact-ticket recovery.")
 			flight.impact["committed"] = true
+			_cue("impact",{"session":_scope,"cast":id,"caster":flight.payload.caster,"spell":flight.payload.selection.spell,"element":flight.payload.selection.settings.element,"mode":flight.flight.mode,"point":contact.delivery.origin.duplicate(),"source":[],"flight":true})
 		var finished := _receive("delivery_finish",[flight.prepared.ticket])
 		if not finished.get("ok",false): return fail("impact_cleanup_recovery","Impact cleanup remains unfinished.")
 		_flights.erase(id)
@@ -553,3 +577,4 @@ func retire(scope: String) -> void:
 	if not _work.is_empty(): tickets[_work.cast.id] = _work.prepared.ticket
 	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false
+	_av_sequence = 0; _av_current = {}

@@ -32,12 +32,14 @@ func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dict
 		if not preload("res://scripts/magic/casting.gd").valid_aim(npc_aim) or npc_aim.origin.distance_to(pose.get("eye",pose.position)) > 0.0001: return D.fail("invalid_release_aim","NPC release aim must originate at its own current MOVE eye; request again with current aim.")
 		aim = {"origin":npc_aim.origin,"direction":npc_aim.direction}
 	var mode: String = spell.target
-	if mode == "self": return {"ok":true,"kind":"contact","targets":[actor],"origin":vector(pose.position),"mode":mode}
-	if mode == "area-self": return area(ctx,pose.position,float(policy.area_radius),actor,true,mode)
+	if mode == "self": return {"ok":true,"kind":"contact","targets":[actor],"origin":vector(pose.position),"mode":mode,"source_origin":vector(aim.origin)}
+	if mode == "area-self":
+		var contact := area(ctx,pose.position,float(policy.area_radius),actor,true,mode)
+		contact["source_origin"] = vector(aim.origin); return contact
 	if mode == "touch":
 		var hit := sweep(ctx,actor,aim.origin,aim.origin+aim.direction*float(policy.touch_reach),float(policy.touch_radius),true)
 		if hit.actor.is_empty(): return D.fail("no_touch_target","No potentially eligible unobstructed actor is in touch range.")
-		return {"ok":true,"kind":"contact","targets":[hit.actor],"origin":vector(hit.point),"mode":mode}
+		return {"ok":true,"kind":"contact","targets":[hit.actor],"origin":vector(hit.point),"mode":mode,"source_origin":vector(aim.origin)}
 	return {"ok":true,"kind":"flight","mode":mode,"position":vector(aim.origin),"direction":vector(aim.direction),"radius":float(policy.radius),"speed":float(policy.speed),"area_radius":float(policy.area_radius)}
 ## Earliest swept sphere/capsule entry, including initial overlap. Bisection uses
 ## the convex capsule distance; support width never extends true touch reach.

@@ -1,5 +1,11 @@
 # M2 P5 — local sound and matching world previews
 
+**Spell presentation extension, 2026-12-09:** Real spell release/contact now
+reuses this local-audio owner for listener-relative player casts and positional
+NPC casts/impacts. Its transient sprite layer follows the same preview exclusion
+and finite scope rules. See the [bounded contract](MAGIC_SPELL_PRESENTATION_CONTRACT.md);
+this does not close full soundscape or hardware listening acceptance.
+
 **PH-15 C1 extension, 2026-12-04:** The real Explore PH player can use a validated
 pre-M3 melee kit through ordinary ITEM inventory. Actual committed static contact
 now reaches combat feedback/local audio at its contact position. Air swings retain

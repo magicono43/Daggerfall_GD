@@ -40,6 +40,12 @@ func register_target(id: String, type: String, aliases: Array, baseline: Callabl
 	for alias in seen: _aliases[alias] = id
 	return {"ok":true}
 
+## Immutable owner declarations only; no decode, candidate read or callable escapes.
+## Authored targets remain in DATA and take precedence over this baseline type.
+func target_declaration(target: String) -> Dictionary:
+	var canonical: String = _aliases.get(target,target)
+	return {"id":canonical,"type":_targets.get(canonical,{}).get("type","")}
+
 func begin_candidate(mods: RefCounted, ticket: int, registry: RefCounted) -> void:
 	_mods = mods
 	_registry = registry

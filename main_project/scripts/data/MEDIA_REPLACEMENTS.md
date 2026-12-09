@@ -33,6 +33,14 @@ dependency, and does not qualify actor placement or SAVE restoration.
 
 ## Registration and declarations
 
+Consumers can use `target_declaration(id)` to read a detached canonical identity
+and owner-declared type, including aliases. This query performs no decode and
+exposes no baseline callable or candidate content. When validating a logical
+target reference, selected canonical DATA target records take precedence; the
+owner declaration supplies the baseline type only when no selected record exists.
+The spell presentation adapter uses this boundary for supported `{target}` audio
+references, without requiring a replacement merely to use an existing baseline.
+
 The normal shell explicitly calls `enable_media_replacements()` before classic
 source preparation. It registers one trusted DATA adapter for `media.assets` and
 capability `data.media-v1`. No package code is loaded. No additional classic

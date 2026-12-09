@@ -1,3 +1,32 @@
+## 2026-12-09 spell projectile/impact presentation
+
+Subsequent mod review: compacted 10 further exact owned inactive roots after all
+launchers returned and ordinary engine/decoder inventory was empty. Removed
+311 files /3,211,824 logical bytes after verifying 304 archived unique-input
+members and 88 retained evidence hashes. Independent post-cleanup checks passed;
+retained 98 files /2,068,795 logical bytes excluding the small shared audit.
+Allocated storage is unmeasured. Original failures, source/fixture/native/mod/
+settings inputs, writer/reader loose-policy snapshots, reviewed images and mixed
+audio remain. Exact containment/no-reparse checks guarded removal. No full build,
+export, unrelated root, user profile or external/reference/base data was removed.
+See the [mod review](evidence/SPELL-PRESENTATION-MOD-SUPPORT-2026-12-09.md) and
+`main_project/tests/.runs/spell-presentation-mod-dev/cleanup-verification.json`.
+
+Compacted 14 exact owned inactive roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Removed 152 files /2,779,771 logical bytes after
+verifying 138 archived unique-input members and 108 retained evidence hashes.
+Independent post-cleanup checks verified archives, evidence and absent payloads.
+Retained 121 files / 2,476,642 logical bytes excluding the small shared audit;
+allocated storage unmeasured. Reports, original failures, source/fixture/native/
+mod/settings inputs, reviewed images and mixed-audio captures remain. No copied
+project/full build/export was created or retained. Exact containment/no-reparse
+checks guarded removal; unrelated runs, player storage and external/reference/
+base data were excluded. See the [focused ledger](evidence/MAGIC-SPELL-PRESENTATION-2026-12-09.md)
+and `main_project/tests/.runs/spell-presentation-dev/` cleanup reports. The
+metadata-only retention sample is 23,333,018,051 logical bytes / 173,937 files, with
+no reparse traversal; eight largest older consumers remain protected. No
+comprehensive/export qualification was performed.
+
 ## 2026-12-09 magic/spell mod support review
 
 Compacted10 exact owned inactive roots after all launchers returned and ordinary

@@ -1,5 +1,10 @@
 # Immediate healing and damage — casting integration
 
+**Presentation extension, 2026-12-09:** Actual release and committed contact now
+feed the [bounded elemental sprite/audio observer](MAGIC_SPELL_PRESENTATION_CONTRACT.md).
+The observer cannot alter health, saves, RNG, contact or delivery. Earlier deferred
+presentation statements describe the original health delivery.
+
 User assignment, December 9, 2026: implement actual healing/damage through the
 delivered casting pipeline and shared enemy-caster hooks. The user also selected
 an ordinary PH starter spellbook/loadout. This is a bounded IMP-058 admission /

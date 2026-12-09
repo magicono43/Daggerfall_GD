@@ -10,6 +10,7 @@ var classic_preparations := 0 # Diagnostic count of explicit source preparation 
 var presentation: RefCounted # Explicitly enabled; legacy compositions keep their inventory.
 var preferences: RefCounted
 var media: RefCounted
+var spell_cues: RefCounted
 var media_preferences: RefCounted
 var local_audio_preferences := preload("res://scripts/av/local_audio_preferences.gd").new()
 var combat_preferences := preload("res://scripts/av/combat_preferences.gd").new()
@@ -172,6 +173,10 @@ func enable_magic_selection() -> Dictionary:
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/health_effect_rules.gd").new(),"",[])
 	if not registered.ok: return registered
+	spell_cues = preload("res://scripts/data/spell_presentation.gd").new()
+	spell_cues.media = media
+	registered = register_content_adapter(spell_cues,"",[])
+	if not registered.ok: return registered
 	profile.views = spellbook_views
 	registered = register_content_adapter(profile,"",[])
 	if not registered.ok: return registered
@@ -235,6 +240,7 @@ func enable_media_replacements() -> Dictionary:
 	var registered := register_content_adapter(candidate,"",[])
 	if registered.ok:
 		media = candidate
+		if spell_cues != null: spell_cues.media = candidate
 		if layouts != null: layouts.media = candidate
 		media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate

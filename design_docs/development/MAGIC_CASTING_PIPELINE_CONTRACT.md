@@ -1,5 +1,12 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Projectile/impact extension, 2026-12-09:** Real release/contact now supplies
+optional elemental sprites and sounds through the
+[presentation contract](MAGIC_SPELL_PRESENTATION_CONTRACT.md). Shared explicit
+NPC casts use the same observer; current native flights reconstruct silently.
+This supersedes earlier statements that all projectile/impact AV is unavailable,
+within the new bounded sprite/audio scope only.
+
 **Mod support review/repairs, 2026-12-09:** Replacement hands now report the actual
 selected texture's provenance separately from classic logical-geometry provenance,
 without claiming a controlled payload. Supported DATA timing/cost/NPC payment,

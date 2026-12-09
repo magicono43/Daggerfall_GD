@@ -233,7 +233,9 @@ task; its required real interfaces still have to exist. This list starts no work
    current saves/typed CHAR effects, native continuation, HUD hands and explicit
    NPC coordinator interfaces. Ordinary PH has the user-selected starter book
    and two spells. See the [health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md)
-   and [current ledger](evidence/MAGIC-HEALTH-2026-12-09.md). Full defenses/timed
+   and [current ledger](evidence/MAGIC-HEALTH-2026-12-09.md). The subsequent
+   [sprite/audio extension](MAGIC_SPELL_PRESENTATION_CONTRACT.md) follows real
+   flights/contacts and reconstructs saved flights silently. Full defenses/timed
    families and autonomous NPC spell choice/cadence remain open; this is no
    PH-12/27 completion. Add the needed **IMP-034** families for imp spells,
    disease, utility and enabled item effects through their real owners.

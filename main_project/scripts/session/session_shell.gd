@@ -197,6 +197,7 @@ var interaction_targets: Node3D
 var enemy_visuals: Node3D
 var first_person_visuals: Control
 var local_audio: Node3D
+var spell_presentation: Node3D
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
@@ -386,6 +387,7 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	phase_started = Time.get_ticks_usec()
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(packet)
 	if is_instance_valid(combat_feedback): combat_feedback.advance(packet)
+	if is_instance_valid(spell_presentation): spell_presentation.advance(packet)
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
 
@@ -616,6 +618,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host.add_child(combat_feedback)
 	combat_feedback.playback = local_audio
 	combat_feedback.bind(core,host.controller.providers)
+	spell_presentation = preload("res://scripts/av/spell_presentation.gd").new()
+	host.add_child(spell_presentation); spell_presentation.bind(core,host.controller.providers,local_audio)
 	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
 	combat_feedback.recovery.connect(func(result: Dictionary):
 		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
@@ -928,6 +932,7 @@ func dispose() -> void:
 		host.controller.controls.detach(ground)
 		ground.dispose()
 	if is_instance_valid(movement_audio): movement_audio.free()
+	if is_instance_valid(spell_presentation): spell_presentation.retire(spell_presentation._scope); spell_presentation.free()
 	if is_instance_valid(local_audio): local_audio.retire(local_audio.scope); local_audio.free()
 	if is_instance_valid(interaction_targets): interaction_targets.free()
 	if movement_audio_preferences != null:

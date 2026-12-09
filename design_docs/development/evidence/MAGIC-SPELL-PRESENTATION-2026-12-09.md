@@ -1,0 +1,125 @@
+# Spell projectile and impact visuals/sounds
+
+**Subsequent mod review, 2026-12-09:** The user next requested a focused review
+and repairs. Owner audio-target/alias validation and optional-impact eviction
+are corrected; see the [new review and evidence](SPELL-PRESENTATION-MOD-SUPPORT-2026-12-09.md).
+The results and freshness statements below describe the original delivery version.
+
+User assignment: connect spell projectile/impact visuals and sounds to actual
+casting/effects and the existing shared enemy-caster API. Started **11:01:11 AM
+EST (UTC−05:00), December 9, 2026**, with a 2–3 hour initial estimate. Base HEAD
+`3c3e686cac27da9c2812cdb7885b1f648ab3190d` was clean. Engine is Godot 4.7.2
+`ed1daf0bf`; no library, native toolchain or adapter changed. Changes remain
+uncommitted. [Contract](../MAGIC_SPELL_PRESENTATION_CONTRACT.md) /
+[human review](MAGIC-SPELL-PRESENTATION-REVIEW-2026-12-09.md).
+
+## Delivered boundary
+
+`data/spell_presentation.gd` publishes `av.spells:profiles` with ordinary DATA
+add/replace/top-level patch, package/captured loose precedence, cross-reference
+validation and locked menu content. Five stock elemental profiles use all 90
+frames in ten classic records and ten actual PCM clips. Native heights are
+explicit replaceable data; archive/record/fps and sound identities are traced to
+the pinned DFU source. `spell-presentation-dev/source-probe.json` records source
+hashes, frame counts and container-ID versus physical-ordinal mapping. External
+classic/reference/base data remain untouched.
+
+MAGIC emits exact scoped release/committed-contact notifications; AV observes
+current detached flight facts, renders depth-tested transient sprites and submits
+finite audio through the existing shared local mixer. Actual health, saves,
+payment, geometry and RNG remain owner-authoritative. Self healing has its cast
+sound without a stock ranged explosion. Real NPC casts use the same observer.
+SAVE contains no AV records; current flights reconstruct silently and only a
+subsequent genuine contact produces a new impact. Blood/Flashing and audio
+preferences apply through existing owners. No autonomous NPC casting or new
+gameplay family is added.
+
+## Focused verification ledger
+
+All GUID roots below are under `main_project/tests/.runs/`; each successful
+maintained launch records engine/native/content/script and selected classic
+hashes at launch and verifies freshness at completion. Tests use isolated
+APPDATA/LOCALAPPDATA and actual menu entry, casting coordinator, geometry, health,
+CHAR and SAVE. Clinical grants, exact magnitudes, free NPC payment,10 m clinical
+touch/area, lost acknowledgement and replacement sprites/audio are controlled
+verification inputs, not ordinary PH behavior. No recording payload receiver is
+used by these new checks.
+
+| Check | Result / root | Limit |
+| --- | --- | --- |
+| Existing immediate-health headless basic | 32 passed; `magic-health-headless-2e81899609f04d5ea98b4a389445b15b` | Early integration only; four runtime files later changed, so this is superseded by real-health checks in the new fixtures |
+| New headless package/accessibility/NPC integration | 168 passed; `spell-presentation-headless-fcbebdfee1b6423b8fe14b5739dd85e7` | Later fixture-only evidence additions do not change runtime |
+| Same-process native flight, real NPC damage/retry | 192 passed; `spell-presentation-headless-839fb4c82ea44cd2acbac8c6074d9adc` | One later fixture-only 90 ms pre-capture step; runtime unchanged |
+| Fresh-process native reader | 26 passed; same native root | No cast/impact replay, exact remaining time and new resumed impact |
+| Rendered stock presentation/mixer | 97 passed; `spell-presentation-rendered-eefeba60d7584c2db2fab7a3ba9538a8` | Reviewed flight/impact captures; actual hardware listening remains human review |
+| Rendered replacement media/accessibility/NPC integration | 182 passed; `spell-presentation-rendered-bba8a53ac54f41a094cce1fbcaef83f7` | Real sprites, mixer, clinical NPC damage and retry; not autonomous AI |
+| Invalid publication candidates | 8 passed; `spell-presentation-headless-318c19ebd0fe4e6c8173bade32fd4916` | Invalid cadence, missing image export and missing audio route reject atomically; repaired candidate validates |
+| Existing controlled casting logic compatibility | 156 passed; `magic-casting-headless-8f9865d5bd4d43849122a461e16df276` | Earlier interruption/payment/receiver seams, not new real-effect coverage |
+
+The native run measured all five stock visual/audio preparations at 148,656µs;
+1,000 warm exact-profile/current-flight queries with one real PH flight took
+6,810µs total. The complete current adapter composition and real classic data
+were present; a mutated detached flight projection could not edit authority.
+These bounded observations are not invented frame budgets, a large-flight stress
+claim or full catalog performance qualification. Resources/profile lookups are
+cached per scope; current-flight reads exclude captured effect/settings trees.
+
+Rendered Windows stock used D3D12 Forward+ on Intel UHD Graphics 630. Reviewed
+`spell-flight.png` and `spell-impact.png` show a visible classic fire projectile
+and its burst at the actual resolved contact; the mod captures show the authored
+green replacement at the same authority points. `spell-impact-mixed.wav` records
+actual mixer output, not an offline synthesis: stock 6,144 stereo frames at 48 kHz,
+peak 0.405125. Live mute/unmute affected the actual spatial voice. The clinical
+replacement tone separately captured 6,656 frames, peak 0.144251. All five
+stock sequences and both clips per element decode through production resolvers;
+this does not claim human listening acceptance of every element.
+
+Development failures are retained and not counted as passes: a helper initially
+shadowed RefCounted.reference (renamed media_ref); fixture clock checks initially
+called a nonexistent calendar.snapshot, awaited only physics frames while AV
+used process frames, and disabled the idle callback rather than the actual
+physics driver. The corrected fixture independently checks time/pools/practice
+and gameplay RNG across actual render/audio frames. Impact aging must be observed
+while CORE interval eligibility remains current, before the fixture reacquires
+its simulation hold. Audio expiry uses the selected actual max_seconds rather
+than an assumed six seconds. Original failed GUID logs/results remain retained.
+The known Windows root-certificate-store diagnostic is unrelated and not counted
+as a spell failure; no script/resource errors are accepted by maintained launchers.
+
+## Remaining gates
+
+Human review/user acceptance remains pending. Meshes, particles, dynamic lights,
+trails, additional outcome-specific effect families, complete defenses/lifetimes
+and autonomous NPC spell selection remain outside this bounded slice. Parent
+IMP-024/033/034/058, PH-12/27 and M3 stay open. Full source-catalog qualification,
+comprehensive regression/integration/stress/performance/platform checks and every
+Windows debug/release export are **deferred, awaiting explicit user instruction
+and authorization**. This assignment supplied no such checkpoint authorization.
+
+## Cleanup and completion
+
+Compacted 14 exact owned inactive GUID roots after all launchers returned and
+ordinary engine/decoder inventory was empty. Removed 152 disposable files /
+2,779,771 logical bytes after verifying 138 archived unique-input members and 108
+retained evidence hashes. Independent post-cleanup checks verified archives,
+evidence and absent payloads. Retained 121 files / 2,476,642 logical bytes in those
+roots, excluding the small shared audit; allocated storage is unmeasured. Original
+failures, source/fixture identities, native/mod/settings inputs, reviewed images
+and actual mixed-audio captures remain. No copied project, full build or export
+was created or retained. Exact containment/no-reparse checks guarded removal;
+unrelated runs, real player storage and external/reference/base data were excluded.
+
+Audits are in `spell-presentation-dev/`: exact manifests, three plans/results,
+independent cleanup-verification reports and source-freshness.json. All runtime
+inputs match the final rendered stock/mod, native, invalid and casting-logic
+evidence. Only the new fixture differs from earlier headless mod/native evidence
+(performance/detachment and NPC cue assertions, plus the 90 ms pre-capture movement);
+runtime is unchanged. The earlier 32-check integration run is not a final-version
+pass. The metadata-only retention sample is 23,333,018,051 logical bytes /
+173,937 files with no reparse traversal. Its eight largest older consumers remain
+protected in retention.json; no historical content audit/deletion was performed.
+
+Final local links in all 11 changed/new Markdown documents validate, and
+`git diff --check` passes. A stale historical assignment link in the touched
+IMP-024 note was removed while preserving its execution/acceptance evidence.
+Completed **11:53:14 AM EST (UTC−05:00), December 9, 2026**; elapsed 52 minutes 3 seconds. Changes remain uncommitted for user review.

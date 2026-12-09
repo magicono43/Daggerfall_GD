@@ -1,0 +1,301 @@
+{
+  "operation": "add",
+  "domain": "av.spells",
+  "entries": [
+    {
+      "id": "default",
+      "value": {
+        "kind": "policy",
+        "provenance": {
+          "source": "Native bounded presentation policy; cosmetic budgets never cap gameplay"
+        },
+        "elements": {
+          "magic": "magic",
+          "shock": "shock",
+          "poison": "poison",
+          "cold": "cold",
+          "fire": "fire"
+        },
+        "budget": {
+          "flights": 64,
+          "impacts": 32,
+          "audio": 64
+        },
+        "schema": "spell-presentation-v1",
+        "spells": {},
+        "queue_ms": 2000
+      }
+    },
+    {
+      "id": "fire",
+      "value": {
+        "cast_audio": {
+          "player": "player-swing",
+          "clip": 84,
+          "npc": "creature-voice",
+          "priority": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallMissile records 0/1, fps 5/15, EntityEffectManager cast sound IDs resolved through SoundReader, elemental missile prefab impact ordinals",
+          "sizes": "Native replaceable 0.7m flight / 1.6m impact; no original-executable size parity claim",
+          "license": "DFU MIT, see DFU_LICENSE.txt; original pixels/audio remain external"
+        },
+        "kind": "profile",
+        "impact_audio": {
+          "profile": "world-impact",
+          "clip": 89,
+          "priority": 6
+        },
+        "schema": "spell-presentation-v1",
+        "impact": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 15,
+          "max_ms": 2000,
+          "source": {
+            "record": 1,
+            "archive": 375,
+            "kind": "classic"
+          },
+          "height_metres": 1.6,
+          "flashing": true
+        },
+        "impact_modes": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "flight": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 5,
+          "source": {
+            "record": 0,
+            "archive": 375,
+            "kind": "classic"
+          },
+          "height_metres": 0.7,
+          "flashing": true
+        }
+      }
+    },
+    {
+      "id": "cold",
+      "value": {
+        "cast_audio": {
+          "player": "player-swing",
+          "clip": 85,
+          "npc": "creature-voice",
+          "priority": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallMissile records 0/1, fps 5/15, EntityEffectManager cast sound IDs resolved through SoundReader, elemental missile prefab impact ordinals",
+          "sizes": "Native replaceable 0.7m flight / 1.6m impact; no original-executable size parity claim",
+          "license": "DFU MIT, see DFU_LICENSE.txt; original pixels/audio remain external"
+        },
+        "kind": "profile",
+        "impact_audio": {
+          "profile": "world-impact",
+          "clip": 90,
+          "priority": 6
+        },
+        "schema": "spell-presentation-v1",
+        "impact": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 15,
+          "max_ms": 2000,
+          "source": {
+            "record": 1,
+            "archive": 376,
+            "kind": "classic"
+          },
+          "height_metres": 1.6,
+          "flashing": true
+        },
+        "impact_modes": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "flight": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 5,
+          "source": {
+            "record": 0,
+            "archive": 376,
+            "kind": "classic"
+          },
+          "height_metres": 0.7,
+          "flashing": true
+        }
+      }
+    },
+    {
+      "id": "poison",
+      "value": {
+        "cast_audio": {
+          "player": "player-swing",
+          "clip": 82,
+          "npc": "creature-voice",
+          "priority": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallMissile records 0/1, fps 5/15, EntityEffectManager cast sound IDs resolved through SoundReader, elemental missile prefab impact ordinals",
+          "sizes": "Native replaceable 0.7m flight / 1.6m impact; no original-executable size parity claim",
+          "license": "DFU MIT, see DFU_LICENSE.txt; original pixels/audio remain external"
+        },
+        "kind": "profile",
+        "impact_audio": {
+          "profile": "world-impact",
+          "clip": 87,
+          "priority": 6
+        },
+        "schema": "spell-presentation-v1",
+        "impact": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 15,
+          "max_ms": 2000,
+          "source": {
+            "record": 1,
+            "archive": 377,
+            "kind": "classic"
+          },
+          "height_metres": 1.6,
+          "flashing": true
+        },
+        "impact_modes": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "flight": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 5,
+          "source": {
+            "record": 0,
+            "archive": 377,
+            "kind": "classic"
+          },
+          "height_metres": 0.7,
+          "flashing": true
+        }
+      }
+    },
+    {
+      "id": "shock",
+      "value": {
+        "cast_audio": {
+          "player": "player-swing",
+          "clip": 83,
+          "npc": "creature-voice",
+          "priority": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallMissile records 0/1, fps 5/15, EntityEffectManager cast sound IDs resolved through SoundReader, elemental missile prefab impact ordinals",
+          "sizes": "Native replaceable 0.7m flight / 1.6m impact; no original-executable size parity claim",
+          "license": "DFU MIT, see DFU_LICENSE.txt; original pixels/audio remain external"
+        },
+        "kind": "profile",
+        "impact_audio": {
+          "profile": "world-impact",
+          "clip": 88,
+          "priority": 6
+        },
+        "schema": "spell-presentation-v1",
+        "impact": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 15,
+          "max_ms": 2000,
+          "source": {
+            "record": 1,
+            "archive": 378,
+            "kind": "classic"
+          },
+          "height_metres": 1.6,
+          "flashing": true
+        },
+        "impact_modes": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "flight": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 5,
+          "source": {
+            "record": 0,
+            "archive": 378,
+            "kind": "classic"
+          },
+          "height_metres": 0.7,
+          "flashing": true
+        }
+      }
+    },
+    {
+      "id": "magic",
+      "value": {
+        "cast_audio": {
+          "player": "player-swing",
+          "clip": 81,
+          "npc": "creature-voice",
+          "priority": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallMissile records 0/1, fps 5/15, EntityEffectManager cast sound IDs resolved through SoundReader, elemental missile prefab impact ordinals",
+          "sizes": "Native replaceable 0.7m flight / 1.6m impact; no original-executable size parity claim",
+          "license": "DFU MIT, see DFU_LICENSE.txt; original pixels/audio remain external"
+        },
+        "kind": "profile",
+        "impact_audio": {
+          "profile": "world-impact",
+          "clip": 86,
+          "priority": 6
+        },
+        "schema": "spell-presentation-v1",
+        "impact": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 15,
+          "max_ms": 2000,
+          "source": {
+            "record": 1,
+            "archive": 379,
+            "kind": "classic"
+          },
+          "height_metres": 1.6,
+          "flashing": true
+        },
+        "impact_modes": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "flight": {
+          "blood": false,
+          "steady_frame": 0,
+          "fps": 5,
+          "source": {
+            "record": 0,
+            "archive": 379,
+            "kind": "classic"
+          },
+          "height_metres": 0.7,
+          "flashing": true
+        }
+      }
+    }
+  ],
+  "path": "profiles"
+}

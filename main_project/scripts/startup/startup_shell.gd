@@ -200,8 +200,8 @@ func _ready() -> void:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
-	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1"]:
-		_magic_fixture = load("res://tests/magic_mod_support_cases.gd" if fixture.fixture == "magic-mod-support-v1" else "res://tests/magic_health_cases.gd" if fixture.fixture == "magic-health-v1" else "res://tests/magic_casting_cases.gd" if fixture.fixture == "magic-casting-v1" else "res://tests/magic_selection_cases.gd").new()
+	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1"]:
+		_magic_fixture = load(("res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd") if fixture.fixture == "spell-presentation-v1" else "res://tests/magic_mod_support_cases.gd" if fixture.fixture == "magic-mod-support-v1" else "res://tests/magic_health_cases.gd" if fixture.fixture == "magic-health-v1" else "res://tests/magic_casting_cases.gd" if fixture.fixture == "magic-casting-v1" else "res://tests/magic_selection_cases.gd").new()
 		_magic_fixture.configure(self)
 	controller.start(inputs)
 	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
@@ -719,6 +719,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "magic-casting-v1": script = "res://tests/magic_casting_cases.gd"
 		if fixture.get("fixture") == "magic-health-v1": script = "res://tests/magic_health_cases.gd"
 		if fixture.get("fixture") == "magic-mod-support-v1": script = "res://tests/magic_mod_support_cases.gd"
+		if fixture.get("fixture") == "spell-presentation-v1": script = "res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd"
 		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"
 		if fixture.get("fixture") == "ph-attack-look-v1": script = "res://tests/ph_attack_look_cases.gd"
 		if fixture.get("fixture") == "popup-mod-review-v1": script = "res://tests/popup_mod_review_cases.gd"

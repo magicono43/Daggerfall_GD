@@ -12,6 +12,7 @@ references. There is no record-deletion or implicit list-merge operation.
 | `magic.definitions` / `catalog` | `magic-definitions-v1` / `data.magic-definitions-v1` | Effect/variant IDs, labels, supported settings/targets/elements, explicit classic mappings, recipes/eligibility metadata, native spells, book-access policy |
 | `magic.casting` / `profiles` | `magic-casting-v1` / `data.magic-casting-v1` | School/component cost models; complete quote, timing, interruption, practice, automatic-selection, NPC payment, delivery and hand-art policy |
 | `magic.health` / `profiles` | `magic-health-v1` / `data.magic-health-v1` | Immediate heal/damage aliases, recipients, save modifier, racial/NPC defense parameters and supported innate absorption |
+| `av.spells` / `profiles` | `spell-presentation-v1` / `data.spell-presentation-v1` | Element/exact-spell mappings, classic or exported sprite sequences, size/cadence/accessibility tags, cast/impact clips and existing audio routes, finite cosmetic budgets |
 | `ui.spellbook` / `profiles` | `spellbook-profile-v1` / `data.spellbook-profile-v1` | Stock view selection, complete control/field geometry, captions/messages and ordered supported sorts |
 | `item-spell.inputs` / `catalog` | `item-spell-inputs-v1` / `data.item-spell-inputs-v1` | Structurally validated classic spell source records; MAGIC performs separate complete conversion/provider checks |
 | `session.scenarios` / `catalog` | `m2-scenario-v1` / `data.m2-scenario-v1` | Ordinary PH `magic.grants` and its actual ITEM-owned kit `supplies` |
@@ -92,7 +93,24 @@ Each element can supply six image-export references in `hands.images`, including
 captured `@loose` exports; logical frame extents still come from the selected
 classic hand file. Small-frame membership/offset is data. Diagnostics identify
 the selected texture and its separate baseline geometry source. Replacing/hiding
-art does not change casting. Traveling/impact spell VFX remain later work.
+art does not change casting. Traveling/impact sprite and audio profiles now use
+`presentation.json`; see the [spell presentation contract](../../../design_docs/development/MAGIC_SPELL_PRESENTATION_CONTRACT.md)
+for units, supported references, optional omission and runtime lifetime. Stock
+uses all five elemental classic sequences and cast/impact sounds. Profiles can
+replace images and clips through ordinary package or captured loose exports.
+Flashing Reduced/Off keeps the declared steady sprite; Blood Off hides tagged
+sprites live. Meshes, particles, lights and trails remain later work. Cosmetic
+settings neither grant spells nor change damage, collision or payment.
+
+Spell audio `{target}` references accept both owner-declared baseline targets
+and their aliases, plus normal authored media targets. Selected target overrides
+retain precedence and must have the correct media type. An unavailable optional
+impact sprite is diagnosed without evicting an already-playing valid sprite.
+Loose binary payloads belong under `Overrides/media/` and are referenced as
+`media/<file>` by `@loose` exports. See the
+[presentation mod review](../../../design_docs/development/evidence/SPELL-PRESENTATION-MOD-SUPPORT-2026-12-09.md)
+and `tools/verify_spell_presentation.ps1 -Stage mod-review` for the focused package,
+loose-media, accessibility, null-cue and lifetime exercise.
 
 Whole spellbook views use the existing package-attested pre-startup factory API
 and `spellbook-view-v2` signatures/targets. Select a distinct provider ID in the
@@ -115,7 +133,9 @@ Required spell/provider/settings and released effect-rule compatibility validate
 before session replacement. Definitions include display/provenance fields in
 their strict fingerprint, so some cosmetic definition edits also invalidate old
 knowledge; stable IDs alone are not a migration. UI profiles and hand art use
-their own presentation paths. No compatibility migration or live effect replay
+their own presentation paths, as do `av.spells` profiles. Supported in-flight
+sprites reconstruct silently; cast/impact sounds do not replay on load.
+No compatibility migration or live effect replay
 is supplied. Unfinished application blocks capture; supported current pools,
 knowledge, book custody and released flight restore without casting again.
 
