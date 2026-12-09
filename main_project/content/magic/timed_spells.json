@@ -1,0 +1,600 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "fortify-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Strength",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-strength.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Intelligence",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-intelligence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Willpower",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-willpower.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Agility",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-agility.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Endurance",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-endurance.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Personality",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-personality.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Speed",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-speed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "fortify-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Fortify Luck",
+        "provider": "magic.timed-fortify",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "fortify-luck.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Paralysis",
+        "provider": "magic.timed-paralysis",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "paralysis.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "silence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Silence",
+        "provider": "magic.timed-silence",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "silence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "No classic alias adopted without its per-variant mapping"
+        }
+      }
+    },
+    {
+      "id": "starter-fortify-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Lesser Fortify Strength",
+        "variant": "native-timed",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "fortify-strength",
+            "variant": "fortify-strength.default",
+            "settings": {
+              "duration": {
+                "base": 2,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 10,
+                "base_max": 10,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "starter-free-action",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Free Action",
+        "variant": "native-timed",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "free-action",
+            "variant": "free-action.default",
+            "settings": {
+              "duration": {
+                "base": 2,
+                "plus": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "starter-silence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Silencing Dart",
+        "variant": "native-timed",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "silence",
+            "variant": "silence.default",
+            "settings": {
+              "duration": {
+                "base": 1,
+                "plus": 0,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 100,
+                "plus": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "enemy-fortify-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Strength",
+        "variant": "native-timed",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "fortify-strength",
+            "variant": "fortify-strength.default",
+            "settings": {
+              "duration": {
+                "base": 2,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "enemy-paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Paralysis",
+        "variant": "native-timed",
+        "target": "touch",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "paralysis",
+            "variant": "paralysis.default",
+            "settings": {
+              "duration": {
+                "base": 1,
+                "plus": 0,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 100,
+                "plus": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "enemy-silence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Silence",
+        "variant": "native-timed",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "silence",
+            "variant": "silence.default",
+            "settings": {
+              "duration": {
+                "base": 1,
+                "plus": 0,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 100,
+                "plus": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "User-authorized first timed buff/debuff loadout; authored magnitude/duration",
+          "license": "project-authored"
+        }
+      }
+    }
+  ]
+}

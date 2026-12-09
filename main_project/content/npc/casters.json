@@ -127,7 +127,10 @@
           "entries": [
             "enemy-fire-dart",
             "enemy-shock-touch",
-            "enemy-lesser-heal"
+            "enemy-lesser-heal",
+            "enemy-fortify-strength",
+            "enemy-paralysis",
+            "enemy-silence"
           ],
           "tiers": []
         },

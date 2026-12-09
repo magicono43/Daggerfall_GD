@@ -6,7 +6,7 @@ const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const BASE := ["schema","actor","session","content","career","identity","choices","attributes","skills","base_health","current","breath","progression","obligations","required_sources","revision"]
-const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor"]
+const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor","magic_modifiers"]
 var _owner: WeakRef
 var _validating := false
 var _validation := {}
@@ -135,6 +135,7 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 	if record.size() != expected.size() or not record.has_all(expected) or not record.current is Dictionary or record.current.size() != 3 or not record.current.has_all(["health","fatigue","magicka"]) or not a._number(record.revision,1,a.MAXIMUM) or not a._number(record.base_health,1,a.MAXIMUM) or not record.attributes is Dictionary or not record.skills is Dictionary or not record.obligations is Array or not record.obligations.is_empty(): return fail("Unsupported or incomplete authoritative CHAR record.")
 	var schema: String = "actor-state-v5" if record.has("combat") else "actor-state-v4" if record.has("lethal") else "actor-state-v3" if record.has("activity") else "actor-state-v2" if record.has("vitals") else "enemy-actor-state-v1" if enemy else a.SCHEMA
 	if record.schema != schema: return fail("CHAR schema does not match retained owner state.")
+	if record.has("magic_modifiers") and not preload("res://scripts/char/magic_modifiers.gd").valid(record.magic_modifiers): return fail("Invalid applied MAGIC source projection.")
 	var sources := []
 	var career := {}
 	var npc := {}
@@ -153,7 +154,8 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 		sources = bindings.bindings
 	var resolved: Dictionary = a._resolve(sources,{})
 	if not resolved.ok: return resolved
-	if not enemy and a._source_receipts(resolved.sources) != record.required_sources: return fail("Actual required CHAR sources differ from the saved receipts.","missing_character_sources")
+	resolved.sources = preload("res://scripts/char/magic_modifiers.gd").include(record,resolved.sources)
+	if (not enemy or not record.required_sources.is_empty()) and a._source_receipts(resolved.sources) != record.required_sources: return fail("Actual required CHAR sources differ from the saved receipts.","missing_character_sources")
 	var derived: Dictionary = a._derive(record,resolved.sources,career)
 	if not derived.ok: return derived
 	if enemy: derived.limits.magicka = npc.magicka
@@ -179,11 +181,17 @@ func _sources(record: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	if record.required_sources.is_empty(): return {"ok":true,"bindings":[]}
+	if record.has("magic_modifiers") and record.required_sources is Dictionary and record.required_sources.keys() == ["magic-timed"]: return {"ok":true,"bindings":[]}
 	if core._save_capture or not core.busy():
 		return {"ok":true,"bindings":a._bindings.get(record.actor,[])}
 	if not core.provider.has_method("native_actor_sources"): return fail("Real native CHAR source providers are required.","missing_character_sources")
 	var result: Variant = core.provider.native_actor_sources({"ticket":core.ticket(),"actor":record.actor,"required":record.required_sources.duplicate(true)})
 	return result if result is Dictionary and result.get("ok") == true and result.get("bindings") is Array else fail("Required native CHAR source providers are unavailable.","missing_character_sources")
+
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	for entry: Dictionary in payloads.get("base/character",{}).get("records",{}).values():
+		if entry.record.has("magic_modifiers") and not payloads.has("base/active-effects"): return fail("Current CHAR modifiers require their actual MAGIC owner state.")
+	return {"ok":true}
 
 func _enemy(record: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
@@ -201,7 +209,7 @@ func _enemy(record: Dictionary) -> Dictionary:
 	for id in a.Policy.SKILLS: skills[id] = mini(int(v.setup.skill_cap),int(v.setup.skill_per_level)*level+int(v.setup.skill_offset))
 	if not spells.is_empty():
 		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
-	if record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or record.required_sources != [] or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
+	if record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or (not record.required_sources.is_empty() and (not record.has("magic_modifiers") or not record.required_sources is Dictionary or record.required_sources.keys() != ["magic-timed"])) or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
 	return {"ok":true,"career":{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}},"magicka":0 if spells.is_empty() else int(v.setup.magicka_per_level)*level+int(v.setup.magicka_offset)}
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:

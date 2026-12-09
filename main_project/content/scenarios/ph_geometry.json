@@ -12,7 +12,7 @@
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
-        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false}]},
+        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false},{"spell":"starter-fortify-strength","source":"ph-starter-loadout","protected":false},{"spell":"starter-free-action","source":"ph-starter-loadout","protected":false},{"spell":"starter-silence","source":"ph-starter-loadout","protected":false}]},
         "actor": {
           "schema": "captured-actor-v1",
           "actor": "player",

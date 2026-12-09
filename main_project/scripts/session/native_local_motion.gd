@@ -73,7 +73,7 @@ func ground_restrictions(context: Dictionary) -> Dictionary:
 	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
 	var facts: Dictionary = _core.get_ref().actors.ground_capabilities(scope,actor)
 	if not facts.ok: return facts
-	var current := {"ok":true,"voluntary":facts.voluntary_allowed,"run":"allow"}
+	var current := {"ok":true,"voluntary":facts.voluntary_allowed and not _core.get_ref().timed_effects.statuses(actor).paralyzed,"run":"allow"}
 	if current != _restriction_facts:
 		_restriction_facts = current.duplicate(); _restriction_revision += 1
 	current.revision = _restriction_revision

@@ -1,0 +1,446 @@
+extends RefCounted
+## MAGIC's current continuous contributions; no completed cast/event history.
+const D = preload("res://scripts/magic/definitions.gd")
+const Rules = preload("res://scripts/data/timed_effect_rules.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const Clock = preload("res://scripts/time/calendar_clock.gd")
+const Calendar = preload("res://scripts/time/calendar.gd")
+var _core: WeakRef
+var _scope := ""
+var _states := {} # actor -> current contribution IDs/records only.
+var _mod_revisions := {} # Only actors with current numeric source contributions.
+var _serial := 0
+var _revision := 0
+var _models := {}
+var _content := -1
+var _change := {} # One coherent MAGIC/CHAR publication awaiting its consumer.
+var _application := {} # Assigned result until the actual delivery releases it.
+var _expiry := {} # Exact TIME dispatch/result until calendar_release_due.
+var _removal := {} # Explicit coordinator removal until its result is released.
+var _deadlines := {} # Per-recipient minima, rebuilt only for changed recipients.
+var _next_advance := Calendar.MAX
+var _next_freeze := Calendar.MAX
+var _retire_pending := {} # Defeated recipients awaiting the current vital consumer.
+var _hud_revision := 0
+var _hud_stamp := []
+var persistence: RefCounted
+var faults := {}
+var _publishing := false
+signal changed(actor: String)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/magic/timed_native.gd").new(self)
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"timed_effect_recovery","reason":reason}
+func bind(scope: String) -> void:
+	if _scope != scope: retire(_scope)
+	_scope = scope
+func model(id: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if c.magic.definitions == null: return fail("Timed definitions unavailable.")
+	var ticket: int = c.magic.definitions.content_ticket()
+	if ticket != _content: _models.clear(); _content = ticket
+	if not _models.has(id):
+		var read: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles",id)
+		if not read.ok or read.record.value.kind != "effect": return fail("Qualified timed model absent: "+id)
+		var p: Dictionary = preload("res://scripts/save/bounded_json.gd").normalize(read.record.value.value)
+		var timing: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles",p.timing)
+		if not timing.ok or timing.record.value.kind != "timing": return fail("Required timing profile absent.")
+		p["timing_profile"] = preload("res://scripts/save/bounded_json.gd").normalize(timing.record.value.value)
+		p["family"] = "timed"
+		_models[id] = p
+	return {"ok":true,"value":_models[id]}
+func service_binding() -> Dictionary:
+	return {"role":"magic-timed","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"disclosed_effects":true,"calendar_due_work":true,"calendar_schedule":{"id":"magic-timed","version":1,"after":[],"interacts":[]},"rest_participant":{"id":"magic-timed","version":1,"required":true,"fallback":"block","roles":["guard"]}}
+func ready() -> bool: return _scope == _core.get_ref().snapshot().session and not _scope.is_empty()
+func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty()
+func before_time() -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var retired := drain_retirements()
+	if not retired.ok: return retired
+	if not capture_ready(): return fail("Finish the outstanding effect boundary.")
+	if _states.is_empty(): return {"ok":true}
+	return c.provider.magic_actor_boundary({"session":_scope,"actor":c.player_actor})
+func before_activity(elapsed_ms: int) -> Dictionary:
+	if not capture_ready(): return fail("Complete the current effect boundary before simulated advancement.")
+	for records: Dictionary in _states.values():
+		for r: Dictionary in records.values():
+			if r.model.timing_profile.simulated == "freeze" and int(r.expires_ms) > Calendar.MAX-elapsed_ms-1: return fail("Frozen lifetime exceeds the supported clock endpoint.")
+	return {"ok":true}
+static func stat_rows(records: Dictionary) -> Array:
+	var effective := effective_ids(records)
+	var result := []
+	var ids: Array = records.keys(); ids.sort()
+	for id: String in ids:
+		var r: Dictionary = records[id]
+		if r.model.action != "fortify" or id not in effective: continue
+		result.append({"id":id,"kind":"attribute","target":r.model.attribute,"value":int(r.power)})
+		if r.model.cap_bonus > 0: result.append({"id":id+"-cap","kind":"cap","target":r.model.attribute,"value":int(r.model.cap_bonus)})
+	return result
+static func effective_ids(records: Dictionary) -> Array:
+	var winners := {}; var result := []
+	var ids: Array = records.keys(); ids.sort_custom(func(a, b): return int(records[a].order) < int(records[b].order))
+	for id: String in ids:
+		var r: Dictionary = records[id]
+		if r.model.stacking != "strongest": result.append(id); continue
+		var key: String = r.model.action+"/"+r.model.attribute
+		if not winners.has(key) or int(r.power) > int(records[winners[key]].power): winners[key] = id
+	result.append_array(winners.values())
+	return result
+func statuses(actor: String) -> Dictionary:
+	var flags := {"paralyzed":false,"silenced":false,"free_action":false}
+	var records: Dictionary = _states.get(actor,{})
+	for id: String in effective_ids(records):
+		match records[id].model.action:
+			"paralysis": flags.paralyzed = true
+			"silence": flags.silenced = true
+			"free-action": flags.free_action = true
+	flags.paralyzed = flags.paralyzed and not flags.free_action
+	return flags
+func modifier_projection(actor: String) -> Dictionary:
+	return {"schema":"magic-modifiers-v1","revision":int(_mod_revisions.get(actor,1)),"contributions":stat_rows(_states.get(actor,{}))}
+func numeric_revision(scope: String, actor: String) -> int: return int(_mod_revisions.get(actor,0)) if scope == _scope else 0
+func modifier_request_current(request: Dictionary) -> bool:
+	return ready() and not _change.is_empty() and _change.get("request") == request
+func _publish(actor: String, records: Dictionary, operation: String) -> Dictionary:
+	if _publishing: return fail("Effect publication is already inside a callback.")
+	_publishing = true
+	var result: Variant = _publish_change(actor,records,operation)
+	_publishing = false
+	return result if result is Dictionary else fail("Required source publication failed.")
+func _publish_change(actor: String, records: Dictionary, operation: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _change.is_empty():
+		if not ready() or _revision >= 9007199254740990: return fail("Retired effect scope or exhausted source cursor.")
+		_revision += 1
+		var before: Array = stat_rows(_states.get(actor,{})); var after: Array = stat_rows(records)
+		_change = {"actor":actor,"operation":operation,"records":records,"numeric":before != after,"published":false}
+		if _change.numeric:
+			_change.request = {"session":_scope,"actor":actor,"projection":{"schema":"magic-modifiers-v1","revision":_revision,"contributions":after}}
+	elif _change.actor != actor or _change.operation != operation: return fail("Another effect publication still needs recovery.")
+	if _change.numeric and not _change.has("token"):
+		var boundary: Dictionary = c.provider.magic_actor_boundary({"session":_scope,"actor":actor})
+		if not boundary.get("ok",false): return boundary
+		var prepared: Dictionary = c.actors.magic_modifiers.prepare(self,_change.request)
+		if not prepared.ok: return prepared
+		if _change.is_empty() or not ready() or not c.actors._actors.has(actor): return fail("Recipient retired during modifier preparation.")
+		_change.token = prepared.token
+	if not _change.published:
+		if records.is_empty(): _states.erase(actor)
+		else: _states[actor] = _change.records
+		_change.published = true
+		if _change.numeric:
+			if _change.request.projection.contributions.is_empty(): _mod_revisions.erase(actor)
+			else: _mod_revisions[actor] = _change.request.projection.revision
+	if _change.numeric:
+		var token: Dictionary = _change.token
+		var committed: Dictionary = c.actors.magic_modifiers.commit(self,token)
+		if not committed.ok: return committed
+		var released: Dictionary = c.actors.magic_modifiers.release(self,token)
+		if not released.ok: return released
+	_reindex(actor)
+	_change.clear(); changed.emit(actor)
+	return {"ok":true}
+func duration(entry: Dictionary, level: int) -> Dictionary:
+	var read := model(entry.effect)
+	if not read.ok: return read
+	var d: Dictionary = entry.settings.duration
+	var units: int = int(d.base)+int(d.plus)*(level/int(d.per_level))
+	if units > int(read.value.maximum_units): return fail("Resolved duration exceeds its supported family domain.")
+	var span := _span(units,read.value.timing_profile)
+	if not span.ok or int(span.whole) > Calendar.MAX-int(_core.get_ref().calendar.query().timestamp)-1: return fail("Resolved lifetime exceeds the supported clock domain.")
+	return {"ok":true,"units":units}
+func ai_useful(scope: String, caster: String, target: String, entry: Dictionary, purpose: Dictionary) -> Dictionary:
+	if scope != _scope: return fail("Current timed utility scope required.")
+	var read := model(entry.effect)
+	if not read.ok: return read
+	var p: Dictionary = read.value
+	var useful := false
+	if p.action in ["fortify","free-action"] and purpose.purpose == "buff-self" and caster == target:
+		useful = true
+		var now: int = _core.get_ref().calendar.query().timestamp
+		var warning := _span(int(p.warning_units),p.timing_profile)
+		if not warning.ok: return warning
+		var warning_ms: int = int(warning.whole)+(1 if int(warning.fraction) > 0 else 0)
+		for r: Dictionary in _states.get(target,{}).values():
+			if r.effect == entry.effect and _due(r)-now > warning_ms: useful = false
+		if p.action == "fortify":
+			var attribute: Dictionary = _core.get_ref().actors.attribute_projection(scope,target,p.attribute)
+			if not attribute.ok: return attribute
+			if attribute.live >= attribute.cap and p.cap_bonus == 0: useful = false
+	elif purpose.purpose == "harm":
+		if p.action == "paralysis": useful = not statuses(target).paralyzed
+		elif p.action == "silence": useful = not statuses(target).silenced
+	return {"ok":true,"useful":useful}
+func _span(units: int, profile: Dictionary) -> Dictionary:
+	var ms: int = units*int(profile.unit_ms)
+	if profile.clock == "calendar": return {"ok":true,"whole":ms,"fraction":0}
+	# Calendar's checked multiplication preserves fractions and rejects overflow.
+	return Clock.product(ms,int(_core.get_ref().calendar.query().rate_units)*1000000,0)
+func _source(payload: Dictionary, entry: Dictionary, percentage: int) -> String:
+	return Hash.digest([payload.caster,payload.selection.entry,payload.selection.fingerprint,entry.effect,entry.variant,payload.power.level,percentage])
+func incumbent(payload: Dictionary, entry: Dictionary, percentage: int) -> Dictionary:
+	var key := _source(payload,entry,percentage)
+	for r: Dictionary in _states.get(payload.get("target",""),{}).values():
+		if r.source == key: return r
+	return {}
+func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _publishing or owner != c.health_effects or not owner.timed_operation_current(operation) or not ready(): return fail("Actual admitted MAGIC delivery required.")
+	if not _application.is_empty():
+		if _application.operation != operation: return fail("Previous application still needs its consumer.")
+		if not _application.get("published",true):
+			var vital: Dictionary = c.actors.vital_projection(_scope,target)
+			if not vital.ok or vital.zero_health:
+				c.actors.magic_modifiers.retire_recipient(self,_scope,target)
+				if _change.get("actor") == target: _change.clear()
+				_application.clear(); return _ordinary_application(operation,"recipient-retired")
+			var continued := _publish(target,_application.records,operation)
+			if not continued.ok: return continued
+			_application.published = true; _application.erase("records")
+		return _application.result.duplicate(true)
+	if not _removal.is_empty(): return fail("Explicit removal still needs its consumer.")
+	var read := model(entry.effect)
+	if not read.ok: return read
+	var p: Dictionary = read.value
+	if p.action == "fortify" and power == 0 and p.cap_bonus == 0: return _ordinary_application(operation,"no-effect")
+	if p.action == "paralysis" and statuses(target).free_action:
+		_application = {"operation":operation,"result":{"ok":true,"kind":"protected","actual":0}}; return _application.result.duplicate(true)
+	var measured := duration(entry,int(payload.power.level))
+	if not measured.ok: return measured
+	if measured.units == 0:
+		_application = {"operation":operation,"result":{"ok":true,"kind":"zero-duration","actual":0}}; return _application.result.duplicate(true)
+	var span := _span(measured.units,p.timing_profile)
+	if not span.ok: return fail("Timed lifetime exceeds the clock domain.")
+	var clock: Dictionary = c.calendar.query()
+	var start: int = clock.timestamp
+	var fraction: int = clock.fraction if p.timing_profile.alignment == "relative" else 0
+	if p.timing_profile.alignment == "shared": start -= start%int(p.timing_profile.unit_ms)
+	if span.whole > Calendar.MAX-start-1: return _ordinary_application(operation,"lifetime-limit")
+	var expires: int = start+int(span.whole)+(fraction+int(span.fraction))/Clock.FRACTION_SCALE
+	var expires_fraction: int = (fraction+int(span.fraction))%Clock.FRACTION_SCALE
+	var records: Dictionary = _states.get(target,{}).duplicate(true)
+	var source := _source(payload,entry,percentage)
+	var matched := ""
+	for id: String in records:
+		if records[id].source == source: matched = id; break
+	var merge: bool = not matched.is_empty() and p.stacking in ["extend","refresh"]
+	if merge:
+		var old: Dictionary = records[matched]
+		if p.stacking == "extend":
+			if span.whole > Calendar.MAX-int(old.expires_ms)-1: return _ordinary_application(operation,"lifetime-limit")
+			expires = int(old.expires_ms)+int(span.whole)+(int(old.expires_fraction)+int(span.fraction))/Clock.FRACTION_SCALE
+			expires_fraction = (int(old.expires_fraction)+int(span.fraction))%Clock.FRACTION_SCALE
+		if expires > int(old.expires_ms) or (expires == int(old.expires_ms) and expires_fraction > int(old.expires_fraction)):
+			old.expires_ms = expires; old.expires_fraction = expires_fraction
+	else:
+		if p.stacking == "replace" and not matched.is_empty(): records.erase(matched)
+		if records.size() >= 128: return _ordinary_application(operation,"contribution-limit")
+		if _serial >= 9007199254740990: return _ordinary_application(operation,"identity-exhausted")
+		_serial += 1
+		var id := "timed-"+str(_serial)
+		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+	if not fits_stats(target,records): return _ordinary_application(operation,"modifier-domain")
+	_application = {"operation":operation,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
+	var published := _publish(target,records,operation)
+	if not published.ok: return published
+	_application.published = true; _application.erase("records")
+	return _application.result.duplicate(true)
+func _ordinary_application(operation: String, kind: String) -> Dictionary:
+	_application = {"operation":operation,"published":true,"result":{"ok":true,"kind":kind,"actual":0}}
+	return _application.result.duplicate(true)
+func fits_stats(actor: String, records: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	var old := {}
+	for row: Dictionary in stat_rows(_states.get(actor,{})):
+		var key: String = row.kind+"/"+row.target
+		old[key] = int(old.get(key,0))+int(row.value)
+	var sum := {}
+	for row: Dictionary in potential_stat_rows(records): sum[row.kind+"/"+row.target] = row.value
+	for attribute: String in Rules.ATTRIBUTES:
+		var read: Dictionary = c.actors.attribute_projection(_scope,actor,attribute)
+		if not read.ok: return false
+		for kind in ["attribute","cap"]:
+			var key: String = kind+"/"+attribute
+			var value: int = int(read.raw if kind == "attribute" else read.cap)-int(old.get(key,0))+int(sum.get(key,0))
+			if value > c.actors.MAXIMUM or value < 0: return false
+	return true
+## Safe envelope includes weaker strongest-only sources that can later resume.
+static func potential_stat_rows(records: Dictionary) -> Array:
+	var sum := {}; var strongest := {}
+	for r: Dictionary in records.values():
+		if r.model.action != "fortify": continue
+		for pair in [["attribute",int(r.power)],["cap",int(r.model.cap_bonus)]]:
+			var key: String = pair[0]+"/"+r.model.attribute
+			if r.model.stacking == "strongest": strongest[key] = maxi(int(strongest.get(key,0)),pair[1])
+			else: sum[key] = int(sum.get(key,0))+int(pair[1])
+	var result := []
+	for attribute: String in Rules.ATTRIBUTES:
+		for kind in ["attribute","cap"]:
+			var key: String = kind+"/"+attribute
+			result.append({"kind":kind,"target":attribute,"value":int(sum.get(key,0))+int(strongest.get(key,0))})
+	return result
+## Explicit current coordinator operation; no default Dispel/Cure eligibility is invented.
+func remove_contributions(owner: Object, request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _publishing or owner != c.provider or not ready() or not c.snapshot().ready or not D.keys(request,["session","actor","operation","ids"]) or request.session != _scope or not D.IDs.valid_id(request.actor) or not D.IDs.valid_id(request.operation) or not D.ids(request.ids) or request.ids.size() > 128: return fail("Current coordinator and explicit current contribution selection required.")
+	if _removal.is_empty() and not _change.is_empty(): return fail("A previous source publication still needs recovery.")
+	if not _application.is_empty() or not _expiry.is_empty(): return fail("Finish current effect delivery before explicit removal.")
+	if _removal.is_empty():
+		var records: Dictionary = _states.get(request.actor,{}).duplicate(true)
+		var removed := []
+		for id: String in request.ids:
+			if records.has(id): records.erase(id); removed.append(id)
+		_removal = {"request":request.duplicate(true),"records":records,"removed":removed}
+	elif _removal.request != request: return fail("Another removal still needs its consumer.")
+	if _removal.has("result"): return _removal.result.duplicate(true)
+	if not _removal.removed.is_empty():
+		var published := _publish(request.actor,_removal.records,request.operation)
+		if not published.ok: return published
+	_removal.result = {"ok":true,"removed":_removal.removed.duplicate()}
+	_removal.erase("records")
+	return _removal.result.duplicate(true)
+func release_removal(owner: Object, request: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().provider or _removal.get("request") != request or not _removal.has("result"): return fail("Exact fulfilled removal required before release.")
+	_removal.clear(); return {"ok":true}
+func release_application(owner: Object, operation: String) -> Dictionary:
+	if owner != _core.get_ref().health_effects or _application.get("operation") != operation: return fail("Exact assigned application result required.")
+	_application.clear(); return {"ok":true}
+func calendar_schedule_current(scope: String, version: int) -> bool: return scope == _scope and version == 1 and ready()
+func _due(r: Dictionary) -> int: return int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0)
+func calendar_next_due(packet: Dictionary) -> Dictionary:
+	var due: int = mini(_next_advance,_next_freeze) if packet.reason == "eligible-simulation" else _next_advance
+	if due > int(packet.endpoint): return {"kind":"none"}
+	return {"kind":"due","timestamp":due,"occurrence":"expiry-"+str(due),"revision":_revision}
+func calendar_due_current(packet: Dictionary) -> Dictionary:
+	return {"kind":"current","revision":_revision} if packet.revision == _revision else {"kind":"stale"}
+func calendar_apply_due(packet: Dictionary) -> Dictionary:
+	if not _due_authorized(packet,false) or not ready() or packet.session != _scope: return fail("Exact current TIME expiry boundary required.")
+	if _expiry.is_empty():
+		if packet.revision != _revision: return fail("Expiry projection changed before commitment.")
+		var actors := []
+		for actor: String in _deadlines:
+			if int(_deadlines[actor].advance) <= int(packet.timestamp) or (packet.reason == "eligible-simulation" and int(_deadlines[actor].freeze) <= int(packet.timestamp)): actors.append(actor)
+		actors.sort()
+		_expiry = {"packet":packet.duplicate(true),"actors":actors,"index":0}
+	elif _expiry.packet != packet: return fail("Finish the assigned expiry first.")
+	if _expiry.has("outcome"): return _expiry.outcome.duplicate(true)
+	while _expiry.index < _expiry.actors.size():
+		var actor: String = _expiry.actors[_expiry.index]
+		var records: Dictionary = _states.get(actor,{}).duplicate(true)
+		var changed_any := false
+		for id: String in records.keys():
+			if _due(records[id]) <= int(packet.timestamp) and (packet.reason == "eligible-simulation" or records[id].model.timing_profile.simulated != "freeze"): records.erase(id); changed_any = true
+		if changed_any or not _change.is_empty():
+			var published := _publish(actor,records,"expiry-"+str(packet.operation)+"-"+actor)
+			if not published.ok: return published
+		_expiry.index += 1
+	var c: RefCounted = _core.get_ref()
+	var outcome: Dictionary = packet.duplicate(true)
+	outcome.kind = "interrupted" if packet.reason != "eligible-simulation" and statuses(c.player_actor).paralyzed else "completed"
+	_expiry.outcome = outcome
+	if faults.get("after_expiry",false):
+		faults.erase("after_expiry"); return fail("Assigned expiry result awaits TIME reconciliation.")
+	return outcome.duplicate(true)
+func calendar_due_outcome(packet: Dictionary) -> Dictionary:
+	if not _due_authorized(packet,false): return fail("Exact uncertain TIME dispatch required.")
+	if _expiry.get("packet") != packet:
+		var outcome: Dictionary = packet.duplicate(true); outcome.kind = "not-applied"; outcome["retry_authorized"] = true; return outcome
+	return _expiry.outcome.duplicate(true) if _expiry.has("outcome") else calendar_apply_due(packet)
+func calendar_release_due(packet: Dictionary) -> Dictionary:
+	if not _due_authorized(packet,true) or _expiry.get("packet") != packet or not _expiry.has("outcome"): return fail("Fulfilled exact expiry required.")
+	_expiry.clear(); return {"ok":true}
+func _due_authorized(packet: Dictionary, releasing: bool) -> bool:
+	var scheduler: RefCounted = _core.get_ref().calendar.scheduler
+	return not _publishing and ready() and scheduler._running and scheduler.active() and scheduler.bindings.has("magic-timed") and packet.get("owner") == "magic-timed" and scheduler.bindings["magic-timed"].provider.get_ref() == self and scheduler.operation.get("release" if releasing else "uncertain") == packet
+func rest_current(scope: String, version: int) -> bool: return calendar_schedule_current(scope,version)
+func rest_query(_packet: Dictionary) -> Dictionary:
+	return {"kind":"blocked" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "allowed","revision":_revision,"reason":"restricted" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "complete","cutoff":-1}
+func actor_removed(scope: String, actor: String) -> void:
+	if scope != _scope: return
+	if _change.get("actor") == actor: _change.clear()
+	if _removal.get("request",{}).get("actor") == actor:
+		_removal.result = {"ok":true,"removed":_removal.removed.duplicate(),"kind":"recipient-retired"}; _removal.erase("records")
+	_states.erase(actor); _mod_revisions.erase(actor); _retire_pending.erase(actor); _reindex(actor)
+func actor_defeated(event: Dictionary) -> void:
+	if event.session == _scope and _states.has(event.actor): _retire_pending[event.actor] = true
+func drain_retirements() -> Dictionary:
+	if not _application.is_empty() or not _expiry.is_empty(): return {"ok":true}
+	var c: RefCounted = _core.get_ref()
+	for actor: String in _retire_pending.keys():
+		if c.actors._actors.has(actor):
+			var result := _publish(actor,{},"recipient-retirement-"+actor)
+			if not result.ok: return result
+		else: actor_removed(_scope,actor)
+		_retire_pending.erase(actor)
+	return {"ok":true}
+func disclosed_effects_revision(scope: String, actor: String) -> int:
+	if scope != _scope or actor != _core.get_ref().player_actor: return -1
+	var clock: Dictionary = _core.get_ref().calendar.query()
+	var stamp := [_revision,int(clock.timestamp)/1000]
+	if stamp != _hud_stamp:
+		_hud_stamp = stamp; _hud_revision = (_hud_revision+1)%1000000000
+	return _hud_revision
+func disclosed_effects(scope: String, actor: String) -> Dictionary:
+	var revision := disclosed_effects_revision(scope,actor)
+	if revision < 0: return {}
+	var c: RefCounted = _core.get_ref()
+	var now: int = c.calendar.query().timestamp
+	var records: Dictionary = _states.get(actor,{})
+	var effective := effective_ids(records)
+	var flags := statuses(actor)
+	var groups := {}
+	var ids: Array = records.keys(); ids.sort_custom(func(a,b): return int(records[a].order) < int(records[b].order))
+	for id: String in ids:
+		var r: Dictionary = records[id]
+		var key: String = r.source
+		if not groups.has(key):
+			var spell: Dictionary = c.magic.definition(r.spell)
+			groups[key] = {"id":key,"label":spell.spell.name if r.caster == actor and spell.ok else "Magical effect","icon":"","compact":true,"components":[]}
+		var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
+		var left: int = maxi(0,_due(r)-now)
+		var unit: Dictionary = _span(1,r.model.timing_profile)
+		var unit_ms: int = maxi(1,int(unit.get("whole",1)))
+		var remaining: int = left/unit_ms+(1 if left%unit_ms > 0 else 0)
+		var lifetime: String = str(remaining)+(" round" if remaining == 1 else " rounds")
+		if r.model.timing_profile.alignment != "shared":
+			var seconds: int = left/1000+(1 if left%1000 > 0 else 0)
+			if r.model.timing_profile.clock == "gameplay":
+				var rate: int = c.calendar.query().rate_units
+				var remainder: int = (left%rate)*1000
+				seconds = (left/rate)*1000+remainder/rate+(1 if remainder%rate > 0 else 0)
+			lifetime = str(seconds)+(" gameplay second" if seconds == 1 else " gameplay seconds") if r.model.timing_profile.clock == "gameplay" else str(seconds)+(" second" if seconds == 1 else " seconds")
+		var suppressed: bool = id not in effective or (r.model.action == "paralysis" and flags.free_action)
+		var warning: bool = remaining <= int(r.model.warning_units) and not suppressed
+		if warning and r.model.action != "fortify":
+			for other: Dictionary in records.values():
+				if other.model.action == r.model.action and _due(other) > _due(r): warning = false
+		groups[key].components.append({"id":id,"label":read.record.value.label if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
+	return {"schema":"disclosed-effects-v1","revision":revision,"groups":groups.values()}
+func _reindex(actor: String) -> void:
+	var next := {"advance":Calendar.MAX,"freeze":Calendar.MAX}
+	for r: Dictionary in _states.get(actor,{}).values():
+		var mode: String = r.model.timing_profile.simulated
+		next[mode] = mini(int(next[mode]),_due(r))
+	if _states.has(actor): _deadlines[actor] = next
+	else: _deadlines.erase(actor)
+	_next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
+	for row: Dictionary in _deadlines.values():
+		_next_advance = mini(_next_advance,int(row.advance)); _next_freeze = mini(_next_freeze,int(row.freeze))
+func rebuild_index() -> void:
+	_deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
+	for actor: String in _states: _reindex(actor)
+func time_committed(event: Dictionary) -> void:
+	if not _core.get_ref().calendar.timed_notification_current(self,event) or event.get("session") != _scope or event.get("reason") == "eligible-simulation": return
+	var elapsed: int = int(event.new)-int(event.old)
+	for actor: String in _states:
+		var moved := false
+		for r: Dictionary in _states[actor].values():
+			if r.model.timing_profile.simulated == "freeze": r.expires_ms += elapsed; moved = true
+		if moved: _reindex(actor)
+func retire(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _states.clear(); _mod_revisions.clear(); _change.clear(); _application.clear(); _expiry.clear(); _serial = 0; _revision = 0
+	_removal.clear()
+	_publishing = false
+	_deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
+	_retire_pending.clear(); _hud_revision = 0; _hud_stamp = []

@@ -9,7 +9,7 @@ func context(scope: String, actor: String, restrictions: Dictionary, environment
 	var view: Dictionary = a.vital_projection(scope,actor)
 	if not view.ok or view.zero_health: return fail("Living current actor required.")
 	var record: Dictionary = a._actors[actor].record
-	if not record.required_sources.is_empty() or not record.obligations.is_empty(): return fail("Required effective rest sources are not resolved.")
+	if not a.qualified_magic_sources(record) or not record.obligations.is_empty(): return fail("Required effective rest sources are not resolved.")
 	var rapid := "none"
 	var no_magicka := false
 	if not record.choices.custom_career.is_empty():

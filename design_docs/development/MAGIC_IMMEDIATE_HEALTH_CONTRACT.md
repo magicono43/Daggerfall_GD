@@ -22,7 +22,10 @@ and data aliases can use them under validated `magic.health:profiles` /
 `magic-health-v1` models and matching `magic.casting` school/cost models. Existing
 add/replace/patch, captured loose precedence and locked publication remain in use.
 Magnitude is required; optional on-cast chance is supported. Duration components
-are rejected by this immediate family. Free Action remains unavailable.
+are rejected by this immediate family. The subsequent
+[timed-family extension](MAGIC_TIMED_EFFECTS_CONTRACT.md) enables fortification,
+Paralysis, Silence and Free Action through the same admitted delivery, with its
+own models and lifetime owner. The earlier immediate-only limit is historical.
 
 The [December9 mod review](evidence/MAGIC-MOD-SUPPORT-2026-12-09.md) repairs shared
 native/classic identity collisions and required PH grant validation, plus affected

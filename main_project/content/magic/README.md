@@ -12,6 +12,7 @@ references. There is no record-deletion or implicit list-merge operation.
 | `magic.definitions` / `catalog` | `magic-definitions-v1` / `data.magic-definitions-v1` | Effect/variant IDs, labels, supported settings/targets/elements, explicit classic mappings, recipes/eligibility metadata, native spells, book-access policy |
 | `magic.casting` / `profiles` | `magic-casting-v1` / `data.magic-casting-v1` | School/component cost models; complete quote, timing, interruption, practice, automatic-selection, NPC payment, delivery and hand-art policy |
 | `magic.health` / `profiles` | `magic-health-v1` / `data.magic-health-v1` | Immediate heal/damage aliases, recipients, save modifier, racial/NPC defense parameters and supported innate absorption |
+| `magic.timed` / `profiles` | `magic-timed-v1` / `data.magic-timed-v1` | Attribute fortification, Paralysis, Silence, Free Action; explicit continuous lifetime and overlap profiles |
 | `av.spells` / `profiles` | `spell-presentation-v1` / `data.spell-presentation-v1` | Element/exact-spell mappings, classic or exported sprite sequences, size/cadence/accessibility tags, cast/impact clips and existing audio routes, finite cosmetic budgets |
 | `ui.spellbook` / `profiles` | `spellbook-profile-v1` / `data.spellbook-profile-v1` | Stock view selection, complete control/field geometry, captions/messages and ordered supported sorts |
 | `item-spell.inputs` / `catalog` | `item-spell-inputs-v1` / `data.item-spell-inputs-v1` | Structurally validated classic spell source records; MAGIC performs separate complete conversion/provider checks |
@@ -23,6 +24,61 @@ Patches merge **top-level record fields only**. Supplying `effects`, `labels`,
 complete required contents. In particular the `value` inside casting/health
 policy records is a complete policy object, not a dotted-path/deep patch.
 Contributor/field provenance remains available through DATA queries.
+
+## Timed buffs and debuffs
+
+`timed.json`, `timed_spells.json` and `timed_costs.json` show complete matching
+models, definitions/variants/spells and costs. A timed effect uses the reserved
+first-party provider `magic.timed-fortify`, `magic.timed-paralysis`,
+`magic.timed-silence` or `magic.timed-free-action`, version `1.0.0`. A definition
+requires `duration`; fortification also requires `magnitude`. Optional `chance`
+uses ordinary admission. Provider names alone do not authorize another family.
+
+An effect model declares action, school, living-recipient rule, save adjustment,
+attribute (or `none`), explicit nonnegative cap contribution, timing ID, stacking
+policy, maximum duration units and warning units. Duration uses
+`base + plus * floor(captured_level / per_level)`. Zero duration is an ordinary
+no-effect result. Unsafe duration/magnitude rejects preparation before payment.
+Cap-hidden value contributions remain active; larger capacity does not refill
+resources. Loss of capacity clamps only current excess through CHAR.
+
+Timing models declare `clock` (`calendar` or `gameplay`), `alignment` (`shared`
+or `relative`), `unit_ms` (1–86400000) and `simulated` (`advance` or `freeze`).
+The baseline uses globally shared 60000-game-ms rounds. Gameplay clocks require
+relative alignment and calendar rate >=1 in this bounded millisecond bridge;
+freeze requires relative alignment. Ordinary suspension advances neither clock.
+Explicit rest/loiter advances calendar timers and gameplay timers at the locked
+normal conversion rate, or preserves a declared frozen relative lifetime.
+Due dispatch rounds fractional game milliseconds upward, by less than 1 ms.
+Changing the normal rate while restoring an active gameplay timer requires the
+original configuration until explicit timing conversion is implemented.
+
+`extend` and `refresh` merge only a compatible caster/learned source/spell/
+effect/variant/captured-level/defense result. They preserve accepted power;
+extension adds lifetime, refresh keeps the later expiry. `replace` replaces that
+source with new resolved power. `independent` retains separate contributions;
+`strongest` selects the greatest accepted power per action/attribute, keeping
+the older winner on ties. Suppressed weaker sources continue aging and may
+resume without another activation. Different sources never silently merge.
+The current bound is128 live contributions per recipient, with explicit ordinary
+limit outcomes rather than an unbounded receipt history.
+
+Free Action suppresses existing Paralysis and prevents new ordinary Paralysis.
+It does not cure accepted paralysis. Suppressed paralysis ages and can resume
+when protection ends. Silence blocks ordinary spell readiness/release; Paralysis
+blocks voluntary movement/combat while forced motion and gravity remain live.
+The shared enemy API and actual AI use the same owners; `npc.spellcasting`
+purposes support `buff-self` for fortification/Free Action and `harm` for supported
+controls. Pure usefulness reads consume no RNG or hidden defense knowledge.
+
+Native saves preserve current sources/power/timing and CHAR's matching applied
+projection. Missing required timed state/providers or changed models fail
+explicitly before outgoing-session replacement. Restore grants no fresh bonus,
+payment, practice, roll or cast. In-flight effect settlement blocks capture.
+Explicit coordinator removal selects current contribution IDs and releases its
+assigned result; generic Dispel/Cure eligibility, periodic effects and constant
+sources are outside this delivery. See the
+[owner contract](../../../design_docs/development/MAGIC_TIMED_EFFECTS_CONTRACT.md).
 
 ## Add a usable healing or damage spell
 

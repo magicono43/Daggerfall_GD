@@ -8,8 +8,15 @@ const MAXIMUM := 1000000000
 var definitions: RefCounted
 var rest: RefCounted
 var _core: WeakRef
+var magic_modifiers: RefCounted = preload("res://scripts/char/magic_modifiers.gd").new(self)
 var _actors: Dictionary = {}
 const ENCOUNTER_PREVENTION := "m2-no-effects-prevention-v1"
+func qualified_magic_sources(record: Dictionary) -> bool:
+	if record.required_sources.is_empty(): return not record.has("magic_modifiers")
+	# Values/hashes are checked on typed publication and native linking. Hot
+	# consumers need only the actual owner's current scoped source revision.
+	if not record.has("magic_modifiers") or not record.required_sources is Dictionary or record.required_sources.keys() != ["magic-timed"]: return false
+	return int(record.required_sources["magic-timed"].revision) == int(record.magic_modifiers.revision) and _core.get_ref().timed_effects.numeric_revision(record.session,record.actor) == int(record.magic_modifiers.revision)
 
 ## Bounded physical scenarios have an actual checked CHAR prevention directory.
 ## Missing collaborators never become a permissive default: any required source,
@@ -20,7 +27,7 @@ func lethal_sources(context: Dictionary) -> Dictionary:
 	if core == null or context.get("step") != "catalog" or not core.lethal_resolution_current(r.get("session",""),self) or not _actors.has(r.get("actor")): return fail("Current encounter lethal event required.")
 	var record: Dictionary = _actors[r.actor].record
 	if record.get("lethal",{}).get("active") != {"caller":r.get("caller"),"operation":r.get("operation")} or record.lethal.events.get(r.get("caller"),{}).get(r.get("operation"),{}).get("request") != r: return fail("Exact retained lethal event required.")
-	if not record.required_sources.is_empty() or not record.obligations.is_empty() or not core.items.ordinary_encounter_state(r.session).ok or not core.world.unclaimed_physical_context(r.session).ok: return fail("Required prevention source owner is unavailable for this physical scenario.")
+	if not qualified_magic_sources(record) or not record.obligations.is_empty() or not core.items.ordinary_encounter_state(r.session).ok or not core.world.unclaimed_physical_context(r.session).ok: return fail("Required prevention source owner is unavailable for this physical scenario.")
 	return {"ok":true,"provider":ENCOUNTER_PREVENTION,"revision":record.revision,"sources":[]}
 func physical_prevention_service() -> Dictionary:
 	return {"role":"physical-death-directory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":self,"death_prevention":ENCOUNTER_PREVENTION}
@@ -32,7 +39,7 @@ func lethal_consume(_context: Dictionary) -> Dictionary: return fail("No prevent
 func encounter_capabilities(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var record: Dictionary = _actors[actor].record
-	if not record.get("required_sources",[]).is_empty() or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
+	if not qualified_magic_sources(record) or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
 	return {"ok":true,"living":record.current.health != 0,"voluntary":record.current.health != 0 and record.current.fatigue != 0 and Activity.unresolved(record) == 0 and record.get("lethal",{}).get("active",{}).is_empty()}
 var _bindings: Dictionary = {}
 var _operation: Dictionary = {}
@@ -283,6 +290,7 @@ func enemy_properties(scope: String, actor: String) -> Dictionary:
 func remove_enemy(owner: RefCounted, scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.enemies or not _enemy_candidates.has(actor) or _enemy_candidates[actor].entry.record.session != scope: return false
+	magic_modifiers._retire_actor(scope,actor)
 	_enemy_candidates.erase(actor)
 	_actors.erase(actor)
 	_bindings.erase(actor)
@@ -540,6 +548,7 @@ func _source_receipts(sources: Dictionary) -> Dictionary:
 	return result
 
 func _derive(record: Dictionary, sources: Dictionary, career: Dictionary) -> Dictionary:
+	sources = preload("res://scripts/char/magic_modifiers.gd").include(record,sources)
 	var attributes := {}
 	var skills := {}
 	for id in record.attributes:
@@ -638,6 +647,7 @@ func reconcile(scope: String, ticket: Dictionary, actor: String, revision: int, 
 	var previous: Dictionary = _actors[actor]
 	var resolved := _resolve(_bindings[actor],previous.derived.sources)
 	if not resolved.ok: return _end(resolved)
+	resolved.sources = preload("res://scripts/char/magic_modifiers.gd").include(previous.record,resolved.sources)
 	if resolved.sources == previous.derived.sources: return _end({"ok":true,"unchanged":true,"revision":revision})
 	if revision >= MAXIMUM: return _end(fail("Actor revision space exhausted; no update published.","overflow"))
 	var record: Dictionary = previous.record.duplicate(true)
@@ -746,7 +756,7 @@ func native_ground_traits(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
 	var record: Dictionary = _actors[actor].record
-	if not record.required_sources.is_empty(): return fail("Qualified effective trait source required.")
+	if not qualified_magic_sources(record): return fail("Qualified effective trait source required.")
 	var athletic := false
 	if not record.choices.custom_career.is_empty(): athletic = "athleticism" in record.choices.custom_career.traits
 	else:
@@ -797,6 +807,9 @@ func vital_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"actor":actor,"session":scope,"content":entry.record.content,"revision":entry.record.revision,"current":entry.record.current.duplicate(),"maximum":entry.derived.limits.duplicate(),"units":entry.derived.units.duplicate(),"pending_outcomes":Activity.unresolved(entry.record),"zero_health":entry.record.current.health == 0,"zero_fatigue":entry.record.current.fatigue == 0}
 
 ## Current caster power/cost inputs, detached without copying processing records.
+func attribute_projection(scope: String, actor: String, attribute: String) -> Dictionary:
+	if not _current_actor(scope,actor) or not _actors[actor].derived.attributes.has(attribute): return fail("Current actor attribute required.")
+	return {"ok":true}.merged(_actors[actor].derived.attributes[attribute].duplicate())
 func magic_context(scope: String, actor: String, schools: Array) -> Dictionary:
 	var vital := vital_projection(scope,actor)
 	if not vital.ok: return vital

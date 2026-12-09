@@ -51,16 +51,16 @@ func _pair(r: Dictionary, first: String, second: String) -> Dictionary:
 	return {"a":actors.encounter_capabilities(_scope,r.get(first,"")),"b":actors.encounter_capabilities(_scope,r.get(second,"")),"context":context}
 func physical_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"interrupt":false,"provenance":"Actual CHAR voluntary state; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"interrupt":false,"provenance":"Actual CHAR voluntary state; validated no-effects encounter"} if a.ok else a
 func player_attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":false,"climbing":_shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"casting":_core.get_ref().casting.casting(r.actor),"ready_spell":_core.get_ref().casting.readied(r.actor),"disabled":not a.voluntary,"provenance":"Actual CHAR/MOVE/MAGIC; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"climbing":_shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"casting":_core.get_ref().casting.casting(r.actor),"ready_spell":_core.get_ref().casting.readied(r.actor),"disabled":not a.voluntary,"provenance":"Actual CHAR/MOVE/MAGIC; validated no-effects encounter"} if a.ok else a
 func player_abort_ready_spell(r: Dictionary) -> Dictionary: return _core.get_ref().casting.cancel(r.get("session",""),r.get("actor",""),_core.get_ref().casting.ready_context(r.get("session",""),r.get("actor","")))
 func player_attack_marker(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":false,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
 func attack_resolve(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_door(r: Dictionary) -> Dictionary:
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()
@@ -145,7 +145,7 @@ func perception_outcome(r: Dictionary) -> Dictionary:
 func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if event.session != _scope or not core.health_effects.outcome_current(event): return fail("Current actual spell outcome required.")
-	if event.action != "damage" or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
+	if event.action not in ["damage","paralysis","silence"] or event.actual <= 0 or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
 	var reacted: Dictionary = core.sensing.hostile_outcome(self,event.operation)
 	if not reacted.ok: return reacted
 	return {"ok":true}
@@ -173,8 +173,8 @@ func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 		var observer: Dictionary = core.sensing._pose(r.actor,seen.layout_ticket)
 		var level: Dictionary = core.actors.enemy_generation_context(_scope,r.target)
 		if not target.ok or not observer.ok or not level.ok: return fail("Observed owner facts unavailable.")
-		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":false,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
-	return {"ok":true,"paralyzed":not a.voluntary,"knockback":core.movement.knocked_back(r.actor),"mode":"profile","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; resolved locomotion profile; no required effects"}
+		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":core.timed_effects.statuses(r.target).paralyzed,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
+	return {"ok":true,"paralyzed":not a.voluntary or core.timed_effects.statuses(r.actor).paralyzed,"knockback":core.movement.knocked_back(r.actor),"mode":"profile","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; resolved locomotion profile; no required effects"}
 func movement_media(r: Dictionary) -> Dictionary:
 	var context := _context(r.get("session",""))
 	return _media_facts(r,context)

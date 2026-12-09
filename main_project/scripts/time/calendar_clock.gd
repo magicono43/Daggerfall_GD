@@ -26,6 +26,8 @@ var _scheduled_receipts: Dictionary = {}
 var _content_ticket := -1
 var _definitions_id := 0
 var _restored := false
+var _continuous_effects := false # Qualified built-in expiry-only composition, not arbitrary due owners.
+var _notification := {} # Only while synchronous committed listeners consume it.
 var _fresh_origin := 0 # Absolute calendar ms; fresh activity uses elapsed ms.
 
 static func compatibility(policy: Dictionary) -> String:
@@ -125,10 +127,11 @@ func bind_activities(services: Array) -> Dictionary:
 	_activities = bindings
 	_required_work = required
 	var declared: Array = services.filter(func(service): return service.get("calendar_due_work",false))
+	_continuous_effects = declared.size() == 1 and declared[0].get("provider") == core.timed_effects
 	if not declared.is_empty() and declared.all(func(service): return service.has("calendar_schedule")):
-		if _restored: return _failure("Scheduler owner capture/restore is not qualified; a clock-only snapshot cannot reconstruct enabled due owners.")
+		if _restored and not _continuous_effects: return _failure("Scheduler owner capture/restore is not qualified; a clock-only snapshot cannot reconstruct enabled due owners.")
 		for service: Dictionary in services:
-			if service.get("actor_activity") is Dictionary and "motion" in service.actor_activity.get("roles",[]): return _failure("Native TIME/MOVE/CHAR partial-interval reconciliation is not qualified for scheduler profiles.")
+			if not _continuous_effects and service.get("actor_activity") is Dictionary and "motion" in service.actor_activity.get("roles",[]): return _failure("Native TIME/MOVE/CHAR partial-interval reconciliation is not qualified for scheduler profiles.")
 		var scheduled: Dictionary = scheduler.bind(services)
 		if not scheduled.ok: return scheduled
 	return {"ok":true,"scheduler_ready":false}
@@ -144,7 +147,7 @@ func regional_holidays(region: Variant, timestamp: Variant) -> Dictionary:
 
 func capture_snapshot() -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if _busy or _required_work or scheduler.active() or not scheduler.bindings.is_empty() or not _current() or core == null or _scope.is_empty() or core.snapshot().session != _scope or not core.gates.safe or core.gates.simulation() or core.gates.blocked("save") or core.busy(): return _failure("Settled supported owner save boundary required.")
+	if _busy or ((_required_work or not scheduler.bindings.is_empty()) and not _continuous_effects) or scheduler.active() or (_continuous_effects and not core.timed_effects.capture_ready()) or not _current() or core == null or _scope.is_empty() or core.snapshot().session != _scope or not core.gates.safe or core.gates.simulation() or core.gates.blocked("save") or core.busy(): return _failure("Settled supported owner save boundary required.")
 	return {"ok":true,"state":{"schema":"calendar-clock-state-v1","timestamp":_timestamp,"fraction":_fraction,"fraction_scale":FRACTION_SCALE,"compatibility":_compatibility,"rate_units":_policy.rate_units,"settled":true}}
 
 ## JSON transport keeps TIME's full signed-64 nonnegative timestamp domain.
@@ -206,6 +209,11 @@ func ordinary(owner: RefCounted, request: Dictionary) -> Dictionary:
 	if _required_work and scheduler.bindings.is_empty(): return _failure("Required due-work scheduler unavailable.","deferred")
 	var scaled := product(request.elapsed_ns,_policy.rate_units,_fraction)
 	if not scaled.ok or scaled.whole > Calendar.MAX-_timestamp: return _failure("Calendar endpoint overflow.")
+	if _continuous_effects:
+		var boundary: Dictionary = core.timed_effects.before_time()
+		if not boundary.ok: return boundary
+		var due: Dictionary = core.timed_effects.calendar_next_due({"endpoint":_timestamp+scaled.whole,"reason":"eligible-simulation"})
+		if due.kind == "none": return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
 	if not scheduler.bindings.is_empty() and scaled.whole > 0: return scheduler.begin(key,request,scaled.whole,scaled.fraction,"eligible-simulation",owner)
 	return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
 
@@ -228,6 +236,9 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 	if _required_work and scheduler.bindings.is_empty(): return _failure("Required due-work scheduler unavailable.","deferred")
 	if request.duration_ms > Calendar.MAX-_timestamp: return _failure("Calendar endpoint overflow.")
 	var captured := request.duplicate(true)
+	if _continuous_effects:
+		var boundary: Dictionary = core.timed_effects.before_activity(request.duration_ms)
+		if not boundary.ok: return boundary
 	_busy = true
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
 	OS.add_logger(monitor)
@@ -249,6 +260,19 @@ func ordinary_interval_settled(request: Dictionary) -> bool:
 	if not _ordinary_receipts.has(request.interval): return false
 	var retained: PackedInt64Array = _ordinary_receipts[request.interval]
 	return request.get("elapsed_ns") == retained[0] and request.get("eligibility") == retained[1] and request.get("provider") == retained[2]
+
+## Reauthorize only the fully consumed ordinary interval after the built-in
+## continuous-expiry hold. No arbitrary scheduler/partial MOVE course uses this.
+func continuous_continuation(owner: Object, packet: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not _continuous_effects or owner != c or packet != c._calendar_current or scheduler.active() or not c.gates.simulation() or not _ordinary_receipts.has(packet.get("interval")): return _failure("Exact completed continuous-expiry interval required.")
+	var key := "ordinary:"+str(packet.interval)
+	if not _scheduled_receipts.get(key) is PackedInt64Array or _scheduled_receipts[key][0] != 0: return _failure("Only a fully completed expiry interval can continue.")
+	var next: Dictionary = packet.duplicate(true)
+	next.eligibility = c._calendar_eligibility
+	var receipt: PackedInt64Array = _ordinary_receipts[packet.interval]
+	receipt[1] = next.eligibility; _ordinary_receipts[packet.interval] = receipt
+	return {"ok":true,"packet":next}
 
 func continue_pending(owner: Object, ticket: Dictionary) -> Dictionary:
 	if _busy: return _failure("Clock callback reentrancy.","busy")
@@ -310,7 +334,9 @@ func _scheduler_segment(operation: Dictionary, endpoint: int) -> void:
 	outcome.segment = operation.segment
 	outcome.make_read_only()
 	_busy = true
+	_notification = outcome
 	committed.emit(outcome)
+	_notification = {}
 	_busy = false
 
 func _scheduler_finish(operation: Dictionary, result: Dictionary) -> void:
@@ -346,12 +372,16 @@ func _commit(key: String, request: Dictionary, duration: int, fraction: int, rea
 	if duration > 0:
 		var outcome := result.duplicate(true)
 		outcome.make_read_only()
+		_notification = outcome
 		committed.emit(outcome)
+		_notification = {}
 	_busy = false
 	return result
 
 func _outcome(previous: int, endpoint: int, fraction: int, reason: String, operation: String, eligible_ns: int, requested_ms: int) -> Dictionary:
 	return {"ok":true,"kind":"completed","session":_scope,"old":previous,"new":endpoint,"requested_ms":requested_ms,"actual_ms":endpoint-previous,"eligible_ns":eligible_ns,"operation":operation,"reason":reason,"fraction":fraction,"scheduler_ready":false,"required_due_work":false}
+func timed_notification_current(owner: Object, event: Dictionary) -> bool:
+	return owner == _core.get_ref().timed_effects and _busy and not _notification.is_empty() and event == _notification and event.session == _scope
 
 func receipt_count() -> int:
 	return _ordinary_receipts.size()+_receipts.size()

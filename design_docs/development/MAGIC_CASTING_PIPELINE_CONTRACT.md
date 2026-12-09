@@ -1,5 +1,12 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Timed-family extension, 2026-12-09:** actual attribute fortification, Paralysis,
+Silence and Free Action now use this pipeline and the same enemy coordinator/AI
+hooks. Current restrictions, source contributions, chronological expiry and native
+continuation are defined in the [timed contract](MAGIC_TIMED_EFFECTS_CONTRACT.md).
+PH's small starter book now contains five spells. This supersedes historical
+two-spell/immediate-only limits within this bounded delivery.
+
 **Autonomous NPC extension, 2026-12-09:** the explicit shared caster API now also
 serves the actual NPC tactical owner. Actor-scoped requests, exact interval
 admission offsets, retained-target release checks and current combat exclusivity

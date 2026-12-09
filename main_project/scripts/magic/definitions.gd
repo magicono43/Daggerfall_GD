@@ -8,6 +8,7 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
+const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 var _ticket := -1
 var _index := {}
@@ -30,7 +31,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -41,14 +42,14 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func stage_provider(id: String, version: String, owner: RefCounted, controlled := false) -> Dictionary:
 	if _sealed: return fail("registration_closed","Restart to register effect providers.")
 	if not controlled: return fail("runtime_provider_unqualified","External runtime effect providers require qualification. Controlled conversion providers must identify themselves.")
-	if id in ["magic.heal-health","magic.damage-health"]: return fail("reserved_provider","First-party health providers cannot be replaced by controlled declarations.")
+	if id in ["magic.heal-health","magic.damage-health"]+TIMED_PROVIDERS: return fail("reserved_provider","First-party effect providers cannot be replaced by controlled declarations.")
 	if not IDs.valid_id(id) or not IDs.valid_version(version) or owner == null or _staged.has(id): return fail("invalid_provider","Unique explicit provider identity/version required.")
 	_staged[id] = {"version":version,"owner":weakref(owner),"controlled":controlled}
 	return {"ok":true}
 func prepare_providers(mods: RefCounted) -> Dictionary:
 	_sealed = true; _providers.clear()
 	if _health_families:
-		for id in ["magic.heal-health","magic.damage-health"]: _providers[id] = {"version":"1.0.0","owner":weakref(self),"controlled":false}
+		for id in ["magic.heal-health","magic.damage-health"]+TIMED_PROVIDERS: _providers[id] = {"version":"1.0.0","owner":weakref(self),"controlled":false}
 	for id: String in _staged:
 		var p: Dictionary = _staged[id]
 		if p.owner.get_ref() == null or not mods.formula_provider(id,p.version).ok: return fail("unavailable_provider","Effect provider is not package-attested: "+id)

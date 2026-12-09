@@ -109,6 +109,42 @@
         "below_percent": 65,
         "missing_health": 1
       }
+    },
+    {
+      "id": "enemy-fortify-strength",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "User-authorized bounded timed family AI; pure current utility and shared real casting",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "enemy-paralysis",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "User-authorized bounded timed family AI; pure current utility and shared real casting",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "enemy-silence",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "User-authorized bounded timed family AI; pure current utility and shared real casting",
+          "license": "project-authored"
+        }
+      }
     }
   ]
 }

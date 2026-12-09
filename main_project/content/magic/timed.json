@@ -1,0 +1,325 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "rounds",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "timing",
+        "value": {
+          "clock": "calendar",
+          "alignment": "shared",
+          "unit_ms": 60000,
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "calendar-seconds",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "timing",
+        "value": {
+          "clock": "calendar",
+          "alignment": "relative",
+          "unit_ms": 1000,
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "gameplay-seconds",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "timing",
+        "value": {
+          "clock": "gameplay",
+          "alignment": "relative",
+          "unit_ms": 1000,
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-strength",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "strength",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-intelligence",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "intelligence",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-willpower",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "willpower",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-agility",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "agility",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-endurance",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "endurance",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-personality",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "personality",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-speed",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "speed",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "fortify-luck",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "fortify",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "luck",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "paralysis",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "paralysis",
+          "school": "thaumaturgy",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "silence",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "silence",
+          "school": "illusion",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "free-action",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "free-action",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    }
+  ]
+}

@@ -173,6 +173,8 @@ func enable_magic_selection() -> Dictionary:
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/health_effect_rules.gd").new(),"",[])
 	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/timed_effect_rules.gd").new(),"",[])
+	if not registered.ok: return registered
 	spell_cues = preload("res://scripts/data/spell_presentation.gd").new()
 	spell_cues.media = media
 	registered = register_content_adapter(spell_cues,"",[])

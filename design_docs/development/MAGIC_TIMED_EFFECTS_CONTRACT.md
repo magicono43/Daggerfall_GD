@@ -1,0 +1,80 @@
+# Continuous timed buffs and debuffs
+
+User-authorized bounded IMP-034/058 extension, December 9, 2026. The first
+families are attribute fortification, Paralysis, Silence and Free Action.
+Periodic damage/regeneration, persistent attribute drain/repair, Shield pools,
+reflection, equipment/constants and other effect families remain separate work.
+
+MAGIC owns accepted power, active contributions, suppression and expiry. CHAR
+owns live stat contributions, derived values and capacity reconciliation. TIME
+owns chronological advancement. Casting retains admission/payment/recovery and
+captured delivery; NPC uses the same execution and pure usefulness projection.
+UI reads the surviving state. Restore reconstructs current state without a new
+cast, roll, payment, bonus, initial payload or expiry replay.
+
+The baseline uses shared one-game-minute rounds. Continuous positive N-round
+effects last until the Nth following shared boundary, with no periodic payload.
+Declared calendar-relative and gameplay-relative alternatives have explicit
+units/alignment and simulated-time behavior. Ordinary pause contributes no time.
+Required expiry work settles before subsequent actions. Ordinary MOVE debt must
+settle before a stat/restriction boundary; rest stops at an applicable due event.
+The implementation must qualify this TIME/MOVE/CHAR boundary, not remove the
+existing scheduler restrictions on a promise of future qualification.
+
+The bounded bridge dispatches at whole game milliseconds, rounding a fractional
+deadline upward by less than1ms. Gameplay-relative profiles require normal
+calendar rate >=1; shared alignment with simulated freeze is rejected. Frozen
+relative profiles shift by actual explicit simulated elapsed time and still age
+under ordinary eligible time. Changed timing/model definitions reject native
+preflight. Active gameplay timers also require their captured normal rate;
+configuration restoration is supported by explicit rejection, while conversion /
+profile migration and sub-millisecond dispatch remain deferred MAGIC-008 work.
+
+Default compatible recasts extend one contribution from the same stable source:
+caster, learned-entry identity, spell fingerprint, effect/variant, captured level,
+timing and retained defense. They preserve power/phase and add no initial bonus.
+Source identity is the learned source, not a completed cast receipt. Different
+sources remain separate. Cross-source duration merging is unsupported until its
+constituent allocation contract exists. Refresh, replacement, independent and
+strongest policies are explicit; strongest retains weaker aging contributions
+and keeps the existing winner on ties. Removal recomputes surviving state.
+
+There are at most128 current contributions per recipient. A full live-state
+domain, exhausted identity space or unsupported modifier sum yields a classified
+ordinary no-effect result; unsafe prepared duration/magnitude rejects before
+payment. This is a bound on useful current effects, not a completed-action cap.
+Warnings use the selected clock's units, including pure enemy refresh utility.
+
+Free Action prevents new ordinary paralysis and suppresses existing paralysis;
+it does not cure it. Suppressed paralysis ages. Silence blocks normal spell
+readiness/release. Paralysis blocks voluntary movement/combat; gravity and forced
+motion remain live. Stat fortification changes live values only, with explicit
+cap contributions. Capacity increases do not refill pools and decreases clamp
+only excess. Hostile accepted controls use ordinary attributed outcome delivery.
+
+| State | Owner and purpose | Release |
+| --- | --- | --- |
+| Active contribution / source / captured power / timing | MAGIC; live capability, HUD and SAVE | Expiry, selected removal, recipient or scope retirement |
+| Effective/suppressed projection | MAGIC; CHAR, MOVE, COMBAT, casting, NPC and UI | Recompute coherently on contribution changes |
+| Current applied stat source values | CHAR; authoritative derived stats and coherent SAVE | Replaced/removed with that MAGIC source; native cross-owner validation |
+| Assigned application or expiry result | MAGIC; finish actual required acknowledgement/recovery | Immediately after that consumer releases it |
+| Selected removal result | MAGIC; finish the actual coordinator's explicit source selection | Exact coordinator release; recipient retirement retires remaining source work |
+| Prepared CHAR source replacement | CHAR; commit one coherent matching projection | MAGIC release, recipient retirement or scope retirement |
+| Due cursor and unfinished TIME pass | TIME; settle the authorized interval | Normal requester release; no completed-event history |
+
+Native snapshots preserve current effects and supported unfinished delivery only.
+Required definitions, source projections, timing compatibility and actor links
+validate before replacing the outgoing session. Missing required state fails
+explicitly. Cosmetic fallback cannot grant or remove gameplay effects.
+
+MAGIC's native knowledge root marks whether current timed state is required,
+including control-only state with no numeric CHAR source. Cross-owner linking
+checks the current applied projection and all potential strongest-source
+resumptions against CHAR's numeric domains. No caster actor is required after
+an independently accepted payload; only its living recipient remains required.
+Explicit coordinator removal is available by current contribution ID. It does
+not invent universal Dispel or Cure Paralyzation eligibility.
+
+Focused evidence is recorded in the [delivery ledger](evidence/MAGIC-TIMED-2026-12-09.md). Comprehensive,
+cross-project/platform/corpus checks, exports and parent acceptance remain
+deferred awaiting explicit user instruction and authorization.

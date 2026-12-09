@@ -18,6 +18,7 @@ var player_combat: RefCounted
 var casting: RefCounted
 var enemy_spells: RefCounted
 var health_effects: RefCounted
+var timed_effects: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
@@ -192,13 +193,18 @@ func _init(material_provider: Callable = Callable()) -> void:
 	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
 	casting = preload("res://scripts/magic/casting.gd").new(self)
 	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
+	timed_effects = preload("res://scripts/magic/timed_effects.gd").new(self)
+	calendar.committed.connect(timed_effects.time_committed)
 	casting.bind_health_receiver(health_effects)
 	enemy_spells = preload("res://scripts/npc/spellcasting.gd").new(self)
 	retiring.connect(enemy_spells.retire_scope)
 	enemies.actor_defeated.connect(enemy_spells.actor_defeated)
 	enemies.actor_defeated.connect(casting.actor_defeated)
+	enemies.actor_defeated.connect(timed_effects.actor_defeated)
 	retiring.connect(casting.retire)
 	retiring.connect(health_effects.retire)
+	retiring.connect(timed_effects.retire)
+	retiring.connect(actors.magic_modifiers.retire)
 	retiring.connect(player_combat.retire_scope)
 	physical = preload("res://scripts/combat/physical_settlement.gd").new(self)
 	retiring.connect(physical.retire_scope)
@@ -234,6 +240,12 @@ func calendar_interval_current(value: Dictionary) -> bool:
 
 func calendar_source_current(generation: int) -> bool:
 	return generation == _calendar_provider_serial
+func continue_continuous_calendar_interval(owner: Object) -> Dictionary:
+	if _calendar_owner == null or _calendar_owner.get_ref() != owner or busy() or not gates.simulation(): return {"ok":false,"kind":"stale_continuous_interval"}
+	var approved: Dictionary = calendar.continuous_continuation(self,_calendar_current.duplicate(true))
+	if not approved.ok: return approved
+	_calendar_current = approved.packet
+	return {"ok":true}
 
 func advance_calendar_request(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return calendar.activity(owner,request)
@@ -740,6 +752,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	var bound_services: Array = result.services.duplicate()
 	if magic.definitions != null: bound_services.append(casting.service_binding())
 	if magic.definitions != null: bound_services.append(health_effects.service_binding())
+	if magic.definitions != null: bound_services.append(timed_effects.service_binding())
 	var physical_binding: Dictionary = _bind_runtime_owner(physical,result.services)
 	if not physical_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
@@ -788,11 +801,14 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if calendar.definitions != null:
+		if magic.definitions != null: timed_effects.bind(_state.session)
 		var rest_services: Array = result.services.duplicate()
 		if magic.definitions != null: rest_services.append(casting.service_binding())
 		if magic.definitions != null: rest_services.append(health_effects.service_binding())
+		if magic.definitions != null: rest_services.append(timed_effects.service_binding())
 		var rest_bound: Dictionary = rest.bind(_state.session,rest_services)
 		var calendar_services: Array = result.services.duplicate()
+		if magic.definitions != null: calendar_services.append(timed_effects.service_binding())
 		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
 		var calendar_bindings: Dictionary = calendar.bind_activities(calendar_services) if rest_bound.ok else rest_bound
 		if not calendar_bindings.ok:
@@ -850,7 +866,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	_prevention_binding = {}
 	_effects_binding = null
 	player_actor = ""
-	for service: Dictionary in result.services:
+	for service: Dictionary in bound_services:
 		if service.has("disclosed_effects"):
 			if typeof(service.disclosed_effects) != TYPE_BOOL or (service.disclosed_effects and (_effects_binding != null or service.owner != "MAGIC" or service.lifetime != "session" or typeof(service.get("ready")) != TYPE_BOOL or not service.ready or not service.provider.has_method("disclosed_effects") or not service.provider.has_method("disclosed_effects_revision"))):
 				_commit({"ready":false,"phase":"replacement"},"Malformed disclosed-effect binding.")

@@ -1,3 +1,16 @@
+**Continuous timed buffs/debuffs delivered for review, 2026-12-09:** Attribute
+fortification, Paralysis, Silence and Free Action now use real casting, HUD hands,
+existing spell feedback and shared enemy API/AI, with chronological expiry,
+suppression and native continuation. PH has five starter spells. See the
+[timed contract](MAGIC_TIMED_EFFECTS_CONTRACT.md) and
+[focused evidence/review ledger](evidence/MAGIC-TIMED-2026-12-09.md). The bounded
+enemy integration also supersedes older statements that autonomous casting is
+entirely unavailable. Remaining families/defenses/migration and user acceptance
+stay open; IMP-033/034/058, PH-12/27 and M3 are not complete. Comprehensive,
+corpus/platform checks and exports remain deferred awaiting explicit instruction
+and authorization. Earlier dated scope/version limits below are historical.
+
+
 **Immediate healing/damage delivered for review, 2026-12-09:** The user's next assignment connects real health effects to casting and explicit NPC hooks, including current numeric saves, typed CHAR prevention/death, native continuation and existing hurt presentation. The user chose an ordinary PH starter Spellbook with Lesser Healing and Fire Dart. See the [health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md), [targeted/deferred ledger](evidence/MAGIC-HEALTH-2026-12-09.md) and [review instructions](evidence/MAGIC-HEALTH-REVIEW-2026-12-09.md). Native magic v3 / casting v2 intentionally rejects older magic saves without migration. Timed/remaining families, full defensive lifecycle and autonomous NPC casting remain open; parent IMP-033/034/058, PH-12/27 and M3 are not complete. Comprehensive/corpus checks and all Windows exports remain deferred awaiting explicit user instruction and authorization. Earlier dated empty-book/controlled-only/version statements retain their original scope.
 
 **IMP-033 casting pipeline delivered for review, 2026-12-09:** The user selected current cost/readiness, release/payment/recovery, HUD hands and shared enemy-caster hooks qualified with controlled recording payloads. See the [casting contract](MAGIC_CASTING_PIPELINE_CONTRACT.md), [focused evidence/deferred ledger](evidence/IMP-033-CASTING-2026-12-09.md) and [review instructions](evidence/IMP-033-CASTING-REVIEW-2026-12-09.md). Real effects/defenses and autonomous NPC casting remain IMP-058/034/041 work; ordinary PH retains its empty learned book. Native magic v2 intentionally rejects older magic v1 generations. Planning remains READY; user acceptance, parent IMP-033, PH-12/27 and M3 remain open. Comprehensive/corpus checks and all Windows exports remain deferred awaiting explicit user instruction and authorization. Earlier increment-only statements retain their dated scope.

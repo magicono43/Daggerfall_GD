@@ -1,0 +1,87 @@
+extends RefCounted
+## Current timed state only. Restore links actors and CHAR's applied projection.
+const VERSION := "magic-timed-native-v1"
+const D = preload("res://scripts/magic/definitions.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const Calendar = preload("res://scripts/time/calendar.gd")
+var _owner: WeakRef
+func _init(owner: RefCounted) -> void: _owner = weakref(owner)
+func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_timed_native","reason":reason}
+func save_revision(_scope: String) -> String:
+	var a: RefCounted = _owner.get_ref()
+	return Hash.digest([a._states,a._mod_revisions,a._serial,a._revision,a.capture_ready()])
+func capture_state() -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var states: Dictionary = a._states.duplicate(true)
+	for records: Dictionary in states.values():
+		for r: Dictionary in records.values(): r.expires_ms = str(r.expires_ms)
+	return {"schema":VERSION,"states":states,"mod_revisions":a._mod_revisions.duplicate(),"serial":a._serial,"revision":a._revision,"rate_units":a._core.get_ref().calendar.query().rate_units}
+func save_capture(request: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	if not c._save_capture or request.get("session") != a._scope or not a.capture_ready(): return fail("Settled effect boundary required.")
+	return {"ok":true,"payload":capture_state()}
+static func timestamp(v: Variant) -> bool:
+	if not v is String or v.is_empty() or v.length() > 19 or (v.length() > 1 and v[0] == "0") or (v.length() == 19 and v > "9223372036854775807"): return false
+	for i in v.length():
+		if v.unicode_at(i) < 48 or v.unicode_at(i) > 57: return false
+	return true
+func save_validate(p: Dictionary) -> Dictionary:
+	if not D.keys(p,["schema","states","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
+	var a: RefCounted = _owner.get_ref()
+	var all_ids := {}
+	for actor in p.states:
+		if not D.IDs.valid_id(actor) or not p.states[actor] is Dictionary or p.states[actor].is_empty() or p.states[actor].size() > 128: return fail("Typed current recipient/contributions required.")
+		for id in p.states[actor]:
+			var r: Variant = p.states[actor][id]
+			if not D.keys(r,["id","order","caster","spell","effect","variant","source","power","percentage","model","signature","expires_ms","expires_fraction"]) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
+			var model: Dictionary = a.model(r.effect)
+			if not model.ok or model.value != r.model or Hash.digest(r.model) != r.signature: return fail("Required effect/timing provider changed.")
+			if r.model.action != "fortify" and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
+			if r.model.timing_profile.clock == "gameplay":
+				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
+				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")
+			all_ids[id] = true
+		if not preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor]).is_empty() and not D.N.integer(p.mod_revisions.get(actor),1,p.revision): return fail("Applied CHAR source revision required.")
+	for actor in p.mod_revisions:
+		if not p.states.has(actor) or preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor]).is_empty(): return fail("Orphaned stat source revision.")
+	return {"ok":true}
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var p: Dictionary = payloads.get("base/active-effects",{})
+	if p.is_empty(): return {"ok":true}
+	var checked := save_validate(p)
+	if not checked.ok: return checked
+	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
+	var clock: Dictionary = payloads.get("base/time",{})
+	for actor: String in p.states:
+		if not chars.has(actor) or chars[actor].record.current.health <= 0: return fail("Active effects require their current living recipient.")
+		for r: Dictionary in p.states[actor].values():
+			if int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
+		var rows: Array = preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor])
+		var expected := {} if rows.is_empty() else {"schema":"magic-modifiers-v1","revision":int(p.mod_revisions[actor]),"contributions":rows}
+		if chars[actor].record.get("magic_modifiers",{}) != expected: return fail("MAGIC and CHAR source projections differ.")
+		if not _owner.get_ref()._core.get_ref().actors.magic_modifiers.validate_native_domain(chars[actor].record,preload("res://scripts/magic/timed_effects.gd").potential_stat_rows(p.states[actor])): return fail("Current or resumable timed contributions exceed CHAR's supported domains.")
+	for actor: String in chars:
+		if chars[actor].record.has("magic_modifiers") and not p.mod_revisions.has(actor): return fail("CHAR source has no actual effect owner.")
+	return {"ok":true}
+func save_restore_dependencies(p: Dictionary) -> Dictionary:
+	var refs := []
+	for actor: String in p.states: refs.append({"participant":"base/character","scope":"character","kind":"actor","id":actor})
+	return {"ok":true,"identities":[],"references":refs,"later":[]}
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	var result := save_validate(packet.payload)
+	return {"ok":true,"request":packet,"phases":["hydrate","link"]} if result.ok else result
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	if not c.reconstruction.participant_current(self,packet): return fail("Exact current effect reconstruction required.")
+	if packet.phase == "hydrate":
+		if not a._states.is_empty() or not a.capture_ready(): return fail("Retire previous effect scope before hydration.")
+		a._scope = packet.ticket.scope
+		a._states = packet.payload.states.duplicate(true)
+		for records: Dictionary in a._states.values():
+			for r: Dictionary in records.values():
+				r.order = int(r.order); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)
+		a._mod_revisions = packet.payload.mod_revisions.duplicate(); a._serial = int(packet.payload.serial); a._revision = int(packet.payload.revision)
+		a.rebuild_index()
+		return {"ok":true,"request":packet,"identities":[]}
+	if packet.phase == "link": return {"ok":true,"request":packet,"linked":true}
+	return fail("Unsupported effect reconstruction phase.")

@@ -397,7 +397,8 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if not core.snapshot().ready: observations.failure = {"state":core.snapshot(),"timings":core.provider.timings,"intent":core.last_intent,"receipt":core._receipts.get(core.last_intent.get("id",""),{}),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	check("actual carried spellbook admits access",true,core.magic.access(core.snapshot().session,core.player_actor).allowed)
-	check("only authored real spells learned",2+case_spells.size(),core.magic.browse(core.snapshot().session,core.player_actor).entries.size())
+	var grants: Array = core.magic.definitions.query("session.scenarios","catalog","privateers-hold-geometry").record.value.magic.grants
+	check("only published authored spells are learned",grants.map(func(g: Dictionary): return g.spell),core.magic.browse(core.snapshot().session,core.player_actor).entries.map(func(e: Dictionary): return e.spell))
 	check("production receiver is active",false,core.casting._controlled)
 	await press(KEY_B)
 	check("stock inventory opens with actual spellbook",true,shell.inventory_view.active())

@@ -30,6 +30,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.
 	if core.magic.definitions != null: profile["base/enemy-spells"] = {"owner":core.enemy_spells.persistence,"schema":"npc-spellcasting-native-v1","required":false,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v1","required":false,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:
@@ -72,7 +73,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	for possession: Dictionary in item.possessions:
 		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty() or possession.state.expiry != 0: return unavailable("Required item quest, effect, binding or expiry owner is unsupported.")
 	for entry: Dictionary in character.records.values():
-		if not entry.record.required_sources.is_empty() or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
+		if (not entry.record.required_sources.is_empty() and (not entry.record.has("magic_modifiers") or not entry.record.required_sources is Dictionary or entry.record.required_sources.keys() != ["magic-timed"])) or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")
 	for context: Dictionary in item.contexts.values():
 		if context.get("collections",{}).get("provider","builtin.ordinary-v1") != "builtin.ordinary-v1" or not context.get("collections",{}).get("types",[]).is_empty(): return unavailable("Required collection provider is unsupported.")
@@ -233,7 +234,8 @@ func magic_restrictions(request: Dictionary) -> Dictionary:
 	var actor: Dictionary = core.actors.encounter_capabilities(request.get("session",""),request.get("actor",""))
 	if not actor.ok: return actor
 	var vital: Dictionary = core.actors.vital_projection(request.session,request.actor)
-	return {"ok":true,"living":actor.living,"silenced":false,"paralyzed":false,"climbing":request.actor == core.player_actor and _shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"health":vital.current.health,"provenance":"Bounded no-effects encounter capability; actual CHAR/MOVE. No condition-family capability advertised."}
+	var status: Dictionary = core.timed_effects.statuses(request.actor)
+	return {"ok":true,"living":actor.living,"silenced":status.silenced,"paralyzed":status.paralyzed,"climbing":request.actor == core.player_actor and _shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"health":vital.current.health,"provenance":"Actual CHAR/MOVE and supported current MAGIC timed conditions"}
 func magic_actor_boundary(request: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	if request.get("session") != core.snapshot().session: return unavailable("Current caster boundary required.")

@@ -7,7 +7,7 @@ const CATEGORIES := ["ranged","close","self","melee"]
 var magic_definitions: RefCounted
 var _ticket := -1
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health"],"reference_projection":{E.DOMAIN:"values","magic.health":"values"}}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health","magic.timed"],"reference_projection":{E.DOMAIN:"values","magic.health":"values","magic.timed":"values"}}
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"spellcasting.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/spellcasting.json")}]
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC spellcasting uses profiles."
@@ -29,13 +29,14 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if v.get("purpose") == "heal-self":
 			fields.append_array(["below_percent","missing_health"])
 			if not E.N.integer(v.get("below_percent"),1,100) or not E.N.integer(v.get("missing_health"),1,1000000000): return "Bounded self-healing usefulness thresholds required."
-		if not E.keys(v,fields) or v.purpose not in ["harm","heal-self"]: return "Supported explicit spell purpose required; timed buffs remain unavailable."
+		if not E.keys(v,fields) or v.purpose not in ["harm","heal-self","buff-self"]: return "Supported explicit health/control/self-buff purpose required."
 	else: return "Unknown NPC spellcasting record kind."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var rows: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var archetypes: Dictionary = resources.get(E.DOMAIN+":catalog",{}).get("records",{})
 	var models: Dictionary = resources.get("magic.health:profiles",{}).get("records",{})
+	var timed_models: Dictionary = resources.get("magic.timed:profiles",{}).get("records",{})
 	var issues := []; var checked := {}
 	for id: String in archetypes:
 		var a: Dictionary = archetypes[id].value
@@ -53,11 +54,12 @@ func validate_references(resources: Dictionary) -> Array:
 			if purpose.get("kind") != "spell" or not read.ok:
 				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
 			var value: Dictionary = read.spell
-			var action: String = "heal" if purpose.purpose == "heal-self" else "damage"
+			var actions: Array = ["heal"] if purpose.purpose == "heal-self" else ["fortify","free-action"] if purpose.purpose == "buff-self" else ["damage","paralysis","silence"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})
-				if model.get("kind") != "effect": issues.append({"source":id,"target":spell,"reason":"AI utility requires qualified immediate-health effect models."})
-				elif model.value.action == action: meaningful = true
-			if not meaningful or ((value.target == "self") != (purpose.purpose == "heal-self")): issues.append({"source":id,"target":spell,"reason":"Assigned purpose and complete spell delivery/effect family disagree."})
+				if model.is_empty(): model = timed_models.get(entry.effect,{}).get("value",{})
+				if model.get("kind") != "effect": issues.append({"source":id,"target":spell,"reason":"AI utility requires qualified health/timed effect models."})
+				elif model.value.action in actions: meaningful = true
+			if not meaningful or ((value.target == "self") != (purpose.purpose in ["heal-self","buff-self"])): issues.append({"source":id,"target":spell,"reason":"Assigned purpose and complete spell delivery/effect family disagree."})
 	return issues

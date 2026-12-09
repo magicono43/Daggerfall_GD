@@ -1,0 +1,17 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "free-action",
+      "value": {
+        "provider": "magic.timed-free-action",
+        "provenance": {
+          "source": "Existing classic type26 mapping; approved MAGIC-022 runtime enabled",
+          "license": "DFU MIT metadata; project runtime"
+        }
+      }
+    }
+  ]
+}

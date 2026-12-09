@@ -2,8 +2,10 @@
 
 User-authorized extension of IMP-041/NPC-016 on 2026-12-09. This is a bounded
 spellcasting delivery using the delivered MAGIC selection, casting, immediate
-health and spell presentation owners. Physical bows/ammunition, timed buffs,
-unsupported effect families and parent IMP acceptance remain outside this slice.
+health and spell presentation owners. The subsequent
+[timed-family extension](MAGIC_TIMED_EFFECTS_CONTRACT.md) adds fortification,
+Paralysis, Silence and Free Action through the same real hooks. Physical
+bows/ammunition, other unsupported families and parent acceptance remain open.
 
 ## Authority and data
 
@@ -19,13 +21,17 @@ cannot claim that executable capability or impersonate the coordinator.
 semantics when absent/`none`. Existing assigned explicit or tiered spell lists
 remain authoritative. `npc.spellcasting:profiles` version `npc-spellcasting-v1`
 contains tactics and spell-purpose records. All spells in every assigned tier
-must resolve completely through MAGIC's candidate point interface and immediate
-health models. No unsupported classic component is truncated or substituted.
-Purpose records support `harm` and `heal-self`; the latter declares missing-health
+must resolve completely through MAGIC's candidate point interface and qualified
+immediate or timed models. No unsupported classic component is truncated or substituted.
+Purpose records support `harm`, `buff-self` and `heal-self`; the latter declares missing-health
 and percentage thresholds. Utility is a pure MAGIC query over supported family,
 recipient, chance, safe magnitude and current health; it reads no hidden defenses
 and consumes no RNG. Mixed immediate health spells may qualify when a matching
-component is useful. Timed benefit/refresh utility requires its future real owner.
+component is useful. Timed benefit/refresh utility reads the actual source/lifetime
+owner, avoids early refresh, checks live caps and current effective restrictions,
+and scales warning units through the declared clock. It consumes no hidden
+immunity knowledge. The Shaman's authored baseline adds a self Strength buff,
+touch Paralysis and projectile Silence; each has a replaceable purpose record.
 
 Tactics declare unique category order (`ranged`, `close`, `self`, `melee`), exact
 opportunity period/odds, strict range/yaw, bounded accepted-observation lead,

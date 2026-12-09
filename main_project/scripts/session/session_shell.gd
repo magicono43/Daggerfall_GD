@@ -320,7 +320,8 @@ func advance_calendar(delta: float) -> bool:
 	if checked.get("kind") in ["pending-budget","interrupted"]: return false
 	# A continuation frame contains no new eligible physical interval. Even its
 	# final handoff must not apply the current frame's delta to MOVE.
-	if checked.get("required_due_work",false) and checked.ok: return false
+	if checked.get("required_due_work",false) and checked.ok:
+		if not core.calendar._continuous_effects or not core.continue_continuous_calendar_interval(self).ok: return false
 	if checked.get("required_due_work",false) and checked.get("kind") == "failed":
 		var failure: String = checked.get("reason","Required calendar settlement needs owner reconciliation.")
 		if message != failure:
@@ -333,7 +334,11 @@ func advance_calendar(delta: float) -> bool:
 		schedule_render()
 		return false
 	update_costs.calendar_usec = Time.get_ticks_usec()-phase_started
-	phase_started = Time.get_ticks_usec()
+	return _after_calendar_interval(original_scope)
+
+func _after_calendar_interval(original_scope: String) -> bool:
+	if core.snapshot().session != original_scope: return false
+	var phase_started := Time.get_ticks_usec()
 	if core.sensing._provider != null and core.gates.simulation():
 		var perception: Dictionary = core.sensing.advance(core._calendar_current.duplicate(true))
 		if not perception.ok:
@@ -405,6 +410,8 @@ func retry_enemy_spell_decisions() -> void:
 	schedule_render()
 
 func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
+	var retired: Dictionary = core.timed_effects.drain_retirements()
+	if not retired.ok: message = retired.get("reason","Effect retirement needs recovery."); schedule_render(); return false
 	var phase_started := Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
 		# A confirmed defeat during COMBAT can retire this exact sensing packet.
@@ -489,6 +496,10 @@ func retry_calendar_settlement() -> Dictionary:
 	var result: Dictionary = core.calendar.continue_pending(self,core.calendar.scheduler.ticket())
 	if core.gates.session != original_scope: return result
 	message = result.get("reason","")
+	if result.ok and result.get("kind") == "completed" and core.calendar._continuous_effects:
+		var approved: Dictionary = core.continue_continuous_calendar_interval(self)
+		if not approved.ok: result = approved; message = approved.get("reason","Calendar continuation was retired.")
+		elif not _after_calendar_interval(original_scope): result = {"ok":false,"kind":"later_owner_recovery","reason":message}
 	schedule_render()
 	return result
 

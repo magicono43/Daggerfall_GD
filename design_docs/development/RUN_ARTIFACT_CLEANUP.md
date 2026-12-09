@@ -1,3 +1,20 @@
+## 2026-12-09 continuous timed buffs and debuffs
+
+Compacted36 exact owned inactive roots/sandboxes after all launchers returned and
+non-elevated engine/decoder inventory was empty. Removed511 disposable files /
+5,614,036 logical bytes, preserving484 verified archived input members and295
+report/identity/log/capture hashes. Independent archive/evidence/absence checks
+passed. No full builds/exports were created or retained. The owned sample retained
+7,666,343 logical /8,030,304 allocated unique bytes (365files), before small final
+audit writes. Exact containment/no-reparse checks guarded removal; unique scripts,
+mod/native/settings inputs, reviewed captures and original failures remain.
+Unrelated roots, real player storage, external/reference/base data and installed
+tools were excluded. The earlier same-day global inventory and eight largest
+protected consumers are reused explicitly as historical metadata, not a current
+whole-area measurement. See the [delivery ledger](evidence/MAGIC-TIMED-2026-12-09.md)
+and `main_project/tests/.runs/timed-effects-dev/cleanup-verification.json`.
+Comprehensive/export, human acceptance and parent gates remain open.
+
 ## 2026-12-09 spell projectile/impact presentation
 
 Subsequent mod review: compacted 10 further exact owned inactive roots after all

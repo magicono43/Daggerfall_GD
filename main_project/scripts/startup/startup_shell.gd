@@ -200,8 +200,8 @@ func _ready() -> void:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
-	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1","enemy-spellcasting-v1"]:
-		var magic_script: String = {"magic-selection-v1":"magic_selection","magic-casting-v1":"magic_casting","magic-health-v1":"magic_health","magic-mod-support-v1":"magic_mod_support","enemy-spellcasting-v1":"enemy_spellcasting_mod" if fixture.get("stage") in ["mod-review","mod-invalid"] else "enemy_spellcasting"}.get(fixture.fixture,"spell_presentation_mod" if str(fixture.get("stage","" )).begins_with("mod-") else "spell_presentation")
+	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1","enemy-spellcasting-v1","magic-timed-v1"]:
+		var magic_script: String = {"magic-timed-v1":"magic_timed","magic-selection-v1":"magic_selection","magic-casting-v1":"magic_casting","magic-health-v1":"magic_health","magic-mod-support-v1":"magic_mod_support","enemy-spellcasting-v1":"enemy_spellcasting_mod" if fixture.get("stage") in ["mod-review","mod-invalid"] else "enemy_spellcasting"}.get(fixture.fixture,"spell_presentation_mod" if str(fixture.get("stage","" )).begins_with("mod-") else "spell_presentation")
 		_magic_fixture = load("res://tests/"+magic_script+"_cases.gd").new()
 		_magic_fixture.configure(self)
 	controller.start(inputs)
@@ -585,7 +585,7 @@ func _physics_process(_delta: float) -> void:
 		# Controlled scheduler profiles have no qualified MOVE/CHAR interval bridge.
 		# Account/settle before any consequential input; independent recovery/menu
 		# input still uses _unhandled_input and the normal stock handlers.
-		var scheduled: bool = not session_shell.core.calendar.scheduler.bindings.is_empty()
+		var scheduled: bool = not session_shell.core.calendar.scheduler.bindings.is_empty() and not session_shell.core.calendar._continuous_effects
 		if not scheduled: session_shell.deliver_input()
 		if not session_shell.advance_calendar(_delta): return
 		if scheduled: session_shell.deliver_input()
@@ -720,6 +720,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "magic-casting-v1": script = "res://tests/magic_casting_cases.gd"
 		if fixture.get("fixture") == "enemy-spellcasting-v1": script = "res://tests/enemy_spellcasting_mod_cases.gd" if fixture.get("stage") in ["mod-review","mod-invalid"] else "res://tests/enemy_spellcasting_cases.gd"
 		if fixture.get("fixture") == "magic-health-v1": script = "res://tests/magic_health_cases.gd"
+		if fixture.get("fixture") == "magic-timed-v1": script = "res://tests/magic_timed_cases.gd"
 		if fixture.get("fixture") == "magic-mod-support-v1": script = "res://tests/magic_mod_support_cases.gd"
 		if fixture.get("fixture") == "spell-presentation-v1": script = "res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd"
 		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"
