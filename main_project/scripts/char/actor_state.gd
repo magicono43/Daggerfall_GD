@@ -547,6 +547,16 @@ func _source_receipts(sources: Dictionary) -> Dictionary:
 		result[source] = {"revision":sources[source].revision,"sha256":JSON.stringify(canonical).sha256_text()}
 	return result
 
+## Narrow pure domain check for prospective/resumable MAGIC attribute sources.
+## CHAR owns both live clamping and its coupled internal fatigue-unit maximum.
+func timed_attribute_domains(attributes: Dictionary) -> bool:
+	if not attributes.has_all(["strength","endurance"]): return false
+	for value: Variant in attributes.values():
+		if not value is Dictionary or not _number(value.get("raw"),-MAXIMUM,MAXIMUM) or not _number(value.get("cap")): return false
+	var strength: int = clampi(int(attributes.strength.raw),0,int(attributes.strength.cap))
+	var endurance: int = clampi(int(attributes.endurance.raw),0,int(attributes.endurance.cap))
+	return _number((strength+endurance)*64)
+
 func _derive(record: Dictionary, sources: Dictionary, career: Dictionary) -> Dictionary:
 	sources = preload("res://scripts/char/magic_modifiers.gd").include(record,sources)
 	var attributes := {}

@@ -178,7 +178,7 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
 		var settings: Dictionary = selected.intent.settings
 		var category := "self" if settings.target == "self" else "ranged" if settings.target in ["projectile","area-range"] else "close"
 		var target: String = actor if category == "self" else intent.target
-		var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value)
+		var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value,selected.intent)
 		if not useful.ok: return useful
 		if not useful.useful: continue
 		var affordable: Dictionary = c.casting.npc_affordable(selected.intent,b.archetype)

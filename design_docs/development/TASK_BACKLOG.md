@@ -1,3 +1,12 @@
+**Timed-spell mod review/repairs, 2026-12-09:** repeated authored components now
+retain independent source identity; enemy usefulness honors eligibility, purpose,
+learned source and stacking policy. Native timed payload v2 preserves components
+and explicitly rejects v1 without migration. See the
+[focused review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md). DATA/provider
+versions, remaining family scope and open parent/acceptance gates are unchanged.
+Comprehensive/corpus/platform checks and exports remain deferred awaiting
+explicit user instruction and authorization.
+
 **Continuous timed buffs/debuffs delivered for review, 2026-12-09:** Attribute
 fortification, Paralysis, Silence and Free Action now use real casting, HUD hands,
 existing spell feedback and shared enemy API/AI, with chronological expiry,

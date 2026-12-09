@@ -67,7 +67,7 @@ func compatibility(spell: Dictionary) -> Dictionary:
 func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
 ## Pure AI utility: no defense knowledge, assigned rolls, practice or vital writes.
 ## Only current supported family applicability is exposed, never hidden defender stats.
-func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary) -> Dictionary:
+func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary = {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if scope != c.snapshot().session or not c.snapshot().ready: return fail("Current AI utility scope required.")
 	var power: Dictionary = c.actors.magic_context(scope,caster,[])
@@ -77,23 +77,29 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 	if purpose.purpose == "heal-self":
 		if caster != target or vital.maximum.health-int(vital.current.health) < int(purpose.missing_health) or int(vital.current.health)*100 >= int(vital.maximum.health)*int(purpose.below_percent): return {"ok":true,"useful":false}
 	var useful := false
-	for entry: Dictionary in spell.effects:
+	for component in spell.effects.size():
+		var entry: Dictionary = spell.effects[component]
 		var read := model(entry.effect)
 		if not read.ok: return read
 		var safe := validate_component(entry,int(power.level))
 		if not safe.ok: return {"ok":true,"useful":false}
+		var p: Dictionary = read.value
+		if (p.recipients == "living-self" and caster != target) or (p.recipients == "living-others" and caster == target): continue
+		if entry.settings.has("chance") and Math.chance(entry.settings.chance,int(power.level)) == 0: continue
 		if read.value.get("family") == "timed":
-			var timed: Dictionary = c.timed_effects.ai_useful(scope,caster,target,entry,purpose)
+			if int(safe.units) == 0: continue
+			if entry.settings.has("magnitude") and p.cap_bonus == 0:
+				var maximum: Dictionary = entry.settings.magnitude
+				if Math.magnitude(maximum,int(power.level),int(maximum.base_max),int(maximum.plus_max)) == 0: continue
+			var source := {} if selection.is_empty() else {"caster":caster,"selection":selection,"power":power}
+			var timed: Dictionary = c.timed_effects.ai_useful(scope,caster,target,entry,purpose,source,component)
 			if not timed.ok: return timed
 			useful = useful or timed.useful
 			continue
 		# The whole executable bundle must be safe, even when an earlier component
 		# is useful. Do not select a mixed spell that preparation would reject.
 		if not entry.settings.has("magnitude") or not Math.magnitude_bound(entry.settings.magnitude,int(power.level)): return {"ok":true,"useful":false}
-		var p: Dictionary = read.value
-		if p.action != ("heal" if purpose.purpose == "heal-self" else "damage"): continue
-		if (p.recipients == "living-self" and caster != target) or (p.recipients == "living-others" and caster == target): continue
-		if entry.settings.has("chance") and Math.chance(entry.settings.chance,int(power.level)) == 0: continue
+		if p.action != ("heal" if purpose.purpose == "heal-self" else "damage" if purpose.purpose == "harm" else ""): continue
 		var m: Dictionary = entry.settings.magnitude
 		if Math.magnitude(m,int(power.level),int(m.base_max),int(m.plus_max)) > 0: useful = true
 	return {"ok":true,"useful":useful}
@@ -216,7 +222,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work.phase = "base"
 		if profile.get("family") == "timed":
 			var probe: Dictionary = payload.duplicate(); probe["target"] = work.target
-			var incumbent: Dictionary = c.timed_effects.incumbent(probe,entry,percentage)
+			var incumbent: Dictionary = c.timed_effects.incumbent(probe,entry,percentage,int(state.entry))
 			if not incumbent.is_empty() and profile.stacking in ["extend","refresh"]:
 				work["raw"] = int(incumbent.power); work["amount"] = int(incumbent.power); work.phase = "timed-intake"
 			elif not entry.settings.has("magnitude"):
@@ -233,7 +239,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if profile.get("family") == "timed": work.phase = "timed-intake"
 	if work.phase == "timed-intake":
 		work["action"] = profile.action; work["pool"] = profile.attribute
-		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation)
+		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation,int(state.entry))
 		if not admitted.ok: return admitted
 		if _fault("after_timed_intake"): return fail("Assigned timed application awaits its exact acknowledgement.")
 		work["result"] = {"applied":admitted.actual,"timed":true,"kind":admitted.kind}; work["resolution"] = admitted.kind; work.phase = "consequence"
@@ -295,6 +301,10 @@ func validate_component(entry: Dictionary, level: int) -> Dictionary:
 func timed_operation_current(operation: String) -> bool:
 	var work: Dictionary = _pending.get(_active,{}).get("current",{})
 	return _busy and not operation.is_empty() and work.get("operation") == operation and work.get("phase") in ["timed-intake","consequence","release"]
+func timed_component_current(operation: String, component: int, target: String, power: int, percentage: int) -> bool:
+	var state: Dictionary = _pending.get(_active,{})
+	var work: Dictionary = state.get("current",{})
+	return timed_operation_current(operation) and work.phase == "timed-intake" and int(state.entry) == component and work.target == target and int(work.amount) == power and int(work.percentage) == percentage
 func _fault(name: String) -> bool:
 	if faults.get(name,false): faults.erase(name); return true
 	return false

@@ -33,6 +33,11 @@ profile migration and sub-millisecond dispatch remain deferred MAGIC-008 work.
 Default compatible recasts extend one contribution from the same stable source:
 caster, learned-entry identity, spell fingerprint, effect/variant, captured level,
 timing and retained defense. They preserve power/phase and add no initial bonus.
+The captured authored component ordinal also belongs to this key. Repeated
+effect/variant entries in one spell remain independent sources, including when
+their settings differ; compatible recasts extend/refresh each matching component.
+This ordinal is within the immutable fingerprinted spell, not a UI/book/catalog
+display position. Replacement and selective removal affect only that component.
 Source identity is the learned source, not a completed cast receipt. Different
 sources remain separate. Cross-source duration merging is unsupported until its
 constituent allocation contract exists. Refresh, replacement, independent and
@@ -44,6 +49,16 @@ domain, exhausted identity space or unsupported modifier sum yields a classified
 ordinary no-effect result; unsafe prepared duration/magnitude rejects before
 payment. This is a bound on useful current effects, not a completed-action cap.
 Warnings use the selected clock's units, including pure enemy refresh utility.
+CHAR's prospective/resumable attribute check includes its coupled live Strength /
+Endurance fatigue maximum. Independently bounded raw/cap values cannot admit a
+combination that exceeds that derived vital domain and strands a paid release.
+
+Whole-spell enemy utility checks living-recipient selectors, positive resolved
+chance/duration and possible nonzero magnitude (or an explicit cap contribution).
+A harmful immediate component does not qualify a `buff-self` purpose. Actual NPC
+selection supplies the captured learned intent for source/component-aware early
+refresh checks. Another source is not an incumbent; independent stacking remains
+useful below the live cap. These reads consume no RNG or hidden defense knowledge.
 
 Free Action prevents new ordinary paralysis and suppresses existing paralysis;
 it does not cure it. Suppressed paralysis ages. Silence blocks normal spell
@@ -66,6 +81,9 @@ Native snapshots preserve current effects and supported unfinished delivery only
 Required definitions, source projections, timing compatibility and actor links
 validate before replacing the outgoing session. Missing required state fails
 explicitly. Cosmetic fallback cannot grant or remove gameplay effects.
+Compact HUD captions respect the256-character disclosed-effects domain with an
+ellipsis; full authored spell/effect labels remain intact in DATA. A valid long
+caption cannot invalidate or hide other active contributions.
 
 MAGIC's native knowledge root marks whether current timed state is required,
 including control-only state with no numeric CHAR source. Cross-owner linking
@@ -74,6 +92,14 @@ resumptions against CHAR's numeric domains. No caster actor is required after
 an independently accepted payload; only its living recipient remains required.
 Explicit coordinator removal is available by current contribution ID. It does
 not invent universal Dispel or Cure Paralyzation eligibility.
+
+The [timed mod review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) repairs
+component/source identity and enemy usefulness. Native active-effect payloads now
+use `magic-timed-native-v2`, retaining the captured component alongside its source
+key. Older v1 timed payloads are explicitly unsupported: their merged records
+cannot generally recover independent components. They require the original
+compatible build/configuration or a separately supported migration. No silent
+conversion, effect deletion or activation replay is supplied by this repair.
 
 Focused evidence is recorded in the [delivery ledger](evidence/MAGIC-TIMED-2026-12-09.md). Comprehensive,
 cross-project/platform/corpus checks, exports and parent acceptance remain

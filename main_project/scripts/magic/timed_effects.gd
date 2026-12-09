@@ -5,6 +5,7 @@ const Rules = preload("res://scripts/data/timed_effect_rules.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Clock = preload("res://scripts/time/calendar_clock.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
+const HUD_LABEL_LIMIT := 256 # disclosed-effects-v1 presentation domain, not a DATA label limit.
 var _core: WeakRef
 var _scope := ""
 var _states := {} # actor -> current contribution IDs/records only.
@@ -149,7 +150,7 @@ func duration(entry: Dictionary, level: int) -> Dictionary:
 	var span := _span(units,read.value.timing_profile)
 	if not span.ok or int(span.whole) > Calendar.MAX-int(_core.get_ref().calendar.query().timestamp)-1: return fail("Resolved lifetime exceeds the supported clock domain.")
 	return {"ok":true,"units":units}
-func ai_useful(scope: String, caster: String, target: String, entry: Dictionary, purpose: Dictionary) -> Dictionary:
+func ai_useful(scope: String, caster: String, target: String, entry: Dictionary, purpose: Dictionary, source: Dictionary = {}, component := 0) -> Dictionary:
 	if scope != _scope: return fail("Current timed utility scope required.")
 	var read := model(entry.effect)
 	if not read.ok: return read
@@ -161,8 +162,12 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 		var warning := _span(int(p.warning_units),p.timing_profile)
 		if not warning.ok: return warning
 		var warning_ms: int = int(warning.whole)+(1 if int(warning.fraction) > 0 else 0)
+		var source_key := _source(source,entry,100,component) if not source.is_empty() else ""
 		for r: Dictionary in _states.get(target,{}).values():
-			if r.effect == entry.effect and _due(r)-now > warning_ms: useful = false
+			# Independent policy adds a genuinely new contribution. Other policies
+			# suppress early refresh only for this captured learned component source.
+			var matches: bool = r.source == source_key if not source_key.is_empty() else r.effect == entry.effect
+			if p.stacking != "independent" and matches and _due(r)-now > warning_ms: useful = false
 		if p.action == "fortify":
 			var attribute: Dictionary = _core.get_ref().actors.attribute_projection(scope,target,p.attribute)
 			if not attribute.ok: return attribute
@@ -176,16 +181,18 @@ func _span(units: int, profile: Dictionary) -> Dictionary:
 	if profile.clock == "calendar": return {"ok":true,"whole":ms,"fraction":0}
 	# Calendar's checked multiplication preserves fractions and rejects overflow.
 	return Clock.product(ms,int(_core.get_ref().calendar.query().rate_units)*1000000,0)
-func _source(payload: Dictionary, entry: Dictionary, percentage: int) -> String:
-	return Hash.digest([payload.caster,payload.selection.entry,payload.selection.fingerprint,entry.effect,entry.variant,payload.power.level,percentage])
-func incumbent(payload: Dictionary, entry: Dictionary, percentage: int) -> Dictionary:
-	var key := _source(payload,entry,percentage)
+func _source(payload: Dictionary, entry: Dictionary, percentage: int, component: int) -> String:
+	# Component ordinal belongs to the immutable, fingerprinted authored spell.
+	# Book/UI/catalog display order never selects or merges a contribution.
+	return Hash.digest([payload.caster,payload.selection.entry,payload.selection.fingerprint,component,entry.effect,entry.variant,payload.power.level,percentage])
+func incumbent(payload: Dictionary, entry: Dictionary, percentage: int, component: int) -> Dictionary:
+	var key := _source(payload,entry,percentage,component)
 	for r: Dictionary in _states.get(payload.get("target",""),{}).values():
 		if r.source == key: return r
 	return {}
-func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String) -> Dictionary:
+func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String, component: int) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if _publishing or owner != c.health_effects or not owner.timed_operation_current(operation) or not ready(): return fail("Actual admitted MAGIC delivery required.")
+	if _publishing or owner != c.health_effects or not owner.timed_component_current(operation,component,target,power,percentage) or component < 0 or component >= payload.selection.settings.effects.size() or payload.selection.settings.effects[component] != entry or not ready(): return fail("Actual admitted MAGIC component delivery required.")
 	if not _application.is_empty():
 		if _application.operation != operation: return fail("Previous application still needs its consumer.")
 		if not _application.get("published",true):
@@ -219,7 +226,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	var expires: int = start+int(span.whole)+(fraction+int(span.fraction))/Clock.FRACTION_SCALE
 	var expires_fraction: int = (fraction+int(span.fraction))%Clock.FRACTION_SCALE
 	var records: Dictionary = _states.get(target,{}).duplicate(true)
-	var source := _source(payload,entry,percentage)
+	var source := _source(payload,entry,percentage,component)
 	var matched := ""
 	for id: String in records:
 		if records[id].source == source: matched = id; break
@@ -238,7 +245,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		if _serial >= 9007199254740990: return _ordinary_application(operation,"identity-exhausted")
 		_serial += 1
 		var id := "timed-"+str(_serial)
-		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
 	if not fits_stats(target,records): return _ordinary_application(operation,"modifier-domain")
 	_application = {"operation":operation,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
 	var published := _publish(target,records,operation)
@@ -256,14 +263,17 @@ func fits_stats(actor: String, records: Dictionary) -> bool:
 		old[key] = int(old.get(key,0))+int(row.value)
 	var sum := {}
 	for row: Dictionary in potential_stat_rows(records): sum[row.kind+"/"+row.target] = row.value
+	var attributes := {}
 	for attribute: String in Rules.ATTRIBUTES:
 		var read: Dictionary = c.actors.attribute_projection(_scope,actor,attribute)
 		if not read.ok: return false
+		attributes[attribute] = {}
 		for kind in ["attribute","cap"]:
 			var key: String = kind+"/"+attribute
 			var value: int = int(read.raw if kind == "attribute" else read.cap)-int(old.get(key,0))+int(sum.get(key,0))
 			if value > c.actors.MAXIMUM or value < 0: return false
-	return true
+			attributes[attribute]["raw" if kind == "attribute" else "cap"] = value
+	return c.actors.timed_attribute_domains(attributes)
 ## Safe envelope includes weaker strongest-only sources that can later resume.
 static func potential_stat_rows(records: Dictionary) -> Array:
 	var sum := {}; var strongest := {}
@@ -380,6 +390,8 @@ func disclosed_effects_revision(scope: String, actor: String) -> int:
 	if stamp != _hud_stamp:
 		_hud_stamp = stamp; _hud_revision = (_hud_revision+1)%1000000000
 	return _hud_revision
+static func hud_label(value: String) -> String:
+	return value if value.length() <= HUD_LABEL_LIMIT else value.left(HUD_LABEL_LIMIT-3)+"..."
 func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	var revision := disclosed_effects_revision(scope,actor)
 	if revision < 0: return {}
@@ -395,7 +407,7 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		var key: String = r.source
 		if not groups.has(key):
 			var spell: Dictionary = c.magic.definition(r.spell)
-			groups[key] = {"id":key,"label":spell.spell.name if r.caster == actor and spell.ok else "Magical effect","icon":"","compact":true,"components":[]}
+			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if r.caster == actor and spell.ok else "Magical effect","icon":"","compact":true,"components":[]}
 		var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
 		var left: int = maxi(0,_due(r)-now)
 		var unit: Dictionary = _span(1,r.model.timing_profile)
@@ -414,7 +426,7 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		if warning and r.model.action != "fortify":
 			for other: Dictionary in records.values():
 				if other.model.action == r.model.action and _due(other) > _due(r): warning = false
-		groups[key].components.append({"id":id,"label":read.record.value.label if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
+		groups[key].components.append({"id":id,"label":hud_label(read.record.value.label) if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":groups.values()}
 func _reindex(actor: String) -> void:
 	var next := {"advance":Calendar.MAX,"freeze":Calendar.MAX}

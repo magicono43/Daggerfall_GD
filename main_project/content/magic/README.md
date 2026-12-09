@@ -31,8 +31,10 @@ Contributor/field provenance remains available through DATA queries.
 models, definitions/variants/spells and costs. A timed effect uses the reserved
 first-party provider `magic.timed-fortify`, `magic.timed-paralysis`,
 `magic.timed-silence` or `magic.timed-free-action`, version `1.0.0`. A definition
-requires `duration`; fortification also requires `magnitude`. Optional `chance`
-uses ordinary admission. Provider names alone do not authorize another family.
+requires `duration`; fortification also requires `magnitude`. A definition can
+add `chance`, which then requires matching settings in every spell using that
+definition. Settings must exactly match the declared component list. Chance uses
+ordinary admission. Provider names alone do not authorize another family.
 
 An effect model declares action, school, living-recipient rule, save adjustment,
 attribute (or `none`), explicit nonnegative cap contribution, timing ID, stacking
@@ -63,6 +65,14 @@ resume without another activation. Different sources never silently merge.
 The current bound is128 live contributions per recipient, with explicit ordinary
 limit outcomes rather than an unbounded receipt history.
 
+Repeated effect/variant entries are supported. Each component in the captured,
+fingerprinted authored spell has its own source identity, power and lifetime;
+recasting cannot merge it into a different component or replace its sibling.
+Sorting the spellbook or reordering definition records does not change that
+identity. Actual enemy usefulness uses the captured learned component source,
+honors independent stacking and skips known recipient/chance/duration/power
+no-ops. An immediate harm component is not a reason to use a `buff-self` spell.
+
 Free Action suppresses existing Paralysis and prevents new ordinary Paralysis.
 It does not cure accepted paralysis. Suppressed paralysis ages and can resume
 when protection ends. Silence blocks ordinary spell readiness/release; Paralysis
@@ -79,6 +89,21 @@ Explicit coordinator removal selects current contribution IDs and releases its
 assigned result; generic Dispel/Cure eligibility, periodic effects and constant
 sources are outside this delivery. See the
 [owner contract](../../../design_docs/development/MAGIC_TIMED_EFFECTS_CONTRACT.md).
+
+The timed-source repair uses native payload `magic-timed-native-v2`. Older v1
+timed payloads cannot reliably reconstruct independently authored components and
+are rejected explicitly. Use their original compatible build/configuration or
+a separately supported migration; this repair performs no silent conversion.
+The [focused review](../../../design_docs/development/evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md)
+records authoring, enemy, HUD and native evidence. DATA model schemas and the four
+first-party effect-provider versions remain unchanged.
+
+Compact timed-effect HUD captions are limited to256 characters and show an
+ellipsis when shortened; full authored spell/effect labels remain unchanged.
+Attribute/cap contributions must also fit CHAR's coupled derived fatigue domain.
+An unsupported incoming combination has an explicit ordinary `modifier-domain`
+outcome, preserving valid sources without a permanent recovery hold. Required
+custom formula/provider failures retain their technical recovery behavior.
 
 ## Add a usable healing or damage spell
 

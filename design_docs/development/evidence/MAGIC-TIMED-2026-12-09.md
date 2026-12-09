@@ -1,5 +1,11 @@
 # Timed buffs and debuffs — delivered for review
 
+The subsequent [timed mod review](MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) repairs
+component/source identity, enemy utility, long-caption projection and coupled
+CHAR domain handling. It introduces native timed payload v2, explicitly rejecting
+v1 without migration. The delivery evidence below retains its original scope
+and input identities.
+
 User requested real timed buffs/debuffs connected to casting and shared enemy
 hooks. Started **2:56:09 PM EST (UTC−05:00), December 9, 2026**, estimated3–5h.
 Initial worktree clean at `cbc31e09a5b6bea956a9fae521b6120018975730`.

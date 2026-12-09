@@ -1,3 +1,19 @@
+## 2026-12-09 timed-spell mod review
+
+Compacted22 exact owned inactive roots/sandboxes after all launchers returned and
+non-elevated engine/decoder inventory was empty. Removed475 disposable files /
+4,140,185 logical bytes;457 archived unique-input members and182 retained evidence
+hashes passed independent verification. No copied full builds or exports remain.
+The owned sample retained3,607,310 logical /3,798,568 allocated unique bytes
+(225files), before small later audit writes. Exact containment/no-reparse checks
+guarded removal. Original failures, mod/settings/native inputs, reports, source
+identities and reviewed captures remain. The earlier global inventory and eight
+largest protected consumers are labelled historical; no unrelated roots or real
+user/external/reference/base data were removed. See the
+[review ledger](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) and
+`main_project/tests/.runs/timed-mod-review-dev/cleanup-verification.json`.
+Comprehensive/export, parent and user-acceptance gates remain open.
+
 ## 2026-12-09 continuous timed buffs and debuffs
 
 Compacted36 exact owned inactive roots/sandboxes after all launchers returned and

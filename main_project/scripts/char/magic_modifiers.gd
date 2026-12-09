@@ -34,9 +34,11 @@ func validate_native_domain(record: Dictionary, envelope: Array) -> bool:
 		if row.get("kind") not in ["attribute","cap"] or not values.has(row.get("target")) or not D.N.integer(row.get("value"),0,128*a.MAXIMUM): return false
 		if row.kind == "attribute": values[row.target] += int(row.value)
 		else: caps[row.target] += int(row.value)
+	var attributes := {}
 	for id: String in values:
 		if values[id] < 0 or values[id] > a.MAXIMUM or caps[id] < 0 or caps[id] > a.MAXIMUM: return false
-	return true
+		attributes[id] = {"raw":values[id],"cap":caps[id]}
+	return a.timed_attribute_domains(attributes)
 func prepare(caller: Object, request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if caller != c.timed_effects or not caller.modifier_request_current(request) or not valid(request.get("projection")) or request.get("session") != c.snapshot().session: return fail("Exact current MAGIC source replacement required.")

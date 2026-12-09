@@ -1,6 +1,6 @@
 extends RefCounted
 ## Current timed state only. Restore links actors and CHAR's applied projection.
-const VERSION := "magic-timed-native-v1"
+const VERSION := "magic-timed-native-v2"
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
@@ -26,6 +26,7 @@ static func timestamp(v: Variant) -> bool:
 		if v.unicode_at(i) < 48 or v.unicode_at(i) > 57: return false
 	return true
 func save_validate(p: Dictionary) -> Dictionary:
+	if p.get("schema") != VERSION: return fail("Unsupported timed source format: component-aware v2 is required; older active effects need their original configuration or a separately supported migration.")
 	if not D.keys(p,["schema","states","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
 	var a: RefCounted = _owner.get_ref()
 	var all_ids := {}
@@ -33,7 +34,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not D.IDs.valid_id(actor) or not p.states[actor] is Dictionary or p.states[actor].is_empty() or p.states[actor].size() > 128: return fail("Typed current recipient/contributions required.")
 		for id in p.states[actor]:
 			var r: Variant = p.states[actor][id]
-			if not D.keys(r,["id","order","caster","spell","effect","variant","source","power","percentage","model","signature","expires_ms","expires_fraction"]) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
+			if not D.keys(r,["id","order","caster","spell","component","effect","variant","source","power","percentage","model","signature","expires_ms","expires_fraction"]) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
 			var model: Dictionary = a.model(r.effect)
 			if not model.ok or model.value != r.model or Hash.digest(r.model) != r.signature: return fail("Required effect/timing provider changed.")
 			if r.model.action != "fortify" and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
@@ -79,7 +80,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		a._states = packet.payload.states.duplicate(true)
 		for records: Dictionary in a._states.values():
 			for r: Dictionary in records.values():
-				r.order = int(r.order); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)
+				r.order = int(r.order); r.component = int(r.component); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)
 		a._mod_revisions = packet.payload.mod_revisions.duplicate(); a._serial = int(packet.payload.serial); a._revision = int(packet.payload.revision)
 		a.rebuild_index()
 		return {"ok":true,"request":packet,"identities":[]}

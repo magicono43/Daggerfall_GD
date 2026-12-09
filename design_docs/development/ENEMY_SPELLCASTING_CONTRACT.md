@@ -33,6 +33,13 @@ and scales warning units through the declared clock. It consumes no hidden
 immunity knowledge. The Shaman's authored baseline adds a self Strength buff,
 touch Paralysis and projectile Silence; each has a replaceable purpose record.
 
+The [timed mod review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) fixes timed
+recipient/chance/duration/power filtering and source-aware refresh. The actual
+NPC candidate query passes its captured learned intent into whole-spell utility;
+another learned source cannot suppress a useful candidate. Independent stacks
+remain candidates below the live cap. Immediate damage cannot make a zero-benefit
+`buff-self` spell useful. No defense knowledge or RNG is added to this query.
+
 Tactics declare unique category order (`ranged`, `close`, `self`, `melee`), exact
 opportunity period/odds, strict range/yaw, bounded accepted-observation lead,
 visible-ally risk and casting movement. Stock ranged uses 1/40 per 62.5ms,
