@@ -111,6 +111,17 @@ clear pending smoothing and discard reserved motion throughout attacks/recovery.
 The other sources retain MOVE's arbitration; keyboard looking remains eligible.
 Releasing a reservation clears pending motion rather than replaying it.
 
+**2026-12-08 fresh-hold repair:** A new Gesture-mode Attack hold may reserve its
+mouse/look stick while a visible, otherwise eligible non-bow melee swing is
+already in windup/recovery. Attack admission remains unavailable. The existing
+recognizer discards ineligible mouse motion and resets stick neutral state, so
+finishing the swing cannot replay a rejected gesture. A held mouse then requires
+new post-readiness motion; a stick requires neutral/new deflection. Release still
+restores looking during an animation. Real restrictions, hidden/sheathed weapons,
+bow input and non-gesture admission retain their prior gates. No new DATA, input
+state, SAVE field or configurable threshold is introduced. See the
+[source trace and focused checks](evidence/PH-ATTACK-LOOK-CAPTURE-2026-12-08.md).
+
 Mouse samples use eligible simulation time and their rolling **net vector**.
 Opposing displacement cancels; zero cannot choose a direction. Samples coalesce
 within an eligible packet, expire once, and maintain a cached net sum with an

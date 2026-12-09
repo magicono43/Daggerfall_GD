@@ -1,3 +1,17 @@
+## 2026-12-08 attack gesture camera capture
+
+Compacted four exact owned inactive roots after launchers returned and ordinary
+engine/decoder inventory was empty. Removed36 disposable files /1,687,747 logical
+bytes after verifying24 archived unique-input members and30 retained evidence
+hashes. Retained38 files /726,460 logical bytes, excluding the small shared ledger;
+allocated storage unmeasured. Containment/no-reparse and archive/hash checks
+guarded isolated runtime removal. Reports, original failures, identities, capture
+and unique inputs remain. Earlier roots, real player storage, shared caches and
+external/reference/base data were excluded. See
+[focused evidence](evidence/PH-ATTACK-LOOK-CAPTURE-2026-12-08.md) and
+`main_project/tests/.runs/ph-attack-look-dev/cleanup-verification.json`.
+No comprehensive/export or parent gate is closed.
+
 ## 2026-12-08 weapon draw audio repair
 
 Compacted10 exact owned inactive roots after launchers returned and ordinary

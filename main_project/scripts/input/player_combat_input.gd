@@ -63,7 +63,13 @@ func edge(e: Dictionary) -> bool:
 		return true
 	if e.kind != "started": reset(); return true
 	var ready: Dictionary = owner.readiness()
-	if not ready.ok or not ready.available: last_result = ready; return true
+	if not ready.ok: last_result = ready; return true
+	if not ready.available:
+		last_result = ready
+		# A fresh gesture hold owns its look source during a melee swing too.
+		# Admission stays unavailable; mouse()/after_interval() discard motion
+		# until recovery ends. Actual restrictions and bow input still refuse it.
+		if _settings.melee_mode != "gesture" or not ready.visible or not ready.facts.voluntary_allowed or ready.source.get("role","") == "bow": return true
 	_held = true; _controller = e.device >= 0
 	if _settings.melee_mode == "gesture":
 		if _controller: _stick_token = view.reserve_stick("player-combat",e.session,true)
