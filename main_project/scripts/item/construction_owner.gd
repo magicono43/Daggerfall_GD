@@ -16,6 +16,21 @@ var _serial := 0
 var _fresh_inventory := {}
 var _ordinary_proof := {}
 
+## Narrow read capability for MAGIC-011. Uses stable template identity and actual
+## custody; names, equipment appearance and the entire source catalog grant none.
+func spellbook_access(scope: String, actor: String, templates: Array) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope != _scope or scope != c.snapshot().session or actor != c.player_actor: return {"ok":false,"allowed":false,"reason":"Current ITEM spellbook access is unavailable."}
+	var binding: Dictionary = c.interactions.player_inventory_context(scope,actor)
+	if not binding.ok: return {"ok":false,"allowed":false,"reason":"The actor's admitted inventory is unavailable."}
+	var inventory: Dictionary = collections._container(binding.requester.get_ref(),binding.context,binding.context.inventory)
+	if not inventory.ok: return {"ok":false,"allowed":false,"reason":"The actor's admitted inventory is unavailable."}
+	for key: String in collections._members.get(collections._key(binding.context.inventory),{}):
+		var record: Dictionary = _possessions[key]
+		var source: Dictionary = record.get("definition",{})
+		if source.get("domain") == "item-spell.inputs" and source.get("record") in templates: return {"ok":true,"allowed":true,"reason":""}
+	return {"ok":true,"allowed":false,"reason":"A spellbook item is required. Knowledge remains available for inspection."}
+
 ## Cached by ITEM publication revision; sensing asks this point query frequently.
 ## It proves absence of unsupported ITEM effect/quest sources, not MAGIC success.
 func ordinary_encounter_state(scope: String) -> Dictionary:

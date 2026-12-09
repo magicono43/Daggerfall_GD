@@ -1,3 +1,20 @@
+## 2026-12-08 IMP-033 Increment 1
+
+Compacted 28 exact owned inactive roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Removed 412 disposable files /12,698,903
+logical bytes after verifying 376 archived unique-input members and 259 retained
+evidence hashes. Independent post-cleanup verification checked those archives,
+evidence and absent payloads. Retained 286 files /7,510,738 logical bytes, excluding
+the small shared audit; allocated storage unmeasured. Original failures, reports,
+source/fixture identities, native/mod/settings recovery inputs and reviewed captures
+remain. Exact containment/no-reparse checks guarded removal. No copied build/export,
+unrelated history, real player storage or external/reference/base data was removed.
+See [focused evidence](evidence/IMP-033-INCREMENT-1-2026-12-08.md) and
+`main_project/tests/.runs/imp033-increment1-dev/cleanup-verification.json` /
+`retention.json`. The metadata-only retention sample is 23,309,612,010 logical
+bytes /173,013 files, with no reparse traversal; its eight largest older consumers
+remain protected. No comprehensive/export, acceptance or parent gate is closed.
+
 ## 2026-12-08 attack gesture camera capture
 
 Compacted four exact owned inactive roots after launchers returned and ordinary

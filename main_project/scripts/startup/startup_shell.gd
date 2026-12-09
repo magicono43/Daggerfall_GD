@@ -6,6 +6,7 @@ var inputs: Dictionary
 var panel: VBoxContainer
 var picker: FileDialog
 var fixture: Dictionary = {}
+var _magic_fixture: RefCounted # Explicit isolated fixture only; stages before DATA.
 var registered_logger: StartupLaunchLogger
 var logging_status: Label
 var session_shell: RefCounted
@@ -141,6 +142,11 @@ func _ready() -> void:
 		if not registered.ok:
 			label("Item construction registration failed: "+registered.reason)
 			return
+	if ordinary_composition:
+		var registered: Dictionary = controller.providers.enable_magic_selection()
+		if not registered.ok:
+			label("Magic selection registration failed: "+registered.get("reason",registered.get("kind","unknown")))
+			return
 	if ordinary_composition or fixture.get("mode") in ["actor-inputs","item-spell-inputs","faction-quest-inputs","geography-inputs"]:
 		var registered: Dictionary = controller.providers.enable_actor_inputs()
 		if not registered.ok:
@@ -191,6 +197,9 @@ func _ready() -> void:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
+	if fixture.get("fixture") == "magic-selection-v1":
+		_magic_fixture = load("res://tests/magic_selection_cases.gd").new()
+		_magic_fixture.configure(self)
 	controller.start(inputs)
 	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
 	add_child(fps_counter)
@@ -538,6 +547,10 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
+	if session_shell.spellbook_view != null and session_shell.spellbook_view.route(event):
+		session_shell.action_input.finish_consumed(event)
+		get_viewport().set_input_as_handled()
+		return
 	if session_shell.character_view != null and session_shell.character_view.route(event):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
@@ -699,6 +712,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"
 		if fixture.get("fixture") == "ph-status-v1": script = "res://tests/ph_status_cases.gd"
 		if fixture.get("fixture") == "ph-character-v1": script = "res://tests/ph_character_sheet_cases.gd"
+		if fixture.get("fixture") == "magic-selection-v1": script = "res://tests/magic_selection_cases.gd"
 		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"
 		if fixture.get("fixture") == "ph-attack-look-v1": script = "res://tests/ph_attack_look_cases.gd"
 		if fixture.get("fixture") == "popup-mod-review-v1": script = "res://tests/popup_mod_review_cases.gd"
@@ -715,7 +729,9 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-gold-v1" and fixture.get("stage") in ["incompatible","native-provider"]: script = "res://tests/ph_gold_native_failure_cases.gd"
 		if fixture.get("fixture") == "launch-audit-v1": script = "res://tests/launch_audit.gd"
 		if fixture.get("fixture") == "catalog-projections-v1": script = "res://tests/catalog_projection_cases.gd"
-		var returned: Variant = await load(script).new().run(self,fixture)
+		var suite: RefCounted = _magic_fixture if _magic_fixture != null else load(script).new()
+		var returned: Variant = await suite.run(self,fixture)
+		_magic_fixture = null
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}
 		var output := FileAccess.open(str(fixture.sandbox).path_join("result.json"),FileAccess.WRITE)
 		output.store_string(JSON.stringify(result,"\t")); output.close()

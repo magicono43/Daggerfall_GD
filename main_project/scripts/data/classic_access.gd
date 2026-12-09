@@ -248,7 +248,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	# Optional interface originals, requested only through the active DATA source.
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
-	const NAMES = ["CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
+	const NAMES = ["SPBK00I0.IMG","ICON00I0.IMG","MASK04I0.IMG","CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
 	if not ready() or (file not in NAMES and file not in ["INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
 	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
 	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")

@@ -1,0 +1,246 @@
+extends RefCounted
+## MAGIC validates DATA candidates. Indexes are installed only for a wholly valid
+## candidate; DefinitionRegistry gates every point query on actual publication.
+const DOMAIN := "magic.definitions"
+const VERSION := "magic-definitions-v1"
+const Inputs = preload("res://scripts/data/item_spell_inputs.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const IDs = preload("res://scripts/mod/package_library.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const TARGETS := ["self","touch","projectile","area-self","area-range"]
+const ELEMENTS := ["fire","cold","poison","shock","magic"]
+var _ticket := -1
+var _index := {}
+var _pending := {}
+var _providers := {}
+var _staged := {}
+var _sealed := false
+var builds := 0
+var measurements := {}
+func dispose() -> void:
+	_index.clear(); _pending.clear(); _providers.clear(); _staged.clear()
+
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN],"capabilities":["data."+VERSION]}
+func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/magic","file":"definitions.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/definitions.json")}]
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+
+## Provider declarations are capabilities, never factories/no-op effect handlers.
+## Real families later supply an admitted runtime owner. Controlled declarations
+## must identify themselves and cannot authorize production execution.
+func stage_provider(id: String, version: String, owner: RefCounted, controlled := false) -> Dictionary:
+	if _sealed: return fail("registration_closed","Restart to register effect providers.")
+	if not controlled: return fail("runtime_provider_unqualified","Real effect-family admission is not delivered by this increment. Controlled conversion providers must identify themselves.")
+	if not IDs.valid_id(id) or not IDs.valid_version(version) or owner == null or _staged.has(id): return fail("invalid_provider","Unique explicit provider identity/version required.")
+	_staged[id] = {"version":version,"owner":weakref(owner),"controlled":controlled}
+	return {"ok":true}
+func prepare_providers(mods: RefCounted) -> Dictionary:
+	_sealed = true; _providers.clear()
+	for id: String in _staged:
+		var p: Dictionary = _staged[id]
+		if p.owner.get_ref() == null or not mods.formula_provider(id,p.version).ok: return fail("unavailable_provider","Effect provider is not package-attested: "+id)
+		_providers[id] = p
+	return {"ok":true}
+static func fail(kind: String, reason: String, context := {}) -> Dictionary:
+	return {"ok":false,"kind":kind,"reason":reason}.merged(context)
+static func keys(v: Variant, fields: Array) -> bool: return v is Dictionary and v.size() == fields.size() and v.has_all(fields)
+static func strings(v: Variant, allowed: Array, empty := false) -> bool:
+	if not v is Array or (not empty and v.is_empty()): return false
+	var seen := {}
+	for s in v:
+		if not s is String or s not in allowed or seen.has(s): return false
+		seen[s] = true
+	return true
+static func ids(v: Variant) -> bool:
+	if not v is Array: return false
+	var seen := {}
+	for s in v:
+		if not IDs.valid_id(s) or seen.has(s): return false
+		seen[s] = true
+	return true
+func validate_record(_id: String, v: Dictionary) -> String:
+	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Explicit magic schema/provenance required."
+	match v.get("kind"):
+		"effect":
+			if not keys(v,["schema","kind","label","provider","provider_version","components","targets","elements","variants","classic","services","recipes","provenance"]): return "Complete effect definition required."
+			if not v.label is String or v.label.is_empty() or not IDs.valid_id(v.provider) or not IDs.valid_version(v.provider_version): return "Effect label and provider compatibility required."
+			if not strings(v.components,["duration","chance","magnitude"],true) or not strings(v.targets,TARGETS) or not strings(v.elements,ELEMENTS) or not ids(v.variants) or v.variants.is_empty() or not ids(v.recipes): return "Explicit supported components, targets, elements and variant/recipe IDs required."
+			if not keys(v.services,["spellmaking","enchanting","potions"]) or not v.services.values().all(func(x): return x is bool): return "Explicit service eligibility required."
+			if not v.classic is Array: return "Classic mappings required."
+			for m in v.classic:
+				if not keys(m,["type","subtype","variant"]) or not N.integer(m.type,0,127) or not N.integer(m.subtype,-1,127) or m.variant not in v.variants: return "Explicit signed classic mapping/variant required."
+		"spell":
+			if not keys(v,["schema","kind","name","variant","target","element","icon","effects","provenance"]): return "Complete native spell required."
+			if not v.name is String or v.name.is_empty() or not IDs.valid_id(v.variant) or v.target not in TARGETS or v.element not in ELEMENTS or not N.integer(v.icon,0,65535) or not v.effects is Array or v.effects.is_empty(): return "Nonempty native spell/settings required."
+			for e in v.effects:
+				if not keys(e,["effect","variant","settings"]) or not IDs.valid_id(e.effect) or not IDs.valid_id(e.variant) or not e.settings is Dictionary: return "Complete ordered native components required."
+		"policy":
+			if not keys(v,["schema","kind","require_spellbook","book_templates","provenance"]) or not v.require_spellbook is bool or not ids(v.book_templates) or v.book_templates.is_empty(): return "Explicit spellbook access policy required."
+		"recipe":
+			if not keys(v,["schema","kind","effect","variant","provenance"]) or not IDs.valid_id(v.effect) or not IDs.valid_id(v.variant): return "Recipe index reference required."
+		_: return "Unknown magic definition kind."
+	return ""
+static func settings_reason(settings: Dictionary, components: Array) -> String:
+	if settings.size() != components.size() or not settings.has_all(components): return "Settings must exactly match supported components."
+	for c: String in components:
+		var fields: Array = ["base_min","base_max","plus_min","plus_max","per_level"] if c == "magnitude" else ["base","plus","per_level"]
+		var s: Variant = settings[c]
+		if not keys(s,fields): return "Complete "+c+" settings required."
+		for field in fields:
+			if not N.integer(s[field],1 if field == "per_level" else 0,2147483647): return "Invalid "+c+"."+field
+		if c == "magnitude" and (s.base_min > s.base_max or s.plus_min > s.plus_max): return "Reversed magnitude endpoints."
+	return ""
+func _provider(effect: Dictionary) -> Dictionary:
+	var p: Dictionary = _providers.get(effect.provider,{})
+	return {"available":not p.is_empty() and p.version == effect.provider_version and p.owner.get_ref() != null,"controlled":p.get("controlled",false),"provider":effect.provider,"version":effect.provider_version}
+func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
+	_ticket = ticket; _index.clear(); _pending.clear()
+func _build(resources: Dictionary) -> Dictionary:
+	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
+	var index := {"effects":{},"spells":{},"mappings":{},"variants":{},"recipes":{},"sources":{},"legacy":{},"policy":{}}
+	var issues := []
+	for id: String in records:
+		var record: Dictionary = records[id]; var v: Dictionary = record.value
+		match v.kind:
+			"effect":
+				index.effects[id] = record
+				for variant: String in v.variants:
+					if index.variants.has(variant): issues.append({"source":id,"target":variant,"reason":"Variant collision."})
+					index.variants[variant] = id
+				for m: Dictionary in v.classic:
+					var key := "%d:%d" % [int(m.type),int(m.subtype)]
+					if index.mappings.has(key): issues.append({"source":id,"target":key,"reason":"Classic effect mapping collision."})
+					index.mappings[key] = {"effect":id,"variant":m.variant}
+			"spell": index.spells[id] = record
+			"recipe": index.recipes[id] = record
+			"policy":
+				if id != "access": issues.append({"source":id,"reason":"Only the access policy is supported."})
+				index.policy = v
+	for id: String in index.effects:
+		var v: Dictionary = index.effects[id].value
+		for recipe: String in v.recipes:
+			if not index.recipes.has(recipe) or index.recipes[recipe].value.effect != id: issues.append({"source":id,"target":recipe,"reason":"Required recipe-index reference missing or foreign."})
+	for id: String in index.recipes:
+		var r: Dictionary = index.recipes[id].value
+		if not index.effects.has(r.effect) or r.variant not in index.effects[r.effect].value.variants or id not in index.effects[r.effect].value.recipes: issues.append({"source":id,"reason":"Recipe reference/index mismatch."})
+	for id: String in index.spells:
+		var checked := _check_spell(index.spells[id].value,index,true)
+		if not checked.ok: issues.append({"source":id,"target":checked.get("target",""),"reason":checked.reason})
+	for id: String in resources.get(Inputs.DOMAIN+":catalog",{}).get("records",{}):
+		var record: Dictionary = resources[Inputs.DOMAIN+":catalog"].records[id]
+		if record.value.kind != "spell_source": continue
+		index.sources[id] = record
+		var key: String = str(int(record.value.data.legacy_index))
+		if not index.legacy.has(key): index.legacy[key] = []
+		index.legacy[key].append(id)
+	if index.policy.is_empty(): issues.append({"source":DOMAIN,"reason":"Required learned access policy missing."})
+	else:
+		for id: String in index.policy.book_templates:
+			if resources.get(Inputs.DOMAIN+":catalog",{}).get("records",{}).get(id,{}).get("value",{}).get("kind") != "item": issues.append({"source":"access","target":id,"reason":"Required explicit spellbook template missing."})
+	return {"index":index,"issues":issues}
+func validate_references(resources: Dictionary) -> Array:
+	var started := Time.get_ticks_usec()
+	var built := _build(resources)
+	_pending = built.index if built.issues.is_empty() else {}
+	measurements = {"index_validate_usec":Time.get_ticks_usec()-started}
+	return built.issues
+func finish_candidate(_resources: Dictionary, valid: bool) -> void:
+	_index.clear()
+	if valid and not _pending.is_empty():
+		var started := Time.get_ticks_usec()
+		_index = preload("res://scripts/save/bounded_json.gd").normalize(_pending); builds += 1
+		_index.conversions = {}; _index.definition_conversions = {}
+		for id: String in _index.sources:
+			_index.conversions[id] = _convert(id,_index.sources[id],_index,true)
+			_index.definition_conversions[id] = _convert(id,_index.sources[id],_index,false)
+		_index.native = {}
+		for id: String in _index.spells:
+			var spell: Dictionary = _index.spells[id].value
+			_index.native[id] = _check_spell(spell,_index,true).merged({"id":id,"spell":spell,"fingerprint":_fingerprint(spell,_index),"runtime_usable":false})
+		_index.summaries = {}
+		for records: Dictionary in [_index.native,_index.conversions]:
+			for id: String in records:
+				var read: Dictionary = records[id]
+				_index.summaries[id] = {"ok":true,"name":read.spell.name,"fingerprint":read.fingerprint,"controlled":read.controlled,"requirements":read.requirements} if read.ok else read
+		measurements.merge({"conversion_usec":Time.get_ticks_usec()-started,"effects":_index.effects.size(),"native_spells":_index.spells.size(),"classic_sources":_index.sources.size(),"builds":builds})
+	_pending = {}
+func _check_spell(v: Dictionary, index: Dictionary, required: bool) -> Dictionary:
+	var controlled := false
+	var available := true
+	var requirements := {}
+	for slot in v.effects.size():
+		var e: Dictionary = v.effects[slot]
+		var record: Dictionary = index.effects.get(e.effect,{})
+		if record.is_empty(): return fail("missing_effect","Required effect missing: "+e.effect,{"slot":slot,"target":e.effect})
+		var effect: Dictionary = record.value
+		if e.variant not in effect.variants or v.target not in effect.targets or v.element not in effect.elements: return fail("unsupported_combination","Unsupported effect variant/target/element.",{"slot":slot,"target":e.effect})
+		var reason := settings_reason(e.settings,effect.components)
+		if not reason.is_empty(): return fail("invalid_parameters",reason,{"slot":slot,"target":e.effect})
+		var provider := _provider(effect)
+		requirements[effect.provider] = effect.provider_version
+		if required and not provider.available: return fail("unavailable_provider","Required effect provider unavailable: "+effect.provider,{"slot":slot,"target":e.effect,"provider":effect.provider})
+		controlled = controlled or provider.controlled
+		available = available and provider.available
+	return {"ok":true,"semantic_valid":true,"provider_available":available,"controlled":controlled,"semantic_ready":false,"requirements":requirements}
+func _fingerprint(spell: Dictionary, index: Dictionary) -> String:
+	var dependencies := {}
+	for e: Dictionary in spell.effects: dependencies[e.effect] = index.effects[e.effect].value
+	return Hash.digest({"spell":spell,"effects":dependencies})
+func _live(result: Dictionary, required: bool) -> Dictionary:
+	if required and result.get("ok",false):
+		for id: String in result.requirements:
+			var p: Dictionary = _providers.get(id,{})
+			if p.is_empty() or p.version != result.requirements[id] or p.owner.get_ref() == null: return fail("unavailable_provider","Required effect provider unavailable: "+id,{"provider":id})
+	return result.duplicate(true)
+
+func _convert(id: String, record: Dictionary, index: Dictionary, required: bool) -> Dictionary:
+	var data: Dictionary = record.value.data
+	if not N.integer(data.range,0,4) or not N.integer(data.element,0,4): return fail("unsupported_mapping","Unsupported classic target or element.",{"source":id})
+	var receipt: Dictionary = record.value.get("input",{}).duplicate(true)
+	if receipt.has("source"): receipt.source = "SPELLS.STD"
+	var winner: Dictionary = record.winner
+	var spell := {"schema":VERSION,"kind":"spell","name":data.name,"variant":"classic","icon":data.icon,"target":TARGETS[int(data.range)],"element":ELEMENTS[int(data.element)],"effects":[],"provenance":{"source":record.identity,"input":receipt,"raw":data.duplicate(true),"winner":{"provider":winner.provider,"file":winner.file,"version":winner.version}}}
+	for slot in data.effects.size():
+		var raw: Dictionary = data.effects[slot]
+		if int(raw.type) == -1: continue
+		if not N.integer(raw.type,0,127) or not N.integer(raw.subtype,-1,127): return fail("unsupported_mapping","Unsupported signed classic type/subtype.",{"source":id,"slot":slot})
+		var mapping: Dictionary = index.mappings.get("%d:%d" % [int(raw.type),int(raw.subtype)],{})
+		if mapping.is_empty(): return fail("unsupported_effect","Unsupported active classic component.",{"source":id,"slot":slot,"raw":raw.duplicate(true)})
+		var effect: Dictionary = index.effects[mapping.effect].value
+		var settings := {}
+		for component: String in effect.components:
+			var p: Array = raw[component]
+			settings[component] = {"base_min":p[0],"base_max":p[1],"plus_min":p[2],"plus_max":p[3],"per_level":p[4]} if component == "magnitude" else {"base":p[0],"plus":p[1],"per_level":p[2]}
+		spell.effects.append({"effect":mapping.effect,"variant":mapping.variant,"settings":settings})
+	if spell.effects.is_empty(): return fail("empty_spell","Classic record has no active effects.",{"source":id})
+	var checked := _check_spell(spell,index,required)
+	if not checked.ok: return checked.merged({"source":id})
+	return checked.merged({"spell":spell,"id":id,"fingerprint":_fingerprint(spell,index),"runtime_usable":false,"provider_checked":required})
+func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if ticket != _ticket or _index.is_empty(): return fail("unpublished_magic","Validated publication required.")
+	if context.has("require_provider") and not context.require_provider is bool: return fail("invalid_query","Provider requirement must be an explicit boolean.")
+	if context.get("op") in ["effect","spell","summary"] and not IDs.valid_id(context.get("id")): return fail("invalid_query","A stable definition ID is required.")
+	if context.get("op") == "classic" and (not N.integer(context.get("legacy"),0,255) or not context.get("context","") is String or (not context.get("context","").is_empty() and not IDs.valid_id(context.context))): return fail("invalid_query","A byte-domain legacy index and explicit stable source context are required.")
+	match context.get("op"):
+		"summary":
+			return _live(_index.summaries[context.id],true) if _index.summaries.has(context.get("id")) else fail("missing_spell","Required stable spell absent.")
+		"policy": return {"ok":true,"value":_index.policy.duplicate(true)}
+		"effect":
+			var r: Dictionary = _index.effects.get(context.get("id"),{})
+			return fail("missing_effect","Required effect absent.") if r.is_empty() else {"ok":true,"record":r.duplicate(true),"availability":_provider(r.value),"runtime_usable":false}
+		"spell":
+			var id: String = context.get("id","")
+			if _index.spells.has(id):
+				return _live(_index.native[id],true)
+			if not _index.sources.has(id): return fail("missing_spell","Required stable spell identity absent: "+id)
+			return _live((_index.conversions if context.get("require_provider",true) else _index.definition_conversions)[id],context.get("require_provider",true))
+		"classic":
+			var matches: Array = _index.legacy.get(str(int(context.get("legacy",-1))),[])
+			var id: String = context.get("context","")
+			if not id.is_empty(): matches = [id] if id in matches else []
+			if matches.size() != 1: return fail("ambiguous_mapping" if matches.size() > 1 else "missing_spell","Exact classic source context required.",{"candidates":matches.duplicate()})
+			return _live((_index.conversions if context.get("require_provider",true) else _index.definition_conversions)[matches[0]],context.get("require_provider",true))
+	return fail("invalid_query","Unknown magic query.")

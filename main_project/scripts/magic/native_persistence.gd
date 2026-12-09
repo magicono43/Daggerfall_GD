@@ -1,0 +1,78 @@
+extends RefCounted
+## Settled learned knowledge only. No UI draft, input, quote or completed intent.
+const VERSION := "magic-knowledge-native-v1"
+const Data = preload("res://scripts/magic/definitions.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const IDs = preload("res://scripts/item/identity_allocator.gd")
+var _owner: WeakRef
+var _published := {}
+var faults := {} # Isolated verification-only technical failure; never DATA/SAVE.
+func _init(owner: RefCounted) -> void: _owner = weakref(owner)
+func retire() -> void: _published.clear()
+func fail(reason: String) -> Dictionary: return Data.fail("invalid_magic_knowledge",reason)
+func save_revision(_scope: String) -> String:
+	var a: RefCounted = _owner.get_ref()
+	return Hash.digest({"actors":a._actors,"serial":a._serial,"handoff":a._handoff})
+func save_capture(request: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty(): return fail("Settled current MAGIC capture required.")
+	var actors: Dictionary = a._actors.duplicate(true)
+	if not actors.has(c.player_actor): actors[c.player_actor] = a._state(c.player_actor).duplicate(true)
+	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors}
+	var checked := save_validate(payload)
+	return {"ok":true,"payload":payload} if checked.ok else checked
+func save_validate(p: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	if not Plain.plain(p) or not Data.keys(p,["schema","serial","actors"]) or p.schema != VERSION or not IDs.valid(p.serial,true) or not p.actors is Dictionary or p.actors.is_empty(): return fail("Required current knowledge schema/state missing. Older generations need a separately supported migration.")
+	var claimed := {}
+	for actor in p.actors:
+		if not Data.IDs.valid_id(actor): return fail("Invalid learned actor identity.")
+		var s: Variant = p.actors[actor]
+		if not Data.keys(s,["revision","entries","order"]) or not Data.N.integer(s.revision,1,9007199254740991) or not s.entries is Dictionary or not Data.ids(s.order) or s.entries.size() != s.order.size(): return fail("Complete knowledge/manual order required.")
+		var known := {}
+		for id in s.order:
+			var e: Variant = s.entries.get(id)
+			var number: String = id.trim_prefix("learned-")
+			if not id.begins_with("learned-") or not IDs.valid(number) or number.length() > p.serial.length() or (number.length() == p.serial.length() and number > p.serial) or claimed.has(id): return fail("Duplicate/out-of-range learned entry identity.")
+			claimed[id] = true
+			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or known.has(e.spell): return fail("Invalid/duplicate learned spell entry.")
+			known[e.spell] = true
+			if not Data.keys(e.source,["kind","grant","protected"]) or e.source.kind != "learned" or not Data.IDs.valid_id(e.source.grant) or not e.source.protected is bool: return fail("Required learned source/protection missing.")
+			var read: Dictionary = a.definition(e.spell)
+			if not read.ok: return read
+			if read.fingerprint != e.fingerprint or read.spell != e.settings or read.spell.variant != e.variant: return fail("Required spell/settings/provider compatibility changed; no implicit migration.")
+	return {"ok":true}
+func save_restore_dependencies(p: Dictionary) -> Dictionary:
+	var refs := []; var identities := []
+	for actor: String in p.actors:
+		refs.append({"participant":"base/character","scope":"character","kind":"actor","id":actor})
+		for id: String in p.actors[actor].entries: identities.append({"scope":"magic","kind":"learned","id":id})
+	return {"ok":true,"identities":identities,"references":refs,"later":[]}
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var p: Dictionary = payloads.get("base/magic",{})
+	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
+	if not p.get("actors",{}).has(payloads.get("base/character",{}).get("player","")): return fail("Required player knowledge missing.")
+	for actor: String in p.get("actors",{}):
+		if not chars.has(actor): return fail("Learned state references a missing CHAR actor.")
+	return {"ok":true}
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	var checked := save_validate(packet.payload)
+	return {"ok":true,"request":packet,"phases":["hydrate","link"]} if checked.ok else checked
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	if not c.reconstruction.participant_current(self,packet): return fail("Exact knowledge reconstruction required.")
+	if packet.phase == "hydrate":
+		if not a._actors.is_empty() or not a._handoff.is_empty(): return fail("Clean MAGIC owner required.")
+		var checked := save_validate(packet.payload)
+		if not checked.ok: return checked
+		a._scope = packet.ticket.scope; a._actors = packet.payload.actors.duplicate(true); a._serial = packet.payload.serial
+		_published = packet.ticket.duplicate(true)
+		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
+	if packet.phase == "link" and _published == packet.ticket:
+		if faults.get("link",false): return fail("Controlled MAGIC link failure after actual hydration.")
+		for actor: String in a._actors:
+			if not c.actors.vital_projection(packet.ticket.scope,actor).ok: return fail("Restored learned actor missing.")
+		_published.clear()
+		return {"ok":true,"request":packet,"linked":true}
+	return fail("Unsupported knowledge reconstruction phase.")

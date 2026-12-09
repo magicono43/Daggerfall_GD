@@ -16,6 +16,20 @@
 
 # Native local reconstruction owner records
 
+**IMP-033 Increment1 knowledge extension, 2026-12-08:** The composed local profile
+requires `base/magic` / `magic-knowledge-native-v1`, including explicit empty
+knowledge. MAGIC captures current learned entry/spell/variant/settings, source and
+protection, manual order and branch identity high-water. Required spell/effect/
+provider compatibility and CHAR actor links validate before replacement. Hydration
+and linking use exact reconstruction packets without grant, Ready or cast replay.
+UI highlight/prompts, quotes, consumed input and completed selection intents are
+not native state. Missing required knowledge is incompatible rather than silently
+empty; no old-save migration is supplied. Readied/active casting, concrete effects
+and projectile state remain unqualified later owners. See the
+[definitions/selection contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md) and
+[targeted ledger](evidence/IMP-033-INCREMENT-1-2026-12-08.md). Parent/milestone and
+comprehensive/export gates remain open.
+
 **PH-16 R1 rest boundary, 2026-12-08:**
 [Rest](REST_ACTIVITY_CONTRACT.md) is settled-only. Active advancement or required
 hour/end/release reconciliation blocks Save/quicksave and lifecycle replacement.

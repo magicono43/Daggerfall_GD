@@ -1,0 +1,7 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,spellbook,en,labels.forget,add,en,false,false,,false,Delete
+text-catalog-v1,text-token-v1,spellbook,en,labels.up,add,en,false,false,,false,Up
+text-catalog-v1,text-token-v1,spellbook,en,labels.sort,add,en,false,false,,false,Sort
+text-catalog-v1,text-token-v1,spellbook,en,labels.down,add,en,false,false,,false,Down
+text-catalog-v1,text-token-v1,spellbook,en,labels.ready,add,en,false,false,,false,Ready
+text-catalog-v1,text-token-v1,spellbook,en,labels.exit,add,en,false,false,,false,Exit

@@ -32,6 +32,9 @@ var rest_views := preload("res://scripts/ui/rest_views.gd").new()
 var status_views := preload("res://scripts/ui/status_views.gd").new()
 var character_art: RefCounted
 var character_views := preload("res://scripts/ui/character_sheet_views.gd").new()
+var magic_data: RefCounted
+var spellbook_views := preload("res://scripts/ui/spellbook_views.gd").new()
+var spellbook_art: RefCounted
 var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
@@ -159,6 +162,17 @@ func enable_item_spell_inputs() -> Dictionary:
 	candidate.classic = classic
 	return register_content_adapter(candidate,"",[])
 
+func enable_magic_selection() -> Dictionary:
+	magic_data = preload("res://scripts/magic/definitions.gd").new()
+	var registered := register_content_adapter(magic_data,"",[])
+	if not registered.ok: return registered
+	var profile := preload("res://scripts/data/spellbook_profile.gd").new()
+	profile.views = spellbook_views
+	registered = register_content_adapter(profile,"",[])
+	if not registered.ok: return registered
+	spellbook_art = preload("res://scripts/av/spellbook_art.gd").new()
+	return spellbook_art.declare(self) if media != null else {"ok":true}
+
 func enable_item_construction() -> Dictionary:
 	var loot_registered := register_content_adapter(preload("res://scripts/data/loot.gd").new(),"",[])
 	if not loot_registered.ok: return loot_registered
@@ -226,6 +240,9 @@ func enable_media_replacements() -> Dictionary:
 		character_art = preload("res://scripts/av/character_art.gd").new()
 		var character_registered: Dictionary = character_art.declare(self)
 		if not character_registered.ok: return character_registered
+		if spellbook_art != null:
+			var spellbook_registered: Dictionary = spellbook_art.declare(self)
+			if not spellbook_registered.ok: return spellbook_registered
 		var hud_registered: Dictionary = hud_art.declare(self)
 		if not hud_registered.ok: return hud_registered
 		if inventory_art != null:
@@ -259,6 +276,7 @@ func register_bundled_text() -> Dictionary:
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if rest_art != null: catalog.extra_bundled.append("rest.csv")
 	if character_art != null: catalog.extra_bundled.append("character.csv")
+	if magic_data != null: catalog.extra_bundled.append("spellbook.csv")
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
@@ -309,6 +327,11 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if not status.ok: return status
 	var character: Dictionary = character_views.prepare(mods)
 	if not character.ok: return character
+	var spellbook: Dictionary = spellbook_views.prepare(mods)
+	if not spellbook.ok: return spellbook
+	if magic_data != null:
+		var magic: Dictionary = magic_data.prepare_providers(mods)
+		if not magic.ok: return magic
 	# Factories above are trusted callbacks: observe inputs after they return.
 	var identity_started := Time.get_ticks_usec()
 	var inputs: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions) if track_candidate else {"ok":false}
@@ -386,6 +409,9 @@ func dispose() -> void:
 	status_views.dispose()
 	if character_art != null: character_art.dispose()
 	character_views.dispose()
+	spellbook_views.dispose()
+	if spellbook_art != null: spellbook_art.dispose()
+	if magic_data != null: magic_data.dispose()
 	hud_views.dispose()
 	inventory_views.dispose()
 	if media != null: media.dispose()

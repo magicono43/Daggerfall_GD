@@ -1,5 +1,12 @@
 # PH-16 R1 — bounded dungeon rest contract
 
+**IMP-033 Increment1 composition note, 2026-12-08:** MAGIC now owns definitions
+and learned knowledge/selection, with a settled native knowledge participant.
+It supplies no timed effect, condition, recovery or rest participant. The existing
+required-provider checks and unknown condition status remain unchanged; this
+delivery is not evidence that an absent MAGIC effect owner is healthy or settled.
+See the [selection contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md).
+
 This is the issued [PH-16 R1 assignment](handoffs/PH-16-R1-REST-SYSTEM-PROMPT.md),
 a scoped IMP-039 contribution. It does not dispatch/complete parent IMP-039,
 PH-16 as a whole, PH-29, full SAVE, or a milestone. Progression, timed effects,

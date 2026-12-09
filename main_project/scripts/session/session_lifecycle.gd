@@ -9,6 +9,7 @@ var preferences: RefCounted
 var placement: Node # Composed MOVE authority; never a replacement lifecycle.
 var actors: RefCounted # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
+var magic: RefCounted # MAGIC knowledge/selection only; no effects/ready capability.
 var enemies: RefCounted
 var sensing: RefCounted
 var movement: RefCounted
@@ -175,6 +176,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(actors.retire_scope)
 	items = preload("res://scripts/item/construction_owner.gd").new(self)
 	retiring.connect(items.retire_scope)
+	magic = preload("res://scripts/magic/spellbook.gd").new(self)
+	retiring.connect(magic.retire)
 	enemies = preload("res://scripts/npc/enemy_construction.gd").new(self)
 	retiring.connect(enemies.retire_scope)
 	sensing = preload("res://scripts/npc/sensing.gd").new(self)

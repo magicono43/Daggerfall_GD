@@ -228,7 +228,11 @@ task; its required real interfaces still have to exist. This list starts no work
    directly as PH-01/02, then source definitions/ground population, basic kit and
    presentation work where their consumers exist. These do not need a quest,
    settlement, banking or new-character implementation first.
-2. **IMP-033 → IMP-058** is the most useful later-task branch. Spell delivery,
+2. **IMP-033 → IMP-058** is the most useful later-task branch. Increment 1
+   definitions/selection is delivered for review through ordinary PH with the
+   [bounded contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md) and
+   [targeted ledger](evidence/IMP-033-INCREMENT-1-2026-12-08.md). This is no
+   readiness/casting/effect or PH-12/27 completion. Spell delivery,
    then effect defense/lifetime/restore, unlock the current full-task dependency
    paths for doors/mechanisms, archery/enemy casting and rest. Add the needed
    **IMP-034** families for imp spells, healing/disease and enabled item effects.

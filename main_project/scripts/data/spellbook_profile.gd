@@ -1,0 +1,30 @@
+extends RefCounted
+const DOMAIN := "ui.spellbook"
+const VERSION := "spellbook-profile-v1"
+const CONTROLS := ["forget","up","sort","down","ready","exit"]
+const FIELDS := ["list","details","name","icon","target","element","notice"]
+const MESSAGES := ["empty","cost","ready","forget","protected","manual","name","cost_sort","review"]
+var views: RefCounted
+func declaration() -> Dictionary:
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"reference_domains":[DOMAIN],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Spellbook profiles required."
+func bundled_contributions() -> Array:
+	return [{"root":"res://content/ui","file":"spellbook.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/ui/spellbook.json")}]
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+static func rect(v: Variant) -> bool:
+	if not v is Array or v.size() != 4: return false
+	for n in v:
+		if typeof(n) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(n)): return false
+	return v[0] >= 0 and v[1] >= 0 and v[2] >= 3 and v[3] >= 8 and v[0]+v[2] <= 259 and v[1]+v[3] <= 200
+func validate_record(id: String, v: Dictionary) -> String:
+	var D = preload("res://scripts/magic/definitions.gd")
+	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
+	for pair in [["controls",CONTROLS],["fields",FIELDS],["labels",CONTROLS],["messages",MESSAGES]]:
+		if not D.keys(v.get(pair[0]),pair[1]): return "Complete spellbook fields required: "+pair[0]
+		for value in v[pair[0]].values():
+			if not (rect(value) if pair[0] in ["controls","fields"] else value is String and not value.is_empty() and value.length() <= 2000): return "Invalid spellbook field: "+pair[0]
+	if not D.strings(v.sorts,["manual","name","cost"]) or "manual" not in v.sorts: return "Unique supported sorts including manual required."
+	return ""
+func validate_references(resources: Dictionary) -> Array:
+	var r: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{}).get("default",{})
+	return [] if not r.is_empty() and views != null and views.available(r.value.view) else [{"source":DOMAIN,"reason":"Required selected spellbook view unavailable."}]

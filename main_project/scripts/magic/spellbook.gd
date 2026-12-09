@@ -1,0 +1,130 @@
+extends RefCounted
+## MAGIC owns current knowledge, manual order and scoped selection validation.
+## No cost, readiness, effect, condition or casting capability is advertised.
+const Data = preload("res://scripts/magic/definitions.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const IDs = preload("res://scripts/item/identity_allocator.gd")
+var _core: WeakRef
+var definitions: RefCounted
+var persistence: RefCounted
+var _scope := ""
+var _actors := {}
+var _serial := "0" # Branch-local nonreused learned-entry counter.
+var _handoff := {} # Only while a synchronous consumer is processing this intent.
+var _sequence := 0 # Current scope cursor, not a dedup history.
+var _consumer: WeakRef
+var _quote: WeakRef
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/magic/native_persistence.gd").new(self)
+func fail(kind: String, reason: String) -> Dictionary: return Data.fail(kind,reason)
+func retire(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _actors.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
+	persistence.retire()
+func _current(scope: String, actor: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return definitions != null and scope == c.snapshot().session and not scope.is_empty() and c.snapshot().ready and not c.busy() and c.gates.safe and not c._save_capture and c.actors.vital_projection(scope,actor).ok
+func _state(actor: String) -> Dictionary:
+	return _actors.get(actor,{"revision":1,"entries":{},"order":[]})
+func _start(scope: String) -> void:
+	if _scope.is_empty(): _scope = scope
+func definition(id: String) -> Dictionary:
+	return definitions.point_query(Data.DOMAIN,{"op":"spell","id":id}) if definitions != null else fail("unavailable","Magic content is unavailable.")
+func access(scope: String, actor: String) -> Dictionary:
+	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
+	var p: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"policy"})
+	if not p.ok: return p
+	if not p.value.require_spellbook: return {"ok":true,"allowed":true,"reason":"","policy":"disabled"}
+	return _core.get_ref().items.spellbook_access(scope,actor,p.value.book_templates)
+
+## Only the actual entry owner may initialize authored grants. Normal UI never
+## receives this authority. The disposable review provider uses the same seam.
+func initialize(owner: Object, ticket: Dictionary, actor: String, grants: Array) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not c.fresh_entry_current(owner,ticket) or not c.actors.vital_projection(ticket.scope,actor).ok or not _handoff.is_empty() or _actors.has(actor): return fail("unauthorized_grant","Current fresh entry and clean knowledge required.")
+	var entries := {}; var order := []; var serial := _serial
+	var known := {}
+	for grant in grants:
+		if not Data.keys(grant,["spell","source","protected"]) or not Data.IDs.valid_id(grant.spell) or not Data.IDs.valid_id(grant.source) or not grant.protected is bool: return fail("invalid_grant","Explicit learned source/protection required.")
+		if known.has(grant.spell): return fail("already_known","Duplicate stable spell grant.")
+		var read := definition(grant.spell)
+		if not read.ok: return read
+		serial = IDs.successor(serial)
+		if serial.is_empty(): return fail("sequence_exhausted","Learned entry identity exhausted.")
+		var id := "learned-"+serial
+		entries[id] = {"id":id,"spell":grant.spell,"variant":read.spell.variant,"settings":read.spell.duplicate(true),"fingerprint":read.fingerprint,"source":{"kind":"learned","grant":grant.source,"protected":grant.protected},"revision":1}
+		order.append(id); known[grant.spell] = true
+	_start(ticket.scope); _serial = serial; _actors[actor] = {"revision":1,"entries":entries,"order":order}
+	return {"ok":true,"count":entries.size()}
+func browse(scope: String, actor: String) -> Dictionary:
+	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
+	var p: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"policy"})
+	if not p.ok: return p
+	_start(scope)
+	var s := _state(actor); var rows := []
+	for id: String in s.order:
+		var entry: Dictionary = s.entries[id]
+		var read: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"summary","id":entry.spell})
+		if not read.ok: return read # Required knowledge is a recovery failure, never a grey reduced spell.
+		if read.fingerprint != entry.fingerprint: return fail("incompatible_spell","Required learned settings changed; content recovery is required.")
+		rows.append({"id":id,"spell":entry.spell,"name":read.name,"variant":entry.variant,"source":entry.source.duplicate(true),"revision":entry.revision,"controlled":read.controlled})
+	return {"ok":true,"session":scope,"actor":actor,"content":definitions.content_ticket(),"revision":s.revision,"entries":rows,"access":access(scope,actor)}
+func revision(scope: String, actor: String) -> Dictionary:
+	if not _current(scope,actor): return fail("stale_magic","Current actor/session required.")
+	return {"ok":true,"revision":_state(actor).revision,"content":definitions.content_ticket(),"access":access(scope,actor)}
+func capture(scope: String, actor: String, entry: String) -> Dictionary:
+	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
+	var e: Dictionary = _state(actor).entries.get(entry,{})
+	if e.is_empty(): return fail("missing_entry","The selected learned entry no longer exists.")
+	var read := definition(e.spell)
+	if not read.ok: return read
+	if read.fingerprint != e.fingerprint: return fail("incompatible_spell","Required learned definition/settings changed.")
+	return {"ok":true,"intent":{"schema":"magic-selection-v1","session":scope,"actor":actor,"entry":entry,"spell":e.spell,"variant":e.variant,"source":e.source.duplicate(true),"settings":e.settings.duplicate(true),"entry_revision":e.revision,"content":definitions.content_ticket(),"fingerprint":e.fingerprint}}
+func validate(intent: Dictionary) -> Dictionary:
+	var read := capture(str(intent.get("session","")),str(intent.get("actor","")),str(intent.get("entry","")))
+	return read if not read.ok else {"ok":true} if intent == read.intent else fail("stale_selection","The selected source/settings/content changed. Select again.")
+func current_quote(intent: Dictionary) -> Dictionary:
+	var checked := validate(intent)
+	if not checked.ok: return checked
+	if _quote == null or _quote.get_ref() == null: return fail("quote_unavailable","Current casting cost is unavailable (MAGIC-003 / RULE-018).")
+	var result: Variant = _quote.get_ref().selection_quote(intent.duplicate(true))
+	if not validate(intent).ok or not result is Dictionary or result.get("ok") != true or not Data.N.integer(result.get("cost"),0,2147483647): return fail("quote_unavailable","No qualified current quote.")
+	return result.duplicate(true)
+func bind_selection_consumers(owner: Object, scope: String, ready: RefCounted, quote: RefCounted = null) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.provider or scope != c.snapshot().session or not _handoff.is_empty() or (ready != null and not ready.has_method("selection_intent")) or (quote != null and not quote.has_method("selection_quote")): return fail("unauthorized_consumer","Current entry owner must bind qualified selection consumers.")
+	_start(scope); _consumer = weakref(ready) if ready != null else null; _quote = weakref(quote) if quote != null else null
+	return {"ok":true}
+func submit(intent: Dictionary) -> Dictionary:
+	if not _handoff.is_empty(): return fail("busy","A selection handoff is active.")
+	var checked := validate(intent)
+	if not checked.ok: return checked
+	var gate := access(intent.session,intent.actor)
+	if not gate.get("allowed",false): return fail("source_blocked",gate.get("reason","Spellbook source access is unavailable."))
+	_sequence += 1
+	_handoff = intent.duplicate(true); _handoff.sequence = _sequence
+	var result := fail("readiness_unavailable","Spell selection captured. Readiness is unavailable (MAGIC-003); no spell was readied or cast.")
+	if _consumer != null and _consumer.get_ref() != null:
+		var delivered: Variant = _consumer.get_ref().selection_intent(_handoff.duplicate(true))
+		# Increment 1 can qualify captured intent, never a ready gameplay flag.
+		if delivered is Dictionary and delivered.get("captured") == true: result = result.merged({"captured":true,"controlled":true})
+	var current := validate(intent)
+	_handoff.clear()
+	return result if current.ok else current
+func move(intent: Dictionary, direction: int) -> Dictionary:
+	var checked := validate(intent)
+	if not checked.ok: return checked
+	if not _handoff.is_empty() or direction not in [-1,1]: return fail("busy","Invalid organization request.")
+	var s := _state(intent.actor); var index: int = s.order.find(intent.entry); var next := index+direction
+	if next < 0 or next >= s.order.size(): return {"ok":true,"changed":false}
+	var other: String = s.order[next]; s.order[next] = intent.entry; s.order[index] = other; s.revision += 1; _actors[intent.actor] = s
+	return {"ok":true,"changed":true}
+func forget(intent: Dictionary, confirmed: bool) -> Dictionary:
+	var checked := validate(intent)
+	if not checked.ok: return checked
+	if not confirmed or not _handoff.is_empty(): return fail("confirmation_required","Confirm the exact selected learned entry.")
+	var s := _state(intent.actor); var e: Dictionary = s.entries[intent.entry]
+	if e.source.kind != "learned" or e.source.protected: return fail("protected_entry","This source cannot be forgotten as ordinary learned knowledge.")
+	s.entries.erase(intent.entry); s.order.erase(intent.entry); s.revision += 1; _actors[intent.actor] = s
+	return {"ok":true}
