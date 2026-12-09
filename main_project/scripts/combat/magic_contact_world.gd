@@ -94,7 +94,22 @@ func area(ctx: Dictionary, origin: Vector3, radius: float, caster: String, exclu
 			if ctx.space.intersect_ray(ray).is_empty(): distance = minf(distance,origin.distance_squared_to(witness))
 		if distance != INF: candidates.append({"actor":actor,"distance":distance})
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return a.distance < b.distance if a.distance != b.distance else a.actor < b.actor)
-	return {"ok":true,"kind":"contact","targets":candidates.map(func(c: Dictionary): return c.actor),"origin":vector(origin),"mode":mode}
+	return {"ok":true,"kind":"contact","targets":candidates.map(func(c: Dictionary): return c.actor),"origin":vector(origin),"mode":mode,"area_radius":radius}
+## Frozen area membership is requalified before that recipient's first entry.
+## Later arrivals are never appended to an already released impact.
+func recipient_current(caster: String, delivery: Dictionary, actor: String) -> Dictionary:
+	var ctx := context()
+	if not ctx.ok: return ctx
+	if not ctx.poses.has(actor): return {"ok":true,"eligible":false}
+	if delivery.mode not in ["area-self","area-range"]: return {"ok":true,"eligible":true}
+	var origin := point(delivery.origin)
+	var radius: float = delivery.get("area_radius",-1)
+	if radius <= 0: return fail("Required released area radius unavailable.")
+	for witness: Vector3 in Contact.contacts(origin,ctx.poses[actor]):
+		if witness.distance_squared_to(origin) > radius*radius: continue
+		var ray := PhysicsRayQueryParameters3D.create(origin,witness,0xffffffff,ctx.exclude); ray.hit_from_inside = true
+		if ctx.space.intersect_ray(ray).is_empty(): return {"ok":true,"eligible":true}
+	return {"ok":true,"eligible":false}
 func flight(caster: String, f: Dictionary, seconds: float) -> Dictionary:
 	var ctx := context()
 	if not ctx.ok: return ctx

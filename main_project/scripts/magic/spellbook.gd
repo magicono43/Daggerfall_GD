@@ -27,6 +27,7 @@ func _current(scope: String, actor: String) -> bool:
 	return definitions != null and scope == c.snapshot().session and not scope.is_empty() and c.snapshot().ready and not c.busy() and c.gates.safe and not c._save_capture and c.actors.vital_projection(scope,actor).ok
 func _state(actor: String) -> Dictionary:
 	return _actors.get(actor,{"revision":1,"entries":{},"order":[]})
+func initialized(scope: String, actor: String) -> bool: return _scope == scope and _actors.has(actor)
 func _start(scope: String) -> void:
 	if _scope.is_empty(): _scope = scope
 func definition(id: String) -> Dictionary:

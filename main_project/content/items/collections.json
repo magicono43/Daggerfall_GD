@@ -190,6 +190,7 @@
           "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
         }
       }
-    }
+    },
+{"id":"spellbook","value":{"schema":"item-collections-v1","kind":"type","eligible":true,"cap":0,"representation":"homogeneous-per-unit-v1","contents":{},"restrictions":[],"provider":"builtin.ordinary-v1","state_rule":"exact-per-unit-v1","provenance":{"source":"Identical mundane spellbook access items; no book text, enchantment, charges or timed effects","license":"project-authored"}}}
   ]
 }

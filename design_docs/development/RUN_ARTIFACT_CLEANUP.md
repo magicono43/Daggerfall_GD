@@ -1,3 +1,21 @@
+## 2026-12-09 immediate healing and damage
+
+Compacted22 exact owned inactive roots after all launchers returned and ordinary
+engine/decoder inventory was empty. Removed275 disposable files /8,590,866 logical
+bytes after verifying251 archived unique-input members and203 retained evidence
+hashes. Independent post-cleanup checks verified archives, evidence and absent
+payloads. Retained224 files /4,352,357 logical bytes, excluding the small shared
+audit; allocated storage unmeasured. Original failures, reports, identities,
+native/mod/settings inputs and reviewed captures remain. Exact containment and
+no-reparse checks guarded removal. No full build/export, unrelated history,
+real player storage or external/reference/base data was removed. See
+[focused evidence](evidence/MAGIC-HEALTH-2026-12-09.md) and
+`main_project/tests/.runs/magic-health-dev/cleanup-verification.json` /
+`casting-cleanup-verification.json` / `selection-cleanup-verification.json`.
+The metadata-only retention sample is23,328,943,546 logical bytes /173,679 files,
+with no reparse traversal; its eight largest older consumers remain protected in
+`retention.json`. No comprehensive/export, acceptance or parent gate is closed.
+
 ## 2026-12-09 IMP-033 casting pipeline
 
 Compacted 32 exact owned inactive roots after all launchers returned and ordinary

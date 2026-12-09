@@ -89,9 +89,16 @@ func initialize(ticket: Dictionary, prepared: Dictionary) -> Dictionary:
 	if prepared.get("scenario") != _entry.get("scenario") or prepared.get("layout") != _entry.get("layout"): return unavailable("Captured fresh entry changed.")
 	call_deferred("_initialize_m2",ticket.duplicate(true))
 	return {"pending":true}
+func magic_effect_outcome(event: Dictionary) -> Dictionary:
+	return encounter.magic_effect_outcome(event) if encounter != null else super.magic_effect_outcome(event)
+func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
+	return encounter.release_magic_effect_outcome(event) if encounter != null else super.release_magic_effect_outcome(event)
 func _initialize_m2(ticket: Dictionary) -> void:
 	if not _current(ticket,"initializing"): return
 	var core := lifecycle()
+	if not core.magic.initialized(ticket.scope,_entry.scenario.actor.actor):
+		var learned: Dictionary = core.magic.initialize(self,ticket,_entry.scenario.actor.actor,_entry.scenario.get("magic",{}).get("grants",[]))
+		if not learned.ok: core.complete_readiness(ticket,learned); return
 	var shell: RefCounted = _shell.get_ref()
 	var v: Dictionary = _entry.scenario
 	var result: Dictionary = shell.dungeon_assembly.activate(_entry.layout)

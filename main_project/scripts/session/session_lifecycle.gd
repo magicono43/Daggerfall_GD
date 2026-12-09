@@ -9,13 +9,14 @@ var preferences: RefCounted
 var placement: Node # Composed MOVE authority; never a replacement lifecycle.
 var actors: RefCounted # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
-var magic: RefCounted # MAGIC knowledge/selection only; no effects/ready capability.
+var magic: RefCounted # MAGIC knowledge and scoped selection.
 var enemies: RefCounted
 var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
 var casting: RefCounted
+var health_effects: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
@@ -189,8 +190,11 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(combat.retire_scope)
 	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
 	casting = preload("res://scripts/magic/casting.gd").new(self)
+	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
+	casting.bind_health_receiver(health_effects)
 	enemies.actor_defeated.connect(casting.actor_defeated)
 	retiring.connect(casting.retire)
+	retiring.connect(health_effects.retire)
 	retiring.connect(player_combat.retire_scope)
 	physical = preload("res://scripts/combat/physical_settlement.gd").new(self)
 	retiring.connect(physical.retire_scope)
@@ -731,6 +735,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		return true
 	var bound_services: Array = result.services.duplicate()
 	if magic.definitions != null: bound_services.append(casting.service_binding())
+	if magic.definitions != null: bound_services.append(health_effects.service_binding())
 	var physical_binding: Dictionary = _bind_runtime_owner(physical,result.services)
 	if not physical_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
@@ -775,6 +780,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if calendar.definitions != null:
 		var rest_services: Array = result.services.duplicate()
 		if magic.definitions != null: rest_services.append(casting.service_binding())
+		if magic.definitions != null: rest_services.append(health_effects.service_binding())
 		var rest_bound: Dictionary = rest.bind(_state.session,rest_services)
 		var calendar_services: Array = result.services.duplicate()
 		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
@@ -810,6 +816,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
+	if magic.definitions != null: random_services.append(health_effects.service_binding())
 	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)
 	var activity_bindings := _validate_activity_bindings(result.services)
 	if not activity_bindings.ok:

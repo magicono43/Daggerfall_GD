@@ -6,6 +6,7 @@ const E = preload("res://scripts/data/enemy_archetypes.gd")
 static func reason(v: Variant) -> String:
 	var kit_fields := ["schema","id","entries","provenance"]
 	if v is Dictionary and v.has("coins"): kit_fields.append("coins")
+	if v is Dictionary and v.has("supplies"): kit_fields.append("supplies")
 	if not E.keys(v,kit_fields) or v.schema != VERSION or not E.IDs.valid_id(v.id) or not v.provenance is Dictionary or v.provenance.is_empty(): return "Explicit versioned pre-M3 kit and provenance required."
 	if not v.entries is Array or v.entries.is_empty() or v.entries.size() > MAX_ENTRIES: return "A slice kit requires one to sixteen ordinary equipment entries."
 	var seen := {}
@@ -16,6 +17,10 @@ static func reason(v: Variant) -> String:
 		for field in fields:
 			if not E.IDs.valid_id(entry[field]): return "Explicit kit construction identity required."
 		seen[entry.id] = true
+	if not v.get("supplies",[]) is Array or v.get("supplies",[]).size() > 16: return "Bounded explicit mundane supplies required."
+	for supply: Variant in v.get("supplies",[]):
+		if not E.keys(supply,["id","profile"]) or not E.IDs.valid_id(supply.id) or not E.IDs.valid_id(supply.profile) or seen.has(supply.id): return "Distinct supply identity and profile required."
+		seen[supply.id] = true
 	if not v.get("coins",[]) is Array or v.get("coins",[]).size() > 16: return "Bounded explicit starting coins required."
 	for coin: Variant in v.get("coins",[]):
 		if not E.keys(coin,["id","profile","quantity"]) or not E.IDs.valid_id(coin.id) or seen.has(coin.id) or not E.IDs.valid_id(coin.profile) or not E.N.integer(coin.quantity,1,2147483647): return "Distinct starting coin identity, denomination and positive quantity required."
@@ -30,8 +35,12 @@ static func pool(v: Dictionary) -> Array:
 	var result := []
 	for entry: Dictionary in v.entries:
 		if entry.profile not in result: result.append(entry.profile)
+	for entry: Dictionary in v.get("supplies",[]):
+		if entry.profile not in result: result.append(entry.profile)
 	result.sort(); return result
 static func reference_reason(resources: Dictionary, v: Dictionary) -> String:
+	for supply: Dictionary in v.get("supplies",[]):
+		if resources.get("item.construction:profiles",{}).get("records",{}).get(supply.profile,{}).get("value",{}).get("kind") != "spellbook": return "A supply requires its actual ordinary spellbook provider."
 	var policies: Dictionary = resources.get("item.capacity-tender:profiles",{}).get("records",{})
 	for coin: Dictionary in v.get("coins",[]):
 		if policies.get(coin.profile,{}).get("value",{}).get("kind") != "denomination" or coin.profile not in policies.get("baseline-money",{}).get("value",{}).get("order",[]): return "Starting coins require a resolved custody denomination."

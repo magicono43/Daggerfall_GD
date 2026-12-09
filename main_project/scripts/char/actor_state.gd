@@ -806,6 +806,28 @@ func magic_context(scope: String, actor: String, schools: Array) -> Dictionary:
 		skills[school] = entry.derived.skills[school].live
 	return {"ok":true,"skills":skills,"level":entry.record.progression.actual_level,"revision":vital.revision,"magicka":vital.current.magicka,"living":not vital.zero_health,"template":entry.record.career if _enemy_candidates.has(actor) else ""}
 
+## Narrow live defense projection for the qualified immediate-health profile.
+## Required effects, external obligations and unbound biography/custom grants fail.
+func magic_defender(scope: String, actor: String, policy: Dictionary) -> Dictionary:
+	var proof := encounter_capabilities(scope,actor)
+	if not proof.ok: return proof
+	var entry: Dictionary = _actors[actor]; var record: Dictionary = entry.record
+	var empty := {"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0}
+	var racial: Dictionary = empty; var career: Dictionary
+	if _enemy_candidates.has(actor): career = policy.npcs.get(record.career,policy.npc_default).duplicate(true)
+	else:
+		if not policy.races.has(record.identity.race): return fail("Required current racial defense profile unavailable.")
+		if not record.choices.get("outcomes",[]).is_empty() or not record.choices.get("custom_career",{}).is_empty(): return fail("Required biography/custom-career defense adapter unavailable.")
+		var source := _career(record.career)
+		if not source.ok: return source
+		career = {}
+		for key in empty:
+			var value: int = int(source.record.value.data.flags[key])
+			if value&~(7 if key == "spell_absorption" else 127): return fail("Unknown required career defense flags.")
+			career[key] = value
+		racial = policy.races[record.identity.race].duplicate(true)
+	return {"ok":true,"revision":record.revision,"willpower":entry.derived.attributes.willpower.live,"level":record.progression.actual_level,"racial":racial,"career":career,"biography":0,"provenance":"Current CHAR race/career/Willpower; authored no-biography grants; no active defensive effects"}
+
 ## MAGIC owns the one unfinished release; CHAR publishes validated practice once.
 ## No separate CHAR receipt survives the synchronous owner handoff.
 func magic_practice(owner: Object, request: Dictionary) -> Dictionary:

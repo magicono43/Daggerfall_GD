@@ -170,18 +170,18 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not view.active(): observations.failure = shell.message; return result()
 	await frames(2)
 	check("dedicated book hides generic session panel",false,host.panel.get_parent().get_parent().visible)
-	check("only authored learned grants are listed",0 if stage == "preview" else 24,view.model.entries.size())
-	check("book source gate reflects published policy",stage != "preview",view.model.access.get("allowed",false))
+	check("only authored learned grants are listed",2 if stage == "preview" else 24,view.model.entries.size())
+	check("book source gate reflects actual carried book",true,view.model.access.get("allowed",false))
 	var access_context: Dictionary = core.interactions.player_inventory_context(core.snapshot().session,core.player_actor)
 	var carried_template := ""
 	for possession: Dictionary in core.items._possessions.values():
 		if possession.custody.get("container") == access_context.context.inventory: carried_template = possession.definition.record; break
 	if not carried_template.is_empty():
 		check("ITEM stable-template capability sees actual carried custody",true,core.items.spellbook_access(core.snapshot().session,core.player_actor,[carried_template]).allowed)
-	check("ITEM cannot infer possession from source catalog",false,core.items.spellbook_access(core.snapshot().session,core.player_actor,["dfu-item-132"]).allowed)
+	check("ITEM cannot infer possession from source catalog",false,core.items.spellbook_access(core.snapshot().session,core.player_actor,["dfu-item-133"]).allowed)
 	check("knowledge registry cannot claim healthy conditions",true,core.status_info.query(host.controller.providers.presentation.locale).health.contains("unknown"))
 	check("inspection changes no gameplay facts",before,facts())
-	await shot("spellbook-empty" if stage == "preview" else "spellbook-populated")
+	await shot("spellbook-starter" if stage == "preview" else "spellbook-populated")
 	if stage != "preview": await populated(view,before)
 	check("selector inspection/handoffs draw no RNG",random_before,core.randomness.snapshot())
 	if stage == "mod": media_checks(view)
@@ -224,7 +224,7 @@ func invalid_candidates() -> void:
 func knowledge_native() -> void:
 	var expected: Dictionary = core.magic._actors.duplicate(true)
 	var serial: String = core.magic._serial
-	var payload := {"schema":"magic-knowledge-native-v2","serial":serial,"actors":expected.duplicate(true),"casting":core.casting.native_state()}
+	var payload := {"schema":"magic-knowledge-native-v3","serial":serial,"actors":expected.duplicate(true),"casting":core.casting.native_state()}
 	check("actual current knowledge validates for canonical native transport",true,core.magic.persistence.save_validate(payload).ok)
 	var damaged := payload.duplicate(true); damaged.erase("actors")
 	check("missing required knowledge cannot silently become empty",false,core.magic.persistence.save_validate(damaged).ok)
@@ -349,9 +349,14 @@ func input_checks(view: Control) -> void:
 	view._list.grab_focus()
 	var joy := InputEventJoypadButton.new(); joy.device = 77; joy.button_index = JOY_BUTTON_DPAD_DOWN; joy.pressed = true
 	view.route(joy); joy.pressed = false; view.route(joy)
-	check("simulated controller can navigate learned list",stage == "preview" or not view.selected.is_empty(),true)
+	check("simulated controller can navigate learned list",true,not view.selected.is_empty())
+	if stage == "preview": view.highlight("learned-2") # Real ranged starter: Ready waits for fresh gameplay input.
 	joy.button_index = JOY_BUTTON_A; joy.pressed = true; view.route(joy); joy.pressed = false; view.route(joy)
-	check("controller confirm cannot close as fake readiness",true,view.active())
+	if stage == "preview":
+		check("controller confirms actual starter readiness",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
+		check("uncast real selection cancels",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
+		check("reopen after actual controller readiness",true,shell.open_spellbook().ok)
+	else: check("controller confirm cannot close as fake readiness",true,view.active())
 	joy.button_index = JOY_BUTTON_B; joy.pressed = true; view.route(joy); joy.pressed = false; view.route(joy)
 	check("controller Back closes",false,view.active())
 	shell.action_input._connected.erase(77); shell.action_input.selected_controller = selected_controller

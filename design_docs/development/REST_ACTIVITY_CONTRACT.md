@@ -1,5 +1,14 @@
 # PH-16 R1 — bounded dungeon rest contract
 
+**Immediate-health composition, 2026-12-09:** Real healing/damage now has its own
+required `magic-health` Rest guard alongside casting. Outstanding prepared
+delivery/application blocks accelerated rest until its actual purpose finishes.
+This immediate owner supplies no timed effect, condition or general healthy
+status proof. Existing required condition/timed-provider obligations remain open.
+See the [health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md) and
+[focused evidence](evidence/MAGIC-HEALTH-2026-12-09.md). Earlier unavailable-effect
+statements record the prior composition.
+
 **IMP-033 casting composition, 2026-12-09:** Readiness, payment, recovery and
 released delivery now have a real MAGIC owner, with controlled recording
 receivers for qualification. This supplies no timed effect, condition, magical

@@ -16,6 +16,20 @@
 
 # Native local reconstruction owner records
 
+**Immediate-health extension, 2026-12-09:** Required `base/magic` now uses
+`magic-knowledge-native-v3` with `magic-casting-native-v2`. Current CHAR pools,
+death and actual carried spellbook restore through their existing owners.
+Released flight retains actual cost/debit and required effect-rule fingerprint;
+prepared receiver work is reconstructed only from that flight. Unfinished
+application/consequence work vetoes capture; completed rolls/requests/effects
+have no snapshot history. Restore does not apply health, draw admission RNG,
+repay, practice or emit hostility. A later genuine impact uses current restored
+defenses. Old magic formats are incompatible without migration. See the
+[health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md) and
+[targeted native evidence](evidence/MAGIC-HEALTH-2026-12-09.md). This does not
+supply active/timed-effect restore, full SAVE or comprehensive/export qualification.
+Earlier dated format and missing-provider statements describe those deliveries.
+
 **IMP-033 casting extension, 2026-12-09:** Required `base/magic` now uses
 `magic-knowledge-native-v2` with `magic-casting-native-v1` current state. It retains
 knowledge, valid preparation, a useful recast reference, cast high-water, paid

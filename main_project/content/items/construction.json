@@ -8018,6 +8018,7 @@
         "materials": [],
         "default_dye": "blue"
       }
-    }
+    },
+{"id":"starter-spellbook","value":{"schema":"item-construction-v1","kind":"spellbook","template":"dfu-item-132","provenance":{"source":"User-authorized carried starter spellbook; DFU MiscItems.Spellbook=132; original published base price, condition and weight","license":"DFU MIT; source item definitions retain their original provenance","scope":"Mundane access item only; no readable-book or enchantment behavior"}}}
   ]
 }

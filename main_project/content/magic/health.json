@@ -1,0 +1,23 @@
+{
+  "domain":"magic.health", "path":"profiles", "operation":"add",
+  "entries":[
+    {"id":"default","value":{"schema":"magic-health-v1","kind":"policy","value":{
+      "save":{"base":50,"racial_resistant":30,"racial_immunity":100,"racial_low":-25,"racial_critical":-50,"career_immune":50,"career_critical":-50,"career_low":-25,"career_resistant":25,"early":100,"willpower_divisor":10,"minimum":5,"maximum":95,"margin":5},
+      "races":{
+        "breton":{"resistance":2,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "nord":{"resistance":16,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "high-elf":{"resistance":0,"immunity":1,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dark-elf":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "wood-elf":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "redguard":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "khajiit":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "argonian":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0}
+      },
+      "npc_default":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},"npcs":{},"absorption_minimum":5
+    },"provenance":{"source":"RULE-017/MAGIC-006/007; DFU 1.1.1 FormulaHelper.SavingThrow and RaceTemplate","license":"DFU MIT; DFU_LICENSE.txt","difference":"Native NPC baseline has explicit neutral innate tolerances unless a template override is authored. No active defensive effect families are enabled."}}},
+    {"id":"heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-018; immediate health restoration","license":"project-authored"}}},
+    {"id":"damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-017; immediate health damage","license":"project-authored"}}},
+{"id":"lesser-heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}},
+    {"id":"lesser-damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}}
+  ]
+}

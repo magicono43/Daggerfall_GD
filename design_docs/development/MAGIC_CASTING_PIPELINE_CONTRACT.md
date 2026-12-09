@@ -1,5 +1,17 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Real-health extension, 2026-12-09:** The subsequent user assignment enables
+first-party immediate healing/damage, numeric saves and supported innate
+absorption through this pipeline and the same explicit NPC coordinator API.
+Ordinary PH now has the user-selected starter book and two spells. Native magic
+v3 / casting v2 includes actual payment and required effect-rule compatibility.
+See the [current health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md),
+[targeted ledger](evidence/MAGIC-HEALTH-2026-12-09.md) and
+[review](evidence/MAGIC-HEALTH-REVIEW-2026-12-09.md). Earlier controlled-only,
+empty-book and version statements below describe the original delivery.
+Autonomous enemy AI, remaining families/defenses and comprehensive/export gates
+remain open.
+
 Scope authorized December 8, 2026: continue the definitions/selection layer with
 the casting pipeline, HUD hands and a shared enemy-caster API, qualifying delivery
 with **controlled recording payloads**. The user explicitly selected this scope

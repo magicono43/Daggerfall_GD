@@ -790,3 +790,5 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 
 func release_combat_outcome(owner: Object, id: String) -> void:
 	if owner == _core.get_ref().physical: _outcomes.erase(id)
+func release_magic_outcome(owner: Object, id: String) -> void:
+	if owner == _core.get_ref().health_effects: _outcomes.erase(id)

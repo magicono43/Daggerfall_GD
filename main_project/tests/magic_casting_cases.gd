@@ -320,7 +320,7 @@ func native_checks() -> void:
 	check("source forgetting cannot recall paid flight",1,magic._flights.size())
 	var id: String = magic._flights.keys()[0]
 	var expected := {"serial":magic._serial,"flight":magic._flights[id].duplicate(true),"cast":magic._casts[actor].duplicate(true),"facts":facts()}
-	var payload := {"schema":"magic-knowledge-native-v2","serial":core.magic._serial,"actors":core.magic._actors.duplicate(true),"casting":magic.native_state()}
+	var payload := {"schema":"magic-knowledge-native-v3","serial":core.magic._serial,"actors":core.magic._actors.duplicate(true),"casting":magic.native_state()}
 	check("current complete casting native payload validates",true,core.magic.persistence.save_validate(payload).ok)
 	var invalid := payload.duplicate(true); invalid.casting.flights[id].flight.direction = [0,0,0]
 	check("native invalid flight direction rejects",false,core.magic.persistence.save_validate(invalid).ok)

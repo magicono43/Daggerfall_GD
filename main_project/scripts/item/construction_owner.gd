@@ -44,7 +44,7 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 
 static func ordinary_encounter_record(record: Dictionary) -> bool:
 	var s: Dictionary = record.get("state",{})
-	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo"] or (record.get("kind") == "money" and record.get("money",{}).get("form") == "coin")
+	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo","spellbook"] or (record.get("kind") == "money" and record.get("money",{}).get("form") == "coin")
 	return supported and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
 var collections: RefCounted
 var capacity: RefCounted
@@ -130,6 +130,11 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 		if not checked.ok: return checked
 		previews.append(checked.record)
 	var coins := []
+	var supplies := []
+	for entry: Dictionary in kit.get("supplies",[]):
+		var checked := _fresh_spellbook(entry.profile,declaration)
+		if not checked.ok: return checked
+		supplies.append(checked.record); previews.append(checked.record)
 	for entry: Dictionary in kit.get("coins",[]):
 		var checked: Dictionary = money.prepare_fresh_coin(owner,ticket,entry,declaration)
 		if not checked.ok: return checked
@@ -159,6 +164,17 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			# identity/condition/custody; no completed grant receipt goes into SAVE.
 			_receipts.erase(operation_key(owner,request))
 			collections.release_delivery(owner,insertion)
+	# Capacity admitted equipment, supplies and coin mass before any allocation.
+	for index in supplies.size():
+		var record: Dictionary = supplies[index].duplicate(true)
+		var allocated: Dictionary = _allocator.allocate("stack")
+		if not allocated.ok: return allocated
+		record.id = allocated.id
+		_possessions[_id_key(record.id)] = record
+		var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-supply-insert-"+kit.supplies[index].id,"action":"insert","id":record.id,"quantity":1,"destination":view.inventory,"mode":"automatic"}
+		var inserted: Dictionary = collections.execute(owner,insertion)
+		if not inserted.ok: return inserted
+		collections.release_delivery(owner,insertion)
 	# Capacity admitted the complete outfit and coin mass before any allocation.
 	for index in coins.size():
 		var record: Dictionary = coins[index].duplicate(true)
@@ -173,6 +189,15 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
 	collections.release_delivery(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	return _fresh_inventory.result.duplicate(true)
+
+## This creates only a mundane carried access item, not readable-book behavior,
+## equipment, spells, enchantments or a general semantic grant interface.
+func _fresh_spellbook(profile: String, declaration: Dictionary) -> Dictionary:
+	var read := _profile(profile)
+	if not read.ok or read.profile.kind != "spellbook": return fail("Required ordinary spellbook profile unavailable.")
+	var base: Dictionary = read.base
+	var microkg: int = int(float(base.baseWeight)*500000)
+	return {"ok":true,"record":{"definition":read.key,"profile":profile,"stack_type":"spellbook","kind":"spellbook","category":"semantic","material":"","style":"","dye":"","condition":int(base.hitPoints),"maximum_condition":int(base.hitPoints),"value":int(base.basePrice),"weight_nanokg":microkg*1000,"weight_kg":float(microkg)/1000000.0,"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"quantity":1,"identity_category":"stack","custody":{"owner":declaration.custody,"context":declaration.id},"revision":1,"pending_consumers":["spellbook-access","capacity","save"]}}
 
 func bind_services(scope: String, services: Array) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
@@ -214,7 +239,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 			custody_claims[claim] = true
 			for profile in raw.pool:
 				var read := definition(profile)
-				if not read.ok or read.record.value.kind != "template": return fail("Unsupported explicit generation pool.")
+				if not read.ok or read.record.value.kind not in ["template","spellbook"]: return fail("Unsupported explicit construction/supply pool.")
 			contexts[raw.id] = raw.duplicate(true)
 		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":contexts}
 	if not pending.is_empty() and not own_service: return fail("Requesters require composed ITEM service.")
@@ -375,7 +400,7 @@ func _formula(hook: String, value: Dictionary) -> Dictionary:
 
 func _profile(id: String) -> Dictionary:
 	var read := definition(id)
-	if not read.ok or read.record.value.kind != "template": return fail("Required construction profile unavailable.")
+	if not read.ok or read.record.value.kind not in ["template","spellbook"]: return fail("Required construction profile unavailable.")
 	var base: Dictionary = definitions.query("item-spell.inputs","catalog",read.record.value.template)
 	if not base.ok: return base
 	return {"ok":true,"profile":read.record.value,"key":base.record.identity,"base":base.record.value.data}
@@ -387,6 +412,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	var loaded := _profile(request.profile)
 	if not loaded.ok: return loaded
 	var p: Dictionary = loaded.profile
+	if p.kind != "template": return fail("Mundane supplies use the checked fresh-inventory grant boundary.","unsupported")
 	var policy_read := definition("policy")
 	if not policy_read.ok: return policy_read
 	var policy: Dictionary = policy_read.record.value
@@ -619,13 +645,20 @@ func generate(owner: Object, request: Dictionary) -> Dictionary:
 ## Caller owns the ITEM operation lock; this never allocates or publishes.
 func prepare_generated(request: Dictionary, authorization: Dictionary, state: Dictionary, calculate_result := true) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
+	# Explicit mundane supplies are not random equipment-generation candidates.
+	var generation_pool := []
+	for id: String in authorization.pool:
+		var candidate := definition(id)
+		if not candidate.ok: return candidate
+		if candidate.record.value.kind == "template": generation_pool.append(id)
+	if generation_pool.is_empty(): return fail("No supported random equipment profiles in this custody.","unsupported")
 	var lease: Dictionary = core.item_random_source(self,_scope)
 	if not lease.ok: return lease
 	var selected: Dictionary = state.decisions
 	if not selected.has("profile"):
-		var draw := _draw(state,"template",authorization.pool.size(),lease.source)
+		var draw := _draw(state,"template",generation_pool.size(),lease.source)
 		if not draw.ok: return draw
-		selected.profile = authorization.pool[draw.value]
+		selected.profile = generation_pool[draw.value]
 	var loaded := _profile(selected.profile)
 	if not loaded.ok: return loaded
 	var p: Dictionary = loaded.profile

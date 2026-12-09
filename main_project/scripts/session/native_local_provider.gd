@@ -23,7 +23,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
-	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v2"]
+	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	return profile
@@ -233,5 +233,10 @@ func magic_actor_boundary(request: Dictionary) -> Dictionary:
 	if request.get("actor") == core.player_actor:
 		return _shell.get_ref().ground.retry_activity() if _shell.get_ref().ground != null else unavailable("The actual MOVE activity owner is required.")
 	return core.actors.encounter_capabilities(request.session,request.get("actor",""))
+func magic_effect_outcome(event: Dictionary) -> Dictionary:
+	if not lifecycle().health_effects.outcome_current(event): return unavailable("Current committed health outcome required.")
+	return {"ok":true} # No NPC/faction consumer in the empty local profile.
+func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
+	return {"ok":true} if lifecycle().health_effects.outcome_current(event) else unavailable("Current delivered health outcome required.")
 func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")
 func player_attack_contact(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

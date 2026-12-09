@@ -27,11 +27,19 @@ func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
 	preferences = providers.get("combat_preferences")
 	core.physical.attach_visuals(self)
+	core.health_effects.applied.connect(_health_applied)
 	core.retiring.connect(retire_scope)
 	core.corpses.changed.connect(_corpse_changed)
 	core.enemies.actor_defeated.connect(_silence_defeated)
 	var entropy := Crypto.new().generate_random_bytes(8)
 	_audio_rng.seed = int(entropy.decode_u64(0)) if entropy.size() == 8 else 0
+func _health_applied(event: Dictionary) -> void:
+	# A current, committed MAGIC result drives presentation only. Delivery owns
+	# once-only notification; this adds no cue receipt/history or gameplay effect.
+	if event.get("session") != _scope or event.get("action") != "damage" or int(event.get("actual",0)) <= 0 or not core.health_effects.outcome_current(event) or not instances.has(event.target): return
+	if not core.enemies.visual_actor(_scope,event.target).ok: return
+	instances[event.target].cue = "death" if event.death else "hurt"
+	instances[event.target].cue_ns = 0
 func _stop_audio(actor: String) -> void:
 	if is_instance_valid(playback):
 		for kind in ["move","bark","attack"]: playback.stop_source("creature:"+actor+":"+kind)

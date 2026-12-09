@@ -1,5 +1,15 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Immediate-health extension, 2026-12-09:** Startup now explicitly composes real
+`magic.heal-health` / `magic.damage-health` v1 providers for magnitude and optional
+chance. Unsupported duration/other families remain unavailable. Ordinary PH
+learns two authored starter spells and carries an actual ITEM-owned Spellbook;
+the user selected this loadout. See the
+[current contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md) and
+[focused ledger](evidence/MAGIC-HEALTH-2026-12-09.md). Native magic v3 replaces
+earlier formats without migration. Earlier absence/empty-book statements retain
+their dated scope; this is no general effect, AI or parent acceptance claim.
+
 **Current extension, 2026-12-09:** The user subsequently authorized the
 [casting pipeline and HUD hands](MAGIC_CASTING_PIPELINE_CONTRACT.md) with
 controlled recording payloads. It supplies current cost/readiness/commitment and

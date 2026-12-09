@@ -134,7 +134,21 @@ func perception_prepare_practice(r: Dictionary) -> Dictionary:
 	return _shell.get_ref().ground.retry_activity()
 func perception_outcome(r: Dictionary) -> Dictionary:
 	if not _context(r.get("session","")).ok: return fail()
-	return _core.get_ref().physical.perception_outcome(_scope,r.get("id",""))
+	var core: RefCounted = _core.get_ref()
+	var physical: Dictionary = core.physical.perception_outcome(_scope,r.get("id",""))
+	return physical if physical.ok else core.health_effects.perception_outcome(_scope,r.get("id",""))
+func magic_effect_outcome(event: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if event.session != _scope or not core.health_effects.outcome_current(event): return fail("Current actual spell outcome required.")
+	if event.action != "damage" or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
+	var reacted: Dictionary = core.sensing.hostile_outcome(self,event.operation)
+	if not reacted.ok: return reacted
+	return {"ok":true}
+func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if not core.health_effects.outcome_current(event): return fail("Current delivered spell outcome required.")
+	core.sensing.release_magic_outcome(core.health_effects,event.operation)
+	return {"ok":true}
 func _settled(event: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
 	if event.session != _scope or event.target == core.player_actor or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return

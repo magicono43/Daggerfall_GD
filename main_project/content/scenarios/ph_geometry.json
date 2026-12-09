@@ -8,10 +8,11 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Flying, ranged and casting enemies, full population, special treasure, magic, lifts and exterior exit operation remain deferred.",
+        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Includes a carried spellbook, Lesser Healing and Fire Dart. Autonomous casting enemies, timed effects, full population, special treasure, lifts and exterior exit operation remain deferred.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
+        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false}]},
         "actor": {
           "schema": "captured-actor-v1",
           "actor": "player",
@@ -92,6 +93,7 @@
           "effects": [],
           "possessions": {
             "schema": "pre-m3-melee-kit-v1",
+            "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
             "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
             "id": "ph-melee-review",
             "entries": [
@@ -168,6 +170,7 @@
             "label": "Leather outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-leather",
               "entries": [
@@ -273,6 +276,7 @@
             "label": "Chain outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-chain",
               "entries": [
@@ -378,6 +382,7 @@
             "label": "Iron plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-iron",
               "entries": [
@@ -491,6 +496,7 @@
             "label": "Steel plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-steel",
               "entries": [
@@ -604,6 +610,7 @@
             "label": "Silver plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-silver",
               "entries": [
@@ -717,6 +724,7 @@
             "label": "Elven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-elven",
               "entries": [
@@ -830,6 +838,7 @@
             "label": "Dwarven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-dwarven",
               "entries": [
@@ -943,6 +952,7 @@
             "label": "Mithril plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-mithril",
               "entries": [
@@ -1056,6 +1066,7 @@
             "label": "Adamantium plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-adamantium",
               "entries": [
@@ -1169,6 +1180,7 @@
             "label": "Ebony plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-ebony",
               "entries": [
@@ -1282,6 +1294,7 @@
             "label": "Orcish plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-orcish",
               "entries": [
@@ -1395,6 +1408,7 @@
             "label": "Daedric plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-daedric",
               "entries": [

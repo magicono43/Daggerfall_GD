@@ -45,6 +45,8 @@ static func selector_reason(p: Variant) -> String:
 	return "" if sum == 100 else "Category chances must cover 100 draws."
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Version and provenance required."
+	if v.get("kind") == "spellbook":
+		return "" if v.size() == 4 and Paths.valid_id(v.get("template","")) else "Explicit mundane spellbook source template required."
 	if v.get("kind") == "policy":
 		if v.size() != 10 or not keys(v.get("dyes")) or not keys(v.get("bodies")) or not keys(v.get("clothing_dyes")) or not v.get("categories") is Dictionary: return "Complete construction policy required."
 		var error := selector_reason(v.get("selector"))
@@ -97,6 +99,10 @@ func validate_references(resources: Dictionary) -> Array:
 		if records.get(id,{}).get("value",{}).get("kind") != "material": issues.append({"source":id,"reason":"Material mapping missing."})
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "spellbook":
+			var book: Dictionary = resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(v.template,{}).get("value",{})
+			if book.get("kind") != "item" or book.has("behavior") or not N.integer(book.get("data",{}).get("basePrice"),0,1000000000) or not N.integer(book.data.get("hitPoints"),0,1000000000) or not N.integer(float(book.data.get("baseWeight",-1))*500000,0,500000000): issues.append({"source":id,"reason":"Required ordinary spellbook properties unavailable."})
+			continue
 		if v.kind == "material" and v.dye not in policy.dyes: issues.append({"source":id,"reason":"Material dye missing."})
 		if v.kind != "template": continue
 		var base: Dictionary = resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(v.template,{})

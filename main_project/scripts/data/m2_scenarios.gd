@@ -24,6 +24,8 @@ static func native_identity(record: Dictionary, outfit: Variant = "") -> Diction
 	for field in ["schema","layout","location","route","actor","requirements"]:
 		values[field] = record.value[field]
 		sources[field] = record.get("fields",{}).get(field,{})
+	if record.value.has("magic"):
+		values["magic"] = record.value.magic; sources["magic"] = record.get("fields",{}).get("magic",{})
 	var key: String = record.identity.record
 	if not outfit.is_empty():
 		var kit := possessions(record.value,outfit)
@@ -43,7 +45,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.capacity-tender"],"reference_projection":{"layout.inputs":"values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.capacity-tender","magic.definitions"],"reference_projection":{"layout.inputs":"values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -52,7 +54,13 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(id: String, v: Dictionary) -> String:
-	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes"))+int(v.has("outfits")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes"))+int(v.has("outfits"))+int(v.has("magic")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
+	if v.has("magic"):
+		if id != ENTRY_KEY or not preload("res://scripts/magic/definitions.gd").keys(v.magic,["grants"]) or not v.magic.grants is Array: return "Explicit authored PH learned grants required."
+		var known := {}
+		for grant: Variant in v.magic.grants:
+			if not preload("res://scripts/magic/definitions.gd").keys(grant,["spell","source","protected"]) or not Kit.E.IDs.valid_id(grant.spell) or not Kit.E.IDs.valid_id(grant.source) or not grant.protected is bool or known.has(grant.spell): return "Distinct explicit learned spell/source/protection required."
+			known[grant.spell] = true
 	if v.has("outfits"):
 		if id != ENTRY_KEY or not v.outfits is Array or v.outfits.is_empty() or v.outfits.size() > 16: return "Bounded PH fresh-entry outfits required."
 		var choices := {}
@@ -128,6 +136,8 @@ func validate_references(resources: Dictionary) -> Array:
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model,archetype.get("physical","")])
 			if not combat_error.is_empty(): reason = combat_error
 		if id == ENTRY_KEY:
+			for grant: Dictionary in v.get("magic",{}).get("grants",[]):
+				if resources.get("magic.definitions:catalog",{}).get("records",{}).get(grant.spell,{}).get("value",{}).get("kind") != "spell": reason = "Required authored starter spell unavailable."
 			if v.requirements.get("population",false) and not layout.get("data",{}).has("population"): reason = "Required layout population unavailable."
 			var combat_error := _combat_reference_error(resources,v.requirements.combat,[v.requirements.combat.player_model])
 			if not combat_error.is_empty(): reason = combat_error

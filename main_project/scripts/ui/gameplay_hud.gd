@@ -35,7 +35,16 @@ func _ready() -> void:
 	shell.core.interactions.routine_notice.connect(notify)
 	shell.player_combat_input.routine_notice.connect(notify)
 	shell.core.casting.routine_notice.connect(notify)
+	shell.core.health_effects.applied.connect(_health_applied)
+	shell.core.health_effects.resolved.connect(_health_resolved)
 	set_process(true)
+func _health_applied(event: Dictionary) -> void:
+	if event.target == shell.core.player_actor and event.action == "heal" and event.pool == "health":
+		notify(event.session,{"key":"magic.ready","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})
+func _health_resolved(event: Dictionary) -> void:
+	if event.caster == shell.core.player_actor and event.kind in ["resisted","chance-failed","ineligible"]:
+		var message: String = "The effect was resisted." if event.kind == "resisted" else "The effect failed." if event.kind == "chance-failed" else "No effect."
+		notify(event.session,{"key":"magic.ready","context":"effect-outcome","text":message,"group":"magic"})
 
 func bind(session: String) -> bool:
 	if scope == session: return true

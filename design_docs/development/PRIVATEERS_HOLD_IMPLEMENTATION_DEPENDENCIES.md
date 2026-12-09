@@ -228,15 +228,15 @@ task; its required real interfaces still have to exist. This list starts no work
    directly as PH-01/02, then source definitions/ground population, basic kit and
    presentation work where their consumers exist. These do not need a quest,
    settlement, banking or new-character implementation first.
-2. **IMP-033 → IMP-058** is the most useful later-task branch. Definitions,
-   selection and the [bounded casting pipeline](MAGIC_CASTING_PIPELINE_CONTRACT.md)
-   now supply controlled delivery, release/payment/recovery, native continuation,
-   HUD hands and NPC coordinator interfaces. See the
-   [current ledger](evidence/IMP-033-CASTING-2026-12-09.md). Real effect/defense
-   admission, selected effect families and autonomous NPC casting remain open;
-   this is no PH-12/27 completion. Their actual integrations unlock the dependency
-   paths for doors/mechanisms, archery/enemy casting and rest. Add the needed
-   **IMP-034** families for imp spells, healing/disease and enabled item effects.
+2. **IMP-033 → IMP-058 / selected IMP-034** now supplies real immediate healing
+   and damage through the [casting pipeline](MAGIC_CASTING_PIPELINE_CONTRACT.md),
+   current saves/typed CHAR effects, native continuation, HUD hands and explicit
+   NPC coordinator interfaces. Ordinary PH has the user-selected starter book
+   and two spells. See the [health contract](MAGIC_IMMEDIATE_HEALTH_CONTRACT.md)
+   and [current ledger](evidence/MAGIC-HEALTH-2026-12-09.md). Full defenses/timed
+   families and autonomous NPC spell choice/cadence remain open; this is no
+   PH-12/27 completion. Add the needed **IMP-034** families for imp spells,
+   disease, utility and enabled item effects through their real owners.
 3. **IMP-025** is an independent useful branch for a real dungeon exit/exterior
    landing. It unlocks terrain **057**, then the full maps/world-state task **026**,
    and environment **035**. Interior automap and dungeon lighting can be proposed

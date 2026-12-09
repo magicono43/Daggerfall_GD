@@ -1,0 +1,250 @@
+extends RefCounted
+## MAGIC's immediate-health receiver. Only genuinely unfinished delivery lives here.
+const D = preload("res://scripts/magic/definitions.gd")
+const Rules = preload("res://scripts/data/health_effect_rules.gd")
+const Math = preload("res://scripts/rule/effect_health_math.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const ID := "builtin.health-effects-v1"
+var _core: WeakRef
+var _content := -1
+var _policy := {}
+var _policy_digest := ""
+var _models := {}
+var _pending := {} # Prepared flight or current delivery, released by finish/cancel.
+var _active := "" # One synchronous callback; never a completed-action history.
+var _busy := false
+var faults := {} # Maintained failure fixture only, never content or SAVE.
+signal applied(outcome: Dictionary)
+signal resolved(outcome: Dictionary)
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func fail(reason: String) -> Dictionary: return D.fail("health_delivery_recovery",reason)
+func service_binding() -> Dictionary:
+	return {"role":"magic-health","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"vital_intake":"magic-health","random_purposes":["magic"],"rest_participant":{"id":"magic-health","version":1,"required":true,"fallback":"block","roles":["guard"]}}
+func rest_current(scope: String, version: int) -> bool:
+	return version == 1 and _core.get_ref().snapshot().session == scope and _core.get_ref().snapshot().ready
+func rest_query(_packet: Dictionary) -> Dictionary:
+	return {"kind":"allowed" if _pending.is_empty() else "blocked","revision":1,"reason":"complete" if _pending.is_empty() else "restricted","cutoff":-1}
+func capture_ready() -> bool:
+	if _busy or not _active.is_empty(): return false
+	var flights: Dictionary = _core.get_ref().casting._flights
+	for id in _pending:
+		if _pending[id].phase != "prepared" or not flights.has(id) or _pending[id].hash != _hash(flights[id].payload): return false
+	return true
+func _load() -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if c.magic.definitions == null: return fail("Required health definitions unavailable.")
+	var ticket: int = c.magic.definitions.content_ticket()
+	if ticket == _content: return {"ok":true}
+	var read: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles","default")
+	if not read.ok: return read
+	_policy = read.record.value.value; _policy_digest = Hash.digest(_policy); _models.clear(); _content = ticket
+	return {"ok":true}
+func model(id: String) -> Dictionary:
+	var loaded := _load()
+	if not loaded.ok: return loaded
+	if not _models.has(id):
+		var read: Dictionary = _core.get_ref().magic.definitions.query(Rules.DOMAIN,"profiles",id)
+		if not read.ok or read.record.value.kind != "effect": return fail("Required executable health model unavailable: "+id)
+		_models[id] = read.record.value.value
+	return {"ok":true,"value":_models[id]}
+func compatibility(spell: Dictionary) -> Dictionary:
+	var loaded := _load()
+	if not loaded.ok: return loaded
+	var models := {}
+	for entry: Dictionary in spell.effects:
+		var read := model(entry.effect)
+		if not read.ok: return read
+		models[entry.effect] = read.value
+	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell)
+	if not costs.ok: return costs
+	return {"ok":true,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"costs":costs.fingerprint})}
+func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
+func _ticket(payload: Dictionary) -> Dictionary: return {"session":payload.session,"cast":payload.cast,"receiver":ID}
+func delivery_prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _busy or payload.get("controlled") != false or payload.get("receiver") != ID or not c.casting.effect_request_current(payload): return fail("Exact current production casting payload required.")
+	return _prepare(payload,delivery)
+func _prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
+	var compatible := compatibility(payload.selection.settings)
+	if not compatible.ok or compatible.fingerprint != payload.get("effect_rules"): return fail("Required effect rules changed or are unavailable.")
+	if not D.N.integer(payload.power.get("level"),1,1000000) or not D.keys(payload.get("payment"),["cost","debit"]) or not D.N.integer(payload.payment.cost,0,Math.LIMIT) or not D.N.integer(payload.payment.debit,0,payload.payment.cost): return fail("Captured power and actual payment required.")
+	for entry: Dictionary in payload.selection.settings.effects:
+		if not entry.settings.has("magnitude") or entry.settings.has("duration") or not Math.magnitude_bound(entry.settings.magnitude,int(payload.power.level)): return fail("Unsupported or unsafe immediate health magnitude; no payment authorized.")
+	var id: String = payload.cast
+	var ticket := _ticket(payload)
+	if _pending.has(id):
+		return {"ok":true,"ticket":ticket} if _pending[id].ticket == ticket and _pending[id].hash == _hash(payload) else fail("Changed prepared delivery identity.")
+	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"budget":int(payload.payment.debit),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
+	return {"ok":true,"ticket":ticket}
+func delivery_restore(ticket: Dictionary, payload: Dictionary, flight: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _busy or ticket != _ticket(payload) or not c.casting.effect_restore_current(payload): return fail("Exact native released-flight reconstruction required.")
+	return _prepare(payload,flight)
+func delivery_commit(ticket: Dictionary, payload: Dictionary, delivery: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	if _busy or state.is_empty() or state.ticket != ticket or state.hash != _hash(payload) or not c.casting.effect_request_current(payload): return fail("Current exact prepared effect delivery required.")
+	if state.phase == "done": return {"ok":true}
+	if not delivery.get("targets") is Array or not delivery.get("origin") is Array: return fail("Checked frozen recipient delivery required.")
+	if state.phase == "prepared":
+		state["delivery"] = delivery.duplicate(true); state.phase = "running"
+	elif state.delivery != delivery: return fail("An unfinished impact cannot reacquire or change recipients.")
+	_busy = true; _active = payload.cast
+	var result: Variant = _run(state,payload)
+	_busy = false; _active = ""
+	return result if result is Dictionary else fail("Effect callback failed; retain the exact current phase.")
+func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var spell: Dictionary = payload.selection.settings
+	while state.target < state.delivery.targets.size():
+		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The effect delivery's scope retired.")
+		var target: String = state.delivery.targets[state.target]
+		if state.entry == 0 and state.current.is_empty():
+			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
+			if not contact.ok: return contact
+			if not contact.eligible: state.target += 1; continue
+		while state.entry < spell.effects.size():
+			var entry: Dictionary = spell.effects[state.entry]
+			if state.current.is_empty():
+				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest([payload.cast,state.target,state.entry]),"target":target}
+			var result := _entry(state,payload,entry)
+			if not result.ok: return result
+			var resolution := {"session":payload.session,"cast":payload.cast,"caster":payload.caster,"target":target,"effect":entry.effect,"kind":result.get("kind","applied")}
+			state.current.clear(); state.entry += 1
+			resolved.emit(resolution)
+			if c.snapshot().status == "dead":
+				_finish(state)
+				return {"ok":true,"kind":"session-terminal"}
+		state.target += 1; state.entry = 0
+	_finish(state)
+	return {"ok":true}
+func _finish(state: Dictionary) -> void:
+	state.erase("delivery"); state.erase("current"); state.erase("budget"); state.erase("outcome")
+	state.phase = "done"
+func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var work: Dictionary = state.current
+	var spell: Dictionary = payload.selection.settings
+	var read := model(entry.effect)
+	if not read.ok: return read
+	var profile: Dictionary = read.value
+	if work.phase == "applicability":
+		var actor: Dictionary = c.actors.vital_projection(payload.session,work.target)
+		if not actor.ok:
+			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,work.target)
+			if contact.ok and not contact.eligible: return {"ok":true,"kind":"recipient-retired"}
+			return actor
+		if actor.zero_health or (profile.recipients == "living-self" and work.target != payload.caster) or (profile.recipients == "living-others" and work.target == payload.caster): return {"ok":true,"kind":"ineligible"}
+		var defender: Dictionary = c.actors.magic_defender(payload.session,work.target,_policy)
+		if not defender.ok: return defender
+		work["defender"] = defender
+		work.phase = "absorption"
+	if work.phase == "absorption":
+		var flags: int = int(work.defender.career.spell_absorption)
+		var absorption: bool = profile.school == "destruction" and ((flags & 6) != 0) # This qualified local profile is an interior.
+		if absorption:
+			var single: Dictionary = spell.duplicate(true); single.effects = [entry]
+			var value: Dictionary = c.casting.quote(work.target,single)
+			if not value.ok: return value
+			var amount: int = maxi(int(_policy.absorption_minimum),int(value.cost))
+			var v: Dictionary = c.actors.vital_projection(payload.session,work.target)
+			if not v.ok: return v
+			if amount > 0 and int(v.maximum.magicka)-int(v.current.magicka) >= amount and (work.target != payload.caster or state.budget >= amount):
+				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = amount; work["raw"] = amount; work["percentage"] = 100; work["absorbed"] = true; work.phase = "intake"
+		if work.phase == "absorption": work.phase = "chance"
+	if work.phase == "chance":
+		if entry.settings.has("chance"):
+			var rolled := _roll(1,100)
+			if not rolled.ok: return rolled
+			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
+			if rolled.value > work.chance.percent: return {"ok":true,"kind":"chance-failed"}
+		work.phase = "save"
+	if work.phase == "save":
+		var percentage := 100
+		if spell.target != "self":
+			var saved := Math.save_score(work.defender,int(Rules.ELEMENT_BITS[spell.element]),_policy.save,int(profile.save_modifier))
+			if saved.early: percentage = 0
+			else:
+				var rolled := _roll(1,100)
+				if not rolled.ok: return rolled
+				work["save_roll"] = rolled.value
+				percentage = Math.retained(int(saved.score),int(rolled.value),int(_policy.save.margin))
+		work["percentage"] = percentage
+		if percentage == 0: return {"ok":true,"kind":"resisted"}
+		work.phase = "base"
+	if work.phase == "base":
+		var rolled := _roll(int(entry.settings.magnitude.base_min),int(entry.settings.magnitude.base_max))
+		if not rolled.ok: return rolled
+		work["base"] = rolled.value; work.phase = "increase"
+	if work.phase == "increase":
+		var rolled := _roll(int(entry.settings.magnitude.plus_min),int(entry.settings.magnitude.plus_max))
+		if not rolled.ok: return rolled
+		work["raw"] = Math.magnitude(entry.settings.magnitude,int(payload.power.level),int(work.base),int(rolled.value))
+		work["amount"] = Math.scaled(int(work.raw),int(work.percentage)); work["action"] = profile.action; work["pool"] = "health"; work.phase = "intake"
+	if work.phase == "intake":
+		if not work.has("request"):
+			var boundary: Dictionary = c.provider.magic_actor_boundary({"session":payload.session,"actor":work.target})
+			if not boundary.get("ok",false): return boundary
+			var vital: Dictionary = c.actors.vital_projection(payload.session,work.target)
+			if not vital.ok: return vital
+			if vital.zero_health: return {"ok":true,"kind":"recipient-died"}
+			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":"points","amount":work.amount,"attribution":{"source":payload.caster,"cause":"spell-"+spell.element,"component":entry.effect}}
+		var applied_result: Dictionary = c.actors.vital_intake(self,work.request)
+		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The committed effect's scope retired.")
+		if not applied_result.get("ok",false): return applied_result
+		if _fault("after_intake"): return fail("Committed intake awaits exact-result recovery.")
+		work["result"] = applied_result; work.phase = "consequence"
+		if work.get("absorbed",false) and work.target == payload.caster: state.budget -= int(work.amount)
+	if work.phase == "consequence":
+		var event := {"session":payload.session,"operation":work.operation,"cast":payload.cast,"caster":payload.caster,"target":work.target,"effect":entry.effect,"element":spell.element,"action":work.action,"pool":work.pool,"requested":work.raw,"modified":work.amount,"actual":work.result.applied,"death":work.result.get("phase") == "dead","absorbed":work.get("absorbed",false)}
+		state.outcome = event
+		if not c.provider.has_method("magic_effect_outcome"): return fail("Required attributed spell outcome consumer unavailable.")
+		var notified: Dictionary = c.provider.magic_effect_outcome(event.duplicate(true))
+		if not notified.get("ok",false): return notified
+		work.phase = "release"
+	if work.phase == "release":
+		if work.result.get("phase") != "dead" and not work.get("acknowledged",false):
+			var acknowledged: Dictionary = c.actors.acknowledge_vital(self,work.request)
+			if not acknowledged.ok: return acknowledged
+			work["acknowledged"] = true
+		var released: Dictionary = c.actors.release_vital(self,work.request)
+		if not released.ok: return released
+		work.clear(); work["phase"] = "reaction-release"
+	if work.phase == "reaction-release":
+		var released: Dictionary = c.provider.release_magic_effect_outcome(state.outcome.duplicate(true))
+		if not released.get("ok",false): return released
+		work.phase = "notice"
+	if work.phase == "notice":
+		applied.emit(state.outcome.duplicate(true)); state.outcome = {}; work.phase = "done"
+	return {"ok":true}
+func _roll(low: int, high: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var source: Dictionary = c.randomness.source(c.snapshot().session,self,"magic")
+	if not source.ok: return source
+	var result: Dictionary = source.source.bounded(high-low+1)
+	return {"ok":true,"value":low+int(result.value)} if result.ok else result
+func _fault(name: String) -> bool:
+	if faults.get(name,false): faults.erase(name); return true
+	return false
+func vital_operation_current(request: Dictionary) -> bool:
+	return not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake"
+func random_current(scope: String) -> bool:
+	return _busy and not _active.is_empty() and _pending.get(_active,{}).get("ticket",{}).get("session") == scope
+func outcome_current(event: Dictionary) -> bool:
+	return not _active.is_empty() and _pending.get(_active,{}).get("outcome") == event and not event.is_empty()
+func perception_outcome(scope: String, id: String) -> Dictionary:
+	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
+	if event.get("session") != scope or event.get("operation") != id or event.get("action") != "damage": return fail("No current committed hostile spell outcome.")
+	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
+func delivery_finish(ticket: Dictionary) -> Dictionary:
+	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase != "done")): return fail("Exact fulfilled delivery required before release.")
+	_pending.erase(ticket.get("cast","")); return {"ok":true}
+func delivery_cancel(ticket: Dictionary) -> Dictionary:
+	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
+	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase == "running")): return fail("Unfinished committed work cannot be canceled.")
+	_pending.erase(ticket.get("cast","")); return {"ok":true}
+func retire(scope: String) -> void:
+	for id in _pending.keys():
+		if _pending[id].ticket.session == scope: _pending.erase(id)
+	_active = ""; _busy = false

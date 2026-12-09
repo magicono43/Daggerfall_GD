@@ -164,10 +164,13 @@ func enable_item_spell_inputs() -> Dictionary:
 
 func enable_magic_selection() -> Dictionary:
 	magic_data = preload("res://scripts/magic/definitions.gd").new()
+	magic_data.enable_health_families()
 	var registered := register_content_adapter(magic_data,"",[])
 	if not registered.ok: return registered
 	var profile := preload("res://scripts/data/spellbook_profile.gd").new()
 	registered = register_content_adapter(preload("res://scripts/data/casting_rules.gd").new(),"",[])
+	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/health_effect_rules.gd").new(),"",[])
 	if not registered.ok: return registered
 	profile.views = spellbook_views
 	registered = register_content_adapter(profile,"",[])

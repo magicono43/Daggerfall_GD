@@ -15,10 +15,15 @@ var _pending := {}
 var _providers := {}
 var _staged := {}
 var _sealed := false
+var _health_families := false
 var builds := 0
 var measurements := {}
 func dispose() -> void:
 	_index.clear(); _pending.clear(); _providers.clear(); _staged.clear()
+
+## First-party executable families are composed by startup, not package claims.
+## Unimplemented providers still remain unavailable; trusted mod execution is separate.
+func enable_health_families() -> void: _health_families = true
 
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN],"capabilities":["data."+VERSION]}
@@ -34,11 +39,14 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func stage_provider(id: String, version: String, owner: RefCounted, controlled := false) -> Dictionary:
 	if _sealed: return fail("registration_closed","Restart to register effect providers.")
 	if not controlled: return fail("runtime_provider_unqualified","Real effect-family admission is not delivered by this increment. Controlled conversion providers must identify themselves.")
+	if id in ["magic.heal-health","magic.damage-health"]: return fail("reserved_provider","First-party health providers cannot be replaced by controlled declarations.")
 	if not IDs.valid_id(id) or not IDs.valid_version(version) or owner == null or _staged.has(id): return fail("invalid_provider","Unique explicit provider identity/version required.")
 	_staged[id] = {"version":version,"owner":weakref(owner),"controlled":controlled}
 	return {"ok":true}
 func prepare_providers(mods: RefCounted) -> Dictionary:
 	_sealed = true; _providers.clear()
+	if _health_families:
+		for id in ["magic.heal-health","magic.damage-health"]: _providers[id] = {"version":"1.0.0","owner":weakref(self),"controlled":false}
 	for id: String in _staged:
 		var p: Dictionary = _staged[id]
 		if p.owner.get_ref() == null or not mods.formula_provider(id,p.version).ok: return fail("unavailable_provider","Effect provider is not package-attested: "+id)
@@ -95,7 +103,9 @@ static func settings_reason(settings: Dictionary, components: Array) -> String:
 	return ""
 func _provider(effect: Dictionary) -> Dictionary:
 	var p: Dictionary = _providers.get(effect.provider,{})
-	return {"available":not p.is_empty() and p.version == effect.provider_version and p.owner.get_ref() != null,"controlled":p.get("controlled",false),"provider":effect.provider,"version":effect.provider_version}
+	var supported := true
+	if effect.provider in ["magic.heal-health","magic.damage-health"]: supported = "magnitude" in effect.components and "duration" not in effect.components
+	return {"available":supported and not p.is_empty() and p.version == effect.provider_version and p.owner.get_ref() != null,"controlled":p.get("controlled",false),"provider":effect.provider,"version":effect.provider_version}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket; _index.clear(); _pending.clear()
 func _build(resources: Dictionary) -> Dictionary:
@@ -184,7 +194,7 @@ func _check_spell(v: Dictionary, index: Dictionary, required: bool) -> Dictionar
 		if required and not provider.available: return fail("unavailable_provider","Required effect provider unavailable: "+effect.provider,{"slot":slot,"target":e.effect,"provider":effect.provider})
 		controlled = controlled or provider.controlled
 		available = available and provider.available
-	return {"ok":true,"semantic_valid":true,"provider_available":available,"controlled":controlled,"semantic_ready":false,"requirements":requirements}
+	return {"ok":true,"semantic_valid":true,"provider_available":available,"controlled":controlled,"semantic_ready":available and not controlled,"requirements":requirements}
 func _fingerprint(spell: Dictionary, index: Dictionary) -> String:
 	var dependencies := {}
 	for e: Dictionary in spell.effects: dependencies[e.effect] = index.effects[e.effect].value
