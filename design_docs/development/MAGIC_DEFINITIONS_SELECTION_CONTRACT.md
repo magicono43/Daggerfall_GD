@@ -1,5 +1,16 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Appearance/icon follow-up, 2026-12-09:** Palette-zero classic frame gaps are
+transparent and ItemList guides have no ink. Optional validated `row_colors`
+provides DFU contextual states/affordability blending, preserving older profiles.
+Clicking the icon opens the bounded replacement-aware69-cell picker. MAGIC
+`set_icon(exact_intent,expected_icon,new_icon)` owns optional per-learned-entry
+appearance; `null` restores the DATA default. It advances book revision only,
+without changing gameplay settings, intent freshness, readiness or paid delivery.
+Current native v3 accepts this optional bounded field. UI drafts/callbacks end on
+cancel, apply, close or scope retirement; no completed action history is retained.
+See [appearance, SAVE and mod-review evidence](evidence/SPELLBOOK-APPEARANCE-ICONS-2026-12-09.md).
+
 **User follow-up, 2026-12-09:** Stock selection uses double-click, Enter/Space
 and controller Confirm without a visible Ready button. The deliberate `ready`
 owner command/whole-view target remains; legacy profile rectangle/label metadata

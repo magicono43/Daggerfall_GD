@@ -10,6 +10,9 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
 const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
+# Supported stock icon-atlas choices. Wider source icon values remain optional
+# presentation metadata; this does not reinterpret them as another atlas cell.
+const SPELL_ICON_COUNT := 69
 var _ticket := -1
 var _index := {}
 var _pending := {}

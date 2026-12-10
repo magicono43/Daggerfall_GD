@@ -36,7 +36,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 			var number: String = id.trim_prefix("learned-")
 			if not id.begins_with("learned-") or not IDs.valid(number) or number.length() > p.serial.length() or (number.length() == p.serial.length() and number > p.serial) or claimed.has(id): return fail("Duplicate/out-of-range learned entry identity.")
 			claimed[id] = true
-			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or known.has(e.spell): return fail("Invalid/duplicate learned spell entry.")
+			if not Data.keys(e,["id","spell","variant","settings","fingerprint","source","revision"]+(["icon"] if e is Dictionary and e.has("icon") else [])) or e.id != id or not Data.IDs.valid_id(e.spell) or not Data.N.integer(e.revision,1,9007199254740991) or known.has(e.spell): return fail("Invalid/duplicate learned spell entry.")
+			if e.has("icon") and not Data.N.integer(e.icon,0,Data.SPELL_ICON_COUNT-1): return fail("Invalid learned spell appearance.")
 			known[e.spell] = true
 			if not Data.keys(e.source,["kind","grant","protected"]) or e.source.kind != "learned" or not Data.IDs.valid_id(e.source.grant) or not e.source.protected is bool: return fail("Required learned source/protection missing.")
 			var read: Dictionary = a.definition(e.spell)

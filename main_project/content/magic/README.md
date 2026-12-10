@@ -187,6 +187,21 @@ are the `details.*` keys; Yes/No use `labels.yes` / `labels.no`.
 Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
 close sounds through the normal media resolver. Atlas layout stays69 icon cells /
 five target-element rows; higher resolution replacements preserve that geometry.
+The stock icon is clickable: all69 replacement-aware choices, Default and Cancel
+use MAGIC's checked per-learned-entry appearance API. This is current optional
+`icon` state in native knowledge v3, separate from immutable spell settings and
+their compatibility fingerprint. A mod's default icon remains the resolved
+definition value; Default removes the personal override. No additional icon-pack
+registry or arbitrary atlas-cell identities are promised by this contract.
+Picker text keys are `labels.choose_icon`, `labels.default_icon`, `labels.cancel`
+and `labels.icon_number`, the last with `{index:string:plain}`.
+Optional complete profile `row_colors` contains six-digit RGB strings `normal`,
+`hover`, `selected`, `selected_hover`, `unaffordable` plus finite
+`unaffordable_mix`0–1. The shipped DFU baseline uses yellow/orange/two reds and
+75% grey blending. Legacy profiles use those defaults. Package and captured loose
+precedence applies. Classic frame palette index0 is transparent; replacement PNG
+alpha and opaque black are preserved. See the
+[appearance/icon review](../../../design_docs/development/evidence/SPELLBOOK-APPEARANCE-ICONS-2026-12-09.md).
 Successful health gains use HUD route `magic.restored`, off by default for both
 immediate healing and periodic regeneration. Set that route to `routine` or
 `announcement` in `ui.hud:profiles/minimal.notices.routes` to opt in. Failure

@@ -28,6 +28,11 @@ var _quotes := {}
 var _icons := {}
 var _rows: Array = []
 var _row_indexes := {}
+var _unaffordable := {}
+var _palette := {}
+var _hovered := -1
+var _icon_button: Button
+var _icon_edit := {} # Exact current entry/appearance, only while its picker is open.
 var _down := {}
 var _generation := 0
 var _navigation := false
@@ -71,7 +76,7 @@ func open() -> Dictionary:
 func clear() -> void:
 	_generation += 1; layer = ""; scope = ""; model.clear(); profile.clear(); selected = ""; intent.clear(); _confirm.clear(); _rows.clear(); buttons.clear(); _icons.clear(); _down.clear(); hide()
 	notice = ""; sort_mode = "manual"
-	_row_indexes.clear(); _cost_stamp = ""
+	_row_indexes.clear(); _unaffordable.clear(); _palette.clear(); _hovered = -1; _icon_edit.clear(); _icon_button = null; _cost_stamp = ""
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = null; _list = null; _details = null; _popup = null; _popup_blocker = null; _return_focus = null; _popup_buttons.clear(); _effect_buttons.clear(); _quotes.clear(); _list_arrows.clear(); _scroller = null
 func close() -> void:
@@ -117,13 +122,19 @@ func rebuild() -> void:
 		var panel := ColorRect.new(); panel.color = Color("453c31"); panel.size = Vector2(259,164); _canvas.add_child(panel)
 	_list = ItemList.new(); _list.position = r("list").position; _list.size = r("list").size; _list.fixed_column_width = int(_list.size.x)-15; _list.allow_reselect = true
 	_list.add_theme_font_size_override("font_size",7); _list.add_theme_font_override("font",font_for(str(model.entries)))
-	_list.add_theme_color_override("font_color",Color("f3ef2c")); _list.add_theme_color_override("font_selected_color",Color("a52b00"))
+	_list.add_theme_color_override("guide_color",Color.TRANSPARENT)
+	_palette = preload("res://scripts/data/spellbook_profile.gd").row_colors(profile)
+	for pair in [["font_color","normal"],["font_selected_color","selected"],["font_hovered_color","hover"],["font_hovered_selected_color","selected_hover"]]: _list.add_theme_color_override(pair[0],Color(_palette[pair[1]]))
 	_list.add_theme_constant_override("v_separation",1)
 	var list_style := StyleBoxEmpty.new(); list_style.set_content_margin(SIDE_BOTTOM,2); _list.add_theme_stylebox_override("panel",list_style)
 	for state in ["selected","selected_focus","hovered","hovered_selected","hovered_selected_focus","cursor","cursor_unfocused"]: _list.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	var focus_style := StyleBoxFlat.new(); focus_style.bg_color = Color.TRANSPARENT; focus_style.border_color = Color("c4b751"); _list.add_theme_stylebox_override("focus",focus_style)
 	_canvas.add_child(_list)
 	var generation := _generation
+	_list.gui_input.connect(func(event: InputEvent):
+		if active() and generation == _generation and not modal() and event is InputEventMouseMotion: hover_row(_list.get_item_at_position(event.position,true)))
+	_list.mouse_exited.connect(func():
+		if generation == _generation: hover_row(-1))
 	_list.item_selected.connect(func(index: int):
 		if active() and generation == _generation and not modal(): highlight(_rows[index].id))
 	# Native item activation is a deliberate use; selection alone remains inspection.
@@ -140,6 +151,13 @@ func rebuild() -> void:
 	_magicka = ink(_canvas,"",mana_rect); _magicka.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	for kind in ["icon","target","element"]:
 		var image := TextureRect.new(); image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; image.position = r(kind).position; image.size = r(kind).size; image.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(image); _icons[kind] = image
+	_icon_button = Button.new(); _icon_button.position = r("icon").position; _icon_button.size = r("icon").size
+	_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
+	for state in ["normal","hover","pressed","disabled","focus"]:
+		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT; style.border_color = Color("c4b751"); style.set_border_width_all(0); _icon_button.add_theme_stylebox_override(state,style)
+	_canvas.add_child(_icon_button)
+	_icon_button.pressed.connect(func():
+		if active() and generation == _generation and not modal(): choose_icon())
 	_details = ScrollContainer.new(); _details.position = r("details").position; _details.size = r("details").size; _details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _canvas.add_child(_details)
 	_notice = ink(_canvas,"",r("notice"),true)
 	for id: String in profile.controls:
@@ -200,6 +218,19 @@ func sync_list_scroll(generation: int) -> void:
 	var native: VScrollBar = _list.get_v_scroll_bar()
 	_scroller.set_block_signals(true); _scroller.max_value = native.max_value; _scroller.page = native.page; _scroller.value = native.value; _scroller.set_block_signals(false)
 	_scroller.visible = native.max_value-native.min_value > native.page
+	if not modal(): hover_row(_list.get_item_at_position(_list.get_local_mouse_position(),true) if _list.get_rect().has_point(_list.get_parent().get_local_mouse_position()) else -1)
+func hover_row(index: int) -> void:
+	if _hovered == index: return
+	_hovered = index; refresh_row_colors()
+func row_color(index: int) -> Color:
+	var picked: bool = index >= 0 and index < _rows.size() and _rows[index].id == selected
+	var key := "selected_hover" if picked and index == _hovered else "selected" if picked else "hover" if index == _hovered else "normal"
+	var color := Color(_palette[key])
+	if index >= 0 and index < _rows.size() and _unaffordable.get(_rows[index].id,false): color = color.lerp(Color(_palette.unaffordable),float(_palette.unaffordable_mix))
+	return color
+func refresh_row_colors() -> void:
+	if not is_instance_valid(_list): return
+	for index in mini(_rows.size(),_list.item_count): _list.set_item_custom_fg_color(index,row_color(index))
 func rebuild_rows() -> void:
 	_rows = model.entries.duplicate(true)
 	_quotes.clear()
@@ -217,20 +248,21 @@ func rebuild_rows() -> void:
 		var comparison: int = a.name.naturalnocasecmp_to(b.name)
 		return comparison < 0 if comparison != 0 else a.id < b.id)
 	_list.clear()
-	_row_indexes.clear()
+	_row_indexes.clear(); _unaffordable.clear(); _hovered = -1
 	var vital: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
 	for row: Dictionary in _rows:
 		var quote: Dictionary = _quotes[row.id]
 		_list.add_item(display((str(quote.cost) if quote.ok else "?")+" - "+row.name).text); _list.set_item_tooltip(_list.item_count-1,row.name)
-		if quote.ok and vital.ok and int(quote.cost) > int(vital.current.magicka): _list.set_item_custom_fg_color(_list.item_count-1,Color("92827c"))
+		_unaffordable[row.id] = not quote.ok or (vital.ok and int(quote.cost) > int(vital.current.magicka))
 		_row_indexes[row.id] = _list.item_count-1
 	var found := -1
 	for i in _rows.size():
 		if _rows[i].id == selected: found = i
 	if found >= 0: _list.select(found); _list.ensure_current_is_visible()
 	else: selected = ""; intent.clear()
-	details()
+	refresh_row_colors(); details()
 	_cost_stamp = cost_stamp()
+	sync_list_scroll.call_deferred(_generation)
 func cost_stamp() -> String:
 	var live: Dictionary = shell.core.actors.magic_context(scope,model.actor,preload("res://scripts/data/casting_rules.gd").SCHOOLS)
 	var vital: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
@@ -241,6 +273,7 @@ func highlight(id: String) -> void:
 	if not captured.ok: notice = captured.get("reason",captured.kind); return
 	selected = id; intent = captured.intent; notice = ""; details()
 	if _row_indexes.has(id): _list.select(_row_indexes[id]); _list.ensure_current_is_visible()
+	refresh_row_colors()
 func detail_label(parent: Control, value: String, minimum_height: float) -> Label:
 	var label := ink(parent,value,Rect2(0,0,r("details").size.x,minimum_height),true)
 	label.custom_minimum_size = Vector2(0,minimum_height)
@@ -261,6 +294,7 @@ func details() -> void:
 	set_ink(_magicka,"%d/%d" % [vital.current.magicka,vital.maximum.magicka] if vital.ok else "")
 	_magicka.visible = profile.fields.has("magicka") # Legacy layouts retain their original full-width name field.
 	for image in _icons.values(): image.texture = null
+	_icon_button.disabled = intent.is_empty()
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",10); _details.add_child(lines)
 	if intent.is_empty():
 		if _rows.is_empty(): detail_label(lines,phrase("messages","empty"),60)
@@ -268,7 +302,7 @@ func details() -> void:
 		var spell: Dictionary = intent.settings
 		set_ink(_name,spell.name)
 		var art: RefCounted = shell.host.controller.providers.spellbook_art
-		_icons.icon.texture = art.icon("icon",int(spell.icon)); _icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
+		_icons.icon.texture = art.icon("icon",int(_rows[_row_indexes[selected]].icon)); _icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
 		_icons.target.tooltip_text = spell.target; _icons.element.tooltip_text = spell.element
 		for e: Dictionary in spell.effects:
 			var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e)
@@ -339,7 +373,7 @@ func prepare_popup() -> void:
 	_popup_epoch += 1
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	_return_focus = weakref(focused) if focused != null else null
-	for button: Button in buttons.values()+_effect_buttons+_list_arrows: button.disabled = true
+	for button: Button in buttons.values()+_effect_buttons+_list_arrows+[_icon_button]: button.disabled = true
 	_list.focus_mode = Control.FOCUS_NONE
 	_popup_blocker = Button.new(); _popup_blocker.position = Vector2(-1000,-1000); _popup_blocker.size = Vector2(2000,2000)
 	for state in ["normal","hover","pressed","focus"]: _popup_blocker.add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -347,6 +381,24 @@ func prepare_popup() -> void:
 	var generation := _generation; var epoch := _popup_epoch
 	_popup_blocker.pressed.connect(func():
 		if active() and generation == _generation and epoch == _popup_epoch and modal() and _confirm.is_empty(): dismiss())
+func choose_icon() -> void:
+	if not active() or modal() or intent.is_empty(): return
+	_icon_edit = {"intent":intent.duplicate(true),"expected":int(_rows[_row_indexes[selected]].icon)}
+	prepare_popup()
+	var generation := _generation; var epoch := _popup_epoch; var exact := _icon_edit.duplicate(true)
+	var apply := func(icon: Variant):
+		if not active() or generation != _generation or epoch != _popup_epoch or _icon_edit != exact or not modal(): return
+		var result: Dictionary = shell.core.magic.set_icon(exact.intent,exact.expected,icon)
+		notice = result.get("reason","")
+		if result.ok and result.changed: shell.host.controller.providers.spellbook_art.play(shell.host,"edit")
+		dismiss(); reload()
+	var cancel := func():
+		if active() and generation == _generation and epoch == _popup_epoch and _icon_edit == exact and modal(): dismiss()
+	_popup = preload("res://scripts/ui/spellbook_icon_picker.gd").build(self,apply,cancel)
+	for button: Button in _popup.find_children("*","Button",true,false): _popup_buttons[str(button.name)] = button
+	var index: int = _icon_edit.expected
+	var initial: Button = _popup_buttons.get("icon-"+str(index),_popup_buttons["default"])
+	initial.grab_focus()
 func inspect_effect(index: int) -> void:
 	if not active() or modal() or intent.is_empty() or index < 0 or index >= intent.settings.effects.size(): return
 	var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,intent.settings.effects[index])
@@ -358,11 +410,11 @@ func inspect_effect(index: int) -> void:
 	_popup_blocker.grab_focus()
 func dismiss() -> void:
 	_popup_epoch += 1
-	_confirm.clear()
+	_confirm.clear(); _icon_edit.clear()
 	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
 	if is_instance_valid(_popup_blocker): _popup_blocker.hide(); _popup_blocker.queue_free()
 	_popup = null; _popup_blocker = null; _popup_buttons.clear()
-	for button: Button in buttons.values()+_effect_buttons+_list_arrows:
+	for button: Button in buttons.values()+_effect_buttons+_list_arrows+[_icon_button]:
 		if is_instance_valid(button): button.disabled = false
 	_list.focus_mode = Control.FOCUS_ALL
 	var focused: Control = _return_focus.get_ref() if _return_focus != null else null
@@ -398,7 +450,7 @@ func route(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion or event is InputEventMouseButton: _navigation = false
 	elif event is InputEventKey and event.pressed and event.physical_keycode in [KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]: _navigation = true
 	elif event is InputEventJoypadButton and event.pressed: _navigation = true
-	for button: Button in buttons.values()+_effect_buttons+_list_arrows+_popup_buttons.values(): button.get_theme_stylebox("focus").set_border_width_all(1 if _navigation else 0)
+	for button: Button in buttons.values()+_effect_buttons+_list_arrows+[_icon_button]+_popup_buttons.values(): button.get_theme_stylebox("focus").set_border_width_all(1 if _navigation else 0)
 	_list.get_theme_stylebox("focus").set_border_width_all(1 if _navigation else 0)
 	var v: Dictionary = shell.action_input.physical_binding(event)
 	if v.is_empty(): return false
@@ -413,6 +465,7 @@ func route(event: InputEvent) -> bool:
 	if action in ["ui_back","spellbook"] or (v.kind == "key" and v.code == KEY_ESCAPE): back(); return true
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if modal():
+		if not _icon_edit.is_empty(): return route_icon_picker(event,v,action,focused)
 		if action == "ui_confirm" or (v.kind == "key" and v.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
 			if _confirm.is_empty(): dismiss()
 			elif focused is Button and focused in _popup_buttons.values(): focused.pressed.emit()
@@ -438,3 +491,26 @@ func route(event: InputEvent) -> bool:
 		elif _confirm.is_empty(): activate("ready")
 		return true
 	return false
+func route_icon_picker(event: InputEvent, physical: Dictionary, action: String, focused: Control) -> bool:
+	if action == "ui_confirm" or (physical.kind == "key" and physical.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
+		if focused is Button and focused in _popup_buttons.values(): focused.pressed.emit()
+		return true
+	var side: int = -1
+	if physical.kind == "key": side = {KEY_UP:SIDE_TOP,KEY_DOWN:SIDE_BOTTOM,KEY_LEFT:SIDE_LEFT,KEY_RIGHT:SIDE_RIGHT}.get(physical.code,-1)
+	elif physical.kind == "button": side = {JOY_BUTTON_DPAD_UP:SIDE_TOP,JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM,JOY_BUTTON_DPAD_LEFT:SIDE_LEFT,JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}.get(physical.code,-1)
+	if side >= 0 and focused != null:
+		if str(focused.name).begins_with("icon-"):
+			var columns: int = preload("res://scripts/ui/spellbook_icon_picker.gd").COLUMNS
+			var index: int = str(focused.name).trim_prefix("icon-").to_int()
+			var next: int = index+{SIDE_LEFT:-1,SIDE_RIGHT:1,SIDE_TOP:-columns,SIDE_BOTTOM:columns}[side]
+			if next >= Data.SPELL_ICON_COUNT and side == SIDE_BOTTOM: _popup_buttons["default"].grab_focus()
+			else: _popup_buttons["icon-"+str(clampi(next,0,Data.SPELL_ICON_COUNT-1))].grab_focus()
+			return true
+		var next: Control = focused.find_valid_focus_neighbor(side)
+		if next != null and _popup.is_ancestor_of(next): next.grab_focus()
+		return true
+	if physical.kind == "key" and physical.code == KEY_TAB:
+		var choices: Array = _popup_buttons.values(); var index: int = choices.find(focused)
+		choices[posmod(index+(-1 if event.shift_pressed else 1),choices.size())].grab_focus()
+		return true
+	return physical.kind != "mouse"

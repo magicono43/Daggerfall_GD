@@ -1,3 +1,22 @@
+## 2026-12-09 spellbook appearance and editable icons
+
+Compacted13 exact owned inactive roots after all owned launchers returned.
+Removed200 disposable files /4,194,470 logical bytes after verifying188 archived
+unique-input members and118 retained evidence hashes. Independent archive/evidence/
+absence and final-source checks passed. Post-compaction:144 files /2,495,893 logical
+bytes /2,639,328 allocated unique bytes, excluding the small separate audit. No
+full builds/exports remain. Original failures, source/fixture/mod/settings inputs,
+reports/logs and reviewed captures remain.
+
+Native PowerShell removal used written plans, exact containment/no-reparse checks
+and non-elevated activity evidence. Unrelated user engine PID4088 started before
+every owned root and was preserved; no other engine/decoder was active. All other
+roots, real player storage, project/reference/base/external data and installed
+tools were excluded; no global/historical tree scan was repeated. See the
+[appearance/icon ledger](evidence/SPELLBOOK-APPEARANCE-ICONS-2026-12-09.md) and
+`main_project/tests/.runs/spellbook-colors-icons-dev/{cleanup-plan,cleanup,verification}.json`.
+Visual acceptance, comprehensive/export and parent gates remain open.
+
 ## 2026-12-09 spellbook follow-up and casting hands
 
 Compacted sixteen exact owned inactive roots after all owned launchers returned

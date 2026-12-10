@@ -38,7 +38,7 @@ func play(host: Node, kind: String) -> void:
 	voice.play(); submissions[kind] += 1
 func icon(kind: String, index: int) -> Texture2D:
 	var r: Dictionary = resolve("spellbook.icons" if kind == "icon" else "spellbook.symbols")
-	if not r.ok or index < 0 or index >= (69 if kind == "icon" else 5): return null
+	if not r.ok or index < 0 or index >= (preload("res://scripts/magic/definitions.gd").SPELL_ICON_COUNT if kind == "icon" else 5): return null
 	# Top-origin source pixels; replacements retain logical atlas geometry.
 	var logical := Vector2(320,64) if kind == "icon" else Vector2(40,80)
 	var rect := Rect2((index%20)*16,(index/20)*16,16,16) if kind == "icon" else Rect2(0 if kind == "target" else 24,index*16,24 if kind == "target" else 16,16)

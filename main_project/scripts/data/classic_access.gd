@@ -273,7 +273,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	var palette_data: Dictionary = colors.value.projection()
 	data.ok = true
 	palette_data.ok = true
-	var alpha := 0 if file in ["CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF","COMPBOX.IMG"] else -1
+	var alpha := 0 if file in ["SPBK00I0.IMG","CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF","COMPBOX.IMG"] else -1
 	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,alpha)
 	if not rgba.ok: return rgba
 	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":alpha,"sampling":"nearest","source_identity":data.identity}}

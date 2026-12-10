@@ -4,6 +4,10 @@ const VERSION := "spellbook-profile-v1"
 const CONTROLS := ["forget","up","sort","down","exit"]
 const FIELDS := ["list","details","name","icon","target","element","notice"]
 const MESSAGES := ["empty","cost","ready","forget","protected","manual","name","cost_sort","review"]
+# DFU 1.1.1 ListBox.DecideTextColor / DaggerfallSpellBookWindow.PopulateSpellsList.
+# Optional for older complete v1 layouts; the shipped profile declares these too.
+const ROW_COLORS := {"normal":"f3ef2c","hover":"ff8228","selected":"a2240c","selected_hover":"fe3812","unaffordable":"808080","unaffordable_mix":0.75}
+static func row_colors(profile: Dictionary) -> Dictionary: return profile.get("row_colors",ROW_COLORS).duplicate(true)
 var views: RefCounted
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"reference_domains":[DOMAIN],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
@@ -18,7 +22,17 @@ static func rect(v: Variant) -> bool:
 	return v[0] >= 0 and v[1] >= 0 and v[2] >= 3 and v[3] >= 8 and v[0]+v[2] <= 259 and v[1]+v[3] <= 200
 func validate_record(id: String, v: Dictionary) -> String:
 	var D = preload("res://scripts/magic/definitions.gd")
-	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
+	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]+(["row_colors"] if v.has("row_colors") else [])) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
+	if v.has("row_colors"):
+		if not D.keys(v.row_colors,ROW_COLORS.keys()): return "Complete spellbook row colors required."
+		for key: String in ROW_COLORS:
+			var value: Variant = v.row_colors[key]
+			if key == "unaffordable_mix":
+				if not preload("res://scripts/data/casting_rules.gd").number(value,0,1): return "Invalid unaffordable color blend."
+			else:
+				if not value is String or value.length() != 6: return "Six-digit RGB spellbook colors required."
+				for digit in value.to_lower():
+					if digit not in "0123456789abcdef": return "Six-digit RGB spellbook colors required."
 	for pair in [["controls",CONTROLS],["fields",FIELDS],["labels",CONTROLS],["messages",MESSAGES]]:
 		var checked: Variant = v.get(pair[0])
 		if pair[0] == "fields" and checked is Dictionary:
