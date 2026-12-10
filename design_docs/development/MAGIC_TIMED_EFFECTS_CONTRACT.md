@@ -1,5 +1,11 @@
 # Continuous timed buffs and debuffs
 
+**Empty-state rest guard repair, 2026-12-09:** The required MAGIC rest projection
+uses the source revision plus1, so valid empty state is positive and its first
+publication advances the guard revision. This does not change the internal/native
+cursor, invent a source or bypass unsettled-work/paralysis restrictions. See the
+[rest-after-healing regression evidence](evidence/MAGIC-REST-HEALING-REGRESSION-2026-12-09.md).
+
 The subsequent periodic health slice is specified separately in the
 [periodic contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md). Its current native format
 is v3; dated v2 delivery statements below retain their historical scope.

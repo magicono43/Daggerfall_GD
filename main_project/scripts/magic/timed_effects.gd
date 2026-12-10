@@ -495,7 +495,10 @@ func _due_authorized(packet: Dictionary, releasing: bool) -> bool:
 	return not _publishing and ready() and scheduler._running and scheduler.active() and scheduler.bindings.has("magic-timed") and packet.get("owner") == "magic-timed" and scheduler.bindings["magic-timed"].provider.get_ref() == self and scheduler.operation.get("release" if releasing else "uncertain") == packet
 func rest_current(scope: String, version: int) -> bool: return calendar_schedule_current(scope,version)
 func rest_query(_packet: Dictionary) -> Dictionary:
-	return {"kind":"blocked" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "allowed","revision":_revision,"reason":"restricted" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "complete","cutoff":-1}
+	# The current empty source state starts at zero; rest projections require
+	# positive revisions. Offset it so the first real publication also advances
+	# the projection, without inventing an effect or mutating the owner cursor.
+	return {"kind":"blocked" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "allowed","revision":_revision+1,"reason":"restricted" if not capture_ready() or statuses(_core.get_ref().player_actor).paralyzed else "complete","cutoff":-1}
 func actor_removed(scope: String, actor: String) -> void:
 	if scope != _scope: return
 	if _change.get("actor") == actor: _change.clear()

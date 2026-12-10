@@ -1,3 +1,23 @@
+## 2026-12-09 rest after instant healing regression
+
+Compacted five exact owned inactive roots after all owned launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed 97 disposable
+files / 1,853,807 logical bytes after verifying 85 archived unique-input members
+and 41 retained evidence hashes. Independent archive/evidence/absence checks
+passed. The five roots retained 51 files / 668,518 logical bytes / 733,272
+allocated unique bytes at the post-compaction measurement; the small separate
+audit directory is excluded. Original product/fixture failures, source/fixture
+identities, reports/logs, mod/settings inputs and reviewed captures remain.
+
+Exact containment/no-reparse checks and a written deletion plan guarded removal.
+No copied full build/export was made or retained. All other run roots, real player
+storage, project/reference/base/external data and installed tools were excluded;
+no historical/global tree scan was repeated. The earlier global inventory remains
+historical evidence. See the
+[regression ledger](evidence/MAGIC-REST-HEALING-REGRESSION-2026-12-09.md) and
+`main_project/tests/.runs/rest-heal-regression-dev/{cleanup-plan,cleanup,verification}.json`.
+No comprehensive/export or parent gate is closed.
+
 ## 2026-12-09 periodic health implementation and mod review
 
 Compacted31 exact owned inactive roots/sandboxes after all owned launchers returned

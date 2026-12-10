@@ -10,7 +10,7 @@ func install_timed() -> void:
 	package.content = ["spells.json","scenario.json"]
 	package.capabilities = ["data.magic-definitions-v1","data.m2-scenario-v1"]
 	var extra := [authored("periodic-self-damage","self","fire",[periodic_component("damage-health-over-time",2,3)])]
-	if stage != "basic": install_periodic_models(root,package,extra)
+	if stage not in ["basic","rest"]: install_periodic_models(root,package,extra)
 	if stage == "npc":
 		package.content.append("actor.json"); package.capabilities.append("data.npc-archetypes-v1")
 		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":{"mode":"explicit","tiers":[],"entries":["enemy-regeneration","enemy-lingering-flame"]}}}]}))
@@ -18,6 +18,7 @@ func install_timed() -> void:
 	var grants: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.magic.grants
 	for spell: Dictionary in extra:
 		if spell.value.kind == "spell": grants.append({"spell":spell.id,"source":"periodic-fixture","protected":false})
+	if stage == "rest": grants.append({"spell":"timed-self-paralysis","source":"timed-fixture","protected":false})
 	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"magic":{"grants":grants}}}]}))
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
@@ -320,6 +321,81 @@ func timing_checks() -> void:
 	check("damage stops loiter at its actual pulse",int(hit.periodic.next_ms),int(core.calendar.query().timestamp))
 	check("interrupted loiter has one health pulse",count+1,outcomes.size())
 	clear_periodic()
+func open_rest_checked(label_: String) -> bool:
+	var clock: Dictionary = core.calendar.query(); var pools: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor).current
+	var random: Dictionary = core.randomness.snapshot()
+	if DisplayServer.get_name() != "headless": shell.focus_changed(true)
+	await press(KEY_R); shell.deliver_input(); await frames(2)
+	observations["rest-"+label_] = {"window":shell.windows.top().get("window",""),"feedback":shell.rest_view.feedback,"eligibility":shell.rest_view._eligibility.duplicate(true),"timed_revision":core.timed_effects._revision,"pending_health":core.health_effects._pending.size(),"casting_quiet":core.casting.rest_quiet()}
+	check("stock R opens normal rest selection "+label_,"rest",shell.windows.top().get("window"))
+	check("rest inspection advances no calendar "+label_,clock,core.calendar.query())
+	check("rest inspection changes no pools "+label_,pools,core.actors.vital_projection(core.snapshot().session,core.player_actor).current)
+	check("rest inspection draws no RNG "+label_,random,core.randomness.snapshot())
+	await shot("rest-"+label_)
+	var allowed: bool = shell.windows.top().get("window") == "rest"
+	if not allowed and shell.rest_view.active(): shell.rest_view.close()
+	return allowed
+func rest_admission_checks() -> void:
+	retire_fixture_enemy() # Isolate eligibility from a legitimate nearby threat.
+	var actor: String = core.player_actor; var scope: String = core.snapshot().session
+	check("fresh session has no timed contributions",{},core.timed_effects._states)
+	check("fresh timed owner has performed no publication",0,core.timed_effects._revision)
+	var packet := {"session":scope,"actor":actor,"activity":"admission","mode":"loiter","timestamp":core.calendar.query().timestamp,"phase":"start","content":core.rest._content}
+	var guard: Dictionary = core.rest.participants.call_checked("magic-timed","rest_query",packet)
+	observations.initial_timed_guard = guard
+	check("actual required empty MAGIC guard is current",true,guard.ok)
+	check("actual empty MAGIC guard uses a valid positive revision",true,guard.get("value",{}).get("revision",0) > 0)
+	var initial_guard_revision: int = guard.get("value",{}).get("revision",0)
+	if await open_rest_checked("fresh-empty-effects"): shell.rest_view.close()
+	var maximum: int = core.actors.vital_projection(scope,actor).maximum.health
+	check("healing deficit setup uses actual CHAR",true,set_pool(actor,"health",maximum-10).ok)
+	refill(); var before: int = health()
+	await press(KEY_F); shell.deliver_input(); await frames(2)
+	check("stock Cast Spell opens actual spellbook",true,shell.spellbook_view.active())
+	if not shell.spellbook_view.active(): return
+	shell.spellbook_view.highlight(selection(actor,"starter-lesser-healing").entry)
+	shell.spellbook_view.activate("ready"); await frames(2)
+	check("stock Ready begins actual instant healing",true,core.casting.casting(actor))
+	check("unfinished casting remains an ordinary rest restriction","restricted",core.rest.query("loiter").get("reason"))
+	check("instant healing releases through actual casting",true,tick(200).ok)
+	check("actual casting recovery completes",true,tick(100).ok)
+	check("instant healing reaches the real health pool",true,health() > before)
+	check("instant healing has no outstanding delivery",true,core.health_effects._pending.is_empty() and core.casting.rest_quiet())
+	check("instant healing has not created a timed contribution",{},core.timed_effects._states)
+	check("instant healing has not fabricated a source publication",0,core.timed_effects._revision)
+	if not await open_rest_checked("after-instant-healing"): return
+	for mode_: String in ["timed","healed","loiter"]: check("settled healing allows actual rest mode "+mode_,"allowed",core.rest.query(mode_).get("kind"))
+	var count: int = outcomes.size(); var now: int = core.calendar.query().timestamp
+	var mana_before: int = mana()
+	core.gates.release(hold,"casting-test"); hold = 0
+	shell.rest_view.choose("timed")
+	check("stock sleep choice opens actual duration prompt",true,shell.rest_view.prompt)
+	shell.rest_view._edit.text = "1"; shell.rest_view.submit()
+	check("stock duration confirmation starts real sleep",true,core.rest.active())
+	for i in 2000:
+		if not core.rest.active() or core.rest.projection().phase == "failed": break
+		core.rest.advance(0.05,true)
+	var outcome: Dictionary = core.rest.projection(); observations.sleep_after_healing = outcome
+	check("sleep after instant healing completes","completed",outcome.get("terminal","missing"))
+	check("sleep commits its actual hour",3600000,int(core.calendar.query().timestamp)-now)
+	check("sleep restores spent magicka through actual CHAR recovery",true,mana() > mana_before)
+	check("rest never replays the healing spell",count,outcomes.size())
+	shell.rest_view.close()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	if not await cast_checked("timed-self-paralysis"): return
+	check("real paralysis still blocks rest","restricted",core.rest.query("loiter").get("reason"))
+	check("published conditions advance the guard revision",true,core.timed_effects.rest_query({}).revision > initial_guard_revision)
+	await until_expiry()
+	check("actual condition expiry restores rest","allowed",core.rest.query("loiter").get("kind"))
+	core.gates.release(hold,"casting-test"); hold = 0
+	await return_title()
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	check("another ordinary fresh session is ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	retire_fixture_enemy()
+	check("fresh-scope timed publication cursor resets",0,core.timed_effects._revision)
+	if await open_rest_checked("fresh-scope-again"): shell.rest_view.close()
 func basic_checks() -> void:
 	var actor: String = core.player_actor; var scope: String = core.snapshot().session
 	var maximum: int = core.actors.vital_projection(scope,actor).maximum.health
@@ -412,6 +488,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	elif stage == "death": await death_checks()
 	elif stage == "npc": await npc_checks()
 	elif stage == "elapsed": await elapsed_checks()
+	elif stage == "rest": await rest_admission_checks()
 	else: await basic_checks()
 	core.gates.release(hold,"casting-test"); hold = 0
 	# Exercise production scope retirement before the fixture's process quit,

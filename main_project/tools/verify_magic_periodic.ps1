@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','timing','native','native-reader','npc','retry','death','elapsed')][string]$Stage='basic',
+    [ValidateSet('basic','timing','native','native-reader','npc','retry','death','elapsed','rest')][string]$Stage='basic',
     [switch]$Interactive,
     [switch]$VerboseEngine,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',

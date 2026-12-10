@@ -1,5 +1,15 @@
 # PH-16 R1 — bounded dungeon rest contract
 
+**Current MAGIC guard composition / regression repair, 2026-12-09:** Casting,
+immediate health and continuous/periodic timed effects have actual required rest
+guards. A valid empty timed-effect state supplies a positive projection revision;
+an instant healing cast need not create a timed effect to make rest verifiable.
+After its actual delivery/recovery settles, rest may proceed subject to the other
+guards. Real unfinished work and paralysis still veto it. See the
+[focused regression evidence](evidence/MAGIC-REST-HEALING-REGRESSION-2026-12-09.md).
+Earlier missing-MAGIC/timed-provider statements below record prior compositions;
+other unavailable-owner and parent acceptance obligations remain open.
+
 **Immediate-health composition, 2026-12-09:** Real healing/damage now has its own
 required `magic-health` Rest guard alongside casting. Outstanding prepared
 delivery/application blocks accelerated rest until its actual purpose finishes.
