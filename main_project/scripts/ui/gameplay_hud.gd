@@ -40,7 +40,7 @@ func _ready() -> void:
 	set_process(true)
 func _health_applied(event: Dictionary) -> void:
 	if event.target == shell.core.player_actor and event.action == "heal" and event.pool == "health":
-		notify(event.session,{"key":"magic.ready","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})
+		notify(event.session,{"key":"magic.restored","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})
 func _health_resolved(event: Dictionary) -> void:
 	if event.caster == shell.core.player_actor and event.kind in ["resisted","chance-failed","ineligible"]:
 		var message: String = "The effect was resisted." if event.kind == "resisted" else "The effect failed." if event.kind == "chance-failed" else "No effect."

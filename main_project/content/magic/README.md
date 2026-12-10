@@ -169,6 +169,10 @@ panel opens scrollable parchment with the full effect label and captured setting
 The optional `fields.magicka` rectangle places the header pool; older v1 layouts
 remain valid and keep their original name area without the additional header.
 The required `spellbook-view-v2` replacement target set is unchanged.
+Stock activation is double-click, Enter/Space or controller Confirm. There is no
+visible Ready button; old `controls.ready` / `labels.ready` metadata is accepted
+for compatibility and its rectangle is ignored by stock presentation. The
+semantic `ready` action remains available to whole-window providers.
 The `spellbook` text collection can override its declared captions/messages.
 `effects.<stable-effect-id>.caption` supplies compact one/two-line text; missing
 keys use the literal resolved effect label. `effects.<id>.description` supplies
@@ -183,6 +187,11 @@ are the `details.*` keys; Yes/No use `labels.yes` / `labels.no`.
 Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
 close sounds through the normal media resolver. Atlas layout stays69 icon cells /
 five target-element rows; higher resolution replacements preserve that geometry.
+Successful health gains use HUD route `magic.restored`, off by default for both
+immediate healing and periodic regeneration. Set that route to `routine` or
+`announcement` in `ui.hud:profiles/minimal.notices.routes` to opt in. Failure
+notices keep their existing routing. Small casting-hand frame indices accept the
+validated numeric identities from JSON and preserve each selected inset policy.
 Parchment/confirmation buttons reuse `creation.parchment` and
 `creation.dialog.yes` / `.no`. Stock frame captions are reused only for the actual
 baseline image, matching native rectangles and English wording; replaced images

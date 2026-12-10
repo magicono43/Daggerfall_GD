@@ -120,7 +120,7 @@ func rebuild() -> void:
 	_list.add_theme_color_override("font_color",Color("f3ef2c")); _list.add_theme_color_override("font_selected_color",Color("a52b00"))
 	_list.add_theme_constant_override("v_separation",1)
 	var list_style := StyleBoxEmpty.new(); list_style.set_content_margin(SIDE_BOTTOM,2); _list.add_theme_stylebox_override("panel",list_style)
-	for state in ["selected","selected_focus","hovered"]: _list.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	for state in ["selected","selected_focus","hovered","hovered_selected","hovered_selected_focus","cursor","cursor_unfocused"]: _list.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	var focus_style := StyleBoxFlat.new(); focus_style.bg_color = Color.TRANSPARENT; focus_style.border_color = Color("c4b751"); _list.add_theme_stylebox_override("focus",focus_style)
 	_canvas.add_child(_list)
 	var generation := _generation
@@ -128,7 +128,11 @@ func rebuild() -> void:
 		if active() and generation == _generation and not modal(): highlight(_rows[index].id))
 	# Native item activation is a deliberate use; selection alone remains inspection.
 	_list.item_activated.connect(func(_index: int):
-		if active() and generation == _generation and not modal(): activate("ready"))
+		if active() and generation == _generation and not modal():
+			# Activation can close/free this GUI during the mouse-down event.
+			# Claim that event before returning to the gameplay input context.
+			_list.accept_event()
+			activate("ready"))
 	build_list_scroll(generation)
 	_name = ink(_canvas,"",r("name"))
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -139,6 +143,7 @@ func rebuild() -> void:
 	_details = ScrollContainer.new(); _details.position = r("details").position; _details.size = r("details").size; _details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _canvas.add_child(_details)
 	_notice = ink(_canvas,"",r("notice"),true)
 	for id: String in profile.controls:
+		if id == "ready": continue # Legacy v1 rectangle; activation is double-click / Enter / controller Confirm.
 		var v: Array = profile.controls[id]; var button := Button.new(); button.position = Vector2(v[0],v[1]); button.clip_contents = true
 		button.add_theme_font_size_override("font_size",7); button.add_theme_font_override("font",font_for(phrase("labels",id)))
 		for state in ["normal","hover","pressed","disabled","focus"]:
@@ -173,8 +178,9 @@ func build_list_scroll(generation: int) -> void:
 	_scroller.add_theme_stylebox_override("scroll",StyleBoxEmpty.new())
 	for key in ["increment","decrement","increment_highlight","decrement_highlight"]: _scroller.add_theme_icon_override(key,empty)
 	for state in ["grabber","grabber_highlight","grabber_pressed"]:
-		var thumb := StyleBoxFlat.new(); thumb.bg_color = Color("737375"); thumb.border_color = Color("373737"); thumb.set_border_width_all(1); _scroller.add_theme_stylebox_override(state,thumb)
+		var thumb := StyleBoxFlat.new(); thumb.bg_color = Color("e6e6e6"); thumb.set_border_width_all(0); _scroller.add_theme_stylebox_override(state,thumb)
 	_canvas.add_child(_scroller); _scroller.size.x = 7
+	_scroller.hide()
 	_scroller.value_changed.connect(func(value: float):
 		if active() and generation == _generation and not modal(): native.value = value)
 	native.changed.connect(sync_list_scroll.bind(generation)); native.value_changed.connect(func(_value: float): sync_list_scroll(generation))
@@ -193,6 +199,7 @@ func sync_list_scroll(generation: int) -> void:
 	if generation != _generation or not is_instance_valid(_list) or not is_instance_valid(_scroller): return
 	var native: VScrollBar = _list.get_v_scroll_bar()
 	_scroller.set_block_signals(true); _scroller.max_value = native.max_value; _scroller.page = native.page; _scroller.value = native.value; _scroller.set_block_signals(false)
+	_scroller.visible = native.max_value-native.min_value > native.page
 func rebuild_rows() -> void:
 	_rows = model.entries.duplicate(true)
 	_quotes.clear()
@@ -256,7 +263,7 @@ func details() -> void:
 	for image in _icons.values(): image.texture = null
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",10); _details.add_child(lines)
 	if intent.is_empty():
-		detail_label(lines,phrase("messages","empty") if _rows.is_empty() else "Select a spell to inspect.",60)
+		if _rows.is_empty(): detail_label(lines,phrase("messages","empty"),60)
 	else:
 		var spell: Dictionary = intent.settings
 		set_ink(_name,spell.name)

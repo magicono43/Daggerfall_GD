@@ -1,3 +1,21 @@
+## 2026-12-09 spellbook follow-up and casting hands
+
+Compacted sixteen exact owned inactive roots after all owned launchers returned
+and ordinary non-elevated engine/decoder inventory was empty. Removed196
+disposable files /7,196,330 logical bytes after verifying145 archived unique-input
+members and238 retained evidence hashes. Independent archive/evidence/absence and
+current final-source checks passed. Post-compaction:270 files /23,143,610 logical
+bytes /23,562,176 allocated unique bytes, excluding the small separate audit.
+Reports, original iteration failures, source/fixture/mod/settings inputs and
+reviewed captures remain. No full build/export remains.
+
+Exact containment/no-reparse checks and written manifests guarded native
+PowerShell removal. Unrelated roots, real player storage, project/reference/base/
+external data and installed tools were excluded; no global/historical scan was
+repeated. See the [follow-up ledger](evidence/SPELLBOOK-FOLLOWUP-2026-12-09.md) and
+`main_project/tests/.runs/spellbook-followup-dev/{cleanup-plan,cleanup,verification}.json`.
+User visual acceptance, comprehensive/export and parent gates remain open.
+
 ## 2026-12-09 spellbook UI reference polish
 
 Compacted 18 exact owned inactive roots in the initial/follow-up batches after all

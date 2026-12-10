@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','timing','native','native-reader','npc','retry','death','elapsed','rest')][string]$Stage='basic',
+    [ValidateSet('basic','timing','native','native-reader','npc','retry','death','elapsed','rest','hands')][string]$Stage='basic',
     [switch]$Interactive,
     [switch]$VerboseEngine,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -17,7 +17,7 @@ foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICO
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/magic_periodic_cases.gd","$project/tests/magic_timed_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/magic_periodic_cases.gd","$project/tests/casting_hands_polish_cases.gd","$project/tests/magic_timed_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"

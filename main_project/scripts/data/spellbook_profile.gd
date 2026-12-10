@@ -1,7 +1,7 @@
 extends RefCounted
 const DOMAIN := "ui.spellbook"
 const VERSION := "spellbook-profile-v1"
-const CONTROLS := ["forget","up","sort","down","ready","exit"]
+const CONTROLS := ["forget","up","sort","down","exit"]
 const FIELDS := ["list","details","name","icon","target","element","notice"]
 const MESSAGES := ["empty","cost","ready","forget","protected","manual","name","cost_sort","review"]
 var views: RefCounted
@@ -23,6 +23,8 @@ func validate_record(id: String, v: Dictionary) -> String:
 		var checked: Variant = v.get(pair[0])
 		if pair[0] == "fields" and checked is Dictionary:
 			checked = checked.duplicate(); checked.erase("magicka") # Optional extension; existing v1 layouts remain valid.
+		if pair[0] in ["controls","labels"] and checked is Dictionary:
+			checked = checked.duplicate(); checked.erase("ready") # Accepted legacy metadata; stock has no Ready button.
 		if not D.keys(checked,pair[1]): return "Complete spellbook fields required: "+pair[0]
 		for value in v[pair[0]].values():
 			if not (rect(value) if pair[0] in ["controls","fields"] else value is String and not value.is_empty() and value.length() <= 2000): return "Invalid spellbook field: "+pair[0]

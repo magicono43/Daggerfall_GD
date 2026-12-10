@@ -20,6 +20,18 @@ func pointer(point: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new(); event.button_index = button; event.position = point; event.pressed = true
 	host.get_viewport().push_input(event,true); await frames(2)
 	event.pressed = false; host.get_viewport().push_input(event,true); await frames(2)
+func double_click_selected(view: Control) -> void:
+	await frames(2) # ItemList resolves item rectangles and scroll after rebuilding.
+	var indexes: PackedInt32Array = view._list.get_selected_items()
+	if indexes.is_empty(): return
+	var local_point: Vector2 = view._list.get_item_rect(indexes[0]).get_center()
+	local_point.y -= view._list.get_v_scroll_bar().value # get_item_rect is in content coordinates.
+	var point: Vector2 = view._list.get_global_transform()*local_point
+	observations.double_click_geometry = {"index":indexes[0],"local":local_point,"point":point,"native_item":view._list.get_item_at_position(local_point,true),"intent":view.intent.spell}
+	var motion := InputEventMouseMotion.new(); motion.position = point; host.get_viewport().push_input(motion,true); await frames(2)
+	var event := InputEventMouseButton.new(); event.position = point; event.button_index = MOUSE_BUTTON_LEFT; event.double_click = true; event.pressed = true
+	host.get_viewport().push_input(event,true); await frames(2)
+	event.pressed = false; host.get_viewport().push_input(event,true); await frames(2)
 class BookFactory:
 	extends RefCounted
 	var fail_next := false
@@ -282,7 +294,7 @@ func cold_knowledge_reader() -> void:
 	await shot("spellbook-cold-restored"); shell.spellbook_view.close(); await return_title()
 func populated(view: Control, before: Dictionary) -> void:
 	check("installed whole-view provider consumed",true,view.get_meta("controlled_factory",false))
-	check("captured loose targeted label wins","Ready intent",view.buttons.ready.tooltip_text)
+	check("legacy Ready caption stays available as metadata","Ready intent",view.phrase("labels","ready"))
 	view.highlight("learned-1")
 	check("native spells can contain more than three effects",4,view.intent.settings.effects.size())
 	var exact: Dictionary = view.intent.duplicate(true)
@@ -316,13 +328,13 @@ func populated(view: Control, before: Dictionary) -> void:
 	check("stale content rejects","stale_selection",core.magic.submit(foreign).kind)
 	view.highlight(exact.entry)
 	var sequence: int = core.magic._sequence
-	await pointer(view.buttons.ready.get_global_rect().get_center())
+	await double_click_selected(view)
 	check("native Ready hit area submits checked intent once",sequence+1,core.magic._sequence)
 	check("native rejected Ready keeps selector",true,view.active())
 	await press(KEY_TAB)
-	check("keyboard focus border enabled",1,view.buttons.ready.get_theme_stylebox("focus").border_width_left)
+	check("keyboard focus border enabled",1,view._list.get_theme_stylebox("focus").border_width_left)
 	var mouse := InputEventMouseMotion.new(); view.route(mouse)
-	check("mouse hides keyboard focus border",0,view.buttons.ready.get_theme_stylebox("focus").border_width_left)
+	check("mouse hides keyboard focus border",0,view._list.get_theme_stylebox("focus").border_width_left)
 	var bounds := true
 	for id: String in view.buttons:
 		var r: Array = view.profile.controls[id]
@@ -331,10 +343,10 @@ func populated(view: Control, before: Dictionary) -> void:
 	await shot("spellbook-selected")
 	check("inspection and rejected handoffs preserve pools/practice/time",before,facts())
 func input_checks(view: Control) -> void:
-	var old_button: Button = view.buttons.ready
+	var old_activation: Callable = view._list.item_activated.get_connections()[0].callable
 	view.close(); check("fresh opening after close",true,shell.open_spellbook().ok)
 	if stage != "preview": view.highlight("learned-1")
-	var sequence: int = core.magic._sequence; old_button.pressed.emit()
+	var sequence: int = core.magic._sequence; old_activation.call(0)
 	check("retired control callback cannot act on a new opening",sequence,core.magic._sequence)
 	var mapping: Dictionary = host.controller.controls.effective(); var remapped := mapping.duplicate(true)
 	remapped.actions.spellbook.keyboard[0] = {"kind":"key","code":KEY_P}; shell.action_input.configure(remapped)

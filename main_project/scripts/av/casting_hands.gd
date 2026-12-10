@@ -45,7 +45,11 @@ func _process(_seconds: float) -> void:
 		_textures[key] = {"texture":texture,"logical":logical,"provenance":provenance,"geometry":read.provenance}
 	_texture = _textures[key].texture
 	var extent: Vector2 = _textures[key].logical*Vector2(size.x/300.0,size.y/200.0)
-	var offset: float = float(p.small_offset) if sampled_frame in p.small else 0.0
+	# Validated JSON indices can be float-valued. Array membership distinguishes
+	# those from the integer sample, so compare their numeric frame identities.
+	var offset := 0.0
+	for frame in p.small:
+		if int(frame) == sampled_frame: offset = float(p.small_offset); break
 	_left = Rect2(Vector2(size.x*offset,size.y-extent.y),extent)
 	_right = Rect2(Vector2(size.x*(1.0-offset),size.y-extent.y),Vector2(-extent.x,extent.y))
 	diagnostic = {"ok":true,"frame":sampled_frame,"cast":state.cast.id,"provenance":_textures[key].provenance,"geometry":_textures[key].geometry}

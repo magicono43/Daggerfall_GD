@@ -63,9 +63,9 @@ func mod_ui_checks(view: Control) -> void:
 	var art: Dictionary = host.controller.providers.spellbook_art.resolve("spellbook.frame")
 	check("packaged frame replacement reaches the screen","replacement",art.resolution)
 	check("high resolution frame retains native geometry",Vector2i(518,328),art.pixel_size)
-	for id: String in ["forget","up","sort","down","ready","exit"]:
+	for id: String in ["forget","up","sort","down","exit"]:
 		check("replacement frame keeps semantic caption "+id,true,view.buttons[id].get_children().any(func(c): return c is Label and not c.text.is_empty()))
-	check("custom Ready caption is visible","Prepare",view.buttons.ready.tooltip_text)
+	check("legacy Ready metadata does not create a button",false,view.buttons.has("ready"))
 	check("text catalog caption wins","Leave",view.buttons.exit.tooltip_text)
 	check("optional header geometry reaches actual label",221,int(view._magicka.position.x))
 	check("targeted details width reaches actual panel",70,int(view._details.size.x))
@@ -86,7 +86,8 @@ func mod_ui_checks(view: Control) -> void:
 	view.profile.fields = fields
 	view.close()
 func run(h: Control, input: Dictionary) -> Dictionary:
-	configure(h); install_polish()
+	configure(h)
+	if stage != "polish-small": install_polish()
 	if DisplayServer.get_name() != "headless": host.get_window().size = Vector2i(1280,800)
 	host.controller.select_folder(input.classic_source)
 	check("complete screen-review content validates",true,host.controller.prepared_content.ok)
@@ -102,6 +103,23 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	var view: Control = shell.spellbook_view
 	check("stock F opens production spellbook",true,view.active())
 	if not view.active(): observations.failure = {"message":shell.message,"windows":shell.windows.top()}; return result()
+	if stage == "polish-small":
+		check("ordinary starter book has seven real spells",7,view.model.entries.size())
+		check("no visible Ready button",false,view.buttons.has("ready"))
+		check("unselected details have no inspection instruction",0,view._details.get_child(0).get_child_count())
+		check("short book has no scrollbar",false,view._scroller.visible)
+		view.highlight(entry_for("starter-fire-dart")); await frames(2)
+		var cursor := InputEventMouseMotion.new(); cursor.position = view._list.get_global_transform()*view._list.get_item_rect(view._row_indexes[view.selected]).get_center(); host.get_viewport().push_input(cursor,true); await frames(2)
+		await shot("spellbook-small-no-scroll-hover")
+		view._list.grab_focus(); await press(KEY_ENTER); await frames(2)
+		check("Enter selects real ranged spell",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
+		check("uncast keyboard selection cancels",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
+		check("reopen ordinary selector",true,shell.open_spellbook().ok)
+		view.highlight(entry_for("starter-fire-dart")); await double_click_selected(view); await frames(2)
+		observations.double_click = {"active":view.active(),"readied":core.casting.readied(core.player_actor),"casting":core.casting.casting(core.player_actor),"cast_spell":core.casting._casts.get(core.player_actor,{}).get("selection",{}).get("spell",""),"selection":view.selected,"window":shell.windows.top()}
+		check("double-click selects without leaking attack",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
+		check("uncast pointer selection cancels",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
+		core.gates.release(hold,"spellbook-polish"); await return_title(); return result()
 	if stage == "polish-mod":
 		await mod_ui_checks(view)
 		check("custom screen inspection changes no gameplay facts",before,facts())
@@ -109,6 +127,8 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		core.gates.release(hold,"spellbook-polish"); await return_title(); return result()
 	view.highlight(entry_for("polish-00")); await frames(3)
 	check("complex spell uses three effect panels",3,view._effect_buttons.size())
+	check("long book exposes classic white scrollbar",true,view._scroller.visible)
+	check("stock does not create a Ready button",false,view.buttons.has("ready"))
 	check("parameter dump is absent from effect captions",false,view._effect_buttons[0].get_child(0).text.contains("Duration"))
 	var vital: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor)
 	check("header reads actual magicka","%d/%d" % [vital.current.magicka,vital.maximum.magicka],view._magicka.text)
@@ -139,7 +159,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		if not view.modal(): continue
 		check("effect popup fits viewport "+str(i),true,inside_popup(view))
 		check("descriptions include exact component settings "+str(i),true,view._popup.get_meta("text").contains("Duration:"))
-		check("popup suspends underlying actions "+str(i),true,view.buttons.ready.disabled)
+		check("popup suspends underlying actions "+str(i),true,view.buttons.forget.disabled)
 		await shot("spellbook-effect-"+str(i)); await press(KEY_ESCAPE)
 		check("Escape dismisses details without closing book "+str(i),true,view.active() and not view.modal())
 	view.highlight(entry_for("starter-lesser-healing")); await frames(2)
@@ -197,7 +217,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	comp.configuration.ui_scale = 0.75; view.refresh(); await frames(2)
 	check("smaller layout keeps controls inside viewport",true,get_rect_inside(view._canvas.get_global_rect(),host.get_viewport_rect()))
 	comp.configuration.ui_scale = scale_before; view.refresh()
-	view.highlight(entry_for("starter-fire-dart")); view.activate("ready"); await frames(2)
+	view.highlight(entry_for("starter-fire-dart")); await double_click_selected(view); await frames(2)
 	check("explicit Ready still uses actual ranged readiness",true,not view.active() and core.casting.readied(core.player_actor) and not core.casting.casting(core.player_actor))
 	check("uncast selection cancels through actual owner",true,core.casting.cancel(core.snapshot().session,core.player_actor,core.casting.ready_context(core.snapshot().session,core.player_actor)).ok)
 	core.gates.release(hold,"spellbook-polish"); await return_title()

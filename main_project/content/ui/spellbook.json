@@ -2,10 +2,10 @@
   "domain":"ui.spellbook", "path":"profiles", "operation":"add",
   "entries":[{"id":"default","value":{
     "schema":"spellbook-profile-v1", "view":"stock.spellbook-v1",
-    "controls":{"forget":[3,152,38,9],"up":[48,152,38,9],"sort":[90,152,38,9],"down":[132,152,38,9],"ready":[174,152,38,9],"exit":[216,149,43,15]},
+    "controls":{"forget":[3,152,38,9],"up":[48,152,38,9],"sort":[90,152,38,9],"down":[132,152,38,9],"exit":[216,149,43,15]},
     "fields":{"list":[5,13,125,130],"details":[138,40,118,104],"name":[123,2,88,10],"magicka":[214,2,42,10],"icon":[149.25,14,16,16],"target":[182,14,25,16],"element":[223,14,16,16],"notice":[3,166,253,14]},
     "labels":{"forget":"Delete","up":"Up","sort":"Sort","down":"Down","ready":"Ready","exit":"Exit"},
-    "messages":{"empty":"No learned spells.","cost":"Current cost unavailable","ready":"Choose Ready to prepare the selected spell.","forget":"Do you want to delete this spell?","protected":"This grant is protected.","manual":"Manual order","name":"Name order","cost_sort":"Current-cost sorting is unavailable without qualified quotes.","review":"DISPOSABLE REVIEW - controlled definitions only. No casting."},
+    "messages":{"empty":"No learned spells.","cost":"Current cost unavailable","ready":"Double-click a spell or press Enter to select it.","forget":"Do you want to delete this spell?","protected":"This grant is protected.","manual":"Manual order","name":"Name order","cost_sort":"Current-cost sorting is unavailable without qualified quotes.","review":"DISPOSABLE REVIEW - controlled definitions only. No casting."},
     "sorts":["manual","name","cost"]
   }}]
 }

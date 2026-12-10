@@ -1,5 +1,13 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**User follow-up, 2026-12-09:** Stock selection uses double-click, Enter/Space
+and controller Confirm without a visible Ready button. The deliberate `ready`
+owner command/whole-view target remains; legacy profile rectangle/label metadata
+is accepted. Unselected instructions and hover row fills are removed. The classic
+light scrollbar appears only for overflow. See the
+[follow-up evidence](evidence/SPELLBOOK-FOLLOWUP-2026-12-09.md). Earlier Ready-button
+statements describe the prior iteration reviewed by the user.
+
 **Spellbook reference polish, 2026-12-09:** Stock presentation now uses centered
 effect panels with scrolling beyond three components, cost/name rows, a magicka
 header, crisp classic text and parchment effect/Yes-No popups. Existing explicit

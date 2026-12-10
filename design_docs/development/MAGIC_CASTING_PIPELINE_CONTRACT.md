@@ -1,5 +1,12 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Casting-hand follow-up, 2026-12-09:** Small-frame offsets compare validated
+numeric identities rather than type-sensitive JSON array membership. All five
+elements retain declared records, overrides, timing and mirroring. Successful
+health restoration is quiet by default through HUD `magic.restored`; HUD profiles
+may opt in. Failure routing and owner effects remain. See the
+[focused follow-up](evidence/SPELLBOOK-FOLLOWUP-2026-12-09.md).
+
 **Periodic health extension, 2026-12-09:** regeneration and damage over time now
 use this actual casting pipeline and the shared enemy hooks. PH has seven starter
 spells, adding Lesser Regeneration and Lingering Flame. The

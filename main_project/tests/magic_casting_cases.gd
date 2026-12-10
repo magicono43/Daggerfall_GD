@@ -202,7 +202,7 @@ func input_checks_casting() -> void:
 	refill(); var magic: RefCounted = core.casting; var actor: String = core.player_actor
 	await press(KEY_N); shell.character_view.activate("spellbook"); await frames(2)
 	shell.spellbook_view.highlight("learned-3")
-	await pointer(shell.spellbook_view.buttons.ready.get_global_rect().get_center())
+	await double_click_selected(shell.spellbook_view)
 	check("successful sheet-origin Ready returns to gameplay",true,shell.windows.top().is_empty())
 	check("ranged Ready menu click did not leak into casting",false,magic.casting(actor))
 	var before: int = core.interactions._serial; var sequence: int = magic._serial
