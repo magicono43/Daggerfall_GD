@@ -39,6 +39,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
 	core.physical.component_settled.connect(present)
 	core.physical.environment_struck.connect(present_environment)
+	core.archery.presentation_cue.connect(_arrow_cue)
 	core.physical.operation_released.connect(release_operation)
 	core.player_combat.weapon_readied.connect(weapon_readied)
 	core.enemies.actor_defeated.connect(_silence_defeated)
@@ -58,6 +59,11 @@ func ensure_scope(scope: String) -> bool:
 	if not read.ok: diagnostics["policy"] = read; return false
 	_policy = read.record.value
 	return true
+func _arrow_cue(event: Dictionary) -> void:
+	if not core.archery.cue_current(event) or not ensure_scope(event.session): return
+	var clips: Array = _policy.get("swing_sources",{}).get(event.source.get("profile",""),[]) if event.kind == "release" else _policy.environment.weapon if event.target.is_empty() else []
+	if clips.is_empty(): return
+	_sound("arrow:"+event.id+":"+event.kind,clips[0],int(_policy.priorities.swing),false,false,Vector3(event.point[0],event.point[1],event.point[2]),_policy.audio.swing if event.actor == core.player_actor and event.kind == "release" else _policy.audio.impact)
 func retire(scope: String) -> void:
 	if scope != _scope: return
 	if _required_hold != 0: core.gates.release(_required_hold,"combat-feedback-art"); _required_hold = 0
@@ -228,7 +234,7 @@ func _process(_delta: float) -> void:
 			var projection: Dictionary = core.player_combat.presentation()
 			var attack: Dictionary = projection.get("attack",{})
 			var id: String = "swing:"+str(attack.get("id",""))
-			if attack.get("marker",false) and _swing_id != id:
+			if attack.get("marker",false) and not attack.get("bow",false) and _swing_id != id:
 				if not _swing_id.is_empty(): diagnostics.erase(_swing_id)
 				_swing_id = id
 				var swings: Array = _policy.get("swing_sources",{}).get(projection.get("source",{}).get("profile","natural"),_policy.swing)

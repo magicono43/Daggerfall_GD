@@ -1,0 +1,919 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "classic-138-male",
+      "value": {
+        "death": "omit",
+        "hurt_blood": true,
+        "kind": "profile",
+        "provenance": {
+          "classic_id": 138,
+          "corrections": [],
+          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "sha256": "32c3c0e4f78792041c78d6555753cba819a593336bbc91771c6b90dccbd166c7",
+          "source": "TEXTURE.484",
+          "archery": "DFU EnemyBasics RangedAttackAnimFrames; records 20..24; marker removed from images; NPC owner phases only."
+        },
+        "sampling": "nearest",
+        "scale": 1.0,
+        "schema": "enemy-visuals-v1",
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-484-5-0",
+                  "mobile-484-5-1",
+                  "mobile-484-5-2",
+                  "mobile-484-5-3",
+                  "mobile-484-5-4",
+                  "mobile-484-5-5",
+                  "mobile-484-5-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-6-0",
+                  "mobile-484-6-1",
+                  "mobile-484-6-2",
+                  "mobile-484-6-3",
+                  "mobile-484-6-4",
+                  "mobile-484-6-5",
+                  "mobile-484-6-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-7-0",
+                  "mobile-484-7-1",
+                  "mobile-484-7-2",
+                  "mobile-484-7-3",
+                  "mobile-484-7-4",
+                  "mobile-484-7-5",
+                  "mobile-484-7-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-8-0",
+                  "mobile-484-8-1",
+                  "mobile-484-8-2",
+                  "mobile-484-8-3",
+                  "mobile-484-8-4",
+                  "mobile-484-8-5",
+                  "mobile-484-8-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-9-0",
+                  "mobile-484-9-1",
+                  "mobile-484-9-2",
+                  "mobile-484-9-3",
+                  "mobile-484-9-4",
+                  "mobile-484-9-5",
+                  "mobile-484-9-0"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-8-0",
+                  "mobile-484-8-1",
+                  "mobile-484-8-2",
+                  "mobile-484-8-3",
+                  "mobile-484-8-4",
+                  "mobile-484-8-5",
+                  "mobile-484-8-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-7-0",
+                  "mobile-484-7-1",
+                  "mobile-484-7-2",
+                  "mobile-484-7-3",
+                  "mobile-484-7-4",
+                  "mobile-484-7-5",
+                  "mobile-484-7-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-484-6-0",
+                  "mobile-484-6-1",
+                  "mobile-484-6-2",
+                  "mobile-484-6-3",
+                  "mobile-484-6-4",
+                  "mobile-484-6-5",
+                  "mobile-484-6-0"
+                ],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-484-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-484-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "move": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-484-0-0",
+                  "mobile-484-0-1",
+                  "mobile-484-0-2",
+                  "mobile-484-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-1-0",
+                  "mobile-484-1-1",
+                  "mobile-484-1-2",
+                  "mobile-484-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-2-0",
+                  "mobile-484-2-1",
+                  "mobile-484-2-2",
+                  "mobile-484-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-3-0",
+                  "mobile-484-3-1",
+                  "mobile-484-3-2",
+                  "mobile-484-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-4-0",
+                  "mobile-484-4-1",
+                  "mobile-484-4-2",
+                  "mobile-484-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-3-0",
+                  "mobile-484-3-1",
+                  "mobile-484-3-2",
+                  "mobile-484-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-2-0",
+                  "mobile-484-2-1",
+                  "mobile-484-2-2",
+                  "mobile-484-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-484-1-0",
+                  "mobile-484-1-1",
+                  "mobile-484-1-2",
+                  "mobile-484-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 6
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-484-20-3",
+                  "mobile-484-20-2",
+                  "mobile-484-20-0",
+                  "mobile-484-20-0",
+                  "mobile-484-20-0",
+                  "mobile-484-20-1",
+                  "mobile-484-20-1",
+                  "mobile-484-20-2",
+                  "mobile-484-20-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-21-3",
+                  "mobile-484-21-2",
+                  "mobile-484-21-0",
+                  "mobile-484-21-0",
+                  "mobile-484-21-0",
+                  "mobile-484-21-1",
+                  "mobile-484-21-1",
+                  "mobile-484-21-2",
+                  "mobile-484-21-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-22-3",
+                  "mobile-484-22-2",
+                  "mobile-484-22-0",
+                  "mobile-484-22-0",
+                  "mobile-484-22-0",
+                  "mobile-484-22-1",
+                  "mobile-484-22-1",
+                  "mobile-484-22-2",
+                  "mobile-484-22-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-23-3",
+                  "mobile-484-23-2",
+                  "mobile-484-23-0",
+                  "mobile-484-23-0",
+                  "mobile-484-23-0",
+                  "mobile-484-23-1",
+                  "mobile-484-23-1",
+                  "mobile-484-23-2",
+                  "mobile-484-23-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-24-3",
+                  "mobile-484-24-2",
+                  "mobile-484-24-0",
+                  "mobile-484-24-0",
+                  "mobile-484-24-0",
+                  "mobile-484-24-1",
+                  "mobile-484-24-1",
+                  "mobile-484-24-2",
+                  "mobile-484-24-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-23-3",
+                  "mobile-484-23-2",
+                  "mobile-484-23-0",
+                  "mobile-484-23-0",
+                  "mobile-484-23-0",
+                  "mobile-484-23-1",
+                  "mobile-484-23-1",
+                  "mobile-484-23-2",
+                  "mobile-484-23-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-22-3",
+                  "mobile-484-22-2",
+                  "mobile-484-22-0",
+                  "mobile-484-22-0",
+                  "mobile-484-22-0",
+                  "mobile-484-22-1",
+                  "mobile-484-22-1",
+                  "mobile-484-22-2",
+                  "mobile-484-22-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-484-21-3",
+                  "mobile-484-21-2",
+                  "mobile-484-21-0",
+                  "mobile-484-21-0",
+                  "mobile-484-21-0",
+                  "mobile-484-21-1",
+                  "mobile-484-21-1",
+                  "mobile-484-21-2",
+                  "mobile-484-21-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "classic-141-male",
+      "value": {
+        "death": "omit",
+        "hurt_blood": true,
+        "kind": "profile",
+        "provenance": {
+          "classic_id": 141,
+          "corrections": [],
+          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "sha256": "01651358a870c7f97c58bcb88354c2db7c58efeacfd21487439822f00416ba08",
+          "source": "TEXTURE.482",
+          "archery": "DFU EnemyBasics RangedAttackAnimFrames; records 20..24; marker removed from images; NPC owner phases only."
+        },
+        "sampling": "nearest",
+        "scale": 1.0,
+        "schema": "enemy-visuals-v1",
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-482-5-0",
+                  "mobile-482-5-1",
+                  "mobile-482-5-2",
+                  "mobile-482-5-3",
+                  "mobile-482-5-4",
+                  "mobile-482-5-5"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-6-0",
+                  "mobile-482-6-1",
+                  "mobile-482-6-2",
+                  "mobile-482-6-3",
+                  "mobile-482-6-4",
+                  "mobile-482-6-5"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-7-0",
+                  "mobile-482-7-1",
+                  "mobile-482-7-2",
+                  "mobile-482-7-3",
+                  "mobile-482-7-4",
+                  "mobile-482-7-5"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-8-0",
+                  "mobile-482-8-1",
+                  "mobile-482-8-2",
+                  "mobile-482-8-3",
+                  "mobile-482-8-4",
+                  "mobile-482-8-5"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-9-0",
+                  "mobile-482-9-1",
+                  "mobile-482-9-2",
+                  "mobile-482-9-3",
+                  "mobile-482-9-4",
+                  "mobile-482-9-5"
+                ],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-8-0",
+                  "mobile-482-8-1",
+                  "mobile-482-8-2",
+                  "mobile-482-8-3",
+                  "mobile-482-8-4",
+                  "mobile-482-8-5"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-7-0",
+                  "mobile-482-7-1",
+                  "mobile-482-7-2",
+                  "mobile-482-7-3",
+                  "mobile-482-7-4",
+                  "mobile-482-7-5"
+                ],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": [
+                  "mobile-482-6-0",
+                  "mobile-482-6-1",
+                  "mobile-482-6-2",
+                  "mobile-482-6-3",
+                  "mobile-482-6-4",
+                  "mobile-482-6-5"
+                ],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-482-10-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-11-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-12-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-13-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-14-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-13-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-12-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-11-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-482-15-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-16-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-17-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-18-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-19-0"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-18-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-17-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-16-0"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "move": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-482-0-0",
+                  "mobile-482-0-1",
+                  "mobile-482-0-2",
+                  "mobile-482-0-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-1-0",
+                  "mobile-482-1-1",
+                  "mobile-482-1-2",
+                  "mobile-482-1-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-2-0",
+                  "mobile-482-2-1",
+                  "mobile-482-2-2",
+                  "mobile-482-2-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-3-0",
+                  "mobile-482-3-1",
+                  "mobile-482-3-2",
+                  "mobile-482-3-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-4-0",
+                  "mobile-482-4-1",
+                  "mobile-482-4-2",
+                  "mobile-482-4-3"
+                ],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-3-0",
+                  "mobile-482-3-1",
+                  "mobile-482-3-2",
+                  "mobile-482-3-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-2-0",
+                  "mobile-482-2-1",
+                  "mobile-482-2-2",
+                  "mobile-482-2-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": [
+                  "mobile-482-1-0",
+                  "mobile-482-1-1",
+                  "mobile-482-1-2",
+                  "mobile-482-1-3"
+                ],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 6
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-482-20-3",
+                  "mobile-482-20-2",
+                  "mobile-482-20-0",
+                  "mobile-482-20-0",
+                  "mobile-482-20-0",
+                  "mobile-482-20-1",
+                  "mobile-482-20-1",
+                  "mobile-482-20-2",
+                  "mobile-482-20-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-21-3",
+                  "mobile-482-21-2",
+                  "mobile-482-21-0",
+                  "mobile-482-21-0",
+                  "mobile-482-21-0",
+                  "mobile-482-21-1",
+                  "mobile-482-21-1",
+                  "mobile-482-21-2",
+                  "mobile-482-21-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-22-3",
+                  "mobile-482-22-2",
+                  "mobile-482-22-0",
+                  "mobile-482-22-0",
+                  "mobile-482-22-0",
+                  "mobile-482-22-1",
+                  "mobile-482-22-1",
+                  "mobile-482-22-2",
+                  "mobile-482-22-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-23-3",
+                  "mobile-482-23-2",
+                  "mobile-482-23-0",
+                  "mobile-482-23-0",
+                  "mobile-482-23-0",
+                  "mobile-482-23-1",
+                  "mobile-482-23-1",
+                  "mobile-482-23-2",
+                  "mobile-482-23-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-24-3",
+                  "mobile-482-24-2",
+                  "mobile-482-24-0",
+                  "mobile-482-24-0",
+                  "mobile-482-24-0",
+                  "mobile-482-24-1",
+                  "mobile-482-24-1",
+                  "mobile-482-24-2",
+                  "mobile-482-24-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-23-3",
+                  "mobile-482-23-2",
+                  "mobile-482-23-0",
+                  "mobile-482-23-0",
+                  "mobile-482-23-0",
+                  "mobile-482-23-1",
+                  "mobile-482-23-1",
+                  "mobile-482-23-2",
+                  "mobile-482-23-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-22-3",
+                  "mobile-482-22-2",
+                  "mobile-482-22-0",
+                  "mobile-482-22-0",
+                  "mobile-482-22-0",
+                  "mobile-482-22-1",
+                  "mobile-482-22-1",
+                  "mobile-482-22-2",
+                  "mobile-482-22-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-482-21-3",
+                  "mobile-482-21-2",
+                  "mobile-482-21-0",
+                  "mobile-482-21-0",
+                  "mobile-482-21-0",
+                  "mobile-482-21-1",
+                  "mobile-482-21-1",
+                  "mobile-482-21-2",
+                  "mobile-482-21-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -34,12 +34,14 @@ func can_configure(candidate: Dictionary) -> bool:
 func configure(candidate: Dictionary) -> bool:
 	if not can_configure(candidate): return false
 	var values: Dictionary = candidate.response
-	for key in ["melee_mode","gesture_sensitivity","gesture_window_scale","left_hand_bows"]:
+	for key in ["melee_mode","bow_mode","gesture_sensitivity","gesture_window_scale","left_hand_bows"]:
 		if _settings.get(key) != values[key]: reset(); break
 	_settings = values.duplicate(true)
 	owner.left_hand_bows = _settings.left_hand_bows
+	owner.configure_bow_mode(_settings.bow_mode)
 	return true
 func reset(_reason: String = "") -> void:
+	if not _reason.is_empty() and _reason != "deliberate": owner.bow_context_lost(_reason)
 	_held = false; _repeat = false; _neutral = false; _clear_samples(); _clock = 0.0
 	if not _mouse_token.is_empty(): view.release_mouse(_mouse_token)
 	if not _stick_token.is_empty(): view.release_stick(_stick_token)
@@ -47,6 +49,8 @@ func reset(_reason: String = "") -> void:
 func _clear_samples() -> void:
 	_samples.clear(); _sample_head = 0; _net = Vector2.ZERO
 func edge(e: Dictionary) -> bool:
+	if e.action == "activate" and e.kind == "started" and actions.context_current(e) and owner.bow_activate():
+		last_result = {"ok":true,"kind":"bow_cancelled"}; return true
 	if e.action not in ["ready_weapon","switch_hand","attack"] or not owner.available(): return false
 	if not actions.context_current(e): return true
 	if int(e.sequence) <= _sequence: return true
@@ -61,9 +65,16 @@ func edge(e: Dictionary) -> bool:
 			last_result = owner.request_hand()
 			if last_result.ok: routine_notice.emit(e.session,{"key":"combat.hand","context":last_result.hand,"text":"","hand":last_result.hand})
 		return true
-	if e.kind != "started": reset(); return true
+	if e.kind != "started":
+		if e.kind == "released": owner.bow_input_release(); reset("deliberate")
+		else: reset("input_cancelled")
+		return true
 	var ready: Dictionary = owner.readiness()
 	if not ready.ok: last_result = ready; return true
+	if ready.source.get("role","") == "bow":
+		last_result = owner.admit() if ready.available else {"ok":false,"kind":"bow_unavailable"}
+		if last_result.get("kind") == "no_ammunition": routine_notice.emit(e.session,{"key":"combat.ammunition","context":"empty","text":"No eligible arrows."})
+		return true
 	if not ready.available:
 		last_result = ready
 		# A fresh gesture hold owns its look source during a melee swing too.

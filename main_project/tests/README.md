@@ -1,3 +1,14 @@
+**IMP-041 physical archery, 2026-12-10:** Maintained `verify_archery.ps1` uses the
+real normal PH composition, actual player input/ITEM/physical/SAVE owners and
+scoped controlled contact/observation branches. Run only the needed focused scope,
+e.g. `& ./main_project/tools/verify_archery.ps1 -Mode headless -Stage basic`,
+`-Stage collision`, `-Stage impact`, `-Stage source-loss`, `-Stage summoned`,
+`-Stage mod-review`, `-Stage native` or `-Stage npc-native`. Basic also starts a
+separate preference reader; native stages also start a separate native reader.
+Use an independent `-Mode rendered` command for the affected presentation scope.
+See the [execution/review/deferred ledger](../../design_docs/development/evidence/IMP-041-ARCHERY-2026-12-10.md).
+These commands do not authorize a comprehensive matrix or exports.
+
 # Current P4 ordinary encounter and focused checks
 
 Start the normal project and choose **Start M2 Encounter**. Defeat the rat, aim at its remains in Grab, retrieve through stock inventory, close, Save, quit normally and cold Load Game. The scavenged loot is this encounter's explicit DATA profile. New Game/full character entry remains M3. See the [P4 contract](../../design_docs/development/M2_CUSTODY_PERSISTENCE_CONTRACT.md), [execution/deferred ledger](../../design_docs/development/evidence/M2-PLAYABLE-P4-2026-12-02.md) and [human review](../../design_docs/development/evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md).

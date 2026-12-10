@@ -93,8 +93,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("controlled population selects suitable actual casters",true,not casters.is_empty())
 	if stage == "population":
 		check("all guarded source declarations remain present",42,core.world.population.state.sources.size())
-		check("only unsupported physical archer remains excluded",41,core.enemies.sensory_roster(core.snapshot().session).size())
-		check("random mixture and all three original fixed Imps are actual casters",20,casters.size())
+		check("qualified physical Archer joins the full source population",42,core.enemies.sensory_roster(core.snapshot().session).size())
+		check("random mixture and all three original fixed Imps are actual casters",20,casters.filter(func(c): return not c.assignment.spells.is_empty()).size())
+		check("physical Archer uses the same tactical owner",1,casters.filter(func(c): return c.assignment.get("archery","none") != "none").size())
 		var samples := []; var builds: int = host.controller.providers.magic_data.builds
 		for i in 24:
 			var r := tick(50)

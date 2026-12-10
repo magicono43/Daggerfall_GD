@@ -54,6 +54,8 @@ var condition: RefCounted
 var loot: RefCounted
 var equipment: RefCounted
 var utility: RefCounted
+var ammunition: RefCounted
+var bow_restore: RefCounted
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
@@ -65,6 +67,9 @@ func _init(core: SessionLifecycle) -> void:
 	condition = preload("res://scripts/item/condition.gd").new(self)
 	equipment = preload("res://scripts/item/equipment.gd").new(self)
 	utility = preload("res://scripts/item/magic_utility.gd").new(self)
+	ammunition = preload("res://scripts/item/ammunition.gd").new(self)
+	bow_restore = preload("res://scripts/item/bow_restore.gd").new(self)
+	core.retiring.connect(ammunition.retire)
 
 ## Durable requester identity comes from CORE-validated exclusive custody claims.
 ## Runtime Objects authorize a call, but never identify a retained operation.
@@ -159,7 +164,7 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			var item := construct(owner,request)
 			if not item.ok: return item
 			_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
-			var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-insert-"+entry.id,"action":"insert","id":item.record.id,"quantity":1,"destination":view.inventory,"mode":"automatic"}
+			var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-insert-"+entry.id,"action":"insert","id":item.record.id,"quantity":item.record.quantity,"destination":view.inventory,"mode":"automatic"}
 			var inserted: Dictionary = collections.execute(owner,insertion)
 			if not inserted.ok: return inserted
 			# Construction and insertion are accepted here. Current ITEM facts carry
@@ -426,7 +431,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	var body: Variant = request.get("body")
 	if body not in p.bodies or not category is String or not p.styles.has(category): return fail("Unsupported body/category.")
 	if (p.type == "weapon" and category != "weapon") or (p.type in ["clothing","ammo"] and category != "neutral"): return fail("Incompatible category.")
-	var mode: String = "material" if category == "weapon" else str(policy.categories.get(category,{}).get("mode","neutral"))
+	var mode: String = "material" if category == "weapon" or (p.type == "ammo" and not p.materials.is_empty()) else str(policy.categories.get(category,{}).get("mode","neutral"))
 	var coefficients := {"value":1,"weight":4,"condition":4}
 	var dye: String = p.default_dye
 	if mode == "material":

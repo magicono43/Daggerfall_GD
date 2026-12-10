@@ -1,0 +1,96 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "dungeon-thief",
+      "value": {
+        "archery": "stock",
+        "spellcasting": "stock-caster",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
+          "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
+          "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
+          "limits": "Finite physical bow contribution delivered; unsupported source defenses remain pending.",
+          "career_flags_metadata": {
+            "ability_spell_points": 5120.0,
+            "attack_modifier": 0.0,
+            "critical_weakness": 0.0,
+            "forbidden_materials": 0.0,
+            "immunity": 0.0,
+            "low_tolerance": 0.0,
+            "rapid_healing": 0.0,
+            "regeneration": 0.0,
+            "resistance": 0.0,
+            "spell_absorption": 0.0,
+            "weapon_armor_shields": 7568.0
+          },
+          "pending_capabilities": [],
+          "difference": "Existing career/body/identity preserved; carried iron Short Bow and eight finite arrows added; equipped Shortsword remains the exclusive melee fallback."
+        }
+      }
+    },
+    {
+      "id": "dungeon-thief-loadout",
+      "value": {
+        "entries": [
+          {
+            "id": "weapon",
+            "mode": "fixed",
+            "profile": "dfu-item-116",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "cuirass",
+            "mode": "fixed",
+            "profile": "dfu-item-102",
+            "parameters": {
+              "category": "leather",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {
+              "category": "neutral",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 8
+            },
+            "equipped": false,
+            "required": true
+          }
+        ]
+      }
+    }
+  ]
+}

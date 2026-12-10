@@ -142,10 +142,11 @@ func validate(component: Variant, p: Dictionary) -> Dictionary:
 			if not slot is Dictionary or slot.size() != 5 or record.is_empty() or slot.get("id") != record.id or record.custody.get("container") != state.inventory or record.state.get("equipped") != true or equipped.has(key): return fail("Equipment reference/custody mismatch.")
 			var mapping: Dictionary = a.equipment.definition(state.layout+"-"+record.profile)
 			if not mapping.ok: return mapping
-			if mapping.value.hand_role == "bow" and mapping.value.get("bow_hand_policy") == "application": return fail("Application bow reconciliation requires COMBAT's native contract.")
 			if not mapping.value.get("powers",[]).is_empty(): return fail("Equipment powers require a real native MAGIC participant.")
 			var placement := {"slot":slot.get("slot"),"reserves":slot.get("reserves"),"conflicts":slot.get("conflicts")}
-			if not mapping.value.placements.has(placement) or slot.get("hand_role") != mapping.value.hand_role or (mapping.value.durability == "durable" and record.condition <= 0): return fail("Invalid saved equipment placement.")
+			var layout: Dictionary = a.equipment.definition(state.layout)
+			if not layout.ok: return layout
+			if not a.bow_restore.placements(mapping.value,layout.value).has(placement) or slot.get("hand_role") != mapping.value.hand_role or (mapping.value.durability == "durable" and record.condition <= 0): return fail("Invalid saved equipment placement.")
 			for incumbent: Dictionary in placed:
 				if a.equipment._placement_conflicts(incumbent,slot): return fail("Saved equipment has conflicting placements.")
 			placed.append(slot)

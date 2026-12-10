@@ -10,7 +10,7 @@ func validate_resource_path(path: String) -> String: return "" if path == "profi
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["corpses.json"]
-	if include_m2: files.append_array(["m2_corpses.json","caster_corpses.json"])
+	if include_m2: files.append_array(["m2_corpses.json","caster_corpses.json","archer_corpses.json"])
 	for file in files: result.append({"root":"res://content/combat","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}

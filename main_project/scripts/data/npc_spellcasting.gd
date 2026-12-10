@@ -3,7 +3,7 @@ extends RefCounted
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const DOMAIN := "npc.spellcasting"
 const VERSION := "npc-spellcasting-v1"
-const CATEGORIES := ["ranged","close","self","melee"]
+const CATEGORIES := ["bow","ranged","close","self","melee"]
 var magic_definitions: RefCounted
 var _ticket := -1
 func declaration() -> Dictionary:
@@ -21,7 +21,8 @@ static func odds(v: Variant) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "NPC spellcasting schema/provenance required."
 	if v.get("kind") == "tactics":
-		if not E.keys(v,["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]) or not E.ids(v.order) or v.order.is_empty() or not v.order.all(func(c): return c in CATEGORIES) or not E.N.integer(v.opportunity_ns,1000000,1000000000): return "Explicit bounded tactical order/opportunity required."
+		if not E.keys(v,["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]+(["bow"] if v.has("bow") else [])) or not E.ids(v.order) or v.order.is_empty() or not v.order.all(func(c): return c in CATEGORIES) or not E.N.integer(v.opportunity_ns,1000000,1000000000): return "Explicit bounded tactical order/opportunity required."
+		if "bow" in v.order and (not E.keys(v.get("bow"),["minimum","maximum","yaw","odds"]) or not E.number(v.bow.minimum,0,128) or not E.number(v.bow.maximum,v.bow.minimum+0.001,256) or not E.number(v.bow.yaw,0.01,180) or not odds(v.bow.odds)): return "Bounded bow geometry and exact opportunity odds required."
 		if not E.keys(v.ranged,["minimum","maximum","yaw","odds"]) or not E.number(v.ranged.minimum,0,128) or not E.number(v.ranged.maximum,v.ranged.minimum+0.001,256) or not E.number(v.ranged.yaw,0.01,180) or not odds(v.ranged.odds): return "Bounded ranged distance/facing/exact odds required."
 		if not E.keys(v.close,["yaw","odds"]) or not E.number(v.close.yaw,0.01,180) or not odds(v.close.odds) or not E.keys(v["self"],["odds"]) or not odds(v["self"].odds): return "Explicit close/self opportunity odds required."
 		if not E.keys(v.lead,["enabled","seconds","distance","speed"]) or not v.lead.enabled is bool or not E.number(v.lead.seconds,0,5) or not E.number(v.lead.distance,0,32) or not E.number(v.lead.speed,0,64): return "Bounded accepted-observation lead required."
@@ -50,7 +51,7 @@ func validate_references(resources: Dictionary) -> Array:
 		if rows.get(policy,{}).get("value",{}).get("kind") != "tactics": issues.append({"source":id,"target":policy,"reason":"Required NPC casting tactics absent."})
 		var spells: Array = a.spells.entries.duplicate()
 		for tier: Array in a.spells.tiers: spells.append_array(tier)
-		if spells.is_empty(): issues.append({"source":id,"reason":"Enabled NPC caster requires an assigned spell loadout."})
+		if spells.is_empty() and a.get("archery","none") == "none": issues.append({"source":id,"reason":"Enabled tactics require an assigned spell or physical bow capability."})
 		for spell: String in spells:
 			if checked.has(spell): continue
 			checked[spell] = true

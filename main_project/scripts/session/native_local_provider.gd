@@ -12,6 +12,7 @@ var motion: RefCounted
 var encounter: RefCounted
 var _encounter_scenario := {}
 var _door_scenario := {}
+var _bow_adjustment := {}
 func door_combat_service(actor: String, combat: Dictionary) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
 	return {"role":"nonmagical-player-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":actor,"profile":combat.profile,"physical_combat":{"contract":"physical-settlement-v1","policy":combat.policy,"player_model":combat.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(lifecycle(),shell.view,shell.placement,shell.dungeon_assembly,true)}
@@ -23,6 +24,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v5"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
+	owners["base/arrows"] = [core.archery.persistence,"physical-arrows-native-v1"]
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
@@ -105,6 +107,8 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	_rules = {} if disabled else {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
 	_inventory = item.native.equipment.actors.get(_player,{}).duplicate(true)
 	if _inventory.is_empty(): return unavailable("A supported player inventory binding is required.")
+	_bow_adjustment = lifecycle().items.bow_restore.plan(item,p["base/rules"].owners.player,_player)
+	if not _bow_adjustment.ok: return _bow_adjustment
 	var ui: Dictionary = _shell.get_ref().validate_native_ui()
 	if not ui.ok: return ui
 	return {"ok":true,"request":request,"phases":preload("res://scripts/save/completion.gd").PHASES}
@@ -180,10 +184,15 @@ func save_complete(packet: Dictionary) -> Dictionary:
 				if result.ok: result = core.install_native_runtime(self,packet,services)
 				if result.ok: _selection = packet.selection.duplicate(true)
 			if not result.ok: result.reason = "Native "+stage+": "+str(result.get("reason",result.get("kind","required owner rejected readiness")))
-		"derived": result = core.items.equipment.restore_protection(self,packet)
+		"derived":
+			result = core.items.bow_restore.apply(self,packet,_bow_adjustment)
+			if result.ok: result = core.items.equipment.restore_protection(self,packet)
 		"ui": result = shell.prepare_native_ui(self,packet,{"session":packet.ticket.scope,"context":_inventory.context,"actor":_player,"layout":_inventory.layout,"inventory":_inventory.inventory})
 		"input": result = shell.prepare_native_input(self,packet)
-		"presentation": result = shell.prepare_native_presentation(self,packet)
+		"presentation":
+			result = shell.prepare_native_presentation(self,packet)
+			if result.ok and _bow_adjustment.get("adjusted",false): shell.message = "Bow equipment adjusted to your current hand setting. All possessions and recovery were preserved."
+			if result.ok: _bow_adjustment.clear()
 	return result.merged({"request":packet},true)
 
 func cleanup(_ticket: Dictionary, _scope: String) -> Dictionary:

@@ -1,0 +1,18 @@
+{
+  "domain": "combat.archery", "path": "profiles", "operation": "add",
+  "entries": [{"id": "stock", "value": {
+    "schema": "archery-v1", "kind": "physical-bow",
+    "step_ns": 62500000, "draw_frames": 3, "release_frame": 5, "frames": 7,
+    "hold_ns": 10000000000, "volley": 1, "partial": false,
+    "speed": 35.0, "lifetime_ns": 8000000000, "radius": 0.015, "offset": 0.15,
+    "flight": "straight", "contact": "first-blocker",
+    "ammo": {"dfu-item-131": 0}, "bows": ["dfu-item-129", "dfu-item-130"],
+    "visual": {"length": 0.65, "width": 0.012, "color": "967349"},
+    "provenance": {
+      "source": "Pinned DFU 1.1.1 WeaponBasics.BowWeaponAnims, FPSWeapon.AnimateWeapon/GetHitFrame; ArrowMissile.prefab (MIT)",
+      "timing": "Frames 0..6; full draw at 3, actual release at 5, finish at 7 ticks; 0.0625 eligible seconds per tick",
+      "scale": "IMP-020 one reference unit = one Godot metre; swept radius/forward offset are project geometry choices",
+      "difference": "Finite own inventory for NPC; captured offense/current defender; exact owner commitment and native flight restore; no mutable LastBowUsed"
+    }
+  }}]
+}

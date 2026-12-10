@@ -13,8 +13,12 @@ static func reason(v: Variant) -> String:
 	for entry: Variant in v.entries:
 		var fields := ["id","profile","material","body"] if entry is Dictionary and not entry.has("category") else ["id","profile","category","body","style"]
 		if entry is Dictionary and entry.has("category") and entry.has("material"): fields.append("material")
+		if entry is Dictionary and entry.has("quantity"):
+			fields.append("quantity")
+			if not E.N.integer(entry.quantity,1,1000000): return "Positive bounded starting ammunition quantity required."
 		if not E.keys(entry,fields) or not E.IDs.valid_id(entry.id) or seen.has(entry.id): return "Unique stable kit entry with explicit construction facts required."
 		for field in fields:
+			if field == "quantity": continue
 			if not E.IDs.valid_id(entry[field]): return "Explicit kit construction identity required."
 		seen[entry.id] = true
 	if not v.get("supplies",[]) is Array or v.get("supplies",[]).size() > 16: return "Bounded explicit mundane supplies required."
@@ -27,7 +31,7 @@ static func reason(v: Variant) -> String:
 		seen[coin.id] = true
 	return ""
 static func construction(entry: Dictionary) -> Dictionary:
-	var result := {"profile":entry.profile,"body":entry.body,"category":entry.get("category","weapon"),"quantity":1}
+	var result := {"profile":entry.profile,"body":entry.body,"category":entry.get("category","weapon"),"quantity":entry.get("quantity",1)}
 	for field in ["material","style"]:
 		if entry.has(field): result[field] = entry[field]
 	return result
@@ -50,6 +54,11 @@ static func reference_reason(resources: Dictionary, v: Dictionary) -> String:
 		var mode: String = "material" if category == "weapon" else resources.get("item.construction:profiles",{}).get("records",{}).get("policy",{}).get("value",{}).get("categories",{}).get(category,{}).get("mode","")
 		var material: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get(entry.get("material",""),{}).get("value",{})
 		var equip: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{}).get("stock-"+entry.profile,{}).get("value",{})
+		if p.get("kind") == "template" and p.get("type") == "ammo":
+			if category != "neutral" or entry.body not in p.get("bodies",[]) or not p.get("styles",{}).get("neutral",{}).has(entry.get("style","")): return "Compatible ordinary ammo kit entry required."
+			if (p.materials.is_empty() and entry.has("material")) or (not p.materials.is_empty() and (entry.get("material","") not in p.materials or material.get("kind") != "material")): return "Explicit compatible ammo material required."
+			continue
+		if entry.get("quantity",1) != 1: return "Equipment kit entries have quantity one."
 		if p.get("kind") != "template" or p.get("type") not in ["weapon","armor"] or entry.body not in p.get("bodies",[]) or not p.get("styles",{}).has(category): return "Kit requires resolved ordinary equipment/category/body definitions."
 		if p.type == "weapon" and category != "weapon": return "Weapon kit entry requires weapon category."
 		if entry.has("style") and not p.styles[category].has(entry.style): return "Kit requires a compatible explicit style."
@@ -57,7 +66,7 @@ static func reference_reason(resources: Dictionary, v: Dictionary) -> String:
 			if entry.get("material","") not in p.get("materials",[]) or material.get("kind") != "material": return "Kit requires an explicit compatible material."
 		elif mode not in ["leather","chain"] or entry.has("material"): return "Nonmetal armor kit entries must omit material."
 		if equip.get("kind") != "item" or not equip.get("categories",{}).has(category) or not equip.get("materials",{}).has(entry.get("material","none")) or not equip.get("powers",[]).is_empty(): return "Kit requires explicit nonmagical equipment mappings."
-		if (p.type == "weapon" and equip.get("hand_role") not in ["weapon","two-handed"]) or (p.type == "armor" and equip.get("hand_role") not in ["none","shield"]): return "Kit requires ordinary melee weapons or body armor/shields."
+		if (p.type == "weapon" and equip.get("hand_role") not in ["weapon","two-handed","bow"]) or (p.type == "armor" and equip.get("hand_role") not in ["none","shield"]): return "Kit requires qualified physical weapons or body armor/shields."
 	return ""
 static func actor_reason(resources: Dictionary, v: Dictionary, career: Dictionary) -> String:
 	var decoded: Dictionary = preload("res://scripts/char/preset_career.gd").equipment_restrictions(career.get("data",{}).get("flags",{}))

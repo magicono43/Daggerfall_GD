@@ -79,7 +79,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if v.get("pending_consumers") != ["combat","equipment","save"]: return "Construction cannot certify future consumers."
 		return ""
 	if v.get("kind") != "template" or v.size() != 13 or v.get("provider") != "builtin.properties-v1" or v.get("type") not in ["weapon","armor","clothing","ammo"] or v.get("identity") not in ["item","stack"]: return "Complete supported template profile required."
-	if not v.get("materials") is Array or (v.type in ["weapon","armor"] and not keys(v.materials)) or (v.type in ["ammo","clothing"] and not v.materials.is_empty()): return "Explicit compatible material inventory required."
+	if not v.get("materials") is Array or (v.type in ["weapon","armor"] and not keys(v.materials)) or (v.type == "clothing" and not v.materials.is_empty()) or (v.type == "ammo" and not v.materials.is_empty() and not keys(v.materials)): return "Explicit compatible material inventory required."
 	if not Paths.valid_id(v.get("template","")) or not keys(v.get("bodies")) or not keys(v.get("dyes")) or not v.get("styles") is Dictionary or v.styles.is_empty() or not v.get("visual") is Dictionary: return "Definition and complete appearance mapping required."
 	if v.get("default_dye") not in v.dyes: return "Supported explicit default dye required."
 	if v.visual.size() != 3 or v.visual.get("provider") != "classic-item-appearance-v1" or not v.visual.get("archives") is Dictionary or v.visual.archives.size() != v.bodies.size() or not N.integer(v.visual.get("record"),0,127): return "Unsupported visual provider."
@@ -119,7 +119,7 @@ func validate_references(resources: Dictionary) -> Array:
 			if body not in policy.bodies: issues.append({"source":id,"reason":"Missing body mapping."})
 		for dye in v.dyes:
 			if dye not in policy.dyes: issues.append({"source":id,"reason":"Missing dye mapping."})
-		var uses_material: bool = v.type == "weapon" or v.styles.keys().any(func(category): return policy.categories.get(category,{}).get("mode") == "material")
+		var uses_material: bool = v.type == "weapon" or (v.type == "ammo" and not v.materials.is_empty()) or v.styles.keys().any(func(category): return policy.categories.get(category,{}).get("mode") == "material")
 		for material in v.materials:
 			var mapped: Dictionary = records.get(material,{}).get("value",{})
 			if mapped.get("kind") != "material": issues.append({"source":id,"reason":"Compatible material mapping missing."})

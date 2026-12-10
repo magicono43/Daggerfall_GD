@@ -494,6 +494,13 @@ func _after_enemy_attacks(original_scope: String, packet: Dictionary) -> bool:
 
 func _after_player_attacks(original_scope: String, packet: Dictionary) -> bool:
 	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
+	if core.gates.simulation():
+		var performed: Dictionary = ground.retry_activity() if ground != null and core.archery.requires_actor_boundary() else {"ok":true}
+		var arrows_started := Time.get_ticks_usec()
+		var arrows: Dictionary = core.archery.advance(packet) if performed.ok else performed
+		update_costs.arrows_usec = Time.get_ticks_usec()-arrows_started
+		if not arrows.ok:
+			message = "Physical arrows require recovery: "+str(arrows.get("kind","unavailable")); schedule_render(); return false
 	if core.magic.definitions != null and core.gates.simulation():
 		var settled: Dictionary = ground.retry_activity() if ground != null and (not core.casting._casts.is_empty() or not core.casting._flights.is_empty()) else {"ok":true}
 		var magic_tick: Dictionary = core.casting.advance(core._calendar_current.duplicate(true)) if settled.get("ok",false) else settled
@@ -508,6 +515,12 @@ func retry_enemy_spell_decisions() -> void:
 		_enemy_spell_recovery_packet.clear()
 		_after_enemy_spell_decisions(packet.session,packet)
 	else: message = recovered.get("reason",recovered.get("kind","Enemy spell decision remains unfinished."))
+	schedule_render()
+func retry_physical_arrows() -> void:
+	var packet: Dictionary = core.archery._step.get("packet",{}).duplicate(true)
+	var result: Dictionary = core.archery.retry()
+	if result.ok and not packet.is_empty(): _after_player_attacks(packet.session,packet)
+	else: message = result.get("kind","Arrow recovery remains unfinished.")
 	schedule_render()
 
 func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
@@ -762,6 +775,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	combat_feedback.bind(core,host.controller.providers)
 	spell_presentation = preload("res://scripts/av/spell_presentation.gd").new()
 	host.add_child(spell_presentation); spell_presentation.bind(core,host.controller.providers,local_audio)
+	var arrow_visuals := preload("res://scripts/av/arrow_visuals.gd").new()
+	host.add_child(arrow_visuals); arrow_visuals.bind(core)
 	utility_presentation = preload("res://scripts/av/utility_magic.gd").new()
 	host.add_child(utility_presentation); utility_presentation.bind(core,self)
 	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
@@ -1180,8 +1195,8 @@ func deliver_input() -> Array[Dictionary]:
 			core.gates.hud_preference = not core.gates.hud_preference
 			schedule_render()
 			return {"kind":"applied"}
-		if player_magic_input.edge(edge): return {"kind":"magic_request","result":player_magic_input.last_result.duplicate(true)}
 		if player_combat_input.edge(edge): return {"kind":"player_combat_request","result":player_combat_input.last_result.duplicate(true)}
+		if player_magic_input.edge(edge): return {"kind":"magic_request","result":player_magic_input.last_result.duplicate(true)}
 		if core.interactions.edge(edge): return {"kind":"world_interaction","result":core.interactions.last_result.duplicate(true)}
 		if ground != null and ground.edge(edge): return {"kind":"ground_request"}
 		edge.make_read_only()
@@ -1427,6 +1442,7 @@ func render() -> void:
 				host.label("Enemy attack settlement requires recovery.")
 				host.button("Retry enemy attack settlement",retry_enemy_attacks)
 			if not _enemy_spell_recovery_packet.is_empty(): host.button("Retry enemy spell decision",retry_enemy_spell_decisions)
+			if not core.archery._step.is_empty(): host.button("Retry physical arrows",retry_physical_arrows)
 			if not _player_recovery_packet.is_empty():
 				host.button("Retry player attack",retry_player_attacks)
 				host.button("Cancel remaining attack work",func(): core.player_combat.cancel("recovery_cancelled"); retry_player_attacks())

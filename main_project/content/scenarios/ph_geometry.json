@@ -165,6 +165,57 @@
           }
         ],
         "outfits": [
+{
+  "id": "ph-archer-kit",
+  "label": "Bow and arrows",
+  "kit": {
+    "schema": "pre-m3-melee-kit-v1",
+    "supplies": [
+      {
+        "id": "spellbook",
+        "profile": "starter-spellbook"
+      },
+      {
+        "id": "soul-container",
+        "profile": "ordinary-soul-container"
+      }
+    ],
+    "coins": [
+      {
+        "id": "starting-gold",
+        "profile": "gold",
+        "quantity": 150
+      }
+    ],
+    "id": "ph-archer-kit",
+    "entries": [
+      {
+        "id": "long-bow",
+        "profile": "dfu-item-130",
+        "material": "steel",
+        "body": "female-human"
+      },
+      {
+        "id": "arrows",
+        "profile": "dfu-item-131",
+        "category": "neutral",
+        "body": "female-human",
+        "style": "0",
+        "quantity": 30
+      },
+      {
+        "id": "dagger",
+        "profile": "dfu-item-113",
+        "material": "steel",
+        "body": "female-human"
+      }
+    ],
+    "provenance": {
+      "source": "Project-authored finite bow playtest outfit; existing physical ITEM templates",
+      "difference": "Thirty arrows are explicit fresh-entry content; native load never grants this kit again."
+    }
+  }
+},
           {
             "id": "ph-armor-leather",
             "label": "Leather outfit",

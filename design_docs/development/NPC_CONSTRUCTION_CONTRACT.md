@@ -1,3 +1,5 @@
+**Physical archery extension, 2026-12-10:** The original guarded PH fixed archer and existing Thief now declare qualified archery/tactics and finite actual ITEM bow/ammo loadouts. Archer CLASS13 attributes and classic ranged media have explicit source provenance. Fresh loadouts must contain compatible own bow/ammunition; native restoration does not rerun them. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md) and its source trace.
+
 **2026-12-09 bounded casting extension:** Autonomous health casters now use
 the [shared casting contract](ENEMY_SPELLCASTING_CONTRACT.md). The public NPC
 `casting_ready` projection reads actual MAGIC preparation; the historical CHAR

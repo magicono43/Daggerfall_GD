@@ -89,6 +89,35 @@ func attack_sources(scope: String, actor: String) -> Dictionary:
 		if read.record.condition <= 0: continue
 		sources.append({"kind":"weapon","id":slot.id.duplicate(true),"equipment_revision":state.revision})
 	return {"ok":true,"sources":sources,"revision":state.revision}
+## An airborne source can be absent. Never address the newly equipped weapon.
+## A still-equipped original uses its current condition revision for mutation.
+func arrow_wear_source(scope: String, actor: String, source: Dictionary, captured: Dictionary) -> Dictionary:
+	var live := combat_sources(scope,actor,source)
+	if live.ok: return live
+	if live.get("kind") not in ["stale_combat_equipment","captured_weapon_absent","combat_source_unusable"]: return live
+	var a: RefCounted = _authority.get_ref()
+	var state: Dictionary = _actors.get(actor,{})
+	var original: Dictionary = a.inspect(scope,source.id)
+	if original.ok and not state.is_empty() and original.record.condition > 0 and original.record.custody.get("container") == state.inventory:
+		return {"ok":true,"weapon":captured.merged({"revision":original.record.revision,"condition":original.record.condition,"equipment_revision":state.revision},true),"shield":{},"armor":{}}
+	# Keep a nonempty weapon for defender RULE-016 eligibility, while marking
+	# the original as unavailable for source-specific condition mutation.
+	return {"ok":true,"weapon":captured.merged({"absent":true}),"shield":{},"armor":{}}
+## NPC's declared bow capability addresses a real own-inventory bow. Its melee
+## equipment remains available for a later exclusive tactical opportunity.
+func npc_bow(scope: String, actor: String, policy: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var access: Dictionary = a.utility._access(actor)
+	if scope != a._scope or actor == a._core.get_ref().player_actor: return failure("stale_npc_bow")
+	if not access.ok: return access
+	if not access.available: return {"ok":true,"available":false}
+	var keys: Array = a.collections._members.get(a.collections._key(access.inventory),{}).keys(); keys.sort()
+	for key: String in keys:
+		var r: Dictionary = a._possessions[key]
+		if r.kind != "weapon" or r.profile not in policy.bows or r.condition <= 0: continue
+		if r.state.quest or r.state.enchanted: return failure("required_npc_bow_source_provider")
+		return {"ok":true,"available":true,"source":{"kind":"weapon","id":r.id.duplicate(true),"actor":actor,"profile":r.profile,"material":r.material,"condition":r.condition,"role":"bow"},"weapon":{"id":r.id.duplicate(true),"revision":r.revision,"actor":actor,"condition":r.condition,"profile":r.profile,"material":r.material,"enchanted":r.state.enchanted,"equipment_revision":_actors.get(actor,{}).get("revision",0)}}
+	return {"ok":true,"available":false}
 
 ## Actual source and defensive item facts for one combat component. This copies
 ## neither possessions nor history; ITEM remains the custody/condition authority.
@@ -109,7 +138,7 @@ func combat_sources(scope: String, actor: String, source: Dictionary, part := ""
 			if slot.hand_role not in ["weapon","two-handed","bow"] or record.condition <= 0: return failure("combat_source_unusable")
 			weapon = facts
 		if part.is_empty(): continue
-		var mapping := _mapping({"layout":state.layout},record)
+		var mapping := _mapping({"layout":state.layout,"actor":actor},record)
 		if not mapping.ok: return mapping
 		var protection := definition(mapping.value.protection)
 		if not protection.ok: return protection

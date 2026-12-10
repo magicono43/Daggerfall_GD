@@ -115,7 +115,7 @@ func _sample(state: Dictionary, seconds: float) -> void:
 	var record := int(p.directions[direction])
 	# Idle is a single image, including the bow's first animation frame. Bow
 	# gameplay remains unavailable; no release callback originates in this view.
-	var frame := sample(state.attack,5,2) if active else 0
+	var frame := mini(6,int(state.attack.elapsed_ns/state.attack.frame_ns)) if active and state.attack.get("bow",false) else sample(state.attack,5,2) if active else 0
 	var material: String = state.source.get("material","none")
 	if not _profile.materials.has(material): diagnostic = {"ok":false,"kind":"unmapped_first_person_material","material":material}; _unavailable(p); queue_redraw(); return
 	var remap: Array = _profile.materials[material]

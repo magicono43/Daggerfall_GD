@@ -1,3 +1,5 @@
+**Physical archery extension, 2026-12-10:** Nonsummoned arrow recovery preserves the actual spent one-unit identity and properties in living custody before physical damage; ensuing real death transfers that same possession into corpse custody. Summoned/scenery/expiry outcomes create no world pickup. Flight payloads cannot simultaneously appear among possessions and must remain below ITEM identity counters. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
+
 # M2 P4 — ordinary loot and current custody
 
 **PH-07/08 P2, 2026-12-07:** Ordinary dry flying bats reuse current ITEM/CORPSE

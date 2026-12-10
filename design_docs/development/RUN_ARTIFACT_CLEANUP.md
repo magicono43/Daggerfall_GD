@@ -1,3 +1,27 @@
+**IMP-041 archery cleanup, 2026-12-10:** After all owned engine children exited
+and ordinary process checks showed no active Godot, 43 reviewed owned roots were
+compacted. Removed 85 runtime directories / 379 files / 10,053,303 logical bytes;
+358 noncache mod/settings/native files were archived and entry-hash verified.
+Reports, fixture/source identities, expected inputs, logs and reviewed captures
+remain at their original paths; 449 retained hash checks passed. No full build or
+copied project/executable was retained. Removed 278 untracked UID sidecars created
+by this session's editor scan, preserving their bytes/hashes. The one-off baseline
+authoring input is retained separately in a verified ZIP, not installed as a game
+tool. Exact plan/result/freshness/source-archive manifests are under
+`main_project/tests/.runs/archery-cleanup/`; no gameplay checks were rerun for this
+cleanup. All tracked source, external classic/reference input and user work were
+preserved. See the [focused delivery ledger](evidence/IMP-041-ARCHERY-2026-12-10.md).
+
+The global storage review measured 23,489,733,280 logical bytes and
+19,440,843,704 uniquely allocated file bytes (native NTFS allocation query,
+hardlinks counted once, zero query failures), above the 8-GiB review trigger.
+The largest unrelated root is `verification-headless-0cde92838c9342cd94b617fbce6a7bcd`
+(262,707,397 logical bytes); the twelve largest are recorded in storage-after.json.
+Their ownership/unique-input retention needs were not qualified by this assignment,
+so they remain untouched; this is a maintenance backlog, not approval to delete
+them blindly or regenerate broader tests/exports. This task's retained evidence
+was about 10.4 MiB logical before final small manifests.
+
 ## 2026-12-10 remaining utility spells and mod review
 
 After all owned launchers returned and ordinary non-elevated engine/decoder

@@ -116,7 +116,7 @@ func blocks_melee(actor: String, packet: Dictionary) -> bool:
 	if _states.has(actor) and "melee" not in _policies[_states[actor].policy].order: return true
 	return _claims.has(actor)
 func movement_permission(actor: String) -> Dictionary:
-	if _states.has(actor) and _core.get_ref().casting.casting(actor): return _policies[_states[actor].policy].movement.duplicate()
+	if _states.has(actor) and (_core.get_ref().casting.casting(actor) or _states[actor].intent.get("kind") == "bow"): return _policies[_states[actor].policy].movement.duplicate()
 	return {"mode":"free","multiplier":1.0}
 func admission_offset(owner: Object, actor: String) -> Dictionary:
 	if owner != _core.get_ref().casting or not authorized(actor,"attempt") or _decision.is_empty(): return {}
@@ -143,12 +143,14 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 	var sight: Dictionary = c.sensing.spell_observation(_scope,actor,target)
 	if not sight.ok or not sight.eligible: return sight
 	var distance: float = own.position.distance_to(victim.position)
-	if category == "ranged" and (distance <= float(policy.ranged.minimum) or distance >= float(policy.ranged.maximum)): return {"ok":true,"eligible":false}
-	if not facing(own,victim.position,float(policy.ranged.yaw if category == "ranged" else policy.close.yaw)): return {"ok":true,"eligible":false}
+	var ranged: bool = category in ["ranged","bow"]
+	var lane: Dictionary = policy.bow if category == "bow" else policy.ranged
+	if ranged and (distance <= float(lane.minimum) or distance >= float(lane.maximum)): return {"ok":true,"eligible":false}
+	if not facing(own,victim.position,float(lane.yaw if ranged else policy.close.yaw)): return {"ok":true,"eligible":false}
 	var point: Vector3 = victim.position
-	var flight: Dictionary = c.casting.delivery_policy()
+	var flight: Dictionary = spell if category == "bow" else c.casting.delivery_policy()
 	if flight.is_empty(): return fail("npc_delivery_policy_unavailable")
-	if category == "ranged" and c.sensing.enhanced and policy.lead.enabled and sight.velocity.length() <= float(policy.lead.speed):
+	if ranged and c.sensing.enhanced and policy.lead.enabled and sight.velocity.length() <= float(policy.lead.speed):
 		var seconds: float = c.sensing.intercept_seconds(point-own.eye,sight.velocity,float(flight.speed))
 		if seconds > 0 and seconds <= float(policy.lead.seconds) and (sight.velocity*seconds).length() <= float(policy.lead.distance): point += sight.velocity*seconds
 	var direction: Vector3 = (point-own.eye).normalized()
@@ -173,8 +175,8 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 	# intended actor lane first; its later motion is handled by real delivery.
 	if hit.actor != target and point == victim.position: return {"ok":true,"eligible":false}
 	if point != victim.position:
-		var lane: Dictionary = c.casting.world.sweep(planning,actor,own.eye,victim.position,float(flight.radius))
-		if lane.actor != target: return {"ok":true,"eligible":false}
+		var current_lane: Dictionary = c.casting.world.sweep(planning,actor,own.eye,victim.position,float(flight.radius))
+		if current_lane.actor != target: return {"ok":true,"eligible":false}
 		if hit.hit and hit.actor != target: return {"ok":true,"eligible":false}
 	return {"ok":true,"eligible":true,"aim":aim}
 func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
@@ -182,7 +184,19 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
 	var intent: Dictionary = c.sensing.movement_intent(_scope,actor)
 	if not intent.ok: return intent
 	if intent.target.is_empty() or intent.track.get("remaining",0) <= 0: return {"ok":true,"candidates":[]}
-	var categories := {"ranged":[],"close":[],"self":[]}
+	var categories := {"bow":[],"ranged":[],"close":[],"self":[]}
+	if b.get("archery","none") != "none" and "bow" in p.order:
+		var bow: Dictionary = c.archery.policy(b.archery)
+		if not bow.ok: return bow
+		var source: Dictionary = c.items.equipment.npc_bow(_scope,actor,bow.value)
+		if not source.ok: return source
+		if source.available:
+			var ammo: Dictionary = c.archery.available(_scope,actor,source.source,bow.value)
+			if not ammo.ok: return ammo
+			if ammo.available:
+				var shot := _aim(actor,intent.target,"bow",bow.value,p)
+				if not shot.ok: return shot
+				if shot.eligible: categories.bow.append({"category":"bow","target":intent.target,"source":source.source,"policy":bow.value,"aim":shot.aim})
 	var ids: Array = b.spells.duplicate(); ids.sort()
 	for spell: String in ids:
 		var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
@@ -229,6 +243,9 @@ func _progress_actor(actor: String) -> Dictionary:
 	var s: Dictionary = _states[actor]; var p: Dictionary = bound.policy
 	var restrictions: Dictionary = c.combat.tactical_restrictions(actor)
 	if not restrictions.ok: return restrictions
+	if s.intent.get("kind") == "bow":
+		_claims[actor] = true
+		return _progress_bow(actor,s,p,restrictions)
 	if s.progressed != _packet.interval:
 		s.offsets = []; s.offset_index = 0; s.progressed = _packet.interval
 		if not restrictions.paralyzed and not restrictions.disabled:
@@ -260,6 +277,15 @@ func _progress_actor(actor: String) -> Dictionary:
 			_decision.stage = "ready"
 		if _decision.stage == "ready":
 			var chosen: Dictionary = _decision.chosen
+			if chosen.category == "bow":
+				var profile: Dictionary = c.combat.profile(actor)
+				var facts: Dictionary = c.actors.attack_capabilities(_scope,actor)
+				if not profile.ok: return profile
+				if not facts.ok: return facts
+				var timing: Dictionary = preload("res://scripts/rule/enemy_melee_policy.gd").timing(profile.value,int(facts.permanent_speed),int(facts.speed))
+				var id: String = "npc-bow-"+str(_packet.interval)+"-"+actor
+				s.intent = {"kind":"bow","id":id,"target":chosen.target,"source":chosen.source.duplicate(true),"profile":chosen.policy.duplicate(true),"elapsed_ns":int(_packet.elapsed_ns)-int(_decision.offset_ns),"marker_ns":timing.windup_ns,"duration_ns":timing.windup_ns+timing.recovery_ns,"released":false,"request":{},"interval":int(_packet.interval)}
+				_decision.clear(); return _progress_bow(actor,s,p,restrictions)
 			var ready := _call_magic("ready",actor,[chosen.selection,bound.binding.archetype,chosen.aim])
 			if not current() or not _states.has(actor) or _decision.is_empty(): return fail("retired_npc_spell_decision")
 			if not ready.ok:
@@ -279,6 +305,35 @@ func _progress_actor(actor: String) -> Dictionary:
 			if faults.get("after_start",false): return fail("controlled_start_ack_failure")
 			_decision.clear(); break # At most one admitted action in this interval.
 	return {"ok":true}
+func bow_release_current(request: Dictionary) -> bool:
+	return current() and _states.get(request.get("actor"),{}).get("intent",{}).get("request") == request
+func _progress_bow(actor: String, s: Dictionary, p: Dictionary, restrictions: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var w: Dictionary = s.intent
+	# An already issued technical release completes exactly; ordinary restriction
+	# cancellation may discard only an unissued wind-up, never committed units.
+	if w.request.is_empty() and (restrictions.paralyzed or restrictions.disabled or restrictions.knockback or restrictions.interrupt): s.intent.clear(); return {"ok":true}
+	if w.interval != _packet.interval: w.elapsed_ns += int(_packet.elapsed_ns); w.interval = int(_packet.interval)
+	if not w.released and (w.elapsed_ns >= w.marker_ns or not w.request.is_empty()):
+		if w.request.is_empty():
+			var source: Dictionary = c.items.equipment.npc_bow(_scope,actor,w.profile)
+			if not source.ok: return source
+			if not source.available or source.source.id != w.source.id: s.intent.clear(); return {"ok":true}
+			var shot := _aim(actor,w.target,"bow",w.profile,p)
+			if not shot.ok: return shot
+			if not shot.eligible: s.intent.clear(); return {"ok":true}
+			w.request = {"session":_scope,"attack":w.id,"actor":actor,"source":w.source.duplicate(true),"policy":w.profile.duplicate(true),"player":false,"aim":shot.aim}
+		var result: Dictionary = c.archery.release(self,w.request)
+		if not result.ok:
+			if result.get("kind") == "no_release_ammunition": s.intent.clear(); return {"ok":true}
+			return result
+		if not c.archery.accept_release(self,w.request): return fail("npc_arrow_release_ack_pending")
+		w.request.clear(); w.released = true
+	if w.elapsed_ns >= w.duration_ns: s.intent.clear()
+	return {"ok":true}
+func bow_presentation(scope: String, actor: String) -> Dictionary:
+	var w: Dictionary = _states.get(actor,{}).get("intent",{})
+	if scope != _scope or w.get("kind") != "bow": return {"active":false}
+	return {"active":true,"id":w.id,"elapsed_ns":w.elapsed_ns,"windup_ns":w.marker_ns,"recovery_ns":w.duration_ns-w.marker_ns}
 static func _ordinary(r: Dictionary) -> bool:
 	return r.get("kind") in ["insufficient_magicka","blocked","source_blocked","interrupted","invalid_release_aim","no_touch_target","stale_selection","stale_cast_request","physical_action_busy","casting_busy","dead","silenced","restricted"]
 func advance(packet: Dictionary) -> Dictionary:
@@ -329,7 +384,7 @@ func finish_interval(owner: Object, packet: Dictionary) -> void:
 	for actor: String in _states:
 		var s: Dictionary = _states[actor]
 		s.offsets.clear(); s.offset_index = 0
-		if not s.intent.is_empty() and not c.casting.casting(actor): s.intent.clear()
+		if not s.intent.is_empty() and s.intent.get("kind") != "bow" and not c.casting.casting(actor): s.intent.clear()
 func actor_defeated(event: Dictionary) -> void: actor_unavailable(event.session,event.actor)
 func actor_unavailable(scope: String, actor: String) -> void:
 	if scope != _scope: return

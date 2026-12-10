@@ -9,12 +9,14 @@
         "schema": "npc-spellcasting-v1",
         "kind": "tactics",
         "order": [
+          "bow",
           "ranged",
           "close",
           "self",
           "melee"
         ],
         "opportunity_ns": 62500000,
+        "bow": {"minimum":6,"maximum":51.2,"yaw":22.5,"odds":{"numerator":1,"denominator":32}},
         "ranged": {
           "minimum": 6,
           "maximum": 51.2,

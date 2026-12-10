@@ -1,0 +1,163 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-archer",
+      "value": {
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "knights-and-mages",
+        "policy": "class",
+        "loadout": "dungeon-archer-loadout",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 16
+        },
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
+          "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
+          "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
+          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+        },
+        "body": "dungeon-archer-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {
+          "mode": "player",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "attributes": {
+          "strength": 55,
+          "intelligence": 43,
+          "willpower": 45,
+          "agility": 60,
+          "endurance": 50,
+          "personality": 44,
+          "speed": 53,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-141-male",
+        "physical": "dungeon-archer",
+        "corpse": "dungeon-archer",
+        "corpse_form": {
+          "gender": "male",
+          "variant": "default"
+        },
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-archer-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "streetwise",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
+          "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
+          "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
+          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-archer-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
+          "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
+          "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
+          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+        },
+        "entries": [
+          {
+            "id": "weapon",
+            "mode": "fixed",
+            "profile": "dfu-item-116",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "cuirass",
+            "mode": "fixed",
+            "profile": "dfu-item-102",
+            "parameters": {
+              "category": "leather",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": true,
+            "required": true
+          },
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-130",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {
+              "category": "neutral",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 12
+            },
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock"
+      }
+    }
+  ]
+}

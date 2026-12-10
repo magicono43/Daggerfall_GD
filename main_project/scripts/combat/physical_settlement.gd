@@ -240,6 +240,55 @@ func source_valid(actor: String, source: Dictionary) -> Dictionary:
 		return actual
 	if source.get("kind") == "natural": return {"ok":true,"valid":true}
 	return {"ok":true,"valid":actual.weapon.profile == source.get("profile") and actual.weapon.material == source.get("material") and actual.weapon.condition > 0}
+## COMBAT-009's explicit captured-offense exception. No target/roll is captured.
+func capture_arrow(owner: Object, actor: String, source: Dictionary, policy: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().archery or not current(): return fail("stale_arrow_offense")
+	var a: Dictionary = _core.get_ref().actors.physical_projection(_scope,actor)
+	var m := model(actor)
+	var items: Dictionary = _core.get_ref().items.equipment.combat_sources(_scope,actor,source)
+	if actor != _core.get_ref().player_actor:
+		var npc: Dictionary = _core.get_ref().items.equipment.npc_bow(_scope,actor,policy)
+		if not npc.ok or not npc.get("available",false) or npc.source.id != source.id: return fail("captured_npc_bow_absent")
+		items = {"ok":true,"weapon":npc.weapon}
+	if not a.ok or not m.ok or not items.ok: return fail("arrow_offense_unavailable")
+	var weapon := definition(items.weapon.profile,"weapon")
+	if not weapon.ok or weapon.value.skill != "archery": return fail("physical_bow_required")
+	return {"ok":true,"captured":{"actor":a,"model":m,"weapon":items.weapon,"definition":weapon,"player":actor == _core.get_ref().player_actor}}
+func account_arrow(owner: Object, r: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.archery or not owner.account_request_current(r) or not current(true): return fail("unauthorized_arrow_accounting")
+	if not _attacks.has(r.operation):
+		var v: Dictionary = core.actors.vital_projection(_scope,r.actor)
+		if not v.ok: return v
+		var cost := {"schema":"combat-cost-v1","session":_scope,"actor":r.actor,"operation":child([r.operation,"cost"]),"attack":r.operation,"content":v.content,"revision":v.revision,"amount":r.fatigue,"source":r.actor}
+		_costs[cost.operation] = cost
+		_attacks[r.operation] = {"request":r.duplicate(true),"cost_request":cost,"cost":{},"finished":false,"finish":{},"practice":{},"practice_done":false}
+	var s: Dictionary = _attacks[r.operation]
+	if s.request != r: return fail("changed_arrow_accounting")
+	if s.cost.is_empty():
+		var paid: Dictionary = core.actors.combat_cost(self,s.cost_request)
+		if not paid.ok: return paid
+		s.cost = paid
+		if owner._fault("after_cost"): return fail("arrow_cost_ack_lost")
+	if s.practice.is_empty():
+		var v: Dictionary = core.actors.vital_projection(_scope,r.actor)
+		if not v.ok: return v
+		s.practice = {"schema":"combat-practice-v1","session":_scope,"actor":r.actor,"operation":child([r.operation,"release-practice"]),"attack":r.operation,"target":r.operation,"skills":r.skills,"amount":r.practice,"revision":v.revision}
+		_practice[s.practice.operation] = s.practice
+	if not s.practice_done:
+		var practiced: Dictionary = core.actors.combat_practice(self,s.practice)
+		if not practiced.ok: return practiced
+		s.practice_done = true
+		if owner._fault("after_practice"): return fail("arrow_practice_ack_lost")
+	if not s.finished:
+		var done: Dictionary = core.actors.combat_finish(self,_scope,r.actor,r.operation)
+		if not done.ok: return done
+		s.finished = true
+	_costs.erase(s.cost_request.operation); _practice.erase(s.practice.operation); _attacks.erase(r.operation)
+	return {"ok":true}
+func arrow_contact(owner: Object, r: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().archery or not owner.impact_request_current(r): return fail("unauthorized_arrow_impact")
+	return resolve(r)
 func commit_player(owner: Object, r: Dictionary) -> Dictionary:
 	if owner != _core.get_ref().player_combat or not owner.settlement_request_current(self,r) or not current(true) or r.get("session") != _scope or r.get("actor") != _core.get_ref().player_actor or r.get("contract") != "player-contact-v1": return fail("invalid_physical_commitment")
 	if not _attacks.has(r.operation):
@@ -281,7 +330,7 @@ func finish_player(owner: Object, attack_id: String) -> Dictionary:
 	return completed
 func _award(s: Dictionary) -> Dictionary:
 	var r: Dictionary = s.request
-	if r.origin != "player" or s.get("practice_done",false): return {"ok":true}
+	if r.get("captured",{}).size() > 0 or r.origin != "player" or s.get("practice_done",false): return {"ok":true}
 	if not s.has("practice_request"):
 		var attack: Dictionary = _attacks[r.attack]
 		var v: Dictionary = _core.get_ref().actors.vital_projection(_scope,r.actor)
@@ -363,7 +412,8 @@ func resolve(r: Dictionary) -> Dictionary:
 	if _busy or not current(true) or r.get("session") != _scope or not E.IDs.valid_id(r.get("operation")) or not E.IDs.valid_id(r.get("target")) or r.actor == r.target: return fail("invalid_physical_operation")
 	if not _targets.has(r.operation):
 		if not current() or _targets.size() >= MAX_OPERATIONS: return fail("physical_retention_capacity_or_stale")
-		var attacker := model(r.actor); var defender := model(r.target)
+		var attacker: Dictionary = r.captured.model if r.has("captured") else model(r.actor)
+		var defender := model(r.target)
 		if not attacker.ok or not defender.ok: return fail("physical_model_unavailable")
 		_targets[r.operation] = {"id":r.operation,"request":r.duplicate(true),"attacker":attacker,"defender":defender,"next":0,"component":{},"components":[],"shared_part":"","faults":{},"hold":0,"complete":false,"stop_attack":false,"termination":"","trace":[]}
 	var s: Dictionary = _targets[r.operation]
@@ -377,10 +427,10 @@ func _valid(s: Dictionary, broken_source_allowed := false) -> Dictionary:
 	if _core.get_ref().snapshot().status == "dead": return {"ok":true,"eligible":false,"reason":"player-dead"}
 	var geometry := _geometry(s.request.layout)
 	if not geometry.ok or not geometry.eligible: return geometry
-	for actor in [s.request.actor,s.request.target]:
+	for actor in ([s.request.target] if s.request.has("captured") else [s.request.actor,s.request.target]):
 		var living := _living(actor,actor == s.request.target and _resource_target(s))
 		if not living.ok or not living.eligible: return living
-	if not broken_source_allowed:
+	if not broken_source_allowed and not s.request.has("captured"):
 		var source := source_valid(s.request.actor,s.request.source)
 		if not source.ok: return source
 		if not source.valid: return {"ok":true,"eligible":false,"reason":"source-changed"}
@@ -435,7 +485,8 @@ func _settle(s: Dictionary) -> Dictionary:
 	return _complete(s)
 func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var a: Dictionary = core.actors.physical_projection(_scope,s.request.actor)
+	var airborne: bool = s.request.has("captured")
+	var a: Dictionary = s.request.captured.actor if airborne else core.actors.physical_projection(_scope,s.request.actor)
 	var d: Dictionary = core.actors.physical_projection(_scope,s.request.target)
 	var defense: Dictionary = core.actors.protection.projection(_scope,s.request.target)
 	if not a.ok: return a
@@ -447,9 +498,9 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 	var rank: int = s.attacker.value.natural_rank
 	var material_damage := 0; var material_accuracy := 0; var factors: Array = []
 	if route == "weapon":
-		var source: Dictionary = core.items.equipment.combat_sources(_scope,s.request.actor,s.request.source)
+		var source: Dictionary = {"ok":true,"weapon":s.request.captured.weapon} if airborne else core.items.equipment.combat_sources(_scope,s.request.actor,s.request.source)
 		if not source.ok: return source
-		var weapon := definition(source.weapon.profile,"weapon")
+		var weapon: Dictionary = s.request.captured.definition if airborne else definition(source.weapon.profile,"weapon")
 		if not weapon.ok: return weapon
 		if not _policy.ranks.has(source.weapon.material) or not weapon.value.material_damage.has(source.weapon.material) or not weapon.value.material_accuracy.has(source.weapon.material): return fail("physical_material_mapping_unavailable")
 		if source.weapon.enchanted and s.attacker.value.strike == "none": return fail("required_strike_provider")
@@ -466,8 +517,9 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 	var offense: Dictionary = _policy.offense
 	var hit_bonus := 0; var damage_bonus := 0; var backstab := 0
 	if s.request.origin == "player":
-		if not offense.swings.has(s.request.direction): return fail("physical_swing_policy_unavailable")
-		hit_bonus = offense.swings[s.request.direction].hit; damage_bonus = offense.swings[s.request.direction].damage
+		if not airborne:
+			if not offense.swings.has(s.request.direction): return fail("physical_swing_policy_unavailable")
+			hit_bonus = offense.swings[s.request.direction].hit; damage_bonus = offense.swings[s.request.direction].damage
 		if skill in a.expertise:
 			hit_bonus += int(a.level)*int(offense.expertise_hit)
 			damage_bonus += Rule.trunc_ratio(a.level,offense.expertise_divisor)+int(offense.expertise_offset)
@@ -549,9 +601,10 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 			if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
 			c.outcomes[phase] = result
 			if phase == "reaction":
-				var attacker := _living(s.request.actor)
-				if not attacker.ok: return attacker
-				if not attacker.eligible: s.stop_attack = true; s.termination = "reaction-interruption"
+				if not s.request.has("captured"):
+					var attacker := _living(s.request.actor)
+					if not attacker.ok: return attacker
+					if not attacker.eligible: s.stop_attack = true; s.termination = "reaction-interruption"
 		c.trace.append(phase)
 		c.phase = {"payload":"wear","wear":"strike","strike":"physical","physical":"reaction","reaction":"complete"}[phase]
 		if _fault(s,"after_"+phase): return fail("physical_phase_ack_lost")
@@ -565,7 +618,7 @@ func _health(s: Dictionary, c: Dictionary) -> Dictionary:
 			var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,s.request.target,s.request.layout)
 			if not pose.ok: return pose
 			c["intake_position"] = pose.position
-		var request := {"schema":"vital-intake-v1","session":_scope,"actor":s.request.target,"caller":"combat-physical","operation":child([s.id,c.id,"physical"]),"content":v.content,"revision":v.revision,"action":"damage","pool":"health","unit":"points","amount":c.Dp,"attribution":{"source":s.request.actor,"cause":"physical-melee","component":c.id}}
+		var request := {"schema":"vital-intake-v1","session":_scope,"actor":s.request.target,"caller":"combat-physical","operation":child([s.id,c.id,"physical"]),"content":v.content,"revision":v.revision,"action":"damage","pool":"health","unit":"points","amount":c.Dp,"attribution":{"source":s.request.actor,"cause":"physical-arrow" if s.request.has("captured") else "physical-melee","component":c.id}}
 		_issued[request.operation] = request; c.health_request = request
 		if not s.has("vital_requests"): s["vital_requests"] = []
 		s.vital_requests.append(request)
@@ -603,7 +656,7 @@ func _wear(s: Dictionary, c: Dictionary) -> Dictionary:
 	if c.numeric.result.D0 <= 0: return {"ok":true,"kind":"no-positive-D0"}
 	var core: RefCounted = _core.get_ref()
 	if not c.has("wear_targets"):
-		var offensive: Dictionary = core.items.equipment.combat_sources(_scope,s.request.actor,s.request.source)
+		var offensive: Dictionary = core.items.equipment.arrow_wear_source(_scope,s.request.actor,s.request.source,s.request.captured.weapon) if s.request.has("captured") else core.items.equipment.combat_sources(_scope,s.request.actor,s.request.source)
 		var defensive: Dictionary = core.items.equipment.combat_sources(_scope,s.request.target,{"kind":"natural"},c.numeric.result.part)
 		var policy: Dictionary = core.items.equipment.definition("physical-wear")
 		if not offensive.ok: return offensive
@@ -616,6 +669,7 @@ func _wear(s: Dictionary, c: Dictionary) -> Dictionary:
 				var targets: Array = []
 				for key in wear.targets:
 					var target: Dictionary = wear.targets[key]
+					if offensive.weapon.get("absent",false) and target.id == offensive.weapon.get("id"): continue
 					target["actor"] = s.request.actor if target.id == offensive.weapon.get("id") else s.request.target
 					targets.append(target)
 				c["wear_targets"] = targets; c["wear_next"] = 0; c["wear_results"] = []; break
@@ -804,7 +858,7 @@ signal operation_released(operation: String)
 ## Called after the attack producer has accepted this exact settled contact.
 func release_target(owner: Object, id: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if owner not in [core.player_combat,core.combat] or not current(true): return fail("stale_physical_release")
+	if owner not in [core.player_combat,core.combat,core.archery] or not current(true): return fail("stale_physical_release")
 	if _environment_pending.has(id):
 		var npc: bool = _environment_pending[id].request.get("intent",{}).get("purpose") == "door-bash"
 		if owner != (core.combat if npc else core.player_combat) or _environment_pending[id].result.is_empty(): return fail("unfinished_environment_delivery")
@@ -813,7 +867,10 @@ func release_target(owner: Object, id: String) -> Dictionary:
 		return {"ok":true}
 	var s: Dictionary = _targets.get(id,{})
 	if s.is_empty(): return {"ok":true} # Static impacts have no mutable settlement.
-	if not s.complete or (s.request.origin == "player" and owner != core.player_combat) or (s.request.origin == "enemy" and owner != core.combat): return fail("unfinished_physical_release")
+	if not s.complete: return fail("unfinished_physical_release")
+	if s.request.has("captured"):
+		if owner != core.archery: return fail("unauthorized_arrow_release")
+	elif (s.request.origin == "player" and owner != core.player_combat) or (s.request.origin == "enemy" and owner != core.combat): return fail("unfinished_physical_release")
 	for request: Dictionary in s.get("vital_requests",[]):
 		var result: Dictionary = core.actors.release_vital(self,request)
 		if not result.ok: return result

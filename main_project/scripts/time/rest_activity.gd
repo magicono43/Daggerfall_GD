@@ -79,7 +79,7 @@ func query(mode: String) -> Dictionary:
 	if not vital.ok: return fail()
 	if vital.zero_health: return {"ok":true,"kind":"blocked","reason":"dead"}
 	if vital.pending_outcomes > 0: return fail()
-	if not c.player_combat.rest_quiet() or not c.combat.rest_quiet(): return {"ok":true,"kind":"blocked","reason":"threat"}
+	if not c.player_combat.rest_quiet() or not c.combat.rest_quiet() or not c.archery.rest_quiet(): return {"ok":true,"kind":"blocked","reason":"threat"}
 	var threat: Dictionary = c.sensing.rest_threat(scope,c.player_actor,policy.safety)
 	if not threat.ok: return fail()
 	var packet := {"session":scope,"actor":c.player_actor,"activity":_work.get("id","admission"),"mode":mode,"timestamp":c.calendar.query().timestamp,"phase":"continue" if active() else "start","content":_content}

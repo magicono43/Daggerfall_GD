@@ -1814,11 +1814,9 @@
                   }
                 },
                 "selection": {
-                  "kind": "excluded",
-                  "id": "classic-archer",
-                  "pending": [
-                    "ranged"
-                  ]
+                  "kind": "fixed",
+                  "id": "dungeon-archer",
+                  "pending": []
                 },
                 "support": {
                   "lift": 0.5,

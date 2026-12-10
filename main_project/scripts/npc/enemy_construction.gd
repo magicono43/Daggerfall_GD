@@ -607,7 +607,7 @@ func spell_assignment(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor,true)
 	if not current.ok: return current
 	var s: Dictionary = _residents[_actors[actor]]
-	return {"ok":true,"archetype":s.request.archetype,"policy":s.archetype.get("spellcasting","none"),"spells":Data.spells_at(s.archetype,int(s.assignment.level)),"layout_ticket":current.layout_ticket}
+	return {"ok":true,"archetype":s.request.archetype,"policy":s.archetype.get("spellcasting","none"),"archery":s.archetype.get("archery","none"),"spells":Data.spells_at(s.archetype,int(s.assignment.level)),"layout_ticket":current.layout_ticket}
 
 func movement_actor(scope: String, actor: String, dimensions_only := false) -> Dictionary:
 	var current := sensory_actor(scope,actor,dimensions_only)

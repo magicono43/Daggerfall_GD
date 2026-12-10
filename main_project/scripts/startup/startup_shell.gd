@@ -727,6 +727,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "magic-defense-v1": script = "res://tests/magic_defense_cases.gd"
 		if fixture.get("fixture") == "magic-counter-v1": script = "res://tests/magic_counter_cases.gd"
 		if fixture.get("fixture") == "magic-objects-v1": script = "res://tests/magic_object_cases.gd"
+		if fixture.get("fixture") == "physical-archery-v1": script = "res://tests/archery_cases.gd"
 		if fixture.get("fixture") == "magic-utility-v1": script = "res://tests/magic_utility_cases.gd"
 		if fixture.get("fixture") == "magic-traversal-v1": script = "res://tests/magic_traversal_cases.gd"
 		if fixture.get("fixture") == "magic-water-v1": script = "res://tests/magic_water_cases.gd"

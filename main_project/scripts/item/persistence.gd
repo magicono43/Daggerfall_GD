@@ -316,7 +316,7 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 			if r.identity_category != template.identity or r.stack_type != ("arrow" if r.kind == "ammo" else r.kind): return failure("invalid_reference","Required template identity/stack category differs.")
 			var appearance: Dictionary = authority.definition("policy")
 			if not appearance.ok or not appearance.record.value.dye_adapters.has(r.dye): return failure("missing_definition","Required dye projection unavailable.")
-			var material_mode: bool = r.category == "weapon" or appearance.record.value.categories.get(r.category,{}).get("mode") == "material"
+			var material_mode: bool = r.category == "weapon" or (template.type == "ammo" and not template.materials.is_empty()) or appearance.record.value.categories.get(r.category,{}).get("mode") == "material"
 			if material_mode:
 				var material: Dictionary = authority.definition(r.material)
 				if r.material not in template.materials or not material.ok or material.record.value.kind != "material": return failure("missing_definition","Required compatible material definition unavailable.")

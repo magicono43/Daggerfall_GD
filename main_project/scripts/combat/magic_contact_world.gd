@@ -19,10 +19,9 @@ func context() -> Dictionary:
 		var pose: Dictionary = shell.placement.sensory_pose(scope,player.ticket) if actor == core.player_actor else core.enemies.placement.sensory_pose(scope,actor,player.ticket)
 		if not pose.ok: return fail("Required actor contact pose unavailable.")
 		poses[actor] = pose; excluded.append(pose.rid)
-	return {"ok":true,"space":space,"poses":poses,"exclude":excluded,"scope":scope}
-func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
-	var ctx := context()
-	if not ctx.ok: return ctx
+	return {"ok":true,"space":space,"poses":poses,"exclude":excluded,"scope":scope,"ticket":player.ticket}
+## Shared release geometry only. Payload/payment remains with MAGIC or COMBAT.
+func resolved_aim(ctx: Dictionary, actor: String, npc_aim: Dictionary) -> Dictionary:
 	if not ctx.poses.has(actor): return fail("Current caster pose unavailable.")
 	var pose: Dictionary = ctx.poses[actor]; var aim: Dictionary
 	if actor == _shell.get_ref().core.player_actor:
@@ -31,6 +30,13 @@ func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dict
 	else:
 		if not preload("res://scripts/magic/casting.gd").valid_aim(npc_aim) or npc_aim.origin.distance_to(pose.get("eye",pose.position)) > 0.0001: return D.fail("invalid_release_aim","NPC release aim must originate at its own current MOVE eye; request again with current aim.")
 		aim = {"origin":npc_aim.origin,"direction":npc_aim.direction}
+	return aim.merged({"ok":true})
+func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
+	var ctx := context()
+	if not ctx.ok: return ctx
+	var aim := resolved_aim(ctx,actor,npc_aim)
+	if not aim.ok: return aim
+	var pose: Dictionary = ctx.poses[actor]
 	var mode: String = spell.target
 	if mode == "self": return {"ok":true,"kind":"contact","targets":[actor],"origin":vector(pose.position),"mode":mode,"source_origin":vector(aim.origin)}
 	if mode == "area-self":

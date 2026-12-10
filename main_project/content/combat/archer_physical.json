@@ -1,0 +1,122 @@
+{
+  "domain": "combat.physical",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-archer",
+      "value": {
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
+          "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
+          "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
+          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dfu-item-129",
+      "value": {
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 FormulaHelper.CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem.GetWeaponMaterialModifier",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "difference": "Shared native physical resolution; default draw adds no damage bonus. Material tables remain replaceable."
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "missile",
+        "skill": "archery",
+        "range": [
+          4,
+          16
+        ],
+        "template": "dfu-item-129",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    },
+    {
+      "id": "dfu-item-130",
+      "value": {
+        "provenance": {
+          "source": "Pinned DFU 1.1.1 FormulaHelper.CalculateWeaponMinDamage/MaxDamage and DaggerfallUnityItem.GetWeaponMaterialModifier",
+          "license": "MIT; content/items/DFU_LICENSE.txt",
+          "difference": "Shared native physical resolution; default draw adds no damage bonus. Material tables remain replaceable."
+        },
+        "material_accuracy": {
+          "iron": -10,
+          "steel": 0,
+          "silver": 0,
+          "elven": 10,
+          "dwarven": 20,
+          "mithril": 30,
+          "adamantium": 30,
+          "ebony": 40,
+          "orcish": 50,
+          "daedric": 60
+        },
+        "schema": "physical-combat-v1",
+        "category": "missile",
+        "skill": "archery",
+        "range": [
+          4,
+          18
+        ],
+        "template": "dfu-item-130",
+        "material_damage": {
+          "iron": -1,
+          "steel": 0,
+          "silver": 0,
+          "elven": 1,
+          "dwarven": 2,
+          "mithril": 3,
+          "adamantium": 3,
+          "ebony": 4,
+          "orcish": 5,
+          "daedric": 6
+        },
+        "kind": "weapon"
+      }
+    }
+  ]
+}

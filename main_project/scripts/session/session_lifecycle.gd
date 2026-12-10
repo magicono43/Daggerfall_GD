@@ -15,6 +15,7 @@ var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
 var player_combat: RefCounted
+var archery: RefCounted
 var casting: RefCounted
 var enemy_spells: RefCounted
 var health_effects: RefCounted
@@ -197,6 +198,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	combat = preload("res://scripts/combat/enemy_attacks.gd").new(self)
 	retiring.connect(combat.retire_scope)
 	player_combat = preload("res://scripts/combat/player_attacks.gd").new(self)
+	archery = preload("res://scripts/combat/archery.gd").new(self)
+	retiring.connect(archery.retire)
 	casting = preload("res://scripts/magic/casting.gd").new(self)
 	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
 	timed_effects = preload("res://scripts/magic/timed_effects.gd").new(self)

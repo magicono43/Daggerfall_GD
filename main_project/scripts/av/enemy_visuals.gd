@@ -95,7 +95,7 @@ static func orientation(forward: Vector3, toward_camera: Vector3) -> int:
 	return posmod(int(floor(sector+0.5)),8)
 static func frame_index(direction: Dictionary, state: String, phase: float, attack: Dictionary) -> int:
 	var count: int = direction.images.size()
-	if state in ["attack","cast"]:
+	if state in ["attack","cast","bow"]:
 		var strike: int = direction.strike
 		if attack.elapsed_ns < attack.windup_ns:
 			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
@@ -271,6 +271,10 @@ func render() -> void:
 		if cast.get("visible",false):
 			attack = cast.cast
 			state = "cast" if instance.profile.value.states.has("cast") else "attack"
+		var bow: Dictionary = core.enemy_spells.bow_presentation(_scope,actor)
+		if bow.get("active",false):
+			attack = bow
+			state = "bow" if instance.profile.value.states.has("bow") else "attack"
 		var living_state := state
 		if not instance.cue.is_empty(): state = instance.cue
 		# Classic hurt frames include baked-in blood. Without an authored clean

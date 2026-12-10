@@ -1,3 +1,5 @@
+**Physical archery extension, 2026-12-10:** The same tactical coordinator now arbitrates owned finite bows before eligible ranged spells, then close/self/melee policy. Exact stock bow odds are 1/32 per 62.5 ms, with fresh sight, strict range/yaw and ally clearance. One retained bow intent uses captured enemy timing, revalidates its target/source/ammo at release and excludes parallel MAGIC/melee. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md); existing caster behavior remains with MAGIC.
+
 # Autonomous enemy spellcasting
 
 **Remaining-family extension, 2026-12-10:** Shared counter/concealment models add

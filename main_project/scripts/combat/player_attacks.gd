@@ -18,6 +18,7 @@ var _serial := 0
 var _drawn := false
 var _hand := "right"
 var _delay := {"left":0,"right":0} # eligible nanoseconds
+var _displaced := {} # Current per-item recovery displaced by bow load policy.
 var _active := {}
 var _receipts := {}
 var _transitions := {}
@@ -28,9 +29,10 @@ var _busy := false
 var _calling := false
 var retired_obligations := {}
 var left_hand_bows := false # Application preference; never restored from character SAVE.
+var bow_mode := "press"
 var _bow := BowRecovery.new()
 var _controlled_bow := false
-var _bow_restores := {}
+var _controlled_restore := {} # One controlled setup only while its recovery remains useful.
 var _contacts := preload("res://scripts/combat/player_contacts.gd").new()
 var _contact_enabled := false
 var _real_settlement := false
@@ -146,7 +148,7 @@ func readiness() -> Dictionary:
 	if r.paralyzed or r.climbing or (not facts.voluntary_allowed and not own_depletion):
 		cancel("actor_restricted"); input_reset.emit()
 	if _unfinished() and not same_source(_active.source,src.source): cancel("source_changed"); input_reset.emit()
-	var visible: bool = _drawn and not r.paralyzed and not r.climbing and not r.casting and not r.ready_spell and not r.disabled and _delay[_hand] == 0
+	var visible: bool = _drawn and not _cooling() and not r.paralyzed and not r.climbing and not r.casting and not r.ready_spell and not r.disabled and _delay[_hand] == 0
 	return {"ok":true,"drawn":_drawn,"hand":_hand,"source":src.source,"visible":visible,"available":visible and facts.voluntary_allowed and not _unfinished() and not _cooling(),"restrictions":r,"facts":facts,"preparation_ns":_delay.duplicate(),"bow_recovery":_bow.projection()}
 static func same_source(captured: Dictionary, actual: Dictionary) -> bool:
 	# Ordinary positive-condition wear does not remove/replace the source. Preserve
@@ -189,7 +191,7 @@ func admit(direction := "") -> Dictionary:
 	var ready := readiness()
 	if not ready.ok: return ready
 	if not ready.available or not _core.get_ref().gates.gameplay_input(): return failure("attack_rejected")
-	if ready.source.get("role") == "bow": return failure("bow_not_delivered")
+	if ready.source.get("role") == "bow": return _admit_bow(ready)
 	var p := _owned_profile()
 	if not p.ok: return p
 	if not direction.is_empty() and direction not in p.value.directions: return failure("unsupported_direction")
@@ -239,6 +241,80 @@ func _retain() -> void:
 		# copying the whole uncapped initial/completed list after every target
 		# would make an N-target swing quadratic merely to retain its receipt.
 		_receipts[_active.id] = _active
+func _admit_bow(ready: Dictionary) -> Dictionary:
+	if not _real_settlement: return failure("physical_bow_composition_required")
+	var c: RefCounted = _core.get_ref()
+	var owned := _owned_profile()
+	if not owned.ok: return owned
+	var selected: Dictionary = c.archery.policy()
+	if not selected.ok: return selected
+	var ammo: Dictionary = c.archery.available(_scope,_actor,ready.source,selected.value)
+	if not ammo.ok: return ammo
+	if not ammo.available: return failure("no_ammunition")
+	var facts: Dictionary = c.actors.attack_capabilities(_scope,_actor)
+	if not facts.ok: return facts
+	_operation = {"session":_scope,"attack":"player-bow-"+str(_serial+1)}
+	var timed: Dictionary = c.formulas.invoke(Timing.HOOKS[1],{"speed":facts.speed,"profile":_profile,"source":ready.source,"hand":_hand,"direction":"down"},c,self,_scope,_operation)
+	_operation.clear()
+	if not timed.ok: return timed
+	var art: Dictionary = c.items.equipment.presentation_source(_scope,_actor,ready.source)
+	if not art.ok: return art
+	_serial += 1
+	var p: Dictionary = selected.value
+	if not _profile.practice_policy.source_skills.has(ready.source.profile): return failure("required_bow_practice_mapping")
+	var cooldown := maxi(1,int(ceil(float(timed.value)*1e9)))
+	_bow = BowRecovery.new()
+	var captured: Dictionary = _bow.capture(_scope,"player-bow-"+str(_serial),cooldown)
+	if not captured.ok: return captured
+	_active = {"id":"player-bow-"+str(_serial),"session":_scope,"actor":_actor,"source":ready.source.duplicate(true),"visual_source":art.source,"hand":_hand,"direction":"down","bow":true,"mode":bow_mode,"held":bow_mode == "hold","hold_ns":0,"bow_profile":p.duplicate(true),"frame_ns":int(p.step_ns),"elapsed_ns":0,"marker_ns":int(p.step_ns)*int(p.release_frame),"duration_ns":int(p.step_ns)*int(p.frames),"phase":"windup","marker":false,"cancelled":false,"pending":{},"outcome":{},"obligations":{"settled":true},"fatigue":int(_profile.fatigue),"practice":int(_profile.practice),"skills":[_profile.practice_policy.source_skills[ready.source.profile],_profile.practice_policy.critical_skill]}
+	_retain(); changed.emit()
+	return {"ok":true,"kind":"admitted","attack":_active.id}
+func held_bow() -> bool: return _unfinished() and _active.get("bow",false) and _active.held and not _active.marker
+func bow_input_release() -> void:
+	if held_bow(): _active.held = false; _active.phase = "windup"; changed.emit()
+func bow_context_lost(_reason := "") -> void:
+	if held_bow(): cancel("bow_context_lost")
+func bow_activate() -> bool:
+	if not held_bow(): return false
+	cancel("bow_activate"); return true
+func configure_bow_mode(mode: String) -> void:
+	if mode != bow_mode:
+		# COMBAT-007 cancels obsolete held input, but an already progressing
+		# press/early-release sequence keeps its captured mode and timing.
+		if held_bow(): cancel("bow_mode_changed")
+		bow_mode = mode
+func bow_release_current(request: Dictionary) -> bool:
+	return current() and _active.get("bow",false) and not _active.pending.is_empty() and _active.pending == request
+func _advance_bow(packet: Dictionary) -> Dictionary:
+	if not _progressed:
+		_advance_displaced(int(packet.elapsed_ns))
+		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
+		var state: Dictionary = _bow.projection()
+		if not state.is_empty():
+			var elapsed: Dictionary = _bow.advance(_scope,int(packet.interval),packet.elapsed_ns)
+			if not elapsed.ok: return elapsed
+		if _unfinished():
+			_active.elapsed_ns += int(packet.elapsed_ns)
+			var draw_ns: int = int(_active.bow_profile.draw_frames)*int(_active.frame_ns)
+			if _active.held and _active.elapsed_ns >= draw_ns:
+				_active.hold_ns += int(_active.elapsed_ns)-draw_ns; _active.elapsed_ns = draw_ns; _active.phase = "held"
+				if int(_active.hold_ns) >= int(_active.bow_profile.hold_ns): cancel("bow_timeout")
+		_progressed = true
+	if _unfinished() and not _active.held and (not _active.pending.is_empty() or (not _active.marker and int(_active.elapsed_ns) >= int(_active.marker_ns))):
+		if _active.pending.is_empty():
+			_active.pending = {"session":_scope,"attack":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"policy":_active.bow_profile.duplicate(true),"player":true,"fatigue":_active.fatigue,"practice":_active.practice,"skills":_active.skills.duplicate()}
+		var shot: Dictionary = _core.get_ref().archery.release(self,_active.pending)
+		if not shot.ok:
+			if shot.get("kind") == "no_release_ammunition": _active.pending.clear(); cancel("no_release_ammunition")
+			else: return shot
+		else:
+			if not _core.get_ref().archery.accept_release(self,_active.pending): return failure("arrow_release_ack_pending")
+			_active.pending.clear(); _active.marker = true; _active.phase = "recovery"
+			if _active.cancelled: _active.phase = "cancelled"
+	if _unfinished() and _active.elapsed_ns >= _active.duration_ns:
+		_bow.finish_or_cancel(_scope,_active.id); _active.phase = "finished"
+	_retain(); _packet_done = true; changed.emit()
+	return {"ok":true}
 func result(scope: String, id: String) -> Dictionary:
 	return {"ok":true,"receipt":_receipts[id].duplicate(true)} if scope == _scope and _receipts.has(id) else failure("obsolete_player_attack")
 func projection() -> Dictionary:
@@ -257,10 +333,10 @@ func presentation() -> Dictionary:
 	if not restrictions.ok: return restrictions
 	var selected := source()
 	if not selected.ok: return selected
-	var visible: bool = _drawn and _delay[_hand] == 0 and not restrictions.paralyzed and not restrictions.climbing and not restrictions.casting and not restrictions.ready_spell and not restrictions.disabled
+	var visible: bool = _drawn and not _cooling() and _delay[_hand] == 0 and not restrictions.paralyzed and not restrictions.climbing and not restrictions.casting and not restrictions.ready_spell and not restrictions.disabled
 	if _unfinished() and not same_source(_active.source,selected.source): visible = false
 	var attack := {}
-	for key in ["id","hand","direction","elapsed_ns","marker_ns","duration_ns","marker","cancelled","phase"]:
+	for key in ["id","hand","direction","elapsed_ns","marker_ns","duration_ns","marker","cancelled","phase","bow","frame_ns"]:
 		if _active.has(key): attack[key] = _active[key]
 	var art: Dictionary = {"ok":true,"source":_active.get("visual_source",_active.get("source",{}))} if _unfinished() else _core.get_ref().items.equipment.presentation_source(_scope,_actor,selected.source)
 	if not art.ok: return art
@@ -278,9 +354,10 @@ func native_presentation(owner: Object, packet: Dictionary) -> Dictionary:
 	if not art.ok: return art
 	var facts: Dictionary = core.actors.ground_capabilities(_scope,_actor)
 	if not facts.ok: return facts
-	return {"ok":true,"session":_scope,"visible":_drawn and _delay[_hand] == 0 and facts.voluntary_allowed,"hand":_hand,"source":art.source,"attack":{}}
+	return {"ok":true,"session":_scope,"visible":_drawn and not _cooling() and _delay[_hand] == 0 and facts.voluntary_allowed,"hand":_hand,"source":art.source,"attack":{}}
 func cancel(reason: String) -> void:
 	if not _unfinished(): return
+	if _active.get("bow",false): _bow.finish_or_cancel(_scope,_active.id)
 	_active.cancelled = true; _active["cancellation"] = reason
 	_active.phase = "cancelled" if _active.pending.is_empty() and _active.get("contact_pending",{}).is_empty() else "settlement"
 	_retain(); input_reset.emit(); changed.emit()
@@ -471,13 +548,17 @@ func _advance(packet: Dictionary) -> Dictionary:
 		_packet = packet.duplicate(true); _progressed = false; _packet_done = false
 	var ready := readiness()
 	if not ready.ok: return ready
+	if _active.get("bow",false): return _advance_bow(packet)
 	var finished := _finish_settlement()
 	if not finished.ok: return finished
 	if not _progressed:
+		_advance_displaced(int(packet.elapsed_ns))
 		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
 		if not _bow.projection().is_empty():
 			var recovery: Dictionary = _bow.advance(_scope,int(packet.interval),packet.elapsed_ns)
 			if not recovery.ok: return recovery
+			if _bow.projection().recovering and _bow.projection().remaining_ns == 0:
+				_bow = BowRecovery.new(); _controlled_restore.clear()
 		if _unfinished(): _active.elapsed_ns += int(packet.elapsed_ns)
 		_progressed = true
 	if _unfinished():
@@ -520,6 +601,11 @@ func equipment_prepare(t: Dictionary) -> Dictionary:
 				if int(_delay[hand])+int(ns[hand])+duration > 1000000000000000: return failure("preparation_capacity")
 				ns[hand] += duration
 				timing[hand][stage+"_ms"] += int(ceil(float(ticks)*1000.0/980.0))
+	if not t.incoming.is_empty():
+		var key: String = _core.get_ref().items._id_key(t.incoming.id)
+		if _displaced.has(key):
+			for hand: String in ns:
+				if not plan[hand].incoming.is_empty(): ns[hand] += int(_displaced[key])
 	return {"ok":true,"contract":"equipment-transition-v1","timing":timing,"eligible_ns":ns}
 func equipment_complete(t: Dictionary) -> Dictionary:
 	if not participates(t.get("session",""),t.get("actor","")) or t.get("contract") != "equipment-transition-v1" or t.get("phase") != "complete": return failure("invalid_player_transition")
@@ -536,6 +622,7 @@ func equipment_complete(t: Dictionary) -> Dictionary:
 		for hand in _delay:
 			if not E.N.integer(prep.eligible_ns.get(hand),0,1000000000000000-int(_delay[hand])): return failure("preparation_capacity")
 		for hand in _delay: _delay[hand] += int(prep.eligible_ns[hand])
+		if not t.incoming.is_empty(): _displaced.erase(_core.get_ref().items._id_key(t.incoming.id))
 		if t.get("initial_hand_selection") in ["left","right"]: _hand = t.initial_hand_selection
 	_transitions[key] = t.duplicate(true)
 	if t.action == "reconcile" and t.get("source_changes",{}).is_empty(): return {"ok":true}
@@ -554,10 +641,11 @@ func cancel_unreleased_for_restore(scope: String) -> Dictionary:
 ## qualified capture/restore entry; no fixture callable is a script-mod runtime.
 func controlled_bow_restore(provider: Object, operation: String, state: Dictionary) -> Dictionary:
 	if not current() or not _controlled_bow or provider != _provider.get_ref() or not E.IDs.valid_id(operation) or state.get("session") != _scope: return failure("unauthorized_bow_lifecycle")
-	if _bow_restores.has(operation): return {"ok":true,"native_save":false} if _bow_restores[operation] == state else failure("bow_restore_conflict")
-	if _bow_restores.size() >= MAX_ATTACKS: return failure("bow_restore_capacity")
+	if not _controlled_restore.is_empty():
+		if _controlled_restore.operation != operation: return failure("unfinished_controlled_bow_recovery")
+		return {"ok":true,"native_save":false} if _controlled_restore.state == state else failure("bow_restore_conflict")
 	var value: Dictionary = _bow.restore(state)
-	if value.ok: _bow_restores[operation] = state.duplicate(true); input_reset.emit()
+	if value.ok: _controlled_restore = {"operation":operation,"state":state.duplicate(true)}; input_reset.emit()
 	return value
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
@@ -567,26 +655,49 @@ func retire_scope(scope: String) -> void:
 	input_reset.emit()
 	_scope = ""; _actor = ""; _provider = null; _profile.clear(); _profile_origin.clear(); _operation.clear(); _active.clear(); _receipts.clear(); _transitions.clear(); _packet.clear()
 	_drawn = false; _hand = "right"; _delay = {"left":0,"right":0}; _serial = 0; _busy = false; _packet_done = false
-	_bow = BowRecovery.new(); _bow_restores.clear(); _controlled_bow = false
+	_bow = BowRecovery.new(); _controlled_restore.clear(); _controlled_bow = false
 	_real_settlement = false; _continuation_packet.clear(); _continuation_done = false
+	_displaced.clear()
+func _advance_displaced(ns: int) -> void:
+	for key: String in _displaced.keys():
+		_displaced[key] = maxi(0,int(_displaced[key])-ns)
+		var parts := key.split(":")
+		if _displaced[key] == 0 or parts.size() != 2 or not _core.get_ref().items.inspect(_scope,{"category":parts[0],"number":parts[1]}).ok: _displaced.erase(key)
+func native_bow_adjustment_valid(owner: Object, packet: Dictionary, p: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return owner == c.items.equipment and c.completion.participant_current(c.provider,packet,"derived") and not _unfinished() and _delay == p.from_delay
+func native_bow_adjustment(owner: Object, packet: Dictionary, p: Dictionary) -> void:
+	if not native_bow_adjustment_valid(owner,packet,p): return
+	_delay = p.delay.duplicate(true); _displaced = p.displaced.duplicate(true); _hand = p.hand
 
 func rest_quiet() -> bool:
 	return not _unfinished() and _active.is_empty() and not _busy and not _calling and _operation.is_empty() and _receipts.is_empty() and _transitions.is_empty() and _bow.projection().is_empty()
 
 func native_capture() -> Dictionary:
-	if not _active.is_empty() or not _receipts.is_empty() or not _transitions.is_empty() or _busy or _calling or not _operation.is_empty() or _unfinished() or not _bow.projection().is_empty() or not _bow_restores.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
+	var bow_capture: bool = _active.get("bow",false) and _active.pending.is_empty()
+	if (not _active.is_empty() and not bow_capture) or (not _receipts.is_empty() and not bow_capture) or not _transitions.is_empty() or _busy or _calling or not _operation.is_empty() or not _controlled_restore.is_empty() or (not _continuation_packet.is_empty() and not _continuation_done): return failure("unfinished_native_player_attack")
 	if _provider == null and _actor.is_empty() and _profile.is_empty() and _profile_origin.is_empty() and not _contact_enabled and _receipts.is_empty() and _transitions.is_empty() and _active.is_empty() and _serial == 0 and not _drawn and _delay == {"left":0,"right":0}:
 		return {"ok":true,"payload":{"schema":"player-attacks-native-v2","disabled":true}}
-	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v2","delay":_delay,"serial":_serial,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
+	var cooldown: Dictionary = _bow.projection()
+	if not cooldown.is_empty(): cooldown.recovering = true; cooldown.last_interval = -1
+	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"player-attacks-native-v3","delay":_delay,"serial":_serial,"bow":cooldown,"displaced":_displaced,"configuration":{"actor":_actor,"profile_id":_profile_id,"profile":_profile,"drawn":_drawn,"hand":_hand}},_scope,_core.get_ref().actors.definitions.content_ticket())
 	return {"ok":true,"payload":payload} if native_validate(payload).ok else failure("invalid_native_player_attack")
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_operation,_serial,_drawn,_hand,_delay,_active,_receipts,_transitions,_profile_id,_profile])
+	return hash([_scope,_busy,_operation,_serial,_drawn,_hand,_delay,_displaced,_bow.projection(),_active,_receipts,_transitions,_profile_id,_profile])
 
 func native_validate(payload: Dictionary) -> Dictionary:
 	if payload == {"schema":"player-attacks-native-v2","disabled":true}: return {"ok":true}
 	var n = preload("res://scripts/data/actor_input_formats.gd")
-	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v2",["delay","configuration"],["serial"]): return failure("invalid_native_player_schema")
+	if not preload("res://scripts/save/native_records.gd").shape(payload,"player-attacks-native-v3",["delay","configuration","bow","displaced"],["serial"]): return failure("invalid_native_player_schema")
+	if payload.displaced.size() > 256: return failure("invalid_displaced_recovery")
+	for key: String in payload.displaced:
+		var parts := key.split(":")
+		if parts.size() != 2 or parts[0] != "item" or not preload("res://scripts/item/identity_allocator.gd").valid(parts[1]) or not E.N.integer(payload.displaced[key],1,1000000000000000): return failure("invalid_displaced_recovery")
+	if not payload.bow.is_empty():
+		var saved: Dictionary = payload.bow.duplicate(true)
+		saved.session = _scope if not _scope.is_empty() else "native-validation"
+		if not BowRecovery.new().restore(saved).ok: return failure("invalid_native_bow_recovery")
 	var configuration: Dictionary = payload.configuration
 	if configuration.size() != 5 or not configuration.get("actor") is String or not configuration.get("profile_id") is String or not configuration.get("profile") is Dictionary or typeof(configuration.get("drawn")) != TYPE_BOOL or configuration.get("hand") not in ["left","right"]: return failure("invalid_native_player_configuration")
 	var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",configuration.profile_id)
@@ -604,6 +715,11 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_scope = packet.ticket.scope; _provider = weakref(core.provider); _actor = state.configuration.actor
 	_profile_id = state.configuration.profile_id; _profile = state.configuration.profile; _drawn = state.configuration.drawn; _hand = state.configuration.hand
 	_receipts.clear(); _transitions.clear(); _delay = state.delay; _active.clear(); _serial = int(state.serial)
+	_displaced = state.displaced
+	_bow = BowRecovery.new()
+	if not state.bow.is_empty():
+		var restored: Dictionary = _bow.restore(state.bow)
+		if not restored.ok: return restored
 	_real_settlement = true
 	return {"ok":true}
 

@@ -9,13 +9,13 @@ const Health = preload("res://scripts/rule/enemy_health.gd")
 var include_m2 := false
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","magic.conditions","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.archery","combat.physical","magic.conditions","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["archetypes.json"]
-	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","casters.json","caster_population.json"])
+	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","casters.json","caster_population.json","archers.json","archer_capabilities.json"])
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
@@ -99,6 +99,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if v.has("spellcasting"):
 				fields.append("spellcasting")
 				if not IDs.valid_id(v.spellcasting): return "Typed spellcasting policy or explicit none required."
+			if v.has("archery"):
+				fields.append("archery")
+				if not IDs.valid_id(v.archery): return "Typed archery profile required."
 			if v.has("corpse_form"):
 				fields.append("corpse_form")
 				if not keys(v.corpse_form,["gender","variant"]) or v.corpse_form.gender not in ["male","female","unspecified"] or not IDs.valid_id(v.corpse_form.variant): return "Explicit corpse gender/body variant required."
@@ -189,6 +192,12 @@ func validate_references(resources: Dictionary) -> Array:
 			for spell in spell_refs:
 				if resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell_source" and resources.get("magic.definitions:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell": issues.append({"source":id,"target":spell,"reason":"Required native/classic spell identity absent."})
 			if v.get("spellcasting","none") != "none" and resources.get("npc.spellcasting:profiles",{}).get("records",{}).get(v.spellcasting,{}).get("value",{}).get("kind") != "tactics": issues.append({"source":id,"target":v.spellcasting,"reason":"Required spellcasting tactics absent."})
+			if v.get("archery","none") != "none":
+				var bow: Dictionary = resources.get("combat.archery:profiles",{}).get("records",{}).get(v.archery,{}).get("value",{})
+				var tactics: Dictionary = resources.get("npc.spellcasting:profiles",{}).get("records",{}).get(v.get("spellcasting","none"),{}).get("value",{})
+				if bow.get("kind") != "physical-bow" or "bow" not in tactics.get("order",[]): issues.append({"source":id,"target":v.archery,"reason":"Required qualified physical bow/tactical route absent."})
+				var loadout: Dictionary = records.get(v.loadout,{}).get("value",{})
+				if not loadout.get("entries",[]).any(func(e): return e.required and e.profile in bow.get("bows",[])) or not loadout.get("entries",[]).any(func(e): return e.required and bow.get("ammo",{}).has(e.profile)): issues.append({"source":id,"target":v.loadout,"reason":"Finite archery requires compatible own bow and ammunition in the fresh loadout."})
 		if v.kind == "loadout":
 			if v.has("loot") and resources.get("item.loot:catalog",{}).get("records",{}).get(v.loot.profile,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"reason":"Required loot profile absent."})
 			if v.equipment_layout != "none" and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout,{}).get("value",{}).get("kind") != "layout": issues.append({"source":id,"target":v.equipment_layout,"reason":"Required equipment layout absent."})
@@ -222,7 +231,7 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 		if template.get("kind") != "template" or template.get("type") not in ["weapon","armor","clothing","ammo"]: return "Population candidate requires ordinary ITEM loadout templates."
 		if entry.equipped:
 			var mapping: Dictionary = equipment.get(loadout.equipment_layout+"-"+entry.profile,{}).get("value",{})
-			if mapping.get("kind") != "item" or mapping.get("hand_role") == "bow" or not mapping.get("powers",[]).is_empty(): return "Population candidate requires nonmagical melee equipment capability."
+			if mapping.get("kind") != "item" or not mapping.get("powers",[]).is_empty() or (mapping.get("hand_role") == "bow" and a.get("archery","none") == "none"): return "Population candidate requires qualified nonmagical equipment capability."
 	if loadout.has("loot"):
 		var loot: Dictionary = resources.get("item.loot:catalog",{}).get("records",{})
 		var profile: Dictionary = loot.get(loadout.loot.profile,{}).get("value",{})

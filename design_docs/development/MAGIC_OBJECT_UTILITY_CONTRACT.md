@@ -1,3 +1,5 @@
+**Physical archery extension, 2026-12-10:** Created arrows can now be selected and consumed by the real finite ITEM ammunition owner, with summoned-first/shortest-expiry ordering. Once released, their captured projectile lifetime is independent of former inventory expiry and they remain nonrecoverable. The ordinary unused units still expire through this existing owner. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
+
 # Object utility spell owner contract
 
 Implementation assignment: the user's 2026-12-10 request to implement the remaining
