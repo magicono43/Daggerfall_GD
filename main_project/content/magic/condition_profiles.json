@@ -1,0 +1,2549 @@
+{
+  "domain": "magic.conditions",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "poison-nux-vomica",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Nux Vomica",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            4,
+            4
+          ],
+          "cadence": 1,
+          "ticks": [
+            3,
+            10
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                2,
+                11
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-arsenic",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Arsenic",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            10,
+            10
+          ],
+          "cadence": 1,
+          "ticks": [
+            20,
+            1000
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                2,
+                2
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-moonseed",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Moonseed",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            4
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                9
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-drothweed",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Drothweed",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            5,
+            10
+          ],
+          "cadence": 1,
+          "ticks": [
+            5,
+            30
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                5,
+                9
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                4
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "speed",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                4
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-somnalius",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Somnalius",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            2,
+            10
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                10,
+                99
+              ],
+              "scale": 64,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-pyrrhic-acid",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Pyrrhic Acid",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            2
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                29
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-magebane",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Magebane",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            2,
+            2
+          ],
+          "cadence": 1,
+          "ticks": [
+            5,
+            20
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                4
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                5,
+                14
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-thyrwort",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Thyrwort",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            3
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                5,
+                19
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                10,
+                19
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-indulcet",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Indulcet",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            2,
+            12
+          ],
+          "cadence": 1,
+          "ticks": [
+            2,
+            6
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                10,
+                99
+              ],
+              "scale": 64,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "luck",
+              "action": "bonus",
+              "unit": "points",
+              "roll": [
+                4,
+                9
+              ],
+              "scale": 1,
+              "healable": false
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-sursum",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Sursum",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            1,
+            4
+          ],
+          "cadence": 1,
+          "ticks": [
+            2,
+            2
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                10,
+                29
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "bonus",
+              "unit": "points",
+              "roll": [
+                5,
+                19
+              ],
+              "scale": 1,
+              "healable": false
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-quaesto-vil",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Quaesto Vil",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            2,
+            12
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            4
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                3
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "heal",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                5,
+                9
+              ],
+              "scale": 64,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "poison-aegrotat",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "poison",
+          "label": "Aegrotat",
+          "actors": [
+            "player",
+            "npc"
+          ],
+          "minimum_level": 1,
+          "clock": "calendar",
+          "unit_ms": 60000,
+          "alignment": "relative",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            5,
+            20
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "residual",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            1
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                4
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "heal",
+              "unit": "points",
+              "roll": [
+                5,
+                9
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-witches-pox",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Witches' Pox",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-plague",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Plague",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            3,
+            30
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "speed",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "luck",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-yellow-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Yellow Fever",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-stomach-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Stomach Rot",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            5
+          ],
+          "payloads": [
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-consumption",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Consumption",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-brain-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Brain Fever",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            1,
+            5
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-swamp-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Swamp Rot",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-caliron-s-curse",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Caliron's Curse",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            3,
+            18
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "speed",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-cholera",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Cholera",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            30
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "speed",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "luck",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-leprosy",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Leprosy",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            30
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "agility",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "speed",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "luck",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-wound-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Wound Rot",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            4
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "strength",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-red-death",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Red Death",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "fatigue",
+              "action": "damage",
+              "unit": "internal-sixty-fourths",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-blood-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Blood Rot",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            3,
+            18
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-typhoid-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Typhoid Fever",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "endurance",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "health",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-dementia",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Dementia",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "willpower",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "attribute",
+              "target": "personality",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-chrondiasis",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Chrondiasis",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            1,
+            1
+          ],
+          "until_cured": true,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            5,
+            10
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "disease-wizard-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "lifecycle",
+        "value": {
+          "family": "disease",
+          "label": "Wizard Fever",
+          "actors": [
+            "player"
+          ],
+          "minimum_level": 2,
+          "clock": "calendar",
+          "unit_ms": 86400000,
+          "alignment": "next-boundary",
+          "onset": [
+            0,
+            0
+          ],
+          "cadence": 1,
+          "ticks": [
+            3,
+            18
+          ],
+          "until_cured": false,
+          "reexposure": "redundant",
+          "completion": "clear",
+          "cure_eligible": true,
+          "tick_roll": [
+            2,
+            4
+          ],
+          "payloads": [
+            {
+              "kind": "attribute",
+              "target": "intelligence",
+              "action": "penalty",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            },
+            {
+              "kind": "pool",
+              "target": "magicka",
+              "action": "damage",
+              "unit": "points",
+              "roll": [
+                1,
+                1
+              ],
+              "scale": 1,
+              "healable": true
+            }
+          ],
+          "knowledge": {
+            "initial": "hidden",
+            "symptoms": "You feel unwell.",
+            "identify_on_tick": false
+          },
+          "simulated": "advance"
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    }
+  ]
+}

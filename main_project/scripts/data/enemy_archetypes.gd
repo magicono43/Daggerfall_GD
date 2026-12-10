@@ -9,7 +9,7 @@ const Health = preload("res://scripts/rule/enemy_health.gd")
 var include_m2 := false
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.physical","magic.conditions","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -212,7 +212,7 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 	if movement.get("mode") != expected_mode or (expected_mode == "air" and not movement.has("flight")): return "Population locomotion and qualified movement policy must agree."
 	var model: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
 	var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})
-	if model.get("kind") != "model" or model.get("payload") != "none" or model.get("strike") != "none" or model.get("reaction") != "none" or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": return "Population candidate requires ordinary physical, art and corpse capability."
+	if not preload("res://scripts/data/condition_contact_capabilities.gd").physical_model(resources,model) or corpse.get("interaction") != "ordinary" or corpse.get("work") != [] or a.get("visual","none") == "none": return "Population candidate requires qualified physical, art and corpse capability."
 	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
 	var equipment: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{})
 	if loadout.get("kind") != "loadout": return "Population candidate loadout unavailable."

@@ -80,7 +80,14 @@ func bundles(scope: String, actor: String) -> Dictionary:
 		var key: String = r.origin.bundle
 		if not groups.has(key):
 			var spell: Dictionary = c.magic.definition(r.spell)
-			groups[key] = {"id":key,"label":spell.spell.name if spell.ok and r.caster == actor else "External magical effect","caster":r.caster,"components":[]}
+			groups[key] = {"id":key,"label":spell.spell.name if spell.ok and r.caster == actor else "External magical effect","caster":r.caster,"level":int(r.origin.level),"components":[]}
+		if groups[key].caster != r.caster or groups[key].level != int(r.origin.level): return fail("Mixed source provenance within one dispellable bundle.")
+		groups[key].components.append(r.id)
+	for r: Dictionary in c.timed_effects.attribute_damage._states.get(actor,{}).values():
+		if not r.dispellable or r.source.kind != "spell": continue
+		var key: String = r.source.bundle
+		if not groups.has(key): groups[key] = {"id":key,"label":r.source.label if r.source.caster == actor else "External magical effect","caster":r.source.caster,"level":int(r.source.level),"components":[]}
+		if groups[key].caster != r.source.caster or groups[key].level != int(r.source.level): return fail("Mixed source provenance within one dispellable bundle.")
 		groups[key].components.append(r.id)
 	var ids: Array = groups.keys(); ids.sort()
 	var result := []

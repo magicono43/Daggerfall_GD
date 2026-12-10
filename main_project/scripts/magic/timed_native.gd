@@ -1,16 +1,17 @@
 extends RefCounted
 ## Current timed state only. Restore links actors and CHAR's applied projection.
-const VERSION := "magic-timed-native-v4"
+const VERSION := "magic-timed-native-v5"
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
 const Math = preload("res://scripts/rule/effect_health_math.gd")
+const Pools = preload("res://scripts/magic/resource_effects.gd")
 var _owner: WeakRef
 func _init(owner: RefCounted) -> void: _owner = weakref(owner)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_timed_native","reason":reason}
 func save_revision(_scope: String) -> String:
 	var a: RefCounted = _owner.get_ref()
-	return Hash.digest([a._states,a._mod_revisions,a._serial,a._revision,a.capture_ready()])
+	return Hash.digest([a._states,a.attribute_damage._states,a.attribute_damage._serial,a._mod_revisions,a._serial,a._revision,a.capture_ready()])
 func capture_state() -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var states: Dictionary = a._states.duplicate(true)
@@ -18,7 +19,7 @@ func capture_state() -> Dictionary:
 		for r: Dictionary in records.values():
 			r.expires_ms = str(r.expires_ms)
 			if r.has("periodic"): r.periodic.next_ms = str(r.periodic.next_ms)
-	return {"schema":VERSION,"states":states,"mod_revisions":a._mod_revisions.duplicate(),"serial":a._serial,"revision":a._revision,"rate_units":a._core.get_ref().calendar.query().rate_units}
+	return {"schema":VERSION,"states":states,"damage":a.attribute_damage._states.duplicate(true),"damage_serial":a.attribute_damage._serial,"mod_revisions":a._mod_revisions.duplicate(),"serial":a._serial,"revision":a._revision,"rate_units":a._core.get_ref().calendar.query().rate_units}
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if not c._save_capture or request.get("session") != a._scope or not a.capture_ready(): return fail("Settled effect boundary required.")
@@ -29,9 +30,11 @@ static func timestamp(v: Variant) -> bool:
 		if v.unicode_at(i) < 48 or v.unicode_at(i) > 57: return false
 	return true
 func save_validate(p: Dictionary) -> Dictionary:
-	if p.get("schema") != VERSION: return fail("Unsupported timed source format: source-aware v4 is required; older active effects need their original configuration or a separately supported migration.")
-	if not D.keys(p,["schema","states","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
+	if p.get("schema") != VERSION: return fail("Unsupported active-source format: v5 current timed and attribute contributions are required; older formats need their original configuration or a separately supported migration.")
+	if not D.keys(p,["schema","states","damage","damage_serial","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
 	var a: RefCounted = _owner.get_ref()
+	var damage_valid: Dictionary = a.attribute_damage.validate_native(p.damage,p.damage_serial)
+	if not damage_valid.ok: return damage_valid
 	var all_ids := {}
 	for actor in p.states:
 		if not D.IDs.valid_id(actor) or not p.states[actor] is Dictionary or p.states[actor].is_empty() or p.states[actor].size() > 128: return fail("Typed current recipient/contributions required.")
@@ -56,6 +59,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var context: Variant = r.periodic
 				if not D.keys(context,["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or not D.IDs.valid_id(context.cast) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
 				var magnitude: Dictionary = context.magnitude
+				if not Pools.magnitude_bound({"settings":{"magnitude":magnitude}},int(context.level),r.model) or not Pools.to_intake(int(r.power),r.model).ok: return fail("Captured periodic power exceeds the selected CHAR pool's intake domain.")
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
 				var high := Math.magnitude(magnitude,int(context.level),int(magnitude.base_max),int(magnitude.plus_max))
 				if int(context.fixed_raw) < low or int(context.fixed_raw) > high or int(r.power) != Math.scaled(int(context.fixed_raw),int(r.percentage)): return fail("Captured periodic magnitude and accepted comparison strength disagree.")
@@ -64,9 +68,23 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")
 			all_ids[id] = true
-		if not preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor]).is_empty() and not D.N.integer(p.mod_revisions.get(actor),1,p.revision): return fail("Applied CHAR source revision required.")
+	var recipients: Array = p.states.keys()
+	for actor: String in p.damage:
+		if actor not in recipients: recipients.append(actor)
+	for actor: String in recipients:
+		if not preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{})).is_empty() and not D.N.integer(p.mod_revisions.get(actor),1,p.revision): return fail("Applied CHAR source revision required.")
+		var bundles := {}
+		for r: Dictionary in p.states.get(actor,{}).values():
+			var identity := {"caster":r.caster,"level":int(r.origin.level)}
+			if bundles.has(r.origin.bundle) and bundles[r.origin.bundle] != identity: return fail("One current spell bundle requires coherent captured provenance.")
+			bundles[r.origin.bundle] = identity
+		for r: Dictionary in p.damage.get(actor,{}).values():
+			if r.source.kind != "spell": continue
+			var identity := {"caster":r.source.caster,"level":int(r.source.level)}
+			if bundles.has(r.source.bundle) and bundles[r.source.bundle] != identity: return fail("Timed and persistent sources disagree about their shared cast.")
+			bundles[r.source.bundle] = identity
 	for actor in p.mod_revisions:
-		if not p.states.has(actor) or preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor]).is_empty(): return fail("Orphaned stat source revision.")
+		if preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{})).is_empty(): return fail("Orphaned stat source revision.")
 	return {"ok":true}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/active-effects",{})
@@ -75,21 +93,33 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not checked.ok: return checked
 	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	var clock: Dictionary = payloads.get("base/time",{})
-	for actor: String in p.states:
+	var recipients: Array = p.states.keys()
+	for actor: String in p.damage:
+		if actor not in recipients: recipients.append(actor)
+	for actor: String in recipients:
 		if not chars.has(actor) or chars[actor].record.current.health <= 0: return fail("Active effects require their current living recipient.")
-		for r: Dictionary in p.states[actor].values():
+		for r: Dictionary in p.states.get(actor,{}).values():
 			if int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Expired contribution cannot be captured as active.")
 			if r.has("periodic") and int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) <= int(clock.get("timestamp","0")): return fail("Settle every due periodic payload before native capture.")
-		var rows: Array = preload("res://scripts/magic/timed_effects.gd").stat_rows(p.states[actor])
+		var rows: Array = preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{}))
 		var expected := {} if rows.is_empty() else {"schema":"magic-modifiers-v1","revision":int(p.mod_revisions[actor]),"contributions":rows}
 		if chars[actor].record.get("magic_modifiers",{}) != expected: return fail("MAGIC and CHAR source projections differ.")
-		if not _owner.get_ref()._core.get_ref().actors.magic_modifiers.validate_native_domain(chars[actor].record,preload("res://scripts/magic/timed_effects.gd").potential_stat_rows(p.states[actor])): return fail("Current or resumable timed contributions exceed CHAR's supported domains.")
+		var damage_rows: Array = preload("res://scripts/magic/attribute_damage.gd").rows(p.damage.get(actor,{}))
+		var modifiers: RefCounted = _owner.get_ref()._core.get_ref().actors.magic_modifiers
+		if not modifiers.validate_source_envelopes(chars[actor].record,preload("res://scripts/magic/timed_effects.gd").potential_stat_rows(p.states.get(actor,{})),damage_rows): return fail("Independent positive/negative source envelopes exceed supported numeric or NPC consequence domains.")
+		var ordinary := {}
+		for r: Dictionary in p.damage.get(actor,{}).values():
+			if r.ordinary and r.kind == "damage": ordinary[r.attribute] = int(ordinary.get(r.attribute,0))+int(r.remaining)
+		for attribute: String in ordinary:
+			if int(ordinary[attribute]) > maxi(0,int(chars[actor].record.attributes[attribute])-1): return fail("Ordinary drain exceeds its current permanent-attribute budget.")
 	for actor: String in chars:
 		if chars[actor].record.has("magic_modifiers") and not p.mod_revisions.has(actor): return fail("CHAR source has no actual effect owner.")
 	return {"ok":true}
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	var refs := []
 	for actor: String in p.states: refs.append({"participant":"base/character","scope":"character","kind":"actor","id":actor})
+	for actor: String in p.damage:
+		if not p.states.has(actor): refs.append({"participant":"base/character","scope":"character","kind":"actor","id":actor})
 	return {"ok":true,"identities":[],"references":refs,"later":[]}
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
 	var result := save_validate(packet.payload)
@@ -98,9 +128,12 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if not c.reconstruction.participant_current(self,packet): return fail("Exact current effect reconstruction required.")
 	if packet.phase == "hydrate":
-		if not a._states.is_empty() or not a.capture_ready(): return fail("Retire previous effect scope before hydration.")
+		if a.has_effects() or not a.capture_ready(): return fail("Retire previous effect scope before hydration.")
 		a._scope = packet.ticket.scope
 		a._states = packet.payload.states.duplicate(true)
+		a.attribute_damage._states = packet.payload.damage.duplicate(true); a.attribute_damage._serial = int(packet.payload.damage_serial)
+		for records: Dictionary in a.attribute_damage._states.values():
+			for r: Dictionary in records.values(): r.order = int(r.order); r.remaining = int(r.remaining)
 		for records: Dictionary in a._states.values():
 			for r: Dictionary in records.values():
 				r.order = int(r.order); r.component = int(r.component); r.power = int(r.power); r.percentage = int(r.percentage); r.expires_ms = int(r.expires_ms); r.expires_fraction = int(r.expires_fraction)

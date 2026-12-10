@@ -61,7 +61,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
-	if not a.rest.pending.is_empty() or core.rest.pending() or not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
+	if not a.rest.pending.is_empty() or core.rest.pending() or not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a.resource_consequences.capture_ready() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._vital_busy or _validating or not a._operation.is_empty() or not a._motion_custody.is_empty() or not a._actors.has(core.player_actor): return fail("Current settled gated CHAR owner boundary required.","unsettled_character")
 	var records := {}
 	for id: String in a._actors:

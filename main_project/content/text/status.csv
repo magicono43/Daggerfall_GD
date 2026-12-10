@@ -6,7 +6,7 @@
 "text-catalog-v1","text-token-v1","status","en","legal","add","en","false","false","jurisdiction:string:plain|standing:string:plain","false","In the eyes of the law of {jurisdiction:string:plain},
 you are {standing:string:plain}."
 "text-catalog-v1","text-token-v1","status","en","unknown_legal","add","en","false","false","","false","Your legal standing is unknown."
-"text-catalog-v1","text-token-v1","status","en","healthy","add","en","false","false","","false","You are healthy."
+"text-catalog-v1","text-token-v1","status","en","healthy","add","en","false","false","","false","You have no known symptoms."
 "text-catalog-v1","text-token-v1","status","en","unknown_health","add","en","false","false","","false","Disease and poison status is unknown."
 "text-catalog-v1","text-token-v1","status","en","pools","add","en","false","false","health:string:plain|max_health:string:plain|fatigue:string:plain|max_fatigue:string:plain|magicka:string:plain|max_magicka:string:plain","false","Health: {health:string:plain}/{max_health:string:plain}    Fatigue: {fatigue:string:plain}/{max_fatigue:string:plain}
 Magicka: {magicka:string:plain}/{max_magicka:string:plain}"

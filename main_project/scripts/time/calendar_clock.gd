@@ -232,7 +232,7 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 	if _receipts.has(key): return _retry(key,request)
 	if request.has("start") and request.start != _timestamp: return _failure("Native request start is not the current committed endpoint.")
 	var core: RefCounted = _core.get_ref()
-	if core.gates.blocked_except("simulation",activity_hold_owner(request.owner),_scope): return _failure("Independent suspension blocks activity.")
+	if _activity_blocked(request): return _failure("Independent suspension blocks activity.")
 	if _required_work and scheduler.bindings.is_empty(): return _failure("Required due-work scheduler unavailable.","deferred")
 	if request.duration_ms > Calendar.MAX-_timestamp: return _failure("Calendar endpoint overflow.")
 	var captured := request.duplicate(true)
@@ -246,7 +246,7 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 	OS.remove_logger(monitor)
 	_busy = false
 	if not monitor.errors.is_empty(): return _failure("Activity authorization callback failed.")
-	if request != captured or typeof(valid) != TYPE_BOOL or not valid or not _current() or core.gates.blocked_except("simulation",activity_hold_owner(captured.owner),_scope) or binding.get_ref() != owner: return _failure("Activity authorization expired.")
+	if request != captured or typeof(valid) != TYPE_BOOL or not valid or not _current() or _activity_blocked(captured) or binding.get_ref() != owner: return _failure("Activity authorization expired.")
 	if not scheduler.bindings.is_empty(): return scheduler.begin(key,request,request.duration_ms,_fraction,request.reason,owner)
 	return _commit(key,request,request.duration_ms,_fraction,request.reason)
 
@@ -300,7 +300,35 @@ func _scheduler_can_advance(request: Dictionary) -> bool:
 	if request.has("owner"): owners.append(activity_hold_owner(request.owner))
 	var exact := {}
 	exact[SETTLEMENT_OWNER] = _settlement_hold
+	var protected_holds := _protected_activity_holds(request)
+	for id: String in protected_holds:
+		owners.append(id); exact[id] = protected_holds[id]
 	return not _core.get_ref().gates.blocked_except_scoped("simulation",owners,_scope,exact)
+
+## The built-in collapse may progress under the depleted actor's exact CHAR
+## gate. Other actor, pause, focus, shutdown and recovery holds remain binding.
+func _protected_activity_holds(request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if request.get("owner") != "resource-exhaustion" or not c.resource_consequences.calendar_activity_current(request): return {}
+	var token: int = int(c.actors._vital_holds.get(c.player_actor,0))
+	return {"CHAR:vitals:"+c.player_actor:token} if token > 0 else {}
+func _activity_blocked(request: Dictionary) -> bool:
+	var extra := _protected_activity_holds(request)
+	var owners: Array = [activity_hold_owner(request.owner)]+extra.keys()
+	return _core.get_ref().gates.blocked_except_scoped("simulation",owners,_scope,extra)
+
+## Read-only suspension projection for an already admitted activity. A pause
+## during a budgeted protected hour retains its uncommitted tail; it does not
+## authorize another owner or turn ordinary focus loss into an interruption.
+func activity_suspension(owner: Object, request: Dictionary) -> Dictionary:
+	var binding: WeakRef = _activities.get(request.get("owner",""))
+	if binding == null or binding.get_ref() != owner or request.get("session") != _scope or not _current() or not owner.calendar_activity_current(request): return _failure("Exact current activity suspension query required.")
+	var extra := _protected_activity_holds(request)
+	var owners: Array = [activity_hold_owner(request.owner)]+extra.keys()
+	if scheduler.active():
+		if scheduler.operation.owner.get_ref() != owner or scheduler.operation.request != request: return {"ok":true,"suspended":true}
+		owners.append(SETTLEMENT_OWNER); extra[SETTLEMENT_OWNER] = _settlement_hold
+	return {"ok":true,"suspended":_core.get_ref().gates.blocked_except_scoped("simulation",owners,_scope,extra)}
 
 func _scheduler_authorize_segment(operation: Dictionary) -> bool:
 	var request: Dictionary = operation.request

@@ -13,13 +13,13 @@ func retire() -> void: _published.clear()
 func fail(reason: String) -> Dictionary: return Data.fail("invalid_magic_knowledge",reason)
 func save_revision(_scope: String) -> String:
 	var a: RefCounted = _owner.get_ref()
-	return Hash.digest({"actors":a._actors,"serial":a._serial,"handoff":a._handoff,"casting":a._core.get_ref().casting.native_state(),"active_effects":not a._core.get_ref().timed_effects._states.is_empty()})
+	return Hash.digest({"actors":a._actors,"serial":a._serial,"handoff":a._handoff,"casting":a._core.get_ref().casting.native_state(),"active_effects":a._core.get_ref().timed_effects.has_effects()})
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	if not c._save_capture or request.get("session") != c.snapshot().session or not a._handoff.is_empty() or not c.casting._work.is_empty() or not c.casting._step.is_empty() or not c.casting._immediate.is_empty() or not c.casting._admission_offsets.is_empty() or not c.health_effects.capture_ready(): return fail("Settled current MAGIC capture required.")
 	var actors: Dictionary = a._actors.duplicate(true)
 	if not actors.has(c.player_actor): actors[c.player_actor] = a._state(c.player_actor).duplicate(true)
-	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors,"casting":c.casting.native_state(),"active_effects":not c.timed_effects._states.is_empty()}
+	var payload := {"schema":VERSION,"serial":a._serial,"actors":actors,"casting":c.casting.native_state(),"active_effects":c.timed_effects.has_effects()}
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 func save_validate(p: Dictionary) -> Dictionary:
@@ -54,7 +54,7 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	return {"ok":true,"identities":identities,"references":refs,"later":[]}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/magic",{})
-	var active: bool = not payloads.get("base/active-effects",{}).get("states",{}).is_empty()
+	var active: bool = not payloads.get("base/active-effects",{}).get("states",{}).is_empty() or not payloads.get("base/active-effects",{}).get("damage",{}).is_empty()
 	if p.get("active_effects",false) != active: return fail("Required current active-effect participant is missing or inconsistent.")
 	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	if not p.get("actors",{}).has(payloads.get("base/character",{}).get("player","")): return fail("Required player knowledge missing.")

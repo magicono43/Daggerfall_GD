@@ -30,8 +30,9 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.
 	if core.magic.definitions != null: profile["base/enemy-spells"] = {"owner":core.enemy_spells.persistence,"schema":"npc-spellcasting-native-v1","required":false,"recovery":"","consequence":""}
-	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v4","required":false,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":preload("res://scripts/magic/timed_native.gd").VERSION,"required":false,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/recall"] = {"owner":core.recall,"schema":"magic-recall-native-v1","required":true,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/conditions"] = {"owner":core.conditions.persistence,"schema":"ordinary-conditions-native-v1","required":true,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:
@@ -69,7 +70,10 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		var read: Dictionary = lifecycle().actors.definitions.query("combat.physical","profiles",model)
 		if not read.ok or read.record.value.get("kind") != "model": return unavailable("Actual physical model definitions are required.")
 		for phase in ["payload","strike","reaction"]:
-			if read.record.value.get(phase,"missing") != "none": return unavailable("Required physical effect phases need their qualified native MAGIC owner.")
+			var id: String = read.record.value.get(phase,"missing")
+			if id == "none": continue
+			var declared: Dictionary = lifecycle().actors.definitions.query("combat.physical","profiles",id)
+			if phase != "strike" or not declared.ok or declared.record.value.get("provider") != "magic.condition-contact-v1" or not lifecycle().conditions.physical_supported(id).ok: return unavailable("Required physical effect phase lacks its qualified native MAGIC contact owner.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
 		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty() or possession.state.expiry != 0: return unavailable("Required item quest, effect, binding or expiry owner is unsupported.")
@@ -222,7 +226,7 @@ func physical_restrictions(request: Dictionary) -> Dictionary:
 	if not actor.ok: return actor
 	var proof: Dictionary = lifecycle().actors.encounter_capabilities(request.session,request.actor)
 	if not proof.ok: return proof
-	return {"ok":true,"paralyzed":false,"disabled":not actor.voluntary_allowed,"interrupt":false,"provenance":"Qualified native local profile has no effect/required-source payload; actual CHAR voluntary state"}
+	return {"ok":true,"paralyzed":lifecycle().timed_effects.statuses(request.actor).paralyzed,"disabled":not actor.voluntary_allowed and not (request.get("resource_target_continuation",false) and proof.fatigue_only_disabled),"interrupt":false,"provenance":"Actual CHAR voluntary state and exact admitted resource target continuation"}
 func player_attack_restrictions(request: Dictionary) -> Dictionary:
 	var actor := _actor(request)
 	if not actor.ok: return actor
@@ -246,6 +250,10 @@ func magic_actor_boundary(request: Dictionary) -> Dictionary:
 func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	if not lifecycle().health_effects.outcome_current(event): return unavailable("Current committed health outcome required.")
 	return {"ok":true} # No NPC/faction consumer in the empty local profile.
+func magic_resource_admit(request: Dictionary) -> Dictionary:
+	return lifecycle().resource_consequences.admit(lifecycle().health_effects,request)
+func magic_resource_settle(request: Dictionary, result: Dictionary) -> Dictionary:
+	return lifecycle().resource_consequences.settle(lifecycle().health_effects,request,result)
 func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
 	return {"ok":true} if lifecycle().health_effects.outcome_current(event) else unavailable("Current delivered health outcome required.")
 func player_attack_marker(_request: Dictionary) -> Dictionary: return unavailable("Actual physical settlement is required.")

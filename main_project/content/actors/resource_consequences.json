@@ -1,0 +1,19 @@
+{
+  "domain": "actor.resource-consequences",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [{
+    "id": "default",
+    "value": {
+      "schema": "resource-consequences-v1",
+      "npc_depletion": "unsupported",
+      "threat": {"near_metres": 10, "aware_metres": 20, "pursuit": true},
+      "environment": "darkness",
+      "provenance": {
+        "source": "Project-authored native-metre exhaustion-purpose threat baseline under CHAR-022; independent of ordinary rest vetoes. NPC fatigue-depletion remains unsupported by user direction 2026-12-10.",
+        "license": "project-authored",
+        "difference": "Purpose-specific distances and pursuit criteria are explicit replaceable project baseline, not claimed exact classic or DFU distance parity. NPC adapter replacement requires executable owner qualification."
+      }
+    }
+  }]
+}

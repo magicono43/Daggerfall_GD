@@ -19,6 +19,8 @@ var casting: RefCounted
 var enemy_spells: RefCounted
 var health_effects: RefCounted
 var timed_effects: RefCounted
+var conditions: RefCounted
+var resource_consequences: RefCounted
 var recall: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
@@ -178,6 +180,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	gates.changed.connect(func(): _calendar_eligibility += 1)
 	randomness = preload("res://scripts/rule/session_randomness.gd").new(gates, material_provider, self)
 	actors = preload("res://scripts/char/actor_state.gd").new(self)
+	resource_consequences = actors.resource_consequences
+	retiring.connect(resource_consequences.retire)
 	retiring.connect(actors.retire_scope)
 	items = preload("res://scripts/item/construction_owner.gd").new(self)
 	retiring.connect(items.retire_scope)
@@ -195,6 +199,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	casting = preload("res://scripts/magic/casting.gd").new(self)
 	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
 	timed_effects = preload("res://scripts/magic/timed_effects.gd").new(self)
+	conditions = preload("res://scripts/magic/conditions.gd").new(self)
+	retiring.connect(conditions.retire)
 	recall = preload("res://scripts/magic/recall.gd").new(self)
 	retiring.connect(recall.retire)
 	calendar.committed.connect(timed_effects.time_committed)
@@ -204,6 +210,7 @@ func _init(material_provider: Callable = Callable()) -> void:
 	enemies.actor_defeated.connect(enemy_spells.actor_defeated)
 	enemies.actor_defeated.connect(casting.actor_defeated)
 	enemies.actor_defeated.connect(timed_effects.actor_defeated)
+	enemies.actor_defeated.connect(conditions.actor_defeated)
 	retiring.connect(casting.retire)
 	retiring.connect(health_effects.retire)
 	retiring.connect(timed_effects.retire)
@@ -756,7 +763,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if magic.definitions != null: bound_services.append(casting.service_binding())
 	if magic.definitions != null: bound_services.append(health_effects.service_binding())
 	if magic.definitions != null: bound_services.append(timed_effects.service_binding())
-	var physical_binding: Dictionary = _bind_runtime_owner(physical,result.services)
+	if magic.definitions != null: bound_services.append(conditions.service_binding())
+	if magic.definitions != null: bound_services.append(resource_consequences.service_binding())
+	var physical_services: Array = result.services.duplicate()
+	if magic.definitions != null: physical_services.append(conditions.service_binding())
+	var physical_binding: Dictionary = _bind_runtime_owner(physical,physical_services)
 	if not physical_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},physical_binding.kind)
 		_cleanup_scope(_state.session,"failure")
@@ -798,7 +809,9 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},item_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var status_bound: Dictionary = status_info.bind(_state.session,result.services)
+	var status_services: Array = result.services.duplicate()
+	if magic.definitions != null: status_services.append(conditions.service_binding())
+	var status_bound: Dictionary = status_info.bind(_state.session,status_services)
 	if not status_bound.ok:
 		_commit({"ready":false,"phase":"replacement"},"Invalid Status section declaration")
 		_cleanup_scope(_state.session,"failure")
@@ -807,13 +820,16 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		if magic.definitions != null:
 			timed_effects.bind(_state.session)
 			recall.bind(_state.session)
+			conditions.bind(_state.session)
 		var rest_services: Array = result.services.duplicate()
 		if magic.definitions != null: rest_services.append(casting.service_binding())
 		if magic.definitions != null: rest_services.append(health_effects.service_binding())
 		if magic.definitions != null: rest_services.append(timed_effects.service_binding())
+		if magic.definitions != null: rest_services.append(conditions.service_binding())
 		var rest_bound: Dictionary = rest.bind(_state.session,rest_services)
 		var calendar_services: Array = result.services.duplicate()
 		if magic.definitions != null: calendar_services.append(timed_effects.service_binding())
+		if magic.definitions != null: calendar_services.append(resource_consequences.service_binding())
 		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
 		var calendar_bindings: Dictionary = calendar.bind_activities(calendar_services) if rest_bound.ok else rest_bound
 		if not calendar_bindings.ok:
@@ -848,6 +864,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	random_services.append(enemies.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	if magic.definitions != null: random_services.append(health_effects.service_binding())
+	if magic.definitions != null: random_services.append(conditions.service_binding())
 	if spell_binding.available: random_services.append(enemy_spells.service_binding())
 	var activated: Dictionary = randomness.activate(_operation.random_ticket, _state.session, random_services)
 	var activity_bindings := _validate_activity_bindings(result.services)

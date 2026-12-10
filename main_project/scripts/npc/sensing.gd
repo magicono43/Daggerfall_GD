@@ -674,6 +674,11 @@ func history(scope: String, observer: String, target: String) -> Dictionary:
 ## Pure purpose-specific native-metre facts. Pursuit uses simulation memory,
 ## never accelerated calendar decay. No hidden facts reach UI.
 func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
+	return _local_threat(scope,actor,safety,true)
+## Exhaustion uses its own declared criteria, independent of rest vetoes.
+func exhaustion_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
+	return _local_threat(scope,actor,safety,bool(safety.pursuit))
+func _local_threat(scope: String, actor: String, safety: Dictionary, include_pursuit: bool) -> Dictionary:
 	if scope != _scope or not _current(): return failure("rest_facts_unavailable")
 	var core: RefCounted = _core.get_ref()
 	var blocked := false
@@ -693,7 +698,7 @@ func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary
 		var track: Dictionary = _tracks.get(enemy,{}).get(actor,{})
 		var pursuing: bool = track.get("remaining",0) > 0
 		var aware: bool = not track.get("observation",{}).is_empty() and track.get("prior",false)
-		blocked = blocked or distance <= safety.near_metres or pursuing or (aware and distance <= safety.aware_metres)
+		blocked = blocked or distance <= safety.near_metres or (include_pursuit and pursuing) or (aware and distance <= safety.aware_metres)
 	return {"ok":true,"blocked":blocked,"revision":_revision,"relationship_revision":_relationship_revision,"simulation_ns":_elapsed}
 
 func alert(scope: String, dungeon: String) -> Dictionary:

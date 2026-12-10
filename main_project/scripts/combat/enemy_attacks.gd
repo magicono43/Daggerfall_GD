@@ -237,19 +237,24 @@ func _marker(actor: String, s: Dictionary) -> Dictionary:
 	return _deliver(a)
 
 func advance(packet: Dictionary) -> Dictionary:
-	if _real_settlement: _core.get_ref().physical.observe(packet)
-	if _real_settlement and not _busy and packet == _packet and _result.get("pending",false) and _core.get_ref().physical.current(true):
+	var core: RefCounted = _core.get_ref()
+	if _real_settlement: core.physical.observe(packet)
+	if _real_settlement and not _busy and packet == _packet and packet == core._calendar_current and core.calendar.ordinary_interval_settled(packet) and _result.get("pending",false) and core.physical.current(true):
 		# Redeliver only obligations issued in this retained interval. No cadence,
 		# new intent or elapsed time is admitted under a physical/prevention hold.
 		for state: Dictionary in _states.values():
 			if not state.attack.is_empty() and not state.attack.pending.is_empty():
 				var recovered := _deliver(state.attack)
 				if not recovered.ok: return recovered
-		if _core.get_ref().snapshot().status == "dead":
+		if core.snapshot().status == "dead":
 			_result = {"ok":true,"kind":"terminal-obligations-settled"}
 			return _result.duplicate(true)
+		if core.resource_consequences.active():
+			# This exact interval's issued work is consumed. The collapse owns
+			# subsequent time; admitting more cadence here would cross its hold.
+			_result = {"ok":true,"kind":"resource-obligations-settled"}
+			return _result.duplicate(true)
 	if _busy or not current(): return failure("attack_ineligible_or_stale")
-	var core: RefCounted = _core.get_ref()
 	# Exact retained replay may cross a pause/focus eligibility generation. It
 	# cannot cross another TIME packet, modify input, progress twice or reroll.
 	var replay: bool = (packet == _packet and packet == core._calendar_current) or core.enemy_spells.settled_interval(packet)
@@ -280,6 +285,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		var value := _advance_actor(actor)
 		results[actor] = value
 		if not value.ok: _busy = false; return value
+		if core.resource_consequences.active(): break
 	_busy = false
 	_result = {"ok":true,"actors":results}
 	return _result.duplicate(true)

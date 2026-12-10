@@ -1,0 +1,1687 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "drain-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Strength",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-strength.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Strength",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-strength",
+            "variant": "drain-strength.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Strength",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-strength.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Strength",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-strength",
+            "variant": "heal-strength.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Strength",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-strength.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-strength",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Strength",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-strength",
+            "variant": "transfer-strength.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Intelligence",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-intelligence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Intelligence",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-intelligence",
+            "variant": "drain-intelligence.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Intelligence",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-intelligence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Intelligence",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-intelligence",
+            "variant": "heal-intelligence.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Intelligence",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-intelligence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-intelligence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Intelligence",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-intelligence",
+            "variant": "transfer-intelligence.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Willpower",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-willpower.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Willpower",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-willpower",
+            "variant": "drain-willpower.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Willpower",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-willpower.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Willpower",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-willpower",
+            "variant": "heal-willpower.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Willpower",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-willpower.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-willpower",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Willpower",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-willpower",
+            "variant": "transfer-willpower.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Agility",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-agility.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Agility",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-agility",
+            "variant": "drain-agility.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Agility",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-agility.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Agility",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-agility",
+            "variant": "heal-agility.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Agility",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-agility.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-agility",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Agility",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-agility",
+            "variant": "transfer-agility.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Endurance",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-endurance.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Endurance",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-endurance",
+            "variant": "drain-endurance.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Endurance",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-endurance.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Endurance",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-endurance",
+            "variant": "heal-endurance.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Endurance",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-endurance.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-endurance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Endurance",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-endurance",
+            "variant": "transfer-endurance.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Personality",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-personality.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Personality",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-personality",
+            "variant": "drain-personality.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Personality",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-personality.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Personality",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-personality",
+            "variant": "heal-personality.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Personality",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-personality.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-personality",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Personality",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-personality",
+            "variant": "transfer-personality.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Speed",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-speed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Speed",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-speed",
+            "variant": "drain-speed.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Speed",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-speed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Speed",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-speed",
+            "variant": "heal-speed.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Speed",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-speed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-speed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Speed",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-speed",
+            "variant": "transfer-speed.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drain Luck",
+        "provider": "magic.attribute-drain",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "drain-luck.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-drain-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drain Luck",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "drain-luck",
+            "variant": "drain-luck.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Restore Luck",
+        "provider": "magic.attribute-repair",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-luck.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Restore Luck",
+        "variant": "native-attribute",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-luck",
+            "variant": "heal-luck.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Luck",
+        "provider": "magic.attribute-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "transfer-luck.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-luck",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Luck",
+        "variant": "native-attribute",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-luck",
+            "variant": "transfer-luck.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 6,
+                "base_max": 6,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    }
+  ]
+}

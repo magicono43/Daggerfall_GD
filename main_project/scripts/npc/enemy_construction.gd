@@ -389,6 +389,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if was_available and core.combat != null: core.combat.actor_unavailable(self,s.request.session,s.actor)
 	if was_available and core.enemy_spells != null: core.enemy_spells.actor_unavailable(s.request.session,s.actor)
 	if was_available and core.timed_effects != null: core.timed_effects.actor_removed(s.request.session,s.actor)
+	if was_available and core.conditions != null: core.conditions.actor_removed(s.request.session,s.actor)
 	if was_available and core.magic != null: core.magic.release_npc(self,s.request.session,s.actor)
 	if was_available and phase != "retired" and core.physical != null: core.physical.actor_unavailable(self,s.request.session,s.actor)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before

@@ -287,7 +287,7 @@ func refresh() -> void:
 		retire(scope)
 		_refreshing = false
 		return
-	var state := {"current":projection.current,"maximum":projection.maximum,"breath":projection.breath,"effects_revision":_effects_revision,"viewport":area,"control_height":_status.get_combined_minimum_size().y}
+	var state := {"current":projection.current,"maximum":projection.maximum,"fatigue_scale":projection.fatigue_scale,"breath":projection.breath,"effects_revision":_effects_revision,"viewport":area,"control_height":_status.get_combined_minimum_size().y}
 	if state == _last:
 		_model.vitals = projection.duplicate(true)
 		_refreshing = false
@@ -298,7 +298,11 @@ func refresh() -> void:
 		var amount: int = projection.current.get(id,0) if id != "breath" else projection.breath.reserve
 		_bars[id].value = clampf(float(amount)/maximum,0,1)*100 if maximum > 0 else 0.0
 		var target: Dictionary = _configuration.targets[id]
-		_labels[id].text = "%s  %d / %d" % [target.label,amount,maximum]
+		if id == "fatigue":
+			# CHAR retains internal units. Display six decimals so one internal64
+			# unit remains visible, while full displayed points omit trailing zeros.
+			_labels[id].text = "%s  %s / %s" % [target.label,String.num(float(amount)/float(projection.fatigue_scale),6).trim_suffix(".0"),String.num(float(maximum)/float(projection.fatigue_scale),6).trim_suffix(".0")]
+		else: _labels[id].text = "%s  %d / %d" % [target.label,amount,maximum]
 		_labels[id].tooltip_text = _labels[id].text
 		var shown: bool = target.visible and (id != "breath" or projection.breath.visible)
 		_bars[id].visible = shown and _configuration.view in ["minimal","stock-bars"] and target.format == "bar"

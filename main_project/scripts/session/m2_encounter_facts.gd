@@ -51,7 +51,7 @@ func _pair(r: Dictionary, first: String, second: String) -> Dictionary:
 	return {"a":actors.encounter_capabilities(_scope,r.get(first,"")),"b":actors.encounter_capabilities(_scope,r.get(second,"")),"context":context}
 func physical_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"interrupt":false,"provenance":"Actual CHAR voluntary state; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary and not (r.get("resource_target_continuation",false) and a.fatigue_only_disabled),"interrupt":false,"provenance":"Actual CHAR voluntary state and exact admitted resource target continuation"} if a.ok else a
 func player_attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
 	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"climbing":_shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"casting":_core.get_ref().casting.casting(r.actor),"ready_spell":_core.get_ref().casting.readied(r.actor),"disabled":not a.voluntary,"provenance":"Actual CHAR/MOVE/MAGIC; validated no-effects encounter"} if a.ok else a
@@ -161,7 +161,7 @@ func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	# is not a new hostile action; the separate source-admission consequence
 	# classifies a fresh/extended hostile source after its initial intake settles.
 	if event.get("periodic",false) and core.sensing.protects(event.target,event.caster): return {"ok":true}
-	var hostile: bool = event.action in ["damage","paralysis","silence"] and event.actual > 0
+	var hostile: bool = event.get("hostile",true) and event.action in ["damage","paralysis","silence","drain-attribute","poison","disease"] and event.actual > 0
 	if event.action == "damage-over-time": hostile = event.get("accepted",false) and int(event.modified) > 0
 	if not hostile or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
 	# Accepted independent payloads retain source attribution after the original

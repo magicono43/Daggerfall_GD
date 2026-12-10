@@ -1,0 +1,67 @@
+{
+  "domain": "magic.conditions",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "disease-rat-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {
+          "model": "exposure-disease-rat-hit"
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "disease-bat-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {
+          "model": "exposure-disease-bat-hit"
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "disease-zombie-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {
+          "model": "exposure-disease-zombie-hit"
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "disease-mummy-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {
+          "model": "exposure-disease-mummy-hit"
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    }
+  ]
+}

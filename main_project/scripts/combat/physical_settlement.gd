@@ -27,6 +27,8 @@ var _frequency_retirement := {} # Only actors whose current delivery must close 
 var _elapsed_ns := 0
 var _last_packet := {}
 var _busy := false
+var _effect_dispatch := {} # Synchronous exact phase proof; never SAVE/history.
+var _effect_release := {}
 var _visuals: WeakRef
 var _cue_results := {}
 var _impulse_issued := {}
@@ -130,6 +132,21 @@ func cost_current(request: Dictionary) -> bool: return current(true) and _costs.
 func practice_current(request: Dictionary) -> bool: return current(true) and _practice.get(request.get("operation"),{}) == request
 func wear_current(request: Dictionary) -> bool: return current(true) and _wear_issued.get(request.get("operation"),{}) == request
 func impulse_current(request: Dictionary) -> bool: return current(true) and _impulse_issued.get(request.get("operation"),{}) == request
+func effect_request_current(owner: Object, request: Dictionary, releasing := false) -> bool:
+	var proof: Dictionary = _effect_release if releasing else _effect_dispatch
+	return current(true) and proof.get("owner") == owner and proof.get("request") == request
+## The collapse owner needs only the parent component still owed its physical
+## result. Capture this during the exact synchronous contact dispatch.
+func resource_handoff_context(owner: Object, request: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().conditions or not effect_request_current(owner,request): return {}
+	for s: Dictionary in _targets.values():
+		var component: Dictionary = s.get("component",{})
+		if component.get("requests",{}).get(request.phase) == request and component.get("id") == request.component:
+			return {"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"component":component.id}
+	return {}
+
+func _resource_target(s: Dictionary) -> bool:
+	return _core.get_ref().resource_consequences.physical_continuation(self,_scope,s.id,s.get("component",{}).get("id",""),s.request.target)
 
 func _callback(provider: Object, method: String, request: Dictionary) -> Dictionary:
 	if not is_instance_valid(provider) or not provider.has_method(method): return fail("physical_provider_unavailable")
@@ -140,19 +157,21 @@ func _callback(provider: Object, method: String, request: Dictionary) -> Diction
 	OS.remove_logger(monitor)
 	if _scope != captured_scope or not current(true) or not monitor.errors.is_empty() or not value is Dictionary or not _core.get_ref()._plain_data(value): return fail("physical_provider_failure")
 	return value
-func _restrictions(actor: String) -> Dictionary:
-	var r := _callback(_provider.get_ref(),"physical_restrictions",{"session":_scope,"actor":actor})
+func _restrictions(actor: String, resource_target := false) -> Dictionary:
+	var request := {"session":_scope,"actor":actor}
+	if resource_target: request["resource_target_continuation"] = true
+	var r := _callback(_provider.get_ref(),"physical_restrictions",request)
 	if not r.get("ok",false): return r
 	if not E.keys(r,["ok","paralyzed","disabled","interrupt","provenance"]) or not r.provenance is String or r.provenance.is_empty(): return fail("invalid_physical_restrictions")
 	for key in ["paralyzed","disabled","interrupt"]:
 		if typeof(r[key]) != TYPE_BOOL: return fail("invalid_physical_restrictions")
 	return {"ok":true,"eligible":not r.paralyzed and not r.disabled and not r.interrupt}
-func _living(actor: String) -> Dictionary:
+func _living(actor: String, resource_target := false) -> Dictionary:
 	var v: Dictionary = _core.get_ref().actors.vital_projection(_scope,actor)
 	if not v.ok: return {"ok":true,"eligible":false,"reason":"actor-removed"}
 	if v.zero_health: return {"ok":true,"eligible":false,"reason":"actor-dead"}
 	if actor != _core.get_ref().player_actor and not _core.get_ref().enemies.sensory_actor(_scope,actor).ok: return {"ok":true,"eligible":false,"reason":"actor-retired"}
-	return _restrictions(actor)
+	return _restrictions(actor,resource_target)
 func _geometry(layout: Dictionary) -> Dictionary:
 	var p: Node3D = _core.get_ref().enemies.placement
 	if not is_instance_valid(p) or not is_instance_valid(p.assembly): return fail("physical_geometry_unavailable")
@@ -171,6 +190,14 @@ func _allowed(s: Dictionary) -> bool:
 		if token != 0:
 			var name: String = "CHAR:vitals:"+actor
 			names.append(name); tokens[name] = token
+	if _resource_target(s):
+		var collapse: RefCounted = core.resource_consequences
+		var holds: Dictionary = collapse.physical_holds(self,_scope,s.id,s.component.id,s.request.target)
+		var name: String = preload("res://scripts/time/calendar_clock.gd").activity_hold_owner(collapse.ID)
+		names.append(name); tokens[name] = holds.activity
+		var vital_name: String = "CHAR:vitals:"+s.request.target
+		var vital_token: int = holds.vital
+		if vital_token != 0: names.append(vital_name); tokens[vital_name] = vital_token
 	return not core.gates.blocked_except_scoped("simulation",names,_scope,tokens)
 func _recovery(s: Dictionary, result: Dictionary) -> Dictionary:
 	if s.request.session == _scope and current(true) and s.get("hold",0) == 0: s.hold = _core.get_ref().gates.acquire("COMBAT:physical:"+s.id,_scope,["simulation","input","save"])
@@ -351,7 +378,7 @@ func _valid(s: Dictionary, broken_source_allowed := false) -> Dictionary:
 	var geometry := _geometry(s.request.layout)
 	if not geometry.ok or not geometry.eligible: return geometry
 	for actor in [s.request.actor,s.request.target]:
-		var living := _living(actor)
+		var living := _living(actor,actor == s.request.target and _resource_target(s))
 		if not living.ok or not living.eligible: return living
 	if not broken_source_allowed:
 		var source := source_valid(s.request.actor,s.request.source)
@@ -655,7 +682,9 @@ func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 	var entry := {"provider":policy.value.provider,"request":request}
 	if request.skip.is_empty() and entry not in s.effect_requests: s.effect_requests.append(entry)
 	if not request.skip.is_empty(): return {"ok":true,"kind":request.skip}
+	_effect_dispatch = {"owner":binding.get_ref(),"request":request}
 	var result := _callback(binding.get_ref(),"physical_phase",request)
+	_effect_dispatch.clear()
 	if not result.get("ok",false): return result
 	if not E.keys(result,["ok","session","operation","phase","kind","pending_physical","receipt"]) or result.session != _scope or result.operation != request.operation or result.phase != phase or result.kind not in ["applied","resisted"] or not Rule.integer(result.pending_physical,0,1000000000) or not result.receipt is Dictionary or result.receipt.is_empty() or (phase != "strike" and result.pending_physical != request.Dp): return fail("invalid_physical_phase_receipt")
 	if _fault(s,"after_"+phase+"_commit"): return fail("physical_effect_ack_lost")
@@ -798,7 +827,9 @@ func release_target(owner: Object, id: String) -> Dictionary:
 	for entry: Dictionary in s.get("effect_requests",[]):
 		var binding: WeakRef = _effects.get(entry.provider)
 		if binding == null or not is_instance_valid(binding.get_ref()): return fail("required_physical_phase_provider")
+		_effect_release = {"owner":binding.get_ref(),"request":entry.request}
 		var result := _callback(binding.get_ref(),"release_physical_phase",entry.request)
+		_effect_release.clear()
 		if typeof(result.get("ok")) != TYPE_BOOL or not result.ok: return fail("physical_phase_release_pending")
 	for request: Dictionary in s.get("vital_requests",[]): _issued.erase(request.operation)
 	for request: Dictionary in s.get("wear_requests",[]): _wear_issued.erase(request.operation)
@@ -809,6 +840,7 @@ func release_target(owner: Object, id: String) -> Dictionary:
 		_cue_results.erase(cue_id)
 		if _visuals != null and is_instance_valid(_visuals.get_ref()): _visuals.get_ref().release_cue(self,s.request.target,cue_id)
 	core.sensing.release_combat_outcome(self,id)
+	core.resource_consequences.release_physical(self,_scope,id)
 	_targets.erase(id)
 	_retire_frequency()
 	operation_released.emit(id)

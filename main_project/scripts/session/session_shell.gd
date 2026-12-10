@@ -343,6 +343,13 @@ func advance_calendar(delta: float) -> bool:
 		core.rest.advance(delta,rest_view != null and rest_view.active() and quit_phase.is_empty())
 		if not core.rest.active() and not quit_phase.is_empty(): advance_shutdown()
 		return false # No ordinary interval or MOVE debt for a rest-owned frame.
+	if core.resource_consequences.active() and (not core.calendar.pending() or core.resource_consequences.owns_calendar()):
+		var collapse: Dictionary = core.resource_consequences.progress()
+		var state: Dictionary = core.resource_consequences.projection()
+		message = state.get("reason","") if collapse.ok else collapse.get("reason","Exhaustion requires recovery.")
+		if not collapse.ok: core.diagnostic.emit(message)
+		schedule_render()
+		return false # Protected collapse owns this frame; no ordinary MOVE interval.
 	var phase_started := Time.get_ticks_usec()
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
 	# composed clock is required before any eligible physical work can follow.

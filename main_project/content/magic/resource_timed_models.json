@@ -1,0 +1,135 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "regenerate-fatigue",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "regeneration",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          },
+          "dispellable": true,
+          "pool": "fatigue",
+          "unit": "display-points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-fatigue-over-time",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "damage-over-time",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          },
+          "dispellable": true,
+          "pool": "fatigue",
+          "unit": "display-points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "regenerate-magicka",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "regeneration",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          },
+          "dispellable": true,
+          "pool": "magicka",
+          "unit": "points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-magicka-over-time",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "damage-over-time",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          },
+          "dispellable": true,
+          "pool": "magicka",
+          "unit": "points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    }
+  ]
+}

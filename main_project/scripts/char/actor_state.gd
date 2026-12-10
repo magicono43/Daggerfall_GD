@@ -7,6 +7,7 @@ const SCHEMA := "actor-state-v1"
 const MAXIMUM := 1000000000
 var definitions: RefCounted
 var rest: RefCounted
+var resource_consequences: RefCounted
 var _core: WeakRef
 var magic_modifiers: RefCounted = preload("res://scripts/char/magic_modifiers.gd").new(self)
 var _actors: Dictionary = {}
@@ -40,7 +41,8 @@ func encounter_capabilities(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var record: Dictionary = _actors[actor].record
 	if not qualified_magic_sources(record) or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
-	return {"ok":true,"living":record.current.health != 0,"voluntary":record.current.health != 0 and record.current.fatigue != 0 and Activity.unresolved(record) == 0 and record.get("lethal",{}).get("active",{}).is_empty()}
+	var otherwise_ready: bool = record.current.health != 0 and Activity.unresolved(record) == 0 and record.get("lethal",{}).get("active",{}).is_empty()
+	return {"ok":true,"living":record.current.health != 0,"voluntary":otherwise_ready and record.current.fatigue != 0,"fatigue_only_disabled":otherwise_ready and record.current.fatigue == 0}
 var _bindings: Dictionary = {}
 var _operation: Dictionary = {}
 var _serial := 0
@@ -365,6 +367,7 @@ func acknowledge_activity(owners: Dictionary, request: Dictionary, result: Dicti
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
 	rest = preload("res://scripts/char/rest_recovery.gd").new(self)
+	resource_consequences = preload("res://scripts/char/resource_consequences.gd").new(self)
 	protection = preload("res://scripts/char/equipment_protection.gd").new(self)
 	activity = Activity.new(self)
 	lethal = preload("res://scripts/char/lethal_events.gd").new(self)
@@ -921,6 +924,7 @@ func presentation_projection(scope: String, actor: String) -> Dictionary:
 	if _enemy_candidates.has(actor): return fail("Enemy presentation uses the NPC construction projection.","unsupported")
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
+	view["fatigue_scale"] = _policy.value.fatigue_scale
 	var record: Dictionary = _actors[actor].record
 	var holding: bool = record.get("activity",{}).get("breath",{}).get("holding",false)
 	var reserve: int = record.breath.reserve if record.breath.reserve != null else 0
@@ -1159,7 +1163,7 @@ func acknowledge_vital(owner: Object, raw: Variant) -> Dictionary:
 	if not record.get("lethal",{}).get("active",{}).is_empty() and record.revision >= MAXIMUM-1: return fail("Revision reserved for pending lethal settlement.","overflow")
 	var receipt: Dictionary = record.get("vitals",{}).get("receipts",{}).get(request.caller,{}).get(request.operation,{})
 	if receipt.is_empty() or receipt.request != request: return fail("Unknown or changed operation.")
-	if not receipt.result.continuation_allowed and not (receipt.result.ok and Activity.settled(record,request.caller,request.operation)): return fail("Intake cannot continue; rejected or unresolved outcome.","unavailable")
+	if not receipt.result.continuation_allowed and not (receipt.result.ok and (Activity.settled(record,request.caller,request.operation) or resource_consequences.handed(request))): return fail("Intake cannot continue; rejected or unresolved outcome.","unavailable")
 	if not receipt.acknowledged:
 		if record.revision >= MAXIMUM: return fail("Actor revision exhausted.","overflow")
 		receipt.acknowledged = true
@@ -1223,11 +1227,28 @@ func release_vital(owner: Object, request: Dictionary) -> Dictionary:
 			var t: Dictionary = state.transitions[id]
 			if t.context.get("caller") != request.caller or t.context.get("operation") != request.operation: continue
 			if t.pending:
-				if not Activity.settled(record,request.caller,request.operation): return fail("Vital consequence remains unresolved.")
+				if not Activity.settled(record,request.caller,request.operation) and not resource_consequences.handed(request): return fail("Vital consequence remains unresolved.")
 				state.pending_count -= 1
-				record.activity.resolved_count -= 1
+				if Activity.settled(record,request.caller,request.operation): record.activity.resolved_count -= 1
 			state.transitions.erase(id)
 		state.receipts[request.caller].erase(request.operation)
 		if state.receipts[request.caller].is_empty(): state.receipts.erase(request.caller)
 		state.receipt_count -= 1
+		resource_consequences.release_source(request)
+		_sync_vital_hold(request.actor)
 	return lethal.release_completed(request)
+
+## Recovery belongs to CHAR; the coordinator proves one completed protected hour.
+func complete_resource_collapse(owner: Object, actor: String, context: Dictionary) -> Dictionary:
+	if owner != resource_consequences or not owner.recovery_current(actor) or not _actors.has(actor): return fail("Exact completed collapse recovery required.")
+	var begun := _begin(_actors[actor].record.session,{},actor)
+	if not begun.ok: return begun
+	var prepared: Dictionary = activity.prepare()
+	if not prepared.ok: return _end(prepared)
+	var record: Dictionary = _actors[actor].record
+	if _motion_custody.has(actor) or not activity.pending.is_empty() or Activity.unresolved(record) > 0: return _end(fail("Performed activity and source intake must settle before collapse recovery."))
+	var result: Dictionary = activity.recover(record,context,context.revision)
+	if result.ok:
+		record.revision += 1
+		_sync_vital_hold(actor)
+	return _end(result)

@@ -36,7 +36,7 @@ func bind(owner: RefCounted, providers: RefCounted) -> void:
 func _health_applied(event: Dictionary) -> void:
 	# A current, committed MAGIC result drives presentation only. Delivery owns
 	# once-only notification; this adds no cue receipt/history or gameplay effect.
-	if event.get("session") != _scope or event.get("action") != "damage" or int(event.get("actual",0)) <= 0 or not core.health_effects.outcome_current(event) or not instances.has(event.target): return
+	if event.get("session") != _scope or event.get("action") != "damage" or event.get("pool","health") != "health" or int(event.get("actual",0)) <= 0 or not core.health_effects.outcome_current(event) or not instances.has(event.target): return
 	if not core.enemies.visual_actor(_scope,event.target).ok: return
 	instances[event.target].cue = "death" if event.death else "hurt"
 	instances[event.target].cue_ns = 0

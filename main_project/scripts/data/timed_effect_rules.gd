@@ -15,7 +15,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Timed profiles required."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["timed.json","defense_models.json","counter_models.json","utility_models.json","movement_models.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["timed.json","defense_models.json","counter_models.json","utility_models.json","movement_models.json","resource_timed_models.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
@@ -33,6 +33,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p is Dictionary and p.has("dispellable"): fields.append("dispellable")
 		if p is Dictionary and p.has("curable"): fields.append("curable")
 		if p is Dictionary and p.get("action") in PERIODIC: fields.append("pulse")
+		if p is Dictionary and p.get("action") in PERIODIC:
+			if p.has("pool"): fields.append("pool")
+			if p.has("unit"): fields.append("unit")
 		if p is Dictionary and p.get("action") == "shield": fields.append("shield")
 		if p is Dictionary and p.get("action") == "elemental-resistance": fields.append("element")
 		if not D.keys(p,fields) or p.action not in ACTIONS or p.school not in preload("res://scripts/data/casting_rules.gd").SCHOOLS or p.recipients not in ["living-any","living-self","living-others"] or not D.N.integer(p.save_modifier,-1000000,1000000) or not D.IDs.valid_id(p.timing) or p.stacking not in POLICIES or not D.N.integer(p.maximum_units,1,1000000) or not D.N.integer(p.warning_units,0,p.maximum_units) or not D.N.integer(p.cap_bonus,0,1000000): return "Explicit supported timed family required."
@@ -48,6 +51,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			var reason: String = preload("res://scripts/data/utility_rules.gd").reason(p)
 			if not reason.is_empty(): return reason
 		if p.action in PERIODIC and (not D.keys(p.pulse,["interval_units","magnitude","defense"]) or not D.N.integer(p.pulse.interval_units,1,1000000) or p.pulse.magnitude not in ["per-tick","fixed"] or p.pulse.defense != "retained"): return "Periodic health requires a positive interval, explicit magnitude policy and admission-time retained defense; recurring saves are not qualified."
+		if p.action in PERIODIC:
+			var reason: String = preload("res://scripts/magic/resource_effects.gd").reason(p)
+			if not reason.is_empty(): return reason
 		if p.action == "elemental-resistance" and p.element not in D.ELEMENTS: return "Declared supported resistance element required."
 		if p.action == "shield":
 			if not D.keys(p.shield,["coverage","refill","depletion","priority","ai_refill_percent"]) or not D.strings(p.shield.coverage,["physical","magic","fall"]) or p.shield.coverage.is_empty() or p.shield.refill not in ["top-up","none"] or p.shield.depletion not in ["expire","retain"] or not D.N.integer(p.shield.priority,-1000000,1000000) or not D.N.integer(p.shield.ai_refill_percent,0,100): return "Complete supported Shield coverage/refill/depletion/order/AI policy required."

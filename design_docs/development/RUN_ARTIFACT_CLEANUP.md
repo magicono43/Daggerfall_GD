@@ -1,3 +1,30 @@
+## 2026-12-10 resource/stat effects and ordinary conditions
+
+The [combined increment ledger](evidence/MAGIC-RESOURCES-CONDITIONS-2026-12-10.md)
+links exact resource, attribute, condition and exhaustion reports and retention
+audits. Root exhaustion compacted18 owned inactive roots:338 disposable payload
+files /1,708,271 logical bytes removed after verifying332 archived unique-input
+members and145 retained evidence hashes. Resource compacted29 roots, removing632
+files /4,304,366 gross bytes after verifying614 archive members and238 evidence
+hashes. Attribute removed12 shader caches /1,636,480 bytes from28 exact roots and
+independently verified858 retained files. Condition removed6 shader caches
+/818,240 logical bytes from38 exact roots, preserving and SHA-verifying1,215
+files /10,085,509 logical bytes; allocated size was not measured. No copied
+project or Windows export was created.
+
+Exact path containment/no-reparse checks, closed owned-process evidence, verified
+archives and native PowerShell removal protected retained inputs. Reports,
+original failures, source/fixture identities, reviewed captures and recoverable
+mod/settings/native inputs remain. Unrelated roots, real player storage,
+source/reference/base/external data and installed tools were excluded.
+
+The initial clean checkout's incidental editor-generated metadata was separately
+undone:260 untracked script UID files and one untracked shader UID, all created
+during this task, with source siblings and tracked metadata preserved. Original
+bytes/hashes are recoverable from `magic-exhaustion-dev/` cleanup manifests.
+All521 tracked script UID files remain. No engine was active during this removal.
+Comprehensive/export and parent acceptance gates remain deferred.
+
 ## 2026-12-10 remaining countermagic, utility and magical movement
 
 The [combined delivery ledger](evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md)

@@ -292,6 +292,10 @@ No additional effect or runtime scripting capability is implied.
 
 ## Periodic health
 
+The [resource extension](../../../design_docs/development/MAGIC_RESOURCE_EFFECTS_CONTRACT.md)
+also supports fatigue and magicka with explicit pool/input units. Earlier
+health-only limits describe the original increment.
+
 `regenerate-health` and `damage-health-over-time` use first-party providers
 `magic.timed-regeneration` / `magic.timed-damage-over-time` 1.0.0. Both require
 duration and magnitude, with all five ordinary delivery modes and supported
@@ -304,7 +308,9 @@ A periodic model adds `pulse: {"interval_units":1,"magnitude":"per-tick",
 "defense":"retained"}`. Interval and duration independently use the selected
 timing profile's units. `magnitude` also accepts `fixed`, retaining the initial
 raw magnitude. Defense is admission-time retained percentage only in this slice;
-recurring saves and other pools reject explicitly. Supported stacking policies
+recurring saves reject explicitly. The December 10 resource increment adds
+explicit selected-pool/unit profiles below; the initial health-only delivery is
+historical. Supported stacking policies
 and clock alternatives use the existing timed interface, including independent
 stacks, replacement, refresh, strongest suppression and explicit simulated freeze.
 Add aliases by supplying matching effect definition, model and casting cost school;
@@ -315,7 +321,113 @@ boundaries, with no cleanup payload. Extension/refresh preserves phase and power
 without another initial payload. Suppressed sources age without missed-tick
 backlog. Tick magnitude uses captured caster level, not later caster stats; no
 new casting payment/practice or projectile/impact replay occurs for a pulse.
-Native `magic-timed-native-v3` preserves current next phase and source context;
+Current native `magic-timed-native-v5` preserves next phase, source context and
+persistent signed attribute sources. The original periodic-only v3 format is
+historical;
 unsupported older timed payloads or changed required profiles reject before
 replacement, without guessed migration or replay. See the
 [periodic owner contract](../../../design_docs/development/MAGIC_PERIODIC_EFFECTS_CONTRACT.md).
+
+## Resource pools and paired transfer
+
+Immediate models in `resource_health_models.json` use `magic.health` and
+`magic.resource-damage`, `magic.resource-heal` or `magic.resource-transfer`.
+Periodic resource models in `resource_timed_models.json` retain the existing
+regeneration/damage-over-time providers. Model `pool` and `unit` must be declared
+together: health/magicka use `points`; fatigue uses `display-points` (one conversion
+by 64 after admission) or `internal-64`. Magnitude stays in that declared input unit
+in authored settings and active periodic context. CHAR outcomes always identify
+the authoritative unit. Immediate duration is unsupported.
+Vitals numbers use CHAR's `fatigue_scale` for displayed fatigue, preserving
+fractions down to one internal unit. Choosing an effect's `internal-64` input
+changes its magnitude unit; it does not redefine the UI scale or stored pools.
+
+A transfer additionally requires `transfer: {"numerator":1,"denominator":1,
+"missing_receiver":"reject"}`. Recovery is floored `actual loss * numerator /
+denominator`, capped by current same-pool receiver capacity. Supported numerator
+is 0..1000 and denominator 1..1000. Baseline 1/1 uses actual settled target loss;
+full receiver discards excess without weakening the target attack. Explicit
+`missing_receiver:"damage-only"` is the supported alternative to baseline reject.
+Receiver absence after target settlement grants no recovery and does not repeat
+loss. Arbitrary cross-pool callbacks and linked fortification are unsupported.
+
+Add matching effect definition, model, cost school and variant settings to author
+a new supported resource identity. Package/loose overrides retain normal
+precedence and whole-value nested patch semantics. Unknown pool/unit combinations
+reject the entire candidate. `transfer-magicka` supplies the executable extension
+without a claimed vanilla/starter spell; a mod may author its own spell using it.
+See the [resource contract](../../../design_docs/development/MAGIC_RESOURCE_EFFECTS_CONTRACT.md)
+for phase/retry, native safe-boundary and real exhaustion handoff details.
+
+## Ordinary poison and disease
+
+`condition_profiles.json`, `condition_models.json` and `condition_contacts.json`
+publish the `magic.conditions` domain (`magic-conditions-v1`). A lifecycle has
+stable identity, poison/disease family, actor categories/minimum level, calendar
+or gameplay clock, advance/freeze simulation policy, units/alignment/onset,
+cadence and finite applications or until-cured lifetime. Ordered payloads name
+health/magicka/fatigue or an attribute; all ranges are inclusive. Pool units are
+`points` or fatigue `internal-sixty-fourths`; explicit scale64 converts a poison
+display-point draw once. The CHAR request maps that fatigue descriptor to
+canonical `internal-64` with no second conversion. Pool payloads require
+`healable:true`: they change ordinary resource state, without a protected loss
+or source-only resource repair policy. Attribute bonuses require `healable:false` and end with
+their condition; negative healable penalties use the shared source repair owner.
+
+An exposure model declares weighted eligible lifecycle candidates and one binary
+save type; positive retained resistance admits the full lifecycle. Its matching
+effect definition and cost must agree with `magic.condition-poison` or
+`magic.condition-disease`. Cures use `magic.condition-cure-poison` or
+`magic.condition-cure-disease`, ordinary Chance, and a profile selector (empty
+means all eligible ordinary conditions in that family). New stable IDs and labels
+need no classic enum slot. Unsupported schema/timing/unit combinations reject
+the candidate; absent required profiles never silently become another illness.
+
+Same-profile default exposure is redundant during waiting, active and residual
+phases. Independent instances and replacement are explicit alternatives; dose
+accumulation/refresh and coating delivery are unsupported. Knowledge declares
+hidden/symptomatic/identified initial state, symptom text and tick identification.
+Getters never roll progression or diagnose hidden incubation.
+
+Contact records bind a physical phase ID to an exposure model. COMBAT owns the
+actual monster strike, positive-D0 qualification and activation chance; MAGIC owns
+the binary save and lifecycle. Explicit poison/disease save types both use DFU's
+compound DiseaseOrPoison ward (native `poison`) once before the binary save;
+visual spell element does not replace that classification. Physical contacts
+cannot use a spell-only save type and never invoke absorption/reflection.
+Rat5% and giant bat2% use DFU's ordinary disease
+list B. Zombie/mummy lists are retained for future adapters; no new archetype or
+transformation mechanism is implied. All baseline source choices and intentional
+differences are recorded per entry. Native `ordinary-conditions-native-v1`
+requires current matching profiles/contact mappings and timed v5 source links.
+See the [condition contract](../../../design_docs/development/MAGIC_CONDITIONS_CONTRACT.md).
+
+## Persistent attribute damage and repair
+
+`attribute_models.json` publishes `magic.attribute` profiles (`magic-attribute-v1`)
+for `drain-attribute`, `heal-attribute` and `transfer-attribute`, paired with
+`attribute_spells.json` and `attribute_costs.json`. A model explicitly names the
+attribute, school, recipients, save modifier, `healable`, `ordinary_limit`,
+`dispellable` and `repair_order` (`oldest` or `newest`). Nested patches replace
+the whole value; preserve required fields. New effect identities require matching
+executable provider, model and cost school. Unknown fields/attributes or a reserved
+provider without its model reject the complete candidate.
+
+Default ordinary drain persists until repair/removal and caps combined ordinary
+damage at permanent minus one. `ordinary_limit:false` permits source-owned
+condition-like penalties within CHAR's safe domains. Repair consumes only
+eligible negative contributions, never positive bonuses or permanent values.
+Transfer uses actual newly admitted target damage as a matching-attribute repair
+budget for its living caster; healthy casters receive no bonus. Different entries
+retain their own source/application order, including repeated effects in one
+authored spell, while Dispel groups their shared cast bundle. Explicit protected
+entries and condition-owned causes survive ordinary Dispel.
+
+Current source/aggregate-domain limits settle as ordinary zero addition with
+existing state intact; at most 128 contributions per actor are supported.
+Repair/removal frees source space. Current timed and signed attribute rows are
+published coherently through CHAR, including derived capacity clamps without
+refill. Native v5 requires current matching models and source provenance, with
+no implicit migration or replay. Optional linked fortification, timed-drain
+profiles and NPC permanent-assignment changes are unsupported. See the
+[attribute contract](../../../design_docs/development/MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md).

@@ -29,7 +29,7 @@ class Laboratory:
 	func set_pool(actor: String, pool: String, amount: int) -> Dictionary:
 		var c: RefCounted = core.get_ref(); var v: Dictionary = c.actors.vital_projection(c.snapshot().session,actor)
 		serial += 1
-		request = {"schema":"vital-intake-v1","session":c.snapshot().session,"actor":actor,"caller":"casting-laboratory","operation":"lab-"+str(serial),"content":v.content,"revision":v.revision,"pool":pool,"unit":"points","action":"spend" if v.current[pool] > amount else "recover","amount":absi(int(v.current[pool])-amount),"attribution":{"source":"controlled-laboratory","cause":"fixture","component":pool}}
+		request = {"schema":"vital-intake-v1","session":c.snapshot().session,"actor":actor,"caller":"casting-laboratory","operation":"lab-"+str(serial),"content":v.content,"revision":v.revision,"pool":pool,"unit":v.units[pool],"action":"spend" if v.current[pool] > amount else "recover","amount":absi(int(v.current[pool])-amount),"attribution":{"source":"controlled-laboratory","cause":"fixture","component":pool}}
 		var out: Dictionary = c.actors.vital_intake(self,request)
 		if out.ok: c.actors.acknowledge_vital(self,request); c.actors.release_vital(self,request)
 		request.clear(); return out

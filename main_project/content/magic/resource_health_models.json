@@ -1,0 +1,162 @@
+{
+  "domain": "magic.health",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "damage-fatigue",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "damage",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "pool": "fatigue",
+          "unit": "display-points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "heal-fatigue",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "heal",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "pool": "fatigue",
+          "unit": "display-points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-magicka",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "damage",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "pool": "magicka",
+          "unit": "points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "heal-magicka",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "heal",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "pool": "magicka",
+          "unit": "points"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-health",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "transfer",
+          "school": "destruction",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "pool": "health",
+          "unit": "points",
+          "transfer": {
+            "numerator": 1,
+            "denominator": 1,
+            "missing_receiver": "reject"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-fatigue",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "transfer",
+          "school": "destruction",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "pool": "fatigue",
+          "unit": "display-points",
+          "transfer": {
+            "numerator": 1,
+            "denominator": 1,
+            "missing_receiver": "reject"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-magicka",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "transfer",
+          "school": "destruction",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "pool": "magicka",
+          "unit": "points",
+          "transfer": {
+            "numerator": 1,
+            "denominator": 1,
+            "missing_receiver": "reject"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    }
+  ]
+}

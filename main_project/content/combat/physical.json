@@ -3,6 +3,24 @@
   "operation": "add",
   "entries": [
     {
+      "id": "disease-rat-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 5, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit Rat 5 percent; diseaseListB correction; positive D0 COMBAT component", "license": "DFU MIT behavior/data; native phase integration project-authored"}
+      }
+    },
+    {
+      "id": "disease-bat-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 2, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit GiantBat 2 percent; diseaseListB; positive D0 COMBAT component", "license": "DFU MIT behavior/data; native phase integration project-authored"}
+      }
+    },
+    {
       "id": "stock",
       "value": {
         "schema": "physical-combat-v1",
@@ -912,7 +930,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "disease-rat-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -1103,7 +1121,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "disease-bat-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",

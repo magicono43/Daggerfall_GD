@@ -52,7 +52,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
+          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending.",
           "career_flags_metadata": {
             "ability_spell_points": 0.0,
             "attack_modifier": 0.0,
@@ -66,10 +66,10 @@
             "spell_absorption": 0.0,
             "weapon_armor_shields": 0.0
           },
-          "pending_capabilities": [
-            "disease-on-hit"
+          "delivered_capabilities": [
+            "ordinary-disease-on-hit"
           ],
-          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; declared ordinary disease contact is qualified through COMBAT/MAGIC; other special source flags remain metadata."
         },
         "body": "dungeon-rat-body",
         "kind": "archetype",
@@ -126,7 +126,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending."
         },
         "base_weight_classic": 2
       }
@@ -140,7 +140,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending."
         },
         "entries": [],
         "schema": "npc-archetypes-v1",
@@ -594,7 +594,7 @@
           "career_sha256": "4db6c24424db469beb4b450972b3bc8152f63143456768119dd17f60a2934d4f",
           "license": "DFU MIT mappings; classic career/media external; project-authored owner integration",
           "difference": "Ordinary innate flying/melee baseline; full 1.6 m height / 0.4 m radius; no opening/bash or fabricated effect provider. Empty source loot. Bounded geometry-safe downward corpse settlement.",
-        "pending_capabilities": ["disease-on-hit"]
+        "delivered_capabilities": ["ordinary-disease-on-hit"]
         },
         "body": "dungeon-bat-body",
         "kind": "archetype",

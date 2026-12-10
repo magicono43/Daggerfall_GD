@@ -10,7 +10,7 @@ const Icons = preload("res://scripts/data/spell_icons.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
 const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time","magic.timed-shield","magic.timed-elemental-resistance","magic.timed-spell-absorption","magic.timed-spell-reflection","magic.timed-light","magic.timed-invisibility","magic.timed-chameleon","magic.timed-detection","magic.timed-slow-fall","magic.timed-levitation","magic.timed-water-walking","magic.timed-water-breathing"]
-const IMMEDIATE_PROVIDERS := ["magic.heal-health","magic.damage-health","magic.charm","magic.pacify","magic.cure-paralysis","magic.dispel-magic","magic.recall"]
+const IMMEDIATE_PROVIDERS := ["magic.heal-health","magic.damage-health","magic.resource-heal","magic.resource-damage","magic.resource-transfer","magic.attribute-drain","magic.attribute-repair","magic.attribute-transfer","magic.condition-poison","magic.condition-disease","magic.condition-cure-poison","magic.condition-cure-disease","magic.charm","magic.pacify","magic.cure-paralysis","magic.dispel-magic","magic.recall"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 # Supported stock icon-atlas choices. Wider source icon values remain optional
 # presentation metadata; this does not reinterpret them as another atlas cell.
@@ -36,7 +36,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json","resource_spells.json","attribute_spells.json","condition_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}

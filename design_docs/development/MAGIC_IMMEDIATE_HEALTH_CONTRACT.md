@@ -1,5 +1,10 @@
 # Immediate healing and damage — casting integration
 
+The [December 10 resource extension](MAGIC_RESOURCE_EFFECTS_CONTRACT.md) adds
+explicit fatigue/magicka damage/healing and ordered paired resource transfer.
+Its pool/unit and current-episode settlement rules extend the earlier health-only
+scope below without changing CHAR ownership or actual-result release.
+
 The subsequent [periodic health contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md)
 extends this receiver with a separately scoped current pulse executor. It reuses
 the actual health/RNG/reaction bindings, without fabricating a cast or retaining

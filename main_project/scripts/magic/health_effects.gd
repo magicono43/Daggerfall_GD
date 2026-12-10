@@ -2,6 +2,7 @@ extends RefCounted
 ## MAGIC's immediate-health receiver. Only genuinely unfinished delivery lives here.
 const D = preload("res://scripts/magic/definitions.gd")
 const Rules = preload("res://scripts/data/health_effect_rules.gd")
+const Pools = preload("res://scripts/magic/resource_effects.gd")
 const Math = preload("res://scripts/rule/effect_health_math.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const ID := "builtin.health-effects-v1"
@@ -15,12 +16,14 @@ var _active := "" # One synchronous callback; never a completed-action history.
 var _busy := false
 var faults := {} # Maintained failure fixture only, never content or SAVE.
 var counter: RefCounted
+var transfer: RefCounted
 var periodic: RefCounted
 signal applied(outcome: Dictionary)
 signal resolved(outcome: Dictionary)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	counter = preload("res://scripts/magic/countermagic.gd").new(self)
+	transfer = preload("res://scripts/magic/paired_transfer.gd").new(self)
 	periodic = preload("res://scripts/magic/periodic_payload.gd").new(self)
 func fail(reason: String) -> Dictionary: return D.fail("health_delivery_recovery",reason)
 func service_binding() -> Dictionary:
@@ -56,10 +59,17 @@ func model(id: String) -> Dictionary:
 			_models[id] = timed.value
 			return {"ok":true,"value":_models[id].duplicate(true)}
 		if definition.ok and definition.record.value.get("provider","") in ["magic.cure-paralysis","magic.dispel-magic","magic.recall"]: return counter.model(id)
+		if definition.ok and definition.record.value.get("provider","") in ["magic.condition-poison","magic.condition-disease","magic.condition-cure-poison","magic.condition-cure-disease"]: return _core.get_ref().conditions.model(id)
+		if definition.ok and definition.record.value.get("provider","") in ["magic.attribute-drain","magic.attribute-repair","magic.attribute-transfer"]:
+			var attribute: Dictionary = _core.get_ref().magic.definitions.query("magic.attribute","profiles",id)
+			if not attribute.ok: return attribute
+			_models[id] = attribute.record.value.value.duplicate(true); _models[id]["family"] = "attribute"
+			return {"ok":true,"value":_models[id].duplicate(true)}
 		var read: Dictionary = _core.get_ref().magic.definitions.query(Rules.DOMAIN,"profiles",id)
 		if not read.ok or read.record.value.kind != "effect": return fail("Required executable health model unavailable: "+id)
 		_models[id] = read.record.value.value.duplicate(true)
 		if _models[id].action in ["charm","pacify"]: _models[id]["family"] = "social"
+		elif _models[id].has("pool"): _models[id]["family"] = "resource"
 	return {"ok":true,"value":_models[id].duplicate(true)}
 func compatibility(spell: Dictionary) -> Dictionary:
 	var loaded := _load()
@@ -91,7 +101,7 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 	if not power.ok: return power
 	if not vital.ok or vital.zero_health: return {"ok":true,"useful":false}
 	if purpose.purpose == "heal-self":
-		if caster != target or vital.maximum.health-int(vital.current.health) < int(purpose.missing_health) or int(vital.current.health)*100 >= int(vital.maximum.health)*int(purpose.below_percent): return {"ok":true,"useful":false}
+		if caster != target: return {"ok":true,"useful":false}
 	var useful := false
 	for component in spell.effects.size():
 		var entry: Dictionary = spell.effects[component]
@@ -100,8 +110,26 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 		var safe := validate_component(entry,int(power.level))
 		if not safe.ok: return {"ok":true,"useful":false}
 		var p: Dictionary = read.value
+		if purpose.purpose == "heal-self" and p.action in ["heal","regeneration"]:
+			var pool: String = Pools.pool(p)
+			var minimum: int = int(purpose.get("missing_health",1)) if pool == "health" else 1
+			if int(vital.maximum[pool])-int(vital.current[pool]) < minimum or int(vital.current[pool])*100 >= int(vital.maximum[pool])*int(purpose.get("below_percent",100)): continue
 		if (p.recipients == "living-self" and caster != target) or (p.recipients == "living-others" and caster == target): continue
 		if entry.settings.has("chance") and Math.chance(entry.settings.chance,int(power.level)) == 0: continue
+		if p.get("family") == "condition":
+			var applicable: Dictionary = c.conditions.ai_useful(caster,target,entry,purpose)
+			if not applicable.ok: return applicable
+			useful = useful or applicable.useful
+			continue
+		if p.get("family") == "attribute":
+			if p.action in ["drain-attribute","transfer-attribute"] and purpose.purpose == "harm":
+				var available: Dictionary = c.timed_effects.attribute_damage.drain_available(target,p)
+				if not available.ok: return available
+				useful = useful or available.available
+			if p.action == "heal-attribute" and caster == target and purpose.purpose == "buff-self":
+				for damage: Dictionary in c.timed_effects.attribute_damage._states.get(target,{}).values():
+					if damage.kind == "damage" and damage.healable and damage.attribute == p.attribute: useful = true
+			continue
 		if read.value.get("family") == "timed":
 			if int(safe.units) == 0: continue
 			if entry.settings.has("magnitude") and p.cap_bonus == 0:
@@ -124,7 +152,9 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 		# The whole executable bundle must be safe, even when an earlier component
 		# is useful. Do not select a mixed spell that preparation would reject.
 		if not entry.settings.has("magnitude") or not Math.magnitude_bound(entry.settings.magnitude,int(power.level)): return {"ok":true,"useful":false}
-		if p.action != ("heal" if purpose.purpose == "heal-self" else "damage" if purpose.purpose == "harm" else ""): continue
+		if p.action not in (["heal"] if purpose.purpose == "heal-self" or (purpose.purpose == "buff-self" and caster == target and Pools.pool(p) != "health") else ["damage","transfer"] if purpose.purpose == "harm" else []): continue
+		if p.action == "heal" and int(vital.current[Pools.pool(p)]) >= int(vital.maximum[Pools.pool(p)]): continue
+		if p.action in ["damage","transfer"] and int(vital.current[Pools.pool(p)]) == 0: continue
 		var m: Dictionary = entry.settings.magnitude
 		if Math.magnitude(m,int(power.level),int(m.base_max),int(m.plus_max)) > 0: useful = true
 	return {"ok":true,"useful":useful}
@@ -180,8 +210,10 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 			var result := _entry(state,payload,entry)
 			if not result.ok: return result
 			var resolution := {"session":payload.session,"cast":payload.cast,"caster":payload.caster,"target":state.current.get("target",target),"effect":entry.effect,"kind":result.get("kind","applied")}
+			if result.has("reason"): resolution["reason"] = result.reason
 			state.current.clear(); state.entry += 1
 			resolved.emit(resolution)
+			if result.get("terminal",false): state.entry = spell.effects.size()
 			if c.snapshot().status == "dead":
 				_finish(state)
 				return {"ok":true,"kind":"session-terminal"}
@@ -215,8 +247,15 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var eligible: Dictionary = c.timed_effects.utility.social_eligible(work.target,profile)
 			if not eligible.ok: return eligible
 			if not eligible.eligible: return {"ok":true,"kind":"ineligible"}
+		if profile.get("family") == "condition":
+			var eligible: Dictionary = c.conditions.eligible(payload,entry,work.target)
+			if not eligible.ok: return eligible
+			if not eligible.eligible: return {"ok":true,"kind":"ineligible"}
 		work["defender"] = defender
-		work["elemental_chance"] = c.timed_effects.elemental_chance(work.target,spell.element)
+		# The native poison ward represents DFU's compound DiseaseOrPoison
+		# element. Exposure classification is independent of a spell's visuals.
+		var ward_element: String = "poison" if profile.get("family") == "condition" and profile.action in ["poison","disease"] and profile.get("save_type") in ["poison","disease"] else spell.element
+		work["elemental_chance"] = c.timed_effects.elemental_chance(work.target,ward_element)
 		work.phase = "defenses"
 	if work.phase == "defenses":
 		var policy: Dictionary = counter.policy()
@@ -252,13 +291,14 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work.phase = "save"
 	if work.phase == "save":
 		var percentage := 100
-		if spell.target != "self":
+		if spell.target != "self" or (profile.get("family") == "condition" and profile.action in ["poison","disease"]):
 			if int(work.elemental_chance) > 0 and not work.has("elemental_roll"):
 				var rolled := _roll(1,100)
 				if not rolled.ok: return rolled
 				work["elemental_roll"] = rolled.value
 			if work.has("elemental_roll") and int(work.elemental_roll) <= int(work.elemental_chance): return {"ok":true,"kind":"resisted"}
-			var saved := Math.save_score(work.defender,int(Rules.ELEMENT_BITS[spell.element]),_policy.save,int(profile.save_modifier))
+			var save_bit: int = 4 if profile.get("save_type") == "poison" else 64 if profile.get("save_type") == "disease" else int(Rules.ELEMENT_BITS[spell.element])
+			var saved := Math.save_score(work.defender,save_bit,_policy.save,int(profile.save_modifier))
 			if saved.early: percentage = 0
 			else:
 				var rolled := _roll(1,100)
@@ -268,7 +308,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work["percentage"] = percentage
 		if percentage == 0: return {"ok":true,"kind":"resisted"}
 		work.phase = "base"
-		if profile.get("family") in ["counter","social"]: work.phase = "social-intake"
+		if profile.get("family") in ["counter","social","condition"]: work.phase = "social-intake"
 		if profile.get("family") == "timed":
 			if profile.action in ["elemental-resistance","spell-absorption","spell-reflection"]:
 				work["raw"] = Math.chance(entry.settings.chance,int(payload.power.level)); work["amount"] = Math.scaled(int(work.raw),percentage); work.phase = "timed-intake"
@@ -286,22 +326,51 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		var rolled := _roll(int(entry.settings.magnitude.plus_min),int(entry.settings.magnitude.plus_max))
 		if not rolled.ok: return rolled
 		work["raw"] = Math.magnitude(entry.settings.magnitude,int(payload.power.level),int(work.base),int(rolled.value))
-		work["amount"] = Math.scaled(int(work.raw),int(work.percentage)); work["action"] = profile.action; work["pool"] = "health"; work.phase = "intake"
+		work["amount"] = Math.scaled(int(work.raw),int(work.percentage)); work["action"] = profile.action; work["pool"] = Pools.pool(profile); work.phase = "intake"
+		if profile.get("family") == "attribute":
+			work["pool"] = profile.attribute; work["unit"] = "attribute-points"; work["requested"] = int(work.raw); work.phase = "transfer-intake" if profile.action == "transfer-attribute" else "attribute-intake"
+		elif profile.get("family") != "timed":
+			var converted: Dictionary = Pools.to_intake(int(work.amount),profile)
+			var requested: Dictionary = Pools.to_intake(int(work.raw),profile)
+			if not converted.ok: return converted
+			if not requested.ok: return requested
+			work.amount = converted.amount; work["requested"] = requested.amount; work["unit"] = converted.unit
+			if profile.action == "transfer": work.phase = "transfer-intake"
 		if profile.get("family") == "timed": work.phase = "timed-intake"
+	if work.phase == "transfer-intake":
+		if not work.has("pair"): work["pair"] = {}
+		var transferred: Dictionary = transfer.run(payload,entry,profile,work.target,work.operation,int(work.amount),work.pair)
+		if not transferred.ok: return transferred
+		if transferred.kind != "applied": return transferred
+		work["action"] = "drain-attribute" if profile.get("family") == "attribute" else "damage"; work["result"] = {"applied":transferred.actual,"utility":true,"phase":"dead" if transferred.death else "committed"}
+		work["settlement"] = transferred.settlement; work["transfer_result"] = transferred; work["resolution"] = "transferred"; work.phase = "consequence"
+	if work.phase == "attribute-intake":
+		var boundary: Dictionary = c.provider.magic_actor_boundary({"session":payload.session,"actor":work.target})
+		if not boundary.ok: return boundary
+		var applied: Dictionary = c.timed_effects.attribute_damage.repair_spell(payload,entry,work.operation,work.target,int(work.amount)) if profile.action == "heal-attribute" else c.timed_effects.attribute_damage.apply_spell(payload,entry,work.operation,work.target,int(work.amount))
+		if not applied.ok: return applied
+		work["settlement"] = {"terminal":applied.get("terminal",false),"interrupted":applied.get("interrupted",false)}
+		work["result"] = {"applied":applied.actual,"utility":true}; work["resolution"] = applied.get("kind","applied"); work.phase = "consequence"
 	if work.phase == "social-intake":
 		var accepted: Dictionary
 		if profile.get("family") == "counter": accepted = counter.apply(payload,entry,work.target,work.operation)
+		elif profile.get("family") == "condition": accepted = c.conditions.apply(payload,entry,work.target,work.operation)
 		else: accepted = c.timed_effects.utility.social_apply(payload,entry,work.target,work.operation)
 		if not accepted.ok: return accepted
+		if profile.get("family") == "condition":
+			work["settlement"] = {"terminal":accepted.get("terminal",false),"interrupted":accepted.get("interrupted",false)}
+			work["accepted"] = accepted.get("accepted",accepted.actual > 0)
+			work["hostile"] = accepted.get("hostile",true)
 		work["action"] = profile.action; work["pool"] = "none"; work["raw"] = 1; work["amount"] = 1
 		work["result"] = {"applied":accepted.actual,"utility":true}; work["resolution"] = accepted.kind; work.phase = "consequence"
 		if _fault("after_utility_intake"): return fail("Assigned utility result awaits its exact acknowledgement.")
 	if work.phase == "timed-intake":
-		work["action"] = profile.action; work["pool"] = profile.attribute
+		work["action"] = profile.action; work["pool"] = Pools.pool(profile) if profile.action in c.timed_effects.Rules.PERIODIC else profile.attribute
 		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation,int(state.entry),int(work.raw))
 		if not admitted.ok: return admitted
 		if _fault("after_timed_intake"): return fail("Assigned timed application awaits its exact acknowledgement.")
 		if profile.action in c.timed_effects.Rules.PERIODIC:
+			work["settlement"] = {"terminal":admitted.get("terminal",false),"interrupted":admitted.get("interrupted",false)}
 			var consumed: Dictionary = c.timed_effects.release_application(self,work.operation)
 			if not consumed.ok: return consumed
 			if profile.action != "damage-over-time":
@@ -310,6 +379,11 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			# An accepted hostile source application (including duration extension)
 			# is distinct from its initial/later health pulses. Retain one consequence
 			# until NPC/source consumers release it; it is not another health cue.
+			var source_raw: Dictionary = Pools.to_intake(int(work.raw),profile)
+			var source_amount: Dictionary = Pools.to_intake(int(work.amount),profile)
+			if not source_raw.ok: return source_raw
+			if not source_amount.ok: return source_amount
+			work["requested"] = source_raw.amount; work.amount = source_amount.amount; work["unit"] = source_amount.unit
 			work["source_admission"] = true
 			work["accepted"] = admitted.kind in ["applied","merged"]
 			work["result"] = {"applied":admitted.actual,"utility":true,"kind":admitted.kind}
@@ -322,15 +396,28 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var vital: Dictionary = c.actors.vital_projection(payload.session,work.target)
 			if not vital.ok: return vital
 			if vital.zero_health: return {"ok":true,"kind":"recipient-died"}
-			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":"points","amount":work.amount,"attribution":{"source":payload.caster,"cause":"spell-"+spell.element,"component":entry.effect}}
+			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":work.get("unit","points"),"amount":work.amount,"attribution":{"source":payload.caster,"cause":"spell-"+spell.element,"component":entry.effect}}
+		var admission: Dictionary = resource_admit(work.request)
+		if not admission.ok: return admission
+		if not admission.allowed: return {"ok":true,"kind":"ineligible","reason":admission.get("reason","Resource operation unsupported for this actor.")}
 		var applied_result: Dictionary = c.actors.vital_intake(self,work.request)
 		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The committed effect's scope retired.")
 		if not applied_result.get("ok",false): return applied_result
 		if _fault("after_intake"): return fail("Committed intake awaits exact-result recovery.")
-		work["result"] = applied_result; work.phase = "consequence"
+		work["result"] = applied_result; work.phase = "resource-settle"
 		if work.get("absorbed",false) and work.target == payload.caster: state.budget -= int(work.amount)
+	if work.phase == "resource-settle":
+		var settled: Dictionary = resource_settle(work.request,work.result)
+		if not settled.ok: return settled
+		work["settlement"] = settled; work.phase = "consequence"
 	if work.phase == "consequence":
-		var event := {"session":payload.session,"operation":work.operation,"cast":payload.cast,"caster":payload.caster,"target":work.target,"effect":entry.effect,"element":spell.element,"action":work.action,"pool":work.pool,"requested":work.raw,"modified":work.amount,"actual":work.result.applied,"death":work.result.get("phase") == "dead","absorbed":work.get("absorbed",false),"reflector":work.get("reflector",""),"return_count":work.get("bounces",0)}
+		var event := {"session":payload.session,"operation":work.operation,"cast":payload.cast,"caster":payload.caster,"target":work.target,"effect":entry.effect,"element":spell.element,"action":work.action,"pool":work.pool,"requested":work.get("requested",work.raw),"modified":work.amount,"actual":work.result.applied,"death":work.result.get("phase") == "dead","absorbed":work.get("absorbed",false),"reflector":work.get("reflector",""),"return_count":work.get("bounces",0)}
+		event["unit"] = work.get("unit","internal-64" if work.pool == "fatigue" else "points")
+		if work.has("settlement"): event["settlement"] = work.settlement.duplicate(true)
+		if work.has("accepted"): event["accepted"] = work.accepted
+		if work.has("hostile"): event["hostile"] = work.hostile
+		if work.has("transfer_result"):
+			event["transfer"] = true; event["receiver"] = payload.caster; event["gain"] = work.transfer_result.gain; event["receiver_kind"] = work.transfer_result.receiver_kind
 		if work.get("source_admission",false): event["source_admission"] = true; event["accepted"] = work.accepted
 		state.outcome = event
 		if not c.provider.has_method("magic_effect_outcome"): return fail("Required attributed spell outcome consumer unavailable.")
@@ -338,14 +425,20 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if not notified.get("ok",false): return notified
 		work.phase = "release"
 	if work.phase == "release" and work.result.get("utility",false):
+		if profile.get("family") == "attribute" and profile.action != "transfer-attribute":
+			var released: Dictionary = c.timed_effects.attribute_damage.release(self,work.operation)
+			if not released.ok: return released
+		if profile.get("family") == "condition":
+			var released: Dictionary = c.conditions.release(work.operation)
+			if not released.ok: return released
 		var kind: String = work.get("resolution","applied")
-		work.clear(); work["phase"] = "reaction-release"; work["resolution"] = kind
+		_released(work,kind)
 	if work.phase == "release":
 		if work.result.get("timed",false):
 			var consumed: Dictionary = c.timed_effects.release_application(self,work.operation)
 			if not consumed.ok: return consumed
 			var kind: String = work.get("resolution","applied")
-			work.clear(); work["phase"] = "reaction-release"; work["resolution"] = kind
+			_released(work,kind)
 	if work.phase == "release":
 		if work.result.get("phase") != "dead" and not work.get("acknowledged",false):
 			var acknowledged: Dictionary = c.actors.acknowledge_vital(self,work.request)
@@ -353,7 +446,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			work["acknowledged"] = true
 		var released: Dictionary = c.actors.release_vital(self,work.request)
 		if not released.ok: return released
-		work.clear(); work["phase"] = "reaction-release"
+		_released(work,work.get("resolution","applied"))
 	if work.phase == "reaction-release":
 		var released: Dictionary = c.provider.release_magic_effect_outcome(state.outcome.duplicate(true))
 		if not released.get("ok",false): return released
@@ -361,7 +454,28 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "notice":
 		if not state.outcome.get("source_admission",false): applied.emit(state.outcome.duplicate(true))
 		state.outcome = {}; work.phase = "done"
-	return {"ok":true,"kind":work.get("resolution","applied")}
+	return {"ok":true,"kind":work.get("resolution","applied"),"terminal":work.get("flow",{}).get("terminal",false),"interrupted":work.get("flow",{}).get("interrupted",false)}
+func _released(work: Dictionary, kind: String) -> void:
+	var flow: Dictionary = work.get("settlement",{}).duplicate(true)
+	work.clear(); work["phase"] = "reaction-release"; work["resolution"] = kind
+	if not flow.is_empty(): work["flow"] = flow
+func resource_admit(request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if request.pool != "fatigue" or request.action not in ["damage","drain"]: return {"ok":true,"allowed":true}
+	if not c.provider.has_method("magic_resource_admit"): return fail("The real fatigue-depletion eligibility provider is required.")
+	return c.provider.magic_resource_admit(request.duplicate(true))
+func resource_settle(request: Dictionary, result: Dictionary) -> Dictionary:
+	if not result.get("transition_pending",false): return {"ok":true,"terminal":result.get("phase") == "dead","interrupted":false}
+	var c: RefCounted = _core.get_ref()
+	if not c.provider.has_method("magic_resource_settle"): return fail("Required fatigue consequence settlement provider unavailable.")
+	return c.provider.magic_resource_settle(request.duplicate(true),result.duplicate(true))
+func resource_request_current(request: Dictionary) -> bool:
+	var work: Dictionary = _pending.get(_active,{}).get("current",{})
+	return transfer.resource_current(request) or periodic.resource_current(request) or (_busy and work.get("request") == request and work.get("phase") in ["intake","resource-settle"])
+func attribute_operation_current(operation: String, target: String, amount: int, action: String) -> bool:
+	if transfer.attribute_current(operation,target,amount,action): return true
+	var work: Dictionary = _pending.get(_active,{}).get("current",{})
+	return _busy and work.get("phase") == "attribute-intake" and work.get("operation") == operation and work.get("target") == target and work.get("amount") == amount and work.get("action") == action
 func _roll(low: int, high: int) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var source: Dictionary = c.randomness.source(c.snapshot().session,self,"magic")
@@ -371,9 +485,10 @@ func _roll(low: int, high: int) -> Dictionary:
 func validate_component(entry: Dictionary, level: int) -> Dictionary:
 	var read := model(entry.effect)
 	if not read.ok: return read
-	if entry.settings.has("magnitude") and not Math.magnitude_bound(entry.settings.magnitude,level): return fail("Unsafe effect magnitude; no payment authorized.")
+	if entry.settings.has("magnitude") and (not Math.magnitude_bound(entry.settings.magnitude,level) or (read.value.get("family") != "attribute" and not Pools.magnitude_bound(entry,level,read.value))): return fail("Unsafe effect magnitude; no payment authorized.")
 	if read.value.get("family") == "timed":
 		return _core.get_ref().timed_effects.duration(entry,level)
+	if read.value.get("family") == "condition": return _core.get_ref().conditions.validate_component(entry,level)
 	if read.value.get("family") in ["social","counter"]: return {"ok":true}
 	return {"ok":true} if entry.settings.has("magnitude") and not entry.settings.has("duration") else fail("Unsupported immediate health components.")
 func utility_operation_current(operation: String, target: String) -> bool:
@@ -390,7 +505,7 @@ func _fault(name: String) -> bool:
 	if faults.get(name,false): faults.erase(name); return true
 	return false
 func vital_operation_current(request: Dictionary) -> bool:
-	return periodic.current_vital(request) or (not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake")
+	return transfer.current_vital(request) or periodic.current_vital(request) or (not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake")
 func random_current(scope: String) -> bool:
 	return counter.random_current(scope) or periodic.random_current(scope) or (_busy and not _active.is_empty() and _pending.get(_active,{}).get("ticket",{}).get("session") == scope)
 func outcome_current(event: Dictionary) -> bool:
@@ -398,7 +513,7 @@ func outcome_current(event: Dictionary) -> bool:
 func perception_outcome(scope: String, id: String) -> Dictionary:
 	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
 	if periodic.running and periodic.work.get("outcome",{}).get("operation") == id: event = periodic.work.outcome
-	if event.get("session") != scope or event.get("operation") != id or event.get("action") not in ["damage","paralysis","silence","damage-over-time"]: return fail("No current committed hostile spell outcome.")
+	if event.get("session") != scope or event.get("operation") != id or not event.get("hostile",true) or event.get("action") not in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"]: return fail("No current committed hostile spell outcome.")
 	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
 	var state: Dictionary = _pending.get(ticket.get("cast",""),{})

@@ -182,6 +182,12 @@ func enable_magic_selection() -> Dictionary:
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/counter_rules.gd").new(),"",[])
 	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/attribute_effect_rules.gd").new(),"",[])
+	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/condition_rules.gd").new(),"",[])
+	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/resource_consequence_rules.gd").new(),"",[])
+	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/traversal_motion_rules.gd").new(),"",[])
 	if not registered.ok: return registered
 	spell_cues = preload("res://scripts/data/spell_presentation.gd").new()

@@ -1,4 +1,6 @@
-**Remaining-family extension, 2026-12-10:** Current timed native schema is v4 with explicit spell-bundle provenance and source removal eligibility. The [countermagic](MAGIC_COUNTERMAGIC_CONTRACT.md), [utility/social](MAGIC_UTILITY_SOCIAL_CONTRACT.md), [traversal/Recall](MAGIC_TRAVERSAL_RECALL_CONTRACT.md) and [breath](BREATH_ACTIVITY_CONTRACT.md) contracts define the newly qualified subsets. Earlier v3 statements below are dated delivery history. No historical save migration or parent acceptance is added.
+**Resource/condition extension, 2026-12-10:** Current timed native schema is **v5**, adding current persistent attribute contributions and coherent signed CHAR projections. The single calendar facade also dispatches the separately persisted ordinary condition owner. See the [combined increment ledger](evidence/MAGIC-RESOURCES-CONDITIONS-2026-12-10.md). Older v3/v4 statements below are dated delivery history; no historical migration or parent acceptance is added.
+
+**Earlier remaining-family extension, 2026-12-10:** Native v4 added explicit spell-bundle provenance and source removal eligibility. The [countermagic](MAGIC_COUNTERMAGIC_CONTRACT.md), [utility/social](MAGIC_UTILITY_SOCIAL_CONTRACT.md), [traversal/Recall](MAGIC_TRAVERSAL_RECALL_CONTRACT.md) and [breath](BREATH_ACTIVITY_CONTRACT.md) contracts define those qualified subsets.
 
 # Continuous timed buffs and debuffs
 

@@ -12,7 +12,7 @@
       "time":"It is {hour}:{minute} on {weekday} the {day}{ordinal} of {month}.",
       "legal":"In the eyes of the law of {jurisdiction},\nyou are {standing}.",
       "unknown_legal":"Your legal standing is unknown.",
-      "healthy":"You are healthy.", "unknown_health":"Disease and poison status is unknown.",
+      "healthy":"You have no known symptoms.", "unknown_health":"Disease and poison status is unknown.",
       "pools":"Health: {health}/{max_health}    Fatigue: {fatigue}/{max_fatigue}\nMagicka: {magicka}/{max_magicka}"
     }
   }}]

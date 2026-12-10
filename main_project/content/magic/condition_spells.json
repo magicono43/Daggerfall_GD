@@ -1,0 +1,2186 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "inflict-poison-nux-vomica",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Nux Vomica Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-nux-vomica.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-nux-vomica",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Nux Vomica Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-nux-vomica",
+            "variant": "inflict-poison-nux-vomica.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-arsenic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Arsenic Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-arsenic.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-arsenic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Arsenic Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-arsenic",
+            "variant": "inflict-poison-arsenic.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-moonseed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Moonseed Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-moonseed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-moonseed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Moonseed Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-moonseed",
+            "variant": "inflict-poison-moonseed.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-drothweed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Drothweed Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-drothweed.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-drothweed",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Drothweed Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-drothweed",
+            "variant": "inflict-poison-drothweed.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-somnalius",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Somnalius Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-somnalius.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-somnalius",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Somnalius Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-somnalius",
+            "variant": "inflict-poison-somnalius.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-pyrrhic-acid",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Pyrrhic Acid Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-pyrrhic-acid.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-pyrrhic-acid",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Pyrrhic Acid Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-pyrrhic-acid",
+            "variant": "inflict-poison-pyrrhic-acid.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-magebane",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Magebane Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-magebane.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-magebane",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Magebane Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-magebane",
+            "variant": "inflict-poison-magebane.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-thyrwort",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Thyrwort Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-thyrwort.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-thyrwort",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Thyrwort Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-thyrwort",
+            "variant": "inflict-poison-thyrwort.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-indulcet",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Indulcet Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-indulcet.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-indulcet",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Indulcet Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-indulcet",
+            "variant": "inflict-poison-indulcet.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-sursum",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Sursum Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-sursum.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-sursum",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Sursum Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-sursum",
+            "variant": "inflict-poison-sursum.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-quaesto-vil",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Quaesto Vil Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-quaesto-vil.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-quaesto-vil",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Quaesto Vil Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-quaesto-vil",
+            "variant": "inflict-poison-quaesto-vil.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-aegrotat",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Aegrotat Exposure",
+        "provider": "magic.condition-poison",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-poison-aegrotat.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-poison-aegrotat",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Aegrotat Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-poison-aegrotat",
+            "variant": "inflict-poison-aegrotat.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-witches-pox",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Witches' Pox Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-witches-pox.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-witches-pox",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Witches' Pox Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-witches-pox",
+            "variant": "inflict-disease-witches-pox.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-plague",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Plague Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-plague.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-plague",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Plague Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-plague",
+            "variant": "inflict-disease-plague.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-yellow-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Yellow Fever Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-yellow-fever.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-yellow-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Yellow Fever Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-yellow-fever",
+            "variant": "inflict-disease-yellow-fever.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-stomach-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Stomach Rot Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-stomach-rot.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-stomach-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Stomach Rot Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-stomach-rot",
+            "variant": "inflict-disease-stomach-rot.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-consumption",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Consumption Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-consumption.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-consumption",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Consumption Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-consumption",
+            "variant": "inflict-disease-consumption.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-brain-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Brain Fever Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-brain-fever.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-brain-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Brain Fever Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-brain-fever",
+            "variant": "inflict-disease-brain-fever.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-swamp-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Swamp Rot Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-swamp-rot.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-swamp-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Swamp Rot Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-swamp-rot",
+            "variant": "inflict-disease-swamp-rot.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-caliron-s-curse",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Caliron's Curse Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-caliron-s-curse.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-caliron-s-curse",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Caliron's Curse Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-caliron-s-curse",
+            "variant": "inflict-disease-caliron-s-curse.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-cholera",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Cholera Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-cholera.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-cholera",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Cholera Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-cholera",
+            "variant": "inflict-disease-cholera.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-leprosy",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Leprosy Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-leprosy.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-leprosy",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Leprosy Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-leprosy",
+            "variant": "inflict-disease-leprosy.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-wound-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Wound Rot Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-wound-rot.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-wound-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Wound Rot Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-wound-rot",
+            "variant": "inflict-disease-wound-rot.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-red-death",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Red Death Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-red-death.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-red-death",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Red Death Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-red-death",
+            "variant": "inflict-disease-red-death.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-blood-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Blood Rot Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-blood-rot.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-blood-rot",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Blood Rot Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-blood-rot",
+            "variant": "inflict-disease-blood-rot.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-typhoid-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Typhoid Fever Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-typhoid-fever.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-typhoid-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Typhoid Fever Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-typhoid-fever",
+            "variant": "inflict-disease-typhoid-fever.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-dementia",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Dementia Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-dementia.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-dementia",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Dementia Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-dementia",
+            "variant": "inflict-disease-dementia.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-chrondiasis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Chrondiasis Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-chrondiasis.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-chrondiasis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Chrondiasis Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-chrondiasis",
+            "variant": "inflict-disease-chrondiasis.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-wizard-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Wizard Fever Exposure",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "inflict-disease-wizard-fever.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-inflict-disease-wizard-fever",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Wizard Fever Exposure",
+        "variant": "native-condition",
+        "target": "projectile",
+        "element": "poison",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "inflict-disease-wizard-fever",
+            "variant": "inflict-disease-wizard-fever.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "cure-poison",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Cure Poison",
+        "provider": "magic.condition-cure-poison",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "cure-poison.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-cure-poison",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Cure Poison",
+        "variant": "native-condition",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "cure-poison",
+            "variant": "cure-poison.default",
+            "settings": {
+              "chance": {
+                "base": 80,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "cure-disease",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Cure Disease",
+        "provider": "magic.condition-cure-disease",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "cure-disease.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "starter-cure-disease",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Cure Disease",
+        "variant": "native-condition",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "cure-disease",
+            "variant": "cure-disease.default",
+            "settings": {
+              "chance": {
+                "base": 80,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-rat-hit",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Disease Rat Hit",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "exposure-disease-rat-hit.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-bat-hit",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Disease Bat Hit",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "exposure-disease-bat-hit.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-zombie-hit",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Disease Zombie Hit",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "exposure-disease-zombie-hit.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-mummy-hit",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Disease Mummy Hit",
+        "provider": "magic.condition-disease",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "poison",
+          "magic"
+        ],
+        "variants": [
+          "exposure-disease-mummy-hit.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    }
+  ]
+}

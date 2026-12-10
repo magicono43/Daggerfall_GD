@@ -1,0 +1,559 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "drain-strength",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-strength",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-strength",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-intelligence",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-intelligence",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-intelligence",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-willpower",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-willpower",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-willpower",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-agility",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-agility",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-agility",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-endurance",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-endurance",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-endurance",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-personality",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-personality",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-personality",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-speed",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-speed",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-speed",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "drain-luck",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "heal-luck",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    },
+    {
+      "id": "transfer-luck",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-018/019 and CHAR-011; project-authored source-aware baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Replaceable native review balance; persistent ordinary drain caps actual contributions at permanent minus one; no classic executable parity claim"
+        }
+      }
+    }
+  ]
+}

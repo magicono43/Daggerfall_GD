@@ -78,13 +78,13 @@ func break_concealment(actor: String, operation: String, trigger: String) -> Dic
 func magic_relationship_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.action in ["damage","paralysis","silence","damage-over-time"] and int(event.modified) > 0 and not event.get("absorbed",false):
+	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"] and int(event.modified) > 0 and not event.get("absorbed",false):
 		return c.sensing.break_peace(self,event.session,event.target,event.caster)
 	return {"ok":true}
 func release_magic_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.action in ["damage","paralysis","silence","damage-over-time"] and int(event.modified) > 0 and not event.get("absorbed",false): return break_concealment(event.caster,event.operation,"magic")
+	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"] and int(event.modified) > 0 and not event.get("absorbed",false): return break_concealment(event.caster,event.operation,"magic")
 	return {"ok":true}
 func physical_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()

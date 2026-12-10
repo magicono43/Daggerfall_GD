@@ -37,7 +37,11 @@ func _ready() -> void:
 	shell.core.casting.routine_notice.connect(notify)
 	shell.core.health_effects.applied.connect(_health_applied)
 	shell.core.health_effects.resolved.connect(_health_resolved)
+	shell.core.conditions.symptom.connect(_condition_symptom)
 	set_process(true)
+func _condition_symptom(event: Dictionary) -> void:
+	if event.get("actor") == shell.core.player_actor:
+		notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition"})
 func _health_applied(event: Dictionary) -> void:
 	if event.target == shell.core.player_actor and event.action == "heal" and event.pool == "health":
 		notify(event.session,{"key":"magic.restored","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})

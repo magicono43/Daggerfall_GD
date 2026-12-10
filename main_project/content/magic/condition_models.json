@@ -1,0 +1,1065 @@
+{
+  "domain": "magic.conditions",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "inflict-poison-nux-vomica",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-nux-vomica",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-arsenic",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-arsenic",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-moonseed",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-moonseed",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-drothweed",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-drothweed",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-somnalius",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-somnalius",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-pyrrhic-acid",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-pyrrhic-acid",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-magebane",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-magebane",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-thyrwort",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-thyrwort",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-indulcet",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-indulcet",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-sursum",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-sursum",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-quaesto-vil",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-quaesto-vil",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-poison-aegrotat",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "poison",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "poison",
+          "candidates": [
+            {
+              "profile": "poison-aegrotat",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-witches-pox",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-witches-pox",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-plague",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-plague",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-yellow-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-yellow-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-stomach-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-stomach-rot",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-consumption",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-consumption",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-brain-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-brain-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-swamp-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-swamp-rot",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-caliron-s-curse",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-caliron-s-curse",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-cholera",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-cholera",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-leprosy",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-leprosy",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-wound-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-wound-rot",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-red-death",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-red-death",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-blood-rot",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-blood-rot",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-typhoid-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-typhoid-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-dementia",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-dementia",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-chrondiasis",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-chrondiasis",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "inflict-disease-wizard-fever",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-wizard-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "cure-poison",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "cure-poison",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "spell",
+          "candidates": [],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "cure-disease",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "cure-disease",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "spell",
+          "candidates": [],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
+          "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
+          "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
+          "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-rat-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-plague",
+              "weight": 1
+            },
+            {
+              "profile": "disease-stomach-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-brain-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-bat-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-plague",
+              "weight": 1
+            },
+            {
+              "profile": "disease-stomach-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-brain-fever",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-zombie-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-plague",
+              "weight": 1
+            },
+            {
+              "profile": "disease-yellow-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-stomach-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-consumption",
+              "weight": 1
+            },
+            {
+              "profile": "disease-brain-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-swamp-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-cholera",
+              "weight": 1
+            },
+            {
+              "profile": "disease-leprosy",
+              "weight": 1
+            },
+            {
+              "profile": "disease-red-death",
+              "weight": 1
+            },
+            {
+              "profile": "disease-typhoid-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-dementia",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    },
+    {
+      "id": "exposure-disease-mummy-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "model",
+        "value": {
+          "action": "disease",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "save_type": "disease",
+          "candidates": [
+            {
+              "profile": "disease-plague",
+              "weight": 1
+            },
+            {
+              "profile": "disease-yellow-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-stomach-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-consumption",
+              "weight": 1
+            },
+            {
+              "profile": "disease-brain-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-swamp-rot",
+              "weight": 1
+            },
+            {
+              "profile": "disease-cholera",
+              "weight": 1
+            },
+            {
+              "profile": "disease-leprosy",
+              "weight": 1
+            },
+            {
+              "profile": "disease-red-death",
+              "weight": 1
+            },
+            {
+              "profile": "disease-typhoid-fever",
+              "weight": 1
+            },
+            {
+              "profile": "disease-dementia",
+              "weight": 1
+            }
+          ],
+          "cure_profiles": []
+        },
+        "provenance": {
+          "source": "DFU1.1.1 FormulaHelper.OnMonsterHit/InflictDisease; ordinary branches Rat/GiantBat/Zombie/Mummy",
+          "license": "DFU MIT behavioral/data reference; project-authored source owner",
+          "difference": "Rat uses DFU corrected list B; GiantBat uses2%, Zombie DFU2%, Mummy5%; vampire conditional mixed transformation branch excluded"
+        }
+      }
+    }
+  ]
+}

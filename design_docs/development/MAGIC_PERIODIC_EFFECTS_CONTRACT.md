@@ -1,5 +1,10 @@
 # Periodic health effects — bounded native contract
 
+The [December 10 resource extension](MAGIC_RESOURCE_EFFECTS_CONTRACT.md) adds
+explicit fatigue/magicka pools and input units. Strongest selection groups by
+action and pool and compares converted accepted power. Earlier statements that
+other pools reject describe the original health-only increment.
+
 User authorization: 2026-12-09, regeneration and damage over time through the
 casting pipeline and shared enemy hooks, followed by a mod-support review/repairs.
 Authority: MAGIC-006/007/008/009/010/017/018, IMP-034 and IMP-058. This extends

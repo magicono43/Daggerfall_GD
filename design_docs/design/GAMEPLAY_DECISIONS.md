@@ -4172,6 +4172,8 @@ The complete [CHAR-023 specification](systems/CHAR/CHAR-023.md) is approved unde
 - **CHAR-022-D05 — 2026-11-06:** One authoritative collapse operation per depletion episode, not a popup-visible guard. Duplicate/UI/save callbacks cannot add hours/rewards. Ordinary new episode requires recovery above zero followed by new depletion. User: “2. Yes” to second interview.
 - **CHAR-022-D06 — 2026-11-06:** If completed recovery leaves fatigue zero, explain unresolved exhaustion and retain incapacitation rather than repeated skips, free fatigue or automatic death. Explicit mod/condition-owner recovery/alternate outcomes may resolve it; save/load preserves condition. User: “3. Yes” to second interview.
 
+- **CHAR-022-D07 — 2026-12-10:** During the resource/stat and ordinary-condition implementation, the user chose: “Keep NPC fatigue-depletion delivery unsupported, but maybe make the behavior moddable if possible.” Reject an NPC fatigue operation that would newly deplete fatigue before mutation. This selects no NPC collapse, death, forced hour or automatic recovery behavior. Nondepleting NPC fatigue operations remain eligible. Keep definitions and the capability boundary explicit; a future executable mod adapter must qualify its complete consequence/lifetime/persistence behavior rather than enable an unimplemented policy name. Player exhaustion remains D01–D06. Current native capture rejects unfinished collapse/incapacitation; no pending-episode SAVE qualification is implied.
+
 The complete [CHAR-022 specification](systems/CHAR/CHAR-022.md) is approved under CHAR-022-A01 above. No implementation is authorized.
 
 ## CHAR-021 interview decisions

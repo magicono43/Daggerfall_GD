@@ -1,0 +1,1134 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "damage-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Damage Fatigue",
+        "provider": "magic.resource-damage",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "damage-fatigue.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-damage-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Fatigue",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-fatigue",
+            "variant": "damage-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-damage-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Fatigue",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-fatigue",
+            "variant": "damage-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "heal-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Heal Fatigue",
+        "provider": "magic.resource-heal",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-fatigue.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Heal Fatigue",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-fatigue",
+            "variant": "heal-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-heal-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Heal Fatigue",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-fatigue",
+            "variant": "heal-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Damage Magicka",
+        "provider": "magic.resource-damage",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "damage-magicka.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-damage-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Magicka",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-magicka",
+            "variant": "damage-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-damage-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Magicka",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-magicka",
+            "variant": "damage-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "heal-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Heal Magicka",
+        "provider": "magic.resource-heal",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "heal-magicka.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-heal-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Heal Magicka",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-magicka",
+            "variant": "heal-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-heal-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Heal Magicka",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "heal-magicka",
+            "variant": "heal-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-health",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Health",
+        "provider": "magic.resource-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "transfer-health.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-health",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Health",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-health",
+            "variant": "transfer-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-transfer-health",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Health",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-health",
+            "variant": "transfer-health.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Fatigue",
+        "provider": "magic.resource-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "transfer-fatigue.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-transfer-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Fatigue",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-fatigue",
+            "variant": "transfer-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-transfer-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Transfer Fatigue",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "transfer-fatigue",
+            "variant": "transfer-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "transfer-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Transfer Magicka",
+        "provider": "magic.resource-transfer",
+        "provider_version": "1.0.0",
+        "components": [
+          "magnitude"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "transfer-magicka.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "regenerate-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Regenerate Fatigue",
+        "provider": "magic.timed-regeneration",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "regenerate-fatigue.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-regenerate-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Regenerate Fatigue",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-fatigue",
+            "variant": "regenerate-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-regenerate-fatigue",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Regenerate Fatigue",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-fatigue",
+            "variant": "regenerate-fatigue.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-fatigue-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Damage Fatigue Over Time",
+        "provider": "magic.timed-damage-over-time",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "damage-fatigue-over-time.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-damage-fatigue-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Fatigue Over Time",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-fatigue-over-time",
+            "variant": "damage-fatigue-over-time.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-damage-fatigue-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Fatigue Over Time",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-fatigue-over-time",
+            "variant": "damage-fatigue-over-time.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 4,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "regenerate-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Regenerate Magicka",
+        "provider": "magic.timed-regeneration",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "regenerate-magicka.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-regenerate-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Regenerate Magicka",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-magicka",
+            "variant": "regenerate-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-regenerate-magicka",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Regenerate Magicka",
+        "variant": "native-resource",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-magicka",
+            "variant": "regenerate-magicka.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "damage-magicka-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Damage Magicka Over Time",
+        "provider": "magic.timed-damage-over-time",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "fire",
+          "cold",
+          "poison",
+          "shock"
+        ],
+        "variants": [
+          "damage-magicka-over-time.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "starter-damage-magicka-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Magicka Over Time",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-magicka-over-time",
+            "variant": "damage-magicka-over-time.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    },
+    {
+      "id": "enemy-damage-magicka-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Damage Magicka Over Time",
+        "variant": "native-resource",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-magicka-over-time",
+            "variant": "damage-magicka-over-time.default",
+            "settings": {
+              "magnitude": {
+                "base_min": 8,
+                "base_max": 8,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              },
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+        }
+      }
+    }
+  ]
+}
