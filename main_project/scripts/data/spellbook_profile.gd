@@ -20,7 +20,10 @@ func validate_record(id: String, v: Dictionary) -> String:
 	var D = preload("res://scripts/magic/definitions.gd")
 	if id != "default" or not D.keys(v,["schema","view","controls","fields","labels","messages","sorts"]) or v.schema != VERSION or not D.IDs.valid_id(v.view): return "Complete spellbook profile required."
 	for pair in [["controls",CONTROLS],["fields",FIELDS],["labels",CONTROLS],["messages",MESSAGES]]:
-		if not D.keys(v.get(pair[0]),pair[1]): return "Complete spellbook fields required: "+pair[0]
+		var checked: Variant = v.get(pair[0])
+		if pair[0] == "fields" and checked is Dictionary:
+			checked = checked.duplicate(); checked.erase("magicka") # Optional extension; existing v1 layouts remain valid.
+		if not D.keys(checked,pair[1]): return "Complete spellbook fields required: "+pair[0]
 		for value in v[pair[0]].values():
 			if not (rect(value) if pair[0] in ["controls","fields"] else value is String and not value.is_empty() and value.length() <= 2000): return "Invalid spellbook field: "+pair[0]
 	if not D.strings(v.sorts,["manual","name","cost"]) or "manual" not in v.sorts: return "Unique supported sorts including manual required."

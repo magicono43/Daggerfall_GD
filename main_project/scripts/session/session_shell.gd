@@ -1155,7 +1155,7 @@ func render() -> void:
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
 	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook"] or not core.busy()):
-		if windows.top().window in ["rest-blocked","status-info"] and backdrop != null: backdrop.visible = false
+		if windows.top().window in ["rest-blocked","status-info","spellbook"] and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
 		return

@@ -5,3 +5,57 @@ text-catalog-v1,text-token-v1,spellbook,en,labels.sort,add,en,false,false,,false
 text-catalog-v1,text-token-v1,spellbook,en,labels.down,add,en,false,false,,false,Down
 text-catalog-v1,text-token-v1,spellbook,en,labels.ready,add,en,false,false,,false,Ready
 text-catalog-v1,text-token-v1,spellbook,en,labels.exit,add,en,false,false,,false,Exit
+text-catalog-v1,text-token-v1,spellbook,en,labels.yes,add,en,false,false,,false,Yes
+text-catalog-v1,text-token-v1,spellbook,en,labels.no,add,en,false,false,,false,No
+text-catalog-v1,text-token-v1,spellbook,en,details.na,add,en,false,false,,false,N/A
+text-catalog-v1,text-token-v1,spellbook,en,details.duration,add,en,false,false,,false,Duration
+text-catalog-v1,text-token-v1,spellbook,en,details.chance,add,en,false,false,,false,Chance
+text-catalog-v1,text-token-v1,spellbook,en,details.magnitude,add,en,false,false,,false,Magnitude
+text-catalog-v1,text-token-v1,spellbook,en,details.scaled_value,add,en,false,false,base:string:plain|plus:string:plain|levels:string:plain,false,{base:string:plain} + {plus:string:plain} per {levels:string:plain} level(s)
+text-catalog-v1,text-token-v1,spellbook,en,details.magnitude_value,add,en,false,false,base_min:string:plain|base_max:string:plain|plus_min:string:plain|plus_max:string:plain|levels:string:plain,false,"{base_min:string:plain} - {base_max:string:plain} + {plus_min:string:plain} - {plus_max:string:plain}
+per {levels:string:plain} level(s)"
+text-catalog-v1,text-token-v1,spellbook,en,details.magnitude_prose,add,en,false,false,low:string:plain|high:string:plain|plus_low:string:plain|plus_high:string:plain|levels:string:plain,false,"{low:string:plain} to {high:string:plain} points, plus {plus_low:string:plain} to {plus_high:string:plain} points for every {levels:string:plain} level(s) of the caster"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-health.caption,add,en,false,false,,false,"Heal
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-heal-health.caption,add,en,false,false,,false,"Heal
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health.caption,add,en,false,false,,false,"Damage
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.caption,add,en,false,false,,false,"Damage
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.caption,add,en,false,false,,false,Regenerate
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.caption,add,en,false,false,,false,"Damage Over Time
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-strength.caption,add,en,false,false,,false,"Fortify Attribute
+Strength"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-intelligence.caption,add,en,false,false,,false,"Fortify Attribute
+Intelligence"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-willpower.caption,add,en,false,false,,false,"Fortify Attribute
+Willpower"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-agility.caption,add,en,false,false,,false,"Fortify Attribute
+Agility"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-endurance.caption,add,en,false,false,,false,"Fortify Attribute
+Endurance"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-personality.caption,add,en,false,false,,false,"Fortify Attribute
+Personality"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-speed.caption,add,en,false,false,,false,"Fortify Attribute
+Speed"
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-luck.caption,add,en,false,false,,false,"Fortify Attribute
+Luck"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,Heals target's Health. Target will regain {magnitude_prose:string:plain} up to its current maximum.
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,Heals target's Health. Target will regain {magnitude_prose:string:plain} up to its current maximum.
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health by {magnitude_prose:string:plain}. Defenses may prevent or reduce the effect.
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health by {magnitude_prose:string:plain}. Defenses may prevent or reduce the effect.
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.description,add,en,false,false,magnitude_prose:string:plain,false,Regenerates target's Health. Each pulse restores {magnitude_prose:string:plain} up to its current maximum. Pulses continue for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health over time. Each pulse deals {magnitude_prose:string:plain}. Pulses continue for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-strength.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Strength by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-intelligence.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Intelligence by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-willpower.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Willpower by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-agility.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Agility by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-endurance.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Endurance by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-personality.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Personality by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-speed.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Speed by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-luck.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Luck by {magnitude_prose:string:plain} for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.free-action.description,add,en,false,false,,false,Prevents new ordinary paralysis and suppresses existing paralysis for the duration shown above. Existing paralysis continues to age.
+text-catalog-v1,text-token-v1,spellbook,en,effects.paralysis.description,add,en,false,false,,false,Paralyzes target for the duration shown above. Free Action prevents or suppresses ordinary paralysis.
+text-catalog-v1,text-token-v1,spellbook,en,effects.silence.description,add,en,false,false,,false,Prevents target from readying or releasing ordinary spells for the duration shown above.

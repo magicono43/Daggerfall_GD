@@ -163,11 +163,32 @@ baseline spell grants. Current ordinary NPC innate defenses are explicitly neutr
 unless overridden; no complete DFU monster immunity table is claimed.
 
 Stock spellbook fields/controls use259×200 logical bounds. Supported sorts are
-`manual`, `name`, `cost`, with manual required. Details wrap/scroll at the authored
-width. The `spellbook` text collection can override its declared captions/messages.
+`manual`, `name`, `cost`, with manual required. Stock effect captions occupy three
+panels; additional components scroll at the authored Details width. Clicking a
+panel opens scrollable parchment with the full effect label and captured settings.
+The optional `fields.magicka` rectangle places the header pool; older v1 layouts
+remain valid and keep their original name area without the additional header.
+The required `spellbook-view-v2` replacement target set is unchanged.
+The `spellbook` text collection can override its declared captions/messages.
+`effects.<stable-effect-id>.caption` supplies compact one/two-line text; missing
+keys use the literal resolved effect label. `effects.<id>.description` supplies
+prose. It may reference `duration`, `chance`, `magnitude` (the disclosed scaling
+strings), or `magnitude_prose` when supported, all as `:string:plain` signatures.
+For example `{magnitude_prose:string:plain}` inserts the actual magnitude scaling.
+Declare exactly the references used in the CSV `placeholders` column; normal
+catalog validation, locale fallback and mod/loose precedence apply. Unknown or
+incompatible references do not execute or invent values. Inserted labels remain
+literal and never undergo recursive expansion. Generic scaling labels/templates
+are the `details.*` keys; Yes/No use `labels.yes` / `labels.no`.
 Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
 close sounds through the normal media resolver. Atlas layout stays69 icon cells /
 five target-element rows; higher resolution replacements preserve that geometry.
+Parchment/confirmation buttons reuse `creation.parchment` and
+`creation.dialog.yes` / `.no`. Stock frame captions are reused only for the actual
+baseline image, matching native rectangles and English wording; replaced images
+and custom/localized controls receive explicit caption text. New review commands
+and current evidence are in the
+[polish ledger](../../../design_docs/development/evidence/SPELLBOOK-UI-POLISH-2026-12-09.md).
 
 Casting hands keep the validated seven-step sequence over six source records.
 Each element can supply six image-export references in `hands.images`, including

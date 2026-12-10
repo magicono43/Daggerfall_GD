@@ -1,3 +1,23 @@
+## 2026-12-09 spellbook UI reference polish
+
+Compacted 18 exact owned inactive roots in the initial/follow-up batches after all
+owned launchers returned and ordinary non-elevated engine/decoder inventory was
+empty. Removed 282 disposable files / 8,014,937 logical bytes after verifying 228
+archived unique-input members and 178 retained evidence hashes. Independent
+archive/evidence/absence and exact final-source checks passed. The post-compaction
+snapshots retain 214 files / 6,564,051 logical bytes / 6,868,000 allocated unique
+bytes, excluding the small separate audit directory. Reports, original iteration
+failures, source/fixture/mod/settings inputs, screenshot identities and reviewed
+captures remain.
+
+Exact containment/no-reparse checks and written manifests guarded native
+PowerShell removal. No full build/export was made or retained; all other roots,
+real player storage, project/reference/base/external data and installed tools were
+excluded. No historical/global tree scan was repeated. See the
+[polish ledger](evidence/SPELLBOOK-UI-POLISH-2026-12-09.md) and
+`main_project/tests/.runs/spellbook-polish-dev/` cleanup/follow-up/verification
+reports. Human visual approval, comprehensive/export and parent gates remain open.
+
 ## 2026-12-09 rest after instant healing regression
 
 Compacted five exact owned inactive roots after all owned launchers returned and

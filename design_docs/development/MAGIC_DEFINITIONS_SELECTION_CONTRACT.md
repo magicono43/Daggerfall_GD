@@ -1,5 +1,16 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Spellbook reference polish, 2026-12-09:** Stock presentation now uses centered
+effect panels with scrolling beyond three components, cost/name rows, a magicka
+header, crisp classic text and parchment effect/Yes-No popups. Existing explicit
+Ready, stable intent and exact forget authorization remain. The optional `magicka`
+profile rectangle preserves older v1 layouts; the required whole-view-v2 target
+set is unchanged. Descriptions and captions use the existing text catalog and
+literal captured setting values. See the
+[focused visual/interaction evidence](evidence/SPELLBOOK-UI-POLISH-2026-12-09.md)
+and [authoring guide](../../main_project/content/magic/README.md).
+Human visual acceptance, parent and comprehensive/export gates remain open.
+
 **Mod support review/repairs, 2026-12-09:** Native and converted classic spell
 lookup IDs must be distinct. PH required grants now use MAGIC's current complete
 candidate check for both kinds before publication; failed staging is released

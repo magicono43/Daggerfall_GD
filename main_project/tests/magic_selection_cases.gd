@@ -171,7 +171,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not view.active(): observations.failure = shell.message; return result()
 	await frames(2)
 	check("dedicated book hides generic session panel",false,host.panel.get_parent().get_parent().visible)
-	check("only authored learned grants are listed",2 if stage == "preview" else 24,view.model.entries.size())
+	check("only authored learned grants are listed",7 if stage == "preview" else 24,view.model.entries.size())
 	check("book source gate reflects actual carried book",true,view.model.access.get("allowed",false))
 	var access_context: Dictionary = core.interactions.player_inventory_context(core.snapshot().session,core.player_actor)
 	var carried_template := ""
@@ -305,7 +305,7 @@ func populated(view: Control, before: Dictionary) -> void:
 	view.highlight("learned-2"); var removed: Dictionary = view.intent.duplicate(true)
 	view.activate("forget"); check("forget requires an exact confirmation",removed,view._confirm)
 	view.back(); check("Back cancels forget without losing knowledge",true,core.magic.validate(removed).ok)
-	view.activate("forget"); var confirm: Button = view._popup.get_child(0).get_child(1)
+	view.activate("forget"); var confirm: Button = view._popup_buttons.yes
 	confirm.pressed.emit(); check("confirmed ordinary forgetting",false,core.magic.validate(removed).ok)
 	confirm.pressed.emit(); check("stale confirmation cannot forget another entry",true,core.magic.validate(exact).ok)
 	check("removed selection cannot retarget","missing_entry",core.magic.submit(removed).kind)

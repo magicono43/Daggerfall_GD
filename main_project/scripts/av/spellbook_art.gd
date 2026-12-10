@@ -2,6 +2,17 @@ extends "res://scripts/av/creation_art.gd"
 var _voices := {}
 var preferences: RefCounted
 var submissions := {"open":0,"edit":0,"close":0}
+# Text already painted in SPBK00I0.IMG, in its 259x164 logical image space.
+# This describes the baseline pixels, never the selected layout or mod artwork.
+const FRAME_CAPTIONS := {
+	"forget":[[3,152,38,9],"delete"],"up":[[48,152,38,9],"up"],
+	"sort":[[90,152,38,9],"sort"],"down":[[132,152,38,9],"down"],"exit":[[216,149,43,15],"exit"]}
+func caption_in_frame(frame: Dictionary, id: String, geometry: Array, caption: String) -> bool:
+	if not frame.get("ok",false) or frame.get("resolution") != "baseline" or not FRAME_CAPTIONS.has(id) or caption.to_lower() != FRAME_CAPTIONS[id][1]: return false
+	# JSON profile coordinates are floating-point; source pixel metadata is int.
+	for index in 4:
+		if float(geometry[index]) != float(FRAME_CAPTIONS[id][0][index]): return false
+	return true
 func dispose() -> void:
 	for voice in _voices.values():
 		if is_instance_valid(voice): voice.stop(); voice.queue_free()
