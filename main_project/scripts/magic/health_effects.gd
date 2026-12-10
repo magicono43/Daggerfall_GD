@@ -122,6 +122,8 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 			useful = useful or applicable.useful
 			continue
 		if p.get("family") == "attribute":
+			var magnitude: Dictionary = entry.settings.magnitude
+			if Math.magnitude(magnitude,int(power.level),int(magnitude.base_max),int(magnitude.plus_max)) == 0: continue
 			if p.action in ["drain-attribute","transfer-attribute"] and purpose.purpose == "harm":
 				var available: Dictionary = c.timed_effects.attribute_damage.drain_available(target,p)
 				if not available.ok: return available

@@ -1,5 +1,9 @@
 # Persistent attribute effects — December 10, 2026
 
+**Independent follow-up review:** The [resource/condition mod review](MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+repairs zero-magnitude usefulness and adds nondefault repair/permission, mixed
+Dispel and native evidence. Original dated execution statements below are historical.
+
 Scope: the authorized resource/stat/condition increment's MAGIC-018/019 attribute
 drain, source repair and matching-attribute transfer. Changes remain uncommitted.
 The [owner contract](../MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md) records interfaces,

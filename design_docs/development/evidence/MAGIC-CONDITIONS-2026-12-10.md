@@ -1,5 +1,10 @@
 # Ordinary poison and disease increment evidence
 
+**Independent follow-up review:** The [resource/condition mod review](MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+repairs native source validation, authored knowledge/Status, candidate usefulness
+and terminal replacement release, with fresh custom/native/NPC/rendered evidence.
+Original dated execution statements below retain their historical scope.
+
 Scope: approved MAGIC-020/021 ordinary lifecycle and the real delivered rat/bat contact boundary. See [owner/data/native contract](../MAGIC_CONDITIONS_CONTRACT.md). This is focused implementation evidence, not comprehensive feature/project qualification or milestone acceptance. Windows exports and comprehensive checks remain deferred pending explicit user authorization.
 
 ## Delivered behavior

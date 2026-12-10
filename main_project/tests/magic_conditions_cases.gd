@@ -90,15 +90,62 @@ func install_conditions() -> void:
 		if id == "course-benign": profile.value.payloads = [{"kind":"attribute","target":"luck","action":"bonus","unit":"points","roll":[3,3],"scale":1,"healable":false}]
 		if id == "course-scale": profile.value.onset = [1,2]
 		if id == "course-random": profile.value.onset = [1,2]; profile.value.ticks = [2,3]; profile.value.payloads[2].roll = [1,3]
+		if stage == "mod-review" and id == "course-disease": profile.value.actors = ["npc"]
+		if stage == "mod-review" and id == "course-benign":
+			profile.value.knowledge.initial = "symptomatic"; profile.value.knowledge.identify_on_tick = true; profile.value.label = "Named silver tonic"
+		if stage == "mod-review" and id == "course-waiting":
+			profile.value.clock = "calendar"; profile.value.onset = [20,20]; profile.value.cadence = 20
+			var loose: Dictionary = profile.value.duplicate(true)
+			loose.label = "The hidden silver illness"
+			loose.knowledge.symptoms = "Silver antidote requested by the authored symptom policy."
+			write(host.controller.mods.root.path_join("Overrides/condition-review.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"patch","entries":[{"id":id,"value":{"value":loose}}]}))
 		if stage == "invalid" and id == "course-waiting": profile.value.payloads[2].unit = "unknown-unit"
 		profiles.append({"id":id,"value":profile})
 		var effect := "inflict-"+id; var model: Dictionary = model_template.duplicate(true)
 		model.value.action = spec[1]; model.value.save_type = spec[1]; model.value.candidates = [{"profile":id,"weight":1}]; model.value.save_modifier = 10000 if id == "course-resisted" else -10000
 		if id == "course-benign" or (stage == "actors" and id in ["course-waiting","course-disease"]): model.value.recipients = "living-others"
+		if stage == "mod-review" and id == "course-benign": model.value.recipients = "living-any"
 		models.append({"id":effect,"value":model})
 		var def: Dictionary = definition.duplicate(true); def.provider = "magic.condition-"+spec[1]; def.variants = [effect+".default"]
 		spells.append({"id":effect,"value":def}); spells.append(authored(id+"-spell","self","poison",[condition_component(effect)]))
 		costs.append({"id":effect,"value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"destruction","components":{},"fixed":1},"provenance":{"fixture":"Real affordable paid exposure"}}})
+	if stage == "mod-review":
+		var mixed: Dictionary = models.filter(func(r): return r.id == "inflict-course-waiting")[0].duplicate(true)
+		mixed.id = "review-mixed-exposure"; mixed.value.value.candidates.append({"profile":"course-disease","weight":9})
+		models.append(mixed)
+		var mixed_definition: Dictionary = definition.duplicate(true); mixed_definition.variants = ["review-mixed-exposure.default"]
+		spells.append({"id":"review-mixed-exposure","value":mixed_definition})
+		var mixed_cost: Dictionary = costs[0].duplicate(true); mixed_cost.id = "review-mixed-exposure"; costs.append(mixed_cost)
+		# Match the new model's ordinary family while varying actor eligibility.
+		profiles.filter(func(r): return r.id == "course-disease")[0].value.value.family = "poison"
+		models.filter(func(r): return r.id == "inflict-course-disease")[0].value.value.action = "poison"
+		spells.filter(func(r): return r.id == "inflict-course-disease")[0].value.provider = "magic.condition-poison"
+		var cure: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/condition_models.json")).entries.filter(func(r): return r.id == "cure-poison")[0].value
+		cure.value.cure_profiles = ["course-waiting"]
+		models.append({"id":"review-selective-cure","value":cure})
+		var cure_definition: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/condition_spells.json")).entries.filter(func(r): return r.id == "cure-poison")[0].value
+		cure_definition.variants = ["review-selective-cure.default"]
+		spells.append({"id":"review-selective-cure","value":cure_definition})
+		spells.append(authored("review-selective-cure-spell","self","magic",[{"effect":"review-selective-cure","variant":"review-selective-cure.default","settings":{"chance":{"base":100,"plus":0,"per_level":1}}}]))
+		costs.append({"id":"review-selective-cure","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":cure.value.school,"components":{"chance":{"offset":0,"a":0,"b":1}},"fixed":1},"provenance":{"fixture":"Selective custom remedy"}}})
+	if stage in ["replacement","completion"]:
+		for id: String in ["review-mask","review-burden"]:
+			var profile: Dictionary = life.duplicate(true)
+			profile.value.minimum_level = 1; profile.value.clock = "calendar"; profile.value.unit_ms = 1000; profile.value.alignment = "relative"
+			profile.value.onset = [1,2] if id == "review-mask" else [0,0]; profile.value.cadence = 1000; profile.value.ticks = [1,1]; profile.value.until_cured = true
+			if stage == "completion" and id == "review-mask": profile.value.ticks = [2,2]; profile.value.until_cured = false
+			profile.value.tick_roll = [1,1]; profile.value.reexposure = "replace"
+			profile.value.payloads = [{"kind":"attribute","target":"strength","action":"bonus","unit":"points","roll":[200,200],"scale":1,"healable":false}] if id == "review-mask" else [{"kind":"attribute","target":"strength","action":"penalty","unit":"points","roll":[200,200],"scale":1,"healable":true},{"kind":"attribute","target":"endurance","action":"penalty","unit":"points","roll":[200,200],"scale":1,"healable":true}]
+			profiles.append({"id":id,"value":profile})
+			var model: Dictionary = model_template.duplicate(true); model.value.candidates = [{"profile":id,"weight":1}]; model.value.save_modifier = -10000
+			models.append({"id":"inflict-"+id,"value":model})
+			var def: Dictionary = definition.duplicate(true); def.variants = ["inflict-"+id+".default"]
+			spells.append({"id":"inflict-"+id,"value":def}); spells.append(authored(id+"-spell","self","poison",[condition_component("inflict-"+id)]))
+			var cost: Dictionary = costs[0].duplicate(true); cost.id = "inflict-"+id; costs.append(cost)
+		package.content.append("replacement-exhaustion.json"); package.capabilities.append("data.resource-consequences-v1")
+		var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/resource_consequences.json")).entries[0].value
+		policy.threat = {"near_metres":1000,"aware_metres":1000,"pursuit":true}
+		write(root.path_join("replacement-exhaustion.json"),JSON.stringify({"domain":"actor.resource-consequences","path":"profiles","operation":"replace","entries":[{"id":"default","value":policy}]}))
 	for family in ["poison","disease"]:
 		var effect: String = "cure-"+family
 		spells.append(authored("course-cure-"+family,"self","magic",[{"effect":effect,"variant":effect+".default","settings":{"chance":{"base":100,"plus":0,"per_level":1}}}]))
@@ -134,6 +181,7 @@ func install_conditions() -> void:
 		var contact_model: Dictionary = model_template.duplicate(true)
 		contact_model.value.action = "disease"; contact_model.value.save_type = "disease"; contact_model.value.candidates = [{"profile":"course-disease","weight":1}]; contact_model.value.save_modifier = -10000
 		write(root.path_join("contact-model.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"patch","entries":[{"id":"exposure-disease-rat-hit","value":contact_model}]}))
+	if stage == "mod-review": profiles.reverse(); models.reverse(); spells.reverse(); costs.reverse()
 	write(root.path_join("profiles.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"add","entries":profiles}))
 	write(root.path_join("models.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"add","entries":models}))
 	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":costs}))
@@ -154,7 +202,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "invalid":
 		observations.publication = host.controller.prepared_content; invalid_condition_fields(input.classic_source); return result()
 	if not host.controller.prepared_content.ok: observations.publication = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors","mod-review"] else "run"); host.render(); shell.synchronize_startup()
 	var provider := ConditionEntry.new(shell); provider.course_clock = course_clock; core.provider = provider; core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
 	core.conditions.symptom.connect(symptom)
@@ -163,6 +211,8 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if not core.snapshot().ready: observations.entry = {"state":core.snapshot(),"message":shell.message,"initialization":provider.initialization}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	if stage == "native": await native_conditions()
+	elif stage == "mod-review": await mod_review_conditions()
+	elif stage in ["replacement","completion"]: await replacement_conditions()
 	elif stage == "calendar": await calendar_conditions()
 	elif stage == "scaling": await scaling_conditions()
 	elif stage == "actors": await actor_conditions()
@@ -386,6 +436,184 @@ func native_conditions() -> void:
 	check("native restoration replays no pool loss",pools,core.actors.vital_projection(core.snapshot().session,core.player_actor).current)
 	check("restored next genuine poison phase settles",true,tick(2500).ok)
 	check("restored poison continues rather than resetting",true,condition_row("course-random").get("sequence",0) > expected.states[core.player_actor].values().filter(func(r): return r.profile == "course-random")[0].sequence)
+
+func mod_review_conditions() -> void:
+	var scope: String = core.snapshot().session; var actor: String = core.player_actor
+	var definition: Dictionary = core.magic.definitions.query("magic.conditions","profiles","course-waiting")
+	check("loose lifecycle patch has actual final provenance","@loose",definition.record.winner.provider)
+	var detached: Dictionary = core.conditions.profile("course-waiting"); detached.value.knowledge.symptoms = "Detached mutation"
+	var symptom_text := "Silver antidote requested by the authored symptom policy."
+	check("condition policy point read is detached",symptom_text,core.conditions.profile("course-waiting").value.knowledge.symptoms)
+	if not await cast_checked("course-waiting-spell"): return
+	var waiting := condition_row("course-waiting")
+	check("custom lifecycle waits without initial source penalties",0,core.timed_effects.attribute_damage._states.get(actor,{}).size())
+	check("stock Status opens for hidden custom lifecycle",true,shell.open_status().ok)
+	check("hidden custom symptom stays undisclosed",false,shell.status_view.model.get("health","").contains(symptom_text))
+	check("hidden custom name stays undisclosed",false,shell.status_view.model.get("health","").contains("hidden silver"))
+	shell.status_view.close()
+	var npc: String = core.enemies.sensory_roster(scope)[0]
+	var before_rng: Dictionary = core.randomness.snapshot()
+	var before_state: Dictionary = core.conditions.persistence.capture_state()
+	check("AI ignores ineligible alternative to redundant eligible illness",false,core.conditions.ai_useful(npc,actor,{"effect":"review-mixed-exposure"},{"purpose":"harm"}).useful)
+	var builds: int = host.controller.providers.magic_data.builds; var started_usec := Time.get_ticks_usec()
+	for i in 1000: core.conditions.ai_useful(npc,actor,{"effect":"review-mixed-exposure"},{"purpose":"harm"})
+	observations.condition_utility_queries = {"count":1000,"elapsed_usec":Time.get_ticks_usec()-started_usec,"index_builds":host.controller.providers.magic_data.builds,"composition":"Complete current adapters/classic catalog; weighted custom candidates with distinct real actor eligibility"}
+	check("condition utility point queries preserve DATA indexes",builds,host.controller.providers.magic_data.builds)
+	check("condition AI query consumes no hidden defense or RNG work",before_rng,core.randomness.snapshot())
+	check("condition utility queries preserve current owner state",before_state,core.conditions.persistence.capture_state())
+	if not await cast_checked("course-immediate-spell"): return
+	var payloads := {"base/conditions":core.conditions.persistence.capture_state(),"base/active-effects":core.timed_effects.persistence.capture_state(),"base/character":{"records":{actor:{"record":core.actors._actors[actor].record.duplicate(true)}}},"base/time":core.calendar.query()}
+	check("actual current custom source links validate",true,core.conditions.persistence.save_validate_links(payloads).ok)
+	var source_id: String = payloads["base/active-effects"].damage[actor].keys()[0]
+	for mutation: String in ["target","permission","bonus","waiting","duplicate","amount"]:
+		var invalid: Dictionary = payloads.duplicate(true)
+		var source: Dictionary = invalid["base/active-effects"].damage[actor][source_id]
+		if mutation == "target": source.attribute = "intelligence"
+		elif mutation == "permission": source.healable = false
+		elif mutation == "bonus": source.kind = "bonus"; source.healable = false
+		elif mutation == "waiting":
+			var extra: Dictionary = source.duplicate(true); extra.id = "attribute-999"; extra.order = 999
+			extra.source.id = waiting.id; extra.source.profile = waiting.profile; extra.source.signature = waiting.signature
+			invalid["base/active-effects"].damage[actor][extra.id] = extra
+		elif mutation == "duplicate":
+			var duplicate: Dictionary = source.duplicate(true); duplicate.id = "attribute-999"; duplicate.order = 999
+			invalid["base/active-effects"].damage[actor][duplicate.id] = duplicate
+		else: source.remaining = 3
+		check("native rejects impossible condition source "+mutation,false,core.conditions.persistence.save_validate_links(invalid).ok)
+	check("invalid source candidates preserve live condition state",payloads["base/conditions"],core.conditions.persistence.capture_state())
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var slot := await save_named("Mod review custom conditions")
+	check("custom condition/native current sources commit",true,not slot.is_empty())
+	if slot.is_empty(): observations.save_failure = {"message":shell.message,"state":core.snapshot()}; return
+	if shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	await review_rejected_generation(slot,"attribute")
+	await review_rejected_generation(slot,"profile")
+	_native_origin = scope; _pause_native = true
+	var pools: Dictionary = core.actors.vital_projection(scope,actor).current.duplicate()
+	var symptom_count := symptoms.size()
+	await load_slot(slot)
+	check("custom package and loose native restore is ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: observations.restore = {"message":shell.message,"state":core.snapshot()}; return
+	scope = core.snapshot().session; actor = core.player_actor
+	check("custom condition phases restore without replay",payloads["base/conditions"],core.conditions.persistence.capture_state())
+	check("custom source amounts restore without replay",payloads["base/active-effects"].damage,core.timed_effects.attribute_damage._states)
+	check("custom restore emits no symptom replay",symptom_count,symptoms.size())
+	check("custom restore emits no initial pool mutation",pools,core.actors.vital_projection(scope,actor).current)
+	var clock: Dictionary = core.calendar.query()
+	var step_ms: int = ceili(float(int(waiting.next_ms)-int(clock.timestamp))*1000000.0/float(clock.rate_units))
+	check("custom delayed onset progresses through real TIME",true,tick(step_ms).ok)
+	var active_links := {"base/conditions":core.conditions.persistence.capture_state(),"base/active-effects":core.timed_effects.persistence.capture_state(),"base/character":{"records":{actor:{"record":core.actors._actors[actor].record.duplicate(true)}}},"base/time":core.calendar.query()}
+	check("current mixed active bonuses and repairable penalties validate",true,core.conditions.persistence.save_validate_links(active_links).ok)
+	check("custom symptom appears in actual notice",symptom_text,symptoms.back().text)
+	before_rng = core.randomness.snapshot()
+	check("stock Status opens after custom onset",true,shell.open_status().ok)
+	check("authored symptom text reaches stock Status",true,shell.status_view.model.get("health","").contains(symptom_text))
+	check("custom Status still hides unidentified name",false,shell.status_view.model.get("health","").contains("hidden silver"))
+	shell.status_view.proceed(); await frames(2); await shot("condition-mod-review-status"); shell.status_view.close()
+	check("custom Status is read-only",before_rng,core.randomness.snapshot())
+	var hp := health()
+	if not review_cast_restored("review-selective-cure-spell"): return
+	check("selective custom cure removes only its selected lifecycle",true,condition_row("course-waiting").is_empty() and not condition_row("course-immediate").is_empty())
+	check("selective cure does not refund previous health loss",hp,health())
+	if not review_cast_restored("course-cure-poison"): return
+	check("all-family cure releases remaining custom residue",{},rows())
+	if not review_cast_restored("course-benign-spell"): return
+	check("real tick identifies an initially symptomatic custom profile","identified",condition_row("course-benign").get("knowledge"))
+	check("stock Status opens after explicit tick identification",true,shell.open_status().ok)
+	check("identified profile label reaches stock Status",true,shell.status_view.model.get("health","").contains("Named silver tonic"))
+	shell.status_view.close()
+	check("review work releases every processing record",true,core.conditions.capture_ready() and core.timed_effects.capture_ready())
+
+func review_cast_restored(spell: String) -> bool:
+	# Native reconstruction deliberately does not rebind the fixture's refill
+	# provider. Use actual remaining magicka and ordinary casting after restore.
+	var began := begin_spell(spell)
+	check("restored real cast begins "+spell,true,began.ok)
+	if not began.ok: observations[spell] = began; return false
+	var released := tick(200)
+	check("restored real cast releases "+spell,true,released.ok)
+	if not released.ok: observations[spell] = released; return false
+	var recovered := tick(100)
+	check("restored real cast recovery settles "+spell,true,recovered.ok)
+	return recovered.ok
+
+func review_rejected_generation(identity: Dictionary, mutation: String) -> void:
+	# Controlled adversarial input, committed as a separate disposable generation.
+	# Keep transport and CHAR/timed projection coherent so real preflight reaches
+	# the condition boundary whose semantic validation is under review.
+	var bundle = preload("res://scripts/save/generation_bundle.gd")
+	var zip = preload("res://scripts/save/stored_zip.gd")
+	var plain = preload("res://scripts/save/bounded_json.gd")
+	var catalog: RefCounted = core.saves.publication_catalog()
+	var original: Dictionary = catalog.selected(identity).reference
+	var entries: Dictionary = zip.decode(FileAccess.get_file_as_bytes(catalog.root.path_join(original.file))).entries
+	var manifest: Dictionary = plain.new().decode(entries["manifest.json"]).value
+	var target: Dictionary = catalog.allocate(identity.character,"Invalid condition "+mutation).target
+	manifest.identity = target.identity.duplicate(true); manifest.metadata.slot_name = target.slot_name
+	var touched := {}
+	if mutation == "attribute":
+		var timed: Dictionary = plain.new().decode(entries[manifest.records["base/active-effects"].path]).value
+		var chars: Dictionary = plain.new().decode(entries[manifest.records["base/character"].path]).value
+		var actor: String = chars.player
+		timed.damage[actor].values()[0].attribute = "intelligence"
+		chars.records[actor].record.magic_modifiers.contributions = preload("res://scripts/magic/timed_effects.gd").numeric_rows(timed.states.get(actor,{}),timed.damage[actor])
+		chars.records[actor].record.required_sources = core.actors._source_receipts(core.actors.magic_modifiers.include(chars.records[actor].record,{}))
+		touched = {"base/active-effects":timed,"base/character":chars}
+	else:
+		var conditions: Dictionary = plain.new().decode(entries[manifest.records["base/conditions"].path]).value
+		conditions.states.values()[0].values()[0].profile = "review-absent-profile"
+		touched = {"base/conditions":conditions}
+	for id: String in touched:
+		var path: String = manifest.records[id].path
+		entries[path] = bundle.json_bytes(touched[id]); manifest.records[id].bytes = str(entries[path].size()); manifest.records[id].sha256 = bundle.digest(entries[path])
+	entries["manifest.json"] = bundle.json_bytes(manifest)
+	var bytes: PackedByteArray = zip.encode(entries).bytes
+	var prepared: Dictionary = catalog.prepare(target,{"ok":true,"manifest":manifest,"bytes":bytes},{})
+	check("adversarial condition source stages "+mutation,true,prepared.ok)
+	if not prepared.ok: return
+	var file := FileAccess.open(prepared.path,FileAccess.WRITE); file.store_buffer(bytes); file.close()
+	var committed: Dictionary = catalog.commit(target); catalog.settle()
+	check("adversarial condition source commits exact transport "+mutation,true,committed.get("committed",false))
+	if not committed.get("committed",false): return
+	var scope: String = core.snapshot().session; var before: Dictionary = core.conditions.persistence.capture_state(); var sources: Dictionary = core.timed_effects.persistence.capture_state()
+	var actor_before: Dictionary = core.actors.projection(scope,core.player_actor).record
+	await load_slot(target.identity)
+	var result: Dictionary = core._receipts[core.last_intent.id].result
+	check("actual preflight rejects incompatible condition "+mutation,"Failed",result.kind)
+	check("actual preflight reaches condition semantic boundary "+mutation,"invalid_owner_links" if mutation == "attribute" else "invalid_conditions_native",result.get("failure_kind"))
+	check("failed condition load preserves live session "+mutation,true,core.snapshot().ready and core.snapshot().session == scope)
+	check("failed condition load preserves live condition/source facts "+mutation,[before,sources,actor_before],[core.conditions.persistence.capture_state(),core.timed_effects.persistence.capture_state(),core.actors.projection(scope,core.player_actor).record])
+	if shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+
+func replacement_conditions() -> void:
+	if not await cast_checked("review-mask-spell"): return
+	var mask := condition_row("review-mask")
+	check("replacement mask onset settles through TIME",true,elapsed(int(mask.next_ms)-int(core.calendar.query().timestamp)).ok)
+	if not await cast_checked("review-burden-spell"): return
+	check("other penalties remain supported while masked",true,core.actors.vital_projection(core.snapshot().session,core.player_actor).current.fatigue > 0)
+	var serial: int = core.conditions._serial; var random: Dictionary = core.randomness.snapshot().sources["magic-conditions"]
+	if stage == "completion":
+		var symptom_count := symptoms.size()
+		mask = condition_row("review-mask")
+		var completed := elapsed(int(mask.next_ms)-int(core.calendar.query().timestamp))
+		check("terminal natural cleanup settles through TIME","interrupted",completed.get("kind"))
+		check("natural bonus removal uses normal lethal handling","dead",core.snapshot().status)
+		check("terminal cleanup retains original condition attribution",{"source":core.player_actor,"cause":"poison","component":"review-mask"},core.actors._actors[core.player_actor].record.lethal.fact.attribution)
+		check("terminal cleanup cannot republish prepared residue",{},rows())
+		check("terminal cleanup emits no post-death symptom",symptom_count,symptoms.size())
+		check("terminal cleanup releases TIME and condition work",true,core.conditions.capture_ready() and core.timed_effects.capture_ready())
+		check("terminal cleanup retires current numeric sources",{},core.timed_effects.attribute_damage._states)
+		return
+	refill(); check("actual delayed replacement begins",true,begin_spell("review-mask-spell").ok)
+	check("terminal replacement settles its actual paid delivery",true,tick(200).ok)
+	check("bonus removal uses normal player lethal consequence","dead",core.snapshot().status)
+	check("replacement death keeps original condition attribution",{"source":core.player_actor,"cause":"poison","component":"review-mask"},core.actors._actors[core.player_actor].record.lethal.fact.attribution)
+	check("terminal replacement admits no new waiting condition",serial,core.conditions._serial)
+	check("terminal replacement draws no new onset or count",random,core.randomness.snapshot().sources["magic-conditions"])
+	check("terminal replacement releases lifecycle work",true,core.conditions.capture_ready() and rows().is_empty())
+	check("terminal replacement releases numeric sources",true,core.timed_effects.attribute_damage._states.is_empty() and core.timed_effects.attribute_damage._work.is_empty() and core.actors.magic_modifiers._pending.is_empty())
 
 func scaling_conditions() -> void:
 	var baseline_start := Time.get_ticks_usec()

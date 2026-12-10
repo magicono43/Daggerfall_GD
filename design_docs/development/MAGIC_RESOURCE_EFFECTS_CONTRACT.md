@@ -7,6 +7,9 @@ IMP-034/058. The existing [immediate receiver](MAGIC_IMMEDIATE_HEALTH_CONTRACT.m
 This contract describes current supported behavior, not parent-task completion.
 Focused results and deferred gates are recorded in
 [the resource ledger](evidence/MAGIC-RESOURCES-2026-12-10.md).
+The [independent mod review](evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+adds current custom package/loose unit and ratio evidence, with explicit scoped
+reuse for unchanged transfer, periodic and native branches.
 
 ## Definitions and units
 

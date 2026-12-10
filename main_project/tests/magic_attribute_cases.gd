@@ -42,6 +42,11 @@ func install_timed() -> void:
 	for i in 8: packet.append(component("review-wasting",3))
 	spells.append(authored("attribute-source-packet","self","magic",packet))
 	spells.append(authored("attribute-numeric","self","magic",[component("review-wasting",1000000000)]))
+	if stage == "mod-review":
+		spells.append(authored("attribute-nonordinary","self","magic",[component("review-wasting",200)]))
+		var repair_model: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/attribute_models.json")).entries.filter(func(r: Dictionary): return r.id == "heal-strength")[0].value.value
+		repair_model.repair_order = "newest"
+		write(host.controller.mods.root.path_join("Overrides/attribute-repair.json"),JSON.stringify({"domain":"magic.attribute","path":"profiles","operation":"patch","entries":[{"id":"heal-strength","value":{"value":repair_model}}]}))
 	spells.append(authored("attribute-masked-bonus","self","magic",[timed_component("fortify-speed",1000000000,60)]))
 	spells.append(authored("attribute-dispel","self","magic",[{"effect":"dispel-magic","variant":"dispel-magic.default","settings":{"chance":{"base":100,"plus":0,"per_level":1}}}]))
 	for id in ["fortify-strength","fortify-endurance","fortify-speed"]:
@@ -67,6 +72,7 @@ func install_timed() -> void:
 		var costs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("costs.json")))
 		var orphan_cost: Dictionary = costs.entries[0].duplicate(true); orphan_cost.id = "review-orphan"; costs.entries.append(orphan_cost)
 		write(root.path_join("costs.json"),JSON.stringify(costs))
+	if stage == "mod-review": spells.reverse()
 	write(root.path_join("spells.json"),JSON.stringify({"domain":"magic.definitions","path":"catalog","operation":"add","entries":spells}))
 	if stage == "npc": install_attribute_npc(root,package,spells)
 	if stage == "transfer":
@@ -106,7 +112,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 			check("invalid attribute input gives the actual family reason",true,str(host.controller.prepared_content).contains("Reserved executable attribute provider requires" if stage == "invalid-model" else "Explicit supported attribute action"))
 			check("invalid attribute input publishes no partial catalog",true,host.controller.providers.magic_data._index.is_empty())
 		return result()
-	host.controller.continue_to_menu("save" if stage == "native" else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","mod-review"] else "run"); host.render(); shell.synchronize_startup()
 	core.provider = AttributeEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.casting.started.connect(started)
 	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
@@ -116,6 +122,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	if DisplayServer.get_name() != "headless": shell.focus_changed(true)
 	if stage == "npc": await npc_attributes()
+	elif stage == "mod-review": await mod_review_attributes()
 	elif stage == "transfer": await paired_attributes()
 	elif stage == "capacity": await attribute_limits()
 	else: await basic_attributes()
@@ -201,6 +208,50 @@ func basic_attributes() -> void:
 	await attribute_dispel()
 	if DisplayServer.get_name() != "headless":
 		shell.vitals_view.refresh(); shell.vitals_view.open_details(); await frames(2); await shot("attribute-current-sources"); shell.vitals_view.close_details()
+func mod_review_attributes() -> void:
+	var scope: String = core.snapshot().session; var actor: String = core.player_actor
+	var original := current_attribute("strength")
+	if not await cast_checked("attribute-drain-a"): return
+	if not await cast_checked("attribute-drain-b"): return
+	var zero: Dictionary = selection(actor,"attribute-drain-a").settings.duplicate(true)
+	zero.effects[0].settings.magnitude = {"base_min":0,"base_max":0,"plus_min":0,"plus_max":0,"per_level":1}
+	var draws: Dictionary = core.randomness.snapshot()
+	var before_sources: Dictionary = core.timed_effects.persistence.capture_state()
+	check("attribute harm AI rejects zero supported magnitude",false,core.health_effects.ai_useful(scope,actor,actor,zero,{"purpose":"harm"}).useful)
+	zero.effects[0].effect = "heal-strength"; zero.effects[0].variant = "heal-strength.default"
+	check("attribute repair AI rejects zero supported magnitude",false,core.health_effects.ai_useful(scope,actor,actor,zero,{"purpose":"buff-self"}).useful)
+	var builds: int = host.controller.providers.magic_data.builds; var started_usec := Time.get_ticks_usec()
+	for i in 1000: core.health_effects.ai_useful(scope,actor,actor,zero,{"purpose":"buff-self"})
+	observations.attribute_utility_queries = {"count":1000,"elapsed_usec":Time.get_ticks_usec()-started_usec,"index_builds":host.controller.providers.magic_data.builds,"composition":"Complete current adapters/classic catalog; real current sources and resolved loose repair policy"}
+	check("attribute utility point queries preserve DATA indexes",builds,host.controller.providers.magic_data.builds)
+	check("zero-magnitude utility queries use no RNG",draws,core.randomness.snapshot())
+	check("attribute utility queries preserve current owner sources",before_sources,core.timed_effects.persistence.capture_state())
+	if not await cast_checked("attribute-repair"): return
+	check("loose newest repair consumes newest source first",[7,1],penalties().map(func(r: Dictionary): return int(r.remaining)))
+	check("repair order preserves permanent value",original.permanent,current_attribute("strength").permanent)
+	check("repair policy provenance is final loose input","@loose",core.magic.definitions.query("magic.attribute","profiles","heal-strength").record.winner.provider)
+	if not await cast_checked("attribute-full-repair"): return
+	if not await cast_checked("attribute-nonordinary"): return
+	check("nonordinary custom source exceeds permanent-minus-one budget",200,loss("speed"))
+	check("signed custom source floors live attribute only",0,current_attribute("speed").live)
+	if not await cast_checked("attribute-review-heal"): return
+	check("protected custom source rejects ordinary repair",200,loss("speed"))
+	if not await cast_checked("attribute-repeat"): return
+	var bundles: Dictionary = core.health_effects.counter.bundles(scope,actor)
+	check("mixed repeated spell groups three eligible entries",3,bundles.choices[0].components.size())
+	if not await cast_checked("attribute-dispel"): return
+	var picker: Dictionary = core.health_effects.counter.choice_projection(scope,actor)
+	draws = core.randomness.snapshot()
+	check("stock selected Dispel removes mixed repeated bundle",true,respond_attribute_choice(picker.choices[0].id).ok)
+	check("own mixed source removal has no extra chance",draws,core.randomness.snapshot())
+	check("Dispel removes ordinary penalties only",0,loss())
+	check("Dispel preserves protected custom source",200,loss("speed"))
+	check("Dispel removes matching fortification coherently",[],effect_rows("fortify-strength"))
+	check("mixed choice releases cast recovery",true,tick(100).ok)
+	if DisplayServer.get_name() != "headless":
+		shell.vitals_view.refresh(); shell.vitals_view.open_details(); await frames(2); await shot("attribute-mod-review-sources"); shell.vitals_view.close_details()
+	await native_attributes()
+
 func native_attributes() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	await cast_checked("attribute-drain-a")

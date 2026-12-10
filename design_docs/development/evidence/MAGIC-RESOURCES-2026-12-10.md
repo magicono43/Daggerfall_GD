@@ -1,5 +1,10 @@
 # Resource effect increment — December 10, 2026
 
+**Independent follow-up review:** See the [resource/condition mod review and
+repairs](MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md) for current package/
+loose resource evidence and bounded reuse. Original dated execution statements
+below retain their historical scope.
+
 Start: **08:23:55 EST** (13:23:55 UTC). Scope: approved MAGIC-017/018/019
 resource damage/healing/regeneration and paired transfer under IMP-034/058.
 The [resource contract](../MAGIC_RESOURCE_EFFECTS_CONTRACT.md) records supported

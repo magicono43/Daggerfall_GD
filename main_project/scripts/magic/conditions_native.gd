@@ -63,10 +63,28 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 				if d.source.kind == "condition" and d.source.id == r.id: has_residue = true
 			if r.state == "residual" and not has_residue: return fail("Empty poison residue must be released before capture.")
 	for actor: String in damage:
+		var source_keys := {}
 		for d: Dictionary in damage[actor].values():
 			if d.source.kind != "condition": continue
 			var r: Dictionary = p.states.get(actor,{}).get(d.source.id,{})
 			if r.is_empty() or d.source.profile != r.profile or d.source.signature != r.signature: return fail("Orphaned or changed condition attribute source.")
+			if r.state == "waiting" or (r.state == "residual" and d.kind == "bonus") or d.ordinary or d.dispellable: return fail("Condition phase and attribute-source permissions disagree.")
+			# Runtime merges each matching typed payload into one current source.
+			# A valid profile signature cannot authorize invented targets, changed
+			# repair permissions or duplicate rows when reconstructing that source.
+			var key: String = Hash.digest([r.id,d.attribute,d.kind,d.healable])
+			if source_keys.has(key): return fail("Duplicate current condition attribute source.")
+			source_keys[key] = true
+			var maximum_per_tick := 0
+			for payload: Dictionary in r.model.payloads:
+				if payload.kind == "attribute" and payload.target == d.attribute and payload.action == ("bonus" if d.kind == "bonus" else "penalty") and payload.healable == d.healable:
+					maximum_per_tick += int(r.model.tick_roll[1])*int(payload.roll[1])*int(payload.scale)
+			# Bound feasible current remainder without storing/replaying past rolls.
+			# Saturate before multiplication so a long until-cured lifetime is safe.
+			var maximum := 0
+			if maximum_per_tick > 0:
+				maximum = 1000000000 if int(r.sequence) > 1000000000/maximum_per_tick else int(r.sequence)*maximum_per_tick
+			if int(d.remaining) > maximum: return fail("Condition attribute source exceeds its declared payload and completed phase.")
 	return {"ok":true}
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	var refs := []

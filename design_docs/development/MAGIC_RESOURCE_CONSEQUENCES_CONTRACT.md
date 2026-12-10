@@ -21,6 +21,10 @@ The original source can acknowledge and release its processing receipt after
 CHAR accepts the obligation. Same-instant ordered payloads finish; admitted
 incapacitation and its gates persist while the required outcome is outstanding.
 No paid payload is discarded, repeated or converted into an extra cast.
+The [independent mod review](evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+qualifies a delayed condition replacement removing a masking bonus under a modded
+real threat policy: normal lethal handling retains original condition attribution,
+then MAGIC releases the paid delivery and current sources without a fresh onset.
 
 `actor.resource-consequences:profiles/default` declares exhaustion-purpose near
 and aware distances, pursuit eligibility and recovery environment. The native

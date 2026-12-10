@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','native','invalid','calendar','contact','contact-native','contact-fatigue','contact-fatigue-capacity','contact-ward','contact-ward-poison','scaling','actors','benign')][string]$Stage='basic',
+    [ValidateSet('basic','native','mod-review','replacement','completion','invalid','calendar','contact','contact-native','contact-fatigue','contact-fatigue-capacity','contact-ward','contact-ward-poison','scaling','actors','benign')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240

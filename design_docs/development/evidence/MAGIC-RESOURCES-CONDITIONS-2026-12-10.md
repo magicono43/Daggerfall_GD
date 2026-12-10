@@ -1,5 +1,12 @@
 # Resource/stat and ordinary-condition increment — 2026-12-10
 
+**Independent mod review, 2026-12-10:** The follow-up repaired condition-native
+source validation, authored Status/identification, condition/attribute NPC
+usefulness and terminal condition replacement cleanup. See the
+[review/repair ledger](MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md) for new
+targeted evidence, scoped reuse and unchanged deferred parent/export gates.
+Original dated working-tree/completion statements below retain their history.
+
 User assignment: fatigue/magicka healing, damage and regeneration; attribute
 damage/repair, drains/transfers; poison/disease progression, eligibility and cure.
 Baseline: committed `17a8738`, initially clean. Work remains uncommitted for the

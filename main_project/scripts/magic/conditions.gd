@@ -131,6 +131,9 @@ func ai_useful(caster: String, target: String, entry: Dictionary, purpose: Dicti
 	var eligibility := eligible({"session":_scope},entry,target)
 	if not eligibility.ok or not eligibility.eligible: return eligibility if not eligibility.ok else {"ok":true,"useful":false}
 	for candidate: Dictionary in p.candidates:
+		var susceptible := _susceptible(target,p.profiles[candidate.profile])
+		if not susceptible.ok: return susceptible
+		if not susceptible.eligible: continue
 		var active: bool = _states.get(target,{}).values().any(func(r: Dictionary): return r.profile == candidate.profile)
 		if not active or p.profiles[candidate.profile].reexposure != "redundant": return {"ok":true,"useful":true}
 	return {"ok":true,"useful":false}
@@ -209,6 +212,7 @@ func _apply() -> Dictionary:
 				var removed := _remove(actor,id,w.operation+"-replace-"+id,false)
 				if not removed.ok: return removed
 				w.interrupted = w.get("interrupted",false) or removed.get("interrupted",false) or removed.get("terminal",false)
+				if _core.get_ref().snapshot().status == "dead": return _result("session-terminal")
 		if _states.get(actor,{}).size() >= 128 or _serial >= 9007199254740990: return _result("condition-capacity")
 		w.phase = "onset"
 	if w.phase == "onset":
@@ -276,12 +280,7 @@ func _attribute_change(actor: String, r: Dictionary, operation: String, payload:
 func _remove(actor: String, id: String, operation: String, positives_only: bool) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if actor == c.player_actor and c.snapshot().status == "dead":
-		# CHAR owns the terminal numeric snapshot. Its vital request has already
-		# released; retire MAGIC facts without republishing a deceased actor.
-		var retired: Dictionary = c.timed_effects._retire_recipient(actor)
-		if not retired.ok: return retired
-		_states.erase(actor); _dirty.erase(actor); _retire_pending.erase(actor); _publish(actor)
-		return {"ok":true,"terminal":true,"interrupted":true}
+		return _retire_dead_recipient(actor)
 	if not _states.get(actor,{}).has(id) and _attribute.is_empty(): return {"ok":true}
 	if _attribute.is_empty(): _attribute = {"session":_scope,"actor":actor,"operation":operation,"source":id,"positives_only":positives_only}
 	var a: RefCounted = _core.get_ref().timed_effects.attribute_damage
@@ -290,8 +289,18 @@ func _remove(actor: String, id: String, operation: String, positives_only: bool)
 	var released: Dictionary = a.release(self,operation)
 	if not released.ok: return released
 	_attribute.clear()
+	# Removing a masking bonus can itself confirm death. Finish retirement at
+	# this boundary; replacement/cure must not start new work in that session.
+	if actor == c.player_actor and c.snapshot().status == "dead": return _retire_dead_recipient(actor)
 	if not positives_only and _states.get(actor,{}).has(id): _states[actor].erase(id); _publish(actor)
 	return removed
+func _retire_dead_recipient(actor: String) -> Dictionary:
+	# CHAR owns the terminal numeric snapshot. Its vital request has already
+	# released; retire MAGIC facts without republishing a deceased actor.
+	var retired: Dictionary = _core.get_ref().timed_effects._retire_recipient(actor)
+	if not retired.ok: return retired
+	_states.erase(actor); _dirty.erase(actor); _retire_pending.erase(actor); _publish(actor)
+	return {"ok":true,"terminal":true,"interrupted":true}
 func _advance(actor: String, id: String, operation: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if _event.is_empty():
@@ -356,7 +365,8 @@ func _advance(actor: String, id: String, operation: String) -> Dictionary:
 		if alive:
 			final.state = "active"; final.sequence = int(final.sequence)+1
 			if int(final.remaining) > 0: final.remaining = int(final.remaining)-1
-			if final.knowledge == "hidden": final.knowledge = "identified" if p.knowledge.identify_on_tick else "symptomatic"
+			if p.knowledge.identify_on_tick: final.knowledge = "identified"
+			elif final.knowledge == "hidden": final.knowledge = "symptomatic"
 			if int(final.remaining) == 0:
 				final.state = "residual"; final.next_ms = Calendar.MAX; final.next_fraction = 0
 			else:
@@ -373,6 +383,9 @@ func _advance(actor: String, id: String, operation: String) -> Dictionary:
 		if not removed.ok: return removed
 		w.interrupted = w.interrupted or removed.get("interrupted",false) or removed.get("terminal",false)
 		w.cleaned = true
+	# Cleanup can remove a masking bonus and confirm death after this event's
+	# candidate was prepared. Never republish its residue or notify as alive.
+	if c.snapshot().status == "dead": w.alive = false; w.remove = true; w.interrupted = true
 	if not w.get("published",false):
 		if not w.remove:
 			if not _states.has(actor): _states[actor] = {}
@@ -468,11 +481,14 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 func status_current(scope: String, version: int) -> bool: return version == 1 and scope == _scope and ready()
 func status_read(packet: Dictionary) -> Dictionary:
 	if packet.get("session") != _scope or packet.get("actor") != _core.get_ref().player_actor or packet.get("section") != "conditions" or packet.get("version") != 1: return {"kind":"unknown"}
-	var disclosed := disclosed_effects(_scope,packet.actor); var messages := []
-	for group: Dictionary in disclosed.get("groups",[]):
+	var messages := []
+	for r: Dictionary in _states.get(packet.actor,{}).values():
+		if r.knowledge == "hidden": continue
 		if messages.size() == 15:
 			messages.append("Other symptoms are also present."); break
-		messages.append(group.label+": "+group.components[0].lifetime+".")
+		var label: String = r.model.label if r.knowledge == "identified" else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms")
+		var treatment := "Repairable effects remain." if r.state == "residual" else "Treatment may be needed."
+		messages.append(label+": "+r.model.knowledge.symptoms+" "+treatment)
 	# Hidden incubation is not diagnosed by merely opening Status. This is a
 	# knowledge projection, so the absence of disclosed symptoms is intentional.
 	return {"kind":"known","revision":_revision+1,"healthy":messages.is_empty(),"messages":messages}

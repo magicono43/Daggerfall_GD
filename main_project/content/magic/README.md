@@ -21,6 +21,9 @@ references. There is no record-deletion or implicit list-merge operation.
 | `magic.casting` / `profiles` | `magic-casting-v1` / `data.magic-casting-v1` | School/component cost models; complete quote, timing, interruption, practice, automatic-selection, NPC payment, delivery and hand-art policy |
 | `magic.health` / `profiles` | `magic-health-v1` / `data.magic-health-v1` | Immediate heal/damage aliases, recipients, save modifier, racial/NPC defense parameters and supported innate absorption |
 | `magic.timed` / `profiles` | `magic-timed-v1` / `data.magic-timed-v1` | Attribute fortification, Paralysis, Silence, Free Action; explicit continuous lifetime and overlap profiles |
+| `magic.attribute` / `profiles` | `magic-attribute-v1` / `data.magic-attribute-v1` | Persistent damage permissions and ordinary-limit policy, matching-attribute repair/transfer and oldest/newest repair order |
+| `magic.conditions` / `profiles` | `magic-conditions-v1` / `data.magic-conditions-v1` | Ordinary lifecycle/model/contact identities, typed payloads, susceptibility, matching, remedies and knowledge |
+| `actor.resource-consequences` / `profiles` | `resource-consequences-v1` / `data.resource-consequences-v1` | Supported player exhaustion threat/environment policy; NPC depletion requires a qualified future behavior adapter |
 | `av.spells` / `profiles` | `spell-presentation-v1` / `data.spell-presentation-v1` | Element/exact-spell mappings, classic or exported sprite sequences, size/cadence/accessibility tags, cast/impact clips and existing audio routes, finite cosmetic budgets |
 | `ui.spellbook` / `profiles` | `spellbook-profile-v1` / `data.spellbook-profile-v1` | Stock view selection, complete control/field geometry, captions/messages and ordered supported sorts |
 | `item-spell.inputs` / `catalog` | `item-spell-inputs-v1` / `data.item-spell-inputs-v1` | Structurally validated classic spell source records; MAGIC performs separate complete conversion/provider checks |
@@ -388,6 +391,17 @@ phases. Independent instances and replacement are explicit alternatives; dose
 accumulation/refresh and coating delivery are unsupported. Knowledge declares
 hidden/symptomatic/identified initial state, symptom text and tick identification.
 Getters never roll progression or diagnose hidden incubation.
+Stock Status displays `knowledge.symptoms` for disclosed conditions. An unidentified
+condition retains the generic family caption; its exact `label` appears only when
+identified. `identify_on_tick:true` identifies an initially symptomatic condition
+as well as an initially hidden one. Hidden conditions disclose neither the text
+nor the name/countdown merely because Status opens. These strings are literal
+presentation data, not executable callbacks or recursive templates.
+
+Replacement removes the matching old condition's sources before starting its new
+declared onset. Removing a masking drug bonus can expose real zero fatigue
+capacity. If that removal confirms player death, the paid delivery finishes its
+terminal cleanup without admitting a new condition or drawing onset/count values.
 
 Contact records bind a physical phase ID to an exposure model. COMBAT owns the
 actual monster strike, positive-D0 qualification and activation chance; MAGIC owns
@@ -400,6 +414,11 @@ list B. Zombie/mummy lists are retained for future adapters; no new archetype or
 transformation mechanism is implied. All baseline source choices and intentional
 differences are recorded per entry. Native `ordinary-conditions-native-v1`
 requires current matching profiles/contact mappings and timed v5 source links.
+Native links also require attribute targets, damage/bonus kinds and repair
+permissions declared by that exact lifecycle. Waiting conditions have no applied
+sources; residue has no positive bonus. Duplicate merged-source rows and remaining
+amounts above the declared maximum for completed phases reject. Validation uses
+current source state and the phase cursor; no past-roll history is required.
 See the [condition contract](../../../design_docs/development/MAGIC_CONDITIONS_CONTRACT.md).
 
 ## Persistent attribute damage and repair
@@ -431,3 +450,26 @@ refill. Native v5 requires current matching models and source provenance, with
 no implicit migration or replay. Optional linked fortification, timed-drain
 profiles and NPC permanent-assignment changes are unsupported. See the
 [attribute contract](../../../design_docs/development/MAGIC_ATTRIBUTE_DAMAGE_CONTRACT.md).
+
+NPC usefulness ignores zero-maximum attribute damage, transfer and repair entries.
+Weighted condition usefulness considers each candidate's actual actor/level
+eligibility before its matching policy. These read-only queries perform no saving
+throws or payload draws; a different ineligible candidate cannot justify repeatedly
+casting an otherwise redundant illness.
+
+## Player exhaustion policy
+
+`content/actors/resource_consequences.json` publishes the required `default`
+record. `threat` contains `near_metres`, `aware_metres` and `pursuit` for the
+exhaustion-specific real NPC query; `environment` selects supported `light` or
+`darkness` recovery context. Supply the complete nested `threat` object when
+patching it. Actual recovery uses the published CHAR recovery definitions and
+current pools/capacities. Rest vetoes do not make a safe collapse lethal.
+
+`npc_depletion` currently accepts only `unsupported`. Smaller NPC fatigue losses
+remain supported, but neither a different string nor a data-only package can
+enable NPC collapse/death/recovery behavior. Such an extension requires a real
+owner adapter with consequence, lifetime and persistence qualification. Current
+SAVE rejects unfinished player collapse/incapacity. See the
+[consequence contract](../../../design_docs/development/MAGIC_RESOURCE_CONSEQUENCES_CONTRACT.md)
+and [independent review/repair evidence](../../../design_docs/development/evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md).

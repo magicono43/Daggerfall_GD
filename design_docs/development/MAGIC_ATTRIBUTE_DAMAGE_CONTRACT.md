@@ -63,6 +63,11 @@ invisible repair debt and supplies zero transfer gain.
 The pure `drain_available` query exposes current budget/capacity eligibility to
 NPC usefulness without inspecting hidden defenses or drawing RNG. The normal NPC
 executor applies the same attributed source mutations and source-aware repair.
+The shared usefulness entry point skips attribute damage, transfer and repair
+entries whose captured-level maximum magnitude is zero, so they cannot justify
+a paid autonomous cast. The [independent mod review](evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+also exercises loose newest-first repair, protected nonordinary source damage,
+mixed-bundle Dispel and actual native reconstruction.
 
 Repair consumes its resolved budget across current eligible negative sources in
 stable application order. Every source moves toward zero; a fully repaired

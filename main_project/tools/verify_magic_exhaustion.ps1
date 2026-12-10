@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('safe','danger','periodic','oscillation','capacity','capacity-danger','invalid')][string]$Stage='safe',
+    [ValidateSet('safe','mod-review','danger','periodic','oscillation','capacity','capacity-danger','invalid')][string]$Stage='safe',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240

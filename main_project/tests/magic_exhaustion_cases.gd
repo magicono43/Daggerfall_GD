@@ -41,6 +41,12 @@ func install_timed() -> void:
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/resource_consequences.json")).entries[0].value
 	var danger: bool = stage in ["danger","capacity-danger"]
 	policy.threat = {"near_metres":1000 if danger else 0,"aware_metres":1000 if danger else 0,"pursuit":danger}
+	if stage == "mod-review":
+		package.content.append("recovery.json"); package.capabilities.append("data.actor-baseline-v1")
+		var recovery: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/recovery.json")).entries[0].value
+		recovery.pool_divisor = 2
+		write(root.path_join("recovery.json"),JSON.stringify({"domain":"actor.baseline","path":"recovery","operation":"patch","entries":[{"id":"player","value":recovery}]}))
+		write(host.controller.mods.root.path_join("Overrides/exhaustion-recovery.json"),JSON.stringify({"domain":"actor.baseline","path":"recovery","operation":"patch","entries":[{"id":"player","value":{"pool_divisor":4}}]}))
 	if stage == "invalid": policy.npc_depletion = "invented-behavior"
 	write(root.path_join("policy.json"),JSON.stringify({"domain":"actor.resource-consequences","path":"profiles","operation":"replace","entries":[{"id":"default","value":policy}]}))
 	write(root.path_join("mod.json"),JSON.stringify(package)); host.controller.mods.rescan()
@@ -136,6 +142,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("safe collapse advances exactly one required hour",3600000,core.calendar.query().timestamp-before_hour)
 		check("safe collapse uses ordinary capped fatigue recovery",stage != "capacity",core.actors.vital_projection(scope,actor).current.fatigue > 0)
 		check("safe collapse awards one raw Medical practice",medical+1,core.actors.activity_projection(scope,actor).practice.medical)
+		if stage == "mod-review":
+			check("loose recovery policy wins the package","@loose",core.magic.definitions.query("actor.baseline","recovery","player").record.winner.provider)
+			check("modded recovery divisor reaches actual exhaustion hour",int(core.actors.vital_projection(scope,actor).maximum.fatigue)/4,int(core.actors.vital_projection(scope,actor).current.fatigue))
 		if stage in ["periodic","oscillation"]: check("protected hour propagates and expires original fatigue sources",{},core.timed_effects._states.get(actor,{}))
 		if stage == "oscillation":
 			var depletions: int = outcomes.filter(func(e: Dictionary): return e.pool == "fatigue" and e.action == "damage" and int(e.actual) > 0).size()

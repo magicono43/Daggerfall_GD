@@ -2,6 +2,10 @@
 
 Implementation increment, 2026-12-10. Authority: approved MAGIC-020/021 and the current state lifetime, calendar, native reconstruction and source modifier contracts. This implements ordinary illnesses; it does not implement coatings, addiction or transformation infection windows.
 
+The [independent mod review and repairs](evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md)
+qualify additional package/loose, selective remedy, knowledge, native preflight and
+terminal replacement cases. Parent and comprehensive/export gates remain open.
+
 MAGIC's `conditions.gd` owns current condition identity, waiting/active/residual phase, remaining applications, next clock phase, source attribution and disclosed knowledge. DATA's `magic.conditions:profiles` owns replaceable lifecycle, exposure, remedy and creature contact records. CHAR owns actual pools. `timed_effects.attribute_damage` owns actual remaining negative and positive attribute sources. Conditions reference their stable condition IDs rather than duplicating repair arithmetic.
 
 ## Admission and delivery
@@ -38,7 +42,27 @@ The baseline rat and giant bat phases use verified DFU ordinary disease candidat
 
 Profiles declare initial hidden/symptomatic/identified knowledge, symptom text and whether a real tick identifies the illness. Baseline waiting illnesses reveal no name or countdown. Symptoms disclose a generic family and treatment information; getters and Status consume no RNG. Status reports no **known** symptoms when hidden incubation is the only state. Actual player symptoms use the normal notice projection. Hidden UI never pauses progression.
 
+Stock Status consumes the authored symptom text for disclosed conditions, retaining
+the generic family caption until identification. Tick identification also upgrades
+an initially symptomatic condition. Weighted NPC usefulness filters each candidate
+through its own actor/level eligibility; an ineligible alternative cannot make an
+eligible redundant profile useful.
+
 Required participant `base/conditions`, schema `ordinary-conditions-native-v1`, captures only settled current state, condition/creation cursors and rate compatibility. It preserves exact future phase, remaining count, current knowledge, source and profile signature. Unfinished application, tick, contact delivery, modifier mutation or retirement blocks capture. Restore never rerolls or replays admission, initial loss or symptoms. Source penalties are captured by timed native v5; cross-owner validation rejects orphan condition sources and empty residue. Missing/changed required profiles, contact mappings or gameplay timer rate reject restore before mutation. Original absent casters/creatures are attribution, not required living recipient references. Earlier formats are not migrated.
+
+Cross-owner validation also checks each condition contribution's declared attribute,
+damage/bonus kind and healability, unique merged-source identity, legal lifecycle
+phase and feasible remaining amount. The existing completed-phase cursor bounds
+that amount safely without reconstructing random draws or keeping a tick journal.
+Waiting conditions cannot carry applied sources, and residue cannot carry bonuses.
+
+Removal that confirms player death retires MAGIC's recipient facts after the
+actual CHAR publication/result releases, preserving CHAR's terminal snapshot.
+A replacement then finishes as `session-terminal` before a new onset/count draw
+or lifecycle allocation. No new completed receipt or history is introduced.
+If natural completion's bonus cleanup confirms death, its already prepared
+residual candidate and symptom are discarded before publication; CHAR's final
+snapshot and terminal source retirement remain authoritative.
 
 ## Baseline evidence and limits
 

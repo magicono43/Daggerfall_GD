@@ -16,6 +16,16 @@
 
 # Native local reconstruction owner records
 
+**Resource/stat and ordinary-condition review, 2026-12-10:** Current active source
+state uses `magic-timed-native-v5` and required `base/conditions` /
+`ordinary-conditions-native-v1`. Condition links validate declared attribute
+targets/kinds/permissions, unique current sources, legal lifecycle phase and
+feasible remainder before replacement. Actual incompatible source/profile loads
+preserve the outgoing session; valid custom state reconstructs without replay.
+Unfinished transfer/pulse/contact/modifier work and collapse/incapacity still block
+capture. No old-format migration or parent/export acceptance is added. See the
+[independent review/repair evidence](evidence/MAGIC-RESOURCES-CONDITIONS-MOD-REVIEW-2026-12-10.md).
+
 **Immediate-health extension, 2026-12-09:** Required `base/magic` now uses
 `magic-knowledge-native-v3` with `magic-casting-native-v2`. Current CHAR pools,
 death and actual carried spellbook restore through their existing owners.
