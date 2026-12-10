@@ -9,7 +9,7 @@ const IDs = preload("res://scripts/mod/package_library.gd")
 const Icons = preload("res://scripts/data/spell_icons.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
-const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time"]
+const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time","magic.timed-shield","magic.timed-elemental-resistance"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 # Supported stock icon-atlas choices. Wider source icon values remain optional
 # presentation metadata; this does not reinterpret them as another atlas cell.
@@ -35,7 +35,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}

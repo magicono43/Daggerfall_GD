@@ -9,7 +9,9 @@ var _ticket := -1
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health","magic.timed"],"reference_projection":{E.DOMAIN:"values","magic.health":"values","magic.timed":"values"}}
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/npc","file":"spellcasting.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/spellcasting.json")}]
+	var result := []
+	for file in ["spellcasting.json","defense_spellcasting.json"]: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
+	return result
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC spellcasting uses profiles."
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void: _ticket = ticket
@@ -54,7 +56,7 @@ func validate_references(resources: Dictionary) -> Array:
 			if purpose.get("kind") != "spell" or not read.ok:
 				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
 			var value: Dictionary = read.spell
-			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence"]
+			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})

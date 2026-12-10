@@ -1,0 +1,85 @@
+{
+  "domain": "npc.spellcasting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "enemy-shield",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-fire",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-cold",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-poison",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-shock",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-magic",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    }
+  ]
+}

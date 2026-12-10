@@ -1,5 +1,10 @@
 # Continuous timed buffs and debuffs
 
+**Shield/resistance extension, 2026-12-10:** The
+[defense contract](MAGIC_DEFENSE_EFFECTS_CONTRACT.md) adds finite pools, initial
+elemental cancellation, native current capacity and source-aware enemy buffs.
+It supersedes the earlier Shield-unavailable limit within that bounded scope.
+
 **Empty-state rest guard repair, 2026-12-09:** The required MAGIC rest projection
 uses the source revision plus1, so valid empty state is positive and its first
 publication advances the guard revision. This does not change the internal/native

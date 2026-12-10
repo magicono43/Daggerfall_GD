@@ -1,0 +1,665 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "shield",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Shield",
+        "provider": "magic.timed-shield",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "shield.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-shield",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shield",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "shield",
+            "variant": "shield.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 20,
+                "base_max": 20,
+                "plus_min": 5,
+                "plus_max": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-shield",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Shield",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "shield",
+            "variant": "shield.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 20,
+                "base_max": 20,
+                "plus_min": 5,
+                "plus_max": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-fire",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Resist Fire",
+        "provider": "magic.timed-elemental-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "resist-fire.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-resist-fire",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Resist Fire",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-fire",
+            "variant": "resist-fire.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-fire",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Resist Fire",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-fire",
+            "variant": "resist-fire.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-cold",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Resist Frost",
+        "provider": "magic.timed-elemental-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "resist-cold.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-resist-cold",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Resist Frost",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-cold",
+            "variant": "resist-cold.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-cold",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Resist Frost",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-cold",
+            "variant": "resist-cold.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-poison",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Resist Poison",
+        "provider": "magic.timed-elemental-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "resist-poison.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-resist-poison",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Resist Poison",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-poison",
+            "variant": "resist-poison.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-poison",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Resist Poison",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-poison",
+            "variant": "resist-poison.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-shock",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Resist Shock",
+        "provider": "magic.timed-elemental-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "resist-shock.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-resist-shock",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Resist Shock",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-shock",
+            "variant": "resist-shock.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-shock",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Resist Shock",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-shock",
+            "variant": "resist-shock.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Resist Magic",
+        "provider": "magic.timed-elemental-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "resist-magic.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "starter-resist-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Resist Magic",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-magic",
+            "variant": "resist-magic.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "enemy-resist-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Resist Magic",
+        "variant": "native-defense",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "resist-magic",
+            "variant": "resist-magic.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 25,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    }
+  ]
+}

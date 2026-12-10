@@ -52,11 +52,11 @@ func model(id: String) -> Dictionary:
 			var timed: Dictionary = _core.get_ref().timed_effects.model(id)
 			if not timed.ok: return timed
 			_models[id] = timed.value
-			return {"ok":true,"value":_models[id]}
+			return {"ok":true,"value":_models[id].duplicate(true)}
 		var read: Dictionary = _core.get_ref().magic.definitions.query(Rules.DOMAIN,"profiles",id)
 		if not read.ok or read.record.value.kind != "effect": return fail("Required executable health model unavailable: "+id)
 		_models[id] = read.record.value.value
-	return {"ok":true,"value":_models[id]}
+	return {"ok":true,"value":_models[id].duplicate(true)}
 func compatibility(spell: Dictionary) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
@@ -190,6 +190,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			if (int(defender.racial.immunity)|int(defender.career.immunity))&1: return {"ok":true,"kind":"immune"}
 			if c.timed_effects.statuses(work.target).free_action: return {"ok":true,"kind":"protected"}
 		work["defender"] = defender
+		work["elemental_chance"] = c.timed_effects.elemental_chance(work.target,spell.element)
 		work.phase = "absorption"
 	if work.phase == "absorption":
 		var flags: int = int(work.defender.career.spell_absorption)
@@ -205,7 +206,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = amount; work["raw"] = amount; work["percentage"] = 100; work["absorbed"] = true; work.phase = "intake"
 		if work.phase == "absorption": work.phase = "chance"
 	if work.phase == "chance":
-		if entry.settings.has("chance"):
+		# Elemental Resistance's Chance component is captured cancellation power,
+		# not an on-cast startup roll (MAGIC-022; DFU ChanceSuccess override).
+		if entry.settings.has("chance") and profile.action != "elemental-resistance":
 			var rolled := _roll(1,100)
 			if not rolled.ok: return rolled
 			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
@@ -214,6 +217,11 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "save":
 		var percentage := 100
 		if spell.target != "self":
+			if int(work.elemental_chance) > 0 and not work.has("elemental_roll"):
+				var rolled := _roll(1,100)
+				if not rolled.ok: return rolled
+				work["elemental_roll"] = rolled.value
+			if work.has("elemental_roll") and int(work.elemental_roll) <= int(work.elemental_chance): return {"ok":true,"kind":"resisted"}
 			var saved := Math.save_score(work.defender,int(Rules.ELEMENT_BITS[spell.element]),_policy.save,int(profile.save_modifier))
 			if saved.early: percentage = 0
 			else:
@@ -225,11 +233,13 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if percentage == 0: return {"ok":true,"kind":"resisted"}
 		work.phase = "base"
 		if profile.get("family") == "timed":
+			if profile.action == "elemental-resistance":
+				work["raw"] = Math.chance(entry.settings.chance,int(payload.power.level)); work["amount"] = Math.scaled(int(work.raw),percentage); work.phase = "timed-intake"
 			var probe: Dictionary = payload.duplicate(); probe["target"] = work.target
 			var incumbent: Dictionary = c.timed_effects.incumbent(probe,entry,percentage,int(state.entry))
-			if not incumbent.is_empty() and profile.stacking in ["extend","refresh"]:
+			if profile.action not in ["shield","elemental-resistance"] and not incumbent.is_empty() and profile.stacking in ["extend","refresh"]:
 				work["raw"] = int(incumbent.power); work["amount"] = int(incumbent.power); work.phase = "timed-intake"
-			elif not entry.settings.has("magnitude"):
+			elif profile.action != "elemental-resistance" and not entry.settings.has("magnitude"):
 				work["raw"] = 1; work["amount"] = 1; work.phase = "timed-intake"
 	if work.phase == "base":
 		var rolled := _roll(int(entry.settings.magnitude.base_min),int(entry.settings.magnitude.base_max))

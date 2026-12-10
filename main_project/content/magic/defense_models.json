@@ -1,0 +1,167 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "shield",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "shield",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "shield": {
+            "coverage": [
+              "physical",
+              "magic",
+              "fall"
+            ],
+            "refill": "top-up",
+            "depletion": "expire",
+            "priority": 0,
+            "ai_refill_percent": 50
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-fire",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "elemental-resistance",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "element": "fire"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-cold",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "elemental-resistance",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "element": "cold"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-poison",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "elemental-resistance",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "element": "poison"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-shock",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "elemental-resistance",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "element": "shock"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    },
+    {
+      "id": "resist-magic",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "elemental-resistance",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "element": "magic"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-022 and RULE-017; native Shield/resistance families; DFU 1.1.1 Alteration/Shield.cs and ElementalResistance.cs informed behavior",
+          "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
+          "difference": "Replaceable native training balance and costs; no exact classic balance or unqualified classic aliases"
+        }
+      }
+    }
+  ]
+}

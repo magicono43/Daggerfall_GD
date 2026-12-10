@@ -2,6 +2,7 @@ extends RefCounted
 ## MAGIC's current timed contributions; no completed cast/event history.
 const D = preload("res://scripts/magic/definitions.gd")
 const Rules = preload("res://scripts/data/timed_effect_rules.gd")
+var shields: RefCounted
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Clock = preload("res://scripts/time/calendar_clock.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
@@ -30,6 +31,7 @@ var _publishing := false
 var _pulse_dispatch := {} # Exact synchronous assignment to the shared health executor.
 signal changed(actor: String)
 func _init(core: RefCounted) -> void:
+	shields = preload("res://scripts/magic/shield_absorption.gd").new(self)
 	_core = weakref(core)
 	persistence = preload("res://scripts/magic/timed_native.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"timed_effect_recovery","reason":reason}
@@ -50,11 +52,11 @@ func model(id: String) -> Dictionary:
 		p["timing_profile"] = preload("res://scripts/save/bounded_json.gd").normalize(timing.record.value.value)
 		p["family"] = "timed"
 		_models[id] = p
-	return {"ok":true,"value":_models[id]}
+	return {"ok":true,"value":_models[id].duplicate(true)}
 func service_binding() -> Dictionary:
 	return {"role":"magic-timed","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"disclosed_effects":true,"calendar_due_work":true,"calendar_schedule":{"id":"magic-timed","version":1,"after":[],"interacts":[]},"rest_participant":{"id":"magic-timed","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func ready() -> bool: return _scope == _core.get_ref().snapshot().session and not _scope.is_empty()
-func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty()
+func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty() and shields._pending.is_empty()
 func before_time() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var retired := drain_retirements()
@@ -84,8 +86,12 @@ static func effective_ids(records: Dictionary) -> Array:
 	var ids: Array = records.keys(); ids.sort_custom(func(a, b): return int(records[a].order) < int(records[b].order))
 	for id: String in ids:
 		var r: Dictionary = records[id]
+		if r.model.action == "shield" and int(r.shield.remaining) == 0: continue
 		if r.model.stacking != "strongest": result.append(id); continue
 		var key: String = r.model.action+"/"+r.model.attribute
+		if r.model.action == "elemental-resistance": key += "/"+r.model.element
+		if r.model.action == "shield":
+			var coverage: Array = r.model.shield.coverage.duplicate(); coverage.sort(); key += "/"+JSON.stringify(coverage)
 		if not winners.has(key) or int(r.power) > int(records[winners[key]].power): winners[key] = id
 	result.append_array(winners.values())
 	return result
@@ -99,13 +105,19 @@ func statuses(actor: String) -> Dictionary:
 			"free-action": flags.free_action = true
 	flags.paralyzed = flags.paralyzed and not flags.free_action
 	return flags
+func elemental_chance(actor: String, element: String) -> int:
+	var total := 0; var records: Dictionary = _states.get(actor,{})
+	for id: String in effective_ids(records):
+		var r: Dictionary = records[id]
+		if r.model.action == "elemental-resistance" and r.model.element == element: total += int(r.power)
+	return clampi(total,0,100)
 func modifier_projection(actor: String) -> Dictionary:
 	return {"schema":"magic-modifiers-v1","revision":int(_mod_revisions.get(actor,1)),"contributions":stat_rows(_states.get(actor,{}))}
 func numeric_revision(scope: String, actor: String) -> int: return int(_mod_revisions.get(actor,0)) if scope == _scope else 0
 func modifier_request_current(request: Dictionary) -> bool:
 	return ready() and not _change.is_empty() and _change.get("request") == request
 func _publish(actor: String, records: Dictionary, operation: String) -> Dictionary:
-	if _publishing: return fail("Effect publication is already inside a callback.")
+	if _publishing or not shields._pending.is_empty(): return fail("Effect publication or protected health settlement is already in progress.")
 	_publishing = true
 	var result: Variant = _publish_change(actor,records,operation)
 	_publishing = false
@@ -161,7 +173,8 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 	if not read.ok: return read
 	var p: Dictionary = read.value
 	var useful := false
-	if ((p.action in ["fortify","free-action"] and purpose.purpose == "buff-self") or (p.action == "regeneration" and purpose.purpose == "heal-self")) and caster == target:
+	var matching_source := false
+	if ((p.action in ["fortify","free-action","shield","elemental-resistance"] and purpose.purpose == "buff-self") or (p.action == "regeneration" and purpose.purpose == "heal-self")) and caster == target:
 		useful = true
 		var now: int = _core.get_ref().calendar.query().timestamp
 		var warning := _span(int(p.warning_units),p.timing_profile)
@@ -172,7 +185,10 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 			# Independent policy adds a genuinely new contribution. Other policies
 			# suppress early refresh only for this captured learned component source.
 			var matches: bool = r.source == source_key if not source_key.is_empty() else r.effect == entry.effect
-			if p.stacking != "independent" and matches and _due(r)-now > warning_ms: useful = false
+			matching_source = matching_source or matches
+			if p.stacking != "independent" and matches and _due(r)-now > warning_ms:
+				useful = p.action == "shield" and p.shield.refill == "top-up" and int(r.shield.remaining)*100 <= int(r.shield.starting)*int(p.shield.ai_refill_percent)
+			if matches and p.action == "shield" and p.stacking in ["extend","refresh"] and r.shield.remaining == 0 and p.shield.refill == "none": useful = false
 		if p.action == "fortify":
 			var attribute: Dictionary = _core.get_ref().actors.attribute_projection(scope,target,p.attribute)
 			if not attribute.ok: return attribute
@@ -188,6 +204,7 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 					# Hostile utility never reads hidden retained resistance. Compare the
 					# captured component context without guessing its admission result.
 					if r.get("periodic",{}).get("utility_source","") == key and _due(r)-int(_core.get_ref().calendar.query().timestamp) > int(_span(int(p.warning_units),p.timing_profile).whole): useful = false
+	if p.action in ["shield","elemental-resistance"] and _states.get(target,{}).size() >= 128 and not (matching_source and p.stacking in ["extend","refresh","replace"]): useful = false
 	return {"ok":true,"useful":useful}
 func _span(units: int, profile: Dictionary) -> Dictionary:
 	var ms: int = units*int(profile.unit_ms)
@@ -246,6 +263,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	var merge: bool = not matched.is_empty() and p.stacking in ["extend","refresh"]
 	if merge:
 		var old: Dictionary = records[matched]
+		if p.action == "shield" and p.shield.refill == "top-up": old.shield.remaining = mini(int(old.shield.starting),int(old.shield.remaining)+power)
 		if p.stacking == "extend":
 			if span.whole > Calendar.MAX-int(old.expires_ms)-1: return _ordinary_application(operation,"lifetime-limit")
 			expires = int(old.expires_ms)+int(span.whole)+(int(old.expires_fraction)+int(span.fraction))/Clock.FRACTION_SCALE
@@ -254,11 +272,13 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			old.expires_ms = expires; old.expires_fraction = expires_fraction
 	else:
 		if p.stacking == "replace" and not matched.is_empty(): records.erase(matched)
+		if p.action in ["shield","elemental-resistance"] and power == 0: return _ordinary_application(operation,"no-effect")
 		if records.size() >= 128: return _ordinary_application(operation,"contribution-limit")
 		if _serial >= 9007199254740990: return _ordinary_application(operation,"identity-exhausted")
 		_serial += 1
 		var id := "timed-"+str(_serial)
 		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		if p.action == "shield": records[id]["shield"] = {"starting":power,"remaining":power}
 		if p.action in Rules.PERIODIC:
 			var phase := _first_pulse(clock,p)
 			if not phase.ok: return phase
@@ -559,7 +579,9 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		var warning: bool = remaining <= int(r.model.warning_units) and not suppressed
 		if warning and r.model.action != "fortify":
 			for other: Dictionary in records.values():
-				if other.model.action == r.model.action and _due(other) > _due(r): warning = false
+				if other.model.action == r.model.action and (r.model.action != "elemental-resistance" or other.model.element == r.model.element) and _due(other) > _due(r): warning = false
+		if r.model.action == "shield": lifetime = "%d/%d absorption; %s" % [r.shield.remaining,r.shield.starting,lifetime]
+		if r.model.action == "elemental-resistance": lifetime = "%d%% cancellation; %s" % [r.power,lifetime]
 		groups[key].components.append({"id":id,"label":hud_label(read.record.value.label) if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":groups.values()}
 func _reindex(actor: String) -> void:
@@ -588,6 +610,7 @@ func time_committed(event: Dictionary) -> void:
 		if moved: _reindex(actor)
 func retire(scope: String) -> void:
 	if scope != _scope: return
+	shields.retire()
 	_scope = ""; _states.clear(); _mod_revisions.clear(); _change.clear(); _application.clear(); _expiry.clear(); _serial = 0; _revision = 0
 	_removal.clear()
 	_publishing = false

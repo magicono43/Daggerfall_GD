@@ -724,6 +724,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "magic-periodic-v1": script = "res://tests/casting_hands_polish_cases.gd" if fixture.get("stage") == "hands" else "res://tests/magic_periodic_cases.gd"
 		if fixture.get("fixture") == "magic-periodic-mod-v1": script = "res://tests/magic_periodic_mod_cases.gd"
 		if fixture.get("fixture") == "magic-timed-mod-v1": script = "res://tests/magic_timed_mod_cases.gd"
+		if fixture.get("fixture") == "magic-defense-v1": script = "res://tests/magic_defense_cases.gd"
 		if fixture.get("fixture") == "magic-mod-support-v1": script = "res://tests/magic_mod_support_cases.gd"
 		if fixture.get("fixture") == "spell-presentation-v1": script = "res://tests/spell_presentation_mod_cases.gd" if str(fixture.get("stage","")).begins_with("mod-") else "res://tests/spell_presentation_cases.gd"
 		if fixture.get("fixture") == "ph-weapon-draw-v1": script = "res://tests/ph_weapon_draw_cases.gd"

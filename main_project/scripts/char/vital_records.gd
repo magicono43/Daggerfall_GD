@@ -57,7 +57,8 @@ static func valid(record: Dictionary) -> bool:
 			if not receipt is Dictionary or receipt.size() != 3 or typeof(receipt.get("acknowledged")) != TYPE_BOOL or not request_valid(receipt.get("request")) or not receipt.get("result") is Dictionary: return false
 			var r: Dictionary = receipt.request
 			var out: Dictionary = receipt.result
-			if r.caller != caller or r.operation != operation or r.actor != record.actor or r.session != record.session or r.content != record.content or out.size() != 21: return false
+			if r.caller != caller or r.operation != operation or r.actor != record.actor or r.session != record.session or r.content != record.content or out.size() != 21+int(out.has("shield")): return false
+			if out.has("shield") and (r.action != "damage" or r.pool != "health" or not preload("res://scripts/magic/shield_absorption.gd").valid_summary(out.shield,r.amount)): return false
 			for field in ["session","actor","caller","operation","action","pool","unit","attribution"]:
 				if out.get(field) != r[field]: return false
 			if out.get("schema") != "applied-vital-v1" or not F.integer(out.get("requested"),0,LIMIT) or out.requested != r.amount or not F.integer(out.get("revision"),2,record.revision) or out.revision != r.revision+1: return false
@@ -72,7 +73,7 @@ static func valid(record: Dictionary) -> bool:
 			match r.action:
 				"spend":
 					if sufficient: after -= r.amount
-				"damage", "drain": after = maxi(0,after-r.amount)
+				"damage", "drain": after = maxi(0,after-int(out.shield.damage if out.has("shield") else r.amount))
 				"heal", "recover": after = mini(out.maximum,after+r.amount)
 				"fill": after = out.maximum
 			var pending: bool = out.before > 0 and after == 0 and r.pool == "fatigue"

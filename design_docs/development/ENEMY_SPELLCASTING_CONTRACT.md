@@ -1,5 +1,10 @@
 # Autonomous enemy spellcasting
 
+The [Shield/resistance extension](MAGIC_DEFENSE_EFFECTS_CONTRACT.md),2026-12-10,
+adds both families to `buff-self`, with declared low-pool Shield refill utility.
+The Shaman's explicit list includes Shield and Resist Fire; other authored
+resistance elements can use the same qualified hooks and purpose records.
+
 User-authorized extension of IMP-041/NPC-016 on 2026-12-09. This is a bounded
 spellcasting delivery using the delivered MAGIC selection, casting, immediate
 health and spell presentation owners. The subsequent

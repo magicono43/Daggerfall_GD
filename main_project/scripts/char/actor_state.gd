@@ -68,6 +68,8 @@ func release_lockpick_practice(owner: Object, request: Dictionary) -> void:
 signal vital_committed(outcome: Dictionary)
 signal vital_transition(transition: Dictionary)
 var _vital_busy := false
+var _protection_request := {}
+var _protection_phase := "" # Closed during every foreign eligibility/prevention callback.
 var _vital_holds: Dictionary = {}
 const Vital = preload("res://scripts/char/vital_records.gd")
 const Activity = preload("res://scripts/char/activity_owner.gd")
@@ -1037,9 +1039,18 @@ func vital_intake(owner: Object, raw: Variant) -> Dictionary:
 	var request: Dictionary = raw.duplicate(true)
 	if _vital_busy or not _operation.is_empty(): return fail("CHAR publication in progress.","busy")
 	_vital_busy = true
+	_protection_request = request
 	var result := _intake(owner,request)
+	var event: Dictionary = _actors.get(request.actor,{}).get("record",{}).get("lethal",{}).get("events",{}).get(request.caller,{}).get(request.operation,{})
+	_protection_phase = "cancel"
+	if event.is_empty() or event.request != request or event.phase in ["prevented","dead"]: _core.get_ref().timed_effects.shields.cancel(self,request)
+	_protection_phase = ""
+	_protection_request = {}
 	_vital_busy = false
 	return result
+
+func protection_request_current(request: Dictionary, phase: String) -> bool:
+	return _vital_busy and not _protection_request.is_empty() and _protection_request == request and _protection_phase == phase
 
 func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	# Technical lethal redelivery is allowed after CORE confirmed this actor dead.
@@ -1077,16 +1088,20 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	var maximum: int = entry.derived.limits[request.pool]
 	var after := before
 	var sufficient := true
+	_protection_phase = "prepare"
+	var protected: Dictionary = _core.get_ref().timed_effects.shields.prepare(self,request,domain)
+	_protection_phase = ""
+	if not protected.ok: return protected
 	match request.action:
 		"spend":
 			sufficient = before >= request.amount
 			if sufficient: after = before-request.amount
-		"damage", "drain": after = maxi(0,before-request.amount)
+		"damage", "drain": after = maxi(0,before-int(protected.amount))
 		"heal", "recover":
 			# Both operands <=1e9: intermediate <=2e9, safely signed int64.
 			after = mini(maximum,before+request.amount)
 		"fill": after = maximum
-	if request.pool == "health" and before > 0 and after == 0: return lethal.resolve(request)
+	if request.pool == "health" and before > 0 and after == 0: return lethal.resolve(request,protected.get("shield",{}))
 	var candidate: Dictionary = record.duplicate(false)
 	candidate.current = record.current.duplicate()
 	candidate.current[request.pool] = after
@@ -1101,13 +1116,21 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	var events := _transition_events(candidate,state.next_transition)
 	candidate.revision += 1
 	var result := {"schema":"applied-vital-v1","ok":sufficient,"kind":"applied" if sufficient else "insufficient","phase":"committed" if sufficient else "rejected","session":request.session,"actor":request.actor,"caller":request.caller,"operation":request.operation,"action":request.action,"pool":request.pool,"unit":request.unit,"requested":request.amount,"before":before,"after":after,"maximum":maximum,"applied":absi(after-before),"remainder":maximum-after if request.action == "fill" else request.amount-absi(after-before),"revision":candidate.revision,"attribution":request.attribution.duplicate(true),"transition_pending":before > 0 and after == 0 and request.pool == "fatigue","continuation_allowed":sufficient and not (before > 0 and after == 0 and request.pool == "fatigue")}
+	if protected.has("shield"): result["shield"] = protected.shield
 	# Last precommit check. No foreign callback occurs between here and publication.
 	if not _vital_context(owner,request): return fail("Context retired before vital commit.","stale")
+	_protection_phase = "commit"
+	var committed: Dictionary = _core.get_ref().timed_effects.shields.commit(self,request)
+	_protection_phase = ""
+	if not committed.ok: return committed
 	if not candidate.vitals.receipts.has(request.caller): candidate.vitals.receipts[request.caller] = {}
 	candidate.vitals.receipts[request.caller][request.operation] = {"request":request,"result":result.duplicate(true),"acknowledged":false}
 	candidate.vitals.receipt_count += 1
 	entry.record = candidate
 	_sync_vital_hold(request.actor)
+	_protection_phase = "notify"
+	if result.has("shield"): _core.get_ref().timed_effects.shields.notify(self,request)
+	_protection_phase = ""
 	# Observers see a detached committed outcome. Retirement cannot undo the commit;
 	# it does prevent lookup or continuation in the replacement scope.
 	vital_committed.emit(result.duplicate(true))

@@ -79,9 +79,10 @@ func outcome(e: Dictionary) -> Dictionary:
 		# receive actual committed pool changes: none until atomic settlement.
 		result.applied = 0
 		result.remainder = result.requested
+		result.erase("shield") # No pool debit has committed while prevention is pending.
 	return result
 
-func resolve(r: Dictionary) -> Dictionary:
+func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not current(r,true): return fail("Lethal context retired.","stale")
 	var record: Dictionary = a._actors[r.actor].record
@@ -101,6 +102,7 @@ func resolve(r: Dictionary) -> Dictionary:
 			record.schema = "actor-state-v5" if record.has("combat") else "actor-state-v4"
 		var maximum: int = a._actors[r.actor].derived.limits.health
 		e = {"request":r.duplicate(true),"policy":_policy.duplicate(true),"phase":"sources","catalog":{},"sources":[],"cursor":0,"decisions":{},"settlements":{},"result":{"schema":"lethal-outcome-v1","session":r.session,"actor":r.actor,"caller":r.caller,"operation":r.operation,"attribution":r.attribution.duplicate(true),"requested":r.amount,"applied":record.current.health,"remainder":r.amount-record.current.health,"before":record.current.health,"after":record.current.health,"maximum":maximum,"restored":0,"reason":"prevention-sources-required"},"acknowledged":false}
+		if not shield.is_empty(): e.result["shield"] = shield.duplicate(true)
 		if not state.events.has(r.caller): state.events[r.caller] = {}
 		state.events[r.caller][r.operation] = e
 		state.count += 1
@@ -113,6 +115,7 @@ func resolve(r: Dictionary) -> Dictionary:
 	if binding.is_empty(): return outcome(e)
 	var provider: Object = binding.provider
 	var context := {"event":r.duplicate(true),"step":"catalog","source":{},"decision":{}}
+	if e.result.has("shield"): context["shield"] = e.result.shield.duplicate(true)
 	if e.phase == "sources":
 		var queried := callback(provider,"lethal_sources",context)
 		if not current(r) or not queried.ok: return outcome(e)
@@ -130,6 +133,7 @@ func resolve(r: Dictionary) -> Dictionary:
 		e.result.reason = "prevention-evaluation-required"
 	if e.catalog.provider != binding.id: return outcome(e)
 	context["catalog"] = e.catalog.duplicate(true)
+	var prevented := false
 	while e.cursor < e.sources.size():
 		var source: Dictionary = e.sources[e.cursor]
 		context.source = source.duplicate(true)
@@ -153,14 +157,23 @@ func resolve(r: Dictionary) -> Dictionary:
 				var receipt: Dictionary = consumed.value
 				if receipt.size() != 4 or typeof(receipt.get("ok")) != TYPE_BOOL or not receipt.ok or receipt.get("source") != source.id or receipt.get("revision") != source.revision or typeof(receipt.get("revision")) != TYPE_INT or not receipt.get("receipt") is Dictionary or receipt.receipt.is_empty(): return outcome(e)
 				e.settlements[source.id] = receipt.duplicate(true)
-			e.result.after = Policy.health(e.result.maximum,e.policy.value)
-			e.result.restored = e.result.after
-			e.phase = "prevented"
-			e.result.reason = "prevention-settled"
+			prevented = true
 			break
 		e.cursor += 1
 		e.result.reason = "prevention-evaluation-required"
-	if e.phase != "prevented":
+	# Source debits and health publish together, after all prevention callbacks.
+	# Exact retries retain only this unfinished plan; terminal replies do not debit again.
+	if e.result.has("shield"):
+		a._protection_phase = "commit"
+		var committed: Dictionary = core.timed_effects.shields.commit(a,r)
+		a._protection_phase = ""
+		if not committed.ok: return outcome(e)
+	if prevented:
+		e.result.after = Policy.health(e.result.maximum,e.policy.value)
+		e.result.restored = e.result.after
+		e.phase = "prevented"
+		e.result.reason = "prevention-settled"
+	else:
 		e.result.after = 0
 		e.phase = "dead"
 		e.result.reason = "confirmed-death"
@@ -172,6 +185,9 @@ func resolve(r: Dictionary) -> Dictionary:
 	state.active = {}
 	if e.phase == "dead" and r.caller != "char-exhaustion": core.confirm_actor_death(r.session,a,r.actor,state.dead)
 	if a._actors.has(r.actor) and a._actors[r.actor].record.session == r.session: a._sync_vital_hold(r.actor)
+	a._protection_phase = "notify"
+	if e.result.has("shield"): core.timed_effects.shields.notify(a,r)
+	a._protection_phase = ""
 	var result := outcome(e)
 	if r.caller != "char-exhaustion": a.lethal_committed.emit(result.duplicate(true))
 	return result
@@ -214,7 +230,8 @@ func _valid(record: Dictionary, policy: Dictionary, content: int) -> bool:
 			if r.caller != caller or r.operation != operation or r.session != record.session or r.actor != record.actor or r.content != record.content or r.pool != "health" or r.action not in ["damage","drain","spend"]: return false
 			var result: Variant = e.get("result")
 			var terminal: bool = e.phase in ["prevented","dead"]
-			if not result is Dictionary or result.size() != (15 if terminal else 14) or result.get("schema") != "lethal-outcome-v1" or result.get("reason") not in ["prevention-sources-required","prevention-evaluation-required","prevention-consumption-required","prevention-settled","confirmed-death"]: return false
+			if not result is Dictionary or result.size() != (15 if terminal else 14)+int(result.has("shield")) or result.get("schema") != "lethal-outcome-v1" or result.get("reason") not in ["prevention-sources-required","prevention-evaluation-required","prevention-consumption-required","prevention-settled","confirmed-death"]: return false
+			if result.has("shield") and (r.action != "damage" or not preload("res://scripts/magic/shield_absorption.gd").valid_summary(result.shield,r.amount) or result.shield.damage < result.before): return false
 			for key in ["session","actor","caller","operation","attribution"]:
 				if result.get(key) != r[key]: return false
 			for key in ["requested","applied","remainder","before","after","maximum","restored"]:

@@ -8,11 +8,11 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Includes a carried spellbook, Lesser Healing and Fire Dart. Autonomous casting enemies, timed effects, full population, special treasure, lifts and exterior exit operation remain deferred.",
+        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies and casters, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Includes a carried spellbook with healing, offensive, timed and defense spells. Full population, special treasure, lifts and exterior exit operation remain deferred.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
-        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false},{"spell":"starter-fortify-strength","source":"ph-starter-loadout","protected":false},{"spell":"starter-free-action","source":"ph-starter-loadout","protected":false},{"spell":"starter-silence","source":"ph-starter-loadout","protected":false},{"spell":"starter-regeneration","source":"ph-starter-loadout","protected":false},{"spell":"starter-lingering-flame","source":"ph-starter-loadout","protected":false}]},
+        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false},{"spell":"starter-fortify-strength","source":"ph-starter-loadout","protected":false},{"spell":"starter-free-action","source":"ph-starter-loadout","protected":false},{"spell":"starter-silence","source":"ph-starter-loadout","protected":false},{"spell":"starter-regeneration","source":"ph-starter-loadout","protected":false},{"spell":"starter-lingering-flame","source":"ph-starter-loadout","protected":false},{"spell":"starter-shield","source":"ph-starter-loadout","protected":false},{"spell":"starter-resist-fire","source":"ph-starter-loadout","protected":false}]},
         "actor": {
           "schema": "captured-actor-v1",
           "actor": "player",

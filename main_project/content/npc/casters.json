@@ -129,6 +129,8 @@
             "enemy-shock-touch",
             "enemy-lesser-heal",
             "enemy-fortify-strength",
+            "enemy-shield",
+            "enemy-resist-fire",
             "enemy-paralysis",
             "enemy-silence",
             "enemy-regeneration",

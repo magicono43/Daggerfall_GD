@@ -104,7 +104,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("stock F opens production spellbook",true,view.active())
 	if not view.active(): observations.failure = {"message":shell.message,"windows":shell.windows.top()}; return result()
 	if stage == "polish-small":
-		check("ordinary starter book has seven real spells",7,view.model.entries.size())
+		check("ordinary starter book has nine real spells",9,view.model.entries.size())
 		check("no visible Ready button",false,view.buttons.has("ready"))
 		check("unselected details have no inspection instruction",0,view._details.get_child(0).get_child_count())
 		check("short book has no scrollbar",false,view._scroller.visible)

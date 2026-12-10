@@ -1,3 +1,21 @@
+## 2026-12-10 Shield and elemental resistance
+
+Compacted21 exact owned inactive roots after all owned launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed491 disposable
+files /4,058,185 logical bytes after verifying473 archived input members and189
+retained evidence hashes. Independent archive/evidence/absence and exact current
+source checks passed for all eight selected reports. Post-compaction:231 files /
+4,777,429 logical bytes /5,064,424 allocated unique bytes, excluding the small
+separate audit. No full build/export remains. Original failures, source/fixture/
+mod/settings/native inputs, reports/logs and reviewed captures remain.
+
+Written plans and exact containment/no-reparse checks guarded native PowerShell
+removal. Unrelated roots, real player storage, project/reference/base/external data
+and installed tools were excluded; no global/historical scan was repeated. See
+the [defense ledger](evidence/MAGIC-DEFENSES-2026-12-10.md) and
+`main_project/tests/.runs/magic-defenses-dev/{cleanup-plan,cleanup,verification}.json`.
+Comprehensive/export and parent acceptance gates remain open.
+
 ## 2026-12-10 custom spell icon packs
 
 Compacted11 exact owned inactive roots after all owned launchers returned and
