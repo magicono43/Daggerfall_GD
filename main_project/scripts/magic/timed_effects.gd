@@ -1,5 +1,5 @@
 extends RefCounted
-## MAGIC's current continuous contributions; no completed cast/event history.
+## MAGIC's current timed contributions; no completed cast/event history.
 const D = preload("res://scripts/magic/definitions.gd")
 const Rules = preload("res://scripts/data/timed_effect_rules.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
@@ -27,6 +27,7 @@ var _hud_stamp := []
 var persistence: RefCounted
 var faults := {}
 var _publishing := false
+var _pulse_dispatch := {} # Exact synchronous assignment to the shared health executor.
 signal changed(actor: String)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
@@ -66,6 +67,7 @@ func before_activity(elapsed_ms: int) -> Dictionary:
 	for records: Dictionary in _states.values():
 		for r: Dictionary in records.values():
 			if r.model.timing_profile.simulated == "freeze" and int(r.expires_ms) > Calendar.MAX-elapsed_ms-1: return fail("Frozen lifetime exceeds the supported clock endpoint.")
+			if r.model.timing_profile.simulated == "freeze" and r.has("periodic") and int(r.periodic.next_ms) > Calendar.MAX-elapsed_ms-1: return fail("Frozen periodic phase exceeds the supported clock endpoint.")
 	return {"ok":true}
 static func stat_rows(records: Dictionary) -> Array:
 	var effective := effective_ids(records)
@@ -149,6 +151,9 @@ func duration(entry: Dictionary, level: int) -> Dictionary:
 	if units > int(read.value.maximum_units): return fail("Resolved duration exceeds its supported family domain.")
 	var span := _span(units,read.value.timing_profile)
 	if not span.ok or int(span.whole) > Calendar.MAX-int(_core.get_ref().calendar.query().timestamp)-1: return fail("Resolved lifetime exceeds the supported clock domain.")
+	if units > 0 and read.value.action in Rules.PERIODIC:
+		var phase := _first_pulse(_core.get_ref().calendar.query(),read.value)
+		if not phase.ok: return phase
 	return {"ok":true,"units":units}
 func ai_useful(scope: String, caster: String, target: String, entry: Dictionary, purpose: Dictionary, source: Dictionary = {}, component := 0) -> Dictionary:
 	if scope != _scope: return fail("Current timed utility scope required.")
@@ -156,7 +161,7 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 	if not read.ok: return read
 	var p: Dictionary = read.value
 	var useful := false
-	if p.action in ["fortify","free-action"] and purpose.purpose == "buff-self" and caster == target:
+	if ((p.action in ["fortify","free-action"] and purpose.purpose == "buff-self") or (p.action == "regeneration" and purpose.purpose == "heal-self")) and caster == target:
 		useful = true
 		var now: int = _core.get_ref().calendar.query().timestamp
 		var warning := _span(int(p.warning_units),p.timing_profile)
@@ -175,6 +180,14 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 	elif purpose.purpose == "harm":
 		if p.action == "paralysis": useful = not statuses(target).paralyzed
 		elif p.action == "silence": useful = not statuses(target).silenced
+		elif p.action == "damage-over-time":
+			useful = true
+			if not source.is_empty() and p.stacking != "independent":
+				var key := _source(source,entry,100,component)
+				for r: Dictionary in _states.get(target,{}).values():
+					# Hostile utility never reads hidden retained resistance. Compare the
+					# captured component context without guessing its admission result.
+					if r.get("periodic",{}).get("utility_source","") == key and _due(r)-int(_core.get_ref().calendar.query().timestamp) > int(_span(int(p.warning_units),p.timing_profile).whole): useful = false
 	return {"ok":true,"useful":useful}
 func _span(units: int, profile: Dictionary) -> Dictionary:
 	var ms: int = units*int(profile.unit_ms)
@@ -190,7 +203,7 @@ func incumbent(payload: Dictionary, entry: Dictionary, percentage: int, componen
 	for r: Dictionary in _states.get(payload.get("target",""),{}).values():
 		if r.source == key: return r
 	return {}
-func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String, component: int) -> Dictionary:
+func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String, power: int, percentage: int, operation: String, component: int, raw: int) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if _publishing or owner != c.health_effects or not owner.timed_component_current(operation,component,target,power,percentage) or component < 0 or component >= payload.selection.settings.effects.size() or payload.selection.settings.effects[component] != entry or not ready(): return fail("Actual admitted MAGIC component delivery required.")
 	if not _application.is_empty():
@@ -204,7 +217,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			var continued := _publish(target,_application.records,operation)
 			if not continued.ok: return continued
 			_application.published = true; _application.erase("records")
-		return _application.result.duplicate(true)
+		return _continue_application()
 	if not _removal.is_empty(): return fail("Explicit removal still needs its consumer.")
 	var read := model(entry.effect)
 	if not read.ok: return read
@@ -246,12 +259,50 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		_serial += 1
 		var id := "timed-"+str(_serial)
 		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		if p.action in Rules.PERIODIC:
+			var phase := _first_pulse(clock,p)
+			if not phase.ok: return phase
+			records[id]["periodic"] = {"level":int(payload.power.level),"magnitude":entry.settings.magnitude.duplicate(true),"element":payload.selection.settings.element,"cast":payload.cast,"fixed_raw":raw,"next_ms":phase.whole,"next_fraction":phase.fraction,"sequence":0,"utility_source":_source(payload,entry,100,component)}
 	if not fits_stats(target,records): return _ordinary_application(operation,"modifier-domain")
-	_application = {"operation":operation,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
+	_application = {"operation":operation,"actor":target,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
+	if not merge and p.action in Rules.PERIODIC:
+		var id: String = _application.result.contribution
+		# A suppressed accepted contribution ages without an initial payload.
+		if id in effective_ids(records): _application.pulse = _pulse_request(target,records[id],operation+"-initial",{"raw":raw,"amount":power})
 	var published := _publish(target,records,operation)
 	if not published.ok: return published
 	_application.published = true; _application.erase("records")
+	return _continue_application()
+func _continue_application() -> Dictionary:
+	if _application.has("pulse"):
+		var delivered := _deliver_pulse(_application.pulse)
+		if not delivered.ok: return delivered
+		_application.result.actual = delivered.actual
+		_application.erase("pulse")
 	return _application.result.duplicate(true)
+func _first_pulse(clock: Dictionary, p: Dictionary) -> Dictionary:
+	var interval := _span(int(p.pulse.interval_units),p.timing_profile)
+	if not interval.ok: return interval
+	var start: int = clock.timestamp; var fraction: int = clock.fraction
+	if p.timing_profile.alignment == "shared":
+		var period: int = int(interval.whole)
+		start -= start%period; fraction = 0
+	if int(interval.whole) > Calendar.MAX-start-1: return fail("Periodic phase exceeds the supported clock endpoint.")
+	return {"ok":true,"whole":start+int(interval.whole)+(fraction+int(interval.fraction))/Clock.FRACTION_SCALE,"fraction":(fraction+int(interval.fraction))%Clock.FRACTION_SCALE}
+func _pulse_request(actor: String, r: Dictionary, operation: String, initial := {}) -> Dictionary:
+	return {"session":_scope,"actor":actor,"operation":operation,"record":r.duplicate(true),"initial":initial}
+func periodic_request_current(request: Dictionary) -> bool:
+	return ready() and not _pulse_dispatch.is_empty() and _pulse_dispatch == request
+func _deliver_pulse(request: Dictionary) -> Dictionary:
+	if not _pulse_dispatch.is_empty(): return fail("Periodic payload is inside a callback.")
+	_pulse_dispatch = request
+	var executor: RefCounted = _core.get_ref().health_effects.periodic
+	var result: Variant = executor.run(self,request)
+	if result is Dictionary and result.get("ok",false):
+		var released: Dictionary = executor.release(self,request)
+		if not released.ok: result = released
+	_pulse_dispatch = {}
+	return result if result is Dictionary else fail("Periodic payload callback failed.")
 func _ordinary_application(operation: String, kind: String) -> Dictionary:
 	_application = {"operation":operation,"published":true,"result":{"ok":true,"kind":kind,"actual":0}}
 	return _application.result.duplicate(true)
@@ -314,13 +365,22 @@ func release_removal(owner: Object, request: Dictionary) -> Dictionary:
 	_removal.clear(); return {"ok":true}
 func release_application(owner: Object, operation: String) -> Dictionary:
 	if owner != _core.get_ref().health_effects or _application.get("operation") != operation: return fail("Exact assigned application result required.")
+	var actor: String = _application.get("actor","")
+	if not actor.is_empty():
+		var vital: Dictionary = _core.get_ref().actors.vital_projection(_scope,actor)
+		if not vital.ok or vital.zero_health:
+			var retired := _retire_recipient(actor)
+			if not retired.ok: return retired
 	_application.clear(); return {"ok":true}
 func calendar_schedule_current(scope: String, version: int) -> bool: return scope == _scope and version == 1 and ready()
 func _due(r: Dictionary) -> int: return int(r.expires_ms)+(1 if int(r.expires_fraction) > 0 else 0)
+func _pulse_due(r: Dictionary) -> int:
+	return int(r.periodic.next_ms)+(1 if int(r.periodic.next_fraction) > 0 else 0) if r.has("periodic") else Calendar.MAX
+func _event_due(r: Dictionary) -> int: return mini(_due(r),_pulse_due(r))
 func calendar_next_due(packet: Dictionary) -> Dictionary:
 	var due: int = mini(_next_advance,_next_freeze) if packet.reason == "eligible-simulation" else _next_advance
 	if due > int(packet.endpoint): return {"kind":"none"}
-	return {"kind":"due","timestamp":due,"occurrence":"expiry-"+str(due),"revision":_revision}
+	return {"kind":"due","timestamp":due,"occurrence":"timed-"+str(due)+"-"+str(_revision),"revision":_revision}
 func calendar_due_current(packet: Dictionary) -> Dictionary:
 	return {"kind":"current","revision":_revision} if packet.revision == _revision else {"kind":"stale"}
 func calendar_apply_due(packet: Dictionary) -> Dictionary:
@@ -331,26 +391,97 @@ func calendar_apply_due(packet: Dictionary) -> Dictionary:
 		for actor: String in _deadlines:
 			if int(_deadlines[actor].advance) <= int(packet.timestamp) or (packet.reason == "eligible-simulation" and int(_deadlines[actor].freeze) <= int(packet.timestamp)): actors.append(actor)
 		actors.sort()
-		_expiry = {"packet":packet.duplicate(true),"actors":actors,"index":0}
+		# One recipient and at most one payload per scheduler dispatch. TIME's
+		# work budget bounds each pass without dropping any same-instant work.
+		if actors.size() > 1: actors.resize(1)
+		_expiry = {"packet":packet.duplicate(true),"actors":actors,"index":0,"current":{},"interrupted":false}
 	elif _expiry.packet != packet: return fail("Finish the assigned expiry first.")
 	if _expiry.has("outcome"): return _expiry.outcome.duplicate(true)
 	while _expiry.index < _expiry.actors.size():
 		var actor: String = _expiry.actors[_expiry.index]
-		var records: Dictionary = _states.get(actor,{}).duplicate(true)
-		var changed_any := false
-		for id: String in records.keys():
-			if _due(records[id]) <= int(packet.timestamp) and (packet.reason == "eligible-simulation" or records[id].model.timing_profile.simulated != "freeze"): records.erase(id); changed_any = true
-		if changed_any or not _change.is_empty():
-			var published := _publish(actor,records,"expiry-"+str(packet.operation)+"-"+actor)
-			if not published.ok: return published
+		if _expiry.current.is_empty(): _expiry.current = {"actor":actor,"phase":"expire","ids":[],"index":0}
+		var advanced := _advance_actor(packet,_expiry.current)
+		if not advanced.ok: return advanced
+		_expiry.current.clear()
 		_expiry.index += 1
 	var c: RefCounted = _core.get_ref()
 	var outcome: Dictionary = packet.duplicate(true)
-	outcome.kind = "interrupted" if packet.reason != "eligible-simulation" and statuses(c.player_actor).paralyzed else "completed"
+	outcome.kind = "interrupted" if c.snapshot().status == "dead" or _expiry.interrupted or (packet.reason != "eligible-simulation" and statuses(c.player_actor).paralyzed) else "completed"
 	_expiry.outcome = outcome
 	if faults.get("after_expiry",false):
 		faults.erase("after_expiry"); return fail("Assigned expiry result awaits TIME reconciliation.")
 	return outcome.duplicate(true)
+func _advance_actor(packet: Dictionary, work: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var actor: String = work.actor
+	if work.phase == "expire":
+		var records: Dictionary = _states.get(actor,{}).duplicate(true)
+		var removed := false
+		for id: String in records.keys():
+			if _due(records[id]) <= int(packet.timestamp) and (packet.reason == "eligible-simulation" or records[id].model.timing_profile.simulated != "freeze"): records.erase(id); removed = true
+		if removed or not _change.is_empty():
+			var published := _publish(actor,records,"expiry-"+str(packet.operation)+"-"+actor)
+			if not published.ok: return published
+		for id: String in records:
+			if _pulse_due(records[id]) <= int(packet.timestamp) and (packet.reason == "eligible-simulation" or records[id].model.timing_profile.simulated != "freeze"): work.ids.append(id)
+		work.ids.sort_custom(func(a,b): return int(records[a].order) < int(records[b].order))
+		if work.ids.size() > 1: work.ids.resize(1)
+		work.phase = "pulse"
+	while work.index < work.ids.size():
+		var id: String = work.ids[work.index]
+		if not _states.get(actor,{}).has(id): work.index += 1; continue
+		var r: Dictionary = _states[actor][id]
+		if work.phase == "pulse":
+			var vital: Dictionary = c.actors.vital_projection(_scope,actor)
+			if not vital.ok or vital.zero_health:
+				var retired := _retire_recipient(actor)
+				if not retired.ok: return retired
+				return {"ok":true}
+			if id in effective_ids(_states[actor]):
+				work.pulse = _pulse_request(actor,r,"periodic-"+Hash.digest([id,int(r.periodic.sequence)+1]))
+				work.pulse.record.periodic.sequence += 1
+			work.phase = "payload"
+		if work.phase == "payload":
+			if work.has("pulse"):
+				var result := _deliver_pulse(work.pulse)
+				if not result.ok: return result
+				# Only the qualified actual rest owner selects this nonlethal stop.
+				# Other calendar activities retain their own interruption policies.
+				if actor == c.player_actor and c.calendar.scheduler.operation.owner.get_ref() == c.rest and packet.reason in ["loiter","sleep"] and r.model.action == "damage-over-time" and result.actual > 0: _expiry.interrupted = true
+				work.erase("pulse")
+			work.phase = "phase"
+		if work.phase == "phase":
+			var vital: Dictionary = c.actors.vital_projection(_scope,actor)
+			if not vital.ok or vital.zero_health:
+				var retired := _retire_recipient(actor)
+				if not retired.ok: return retired
+				return {"ok":true}
+			var records: Dictionary = _states.get(actor,{}).duplicate(true)
+			if records.has(id):
+				var next: Dictionary = records[id].periodic
+				var interval := _span(int(r.model.pulse.interval_units),r.model.timing_profile)
+				# Once beyond expiry this phase is never dispatched; saturate the
+				# unused cursor to expiry rather than overflowing a valid lifetime.
+				if int(interval.whole) > Calendar.MAX-int(next.next_ms)-1:
+					next.next_ms = Calendar.MAX; next.next_fraction = 0
+				else:
+					next.next_ms += int(interval.whole)+(int(next.next_fraction)+int(interval.fraction))/Clock.FRACTION_SCALE
+					next.next_fraction = (int(next.next_fraction)+int(interval.fraction))%Clock.FRACTION_SCALE
+				next.sequence += 1
+				var published := _publish(actor,records,"pulse-phase-"+str(packet.operation)+"-"+id)
+				if not published.ok: return published
+			work.phase = "pulse"; work.index += 1
+	return {"ok":true}
+func _retire_recipient(actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if c.snapshot().status == "dead":
+		# Terminal session has no living consumers or supported native capture.
+		# CHAR's death snapshot owns its final numeric projection until teardown.
+		_states.erase(actor); _mod_revisions.erase(actor); _reindex(actor)
+	else:
+		var published := _publish(actor,{},"periodic-recipient-retirement-"+actor)
+		if not published.ok: return published
+	_retire_pending.erase(actor)
+	return {"ok":true}
 func calendar_due_outcome(packet: Dictionary) -> Dictionary:
 	if not _due_authorized(packet,false): return fail("Exact uncertain TIME dispatch required.")
 	if _expiry.get("packet") != packet:
@@ -432,7 +563,7 @@ func _reindex(actor: String) -> void:
 	var next := {"advance":Calendar.MAX,"freeze":Calendar.MAX}
 	for r: Dictionary in _states.get(actor,{}).values():
 		var mode: String = r.model.timing_profile.simulated
-		next[mode] = mini(int(next[mode]),_due(r))
+		next[mode] = mini(int(next[mode]),_event_due(r))
 	if _states.has(actor): _deadlines[actor] = next
 	else: _deadlines.erase(actor)
 	_next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
@@ -447,7 +578,10 @@ func time_committed(event: Dictionary) -> void:
 	for actor: String in _states:
 		var moved := false
 		for r: Dictionary in _states[actor].values():
-			if r.model.timing_profile.simulated == "freeze": r.expires_ms += elapsed; moved = true
+			if r.model.timing_profile.simulated == "freeze":
+				r.expires_ms += elapsed
+				if r.has("periodic"): r.periodic.next_ms += elapsed
+				moved = true
 		if moved: _reindex(actor)
 func retire(scope: String) -> void:
 	if scope != _scope: return
@@ -456,3 +590,4 @@ func retire(scope: String) -> void:
 	_publishing = false
 	_deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
 	_retire_pending.clear(); _hud_revision = 0; _hud_stamp = []
+	_pulse_dispatch.clear()

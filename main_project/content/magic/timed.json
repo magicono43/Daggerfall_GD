@@ -17,7 +17,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
           "license": "project-authored",
-          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+          "difference": "Shared timing for bounded continuous and periodic families; source-local extension, no full classic catalog claim"
         }
       }
     },
@@ -35,7 +35,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
           "license": "project-authored",
-          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+          "difference": "Shared timing for bounded continuous and periodic families; source-local extension, no full classic catalog claim"
         }
       }
     },
@@ -53,7 +53,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
           "license": "project-authored",
-          "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+          "difference": "Shared timing for bounded continuous and periodic families; source-local extension, no full classic catalog claim"
         }
       }
     },
@@ -318,6 +318,64 @@
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
           "license": "project-authored",
           "difference": "Continuous state only; source-local extension, no periodic payload or full classic catalog claim"
+        }
+      }
+    },
+    {
+      "id": "regenerate-health",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "regeneration",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "damage-health-over-time",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "damage-over-time",
+          "school": "destruction",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "pulse": {
+            "interval_units": 1,
+            "magnitude": "per-tick",
+            "defense": "retained"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
         }
       }
     }

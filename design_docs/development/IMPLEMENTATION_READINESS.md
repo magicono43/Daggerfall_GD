@@ -1,3 +1,17 @@
+**Periodic health delivered for review, 2026-12-09:** regeneration and damage over
+time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,
+with individual chronological pulses, captured power/defense, source-aware
+stacking/suppression and native active-effect v3 continuation. PH has seven starter
+spells; the Shaman receives both new families. The requested mod review repaired
+absent-caster retaliation recovery and native power coherence. See the
+[periodic contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md) and
+[focused implementation/review ledger](evidence/MAGIC-PERIODIC-2026-12-09.md).
+Earlier periodic-unavailable/v2/five-spell limits below are historical within
+this slice. Planning remains READY; remaining families, human/parent acceptance
+and IMP-033/034/058/041, PH-12/27/M3/M4 gates remain open. Comprehensive/corpus/
+platform qualification and exports are deferred awaiting explicit instruction
+and authorization.
+
 **Timed-spell mod review/repairs, 2026-12-09:** repeated authored components now
 retain independent source identity; enemy usefulness honors eligibility, purpose,
 learned source and stacking policy. Native timed payload v2 preserves components

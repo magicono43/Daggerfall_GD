@@ -130,7 +130,9 @@
             "enemy-lesser-heal",
             "enemy-fortify-strength",
             "enemy-paralysis",
-            "enemy-silence"
+            "enemy-silence",
+            "enemy-regeneration",
+            "enemy-lingering-flame"
           ],
           "tiers": []
         },

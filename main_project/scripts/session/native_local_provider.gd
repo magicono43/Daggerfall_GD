@@ -30,7 +30,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.
 	if core.magic.definitions != null: profile["base/enemy-spells"] = {"owner":core.enemy_spells.persistence,"schema":"npc-spellcasting-native-v1","required":false,"recovery":"","consequence":""}
-	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v2","required":false,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v3","required":false,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:

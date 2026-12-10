@@ -1,5 +1,10 @@
 # Immediate healing and damage — casting integration
 
+The subsequent [periodic health contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md)
+extends this receiver with a separately scoped current pulse executor. It reuses
+the actual health/RNG/reaction bindings, without fabricating a cast or retaining
+completed pulse receipts. Immediate family admission and payment remain as below.
+
 **Presentation extension, 2026-12-09:** Actual release and committed contact now
 feed the [bounded elemental sprite/audio observer](MAGIC_SPELL_PRESENTATION_CONTRACT.md).
 The observer cannot alter health, saves, RNG, contact or delivery. Earlier deferred

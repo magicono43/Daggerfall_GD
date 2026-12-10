@@ -595,6 +595,240 @@
           "license": "project-authored"
         }
       }
+    },
+    {
+      "id": "regenerate-health",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Regenerate Health",
+        "provider": "magic.timed-regeneration",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "poison",
+          "fire",
+          "cold",
+          "shock"
+        ],
+        "variants": [
+          "regenerate-health.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "starter-regeneration",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Lesser Regeneration",
+        "variant": "native-periodic",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-health",
+            "variant": "regenerate-health.default",
+            "settings": {
+              "duration": {
+                "base": 3,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 3,
+                "base_max": 5,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "enemy-regeneration",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Regeneration",
+        "variant": "native-periodic",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "regenerate-health",
+            "variant": "regenerate-health.default",
+            "settings": {
+              "duration": {
+                "base": 3,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 2,
+                "base_max": 3,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "damage-health-over-time",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Damage Health Over Time",
+        "provider": "magic.timed-damage-over-time",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "magnitude"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic",
+          "poison",
+          "fire",
+          "cold",
+          "shock"
+        ],
+        "variants": [
+          "damage-health-over-time.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "starter-lingering-flame",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Lingering Flame",
+        "variant": "native-periodic",
+        "target": "projectile",
+        "element": "fire",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-health-over-time",
+            "variant": "damage-health-over-time.default",
+            "settings": {
+              "duration": {
+                "base": 3,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 2,
+                "base_max": 4,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "enemy-lingering-flame",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shaman Lingering Flame",
+        "variant": "native-periodic",
+        "target": "projectile",
+        "element": "fire",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "damage-health-over-time",
+            "variant": "damage-health-over-time.default",
+            "settings": {
+              "duration": {
+                "base": 3,
+                "plus": 0,
+                "per_level": 1
+              },
+              "magnitude": {
+                "base_min": 1,
+                "base_max": 2,
+                "plus_min": 0,
+                "plus_max": 0,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
     }
   ]
 }

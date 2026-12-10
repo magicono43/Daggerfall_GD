@@ -1,3 +1,22 @@
+## 2026-12-09 periodic health implementation and mod review
+
+Compacted31 exact owned inactive roots/sandboxes after all owned launchers returned
+and the ordinary non-elevated engine/decoder inventory was empty. Removed668
+disposable files /7,133,005 logical bytes after verifying635 archived unique-input
+members and236 retained evidence hashes. Independent checks verified all archives,
+absent payload directories and retained evidence. The post-compaction snapshot
+retained297 files /4,941,313 logical bytes /5,262,952 allocated unique bytes before
+small final audit writes. See the
+[periodic delivery/review ledger](evidence/MAGIC-PERIODIC-2026-12-09.md) and
+`main_project/tests/.runs/periodic-dev/cleanup.json` / `cleanup-verification.json`.
+
+Exact containment/no-reparse checks guarded deletion. Mod/native/settings inputs,
+fixture/source identities, original failures, compact reports/logs and reviewed
+captures remain. No full build/export, unrelated root, real player storage or
+external/reference/base data was removed. The earlier global inventory/eight largest
+consumers remain protected and are explicitly historical metadata. No comprehensive
+checkpoint or export gate is closed.
+
 ## 2026-12-09 timed-spell mod review
 
 Compacted22 exact owned inactive roots/sandboxes after all launchers returned and

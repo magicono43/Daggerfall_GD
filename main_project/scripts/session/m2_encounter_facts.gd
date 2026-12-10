@@ -146,6 +146,10 @@ func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if event.session != _scope or not core.health_effects.outcome_current(event): return fail("Current actual spell outcome required.")
 	if event.action not in ["damage","paralysis","silence"] or event.actual <= 0 or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
+	# Accepted independent payloads retain source attribution after the original
+	# actor leaves/dies. There is no current actor to acquire for retaliation;
+	# absence is not a technical failure of already committed health/effects.
+	if not core.actors.encounter_capabilities(_scope,event.caster).get("living",false): return {"ok":true}
 	var reacted: Dictionary = core.sensing.hostile_outcome(self,event.operation)
 	if not reacted.ok: return reacted
 	return {"ok":true}

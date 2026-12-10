@@ -7,6 +7,15 @@ health and spell presentation owners. The subsequent
 Paralysis, Silence and Free Action through the same real hooks. Physical
 bows/ammunition, other unsupported families and parent acceptance remain open.
 
+The [periodic health extension](MAGIC_PERIODIC_EFFECTS_CONTRACT.md) adds
+regeneration to `heal-self` and damage over time to `harm`, with the same
+eligibility, affordability and authored-order checks. The Shaman's explicit
+loadout includes corresponding self-heal/projectile spells. Source-aware utility
+avoids early recasts of active matching effects without reading hidden retained
+defenses. The admitted timed owner continues independent payloads after original
+caster removal/defeat; no absent actor is reacquired for retaliation. Original
+attribution is preserved. Scheduled pulses are not new AI decisions or casts.
+
 ## Authority and data
 
 NPC's `enemy_spells` owner chooses an assigned, useful and affordable spell.

@@ -272,6 +272,62 @@
           "license": "project-authored"
         }
       }
+    },
+    {
+      "id": "regenerate-health",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
+    },
+    {
+      "id": "damage-health-over-time",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "magnitude": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
     }
   ]
 }

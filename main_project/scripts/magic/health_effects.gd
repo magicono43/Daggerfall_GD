@@ -14,18 +14,22 @@ var _pending := {} # Prepared flight or current delivery, released by finish/can
 var _active := "" # One synchronous callback; never a completed-action history.
 var _busy := false
 var faults := {} # Maintained failure fixture only, never content or SAVE.
+var periodic: RefCounted
 signal applied(outcome: Dictionary)
 signal resolved(outcome: Dictionary)
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	periodic = preload("res://scripts/magic/periodic_payload.gd").new(self)
 func fail(reason: String) -> Dictionary: return D.fail("health_delivery_recovery",reason)
 func service_binding() -> Dictionary:
 	return {"role":"magic-health","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"vital_intake":"magic-health","random_purposes":["magic"],"rest_participant":{"id":"magic-health","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func rest_current(scope: String, version: int) -> bool:
 	return version == 1 and _core.get_ref().snapshot().session == scope and _core.get_ref().snapshot().ready
 func rest_query(_packet: Dictionary) -> Dictionary:
-	return {"kind":"allowed" if _pending.is_empty() else "blocked","revision":1,"reason":"complete" if _pending.is_empty() else "restricted","cutoff":-1}
+	var settled: bool = _pending.is_empty() and periodic.work.is_empty()
+	return {"kind":"allowed" if settled else "blocked","revision":1,"reason":"complete" if settled else "restricted","cutoff":-1}
 func capture_ready() -> bool:
-	if _busy or not _active.is_empty(): return false
+	if _busy or not _active.is_empty() or not periodic.work.is_empty(): return false
 	var flights: Dictionary = _core.get_ref().casting._flights
 	for id in _pending:
 		if _pending[id].phase != "prepared" or not flights.has(id) or _pending[id].hash != _hash(flights[id].payload): return false
@@ -239,9 +243,14 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if profile.get("family") == "timed": work.phase = "timed-intake"
 	if work.phase == "timed-intake":
 		work["action"] = profile.action; work["pool"] = profile.attribute
-		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation,int(state.entry))
+		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation,int(state.entry),int(work.raw))
 		if not admitted.ok: return admitted
 		if _fault("after_timed_intake"): return fail("Assigned timed application awaits its exact acknowledgement.")
+		if profile.action in c.timed_effects.Rules.PERIODIC:
+			var consumed: Dictionary = c.timed_effects.release_application(self,work.operation)
+			if not consumed.ok: return consumed
+			work.clear(); work.phase = "done"; work.resolution = admitted.kind
+			return {"ok":true,"kind":admitted.kind}
 		work["result"] = {"applied":admitted.actual,"timed":true,"kind":admitted.kind}; work["resolution"] = admitted.kind; work.phase = "consequence"
 	if work.phase == "intake":
 		if not work.has("request"):
@@ -309,13 +318,14 @@ func _fault(name: String) -> bool:
 	if faults.get(name,false): faults.erase(name); return true
 	return false
 func vital_operation_current(request: Dictionary) -> bool:
-	return not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake"
+	return periodic.current_vital(request) or (not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake")
 func random_current(scope: String) -> bool:
-	return _busy and not _active.is_empty() and _pending.get(_active,{}).get("ticket",{}).get("session") == scope
+	return periodic.random_current(scope) or (_busy and not _active.is_empty() and _pending.get(_active,{}).get("ticket",{}).get("session") == scope)
 func outcome_current(event: Dictionary) -> bool:
-	return not _active.is_empty() and _pending.get(_active,{}).get("outcome") == event and not event.is_empty()
+	return periodic.current_outcome(event) or (not _active.is_empty() and _pending.get(_active,{}).get("outcome") == event and not event.is_empty())
 func perception_outcome(scope: String, id: String) -> Dictionary:
 	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
+	if periodic.running and periodic.work.get("outcome",{}).get("operation") == id: event = periodic.work.outcome
 	if event.get("session") != scope or event.get("operation") != id or event.get("action") not in ["damage","paralysis","silence"]: return fail("No current committed hostile spell outcome.")
 	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
@@ -330,3 +340,4 @@ func retire(scope: String) -> void:
 	for id in _pending.keys():
 		if _pending[id].ticket.session == scope: _pending.erase(id)
 	_active = ""; _busy = false
+	periodic.retire()

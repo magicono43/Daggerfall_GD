@@ -1,5 +1,12 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Periodic health extension, 2026-12-09:** regeneration and damage over time now
+use this actual casting pipeline and the shared enemy hooks. PH has seven starter
+spells, adding Lesser Regeneration and Lingering Flame. The
+[periodic contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md) defines current payloads,
+phase, suppression, health attribution and native active-effect v3. Earlier dated
+five-spell/continuous-only limits below retain their historical scope.
+
 **Timed-family extension, 2026-12-09:** actual attribute fortification, Paralysis,
 Silence and Free Action now use this pipeline and the same enemy coordinator/AI
 hooks. Current restrictions, source contributions, chronological expiry and native

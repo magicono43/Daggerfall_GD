@@ -54,7 +54,7 @@ func validate_references(resources: Dictionary) -> Array:
 			if purpose.get("kind") != "spell" or not read.ok:
 				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
 			var value: Dictionary = read.spell
-			var actions: Array = ["heal"] if purpose.purpose == "heal-self" else ["fortify","free-action"] if purpose.purpose == "buff-self" else ["damage","paralysis","silence"]
+			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})

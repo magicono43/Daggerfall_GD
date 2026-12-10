@@ -145,6 +145,34 @@
           "license": "project-authored"
         }
       }
+    },
+    {
+      "id": "enemy-regeneration",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "heal-self",
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        },
+        "below_percent": 75,
+        "missing_health": 2
+      }
+    },
+    {
+      "id": "enemy-lingering-flame",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
+          "license": "project-authored",
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+        }
+      }
     }
   ]
 }

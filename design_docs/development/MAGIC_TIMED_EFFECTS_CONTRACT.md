@@ -1,9 +1,13 @@
 # Continuous timed buffs and debuffs
 
+The subsequent periodic health slice is specified separately in the
+[periodic contract](MAGIC_PERIODIC_EFFECTS_CONTRACT.md). Its current native format
+is v3; dated v2 delivery statements below retain their historical scope.
+
 User-authorized bounded IMP-034/058 extension, December 9, 2026. The first
 families are attribute fortification, Paralysis, Silence and Free Action.
-Periodic damage/regeneration, persistent attribute drain/repair, Shield pools,
-reflection, equipment/constants and other effect families remain separate work.
+Persistent attribute drain/repair, Shield pools, reflection, equipment/constants
+and other effect families remain separate work.
 
 MAGIC owns accepted power, active contributions, suppression and expiry. CHAR
 owns live stat contributions, derived values and capacity reconciliation. TIME
@@ -94,12 +98,12 @@ Explicit coordinator removal is available by current contribution ID. It does
 not invent universal Dispel or Cure Paralyzation eligibility.
 
 The [timed mod review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) repairs
-component/source identity and enemy usefulness. Native active-effect payloads now
-use `magic-timed-native-v2`, retaining the captured component alongside its source
-key. Older v1 timed payloads are explicitly unsupported: their merged records
-cannot generally recover independent components. They require the original
-compatible build/configuration or a separately supported migration. No silent
-conversion, effect deletion or activation replay is supplied by this repair.
+component/source identity and enemy usefulness. Component-aware native v2 was
+introduced by that repair; current active-effect payloads use
+`magic-timed-native-v3`, adding captured periodic power/next phase. V1/v2 timed
+payloads require their original compatible build/configuration or a separately
+supported migration. No silent conversion, deletion or activation replay is
+supplied. V1's merged records cannot generally recover independent components.
 
 Focused evidence is recorded in the [delivery ledger](evidence/MAGIC-TIMED-2026-12-09.md). Comprehensive,
 cross-project/platform/corpus checks, exports and parent acceptance remain

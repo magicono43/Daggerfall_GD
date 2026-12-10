@@ -1,9 +1,10 @@
 extends RefCounted
-## Continuous timed families. DATA declares safe models; MAGIC owns lifetimes.
+## Timed families. DATA declares safe models; MAGIC owns lifetimes and pulses.
 const D = preload("res://scripts/magic/definitions.gd")
 const DOMAIN := "magic.timed"
 const VERSION := "magic-timed-v1"
-const ACTIONS := ["fortify","paralysis","silence","free-action"]
+const PERIODIC := ["regeneration","damage-over-time"]
+const ACTIONS := ["fortify","paralysis","silence","free-action"]+PERIODIC
 const POLICIES := ["extend","refresh","replace","independent","strongest"]
 const ATTRIBUTES := ["strength","intelligence","willpower","agility","endurance","personality","speed","luck"]
 func declaration() -> Dictionary:
@@ -20,8 +21,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p.clock == "gameplay" and p.alignment != "relative": return "Gameplay time uses an application-relative lifetime."
 		if p.alignment == "shared" and p.simulated == "freeze": return "Frozen simulated time requires an explicit relative phase."
 	elif v.kind == "effect":
-		if not D.keys(p,["action","school","recipients","save_modifier","attribute","cap_bonus","timing","stacking","maximum_units","warning_units"]) or p.action not in ACTIONS or p.school not in preload("res://scripts/data/casting_rules.gd").SCHOOLS or p.recipients not in ["living-any","living-self","living-others"] or not D.N.integer(p.save_modifier,-1000000,1000000) or not D.IDs.valid_id(p.timing) or p.stacking not in POLICIES or not D.N.integer(p.maximum_units,1,1000000) or not D.N.integer(p.warning_units,0,p.maximum_units) or not D.N.integer(p.cap_bonus,0,1000000): return "Explicit supported continuous timed family required."
+		var fields := ["action","school","recipients","save_modifier","attribute","cap_bonus","timing","stacking","maximum_units","warning_units"]
+		if p is Dictionary and p.get("action") in PERIODIC: fields.append("pulse")
+		if not D.keys(p,fields) or p.action not in ACTIONS or p.school not in preload("res://scripts/data/casting_rules.gd").SCHOOLS or p.recipients not in ["living-any","living-self","living-others"] or not D.N.integer(p.save_modifier,-1000000,1000000) or not D.IDs.valid_id(p.timing) or p.stacking not in POLICIES or not D.N.integer(p.maximum_units,1,1000000) or not D.N.integer(p.warning_units,0,p.maximum_units) or not D.N.integer(p.cap_bonus,0,1000000): return "Explicit supported timed family required."
 		if (p.action == "fortify" and p.attribute not in ATTRIBUTES) or (p.action != "fortify" and (p.attribute != "none" or p.cap_bonus != 0)): return "Only fortification contributes declared attribute/cap values."
+		if p.action in PERIODIC and (not D.keys(p.pulse,["interval_units","magnitude","defense"]) or not D.N.integer(p.pulse.interval_units,1,1000000) or p.pulse.magnitude not in ["per-tick","fixed"] or p.pulse.defense != "retained"): return "Periodic health requires a positive interval, explicit magnitude policy and admission-time retained defense; recurring saves are not qualified."
 	else: return "Unknown timed record kind."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
@@ -36,7 +40,7 @@ func validate_references(resources: Dictionary) -> Array:
 		var definition: Dictionary = effects.get(id,{}).get("value",{})
 		if rows.get(p.timing,{}).get("value",{}).get("kind") != "timing": issues.append({"source":id,"reason":"Required timed clock profile absent."})
 		elif rows[p.timing].value.value.clock == "gameplay" and float(resources.get("time.calendar:policy",{}).get("records",{}).get("world",{}).get("value",{}).get("rate",0)) < 1.0: issues.append({"source":id,"reason":"Gameplay-second timing requires calendar rate >=1 in this millisecond-clock slice; slower rates need the finer chronological bridge."})
-		var required := ["duration","magnitude"] if p.action == "fortify" else ["duration"]
+		var required := ["duration","magnitude"] if p.action == "fortify" or p.action in PERIODIC else ["duration"]
 		var components: Array = definition.get("components",[]).duplicate(); components.erase("chance")
 		components.sort(); required.sort()
 		if definition.get("kind") != "effect" or definition.get("provider") != "magic.timed-"+p.action or definition.get("provider_version") != "1.0.0" or components != required or costs.get(id,{}).get("value",{}).get("value",{}).get("school") != p.school: issues.append({"source":id,"reason":"Matching executable timed definition and cost school required."})

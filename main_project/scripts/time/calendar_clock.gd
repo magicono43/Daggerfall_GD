@@ -26,7 +26,7 @@ var _scheduled_receipts: Dictionary = {}
 var _content_ticket := -1
 var _definitions_id := 0
 var _restored := false
-var _continuous_effects := false # Qualified built-in expiry-only composition, not arbitrary due owners.
+var _continuous_effects := false # Qualified built-in timed owner, not arbitrary due owners.
 var _notification := {} # Only while synchronous committed listeners consume it.
 var _fresh_origin := 0 # Absolute calendar ms; fresh activity uses elapsed ms.
 
@@ -262,7 +262,7 @@ func ordinary_interval_settled(request: Dictionary) -> bool:
 	return request.get("elapsed_ns") == retained[0] and request.get("eligibility") == retained[1] and request.get("provider") == retained[2]
 
 ## Reauthorize only the fully consumed ordinary interval after the built-in
-## continuous-expiry hold. No arbitrary scheduler/partial MOVE course uses this.
+## timed-effect hold. No arbitrary scheduler/partial MOVE course uses this.
 func continuous_continuation(owner: Object, packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not _continuous_effects or owner != c or packet != c._calendar_current or scheduler.active() or not c.gates.simulation() or not _ordinary_receipts.has(packet.get("interval")): return _failure("Exact completed continuous-expiry interval required.")

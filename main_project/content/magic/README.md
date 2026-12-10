@@ -236,3 +236,33 @@ the common elemental AV/audio observer. See the
 [enemy contract](../../../design_docs/development/ENEMY_SPELLCASTING_CONTRACT.md)
 and [execution/mod review evidence](../../../design_docs/development/evidence/ENEMY-SPELLCASTING-2026-12-09.md).
 No additional effect or runtime scripting capability is implied.
+
+## Periodic health
+
+`regenerate-health` and `damage-health-over-time` use first-party providers
+`magic.timed-regeneration` / `magic.timed-damage-over-time` 1.0.0. Both require
+duration and magnitude, with all five ordinary delivery modes and supported
+elements. `timed.json` supplies their replaceable family models; `timed_spells.json`
+and `timed_costs.json` supply definitions, starter/enemy spells and ordinary costs.
+PH grants Lesser Regeneration and Lingering Flame alongside its previous five
+spells. The Shaman receives the corresponding self-heal and harmful projectile.
+
+A periodic model adds `pulse: {"interval_units":1,"magnitude":"per-tick",
+"defense":"retained"}`. Interval and duration independently use the selected
+timing profile's units. `magnitude` also accepts `fixed`, retaining the initial
+raw magnitude. Defense is admission-time retained percentage only in this slice;
+recurring saves and other pools reject explicitly. Supported stacking policies
+and clock alternatives use the existing timed interface, including independent
+stacks, replacement, refresh, strongest suppression and explicit simulated freeze.
+Add aliases by supplying matching effect definition, model and casting cost school;
+consumers dispatch by provider/action, never by the shipped effect's ID or label.
+
+Default positive N rounds apply initially and at N−1 following shared minute
+boundaries, with no cleanup payload. Extension/refresh preserves phase and power,
+without another initial payload. Suppressed sources age without missed-tick
+backlog. Tick magnitude uses captured caster level, not later caster stats; no
+new casting payment/practice or projectile/impact replay occurs for a pulse.
+Native `magic-timed-native-v3` preserves current next phase and source context;
+unsupported older timed payloads or changed required profiles reject before
+replacement, without guessed migration or replay. See the
+[periodic owner contract](../../../design_docs/development/MAGIC_PERIODIC_EFFECTS_CONTRACT.md).
