@@ -250,6 +250,18 @@ func presentation_roster(scope: String) -> Array:
 		result.append({"session":scope,"actor":s.actor,"corpse":s.corpse,"ready":s.ready,"empty":s.empty,"state":s.state,"revision":s.revision,"placement":s.placement.duplicate(true),"policy":s.policy.duplicate(true),"source":{"layout_ticket":s.source.layout_ticket.duplicate(true),"gender":s.source.get("gender",""),"variant":s.source.get("variant","")}})
 	return result
 
+## Minimal current detector metadata, independent of loot access/appearance.
+func utility_subjects(scope: String, ticket: Dictionary) -> Dictionary:
+	var result := []
+	for s: Dictionary in _deaths.values():
+		if not current(scope,s.actor) or not s.ready or s.source.layout_ticket != ticket: continue
+		var read: Dictionary = _core.get_ref().items.collections.contents_summary(scope,s.container)
+		if not read.ok: return read
+		if int(read.count) == 0: continue
+		var p: Array = s.placement.position
+		result.append({"id":s.corpse,"kind":"loot","position":Vector3(p[0],p[1],p[2]),"treasure":true})
+	return {"ok":true,"subjects":result}
+
 func bind_services(scope: String, services: Array) -> Dictionary:
 	_work_candidate = null
 	for service: Dictionary in services:

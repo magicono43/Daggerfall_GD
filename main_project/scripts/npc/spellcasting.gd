@@ -20,6 +20,20 @@ var _hold := 0
 var last_result := {}
 var faults := {} # Isolated verification only; no content or SAVE interface.
 var persistence: RefCounted
+var _cancellation := {} # Synchronous permission only; no completed cancellation history.
+func cancellation_current(scope: String, actor: String, cast_id: String) -> bool:
+	return scope == _scope and _cancellation == {"actor":actor,"cast":cast_id}
+func cancel_unreleased_to(owner: Object, actor: String, target: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.sensing or not c.timed_effects.utility.social_current(c.timed_effects.utility._social) or c.timed_effects.utility._social.get("target") != actor or c.timed_effects.utility._social.get("caster") != target: return fail("unauthorized_relationship_cancellation")
+	var intent: Dictionary = _states.get(actor,{}).get("intent",{})
+	if intent.is_empty() or intent.get("target") != target: return {"ok":true,"cancelled":false}
+	var cast_id: String = intent.get("cast","")
+	_cancellation = {"actor":actor,"cast":cast_id}
+	var result: Dictionary = c.casting.interrupt_unreleased(self,_scope,actor,cast_id)
+	_cancellation.clear()
+	if result.ok and _states.has(actor): _states[actor].intent.clear()
+	return result
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	persistence = preload("res://scripts/npc/spellcasting_native.gd").new(self)
@@ -203,7 +217,7 @@ func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 	# restrictions; it must not reject its own successful admission as busy.
 	if restrictions.disabled or restrictions.paralyzed or restrictions.interrupt or restrictions.knockback: return {"ok":true,"managed":true,"eligible":false}
 	var p: Dictionary = _policies[_states[actor].policy]
-	var useful: Dictionary = _core.get_ref().health_effects.ai_useful(_scope,actor,intent.target,cast.selection.settings,_purposes[intent.spell])
+	var useful: Dictionary = _core.get_ref().health_effects.ai_useful(_scope,actor,intent.target,cast.selection.settings,_purposes[intent.spell],cast.selection)
 	if not useful.ok: return useful
 	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
 	var shot := _aim(actor,intent.target,intent.category,cast.selection.settings,p)

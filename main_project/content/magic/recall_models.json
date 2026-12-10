@@ -1,0 +1,28 @@
+{
+  "domain": "magic.counter",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "recall",
+      "value": {
+        "schema": "magic-counter-v1",
+        "kind": "effect",
+        "value": {
+          "action": "recall",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "recall": {
+            "consume": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-024; native one-anchor Recall interaction",
+          "license": "Project-authored",
+          "difference": "Cross-location WORLD reconstruction remains explicitly unavailable; never substituted by same-room placement"
+        }
+      }
+    }
+  ]
+}

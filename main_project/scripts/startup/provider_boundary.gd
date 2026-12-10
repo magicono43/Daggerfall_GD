@@ -101,6 +101,7 @@ func _init() -> void:
 	character_data.views = character_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(character_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/air_policy.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/breath_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/climb_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/geometry_solidity.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/movement_feedback_policy.gd").new(),"",[])
@@ -178,6 +179,10 @@ func enable_magic_selection() -> Dictionary:
 	registered = register_content_adapter(preload("res://scripts/data/health_effect_rules.gd").new(),"",[])
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/timed_effect_rules.gd").new(),"",[])
+	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/counter_rules.gd").new(),"",[])
+	if not registered.ok: return registered
+	registered = register_content_adapter(preload("res://scripts/data/traversal_motion_rules.gd").new(),"",[])
 	if not registered.ok: return registered
 	spell_cues = preload("res://scripts/data/spell_presentation.gd").new()
 	spell_cues.media = media

@@ -9,7 +9,8 @@ const IDs = preload("res://scripts/mod/package_library.gd")
 const Icons = preload("res://scripts/data/spell_icons.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
-const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time","magic.timed-shield","magic.timed-elemental-resistance"]
+const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time","magic.timed-shield","magic.timed-elemental-resistance","magic.timed-spell-absorption","magic.timed-spell-reflection","magic.timed-light","magic.timed-invisibility","magic.timed-chameleon","magic.timed-detection","magic.timed-slow-fall","magic.timed-levitation","magic.timed-water-walking","magic.timed-water-breathing"]
+const IMMEDIATE_PROVIDERS := ["magic.heal-health","magic.damage-health","magic.charm","magic.pacify","magic.cure-paralysis","magic.dispel-magic","magic.recall"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 # Supported stock icon-atlas choices. Wider source icon values remain optional
 # presentation metadata; this does not reinterpret them as another atlas cell.
@@ -35,7 +36,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -46,14 +47,14 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func stage_provider(id: String, version: String, owner: RefCounted, controlled := false) -> Dictionary:
 	if _sealed: return fail("registration_closed","Restart to register effect providers.")
 	if not controlled: return fail("runtime_provider_unqualified","External runtime effect providers require qualification. Controlled conversion providers must identify themselves.")
-	if id in ["magic.heal-health","magic.damage-health"]+TIMED_PROVIDERS: return fail("reserved_provider","First-party effect providers cannot be replaced by controlled declarations.")
+	if id in IMMEDIATE_PROVIDERS+TIMED_PROVIDERS: return fail("reserved_provider","First-party effect providers cannot be replaced by controlled declarations.")
 	if not IDs.valid_id(id) or not IDs.valid_version(version) or owner == null or _staged.has(id): return fail("invalid_provider","Unique explicit provider identity/version required.")
 	_staged[id] = {"version":version,"owner":weakref(owner),"controlled":controlled}
 	return {"ok":true}
 func prepare_providers(mods: RefCounted) -> Dictionary:
 	_sealed = true; _providers.clear()
 	if _health_families:
-		for id in ["magic.heal-health","magic.damage-health"]+TIMED_PROVIDERS: _providers[id] = {"version":"1.0.0","owner":weakref(self),"controlled":false}
+		for id in IMMEDIATE_PROVIDERS+TIMED_PROVIDERS: _providers[id] = {"version":"1.0.0","owner":weakref(self),"controlled":false}
 	for id: String in _staged:
 		var p: Dictionary = _staged[id]
 		if p.owner.get_ref() == null or not mods.formula_provider(id,p.version).ok: return fail("unavailable_provider","Effect provider is not package-attested: "+id)

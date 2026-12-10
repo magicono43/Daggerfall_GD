@@ -72,7 +72,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -96,7 +97,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -120,7 +122,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -144,7 +147,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -168,7 +172,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -192,7 +197,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -216,7 +222,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -240,7 +247,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -264,7 +272,9 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true,
+          "curable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -288,7 +298,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -312,7 +323,8 @@
           "timing": "rounds",
           "stacking": "extend",
           "maximum_units": 1000000,
-          "warning_units": 1
+          "warning_units": 1,
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
@@ -341,7 +353,8 @@
             "interval_units": 1,
             "magnitude": "per-tick",
             "defense": "retained"
-          }
+          },
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
@@ -370,7 +383,8 @@
             "interval_units": 1,
             "magnitude": "per-tick",
             "defense": "retained"
-          }
+          },
+          "dispellable": true
         },
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",

@@ -1,0 +1,74 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "spell-absorption",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "spell-absorption",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "dispellable": true,
+          "counter": {
+            "self": false,
+            "schools": [
+              "destruction"
+            ]
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "spell-reflection",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "spell-reflection",
+          "school": "thaumaturgy",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "dispellable": true,
+          "counter": {
+            "self": false,
+            "schools": [
+              "destruction",
+              "restoration",
+              "alteration",
+              "thaumaturgy",
+              "illusion",
+              "mysticism"
+            ]
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    }
+  ]
+}

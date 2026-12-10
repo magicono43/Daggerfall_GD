@@ -86,6 +86,26 @@ func native_layout_ticket(layout: String) -> Dictionary:
 func layout_ticket_matches(layout: String, ticket: Dictionary) -> bool:
 	return not _state.is_empty() and _state.layout == layout and _ticket == ticket
 
+## Current location membership only; no access lease, contents disclosure or mint.
+func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
+	if scope != _scope or ticket != _ticket or geometry(scope).is_empty(): return fail("Current loaded utility location required.")
+	var c: RefCounted = _core.get_ref()
+	var result := []
+	for records: Dictionary in [treasure.records,piles.records]:
+		var ids: Array = records.keys(); ids.sort()
+		for id: String in ids:
+			var r: Dictionary = records[id]
+			if r.layout != _state.layout or r.get("status","assigned") != "assigned": continue
+			var summary: Dictionary = c.items.collections.contents_summary(scope,r.container)
+			if not summary.ok: return summary
+			if int(summary.count) == 0: continue
+			var p: Array = r.placement
+			result.append({"id":id,"kind":"loot","position":Vector3(p[0],p[1],p[2]),"treasure":true})
+	var remains: Dictionary = c.corpses.utility_subjects(scope,ticket)
+	if not remains.ok: return remains
+	result.append_array(remains.subjects)
+	return {"ok":true,"subjects":result}
+
 func interaction_service() -> Dictionary:
 	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
 

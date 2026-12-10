@@ -1,0 +1,103 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "spell-absorption",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "spell-reflection",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "cure-paralysis",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "restoration",
+          "components": {},
+          "fixed": 5
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-magic",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    }
+  ]
+}

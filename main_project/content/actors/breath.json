@@ -1,0 +1,13 @@
+{
+  "domain":"actor.breath", "path":"policy", "operation":"add",
+  "entries":[{"id":"player","value":{
+    "schema":"breath-policy-v1", "decrement_usec":1250000, "amount":1,
+    "racial_restore":{"numerator":1,"denominator":2}, "zero":"lethal",
+    "provenance":{
+      "approval":"User authorized DFU breath/drowning baseline on 2026-12-10 in the countermagic/utility/movement assignment",
+      "source":"DFU 1.1.1 PlayerEntity.FixedUpdate: decrement each twentieth 16Hz classic update; Argonian 1/2 restoration; zero breath sets health zero",
+      "license":"DFU MIT behavioral reference; project-authored policy/runtime",
+      "difference":"Explicit simulated-time phase; CHAR lethal prevention/confirmation; no zero sentinel refill, Unity RNG, or unqualified guild DeepBreath benefit"
+    }
+  }}]
+}

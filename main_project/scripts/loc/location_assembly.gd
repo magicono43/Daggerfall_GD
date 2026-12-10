@@ -600,8 +600,8 @@ static func _on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> 
 	var t := (u.dot(u)*w.dot(v)-u.dot(v)*w.dot(u))/denominator
 	return s >= 0.0 and t >= 0.0 and s+t <= 1.0
 
-func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
-	var hit := super.geometry_ray(ticket,from,to)
+func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
+	var hit := super.geometry_ray(ticket,from,to,excluded)
 	var view := _view(ticket)
 	if not hit.get("found",false) or view.get("schema") != "location-assembly-v1": return hit
 	var candidates: Array = []

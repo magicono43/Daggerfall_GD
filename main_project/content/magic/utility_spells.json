@@ -1,0 +1,886 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "light",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Light",
+        "provider": "magic.timed-light",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "light.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-light",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Light",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "light",
+            "variant": "light.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "invisibility-normal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Invisibility",
+        "provider": "magic.timed-invisibility",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "invisibility-normal.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-invisibility-normal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Invisibility",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "invisibility-normal",
+            "variant": "invisibility-normal.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "invisibility-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "True Invisibility",
+        "provider": "magic.timed-invisibility",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "invisibility-true.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-invisibility-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "True Invisibility",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "invisibility-true",
+            "variant": "invisibility-true.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "chameleon-normal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Chameleon",
+        "provider": "magic.timed-chameleon",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "chameleon-normal.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-chameleon-normal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Chameleon",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "chameleon-normal",
+            "variant": "chameleon-normal.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "chameleon-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "True Chameleon",
+        "provider": "magic.timed-chameleon",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "chameleon-true.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-chameleon-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "True Chameleon",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "chameleon-true",
+            "variant": "chameleon-true.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-enemy",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Detect Enemy",
+        "provider": "magic.timed-detection",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "detect-enemy.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-detect-enemy",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Detect Enemy",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "detect-enemy",
+            "variant": "detect-enemy.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Detect Magic",
+        "provider": "magic.timed-detection",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "detect-magic.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-detect-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Detect Magic",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "detect-magic",
+            "variant": "detect-magic.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-treasure",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Detect Treasure",
+        "provider": "magic.timed-detection",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "detect-treasure.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-detect-treasure",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Detect Treasure",
+        "variant": "native-utility",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "detect-treasure",
+            "variant": "detect-treasure.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "charm",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Charm",
+        "provider": "magic.charm",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "charm.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-charm",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Charm",
+        "variant": "native-utility",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "charm",
+            "variant": "charm.default",
+            "settings": {
+              "chance": {
+                "base": 60,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-animal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Pacify Animal",
+        "provider": "magic.pacify",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "pacify-animal.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-pacify-animal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Pacify Animal",
+        "variant": "native-utility",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "pacify-animal",
+            "variant": "pacify-animal.default",
+            "settings": {
+              "chance": {
+                "base": 60,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-undead",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Pacify Undead",
+        "provider": "magic.pacify",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "pacify-undead.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-pacify-undead",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Pacify Undead",
+        "variant": "native-utility",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "pacify-undead",
+            "variant": "pacify-undead.default",
+            "settings": {
+              "chance": {
+                "base": 60,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-humanoid",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Pacify Humanoid",
+        "provider": "magic.pacify",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "pacify-humanoid.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-pacify-humanoid",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Pacify Humanoid",
+        "variant": "native-utility",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "pacify-humanoid",
+            "variant": "pacify-humanoid.default",
+            "settings": {
+              "chance": {
+                "base": 60,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-daedra",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Pacify Daedra",
+        "provider": "magic.pacify",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "pacify-daedra.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "starter-pacify-daedra",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Pacify Daedra",
+        "variant": "native-utility",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "pacify-daedra",
+            "variant": "pacify-daedra.default",
+            "settings": {
+              "chance": {
+                "base": 60,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    }
+  ]
+}

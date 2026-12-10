@@ -59,6 +59,7 @@ var _crush_hold := 0
 var _crush_sequence := 0
 var _mechanism_hold := 0
 var climbing := preload("res://scripts/move/climbing.gd").new(self)
+var traversal := preload("res://scripts/move/traversal_motor.gd").new(self)
 
 func bind_mechanism(provider: RefCounted, source: String, definition: String) -> Dictionary:
 	if _busy or not _pending.is_empty() or not crush_pending.is_empty() or not mechanisms.attachment.is_empty(): return {"ok":false,"reason":"Settled detached mechanism binding required."}
@@ -155,6 +156,7 @@ func _init(lifecycle: SessionLifecycle, actions: RefCounted, facing: RefCounted,
 	gait.formula = _formula
 	input.invalidated.connect(gait.interrupt)
 	input.invalidated.connect(_interrupt_jump)
+	input.invalidated.connect(traversal.reset)
 	core.retiring.connect(retire)
 	placement.pose_committed.connect(_placed)
 func _placed(state: Dictionary) -> void:
@@ -183,6 +185,7 @@ func placement_view_position(state: Dictionary) -> Vector3:
 func can_configure(candidate: Dictionary) -> bool: return gait.can_configure(candidate)
 func configure(candidate: Dictionary) -> bool: return gait.configure(candidate)
 func edge(value: Dictionary) -> bool:
+	if value.get("action") in ["jump","crouch"] and traversal.active(): return true
 	if value.get("action") == "crouch" and climbing.active():
 		if value.get("kind") == "started" and input.context_current(value):
 			climbing.crouch_edge = value.duplicate(true)
@@ -574,9 +577,20 @@ func _advance_coordinated(delta: float) -> Dictionary:
 
 func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
+	if placement.has_method("advance_traversal") and traits_owner.has_method("traversal_traits"):
+		var mode := traversal.inspect()
+		if not mode.ok: return mode
+		if not mode.mode.is_empty(): return _advance_traversal(delta,mode)
+		var ended: Dictionary = placement.end_traversal(self,scope,gait.desired_posture(input),profile.surface)
+		if not ended.ok: return ended
+		traversal.leave()
+		var current_pose: Dictionary = placement.ground_context(scope)
+		if not current_pose.ok: return current_pose
+		placement.air.protection("@effect/slow-fall",mode.capabilities.slow_fall,current_pose.position.y-placement.snapshot().shape.height*0.5)
+		placement._publish_air()
 	if placement.air.segment >= 1000000000: return {"ok":false,"reason":"Air segment identity exhausted."}
 	for source: String in placement.air.protections:
-		if source == "@effect/slow-fall" or (source == "@move/climb" and climbing.active()): continue
+		if source in ["@effect/slow-fall","@effect/levitation","@move/swimming"] or (source == "@move/climb" and climbing.active()): continue
 		var retained: Dictionary = _air_sources.get(source,{})
 		if retained.is_empty() or not core.activity_owner(scope,retained.owner.get_ref(),source,"motion"): return {"ok":false,"reason":"Active protective mode provider unavailable."}
 	var jump_pressed: bool = not _jump_edge.is_empty() and input.context_current(_jump_edge)
@@ -723,6 +737,11 @@ func _advance(delta: float) -> Dictionary:
 	# Validate the exact CHAR envelope before any irreversible physical travel.
 	var op: String = interval.clock.get("interval","")
 	var activity := {"schema":"actor-activity-v2","session":scope,"actor":actor,"caller":interval.provider.get("id",""),"operation":op,"content":capability.content,"revision":capability.revision,"kind":"segment","context":{"motion":{"climbing":false,"running":false,"voluntary_motion":false,"passive_motion":false,"swimming":false,"riding":false,"athleticism":traits.athleticism,"improved_athleticism":traits.improved_athleticism},"argonian":traits.argonian,"event":op,"success":true,"breath":{"holding":false,"breathable":false}},"clock":interval.clock.duplicate(true),"providers":{"motion":{"id":"ground-motion","revision":_sequence+1},"interval":interval.provider.duplicate(true),"traits":{"id":_trait_identity,"revision":traits.revision}},"source":{"source":"ground-motion","cause":"committed-ground","component":op}}
+	if placement.has_method("traversal_water_context"):
+		var breathing: Dictionary = placement.traversal_water_context()
+		if not breathing.ok: return breathing
+		var magic: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,actor)
+		activity.context.breath = {"holding":breathing.submerged and not magic.water_breathing,"breathable":not breathing.submerged,"water_breathing":magic.water_breathing}
 	if not core.actors.activity_request_valid(activity): return {"ok":false,"reason":"Malformed TIME/activity envelope; no physical travel performed."}
 	var c: Dictionary = activity.clock
 	var expected_game: int = capability.activity_game if _pending.is_empty() else _pending.clock.end_game
@@ -906,6 +925,77 @@ func _advance(delta: float) -> Dictionary:
 		var award := {"jump":false,"award":true,"entry":climbing.state.entry,"phase":climbing.state.phase}
 		settled = _movement_event(completion,award,context)
 		if not settled.ok: _stop("Rappel practice delivery remains pending.")
+	return motion
+
+## Specialist movement shares the same sequence, TIME proof, CHAR custody and
+## settlement. Immediate settlement keeps water/breath boundaries exact and does
+## not retain completed movement intervals.
+func _advance_traversal(delta: float, mode: Dictionary) -> Dictionary:
+	if not _pending.is_empty():
+		var settled := _settle_one()
+		if not settled.ok: return settled
+	_jump_edge.clear()
+	if climbing.active(): climbing.release(Vector3.ZERO)
+	var capability: Dictionary = core.actors.ground_capabilities(scope,actor)
+	if not capability.ok: return capability
+	var context := {"session":scope,"actor":actor,"content":_content,"revision":capability.revision,"sequence":_sequence+1,"rate":core.gates.intended_rate}
+	_formula_operation = context.duplicate(true)
+	var restrictions: Dictionary = restriction_owner.ground_restrictions(context.duplicate(true))
+	var traits: Dictionary = traits_owner.ground_traits(context.duplicate(true))
+	if not restrictions.get("ok",false) or not traits.get("ok",false): return {"ok":false,"reason":"Required traversal trait/restriction provider unavailable."}
+	var desired := gait.desired_posture(input)
+	var posture: Dictionary = placement.prepare_swim_posture(self,scope,desired,profile.surface) if mode.mode == "swimming" else placement.prepare_ground_posture(self,scope,desired,profile.surface)
+	if not posture.ok: return posture
+	var selected := gait.resolve(input,capability,_gait_profile,"walk","standing")
+	if not selected.ok: return selected
+	var facing: Dictionary = view.capture_facing(scope)
+	if not facing.ok: return facing
+	var intent := traversal.intent(mode.mode,facing,capability.voluntary_allowed and restrictions.voluntary)
+	var speed: float = mode.capabilities.levitation_speed if mode.mode == "levitation" else minf(mode.policy.maximum_speed,selected.reference_metres_per_second*(1.0 if mode.capabilities.water_walking else float(capability.swimming)/mode.policy.skill_divisor+mode.policy.skill_add))
+	var interval: Dictionary = time_owner.ground_interval(context.duplicate(true),delta)
+	if not interval.get("ok",false): return interval
+	var op: String = interval.clock.get("interval","")
+	var activity := {"schema":"actor-activity-v2","session":scope,"actor":actor,"caller":interval.provider.get("id",""),"operation":op,"content":capability.content,"revision":capability.revision,"kind":"segment","context":{"motion":{"climbing":false,"running":false,"voluntary_motion":false,"passive_motion":false,"swimming":mode.mode == "swimming","riding":false,"athleticism":traits.athleticism,"improved_athleticism":traits.improved_athleticism},"argonian":traits.argonian,"event":op,"success":true,"breath":{"holding":mode.water.submerged and not mode.capabilities.water_breathing,"breathable":not mode.water.submerged,"water_breathing":mode.capabilities.water_breathing}},"clock":interval.clock.duplicate(true),"providers":{"motion":{"id":"ground-motion","revision":_sequence+1},"interval":interval.provider.duplicate(true),"traits":{"id":_trait_identity,"revision":traits.revision}},"source":{"source":"ground-motion","cause":"committed-traversal","component":op}}
+	if not core.actors.activity_request_valid(activity): return {"ok":false,"reason":"Malformed traversal activity; no travel performed."}
+	var cursor: Dictionary = activity.clock
+	if cursor.start_game != capability.activity_game or cursor.start_sim != capability.activity_sim or capability.activity_owner not in ["",activity.caller] or cursor.ownership != "ordinary" or absf(float(cursor.end_sim-cursor.start_sim)-delta*1000000.0) > 1.001: return {"ok":false,"reason":"Traversal TIME/activity cursor mismatch."}
+	for role: String in ["motion","interval","traits"]:
+		var supplier: RefCounted = self if role == "motion" else time_owner if role == "interval" else traits_owner
+		if not core.activity_owner(scope,supplier,activity.providers[role].id,role): return {"ok":false,"reason":"Required traversal provider binding absent."}
+	var mechanism_packet: Dictionary = mechanisms.prepare(_sequence+1,placement.snapshot().serial,delta)
+	if not mechanism_packet.ok: return mechanism_packet
+	if not _scope_current(context.session) or not core.gates.simulation() or core.actors.ground_capabilities(scope,actor) != capability: return {"ok":false,"reason":"Traversal preparation changed its actor/scope."}
+	var custody: Dictionary = core.actors.reserve_motion_activity(self,capability)
+	if not custody.ok: return custody
+	var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw)))
+	var motion: Dictionary = placement.advance_traversal(self,{"session":scope,"sequence":_sequence+1,"placement_serial":placement.snapshot().serial,"mode":mode.mode,"posture":posture,"velocity":intent*speed,"forward":forward,"delta":delta})
+	if not motion.ok: core.actors.release_motion_activity(self,scope,actor); return motion
+	if not mechanism_packet.sample.is_empty():
+		var contact: Dictionary = placement.commit_air_mechanism(self,scope,mechanism_packet,profile.surface)
+		if not _scope_current(context.session): return _retired_result()
+		if contact.ok:
+			motion.position = contact.position; motion.base = contact.base; motion.posture = contact.posture
+			motion.passive_displacement += contact.passive; motion.mechanism = contact.mechanism
+			motion.mechanism_failure = contact.get("mechanism_failure","")
+			placement._state.physical.mode = mode.mode
+		else: motion.mechanism_failure = contact.get("reason","Traversal push requires retained collision recovery.")
+	_sequence += 1
+	activity.context.motion.voluntary_motion = mode.mode == "swimming" and motion.actual_metres_per_second > profile.moving_metres_per_second
+	activity.context.motion.passive_motion = motion.passive_displacement.length_squared() > 0.000000001
+	_captured_revisions[activity.operation] = {"capabilities":[capability.revision],"speed_sources":selected.source_revisions.duplicate(),"restriction_source":_restriction_identity,"restriction":restrictions.duplicate(true)}
+	_pending = activity.duplicate(true); _proof = activity.duplicate(true)
+	_present_origin(motion,delta)
+	motion.gait = selected; motion.activity_operation = activity.operation; motion.activity = {"ok":true,"phase":"performed-awaiting-boundary","operation":activity.operation}
+	last = motion.duplicate(true)
+	var captured: Variant = time_owner.capture_ground(activity.duplicate(true))
+	if typeof(captured) != TYPE_BOOL or not captured: return _stop("TIME failed to retain traversal proof.")
+	if motion.get("mechanism",{}).get("lethal",false):
+		_crush_sequence += 1
+		crush_pending = {"id":"crush-"+str(_crush_sequence),"session":scope,"actor":actor,"content":_content,"source":mechanism_packet.sample.source,"support":mechanism_packet.sample.support,"revision":mechanism_packet.sample.revision,"evidence":motion.mechanism.duplicate(true),"phase":"health"}
+		_crush_hold = core.gates.acquire("move-crush",scope,["simulation","input","save"])
+	if not motion.get("mechanism_failure","").is_empty(): _stop(motion.mechanism_failure)
+	var settled := _settle_one()
+	motion.activity = settled
 	return motion
 
 func vital_operation_current(request: Dictionary) -> bool:
@@ -1136,6 +1226,7 @@ func retry_landing() -> Dictionary:
 func _present_origin(motion: Dictionary, delta: float) -> void:
 	var tuning: Dictionary = profile.surface
 	var target_height: float = tuning.crouched_eye if motion.posture.actual == "crouched" else tuning.standing_eye
+	if motion.posture.actual == "swimming": target_height = core.actors.definitions.query("move.traversal","policy","player").record.value.swim_eye
 	var base_y: float = motion.base.y
 	if is_nan(_view_height): _view_height = target_height
 	if is_nan(_view_base_y): _view_base_y = base_y

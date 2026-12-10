@@ -16,5 +16,7 @@ func run(suite: RefCounted) -> void:
 	suite.check("breath restore schedules without refill",result,Breath.resolve(p,saved.state,saved.breath,{"holding":false,"breathable":true},850000,25))
 	var toggled := Breath.resolve(p,saved.state,saved.breath,{"holding":true,"breathable":false},0,25)
 	suite.check("breath toggle does not bypass delay",[10,200000],[toggled.breath.reserve,toggled.state.delay])
-	suite.check("breath consumption explicitly unavailable",false,Breath.resolve(p,state,reserve,{"holding":true,"breathable":false},1,25).ok)
+	suite.check("breath scheduling leaves consumption to CHAR intake",10,Breath.resolve(p,state,reserve,{"holding":true,"breathable":false},1,25).breath.reserve)
+	var protected := Breath.resolve(p,state,reserve,{"holding":false,"breathable":false,"water_breathing":true},1000000,25)
+	suite.check("protected underwater does not recover ordinary breath",10,protected.breath.reserve)
 	suite.check("breath rejects boolean elapsed",false,Breath.resolve(p,state,reserve,{"holding":false,"breathable":true},true,25).ok)

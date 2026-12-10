@@ -26,6 +26,7 @@ class Traits extends RefCounted:
 	func ground_traits(context: Dictionary) -> Dictionary: return owner.get_ref().ground_traits(context)
 	func air_traits(context: Dictionary) -> Dictionary: return owner.get_ref().air_traits(context)
 	func climbing_traits(context: Dictionary) -> Dictionary: return owner.get_ref().climbing_traits(context)
+	func traversal_traits(context: Dictionary) -> Dictionary: return owner.get_ref().traversal_traits(context)
 	func activity_current(request: Dictionary) -> bool: return owner.get_ref().activity_current(request)
 
 func _init(core: RefCounted, shell: RefCounted) -> void: _core = weakref(core); _shell = weakref(shell)
@@ -65,6 +66,7 @@ func ground_traits(context: Dictionary) -> Dictionary:
 	# These are narrow projection revisions, not CHAR's whole-record revision.
 	# Fatigue settlement must not invalidate an unchanged athleticism/race fact.
 	var current: Dictionary = facts.duplicate(); current.erase("revision")
+	current.traversal = preload("res://scripts/magic/traversal.gd").capabilities(_core.get_ref().timed_effects,actor)
 	if current != _trait_facts:
 		_trait_facts = current; _trait_revision += 1
 	facts.revision = _trait_revision
@@ -79,11 +81,14 @@ func ground_restrictions(context: Dictionary) -> Dictionary:
 	current.revision = _restriction_revision
 	return current
 func air_traits(context: Dictionary) -> Dictionary:
-	# This bounded profile explicitly has no required effect sources. CHAR's
-	# checked trait projection rejects any actor needing an actual effect owner.
 	var facts := ground_traits(context)
 	if not facts.get("ok",false): return facts
-	return {"ok":true,"revision":facts.revision,"enhanced":false,"slow_fall":false,"slow_fall_speed":_inactive_fall_speed}
+	var magic := traversal_traits(context)
+	if not magic.ok: return magic
+	return {"ok":true,"revision":facts.revision,"enhanced":false,"slow_fall":magic.capabilities.slow_fall,"slow_fall_speed":magic.capabilities.slow_fall_speed if magic.capabilities.slow_fall else _inactive_fall_speed}
+func traversal_traits(context: Dictionary) -> Dictionary:
+	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
+	return {"ok":true,"capabilities":preload("res://scripts/magic/traversal.gd").capabilities(_core.get_ref().timed_effects,actor)}
 func climbing_traits(context: Dictionary) -> Dictionary:
 	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
 	var placement: Node3D = _core.get_ref().placement

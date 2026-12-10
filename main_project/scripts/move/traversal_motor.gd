@@ -1,0 +1,38 @@
+extends RefCounted
+## One specialist in ground_coordinator's authority phase; never a second motor.
+var owner: WeakRef
+var _mode := ""
+var _up_ready := false
+var _down_ready := false
+func _init(ground: RefCounted) -> void: owner = weakref(ground)
+func reset(_reason := "") -> void:
+	_up_ready = false; _down_ready = false
+func inspect() -> Dictionary:
+	var g: RefCounted = owner.get_ref()
+	var policy: Dictionary = g.core.actors.definitions.query("move.traversal","policy","player")
+	if not policy.ok: return policy
+	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(g.core.timed_effects,g.actor)
+	var water: Dictionary = g.placement.traversal_water_context()
+	if not water.ok: return water
+	var may_receive: bool = not g.placement.air.airborne or g.placement.air.protections.has("@move/swimming") or water.safe_landing
+	var mode := "levitation" if caps.levitation else "swimming" if water.swimming and may_receive else ""
+	return {"ok":true,"mode":mode,"capabilities":caps,"water":water,"policy":policy.record.value.duplicate(true)}
+func active() -> bool:
+	var g: RefCounted = owner.get_ref()
+	if g.scope.is_empty(): return false
+	var read := inspect()
+	return read.ok and not read.mode.is_empty()
+func intent(mode: String, facing: Dictionary, allowed: bool) -> Vector3:
+	var g: RefCounted = owner.get_ref()
+	if _mode != mode:
+		_mode = mode; reset()
+	if not g.input.held("jump"): _up_ready = true
+	if not g.input.held("crouch"): _down_ready = true
+	if not allowed: return Vector3.ZERO
+	var pair: Vector2 = g.input.movement()
+	var vertical := int(_up_ready and g.input.held("jump"))-int(_down_ready and g.input.held("crouch"))
+	var value := Vector3(pair.x,0.0,pair.y)
+	if mode == "levitation": value = value.rotated(Vector3.RIGHT,deg_to_rad(float(facing.pitch)))
+	value.y += float(vertical)
+	return value.rotated(Vector3.UP,deg_to_rad(-float(facing.yaw))).limit_length()
+func leave() -> void: _mode = ""; reset()

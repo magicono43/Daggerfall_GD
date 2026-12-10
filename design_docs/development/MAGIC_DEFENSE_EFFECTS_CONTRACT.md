@@ -1,5 +1,12 @@
 # Shield and elemental resistance
 
+**2026-12-10 follow-on:** Current timed records use source-aware native v4, with
+explicit surviving spell bundle/power provenance and dispellability. Castable
+absorption/reflection, Cure and selected-bundle Dispel are described in
+[MAGIC_COUNTERMAGIC_CONTRACT.md](MAGIC_COUNTERMAGIC_CONTRACT.md). Older native
+format descriptions below are historical where superseded; no migration or parent
+acceptance is implied.
+
 User-authorized bounded IMP-033/058 and MAGIC-022 extension, December10,2026.
 This extends the [timed owner](MAGIC_TIMED_EFFECTS_CONTRACT.md), shared casting
 and [enemy spellcasting](ENEMY_SPELLCASTING_CONTRACT.md). Reflection, Spell

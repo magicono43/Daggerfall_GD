@@ -2,6 +2,14 @@
 
 # Current activity and exhaustion interfaces
 
+**Water integration, 2026-12-10:** Performed submerged intervals now use the
+user-approved DFU breath/drowning baseline through `actor.breath:policy/player`.
+MAGIC's genuine final-source underwater transition restores ordinary reserve
+once; source hydration does not. Native current fractional decrement state and
+policy compatibility are checked independently from air recovery. See the
+[breath contract](../../../design_docs/development/BREATH_ACTIVITY_CONTRACT.md)
+and [focused evidence](../../../design_docs/development/evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md).
+
 **PH-16 R1 rest, 2026-12-08:** `actors.rest` is the checked CHAR rest boundary.
 It reads current career flags/live values, shares RULE recovery arithmetic and
 coherently applies capped pools plus raw Medical per completed eligible sleep

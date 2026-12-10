@@ -7,10 +7,10 @@ const CATEGORIES := ["ranged","close","self","melee"]
 var magic_definitions: RefCounted
 var _ticket := -1
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health","magic.timed"],"reference_projection":{E.DOMAIN:"values","magic.health":"values","magic.timed":"values"}}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health","magic.timed","magic.counter"],"reference_projection":{E.DOMAIN:"values","magic.health":"values","magic.timed":"values","magic.counter":"values"}}
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["spellcasting.json","defense_spellcasting.json"]: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
+	for file in ["spellcasting.json","defense_spellcasting.json","utility_spellcasting.json"]: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC spellcasting uses profiles."
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -39,6 +39,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var archetypes: Dictionary = resources.get(E.DOMAIN+":catalog",{}).get("records",{})
 	var models: Dictionary = resources.get("magic.health:profiles",{}).get("records",{})
 	var timed_models: Dictionary = resources.get("magic.timed:profiles",{}).get("records",{})
+	var counter_models: Dictionary = resources.get("magic.counter:profiles",{}).get("records",{})
 	var issues := []; var checked := {}
 	for id: String in archetypes:
 		var a: Dictionary = archetypes[id].value
@@ -56,11 +57,12 @@ func validate_references(resources: Dictionary) -> Array:
 			if purpose.get("kind") != "spell" or not read.ok:
 				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
 			var value: Dictionary = read.spell
-			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence"]
+			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection","cure-paralysis","light","invisibility","chameleon","detection"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence","charm","pacify"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})
 				if model.is_empty(): model = timed_models.get(entry.effect,{}).get("value",{})
+				if model.is_empty(): model = counter_models.get(entry.effect,{}).get("value",{})
 				if model.get("kind") != "effect": issues.append({"source":id,"target":spell,"reason":"AI utility requires qualified health/timed effect models."})
 				elif model.value.action in actions: meaningful = true
 			if not meaningful or ((value.target == "self") != (purpose.purpose in ["heal-self","buff-self"])): issues.append({"source":id,"target":spell,"reason":"Assigned purpose and complete spell delivery/effect family disagree."})

@@ -527,6 +527,16 @@ func sensory_roster(scope: String) -> Array:
 	result.sort()
 	return result
 
+## Authoritative DATA classification for utility magic. Labels/art/hostility do
+## not define species or social eligibility. Detached current facts only.
+func utility_actor(scope: String, actor: String) -> Dictionary:
+	var current := sensory_actor(scope,actor,true)
+	if not current.ok: return current
+	var s: Dictionary = _residents[_actors[actor]]
+	var categories: Array = ["class"] if s.archetype.policy in ["class","watch"] else [s.body.group] if s.body.group != "none" else []
+	var tags: Array = s.body.get("detection_tags",["undead"] if s.body.group == "undead" else ["life"]).duplicate()
+	return current.merged({"categories":categories,"enemy":s.archetype.policy in ["monster","class","watch"],"tags":tags,"counters":s.body.get("illusion_counters",[]).duplicate()},true)
+
 ## Immutable setup identity for NPC scheduling, detached from construction work.
 func scheduling_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor)

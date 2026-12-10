@@ -1,0 +1,67 @@
+{
+  "entries": [
+    {
+      "id": "enemy-spell-absorption",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "provenance": {
+          "difference": "Native replaceable utility choices; no hidden defense knowledge",
+          "source": "User-authorized shared counter/concealment families"
+        },
+        "purpose": "buff-self",
+        "kind": "spell"
+      }
+    },
+    {
+      "id": "enemy-spell-reflection",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "provenance": {
+          "difference": "Native replaceable utility choices; no hidden defense knowledge",
+          "source": "User-authorized shared counter/concealment families"
+        },
+        "purpose": "buff-self",
+        "kind": "spell"
+      }
+    },
+    {
+      "id": "enemy-cure-paralysis",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "provenance": {
+          "difference": "Native replaceable utility choices; no hidden defense knowledge",
+          "source": "User-authorized shared counter/concealment families"
+        },
+        "purpose": "buff-self",
+        "kind": "spell"
+      }
+    },
+    {
+      "id": "starter-invisibility-normal",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "provenance": {
+          "difference": "Native replaceable utility choices; no hidden defense knowledge",
+          "source": "User-authorized shared counter/concealment families"
+        },
+        "purpose": "buff-self",
+        "kind": "spell"
+      }
+    },
+    {
+      "id": "starter-chameleon-normal",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "provenance": {
+          "difference": "Native replaceable utility choices; no hidden defense knowledge",
+          "source": "User-authorized shared counter/concealment families"
+        },
+        "purpose": "buff-self",
+        "kind": "spell"
+      }
+    }
+  ],
+  "operation": "add",
+  "path": "profiles",
+  "domain": "npc.spellcasting"
+}

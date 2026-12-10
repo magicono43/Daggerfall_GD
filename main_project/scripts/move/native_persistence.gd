@@ -1,7 +1,7 @@
 extends RefCounted
 ## MOVE's saved centre, active shape and fall history. Native pose validation is
 ## independent of doorway/marker selection and never invokes fresh arrival.
-const VERSION := "movement-native-v4"
+const VERSION := "movement-native-v5"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -102,6 +102,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 			npcs[actor]["motion"] = preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-body-motion-v1","sequence":body.sequence,"last":body.last},scope,core.actors.definitions.content_ticket())
 	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
 	payload.ground.climb_policy = ground.climbing.policy.duplicate(true)
+	payload.ground.traversal_policy = core.actors.definitions.query("move.traversal","policy","player").record.value.duplicate(true)
 	payload.ground.climb_formula = core.formulas.persistence_compatibility([],["move.climbing-chance"])
 	if ground.time_owner != null and ground.time_owner.has_method("native_capture"):
 		var clock: Dictionary = ground.time_owner.native_capture(scope)
@@ -144,7 +145,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if p.shape.size() != 2 or not E.number(p.shape.get("radius"),0.05,1.0) or not E.number(p.shape.get("height"),float(p.shape.radius)*2,3.0) or p.shape.radius != float(Vector2(payload.policy.radius,0).x): return fail("Invalid active saved collision shape.")
 	if p.facing.size() != 3 or p.facing.get("version") != 1 or not E.number(p.facing.get("yaw"),-180,180) or not E.number(p.facing.get("pitch"),-89,89): return fail("Invalid saved view orientation.")
 	var physical: Dictionary = p.physical
-	if physical.size() != 7 or physical.get("mode") not in ["standing","airborne","climbing","slipping"] or physical.get("transport") != "foot" or physical.get("effects") != [] or physical.get("posture") not in ["standing","crouched"] or not physical.get("fall_history") is Dictionary or not Context.finite_vector(physical.get("velocity"),2000): return fail("Required movement mode/effects/support provider unavailable.")
+	if physical.size() != 7 or physical.get("mode") not in ["standing","airborne","climbing","slipping","levitation","swimming"] or physical.get("transport") != "foot" or physical.get("effects") != [] or physical.get("posture") not in ["standing","crouched","swimming"] or not physical.get("fall_history") is Dictionary or not Context.finite_vector(physical.get("velocity"),2000): return fail("Required movement mode/effects/support provider unavailable.")
 	if (physical.mode == "climbing") != (climb.mode == "secure") or (physical.mode == "slipping") != (climb.mode == "slipping") or (not climb.mode.is_empty() and physical.posture != "standing"): return fail("Climbing mode and physical state disagree.")
 	if p.desired_posture not in ["standing","crouched"] or typeof(p.pending_stand) != TYPE_BOOL or (p.pending_stand and (p.desired_posture != "standing" or physical.posture != "crouched")): return fail("Invalid retained desired posture.")
 	var a: Node = _owner.get_ref()
@@ -162,9 +163,16 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		var ground: Dictionary = a.core.actors.definitions.query("move.ground","policy","player")
 		if not ground.ok: return fail("Current crouch policy unavailable.")
 		height = ground.record.value.surface.crouch_height
+	var traversal_policy: Dictionary = a.core.actors.definitions.query("move.traversal","policy","player")
+	if not traversal_policy.ok or not N.equal_input(payload.ground.get("traversal_policy"),traversal_policy.record.value): return fail("Required native traversal policy changed.")
+	if physical.posture == "swimming": height = traversal_policy.record.value.swim_height
+	if (physical.posture == "swimming") != (physical.mode == "swimming"): return fail("Swim shape requires its actual movement mode.")
 	if p.shape.height != float(Vector2(height,0).x): return fail("Saved posture and collision height differ.")
 	var protections := {"@move/climb":true} if climb.mode == "secure" else {}
-	if not Context.finite_vector(p.air.get("velocity"),2000) or not Air.valid(_air(p.air)) or not p.air.pending.is_empty() or p.air.protections != protections or (physical.mode in ["airborne","climbing","slipping"]) != p.air.airborne: return fail("Invalid/unsupported retained air history or landing debt.")
+	if physical.mode == "levitation": protections["@effect/levitation"] = true
+	if physical.mode == "swimming": protections["@move/swimming"] = true
+	if p.air.get("protections",{}).get("@effect/slow-fall",false): protections["@effect/slow-fall"] = true
+	if not Context.finite_vector(p.air.get("velocity"),2000) or not Air.valid(_air(p.air)) or not p.air.pending.is_empty() or p.air.protections != protections or (physical.mode in ["airborne","climbing","slipping","levitation","swimming"]) != p.air.airborne: return fail("Invalid/unsupported retained air history or landing debt.")
 	if climb.mode == "secure" and Context.unpack(p.air.velocity) != Vector3.ZERO: return fail("Secure grip cannot retain a passive fall velocity.")
 	if climb.mode == "slipping":
 		var normal: Vector3 = climb.contact.normal
@@ -188,7 +196,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 			var observed_forward: Vector3 = preload("res://scripts/save/native_vectors.gd").decode(r.forward,{})
 			if not N.equal_input(result.get("position"),preload("res://scripts/save/native_vectors.gd").encode(Context.unpack(pose.position))) or observed_forward.distance_to(Context.unpack(pose.forward)) > 0.000001: return fail("NPC pose differs from retained physical result.")
 	var g: Dictionary = payload.ground
-	if g.size() != 5+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.size() != 6+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
 	if g.has("clock"):
 		var clock: Variant = g.clock
 		if not clock is Dictionary or clock.size() != 5 or clock.get("schema") != "native-local-clock-v1" or not N.integer(clock.get("game"),0,9007199254740991) or not N.integer(clock.get("simulation"),0,9007199254740991) or not N.integer(clock.get("remainder_ns"),0,999) or not N.integer(clock.get("serial"),0,1000000000): return fail("Invalid retained native movement clock; integer-rate bridge requires a sub-microsecond remainder.")
@@ -200,6 +208,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var chars: Dictionary = payloads.get("base/character",{})
 	var npc: Dictionary = payloads.get("base/npc",{})
 	if p.get("schema") != VERSION or p.layout != world.get("layout") or p.visit != world.get("visit",{}).get("id") or p.player.actor != chars.get("player"): return fail("Required native WORLD/CHAR pose context differs.")
+	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").from_records(payloads.get("base/active-effects",{}).get("states",{}).get(p.player.actor,{}))
+	if (p.player.air.protections.has("@effect/slow-fall") and not caps.slow_fall) or (p.player.physical.mode == "levitation" and not caps.levitation): return fail("Saved magical physical support requires its current source owner.")
 	var activity: Dictionary = chars.records[p.player.actor].record.get("activity",{})
 	if p.ground.has("clock") and (activity.get("interval_owner","") not in ["","native-local-motion"] or p.ground.clock.game != activity.get("game",chars.records[p.player.actor].record.progression.activity_baseline.instant*1000) or p.ground.clock.simulation != activity.get("simulation",0)): return fail("Saved movement clock differs from CHAR's performed activity.")
 	if activity.get("interval_owner","") == "native-local-motion" and not p.ground.has("clock"): return fail("Required native movement clock is missing.")
@@ -269,7 +279,7 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = a.assembly.placement_space(ticket)
 	if space == null: return fail("Required actual physics space unavailable.")
 	var environment: Dictionary = a.assembly.actor_environment(ticket)
-	if not environment.get("ok",false) or environment.water != "dry": return fail("Required native movement context unavailable.")
+	if not environment.get("ok",false): return fail("Required native movement context unavailable.")
 	var exact := Context.unpack(p.position)
 	var forward := Context.unpack(p.forward)
 	var right := forward.cross(Vector3.UP)
@@ -287,8 +297,11 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 		var position: Vector3 = positions[index]
 		var extent := Vector3(policy.radius+policy.margin,policy.height*0.5+policy.margin,policy.radius+policy.margin)
 		var reason := ""
-		if not environment.bounds.encloses(AABB(position-extent,extent*2)): reason = "outside_saved_area"
-		elif not a._volume(space,shape,position,policy): reason = "shape_overlap"
+		if p.physical.mode == "swimming":
+			var wet: Dictionary = a.assembly.spatial_context(ticket,Frame.FRAME,position-Vector3.UP*float(p.shape.height)*0.5+Vector3.UP*0.02)
+			if not wet.ok or wet.water.is_empty(): reason = "saved_swimmer_missing_checked_water"
+		if reason.is_empty() and not environment.bounds.encloses(AABB(position-extent,extent*2)): reason = "outside_saved_area"
+		elif reason.is_empty() and not a._volume(space,shape,position,policy): reason = "shape_overlap"
 		elif index > 0 and not a._route(space,shape,exact,position,policy): reason = "blocked_correction_route"
 		elif not climb.mode.is_empty():
 			var contact: Dictionary = climb_surface.probe(position,-climb.contact.normal,climb.contact)

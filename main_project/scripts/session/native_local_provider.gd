@@ -21,7 +21,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v4"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v5"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
@@ -30,7 +30,8 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.
 	if core.magic.definitions != null: profile["base/enemy-spells"] = {"owner":core.enemy_spells.persistence,"schema":"npc-spellcasting-native-v1","required":false,"recovery":"","consequence":""}
-	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v3","required":false,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":"magic-timed-native-v4","required":false,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/recall"] = {"owner":core.recall,"schema":"magic-recall-native-v1","required":true,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:

@@ -82,20 +82,23 @@ func _relation_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 		ally = npc.team != "none" and npc.team == peer.team
 		# This bounded ordinary composition has no faction/quest hostility owner.
 		# Different teams alone do not fabricate a hostile relationship.
-	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":ally,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter and shared non-none team allies; actual unclaimed WORLD/no-effects CHAR facts; inter-enemy hostility unavailable"}
+	return {"ok":true,"allowed":a.living and b.living,"hostile":hostile,"ally":ally,"suppressed_observer":false,"suppressed_target":false,"protection":core.sensing.protects(r.observer,r.target),"quest_allowed":true,"provenance":"Published explicit hostile-to-player encounter and shared non-none team allies; NPC-owned per-caster peace; inter-enemy hostility unavailable"}
 func perception_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"observer","target")
 	return _perception_facts(r,pair)
 func _perception_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok or not b.ok: return fail()
-	return _perception_target(r.target,b,pair.context)
+	var result := _perception_target(r.target,b,pair.context)
+	if result.ok: result.counter = _illusion_counter(r.observer,result)
+	return result
 
 func _perception_target(target: String, b: Dictionary, context: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
+	var hidden: Dictionary = core.timed_effects.utility.concealment(target)
 	if target != core.player_actor:
 		if not core.enemies.sensory_actor(_scope,target,true).ok: return fail("Unsupported perception target.")
-		return {"ok":true,"active":b.living,"speed_fraction":0.0,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":context.visit,"provenance":"Actual resident NPC/CHAR no-effects proof for friendly line-of-fire visibility; no detection or hearing event fabricated"}
+		return {"ok":true,"active":b.living,"speed_fraction":0.0,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":context.visit,"provenance":"Current resident NPC/CHAR and MAGIC source projection"}
 	var shell: RefCounted = _shell.get_ref()
 	var motion: Dictionary = shell.ground.last if shell.ground.last.get("session","") == _scope else {}
 	var gait: Dictionary = motion.get("gait",{})
@@ -105,7 +108,7 @@ func _perception_target(target: String, b: Dictionary, context: Dictionary) -> D
 	var fraction := 0.0
 	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
 		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)
-	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":context.visit,"provenance":"Actual MOVE velocity relative to its RULE-resolved standing walk reference; CHAR no-effects proof; authored dry dungeon"}
+	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":context.visit,"provenance":"Actual MOVE velocity, CHAR and MAGIC current concealment sources"}
 
 ## Opt-in pure pair facts. The shared WORLD/ITEM/CHAR proof is evaluated once
 ## here, never cached across calls, movement, settings or mod provider changes.
@@ -132,8 +135,15 @@ func perception_pairs(r: Dictionary) -> Dictionary:
 	for observer: String in r.observers:
 		var a: Dictionary = core.actors.encounter_capabilities(_scope,observer)
 		var request := {"session":_scope,"observer":observer,"target":target}
-		pairs[observer] = {"ok":true,"relation":_relation_facts(request,{"a":a,"b":b,"context":context}),"context":shared.duplicate() if a.ok and b.ok else fail()}
+		var observer_context: Dictionary = shared.duplicate() if a.ok and b.ok else fail()
+		if observer_context.ok: observer_context.counter = _illusion_counter(observer,observer_context)
+		pairs[observer] = {"ok":true,"relation":_relation_facts(request,{"a":a,"b":b,"context":context}),"context":observer_context}
 	return {"ok":true,"pairs":pairs}
+func _illusion_counter(observer: String, context: Dictionary) -> bool:
+	var active: bool = context.invisibility or context.chameleon or context.shadow
+	for family in ["invisibility","chameleon","shadow"]:
+		if context[family] and _core.get_ref().timed_effects.utility.counter(observer,family): context[family] = false
+	return active and not (context.invisibility or context.chameleon or context.shadow)
 func perception_prepare_practice(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok or r.actor != _core.get_ref().player_actor: return fail()
 	return _shell.get_ref().ground.retry_activity()
@@ -145,7 +155,15 @@ func perception_outcome(r: Dictionary) -> Dictionary:
 func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if event.session != _scope or not core.health_effects.outcome_current(event): return fail("Current actual spell outcome required.")
-	if event.action not in ["damage","paralysis","silence"] or event.actual <= 0 or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
+	var relationships: Dictionary = core.timed_effects.utility.magic_relationship_outcome(event)
+	if not relationships.ok: return relationships
+	# Pulse notifications represent already accepted ongoing work. Renewed peace
+	# is not a new hostile action; the separate source-admission consequence
+	# classifies a fresh/extended hostile source after its initial intake settles.
+	if event.get("periodic",false) and core.sensing.protects(event.target,event.caster): return {"ok":true}
+	var hostile: bool = event.action in ["damage","paralysis","silence"] and event.actual > 0
+	if event.action == "damage-over-time": hostile = event.get("accepted",false) and int(event.modified) > 0
+	if not hostile or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
 	# Accepted independent payloads retain source attribution after the original
 	# actor leaves/dies. There is no current actor to acquire for retaliation;
 	# absence is not a technical failure of already committed health/effects.
@@ -156,11 +174,16 @@ func magic_effect_outcome(event: Dictionary) -> Dictionary:
 func release_magic_effect_outcome(event: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core.health_effects.outcome_current(event): return fail("Current delivered spell outcome required.")
+	var hidden: Dictionary = core.timed_effects.utility.release_magic_outcome(event)
+	if not hidden.ok: return hidden
 	core.sensing.release_magic_outcome(core.health_effects,event.operation)
 	return {"ok":true}
 func _settled(event: Dictionary) -> void:
 	var core: RefCounted = _core.get_ref()
-	if event.session != _scope or event.target == core.player_actor or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return
+	if event.session != _scope: return
+	var broken: Dictionary = core.timed_effects.utility.physical_outcome(event)
+	if not broken.ok: core.diagnostic.emit(broken.get("reason","Required offensive source cleanup failed."))
+	if event.target == core.player_actor or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return
 	core.sensing.hostile_outcome(self,event.operation)
 func movement_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"actor","target")

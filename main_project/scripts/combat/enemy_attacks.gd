@@ -154,6 +154,15 @@ func _cancel(s: Dictionary, reason: String) -> void:
 	if s.attack.pending.is_empty(): s.attack.phase = "cancelled"
 	s.attack.cancellation = reason
 	_retain(s.attack)
+func cancel_protected_target(owner: Object, scope: String, actor: String, target: String) -> Dictionary:
+	if owner != _core.get_ref().sensing or scope != _scope: return failure("unauthorized_social_cancellation")
+	var s: Dictionary = _states.get(actor,{})
+	if not s.is_empty() and s.get("admission",{}).get("intent",{}).get("target") == target:
+		s.erase("admission"); s.draws.clear()
+	if not s.is_empty() and not s.attack.is_empty() and s.attack.intent.get("target") == target and not s.attack.marker and s.attack.pending.is_empty():
+		s.remaining_ns = maxi(int(s.remaining_ns),int(s.attack.windup_ns)+int(s.attack.recovery_ns)-int(s.attack.elapsed_ns))
+		_cancel(s,"pacified")
+	return {"ok":true}
 func _draw(s: Dictionary, key: String, bound: int) -> Dictionary:
 	if s.draws.has(key): return {"ok":true,"value":s.draws[key]}
 	var lease: Dictionary = _core.get_ref().randomness.source(_scope,self,"combat")
@@ -189,6 +198,7 @@ func _door(intent: Dictionary, start: bool, profile_value: Dictionary, ticket: D
 	return {"ok":true,"kind":"contact","point":value.position,"door_revision":value.revision}
 func _contact(intent: Dictionary, start: bool, p: Dictionary, ticket: Dictionary) -> Dictionary:
 	if intent.purpose == "door-bash": return _door(intent,start,p,ticket)
+	if _core.get_ref().sensing.protects(intent.actor,intent.target): return {"ok":true,"kind":"protected"}
 	var vital: Dictionary = _core.get_ref().actors.vital_projection(_scope,intent.target)
 	if not vital.ok or vital.zero_health: return {"ok":true,"kind":"miss"}
 	return Contact.query(_core.get_ref(),_scope,intent.actor,intent.target,ticket,p,start)

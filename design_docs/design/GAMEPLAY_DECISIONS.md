@@ -5584,3 +5584,23 @@ in CHAR-003. Biography/background questions remain increment 3 and are unaffecte
 The [implementation contract](../../main_project/scripts/char/CREATION_CAREER.md)
 records operation-local reviewed PCG generation and the independent vector;
 Unity/original-executable RNG sequence parity is not claimed.
+
+## CHAR-018 water integration clarification — 2026-12-10
+
+**CHAR-018-D09 — Confirmed.** During the authorized remaining-magic assignment,
+the user answered **“Adopt DFU baseline”** to: “The water-spell integration reaches
+an unresolved gameplay rule: the approved CHAR specifications explicitly leave
+breath-consumption cadence and zero-breath drowning consequences undecided. May
+I adopt DFU’s breath and drowning behavior as a documented, moddable baseline
+for this assignment?”
+
+The implemented baseline decrements one reserve unit every twentieth 16 Hz
+classic update (1.25 eligible simulated seconds), with the inherited Argonian
+one-half restoration benefit, and resolves zero breath through CHAR's lethal
+prevention/confirmation owner. It uses explicit phase/current reserve instead
+of a zero-sentinel refill and named owner RNG instead of Unity RNG. The absent
+guild DeepBreath benefit is not fabricated. See the
+[breath contract](../development/BREATH_ACTIVITY_CONTRACT.md) and
+[delivery evidence](../development/evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md).
+This clarification fills the consumption/zero-rule dependency; it grants no
+unrelated survival, guild, parent-task or milestone acceptance.

@@ -902,11 +902,12 @@ func _environment_facts(view: Dictionary) -> Dictionary:
 	var minimum := Vector3(low[0],low[1],low[2]); var maximum := Vector3(high[0],high[1],high[2])
 	return {"ok":true,"water":environment.water,"bounds":AABB(minimum,maximum-minimum)}
 
-func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3) -> Dictionary:
+func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
 	if not Frame.bounded(from) or not Frame.bounded(to): return _result("unsupported_geometry","Query outside qualified local precision extent.")
 	var query := PhysicsRayQueryParameters3D.create(from,to)
+	query.exclude = excluded
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	var hit := viewport.find_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty(): return {"ok":true,"found":false,"ticket":ticket.duplicate(true)}
@@ -1014,13 +1015,13 @@ func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	if surface.get("handling") != "static-impact": return _result("corpse_moving_support_unavailable")
 	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
 
-func spatial_context(ticket: Dictionary, frame: String, position: Vector3) -> Dictionary:
+func spatial_context(ticket: Dictionary, frame: String, position: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var current := readiness(ticket)
 	if not current.ok: return current
 	if frame != Frame.FRAME: return _result("invalid_frame","Checked local dungeon frame required.")
 	var environment: RefCounted = _prepared_environment if _prepared.get("ticket") == ticket else _environment
 	if environment == null: return _result("unsupported_context","No qualified environmental extents for this layout.")
-	var result: Dictionary = environment.query(position,func(from: Vector3,to: Vector3): return geometry_ray(ticket,from,to))
+	var result: Dictionary = environment.query(position,func(from: Vector3,to: Vector3): return geometry_ray(ticket,from,to,excluded))
 	result.ticket = ticket.duplicate(true)
 	result.context_version = _view(ticket).context_version
 	result.environment_version = current.environment_version

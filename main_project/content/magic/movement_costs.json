@@ -1,0 +1,116 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "slow-fall",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "alteration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "levitation",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-walking",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-breathing",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "alteration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "recall",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {},
+          "fixed": 5
+        },
+        "provenance": {
+          "source": "Approved MAGIC-024; native one-anchor Recall interaction",
+          "license": "Project-authored",
+          "difference": "Cross-location WORLD reconstruction remains explicitly unavailable; never substituted by same-room placement"
+        }
+      }
+    }
+  ]
+}

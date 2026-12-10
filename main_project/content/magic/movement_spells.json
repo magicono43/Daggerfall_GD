@@ -1,0 +1,335 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "slow-fall",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Slow Fall",
+        "provider": "magic.timed-slow-fall",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "slow-fall.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "starter-slow-fall",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Slow Fall",
+        "variant": "native-traversal",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "slow-fall",
+            "variant": "slow-fall.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "levitation",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Levitation",
+        "provider": "magic.timed-levitation",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "levitation.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "starter-levitation",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Levitation",
+        "variant": "native-traversal",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "levitation",
+            "variant": "levitation.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-walking",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Water Walking",
+        "provider": "magic.timed-water-walking",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "water-walking.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "starter-water-walking",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Water Walking",
+        "variant": "native-traversal",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "water-walking",
+            "variant": "water-walking.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-breathing",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Water Breathing",
+        "provider": "magic.timed-water-breathing",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "water-breathing.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "starter-water-breathing",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Water Breathing",
+        "variant": "native-traversal",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "water-breathing",
+            "variant": "water-breathing.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "recall",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Recall",
+        "provider": "magic.recall",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "recall.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-024; native one-anchor Recall interaction",
+          "license": "Project-authored",
+          "difference": "Cross-location WORLD reconstruction remains explicitly unavailable; never substituted by same-room placement"
+        }
+      }
+    },
+    {
+      "id": "starter-recall",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Recall",
+        "variant": "native-traversal",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "recall",
+            "variant": "recall.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-024; native one-anchor Recall interaction",
+          "license": "Project-authored",
+          "difference": "Cross-location WORLD reconstruction remains explicitly unavailable; never substituted by same-room placement"
+        }
+      }
+    }
+  ]
+}

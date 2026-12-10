@@ -18,13 +18,16 @@ var _policy: Dictionary = {}
 # Neither collection is SAVE data or completed history.
 var pending := {}
 var episodes := {}
+var _breath_policy := {}
+var _breath_signature := ""
+var _breath_content := -1
 const EVENT_KINDS := ["jump","climb-check","rappel-complete","breath"]
 
 func retire_actor(actor: String) -> void:
 	pending.erase(actor); episodes.erase(actor)
 func receipt(scope: String, actor: String, caller: String, operation: String) -> Dictionary:
 	var p: Dictionary = pending.get(actor,{})
-	return p.duplicate(true) if p.get("request",{}).get("session") == scope and p.request.caller == caller and p.request.operation == operation and p.has("result") else {}
+	return {"request":p.request.duplicate(true),"result":p.result.duplicate(true)} if p.get("request",{}).get("session") == scope and p.request.caller == caller and p.request.operation == operation and p.has("result") else {}
 func episode(scope: String, actor: String, id: String) -> Dictionary:
 	var e: Dictionary = episodes.get(actor,{})
 	return e.state.duplicate(true) if e.get("session") == scope and e.state.transition == id else {}
@@ -63,6 +66,9 @@ func prepare() -> Dictionary:
 	var r: Dictionary = a.definitions.query("actor.baseline","recovery","player")
 	if not p.ok or not r.ok: return fail("Published activity/recovery definitions required.","unavailable")
 	_policy = {"activity":p.record.value.duplicate(true),"recovery":r.record.value.duplicate(true)}
+	# DATA JSON may carry integral floats; native records use canonical integers.
+	# Keep the exact recovery policy portable before comparing a restored reserve.
+	_policy.recovery.breath = preload("res://scripts/save/bounded_json.gd").normalize(_policy.recovery.breath)
 	_content = a._content
 	return {"ok":true}
 
@@ -85,7 +91,7 @@ static func request_valid(r: Variant) -> bool:
 		return r.clock.is_empty() and r.context.size() == 2 and r.context.get("transition") is String and r.context.transition.is_valid_int() and str(int(r.context.transition)) == r.context.transition and F.integer(int(r.context.transition),1,LIMIT) and r.context.get("action") in ["advance","resolve"]
 	var c: Dictionary = r.context
 	var clock: Dictionary = r.clock
-	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not Paths.valid_id(c.get("event")) or not c.get("breath") is Dictionary or c.breath.size() != 2 or typeof(c.breath.get("holding")) != TYPE_BOOL or typeof(c.breath.get("breathable")) != TYPE_BOOL or (c.breath.holding and c.breath.breathable): return false
+	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not Paths.valid_id(c.get("event")) or not breath_context_valid(c.get("breath")): return false
 	if clock.size() != 11 or clock.get("interval") != r.operation or clock.get("domain") != "eligible-activity" or not clock.get("ownership") is String or clock.ownership not in ["ordinary","rest","training","travel","paused"] or clock.get("game_unit") != "game-microsecond" or clock.get("simulation_unit") != "simulated-microsecond": return false
 	for field in ["start_game","end_game","start_sim","end_sim"]:
 		if not F.integer(clock.get(field),0,INSTANT): return false
@@ -161,7 +167,7 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	var old: Dictionary = pending.get(r.actor,{})
 	if not old.is_empty():
 		if old.request != r: return fail("Earlier activity still needs acknowledgement.","busy")
-		if old.has("result"): return old.result.duplicate(true)
+		if old.has("result"): return finish_breath(r)
 	if r.kind != "exhaustion" and not record.get("lethal",{}).get("active",{}).is_empty(): return fail("Lethal event requires resolution.","busy")
 	if r.revision != record.revision: return fail("Obsolete actor revision.","stale")
 	if record.revision > LIMIT-32: return fail("Actor revision exhausted.","overflow")
@@ -174,14 +180,13 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if not clock_valid(r.clock,state,r.kind != "segment"): return fail("Stale, overlapping or incompatible owned clocks.","stale")
 	if r.providers.interval.id != r.caller or (not state.interval_owner.is_empty() and state.interval_owner != r.caller): return fail("One authoritative interval owner required.","stale")
 	var c: Dictionary = r.context
-	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not c.get("breath") is Dictionary or c.breath.size() != 2 or typeof(c.breath.get("holding")) != TYPE_BOOL or typeof(c.breath.get("breathable")) != TYPE_BOOL or not Paths.valid_id(c.get("event")) or (c.breath.holding and c.breath.breathable): return fail("Complete committed motion/inherited-trait/breath context required.")
+	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not breath_context_valid(c.get("breath")) or not Paths.valid_id(c.get("event")): return fail("Complete committed motion/inherited-trait/breath context required.")
 	var excluded: bool = r.clock.ownership != "ordinary"
 	var game: int = r.clock.end_game-r.clock.start_game
 	var sim: int = r.clock.end_sim-r.clock.start_sim
 	# TIME attests the performed interval's captured eligibility. A later pause or
 	# producer-owned continuation hold cannot erase debt already incurred.
 	if not excluded and (record.current.health == 0 or record.current.fatigue == 0 or unresolved(record) > 0): return fail("Ordinary activity is gated.","unavailable")
-	if not excluded and c.breath.holding and sim > 0: return fail("Breath consumption/drowning cadence is not qualified.","unavailable")
 	var event_serial := 0
 	if r.kind == "segment":
 		if game == 0 and sim == 0: return fail("An activity segment must advance an owned clock.")
@@ -215,6 +220,11 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if not scheduled.ok: return scheduled
 	next.breath = scheduled.state
 	breath = scheduled.breath
+	var drowned := false
+	if not excluded and c.breath.holding:
+		var consumed := consume_breath(r,next.breath,breath,sim)
+		if not consumed.ok: return consumed
+		drowned = consumed.drowned
 	var requested := 0
 	var practice := {}
 	var practice_game := game
@@ -298,16 +308,91 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if r.kind != "segment":
 		next.last_events = state.last_events.duplicate()
 		next.last_events[r.kind] = event_serial
-	pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true)}
+	pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true),"drowned":drowned}
 	a._actors[r.actor].record = candidate
 	var events: Array = a._transition_events(candidate,record.get("vitals",{}).get("next_transition",0))
 	a._sync_vital_hold(r.actor)
 	a.activity_committed.emit(result.duplicate(true))
 	for event: Dictionary in events: a.vital_transition.emit(event.duplicate(true))
-	return result
+	return finish_breath(r)
 
 func schedule_breath(state: Dictionary, breath: Dictionary, context: Dictionary, elapsed: int, maximum: int) -> Dictionary:
 	return preload("res://scripts/char/breath_schedule.gd").resolve(_policy.recovery.breath,state,breath,context,elapsed,maximum)
+static func breath_context_valid(v: Variant) -> bool:
+	if not v is Dictionary or v.size() not in [2,3] or typeof(v.get("holding")) != TYPE_BOOL or typeof(v.get("breathable")) != TYPE_BOOL or (v.holding and v.breathable): return false
+	return v.size() == 2 or (typeof(v.get("water_breathing")) == TYPE_BOOL and not (v.water_breathing and v.holding))
+
+func prepare_breath() -> Dictionary:
+	if not _breath_policy.is_empty() and _breath_content == _owner.get_ref()._content: return {"ok":true}
+	var read: Dictionary = _owner.get_ref().definitions.query("actor.breath","policy","player")
+	if not read.ok: return fail("Required breath consumption policy unavailable.","unavailable")
+	_breath_policy = read.record.value.duplicate(true)
+	_breath_signature = preload("res://scripts/data/variant_resolution.gd").digest(_breath_policy)
+	_breath_content = _owner.get_ref()._content
+	return {"ok":true}
+
+## Called only by a genuine coherent MAGIC publication, never native hydration.
+## Current reserve is a CHAR gameplay fact; no receipt/history is necessary.
+func magic_breath_transition(owner: Object, actor: String, previous: bool, active: bool, reserve_policy := "full-on-last-end") -> Dictionary:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	if owner != c.timed_effects or not owner._publishing or owner._change.get("actor") != actor or not owner._change.get("published",false): return fail("Current MAGIC source publication required.")
+	if not previous or active or actor != c.player_actor: return {"ok":true}
+	if reserve_policy == "preserve": return {"ok":true}
+	if reserve_policy != "full-on-last-end": return fail("Unsupported last-source breath policy.")
+	var water: Dictionary = c.placement.traversal_water_context()
+	if not water.get("ok",false): return water
+	if not water.submerged: return {"ok":true}
+	var ready := prepare()
+	if not ready.ok: return ready
+	if not a._actors.has(actor) or a._actors[actor].record.revision >= LIMIT: return fail("Current breath recipient unavailable.")
+	var record: Dictionary = a._actors[actor].record
+	record.breath = {"state":"owner-pending","reserve":a._actors[actor].derived.limits.breath,"policy":_policy.recovery.breath.duplicate(true)}
+	if record.has("activity"):
+		record.activity.breath["holding"] = true
+		record.activity.breath["breathable"] = false
+		record.activity.breath.erase("decrement_usec"); record.activity.breath.erase("consumption")
+	record.revision += 1
+	return {"ok":true}
+
+func consume_breath(r: Dictionary, state: Dictionary, breath: Dictionary, elapsed: int) -> Dictionary:
+	var ready := prepare_breath()
+	if not ready.ok: return ready
+	var phase: int = state.get("decrement_usec",0)
+	if state.has("consumption") and state.consumption != _breath_signature: return fail("Breath consumption content changed; explicit recovery required.")
+	var ticks: int = (phase+elapsed)/int(_breath_policy.decrement_usec)
+	state["decrement_usec"] = (phase+elapsed)%int(_breath_policy.decrement_usec)
+	state["consumption"] = _breath_signature
+	var a: RefCounted = _owner.get_ref()
+	var draws: Array = pending.get(r.actor,{}).get("breath_draws",[])
+	for index in ticks:
+		if int(breath.reserve) == 0: break
+		var restore := false
+		if r.context.argonian:
+			if not pending.has(r.actor): pending[r.actor] = {"request":r.duplicate(true),"draws":[]}
+			if index >= draws.size():
+				var source: Dictionary = a._core.get_ref().randomness.source(r.session,a,"progression")
+				if not source.ok: return source
+				var draw: Dictionary = source.source.bounded(int(_breath_policy.racial_restore.denominator))
+				if not draw.ok: return draw
+				draws.append(draw.value); pending[r.actor]["breath_draws"] = draws
+			restore = int(draws[index]) < int(_breath_policy.racial_restore.numerator)
+		if not restore: breath.reserve = maxi(0,int(breath.reserve)-int(_breath_policy.amount))
+	return {"ok":true,"drowned":int(breath.reserve) == 0}
+
+func finish_breath(r: Dictionary) -> Dictionary:
+	var p: Dictionary = pending.get(r.actor,{})
+	if p.get("request") != r: return fail("Activity scope retired before survival handoff.","stale")
+	if not p.get("drowned",false): return p.result.duplicate(true)
+	var a: RefCounted = _owner.get_ref()
+	var lethal: Dictionary = a.lethal_boundary(r.session,r.actor,"drowning-"+r.operation,{"source":r.actor,"cause":"drowning","component":"breath"})
+	if lethal.get("phase") not in ["dead","prevented"]: return fail("Drowning lethal settlement requires recovery.","technical_failure")
+	p.result["survival"] = lethal.duplicate(true)
+	if lethal.phase == "prevented":
+		var event: Dictionary = a._actors[r.actor].record.lethal.events["char-exhaustion"]["drowning-"+r.operation]
+		var released: Dictionary = a.lethal.release_completed(event.request,true)
+		if not released.ok: return released
+	p.drowned = false
+	return p.result.duplicate(true)
 static func unresolved(record: Dictionary) -> int:
 	return record.get("vitals",{}).get("pending_count",0)-record.get("activity",{}).get("resolved_count",0)
 static func settled(record: Dictionary, caller: String, operation: String) -> bool:
@@ -537,4 +622,9 @@ func valid(record: Dictionary) -> bool:
 		if t.pool == "fatigue" and int(id) <= s.resolved_transition: resolved += 1
 	if resolved != s.resolved_count: return false
 	var b: Variant = s.breath
-	return b is Dictionary and preload("res://scripts/data/enemy_archetypes.gd").keys(b,["holding","breathable","delay","remainder"]) and typeof(b.holding) == TYPE_BOOL and typeof(b.breathable) == TYPE_BOOL and not (b.holding and b.breathable) and F.integer(b.delay,0,int(_policy.recovery.breath.delay_usec)) and F.integer(b.remainder,0,999999)
+	if not b is Dictionary: return false
+	var fields_b := ["holding","breathable","delay","remainder"]
+	if b.has("consumption"):
+		fields_b.append_array(["consumption","decrement_usec"])
+		if not prepare_breath().ok or b.consumption != _breath_signature or not F.integer(b.get("decrement_usec"),0,int(_breath_policy.decrement_usec)-1) or not b.get("holding",false): return false
+	return preload("res://scripts/data/enemy_archetypes.gd").keys(b,fields_b) and typeof(b.holding) == TYPE_BOOL and typeof(b.breathable) == TYPE_BOOL and not (b.holding and b.breathable) and F.integer(b.delay,0,int(_policy.recovery.breath.delay_usec)) and F.integer(b.remainder,0,999999)

@@ -198,6 +198,57 @@ var enemy_visuals: Node3D
 var first_person_visuals: Control
 var local_audio: Node3D
 var spell_presentation: Node3D
+var utility_presentation: Node3D
+var _magic_choice_layer := ""
+
+## Only committed paid choices are offered here. Owner operation IDs, never
+## row indexes, fence stale controls. The required layer owns UI suspension.
+func sync_magic_choices() -> void:
+	if not core.snapshot().ready or core.busy() or core.player_actor.is_empty(): return
+	var read: Dictionary = core.health_effects.counter.choice_projection(core.snapshot().session,core.player_actor)
+	var recall_choice: Dictionary = core.recall.choice_projection()
+	if not read.ok or (read.get("operation","").is_empty() and not recall_choice.get("active",false)): return
+	if not _magic_choice_layer.is_empty():
+		if windows.layers().any(func(l: Dictionary): return l.id == _magic_choice_layer): return
+		_magic_choice_layer = ""
+	var data := {"required_choice":true,"kind":"dispel","operation":read.operation,"choices":read.choices} if not read.operation.is_empty() else {"required_choice":true,"kind":"recall","token":recall_choice.token,"anchor":recall_choice.anchor}
+	var opened: Dictionary = windows.open("magic-choice",core.snapshot().session,data)
+	if opened.kind == "applied": _magic_choice_layer = opened.id; schedule_render()
+
+func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
+	if windows.top().get("id") != top.get("id"): return {"ok":false,"reason":"This choice is no longer current."}
+	var counter: RefCounted = core.health_effects.counter
+	var r: Dictionary
+	if top.data.kind == "recall": r = core.recall.choose(top.data.token,"cancel" if selected.is_empty() else selected)
+	else: r = counter.cancel(top.scope,core.player_actor,top.data.operation) if selected.is_empty() else counter.choose(top.scope,core.player_actor,top.data.operation,selected)
+	if r.ok or (top.data.kind == "recall" and not core.recall.choice_projection().get("active",false)):
+		windows.close(top.id,true); _magic_choice_layer = ""; action_input.native_handoff()
+		if top.data.kind == "recall": message = "" if selected.is_empty() else r.get("reason",r.get("kind","Recall complete.")).replace("_"," ").capitalize()
+		else: message = "" if selected.is_empty() else "Dispel failed." if r.get("kind") == "chance-failed" else "Spell dispelled."
+	else: windows.update_data(top.id,{"notice":r.get("reason","The selection is unavailable.")})
+	schedule_render()
+	return r
+
+func render_magic_choice(top: Dictionary) -> void:
+	if top.data.kind == "recall":
+		host.label("Recall",24)
+		host.label("Set an anchor here, or return to your current anchor. The cast's magicka has been spent.")
+		if top.data.anchor.is_empty(): host.label("No anchor is set.")
+		if top.data.has("notice"): host.label(top.data.notice)
+		host.button("Set Anchor",func(): respond_magic_choice(top,"anchor"))
+		host.button("Teleport",func(): respond_magic_choice(top,"teleport"))
+		host.button("Cancel",func(): respond_magic_choice(top,""))
+		return
+	host.label("Dispel Magic",24)
+	host.label("Choose one active spell to dispel. The cast's magicka has been spent.")
+	if top.data.choices.is_empty(): host.label("No eligible active spells.")
+	if top.data.has("notice"): host.label(top.data.notice)
+	var scroll := ScrollContainer.new(); scroll.custom_minimum_size = Vector2(320,200); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var choices := VBoxContainer.new(); choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(choices); host.panel.add_child(scroll)
+	for row: Dictionary in top.data.choices:
+		var button := Button.new(); button.text = row.label; button.tooltip_text = "%d eligible contributions" % row.components.size(); choices.add_child(button)
+		button.pressed.connect(func(): respond_magic_choice(top,row.id))
+	host.button("Cancel",func(): respond_magic_choice(top,""))
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0
@@ -412,6 +463,7 @@ func retry_enemy_spell_decisions() -> void:
 func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	var retired: Dictionary = core.timed_effects.drain_retirements()
 	if not retired.ok: message = retired.get("reason","Effect retirement needs recovery."); schedule_render(); return false
+	sync_magic_choices()
 	var phase_started := Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
 		# A confirmed defeat during COMBAT can retire this exact sensing packet.
@@ -534,6 +586,8 @@ func replace_movement_audio() -> Dictionary:
 	return {"ok":true,"native_save_ready":false}
 
 func advance_actor_presentation(delta: float) -> void:
+	sync_magic_choices()
+	if is_instance_valid(utility_presentation): utility_presentation.refresh()
 	death_view.advance(delta)
 	if is_instance_valid(movement_audio): movement_audio.advance(delta*core.gates.intended_rate,core.gates.simulation() and core.gates.intended_rate > 0.0)
 	# Hydrated actor facts are queryable before gameplay readiness. They must not
@@ -658,6 +712,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	combat_feedback.bind(core,host.controller.providers)
 	spell_presentation = preload("res://scripts/av/spell_presentation.gd").new()
 	host.add_child(spell_presentation); spell_presentation.bind(core,host.controller.providers,local_audio)
+	utility_presentation = preload("res://scripts/av/utility_magic.gd").new()
+	host.add_child(utility_presentation); utility_presentation.bind(core,self)
 	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
 	combat_feedback.recovery.connect(func(result: Dictionary):
 		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
@@ -972,6 +1028,7 @@ func dispose() -> void:
 		ground.dispose()
 	if is_instance_valid(movement_audio): movement_audio.free()
 	if is_instance_valid(spell_presentation): spell_presentation.retire(spell_presentation._scope); spell_presentation.free()
+	if is_instance_valid(utility_presentation): utility_presentation.retire(utility_presentation._scope); utility_presentation.free()
 	if is_instance_valid(local_audio): local_audio.retire(local_audio.scope); local_audio.free()
 	if is_instance_valid(interaction_targets): interaction_targets.free()
 	if movement_audio_preferences != null:
@@ -1110,6 +1167,7 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
+	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
@@ -1160,6 +1218,12 @@ func render() -> void:
 		view._sync()
 		return
 	margin.visible = not native_view
+	if windows.top().get("window") == "magic-choice" and core.snapshot().ready and not core.busy():
+		if backdrop != null: backdrop.visible = false
+		host.panel.add_theme_constant_override("separation",12)
+		render_magic_choice(windows.top())
+		view._sync()
+		return
 	if native_view:
 		host.logging_status = null
 		host.get_viewport().gui_release_focus()
@@ -1343,6 +1407,8 @@ func render() -> void:
 			host.essential_button("return_setup", return_to_setup)
 		elif top.window == "settings":
 			render_settings(top)
+		elif top.window == "magic-choice":
+			render_magic_choice(top)
 		elif top.window == "inventory" and inventory_view != null:
 			inventory_view.render()
 			return

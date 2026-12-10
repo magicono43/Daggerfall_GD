@@ -19,6 +19,7 @@ var casting: RefCounted
 var enemy_spells: RefCounted
 var health_effects: RefCounted
 var timed_effects: RefCounted
+var recall: RefCounted
 var corpses: RefCounted
 var interactions: RefCounted
 var physical: RefCounted
@@ -194,6 +195,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	casting = preload("res://scripts/magic/casting.gd").new(self)
 	health_effects = preload("res://scripts/magic/health_effects.gd").new(self)
 	timed_effects = preload("res://scripts/magic/timed_effects.gd").new(self)
+	recall = preload("res://scripts/magic/recall.gd").new(self)
+	retiring.connect(recall.retire)
 	calendar.committed.connect(timed_effects.time_committed)
 	casting.bind_health_receiver(health_effects)
 	enemy_spells = preload("res://scripts/npc/spellcasting.gd").new(self)
@@ -801,7 +804,9 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_cleanup_scope(_state.session,"failure")
 		return true
 	if calendar.definitions != null:
-		if magic.definitions != null: timed_effects.bind(_state.session)
+		if magic.definitions != null:
+			timed_effects.bind(_state.session)
+			recall.bind(_state.session)
 		var rest_services: Array = result.services.duplicate()
 		if magic.definitions != null: rest_services.append(casting.service_binding())
 		if magic.definitions != null: rest_services.append(health_effects.service_binding())

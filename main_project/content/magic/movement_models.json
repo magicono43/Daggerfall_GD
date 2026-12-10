@@ -1,0 +1,119 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "slow-fall",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "slow-fall",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "traversal": {
+            "speed": 1.0
+          },
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "levitation",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "levitation",
+          "school": "thaumaturgy",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "traversal": {
+            "speed": 4.0
+          },
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-walking",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "water-walking",
+          "school": "thaumaturgy",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "traversal": {
+            "mode": "swim-walk-speed"
+          },
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    },
+    {
+      "id": "water-breathing",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "water-breathing",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "traversal": {
+            "reserve": "full-on-last-end"
+          },
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "Approved MAGIC-023 and MOVE-009/010/013/014/015; project-authored replaceable native baseline",
+          "license": "Project-authored definitions; DFU MIT behavioral reference",
+          "difference": "Native review balance, no classic executable parity claimed"
+        }
+      }
+    }
+  ]
+}

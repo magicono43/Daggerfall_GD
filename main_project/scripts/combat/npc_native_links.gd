@@ -11,9 +11,13 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 	var physical: Dictionary = rules.physical
 	var sensing: Dictionary = rules.sensing
 	var motion: Dictionary = rules.motion
+	var observed_clock: Dictionary = preload("res://scripts/npc/movement.gd").native_observation_clock(motion,int(sensing.elapsed))
+	if not observed_clock.ok: return fail("Cached observed preparation exceeds its authoritative sensing clock.")
 	var layout: String = payloads.get("base/world",{}).get("layout","")
 	var layout_ref := {V.LAYOUT:layout}
 	var relevance: Dictionary = sensing.get("relevance",{})
+	for actor: String in sensing.get("peace",{}):
+		if not npc.get("actors",{}).has(actor) or npc.get("defeated",{}).has(actor): return fail("Lasting peace requires its living NPC recipient; original caster absence is permitted.")
 	if not relevance.is_empty():
 		for actor: String in npc.actors:
 			if npc.get("defeated",{}).has(actor): continue

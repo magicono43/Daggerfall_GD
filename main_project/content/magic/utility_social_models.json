@@ -1,0 +1,127 @@
+{
+  "domain": "magic.health",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "charm",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "charm",
+          "school": "thaumaturgy",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "social": {
+            "categories": [
+              "class"
+            ],
+            "break_on_hostile": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-animal",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "pacify",
+          "school": "thaumaturgy",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "social": {
+            "categories": [
+              "animals"
+            ],
+            "break_on_hostile": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-undead",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "pacify",
+          "school": "thaumaturgy",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "social": {
+            "categories": [
+              "undead"
+            ],
+            "break_on_hostile": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-humanoid",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "pacify",
+          "school": "thaumaturgy",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "social": {
+            "categories": [
+              "humanoid"
+            ],
+            "break_on_hostile": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-daedra",
+      "value": {
+        "schema": "magic-health-v1",
+        "kind": "effect",
+        "value": {
+          "action": "pacify",
+          "school": "thaumaturgy",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "social": {
+            "categories": [
+              "daedra"
+            ],
+            "break_on_hostile": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    }
+  ]
+}

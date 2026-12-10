@@ -23,6 +23,135 @@ var _ground_last: Dictionary = {}
 var air := preload("res://scripts/move/air_history.gd").new()
 var _takeoff_sequence := 0
 var _takeoff_receipt: Dictionary = {}
+
+## Current physical breathing point, never cosmetic eye/bob. LOC proves wet
+## columns against intervening solid geometry before MOVE may consume them.
+func traversal_water_context() -> Dictionary:
+	if not is_instance_valid(_actor) or _actor_scope.is_empty(): return {"ok":false,"reason":"Current physical water query required."}
+	var p: Dictionary = core.actors.definitions.query("move.traversal","policy","player")
+	if not p.ok: return p
+	var settings: Dictionary = p.record.value
+	var base: Vector3 = _actor.position-Vector3.UP*_shape.shape.height*0.5
+	var excluded: Array[RID] = [_actor.get_rid()]
+	var wet: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*0.02,excluded)
+	if not wet.ok: return wet
+	var swimming: bool = _state.physical.mode == "swimming"
+	var eye: float = settings.swim_eye if swimming else core.actors.definitions.query("move.ground","policy","player").record.value.surface.crouched_eye if _state.physical.posture == "crouched" else core.actors.definitions.query("move.ground","policy","player").record.value.surface.standing_eye
+	var breath: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*(eye+settings.submerge_margin),excluded)
+	if not breath.ok: return breath
+	var depth: float = float(wet.water.get("surface",base.y))-base.y
+	var threshold: float = settings.exit_depth if swimming else settings.entry_depth
+	var safe_landing := false
+	if not wet.water.is_empty():
+		var surface: Vector3 = Vector3(base.x,float(wet.water.surface)-settings.submerge_margin,base.z)
+		var receiving: Dictionary = assembly.geometry_ray(_state.ticket,surface,surface-Vector3.UP*settings.receiving_depth,excluded)
+		if not receiving.ok: return receiving
+		var bottom: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,surface-Vector3.UP*settings.receiving_depth,excluded)
+		if not bottom.ok: return bottom
+		safe_landing = not receiving.found and bottom.water.get("pool") == wet.water.pool
+	return {"ok":true,"water":wet.water.duplicate(true),"swimming":not wet.water.is_empty() and depth >= threshold,"submerged":not breath.water.is_empty(),"safe_landing":safe_landing,"depth":depth,"eye":eye,"policy":settings.duplicate(true)}
+
+func prepare_swim_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or scope != _actor_scope or _committing: return {"ok":false,"reason":"Current MOVE swim posture required."}
+	var read: Dictionary = core.actors.definitions.query("move.traversal","policy","player")
+	if not read.ok: return read
+	var height: float = read.record.value.swim_height
+	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
+	p.height = height; p.margin = tuning.motion_margin
+	if height < p.radius*2.0 or read.record.value.swim_eye+tuning.camera_radius >= height: return {"ok":false,"reason":"Swim geometry incompatible with current capsule/camera."}
+	var shape := _capsule(p)
+	if not _volume(_actor.get_world_3d().direct_space_state,shape,_actor.position,p) or not _current_actor_volume(shape,_actor.position,p.margin): return {"ok":false,"reason":"Swim shape obstructed."}
+	return {"ok":true,"session":scope,"serial":_serial,"from":_actor.position,"from_height":_shape.shape.height,"position":_actor.position,"height":height,"actual":"swimming","desired":desired,"pending_stand":false,"tuning":tuning.duplicate(true)}
+
+## Full-shape swept free motion. The ground coordinator supplies the sole
+## sequence and CHAR performed interval; this never charges or advances time.
+func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing or r.get("session") != _actor_scope or r.get("placement_serial") != _serial or r.get("sequence") != _ground_sequence+1 or r.get("mode") not in ["levitation","swimming"] or not r.get("velocity") is Vector3 or not r.velocity.is_finite() or r.velocity.length() > 100.000001 or not r.get("delta") is float or r.delta <= 0.0 or r.delta > 0.1 or not core.gates.simulation(): return {"ok":false,"reason":"Current bounded traversal authority required."}
+	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,core.player_actor)
+	var water := traversal_water_context()
+	if not water.ok or (r.mode == "levitation" and not caps.levitation) or (r.mode == "swimming" and (caps.levitation or not water.swimming)): return {"ok":false,"reason":"Actual current traversal capability/context required."}
+	var checked: Dictionary = prepare_swim_posture(owner,r.session,r.posture.desired,r.posture.tuning) if r.mode == "swimming" else prepare_ground_posture(owner,r.session,r.posture.desired,r.posture.tuning)
+	if not checked.ok or checked != r.posture or not air.pending.is_empty(): return {"ok":false,"reason":"Traversal posture changed or landing unfinished."}
+	_committing = true
+	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate(); p.height = checked.height; p.margin = checked.tuning.motion_margin
+	_shape.shape = _capsule(p); _actor.position = checked.position
+	_state.shape.height = checked.height; _state.physical.posture = checked.actual; _state.desired_posture = checked.desired; _state.pending_stand = checked.pending_stand
+	var start: Vector3 = _actor.position
+	var source := "@effect/levitation" if r.mode == "levitation" else "@move/swimming"
+	var other := "@move/swimming" if r.mode == "levitation" else "@effect/levitation"
+	# Restore retains this physical marker, so rebuilding never repeats entry.
+	if not air.protections.has(source):
+		if not air.airborne: air.begin(start.y-checked.height*0.5,Vector3.ZERO,{"kind":r.mode})
+		air.velocity = Vector3.ZERO
+		air.protection(source,true,start.y-checked.height*0.5)
+	air.protection(other,false,start.y-checked.height*0.5)
+	air.protection("@effect/slow-fall",caps.slow_fall,start.y-checked.height*0.5)
+	var velocity: Vector3 = r.velocity
+	var remaining: float = r.delta
+	var collisions := 0
+	var recovery := false
+	var left_water := false
+	while remaining > 0.00000001:
+		var dt := minf(remaining,1.0/240.0)
+		var displacement := velocity*dt
+		if r.mode == "swimming":
+			var ceiling: float = water.water.surface+checked.height*0.5-water.policy.swim_eye
+			if displacement.y > 0.0: displacement.y = minf(displacement.y,maxf(0.0,ceiling-_actor.position.y))
+		var residual := displacement
+		var planes: Array[Vector3] = []
+		for slide in 4:
+			if residual.length_squared() < 1e-18: break
+			var hit := _air_sweep(residual,p)
+			if not hit.hit: break
+			if hit.get("recovery",false): recovery = true; break
+			collisions += 1
+			residual = _air_slide(hit.remainder,hit.normal,planes)
+			planes.append(hit.normal)
+		air.observe(_actor.position.y-checked.height*0.5)
+		remaining -= dt
+		if recovery: break
+		if r.mode == "swimming":
+			var excluded: Array[RID] = [_actor.get_rid()]
+			var current_water: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,_actor.position-Vector3.UP*checked.height*0.5+Vector3.UP*0.02,excluded)
+			if not current_water.ok: recovery = true; break
+			if current_water.water.is_empty() or float(current_water.water.surface)-(_actor.position.y-checked.height*0.5) < water.policy.exit_depth:
+				left_water = true; break
+			water.water = current_water.water
+	air.velocity = (_actor.position-start)/r.delta
+	_actor.velocity = air.velocity; _actor.basis = Basis.looking_at(r.forward,Vector3.UP)
+	_state.forward = r.forward
+	_publish_air(); _state.physical.mode = r.mode
+	_ground_sequence = r.sequence
+	var travel: Vector3 = _actor.position-start
+	var result := {"ok":true,"session":r.session,"sequence":r.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*checked.height*0.5,"posture":checked,"requested_displacement":velocity*r.delta,"voluntary_displacement":travel,"passive_displacement":Vector3.ZERO,"actual_metres_per_second":travel.length()/r.delta,"surface_distance":0.0,"stair_correction":0.0,"collisions":collisions,"steps":0,"placement_serial":_serial,"handoff_pending":false,"airborne":true,"velocity":air.velocity,"landing":{},"contact_recovery":recovery,"traversal":r.mode}
+	_ground_last = {"request":r.duplicate(true),"result":result.duplicate(true)}
+	_committing = false
+	if left_water:
+		var exit := end_traversal(owner,r.session,checked.desired,checked.tuning)
+		if not exit.ok: result.contact_recovery = true
+		result.position = _actor.position; result.base = _actor.position-Vector3.UP*_shape.shape.height*0.5; result.airborne = air.airborne; result.velocity = air.velocity
+		result.posture = prepare_ground_posture(owner,r.session,checked.desired,checked.tuning)
+		result.voluntary_displacement = _actor.position-start
+		_ground_last.result = result.duplicate(true)
+	return result
+
+func end_traversal(owner: RefCounted, scope: String, desired: String, tuning: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or scope != _actor_scope or _committing: return {"ok":false,"reason":"Current traversal exit required."}
+	if _state.physical.mode not in ["levitation","swimming"]: return {"ok":true}
+	var posture := prepare_ground_posture(owner,scope,desired,tuning)
+	if not posture.ok: posture = prepare_ground_posture(owner,scope,"crouched",tuning)
+	if not posture.ok: return posture
+	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate(); p.height = posture.height; p.margin = tuning.motion_margin
+	_shape.shape = _capsule(p); _actor.position = posture.position; _state.shape.height = posture.height
+	_state.physical.posture = posture.actual; _state.desired_posture = desired; _state.pending_stand = desired == "standing" and posture.actual != "standing"
+	var base: float = _actor.position.y-posture.height*0.5
+	air.protection("@effect/levitation",false,base); air.protection("@move/swimming",false,base)
+	air.velocity.y = 0.0
+	var supported := _ground_support(_actor.get_world_3d().direct_space_state,_actor.position,p,tuning,tuning.contact_gap*3)
+	if supported.ok: air.airborne = false; air.takeoff.clear()
+	else: air.airborne = true; air.takeoff = {"kind":"traversal-exit"}; air.peak = base+air.origin_y
+	_actor.velocity = air.velocity; _publish_air()
+	return {"ok":true}
 var persistence := preload("res://scripts/move/native_persistence.gd").new(self)
 
 ## Pure stock query implementation, not a gameplay setting. Existing derived
@@ -215,6 +344,7 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 	var collisions := 0
 	var landed := false
 	var contact_recovery := false
+	var water_handoff := false
 	while remaining > 0.00000001:
 		var dt := minf(remaining,1.0/240.0)
 		var horizontal := Vector3(air.velocity.x,0,air.velocity.z)
@@ -270,6 +400,16 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 			contact_planes.append(normal)
 		air.observe(_actor.position.y-checked.height*0.5)
 		remaining -= dt
+		# Observe actual solid-resolved fragments before the next fall fragment,
+		# so a fast descent cannot skip a sufficiently deep receiving pool.
+		if prepared_player_queries():
+			var wet_entry := traversal_water_context()
+			if not wet_entry.ok: contact_recovery = true; break
+			if wet_entry.swimming and wet_entry.safe_landing:
+				water_handoff = true; landed = false
+				air.protection("@move/swimming",true,_actor.position.y-checked.height*0.5)
+				air.velocity = Vector3.ZERO
+				break
 		if landed: break
 	var landing := air.land(_actor.position.y-checked.height*0.5,raw.policy.metres_per_reference_unit) if landed else {}
 	_actor.velocity = air.velocity
@@ -280,6 +420,7 @@ func advance_air(owner: RefCounted, raw: Dictionary) -> Dictionary:
 	var travel := _actor.position-start
 	var result := {"ok":true,"session":raw.session,"sequence":raw.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*checked.height*0.5,"posture":checked.duplicate(true),"requested_displacement":displacement_for_report(raw.delta),"voluntary_displacement":Vector3.ZERO,"passive_displacement":travel,"actual_metres_per_second":0.0,"surface_distance":0.0,"stair_correction":0.0,"collisions":collisions,"ceilings":ceilings,"steps":0,"placement_serial":_serial,"handoff_pending":false,"airborne":air.airborne,"velocity":air.velocity,"landing":landing}
 	result.contact_recovery = contact_recovery
+	result.water_handoff = water_handoff
 	_ground_last = {"request":raw.duplicate(true),"result":result.duplicate(true)}
 	_committing = false
 	return result
@@ -409,6 +550,70 @@ func bind_ground(owner: RefCounted) -> bool:
 	if _ground_owner != null and _ground_owner.get_ref() != null and _ground_owner.get_ref() != owner: return false
 	_ground_owner = weakref(owner)
 	return true
+
+## Recall changes current pose only, through the full current capsule and bounded
+## DATA placement corrections. It never restores old resources or world state.
+func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
+	if core.recall != owner or not owner.arrival_current(anchor) or _committing or core.gates.simulation() or _actor_scope != core.snapshot().session or _ground_owner == null or _ground_owner.get_ref() == null or not preload("res://scripts/magic/recall.gd")._valid_anchor(anchor): return {"ok":false,"reason":"Current gated Recall arrival required."}
+	var ground: RefCounted = _ground_owner.get_ref()
+	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or ground.mechanisms.provider != null: return {"ok":false,"reason":"Settle physical movement/support providers before Recall arrival."}
+	var world: Dictionary = core.world.projection(_actor_scope)
+	if not world.ok or world.state.layout != anchor.layout: return {"ok":false,"reason":"Required cross-location reconstruction provider unavailable; anchor retained."}
+	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
+	var desired: String = _state.get("desired_posture","standing")
+	if desired == "crouched": p.height = ground.profile.surface.crouch_height
+	p.margin = ground.profile.surface.motion_margin
+	var shape := _capsule(p)
+	var land_height: float = p.height
+	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,core.player_actor)
+	var traversal_policy: Dictionary = core.actors.definitions.query("move.traversal","policy","player").record.value
+	var intended := ContextVector(anchor.position)
+	var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(anchor.facing.yaw)))
+	var right := forward.cross(Vector3.UP)
+	var positions: Array[Vector3] = [intended]
+	for offset: Vector3 in p.offsets: positions.append(intended+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
+	var space := _actor.get_world_3d().direct_space_state
+	var selected := Vector3.ZERO
+	var found := false
+	var correction := 0
+	var selected_mode := ""
+	var selected_posture := desired
+	for index in positions.size():
+		var position: Vector3 = positions[index]
+		var excluded: Array[RID] = [_actor.get_rid()]
+		var wet: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,position-Vector3.UP*land_height*0.5+Vector3.UP*0.02,excluded)
+		if not wet.ok: return {"ok":false,"reason":"Recall destination water geometry is unavailable; anchor retained."}
+		var swimming: bool = not caps.levitation and not wet.water.is_empty() and float(wet.water.surface)-(position.y-land_height*0.5) >= traversal_policy.entry_depth
+		p.height = traversal_policy.swim_height if swimming else land_height
+		shape = _capsule(p)
+		if not _volume(space,shape,position,p) or not _current_actor_volume(shape,position,p.margin): continue
+		if index > 0 and not _route(space,shape,intended,position,p): continue
+		selected_mode = "levitation" if caps.levitation else "swimming" if swimming else ""
+		selected_posture = "swimming" if swimming else desired
+		selected = position; found = true; correction = index; break
+	if not found: return {"ok":false,"reason":"Recall destination and declared bounded corrections are obstructed; anchor retained."}
+	if not ground.view.place_facing(_actor_scope,anchor.facing): return {"ok":false,"reason":"Recall facing owner unavailable; anchor retained."}
+	_committing = true
+	_actor.position = selected; _actor.velocity = Vector3.ZERO; _actor.basis = Basis.looking_at(forward,Vector3.UP)
+	_shape.shape = shape; _state.shape.height = shape.height; _state.physical.posture = selected_posture; _state.pending_stand = false
+	if ground.climbing.active(): ground.climbing.release()
+	ground.mechanisms.detach(); ground._platform.clear()
+	air.velocity = Vector3.ZERO; air.pending.clear(); air.takeoff.clear(); air.protections.clear(); air.origin_y = 0.0
+	air.segment += 1; air.peak = selected.y-p.height*0.5
+	var support := _ground_support(space,selected,p,ground.profile.surface,ground.profile.surface.contact_gap*3)
+	air.airborne = not selected_mode.is_empty() or not support.ok
+	if caps.levitation: air.protection("@effect/levitation",true,air.peak)
+	if selected_mode == "swimming": air.protection("@move/swimming",true,air.peak)
+	if caps.slow_fall: air.protection("@effect/slow-fall",true,air.peak)
+	_state.forward = forward; _serial += 1; _state.serial = _serial
+	_publish_air()
+	if not selected_mode.is_empty(): _state.physical.mode = selected_mode
+	_ground_sequence = 0; _ground_last.clear(); _takeoff_receipt.clear()
+	_committing = false
+	pose_committed.emit(snapshot())
+	return {"ok":true,"kind":"recall-arrived","placement":"exact" if correction == 0 else "corrected","position":preload("res://scripts/save/native_context.gd").vector(selected),"correction":correction}
+
+static func ContextVector(value: Array) -> Vector3: return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
 func ground_context(scope: String) -> Dictionary:
 	if not is_instance_valid(_actor) or not is_instance_valid(_shape) or scope != _actor_scope or _state.get("session") != scope: return {"ok":false,"reason":"Committed MOVE body unavailable."}

@@ -255,7 +255,9 @@ func render() -> void:
 	for actor in instances:
 		var instance: Dictionary = instances[actor]
 		var pose: Dictionary = poses[actor]
-		instance.root.visible = enabled and pose.ok
+		var concealment: Dictionary = core.timed_effects.utility.concealment(actor)
+		instance.root.visible = enabled and pose.ok and not concealment.invisibility
+		instance.sprite.modulate.a = 0.3 if concealment.chameleon else 1.0
 		if not pose.ok: continue
 		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
 		if instance.root.global_position != sole: instance.root.global_position = sole

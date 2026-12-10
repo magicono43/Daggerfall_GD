@@ -1,0 +1,9 @@
+{
+  "domain":"move.traversal", "path":"policy", "operation":"add",
+  "entries":[{"id":"player","value":{
+    "schema":"traversal-motion-v1", "swim_height":1.0, "swim_eye":0.8,
+    "entry_depth":0.8, "exit_depth":0.65, "receiving_depth":1.2, "submerge_margin":0.01,
+    "skill_divisor":200.0, "skill_add":0.25, "maximum_speed":20.0,
+    "provenance":{"source":"MOVE-014/015 approved formula; native physical geometry tuning","license":"Project-authored","difference":"Explicit replaceable metre-space shape/threshold tuning; no classic parity claim"}
+  }}]
+}

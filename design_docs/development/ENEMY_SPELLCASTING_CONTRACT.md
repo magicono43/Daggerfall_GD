@@ -1,5 +1,14 @@
 # Autonomous enemy spellcasting
 
+**Remaining-family extension, 2026-12-10:** Shared counter/concealment models add
+paid Spell Absorption, Spell Reflection and useful suppressed-paralysis cures;
+the Shaman also receives Normal Invisibility/Chameleon. Pure utility avoids early
+recasts without inspecting hidden defenses. Dispel/Recall's unqualified NPC
+choice adapters reject before payment. NPC spell-driven traversal, autonomous
+detection-memory integration and player-target social magic remain unsupported;
+shared qualified NPC-recipient social casting and NPC Light use the real owners.
+See the [combined delivery ledger](evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md).
+
 The [Shield/resistance extension](MAGIC_DEFENSE_EFFECTS_CONTRACT.md),2026-12-10,
 adds both families to `buff-self`, with declared low-pool Shield refill utility.
 The Shaman's explicit list includes Shield and Resist Fire; other authored

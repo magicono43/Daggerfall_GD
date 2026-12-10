@@ -1,0 +1,373 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "spell-absorption",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Spell Absorption",
+        "provider": "magic.timed-spell-absorption",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "spell-absorption.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-spell-absorption",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Spell Absorption",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "spell-absorption",
+            "variant": "spell-absorption.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 50,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "enemy-spell-absorption",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Spell Absorption",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "spell-absorption",
+            "variant": "spell-absorption.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 50,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "spell-reflection",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Spell Reflection",
+        "provider": "magic.timed-spell-reflection",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "spell-reflection.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-spell-reflection",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Spell Reflection",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "spell-reflection",
+            "variant": "spell-reflection.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 50,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "enemy-spell-reflection",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Spell Reflection",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "spell-reflection",
+            "variant": "spell-reflection.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 50,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "cure-paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Cure Paralysis",
+        "provider": "magic.cure-paralysis",
+        "provider_version": "1.0.0",
+        "components": [],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "cure-paralysis.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-cure-paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Cure Paralysis",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "cure-paralysis",
+            "variant": "cure-paralysis.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "enemy-cure-paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Cure Paralysis",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "cure-paralysis",
+            "variant": "cure-paralysis.default",
+            "settings": {}
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Dispel Magic",
+        "provider": "magic.dispel-magic",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "dispel-magic.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-dispel-magic",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Dispel Magic",
+        "variant": "native-counter",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "dispel-magic",
+            "variant": "dispel-magic.default",
+            "settings": {
+              "chance": {
+                "base": 50,
+                "plus": 5,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    }
+  ]
+}

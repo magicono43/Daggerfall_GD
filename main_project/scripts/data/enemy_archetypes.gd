@@ -66,7 +66,14 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				var forward := Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
 				if absf(forward.y) > 0.000001 or absf(forward.length()-1.0) > 0.000001: return "Horizontal unit facing required."
 		"body":
-			if not keys(v,["schema","kind","radius","height","locomotion","water","group","language","base_weight_classic","provenance"]): return "Complete body/property mapping required."
+			var body_fields := ["schema","kind","radius","height","locomotion","water","group","language","base_weight_classic","provenance"]
+			if v.has("detection_tags"):
+				body_fields.append("detection_tags")
+				if not ids(v.detection_tags): return "Unique authoritative detector tags required."
+			if v.has("illusion_counters"):
+				body_fields.append("illusion_counters")
+				if not preload("res://scripts/magic/definitions.gd").strings(v.illusion_counters,["invisibility","chameleon","shadow"]): return "Declared supported illusion counters required."
+			if not keys(v,body_fields): return "Complete body/property mapping required."
 			if not number(v.radius,0.05,1.0) or not number(v.height,float(v.radius)*2,3.0) or v.locomotion not in ["ground","flying","swimming"] or v.water not in ["dry","required"]: return "Unsupported capsule/locomotion/water profile."
 			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in Actor.SKILLS) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
 		"loadout":

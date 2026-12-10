@@ -1,0 +1,132 @@
+# Countermagic, Cure Paralysis and Dispel delivery
+
+Issued scope: the December 10, 2026 countermagic/utility/movement handoff;
+MAGIC-007, MAGIC-022 and the Dispel subset of MAGIC-027. This contract does not
+complete IMP-033/034/058/064 or enable the separate Spell Resistance family.
+
+## Publication and execution
+
+`magic.counter` / `magic-counter-v1` publishes a required default interception
+policy and executable Cure/Dispel models. `magic.timed` publishes castable
+`spell-absorption` and `spell-reflection` models with duration/chance settings.
+Definitions, costs, source models and policy references validate together before
+publication; package and loose precedence use the existing DATA/MOD owners.
+Shipped balance is native training content, explicitly replaceable, with DFU MIT
+behavioral reference and no changed classic source records or classic aliases.
+
+The health delivery coordinator routes these families to `countermagic.gd`;
+this helper owns interception rules and outstanding paid Dispel interactions.
+Normal costing, payment, practice, casting hands, release and recovery remain
+the existing production casting pipeline. Cure has no extra generic chance;
+Dispel's Chance setting belongs to the selected external bundle, so it receives
+no earlier generic chance roll. Normal applicable delivery defenses/saves still
+precede application. Cure on a paralyzed caster is subject to ordinary casting
+restrictions; suppressed paralysis or a valid ally delivery supplies an eligible
+route. No immunity or Free Action is added by a cure.
+
+## Interception
+
+The validated policy orders absorption and reflection independently; its finite
+reflection limit is 0–16 (baseline one). Per-effect permission overrides name
+absorption and reflection separately. Source models declare eligible schools
+and whether the current sender may also be the recipient. A reflected return's
+sender is its previous reflector; original offensive attribution stays unchanged.
+This distinction permits finite back-and-forth returns without confusing them
+with a direct self cast.
+
+Each eligible active source contributes chance. The highest eligible chance wins
+with stable application-order ties, producing one effect-based attempt rather
+than multiplying independent rolls. Absorption evaluates that source's captured
+Chance settings at the current defender's level; reflection retains accepted
+power captured at application. Genuine chance attempts include boundary draws.
+Compatible recasts retain incumbent power/settings and extend lifetime according
+to the model. Source clocks continue independently when weaker sources survive.
+
+Counter contributions using `strongest` remain candidates in the generic timed
+projection: no universal winner is chosen before the incoming entry is known.
+The counter resolver filters each source's school/self permissions first, then
+compares its actual current chance, including the live defender-level absorption
+formula. A higher captured power on an ineligible source cannot suppress an
+eligible ward, and an old captured absorption ranking cannot override current
+power. The chosen source belongs to that entry's assigned result; HUD/current
+source projections do not pretend a single ward wins every possible recipient
+context. This does not add independent chance rolls.
+
+The AI utility boundary applies the known128-current-source capacity gate to
+counters as well as Shield/Elemental Resistance. A new unmergeable contribution
+is not useful when full. The existing matching-source `extend`/`refresh`/`replace`
+exception remains, with the ordinary early-refresh policy still applied.
+
+Absorption prices one incoming entry through the ordinary cost quote using the
+recipient's current relevant skills and the incoming target multiplier, with the
+configured normal minimum. It requires full free capacity and, when the recipient
+is the original caster, full remaining actual-debit budget. It commits immediate
+CHAR magicka recovery before the next entry. Effect absorption precedes career
+absorption. The current qualified local composition consists of loaded interiors,
+so its current career darkness test is interior-specific; exterior TIME/environment
+and persistent/transformation capability adapters are not established here.
+
+Reflection returns only the intercepted entry directly to the immediately
+preceding sender. It retains captured offense, original caster, separate reflector
+and bounded count. It creates no projectile, area, payment or practice operation.
+Return admission uses current defenses. Missing/dead recipients dissipate; a
+required owner/context failure is recovery. Elemental Resistance remains at its
+existing separate save stage. Ordinary saves are not Spell Resistance.
+
+## Current sources, Cure and Dispel
+
+Timed records now retain `origin:{kind:"spell",bundle:<cast>,level:<power>}`.
+This is provenance of a surviving gameplay contribution, not completed cast
+history. Compatible extension keeps the incumbent's origin. A new contribution
+receives its current cast bundle. Shipped models explicitly declare
+`dispellable:true`; absent custom permission is protected. Paralysis declares
+independent `curable` eligibility, including suppressed contributions.
+
+Cure removes all currently eligible paralysis contributions on the admitted
+recipient and preserves Free Action, unrelated sources and prior consequences.
+Dispel lists the surviving explicitly eligible contributions grouped by stable
+spell bundle, independently of HUD grouping/visibility. A mixed bundle exposes
+only eligible survivors. Own ordinary spells remove automatically; an external
+bundle receives one retained selected-bundle chance using the paid Dispel power.
+The original source caster need not remain loaded or alive.
+
+The default self Dispel interaction is player-owned. A committed cast acquires
+an owned simulation/input/save suspension gate, then the stock shell opens the
+cancelable stable-ID picker. Cancel/empty eligibility/failure retains payment.
+Selection is revalidated against offered identities and exact surviving members;
+stale selection reports failure without substituting another bundle. Recoverable
+removal retains the exact selected IDs and assigned roll until its consumer ends.
+Closing releases only the helper's gate; cast recovery resumes normally.
+Native capture is blocked during unresolved choice/removal. At most one Dispel or
+Recall interaction entry per spell is supported; preparation rejects duplicates.
+
+Item-origin continuous sources are not published by this increment. They cannot
+be made eligible by inventing spell provenance. Future item dispelling requires
+the approved ITEM suppression/reactivation adapter; no destruction, disenchantment
+or per-frame reactivation is implemented as a substitute. NPC self-Dispel UI/AI
+is unsupported; shared NPC absorption/reflection and eligible Cure use the same
+casting and effect owners.
+
+## State lifetime and SAVE
+
+| Record | Owner/purpose and consumers | Release condition |
+| --- | --- | --- |
+| Active counter contribution | MAGIC; current defense, HUD, AI utility, native participant | Actual source removal, expiry, recipient/session retirement |
+| Origin bundle/power | MAGIC; current eligibility/selection and native reconstruction | With its last surviving contribution; no separate bundle history |
+| Entry stage/chance/current sender/bounce count | Health delivery; exact outstanding interception/intake/recovery | Entry settles; direct chains do not retain completed ancestors |
+| Shared original-caster refund budget | Health delivery; all entries/return paths of current delivery | Delivery settles/releases; no completed refund journal |
+| Paid choice and selected removal | Counter helper; stock UI and exact timed removal | Cancel, ordinary result, fulfilled removal or session retirement |
+
+Timed native format is `magic-timed-native-v4`, requiring current spell provenance
+and counter Chance settings/power. Older formats deliberately fail with explicit
+configuration recovery; no historical migration is introduced. Native load restores
+current sources, remaining clocks and captured chance without cast, rolls, costs,
+refunds, fresh source activation or reopening a picker. In-flight released payloads
+use existing casting reconstruction; mid-interception/intake and unresolved choices
+remain capture-blocked. Required model/cost/interception-policy compatibility is
+fingerprinted with the flight and rejects changes before mutation.
+
+Targeted checks and mod review are recorded in
+[the execution ledger](evidence/MAGIC-COUNTERMAGIC-2026-12-10.md). Comprehensive
+checkpoints, platform sweeps, exports and parent acceptance remain deferred pending
+explicit user instruction and authorization.

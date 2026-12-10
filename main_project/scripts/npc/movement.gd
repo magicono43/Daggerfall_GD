@@ -714,7 +714,17 @@ func native_capture() -> Dictionary:
 			if state.mode == "air": state.has_route = false; state.route = preload("res://scripts/save/native_vectors.gd").encode(Vector3.ZERO); state.erase("air_route"); state.erase("route_until")
 		for impulse: Dictionary in payload.impulses.values(): impulse.interval = -1
 	var checked := native_validate(payload)
+	if checked.ok: checked = native_observation_clock(payload,_core.get_ref().sensing._elapsed)
 	return {"ok":true,"payload":payload} if checked.ok else checked
+
+## Observed timestamps belong to NPC sensing, whose phase can precede MOVE
+## when a paid spell choice suspends the rest of an interval. Snapshot links
+## validate against that owner, never MOVE's independently delivered clock.
+static func native_observation_clock(payload: Dictionary, sensing_elapsed: int) -> Dictionary:
+	for state: Dictionary in payload.get("states",{}).values():
+		var observed: Dictionary = state.get("preparation",{}).get("observed",{})
+		if not observed.is_empty() and not E.N.integer(observed.get("sample_ns"),0,sensing_elapsed): return {"ok":false,"kind":"invalid_native_observation_clock"}
+	return {"ok":true}
 
 func native_revision() -> int:
 	return hash([_scope,_busy,_states,_bash_intents,_impulses,_impulse_receipts,_elapsed,retired_contacts])
@@ -745,7 +755,7 @@ func native_validate(payload: Dictionary) -> Dictionary:
 			if not prepared is Dictionary or not E.keys(prepared,["next_ns","observed"]) or not E.N.integer(prepared.next_ns,0,mini(9007199254740991,int(payload.elapsed)+10000000000)) or not prepared.observed is Dictionary: return failure("invalid_native_decision_preparation")
 			var observed: Dictionary = prepared.observed
 			if not observed.is_empty():
-				if not E.keys(observed,["sample_ns","level","paralyzed","facing_away","bow","weapon_sheathed"]) or not E.N.integer(observed.sample_ns,0,payload.elapsed) or not E.N.integer(observed.level,1,1000000): return failure("invalid_native_observed_preparation")
+				if not E.keys(observed,["sample_ns","level","paralyzed","facing_away","bow","weapon_sheathed"]) or not E.N.integer(observed.sample_ns,0,9007199254740991) or not E.N.integer(observed.level,1,1000000): return failure("invalid_native_observed_preparation")
 				for field in ["paralyzed","facing_away","bow","weapon_sheathed"]:
 					if typeof(observed[field]) != TYPE_BOOL: return failure("invalid_native_observed_preparation")
 		var ticket: Dictionary = payload.states[actor].ticket

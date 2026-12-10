@@ -1,3 +1,23 @@
+## 2026-12-10 remaining countermagic, utility and magical movement
+
+The [combined delivery ledger](evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md)
+links exact family reports and cleanup plans. No copied game builds or exports
+were created. Water removed18 reproducible shader-cache files /2,454,720 logical
+bytes from its exact inactive roots; traversal removed12 /1,636,480 bytes and
+verified412 retained files; utility removed24 /3,104,820 bytes. Counter compacted
+39 owned inactive roots, removing969 disposable files /5,416,799 bytes after
+checking951 archived input members and331 evidence hashes. Later focused
+headless follow-ups retain only small reports/logs and required mod/native inputs.
+
+Native PowerShell exact paths, containment/no-reparse checks, returned launcher
+process evidence and ordinary activity inventory guarded cleanup. All fixture,
+source identity, original failure, mod/settings/native input and reviewed-capture
+evidence remains. Other roots, real player storage, source/reference/classic
+content and installed tools were excluded. No comprehensive/export work was
+started to generate or requalify artifacts. See `magic-water-audit`,
+`magic-counter-dev`, `magic-traversal-dev` and `magic-utility-dev` beneath
+`main_project/tests/.runs/` for the exact inventories and verification.
+
 ## 2026-12-10 Shield and elemental resistance
 
 Compacted21 exact owned inactive roots after all owned launchers returned and
@@ -2900,3 +2920,39 @@ unrelated history, external data or player storage was removed. See
 [focused stair-crowd evidence](evidence/PH-STAIR-CROWD-2026-12-07.md) and that DEV
 root's verification/cleanup receipts. Stair-crowd performance remains below a
 consistent 60 FPS; comprehensive verification and exports remain deferred.
+
+
+## 2026-12-10 countermagic, Cure and Dispel
+
+Compacted39 exact owned inactive roots after all owned launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed969 disposable
+files /5,416,799 logical bytes, preserving verified951 archived input members
+and331 retained evidence hashes. Independent verification also checked78 absent
+isolated payload directories. Owned retention:409 files /5,048,871 logical bytes /
+5,449,568 allocated unique bytes before the separate compact audit. No full build
+or export was made or retained. Original failures, source/fixture identities,
+reports/logs, necessary mod/native inputs and reviewed captures remain.
+
+Written exact plans, containment/no-reparse checks and archive/evidence proofs
+guarded native PowerShell removal. Other roots, real player storage, authoritative
+source/reference/classic data and installed tools were excluded. No historical
+or global artifact sweep was performed. See
+[the counter ledger](evidence/MAGIC-COUNTERMAGIC-2026-12-10.md) and
+`main_project/tests/.runs/magic-counter-dev/` audit. Comprehensive/export and
+parent acceptance gates remain open.
+
+
+## 2026-12-10 countermagic source-composition follow-up
+
+Compacted two exact inactive follow-up roots using owned exited PID evidence and
+parent-confirmed no relaunch, excluding unrelated active utility roots. Removed50
+isolated payload files /137,077 logical bytes after archive verification.
+Independent verification checked50 archived members,16 retained evidence hashes
+and4 absent payload directories. Retained20 files /403,067 logical bytes /
+427,952 allocated unique bytes, excluding the compact audit. Original failure and
+passing reports, identities and unique mod/settings inputs remain; zero full
+projects/exports were created or retained. Exact path/no-reparse checks and native
+PowerShell removal protected all other roots and source/external data. See the
+[counter review follow-up](evidence/MAGIC-COUNTERMAGIC-2026-12-10.md#final-source-composition-review-follow-up)
+and `main_project/tests/.runs/magic-counter-composition-dev/` audit. No new broad
+verification or acceptance gate is closed.

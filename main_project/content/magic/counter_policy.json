@@ -1,0 +1,63 @@
+{
+  "domain": "magic.counter",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "default",
+      "value": {
+        "schema": "magic-counter-v1",
+        "kind": "policy",
+        "value": {
+          "reflection_limit": 1,
+          "order": [
+            "absorption",
+            "reflection"
+          ],
+          "permissions": {}
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "cure-paralysis",
+      "value": {
+        "schema": "magic-counter-v1",
+        "kind": "effect",
+        "value": {
+          "action": "cure-paralysis",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-magic",
+      "value": {
+        "schema": "magic-counter-v1",
+        "kind": "effect",
+        "value": {
+          "action": "dispel-magic",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-007/022/027; source-owned native countermagic and removal",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Native replaceable training values; classic records remain unchanged"
+        }
+      }
+    }
+  ]
+}

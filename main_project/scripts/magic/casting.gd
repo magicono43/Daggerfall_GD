@@ -181,6 +181,8 @@ func _admission(selection: Dictionary, template: String, readiness := false) -> 
 	if not _controlled:
 		var supported: Dictionary = c.health_effects.compatibility(selection.settings)
 		if not supported.ok: return supported
+		var actor_support: Dictionary = c.health_effects.actor_eligibility(actor,selection.settings)
+		if not actor_support.ok: return actor_support
 	if actor == c.player_actor:
 		var access: Dictionary = c.magic.access(selection.session,actor)
 		if not access.get("allowed",false): return fail("source_blocked",access.get("reason","Spell source unavailable."))
@@ -243,6 +245,18 @@ func cancel(scope: String, actor: String, context: Dictionary) -> Dictionary:
 	_ready.erase(actor); changed.emit(actor)
 	return {"ok":true,"kind":"cancelled"}
 func casting(actor: String) -> bool: return _casts.has(actor)
+## NPC relationship changes may withdraw an unpaid intended attack. Released
+## flights/recovery are independent gameplay facts and are never revoked here.
+func interrupt_unreleased(owner: Object, scope: String, actor: String, cast_id: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.enemy_spells or not c.enemy_spells.cancellation_current(scope,actor,cast_id): return fail("unauthorized_interrupt","Current NPC relationship cancellation required.")
+	var cast: Dictionary = _casts.get(actor,{})
+	if cast.is_empty(): return {"ok":true,"cancelled":false}
+	if cast.id != cast_id or cast.phase != "windup": return {"ok":true,"cancelled":false}
+	if _work.get("cast",{}).get("id") == cast_id: return fail("release_pending","Finish the already committing release before relationship cleanup.")
+	_admission_offsets.erase(cast_id); _casts.erase(actor); _ready.erase(actor)
+	changed.emit(actor)
+	return {"ok":true,"cancelled":true}
 func readied(actor: String) -> bool: return _ready.has(actor)
 func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()

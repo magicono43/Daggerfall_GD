@@ -1,4 +1,13 @@
+**Remaining-family extension, 2026-12-10:** Current timed native schema is v4 with explicit spell-bundle provenance and source removal eligibility. The [countermagic](MAGIC_COUNTERMAGIC_CONTRACT.md), [utility/social](MAGIC_UTILITY_SOCIAL_CONTRACT.md), [traversal/Recall](MAGIC_TRAVERSAL_RECALL_CONTRACT.md) and [breath](BREATH_ACTIVITY_CONTRACT.md) contracts define the newly qualified subsets. Earlier v3 statements below are dated delivery history. No historical save migration or parent acceptance is added.
+
 # Continuous timed buffs and debuffs
+
+**2026-12-10 follow-on:** Current timed records use source-aware native v4, with
+explicit surviving spell bundle/power provenance and dispellability. Castable
+absorption/reflection, Cure and selected-bundle Dispel are described in
+[MAGIC_COUNTERMAGIC_CONTRACT.md](MAGIC_COUNTERMAGIC_CONTRACT.md). Older native
+format descriptions below are historical where superseded; no migration or parent
+acceptance is implied.
 
 **Shield/resistance extension, 2026-12-10:** The
 [defense contract](MAGIC_DEFENSE_EFFECTS_CONTRACT.md) adds finite pools, initial

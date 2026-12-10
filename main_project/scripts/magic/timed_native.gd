@@ -1,6 +1,6 @@
 extends RefCounted
 ## Current timed state only. Restore links actors and CHAR's applied projection.
-const VERSION := "magic-timed-native-v3"
+const VERSION := "magic-timed-native-v4"
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
@@ -29,7 +29,7 @@ static func timestamp(v: Variant) -> bool:
 		if v.unicode_at(i) < 48 or v.unicode_at(i) > 57: return false
 	return true
 func save_validate(p: Dictionary) -> Dictionary:
-	if p.get("schema") != VERSION: return fail("Unsupported timed source format: periodic-aware v3 is required; older active effects need their original configuration or a separately supported migration.")
+	if p.get("schema") != VERSION: return fail("Unsupported timed source format: source-aware v4 is required; older active effects need their original configuration or a separately supported migration.")
 	if not D.keys(p,["schema","states","mod_revisions","serial","revision","rate_units"]) or p.schema != VERSION or not p.states is Dictionary or p.states.size() > 4096 or not p.mod_revisions is Dictionary or not D.N.integer(p.serial,0,9007199254740990) or not D.N.integer(p.revision,0,9007199254740990) or not D.N.integer(p.rate_units,1,1000000000000): return fail("Complete bounded current timed state required.")
 	var a: RefCounted = _owner.get_ref()
 	var all_ids := {}
@@ -37,10 +37,12 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not D.IDs.valid_id(actor) or not p.states[actor] is Dictionary or p.states[actor].is_empty() or p.states[actor].size() > 128: return fail("Typed current recipient/contributions required.")
 		for id in p.states[actor]:
 			var r: Variant = p.states[actor][id]
-			var fields := ["id","order","caster","spell","component","effect","variant","source","power","percentage","model","signature","expires_ms","expires_fraction"]
+			var fields := ["id","order","caster","spell","component","effect","variant","source","origin","power","percentage","model","signature","expires_ms","expires_fraction"]
+			if r is Dictionary and r.has("counter"): fields.append("counter")
 			if r is Dictionary and r.has("periodic"): fields.append("periodic")
 			if r is Dictionary and r.has("shield"): fields.append("shield")
 			if not D.keys(r,fields) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
+			if not D.keys(r.origin,["kind","bundle","level"]) or r.origin.kind != "spell" or not D.IDs.valid_id(r.origin.bundle) or not D.N.integer(r.origin.level,1,1000000): return fail("Current ordinary spell bundle provenance required.")
 			var model: Dictionary = a.model(r.effect)
 			if not model.ok or model.value != r.model or Hash.digest(r.model) != r.signature: return fail("Required effect/timing provider changed.")
 			var periodic: bool = r.model.action in preload("res://scripts/data/timed_effect_rules.gd").PERIODIC
@@ -48,6 +50,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if (r.model.action == "shield") != r.has("shield"): return fail("Only Shield sources retain finite capacity.")
 			if r.has("shield") and (not D.keys(r.shield,["starting","remaining"]) or not D.N.integer(r.shield.starting,1,1000000000) or int(r.shield.starting) != int(r.power) or not D.N.integer(r.shield.remaining,0,int(r.shield.starting)) or (int(r.shield.remaining) == 0 and r.model.shield.depletion == "expire")): return fail("Valid unspent Shield capacity required; restore never refills it.")
 			if r.model.action == "elemental-resistance" and not D.N.integer(r.power,1,100): return fail("Elemental cancellation contribution must be a positive percentage.")
+			if (r.model.action in preload("res://scripts/data/timed_effect_rules.gd").COUNTERS) != r.has("counter"): return fail("Interception source captured chance required.")
+			if r.has("counter") and (not D.keys(r.counter,["chance","level"]) or not D.settings_reason({"chance":r.counter.chance},["chance"]).is_empty() or not D.N.integer(r.counter.level,1,1000000) or int(r.counter.level) != int(r.origin.level) or int(r.power) != Math.scaled(Math.chance(r.counter.chance,int(r.counter.level)),int(r.percentage))): return fail("Captured interception power/settings disagree.")
 			if periodic:
 				var context: Variant = r.periodic
 				if not D.keys(context,["level","magnitude","element","cast","fixed_raw","next_ms","next_fraction","sequence","utility_source"]) or not D.N.integer(context.level,1,1000000) or not D.settings_reason({"magnitude":context.magnitude},["magnitude"]).is_empty() or not preload("res://scripts/rule/effect_health_math.gd").magnitude_bound(context.magnitude,int(context.level)) or context.element not in D.ELEMENTS or not D.IDs.valid_id(context.cast) or not D.N.integer(context.fixed_raw,0,1000000000) or not timestamp(context.next_ms) or not D.N.integer(context.next_fraction,0,999999999999) or not D.N.integer(context.sequence,0,9007199254740990) or not context.utility_source is String or context.utility_source.length() != 64: return fail("Safe captured periodic power, attribution and next phase required.")
@@ -55,7 +59,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
 				var high := Math.magnitude(magnitude,int(context.level),int(magnitude.base_max),int(magnitude.plus_max))
 				if int(context.fixed_raw) < low or int(context.fixed_raw) > high or int(r.power) != Math.scaled(int(context.fixed_raw),int(r.percentage)): return fail("Captured periodic magnitude and accepted comparison strength disagree.")
-			elif r.model.action not in ["fortify","shield","elemental-resistance"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
+			elif r.model.action not in ["fortify","shield","elemental-resistance","spell-absorption","spell-reflection"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
 			if r.model.timing_profile.clock == "gameplay":
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")

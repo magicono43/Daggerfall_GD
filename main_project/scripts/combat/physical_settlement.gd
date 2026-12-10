@@ -40,6 +40,8 @@ func environment_feedback_current(event: Dictionary) -> bool:
 func environment_request_current(owner: Object, request: Dictionary) -> bool:
 	return current(true) and is_instance_valid(_core.get_ref().placement) and owner == _core.get_ref().placement.assembly.mechanism_owner() and _environment_pending.get(request.get("operation"),{}).get("request") == request
 signal component_settled(outcome: Dictionary)
+var _settled_event := {} # Synchronous authority proof, released after listeners.
+func outcome_current(event: Dictionary) -> bool: return current(true) and not _settled_event.is_empty() and event == _settled_event
 signal attack_settled(outcome: Dictionary)
 
 ## Existing retained component facts establish hostility without inventing an
@@ -398,7 +400,9 @@ func _settle(s: Dictionary) -> Dictionary:
 		_audio_sequence += 1
 		event["cue_sequence"] = _audio_sequence
 		_present(event)
+		_settled_event = event
 		component_settled.emit(event)
+		_settled_event = {}
 		if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
 		if s.stop_attack or not outcome.termination.is_empty(): break
 	return _complete(s)

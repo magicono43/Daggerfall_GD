@@ -19,6 +19,7 @@ var _profiles := {}
 var _tracks := {}
 var _targets := {}
 var _retaliation := {}
+var _peace := {} # Current NPC -> protected caster relationships, no timed expiry.
 var _outcomes := {}
 var _alerts := {}
 var _practice_cursor := 0 # Last reported game minute + 1; no per-minute collection.
@@ -156,6 +157,7 @@ func _eligible(observer: String, target: String) -> bool:
 	return result.ok and result.eligible
 func _eligibility(observer: String, target: String, relation: Dictionary = {}, read: Variant = null) -> Dictionary:
 	if observer == target: return {"ok":true,"eligible":false}
+	if protects(observer,target): return {"ok":true,"eligible":false}
 	var a := _read_actor(observer,read)
 	var b: Dictionary = read.target_actor if read != null and read.has("target_actor") else _actor(target)
 	if read != null: read.observer = a; read.target_actor = b
@@ -237,6 +239,33 @@ func relationships_changed(owner: Object, scope: String, revision: int) -> Dicti
 	var invalidated := _invalidate_targets()
 	if not invalidated.ok: return invalidated
 	return {"ok":true,"revision":revision}
+
+func protects(observer: String, target: String) -> bool: return _peace.get(observer,{}).has(target)
+func pacify(owner: Object, scope: String, request: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.timed_effects.utility or scope != _scope or not owner.social_current(request) or not _actor(request.target).ok or request.target == request.caster: return failure("unauthorized_pacification")
+	# Prepare cancellation before publishing relationship. Released payloads are
+	# separate owners and are deliberately untouched by both cancellation calls.
+	var cancelled: Dictionary = core.combat.cancel_protected_target(self,scope,request.target,request.caster)
+	if not cancelled.ok: return cancelled
+	var spells: Dictionary = core.enemy_spells.cancel_unreleased_to(self,request.target,request.caster)
+	if not spells.ok: return spells
+	if not _peace.has(request.target): _peace[request.target] = {}
+	_peace[request.target][request.caster] = {"effect":request.effect,"policy":request.policy.duplicate(true)}
+	if _retaliation.has(request.target): _retaliation[request.target].erase(request.caster)
+	if _targets.get(request.target,"") == request.caster: _targets.erase(request.target)
+	var track: Dictionary = _tracks.get(request.target,{}).get(request.caster,{})
+	if not track.is_empty(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
+	_next_reassessment.erase(request.target); _revision += 1
+	return {"ok":true,"actual":1,"kind":"pacified"}
+func break_peace(owner: Object, scope: String, victim: String, attacker: String) -> Dictionary:
+	if owner != _core.get_ref().timed_effects.utility or scope != _scope: return failure("unauthorized_social_break")
+	var record: Dictionary = _peace.get(victim,{}).get(attacker,{})
+	if record.is_empty() or not record.policy.break_on_hostile: return {"ok":true}
+	_peace[victim].erase(attacker)
+	if _peace[victim].is_empty(): _peace.erase(victim)
+	_next_reassessment.erase(victim); _revision += 1
+	return {"ok":true}
 
 func _track(observer: String, target: String) -> Dictionary:
 	if not _tracks.has(observer): _tracks[observer] = {}
@@ -765,6 +794,7 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	if reason != "retired":
 		for contributors in _alerts.values(): contributors.erase(actor)
 		_retaliation.erase(actor)
+		_peace.erase(actor) # Target's actual actor lifetime ended; caster absence does not end another target's peace.
 		for observers in _retaliation.values(): observers.erase(actor)
 	return true
 func interval_retired(packet: Dictionary) -> bool:
@@ -778,7 +808,7 @@ func retire_scope(scope: String) -> void:
 	_relationship_revision = 0
 	_practice_cursor = 0
 	_next_reassessment.clear()
-	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
+	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_peace,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
 	_retired_interval.clear()
 
 func native_capture() -> Dictionary:
@@ -792,13 +822,28 @@ func native_capture() -> Dictionary:
 	if not scheduled.is_empty():
 		payload.schema = str(payload.schema).replace("-v2","-v3")
 		payload["relevance"] = scheduled
+	if not _peace.is_empty():
+		payload["previous_schema"] = payload.schema; payload.schema = "sensing-native-peace-v1"
+		payload["peace"] = _peace.duplicate(true)
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment,relevance.native_capture()])
+	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_peace,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment,relevance.native_capture()])
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload.get("schema") == "sensing-native-peace-v1":
+		if payload.get("previous_schema") not in ["sensing-native-idle-v2","sensing-native-live-v2","sensing-native-idle-v3","sensing-native-live-v3"] or not payload.get("peace") is Dictionary or payload.peace.is_empty() or payload.peace.size() > 4096: return failure("invalid_native_peace")
+		for npc: Variant in payload.peace:
+			if not E.IDs.valid_id(npc) or not payload.peace[npc] is Dictionary or payload.peace[npc].is_empty() or payload.peace[npc].size() > 4096: return failure("invalid_native_peace")
+			for caster: Variant in payload.peace[npc]:
+				var r: Variant = payload.peace[npc][caster]
+				if not E.IDs.valid_id(caster) or caster == npc or not E.keys(r,["effect","policy"]) or not E.IDs.valid_id(r.effect): return failure("invalid_native_peace")
+				var read: Dictionary = _core.get_ref().actors.definitions.query("magic.health","profiles",r.effect)
+				if not read.ok or read.record.value.value.get("action") not in ["charm","pacify"] or read.record.value.value.get("social") != r.policy: return failure("incompatible_native_peace_policy")
+		var previous: Dictionary = payload.duplicate(true)
+		previous.schema = previous.previous_schema; previous.erase("previous_schema"); previous.erase("peace")
+		return native_validate(previous)
 	if payload.get("schema") in ["sensing-native-idle-v3","sensing-native-live-v3"]:
 		if not payload.get("relevance") is Dictionary: return failure("invalid_native_relevance")
 		var previous: Dictionary = payload.duplicate(true)
@@ -823,6 +868,7 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_elapsed = int(payload.elapsed); _revision = int(payload.revision); _relationship_revision = int(payload.relationship_revision)
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_tracks = state.tracks; _targets = state.targets; _retaliation = state.retaliation; _outcomes = state.outcomes
+	_peace = state.get("peace",{}).duplicate(true)
 	_alerts = state.alerts; _practice_cursor = int(state.practice_cursor); _next_reassessment = state.reassessment
 	_policies = state.get("policies",{}); _profiles = state.get("profiles",{})
 	relevance.hydrate(packet.ticket.scope,state.get("relevance",{}))

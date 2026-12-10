@@ -1,0 +1,306 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "light",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "invisibility-normal",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "invisibility-true",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "chameleon-normal",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "chameleon-true",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-enemy",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-magic",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "detect-treasure",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "charm",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 0.1,
+              "b": 0.1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-animal",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 0.1,
+              "b": 0.1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-undead",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 0.1,
+              "b": 0.1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-humanoid",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 0.1,
+              "b": 0.1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    },
+    {
+      "id": "pacify-daedra",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 0.1,
+              "b": 0.1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
+          "license": "Project-authored; DFU MIT behavioral reference",
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+        }
+      }
+    }
+  ]
+}
