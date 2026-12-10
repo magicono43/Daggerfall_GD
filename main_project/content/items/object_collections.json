@@ -1,0 +1,26 @@
+{
+  "domain": "item.collections",
+  "path": "policies",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "soul-container",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 1,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    }
+  ]
+}

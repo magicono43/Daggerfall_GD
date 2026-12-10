@@ -193,7 +193,7 @@ func _pose(s: Dictionary, progress: float) -> Transform3D:
 	return s.base*Transform3D(Basis(Vector3.UP,angle*progress),Vector3.ZERO)
 func _begin(s: Dictionary) -> Dictionary:
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
-	if s.ordinary and s.lock > 0: return {"ok":true,"kind":"locked","reason":"The door is locked."}
+	if s.ordinary and s.lock > 0 and not s.open: return {"ok":true,"kind":"locked","reason":"The door is locked."}
 	var duration: float = float(profile.duration) if s.ordinary else float(s.action.duration)/20.0
 	if duration <= 0: return fail("Invalid motion duration.")
 	s.motion = {"from":1.0 if s.open else 0.0,"to":0.0 if s.open else 1.0,"elapsed":0.0,"duration":duration}
@@ -225,6 +225,23 @@ func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	var accepted := _begin(destination)
 	if accepted.ok: _changed(s)
 	return accepted
+## MAGIC supplies an exact prepared request. LOC retains lock/motion authority;
+## a lock commit does not promise unobstructed closure or legal entry.
+func magic_operation(owner: Object, request: Dictionary) -> Dictionary:
+	var c: RefCounted = assembly.core
+	if owner != c.object_spells or not owner.door_current(request) or request.get("session") != scope() or not target_current(request.get("target",{})) or request.get("action") not in ["open","lock"] or not preload("res://scripts/data/actor_input_formats.gd").integer(request.get("power"),1,1000000): return fail("Exact current prepared door operation required.")
+	var s: Dictionary = _states[request.target.key]
+	if not s.ordinary or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"busy","attempted":false,"reason":"The door cannot accept this attempt yet."}
+	if not c.world.unclaimed_physical_context(scope()).ok: return fail("A required legal or quest door provider is unavailable; preparation remains set.")
+	if request.action == "open":
+		if int(s.lock) > int(request.power): return {"ok":true,"kind":"open-failed","attempted":true,"reason":"The lock is too difficult for the prepared Open spell."}
+		if s.lock != 0: s.lock = 0; s.failed_skill = null; _changed(s); cue.emit(s.key,"unlock",s.node.global_position)
+		if not s.open: _begin(s)
+		return {"ok":true,"kind":"opened","attempted":true,"reason":"Open unlocked the door."}
+	if int(s.lock) != 0: return {"ok":true,"kind":"lock-failed","attempted":true,"reason":"Lock cannot change an existing lock."}
+	s.lock = int(request.power); s.failed_skill = null; _changed(s)
+	if s.open: _begin(s)
+	return {"ok":true,"kind":"locked","attempted":true,"reason":"Lock secured the door."}
 func inspect(s: Dictionary) -> Dictionary:
 	if not s.ordinary: return {"ok":true,"kind":"described","reason":"A mechanism."}
 	if not s.motion.is_empty(): return {"ok":true,"kind":"described","reason":"The door is moving."}

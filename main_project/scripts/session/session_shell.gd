@@ -207,16 +207,19 @@ func sync_magic_choices() -> void:
 	if not core.snapshot().ready or core.busy() or core.player_actor.is_empty(): return
 	var read: Dictionary = core.health_effects.counter.choice_projection(core.snapshot().session,core.player_actor)
 	var recall_choice: Dictionary = core.recall.choice_projection()
-	if not read.ok or (read.get("operation","").is_empty() and not recall_choice.get("active",false)): return
+	var object_choice: Dictionary = core.object_spells.choice_projection()
+	if not read.ok or not object_choice.ok or (read.get("operation","").is_empty() and not recall_choice.get("active",false) and not object_choice.get("active",false)): return
 	if not _magic_choice_layer.is_empty():
 		if windows.layers().any(func(l: Dictionary): return l.id == _magic_choice_layer): return
 		_magic_choice_layer = ""
 	var data := {"required_choice":true,"kind":"dispel","operation":read.operation,"choices":read.choices} if not read.operation.is_empty() else {"required_choice":true,"kind":"recall","token":recall_choice.token,"anchor":recall_choice.anchor}
+	if read.operation.is_empty() and not recall_choice.get("active",false): data = object_choice.merged({"required_choice":true},true)
 	var opened: Dictionary = windows.open("magic-choice",core.snapshot().session,data)
 	if opened.kind == "applied": _magic_choice_layer = opened.id; schedule_render()
 
 func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	if windows.top().get("id") != top.get("id"): return {"ok":false,"reason":"This choice is no longer current."}
+	if top.data.kind in ["identify","create-item","door"]: return respond_object_choice(top,[] if selected.is_empty() else [selected],selected.is_empty())
 	var counter: RefCounted = core.health_effects.counter
 	var r: Dictionary
 	if top.data.kind == "recall": r = core.recall.choose(top.data.token,"cancel" if selected.is_empty() else selected)
@@ -228,8 +231,22 @@ func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	else: windows.update_data(top.id,{"notice":r.get("reason","The selection is unavailable.")})
 	schedule_render()
 	return r
+func respond_object_choice(top: Dictionary, selected: Array, cancel := false) -> Dictionary:
+	if windows.top().get("id") != top.get("id"): return {"ok":false,"reason":"This choice is no longer current."}
+	var result: Dictionary = core.object_spells.cancel(top.data.token) if cancel else core.object_spells.choose(top.data.token,selected)
+	if result.ok or not core.object_spells.choice_projection().get("active",false):
+		windows.close(top.id,true); _magic_choice_layer = ""; action_input.native_handoff()
+		message = "" if cancel else "%d of %d items identified." % [int(result.identified),int(result.attempted)] if result.get("kind") == "identified" else result.get("reason",result.get("kind","Complete")).replace("-"," ").capitalize()
+		sync_magic_choices()
+	else:
+		var current: Dictionary = core.object_spells.choice_projection()
+		windows.update_data(top.id,current.merged({"notice":result.get("reason","This operation needs recovery.")},true))
+	schedule_render()
+	return result
 
 func render_magic_choice(top: Dictionary) -> void:
+	if top.data.kind in ["identify","create-item","door"]:
+		render_object_choice(top); return
 	if top.data.kind == "recall":
 		host.label("Recall",24)
 		host.label("Set an anchor here, or return to your current anchor. The cast's magicka has been spent.")
@@ -249,6 +266,32 @@ func render_magic_choice(top: Dictionary) -> void:
 		var button := Button.new(); button.text = row.label; button.tooltip_text = "%d eligible contributions" % row.components.size(); choices.add_child(button)
 		button.pressed.connect(func(): respond_magic_choice(top,row.id))
 	host.button("Cancel",func(): respond_magic_choice(top,""))
+func render_object_choice(top: Dictionary) -> void:
+	var kind: String = top.data.kind
+	host.label("Identify" if kind == "identify" else "Create Item" if kind == "create-item" else "Prepared door magic",24)
+	host.label("Choose unidentified carried items. Each nonempty batch costs %d magicka; canceling costs no Identify magicka." % int(top.data.get("cost",0)) if kind == "identify" else "Choose one temporary item. The cast's magicka has been spent." if kind == "create-item" else "Choose one prepared spell for this door. Cancel preserves both preparations.")
+	if top.data.has("notice"): host.label(top.data.notice)
+	if top.data.get("pending",false) and kind != "door":
+		host.button("Retry pending operation",func(): respond_object_choice(top,top.data.selection))
+	else:
+		var scroll := ScrollContainer.new(); scroll.custom_minimum_size = Vector2(320,200); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var rows := VBoxContainer.new(); rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(rows); host.panel.add_child(scroll)
+		var selected := {}
+		for id: String in top.data.get("draft",[]): selected[id] = true
+		for row: Dictionary in top.data.choices:
+			if kind == "identify":
+				var box := CheckBox.new(); box.text = row.label; box.set_meta("item_id",row.id); rows.add_child(box)
+				box.button_pressed = selected.has(row.id)
+				box.toggled.connect(func(enabled: bool):
+					if enabled: selected[row.id] = true
+					else: selected.erase(row.id)
+					windows.update_data(top.id,{"draft":selected.keys()}))
+			else:
+				var button := Button.new(); button.text = row.label; button.set_meta("choice_id",row.id); rows.add_child(button)
+				button.pressed.connect(func(): respond_object_choice(top,[row.id]))
+		if top.data.choices.is_empty(): host.label("No eligible carried items." if kind == "identify" else "No choices available.")
+		if kind == "identify": host.button("Identify selected",func(): respond_object_choice(top,selected.keys()))
+	host.button("Cancel",func(): respond_object_choice(top,[],true))
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0

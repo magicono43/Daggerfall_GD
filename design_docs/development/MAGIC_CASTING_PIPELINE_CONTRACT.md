@@ -1,5 +1,14 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**Identify/object utility extension, 2026-12-10:** The
+[object owner contract](MAGIC_OBJECT_UTILITY_CONTRACT.md) adds qualified utility
+providers and a deliberate Identify payment split. Ordinary entries pay their
+normal release bucket; the Identify bucket pays once per eligible selected
+batch. Each nonempty bucket uses ordinary RULE-018 truncation/minimum, with no
+refund. Batch retries retain exact decisions/debit until actual delivery; batches
+grant no extra release/practice. Unsupported mixed post-cast choices and actor/
+creation-body adapters reject before payment.
+
 **Casting-hand follow-up, 2026-12-09:** Small-frame offsets compare validated
 numeric identities rather than type-sensitive JSON array membership. All five
 elements retain declared records, overrides, timing and mirroring. Successful

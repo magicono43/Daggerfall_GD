@@ -1,6 +1,6 @@
 extends RefCounted
 ## Current residents/defeat only. No construction/roll/phase histories on SAVE.
-const VERSION := "npc-native-v3"
+const VERSION := "npc-native-v4"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -17,14 +17,14 @@ func native_actor_current(scope: String, operation: String, actor: String) -> bo
 	return admitted and c.snapshot().session == scope and not s.is_empty() and s.request.session == scope and s.actor == actor and a._actors.get(actor) == operation
 func save_revision(_scope: String) -> String:
 	var a: RefCounted = _owner.get_ref()
-	return str(hash([a._serial,a._residents,a._defeated,a._operations]))
+	return str(hash([a._serial,a._residents,a._defeated,a._banished,a._banishment,a._operations]))
 func save_capture(request: Dictionary) -> Dictionary:
 	var c: RefCounted = _owner.get_ref()._core.get_ref()
 	if not c._save_capture or request.get("session") != c.snapshot().session: return fail("Actual capture fence required.")
 	return capture_records(c.provider,request.session)
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
-	if owner != c.provider or scope != c.snapshot().session or not c.snapshot().ready or c.gates.simulation() or a._busy or not a._operations.is_empty(): return fail("Finish NPC construction/cancellation before saving.")
+	if owner != c.provider or scope != c.snapshot().session or not c.snapshot().ready or c.gates.simulation() or a._busy or not a._operations.is_empty() or not a._banishment.is_empty(): return fail("Finish NPC construction/cancellation/banishment before saving.")
 	var records := {}
 	var content: int = c.actors.definitions.content_ticket()
 	for key: String in a._residents:
@@ -34,11 +34,11 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		for field in FIELDS+["inventory","loot_result"]:
 			if s.has(field): r[field] = Context.geometry_records(s[field],scope,content)
 		records[key] = r
-	var payload := {"schema":VERSION,"serial":a._serial,"records":records,"actors":a._actors.duplicate(true),"defeated":Context.geometry_records(a._defeated,scope,content)}
+	var payload := {"schema":VERSION,"serial":a._serial,"records":records,"actors":a._actors.duplicate(true),"defeated":Context.geometry_records(a._defeated,scope,content),"banished":Context.geometry_records(a._banished,scope,content)}
 	var checked := save_validate(payload)
 	return {"ok":true,"payload":payload,"labels":{}} if checked.ok else checked
 func save_validate(p: Dictionary) -> Dictionary:
-	if not Plain.plain(p) or p.size() != 5 or p.get("schema") != VERSION or not N.integer(p.get("serial"),0,9007199254740991) or not p.get("records") is Dictionary or not p.get("actors") is Dictionary or not p.get("defeated") is Dictionary: return fail("Complete current NPC native schema required.")
+	if not Plain.plain(p) or p.size() != 6 or p.get("schema") != VERSION or not N.integer(p.get("serial"),0,9007199254740991) or not p.get("records") is Dictionary or not p.get("actors") is Dictionary or not p.get("defeated") is Dictionary or not p.get("banished") is Dictionary: return fail("Complete current NPC native schema required; older formats have no implicit migration.")
 	var a: RefCounted = _owner.get_ref()
 	var actors := {}; var slots := {}
 	for key: String in p.records:
@@ -65,6 +65,15 @@ func save_validate(p: Dictionary) -> Dictionary:
 	for actor: String in p.defeated:
 		var f: Variant = p.defeated[actor]
 		if not f is Dictionary or f.size() != 3 or f.get("session") != Context.SCOPE or f.get("actor") != actor or not f.get("event") is Dictionary or not p.actors.has(actor): return fail("Invalid defeat association.")
+	for actor: String in p.banished:
+		var f: Variant = p.banished[actor]
+		if not f is Dictionary or f.size() != 3 or f.get("actor") != actor or not f.get("request") is Dictionary or not f.get("definition") is Dictionary or p.actors.has(actor) or not actor.begins_with("enemy-") or not actor.substr(6).is_valid_int() or actor != "enemy-"+str(int(actor.substr(6))) or not N.integer(int(actor.substr(6)),1,p.serial): return fail("Invalid banished actor/source identity.")
+		var r: Dictionary = f.request
+		if r.size() != 6 or r.get("session") != Context.SCOPE or not a.Data.IDs.valid_id(r.get("operation","")) or not a.Data.IDs.valid_id(r.get("context","")) or not a.Data.IDs.valid_id(r.get("slot","")) or not a.Data.IDs.valid_id(r.get("archetype","")) or not r.get("layout_ticket") is Dictionary or r.layout_ticket.size() != 1 or not r.layout_ticket.get("layout") is String or slots.has(r.slot): return fail("Invalid or conflicting banished source binding.")
+		var archetype: Dictionary = a._definition(r.archetype,"archetype")
+		var slot: Dictionary = a._definition(r.slot,"slot",r.layout_ticket.layout)
+		if not archetype.ok or not slot.ok or r.archetype not in slot.record.value.archetypes or f.definition != archetype.record.identity: return fail("Required banished source definition changed.")
+		slots[r.slot] = true
 	return {"ok":true}
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	var identities := []; var references := []
@@ -75,6 +84,8 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/npc",{}); var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	if p.get("schema") != VERSION: return fail("Current NPC payload required.")
+	for actor: String in p.banished:
+		if chars.has(actor) or payloads.get("base/movement",{}).get("npcs",{}).has(actor) or payloads.get("base/corpse",{}).get("records",{}).has(actor): return fail("Banished absence cannot retain a live actor, body or corpse.")
 	var containers := {}
 	var items: Dictionary = payloads.get("base/item",{})
 	for actor: String in p.actors:
@@ -112,7 +123,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		var checked := save_validate(packet.payload)
 		if not checked.ok: return checked
 		var layouts := {}
-		for s: Dictionary in packet.payload.records.values():
+		for s: Dictionary in packet.payload.records.values()+packet.payload.banished.values():
 			var layout: String = s.request.layout_ticket.layout
 			if layouts.has(layout): continue
 			var ticket: Dictionary = c.provider.native_layout_ticket(layout)
@@ -124,6 +135,9 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			a._residents[key] = s; a._instances[s.actor] = key; a._slots[packet.ticket.scope+":"+s.request.slot] = key
 		a._actors = packet.payload.actors.duplicate(true); a._serial = int(packet.payload.serial)
 		a._defeated = Context.bind_geometry(packet.payload.defeated,packet.ticket.scope,packet.content,layouts)
+		a._banished = Context.bind_geometry(packet.payload.banished,packet.ticket.scope,packet.content,layouts)
+		a._banished_slots.clear()
+		for fact: Dictionary in a._banished.values(): a._banished_slots[fact.request.layout_ticket.request.layout+":"+fact.request.slot] = fact.actor
 		a._visual_revision += 1
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}

@@ -1,5 +1,14 @@
 # Countermagic, Cure Paralysis and Dispel delivery
 
+**Soul-source extension, 2026-12-10:** Explicitly dispellable current Soul Trap
+claims join their actual captured spell bundle. Selected removal retires only
+those MAGIC claims and preserves other caster sources; it does not empty a
+previously filled ITEM soul container or undo past health outcomes. The current
+stock Dispel picker remains the qualified player-self adapter; other-target
+removal is owner/coordinator evidence, not a new targeting UI. See the
+[object utility contract](MAGIC_OBJECT_UTILITY_CONTRACT.md) and
+[focused review](evidence/MAGIC-OBJECTS-MOD-REVIEW-2026-12-10.md).
+
 Issued scope: the December 10, 2026 countermagic/utility/movement handoff;
 MAGIC-007, MAGIC-022 and the Dispel subset of MAGIC-027. This contract does not
 complete IMP-033/034/058/064 or enable the separate Spell Resistance family.

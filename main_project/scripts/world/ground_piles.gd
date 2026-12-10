@@ -39,7 +39,7 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	var read: Dictionary = c.items.inspect(scope,request.get("id",{}))
 	var inventory: Dictionary = c.interactions._context.get("inventory",{})
 	if not read.ok or read.record.revision != revision or read.record.custody.get("container") != inventory or (not request.has("selection") and request.quantity > read.record.quantity): return fail("The selected carried item changed.")
-	if not c.items.ordinary_encounter_record(read.record): return fail("This item requires its gameplay drop provider.")
+	if not c.items.ordinary_encounter_record(read.record) and not c.items.utility.qualified_record(read.record): return fail("This item requires its gameplay drop provider.")
 	var placement: Dictionary = c.placement.prepare_ground_pile(_world.get_ref(),scope)
 	if not placement.ok: return placement
 	var visual: Dictionary = c.items.definitions.query("av.world-presentation","catalog","dropped-loot")

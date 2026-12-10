@@ -1,0 +1,506 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "open",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Open",
+        "provider": "magic.open",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "open.default"
+        ],
+        "classic": [
+          {
+            "type": 17,
+            "subtype": -1,
+            "variant": "open.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-open",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Open",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "open",
+            "variant": "open.default",
+            "settings": {
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "lock",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Lock",
+        "provider": "magic.lock",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "lock.default"
+        ],
+        "classic": [
+          {
+            "type": 16,
+            "subtype": -1,
+            "variant": "lock.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-lock",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Lock",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "lock",
+            "variant": "lock.default",
+            "settings": {
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "identify",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Identify",
+        "provider": "magic.identify",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "identify.default"
+        ],
+        "classic": [
+          {
+            "type": 40,
+            "subtype": -1,
+            "variant": "identify.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-identify",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Identify",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "identify",
+            "variant": "identify.default",
+            "settings": {
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-item",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Create Item",
+        "provider": "magic.create-item",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "create-item.default"
+        ],
+        "classic": [
+          {
+            "type": 2,
+            "subtype": -1,
+            "variant": "create-item.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-create-item",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Create Item",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "create-item",
+            "variant": "create-item.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-trap",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Soul Trap",
+        "provider": "magic.soul-trap",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "soul-trap.default"
+        ],
+        "classic": [
+          {
+            "type": 12,
+            "subtype": -1,
+            "variant": "soul-trap.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-soul-trap",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Soul Trap",
+        "variant": "native-object",
+        "target": "projectile",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "soul-trap",
+            "variant": "soul-trap.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              },
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-undead",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Dispel Undead",
+        "provider": "magic.banish",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "dispel-undead.default"
+        ],
+        "classic": [
+          {
+            "type": 6,
+            "subtype": 1,
+            "variant": "dispel-undead.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-dispel-undead",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Dispel Undead",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "dispel-undead",
+            "variant": "dispel-undead.default",
+            "settings": {
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-daedra",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Dispel Daedra",
+        "provider": "magic.banish",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "dispel-daedra.default"
+        ],
+        "classic": [
+          {
+            "type": 6,
+            "subtype": 2,
+            "variant": "dispel-daedra.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "starter-dispel-daedra",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Dispel Daedra",
+        "variant": "native-object",
+        "target": "self",
+        "element": "magic",
+        "icon": 0,
+        "effects": [
+          {
+            "effect": "dispel-daedra",
+            "variant": "dispel-daedra.default",
+            "settings": {
+              "chance": {
+                "base": 75,
+                "plus": 2,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    }
+  ]
+}

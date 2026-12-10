@@ -38,7 +38,7 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 	if _ordinary_proof.get("revision") == _serial: return _ordinary_proof.duplicate()
 	for key in _possessions:
 		var record: Dictionary = _possessions[key]
-		if not ordinary_encounter_record(record): return {"ok":false,"kind":"unsupported_encounter_possession"}
+		if not ordinary_encounter_record(record) and not utility.qualified_record(record): return {"ok":false,"kind":"unsupported_encounter_possession"}
 	_ordinary_proof = {"ok":true,"revision":_serial}
 	return _ordinary_proof.duplicate()
 
@@ -53,6 +53,7 @@ var persistence: RefCounted
 var condition: RefCounted
 var loot: RefCounted
 var equipment: RefCounted
+var utility: RefCounted
 
 func _init(core: SessionLifecycle) -> void:
 	_core = weakref(core)
@@ -63,6 +64,7 @@ func _init(core: SessionLifecycle) -> void:
 	persistence = preload("res://scripts/item/persistence.gd").new(self)
 	condition = preload("res://scripts/item/condition.gd").new(self)
 	equipment = preload("res://scripts/item/equipment.gd").new(self)
+	utility = preload("res://scripts/item/magic_utility.gd").new(self)
 
 ## Durable requester identity comes from CORE-validated exclusive custody claims.
 ## Runtime Objects authorize a call, but never identify a retained operation.
@@ -194,10 +196,14 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 ## equipment, spells, enchantments or a general semantic grant interface.
 func _fresh_spellbook(profile: String, declaration: Dictionary) -> Dictionary:
 	var read := _profile(profile)
-	if not read.ok or read.profile.kind != "spellbook": return fail("Required ordinary spellbook profile unavailable.")
+	if not read.ok or read.profile.kind not in ["spellbook","utility-supply"]: return fail("Required qualified supply profile unavailable.")
 	var base: Dictionary = read.base
 	var microkg: int = int(float(base.baseWeight)*500000)
-	return {"ok":true,"record":{"definition":read.key,"profile":profile,"stack_type":"spellbook","kind":"spellbook","category":"semantic","material":"","style":"","dye":"","condition":int(base.hitPoints),"maximum_condition":int(base.hitPoints),"value":int(base.basePrice),"weight_nanokg":microkg*1000,"weight_kg":float(microkg)/1000000.0,"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"quantity":1,"identity_category":"stack","custody":{"owner":declaration.custody,"context":declaration.id},"revision":1,"pending_consumers":["spellbook-access","capacity","save"]}}
+	var kind: String = "spellbook" if read.profile.kind == "spellbook" else read.profile.supply.type
+	var state: Dictionary = preload("res://scripts/data/item_collections.gd").ordinary_state()
+	if read.profile.kind == "utility-supply":
+		for field: String in read.profile.supply.knowledge: state.knowledge[field] = false
+	return {"ok":true,"record":{"definition":read.key,"profile":profile,"stack_type":kind,"kind":kind,"category":"semantic","material":"","style":"","dye":"","condition":int(base.hitPoints),"maximum_condition":int(base.hitPoints),"value":int(base.basePrice),"weight_nanokg":microkg*1000,"weight_kg":float(microkg)/1000000.0,"state":state,"quantity":1,"identity_category":"stack","custody":{"owner":declaration.custody,"context":declaration.id},"revision":1,"pending_consumers":["contents-runtime","capacity","save"]}}
 
 func bind_services(scope: String, services: Array) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
@@ -239,7 +245,7 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 			custody_claims[claim] = true
 			for profile in raw.pool:
 				var read := definition(profile)
-				if not read.ok or read.record.value.kind not in ["template","spellbook"]: return fail("Unsupported explicit construction/supply pool.")
+				if not read.ok or read.record.value.kind not in ["template","spellbook","utility-supply"]: return fail("Unsupported explicit construction/supply pool.")
 			contexts[raw.id] = raw.duplicate(true)
 		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":contexts}
 	if not pending.is_empty() and not own_service: return fail("Requesters require composed ITEM service.")
@@ -400,7 +406,7 @@ func _formula(hook: String, value: Dictionary) -> Dictionary:
 
 func _profile(id: String) -> Dictionary:
 	var read := definition(id)
-	if not read.ok or read.record.value.kind not in ["template","spellbook"]: return fail("Required construction profile unavailable.")
+	if not read.ok or read.record.value.kind not in ["template","spellbook","utility-supply"]: return fail("Required construction profile unavailable.")
 	var base: Dictionary = definitions.query("item-spell.inputs","catalog",read.record.value.template)
 	if not base.ok: return base
 	return {"ok":true,"profile":read.record.value,"key":base.record.identity,"base":base.record.value.data}
@@ -606,6 +612,7 @@ func retire_scope(scope: String) -> void:
 	money.retire()
 	equipment.retire()
 	condition.retire()
+	utility.retire()
 	_allocator = IDs.new() # Empty replacement scope; prepared hydration restores saved high water.
 
 func dispose() -> void:

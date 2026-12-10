@@ -163,8 +163,36 @@ func quote(actor: String, spell: Dictionary) -> Dictionary:
 		models[e.effect] = read.value; schools.append(read.value.school)
 	var context: Dictionary = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
 	if not context.ok: return context
-	var result := Costs.quote(spell,models,context.skills,_policy)
+	var result := quote_power(spell,context.skills)
 	return result.merged({"context":context}) if result.ok else result
+## Identify has disjoint cost buckets. Each nonempty bucket uses ordinary
+## RULE-018 rounding/minimum; other entries retain their ordinary quote.
+## The Identify bucket is paid by a genuine selected batch, never refunded.
+func quote_power(spell: Dictionary, skills: Dictionary) -> Dictionary:
+	var loaded := _load()
+	if not loaded.ok: return loaded
+	var models := {}; var deferred := []; var immediate := []
+	for entry: Dictionary in spell.effects:
+		var read := model(entry.effect)
+		if not read.ok: return read
+		models[entry.effect] = read.value
+		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",entry.effect)
+		if not definition.ok: return definition
+		if definition.record.value.get("provider") == "magic.identify": deferred.append(entry)
+		else: immediate.append(entry)
+	var result: Dictionary = Costs.quote(spell,models,skills,_policy)
+	if not result.ok or deferred.is_empty(): return result
+	if deferred.size() != 1: return fail("unsupported_payment_split","One deferred Identify entry per spell is supported.")
+	var immediate_spell: Dictionary = spell.duplicate(); immediate_spell.effects = immediate
+	var deferred_spell: Dictionary = spell.duplicate(); deferred_spell.effects = deferred
+	var release_quote: Dictionary = Costs.quote(immediate_spell,models,skills,_policy)
+	var batch_quote: Dictionary = Costs.quote(deferred_spell,models,skills,_policy)
+	if not release_quote.ok: return release_quote
+	if not batch_quote.ok: return batch_quote
+	if int(release_quote.cost)+int(batch_quote.cost) > Costs.LIMIT: return fail("cost_overflow","Split Identify cost exceeds the safe domain.")
+	result["release_cost"] = int(release_quote.cost); result["deferred_cost"] = int(batch_quote.cost)
+	result.cost = int(release_quote.cost)+int(batch_quote.cost)
+	return result
 func conditions(actor: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.provider.has_method("magic_restrictions"): return fail("restrictions_unavailable","Required caster restriction owner unavailable.")
@@ -198,7 +226,7 @@ func _admission(selection: Dictionary, template: String, readiness := false) -> 
 	var resolved: Dictionary = {"mode":"full","source":"player"} if actor == c.player_actor else Rules.npc_policy(_policy,template,selection.spell)
 	var mode: String = resolved.mode
 	var m: int = q.context.magicka
-	var payment: Dictionary = Rules.payment(mode,m,int(q.cost))
+	var payment: Dictionary = Rules.payment(mode,m,int(q.get("release_cost",q.cost)))
 	if not payment.allowed: return fail("insufficient_magicka","Current magicka is insufficient; the selection remains available.")
 	return {"ok":true,"quote":q,"conditions":r,"mode":mode,"mode_source":resolved.source,"debit":payment.debit,"preparation":readiness}
 func selection_intent(raw: Dictionary) -> Dictionary:

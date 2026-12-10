@@ -97,7 +97,9 @@ func open_details() -> void:
 	var opened: Dictionary = windows.open("vitals_details",scope,{"cursor":"visible"})
 	if opened.kind != "applied": return
 	_details_window = opened.id
-	_details_scroll.visible = true
+	# Window-change observers ran before this view could capture the new layer ID.
+	# Reconcile its actual input scope now, including the HUD parent's focus gate.
+	refresh()
 	_details_scroll.grab_focus()
 
 func close_details() -> void:

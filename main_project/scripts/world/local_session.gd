@@ -226,7 +226,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if world.scenario.get("capability") == "dungeon-doors-native-v1":
 		if rules.get("physical",{}).get("disabled",false) or rules.get("player",{}).get("disabled",false) or payloads.get("base/mechanisms",{}).get("records",{}).is_empty(): return fail("Nonmagical player-combat capability requires LOC state and enabled player combat.")
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
-			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported dungeon possession requires its real native owner.")
+			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record) and (not payloads.has("base/item-utility") or not _core.get_ref().items.utility.qualified_record(record)): return fail("Unsupported dungeon possession requires its real native owner.")
 		var selected: Dictionary = _core.get_ref().actors.definitions.query("session.scenarios","catalog",world.scenario.key)
 		if not selected.ok: return fail("Required saved door scenario unavailable.")
 		var expected: Array = selected.record.value.requirements.opponents
@@ -236,6 +236,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			for operation: Dictionary in operations.values():
 				if associations.has(operation.request.slot): return fail("Duplicate saved authored source.")
 				associations[operation.request.slot] = operation.request.archetype
+			for absence: Dictionary in payloads.get("base/npc",{}).get("banished",{}).values():
+				if associations.has(absence.request.slot): return fail("Banished and living actors cannot claim the same source.")
+				associations[absence.request.slot] = absence.request.archetype
 			var wanted := {}
 			for opponent: Dictionary in expected: wanted[opponent.slot] = opponent.archetype
 			if associations != wanted: return fail("Saved authored source associations differ from the scenario.")
@@ -252,7 +255,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var opponent: Dictionary = selected.record.value.requirements.opponents[0]
 		if operation.request.slot != opponent.slot or operation.request.archetype != opponent.archetype: return fail("Encounter slot/archetype differs.")
 		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
-			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record): return fail("Unsupported encounter possession requires its real native owner.")
+			if not preload("res://scripts/item/construction_owner.gd").ordinary_encounter_record(record) and (not payloads.has("base/item-utility") or not _core.get_ref().items.utility.qualified_record(record)): return fail("Unsupported encounter possession requires its real native owner.")
 		return {"ok":true}
 	if rules.get("physical") != {"schema":"physical-native-v2","disabled":true} or rules.get("player") != {"schema":"player-attacks-native-v2","disabled":true}: return fail("Walking-only capability requires current disabled combat owners.")
 	if not payloads.get("base/npc",{}).get("records",{}).is_empty() or not payloads.get("base/item",{}).get("possessions",[]).is_empty(): return fail("Walking-only capability has no opponents or grants.")

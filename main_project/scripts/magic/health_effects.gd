@@ -35,6 +35,7 @@ func rest_query(_packet: Dictionary) -> Dictionary:
 	return {"kind":"allowed" if settled else "blocked","revision":1,"reason":"complete" if settled else "restricted","cutoff":-1}
 func capture_ready() -> bool:
 	if _busy or not _active.is_empty() or not periodic.work.is_empty() or not counter.capture_ready(): return false
+	if not _core.get_ref().object_spells.capture_ready() or not _core.get_ref().items.utility.capture_ready(): return false
 	var flights: Dictionary = _core.get_ref().casting._flights
 	for id in _pending:
 		if _pending[id].phase != "prepared" or not flights.has(id) or _pending[id].hash != _hash(flights[id].payload): return false
@@ -53,6 +54,7 @@ func model(id: String) -> Dictionary:
 	if not loaded.ok: return loaded
 	if not _models.has(id):
 		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",id)
+		if definition.ok and definition.record.value.get("provider","") in preload("res://scripts/data/object_spell_rules.gd").PROVIDERS: return _core.get_ref().object_spells.model(id)
 		if definition.ok and definition.record.value.get("provider","") in D.TIMED_PROVIDERS:
 			var timed: Dictionary = _core.get_ref().timed_effects.model(id)
 			if not timed.ok: return timed
@@ -79,8 +81,8 @@ func compatibility(spell: Dictionary) -> Dictionary:
 		var read := model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
-		if read.value.action in ["dispel-magic","recall"]: choices += 1
-	if choices > 1: return fail("Only one post-cast interaction per spell is supported; choose a single Dispel or Recall entry.")
+		if read.value.action in ["dispel-magic","recall","identify","create-item"]: choices += 1
+	if choices > 1: return fail("Only one post-cast interaction per spell is supported; choose one Dispel, Recall, Identify or Create Item entry.")
 	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell)
 	if not costs.ok: return costs
 	return {"ok":true,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint})}
@@ -89,6 +91,11 @@ func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 		var read := model(entry.effect)
 		if not read.ok: return read
 		if read.value.action in ["dispel-magic","recall"] and actor != _core.get_ref().player_actor: return D.fail("unsupported_effect_actor","This post-cast choice requires the qualified player self adapter; NPC interaction is unsupported.")
+		if read.value.get("family") == "object" and read.value.action != "soul-trap" and actor != _core.get_ref().player_actor: return D.fail("unsupported_effect_actor","Object interactions currently require the actual player adapter.")
+		if read.value.get("family") == "object" and read.value.action == "create-item":
+			var context: Dictionary = _core.get_ref().object_spells.creation_context(actor,read.value)
+			if not context.ok: return context
+			if context.choices.is_empty(): return D.fail("unsupported_creation_body","No declared creation choice supports this actor's current body.")
 	return {"ok":true}
 func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
 ## Pure AI utility: no defense knowledge, assigned rolls, practice or vital writes.
@@ -110,6 +117,12 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 		var safe := validate_component(entry,int(power.level))
 		if not safe.ok: return {"ok":true,"useful":false}
 		var p: Dictionary = read.value
+		if p.get("family") == "object":
+			if p.action == "soul-trap" and purpose.purpose == "harm":
+				var applicable: Dictionary = c.object_spells.souls.ai_useful(caster,target,entry,p,int(power.level),selection,component)
+				if not applicable.ok: return applicable
+				useful = useful or applicable.useful
+			continue
 		if purpose.purpose == "heal-self" and p.action in ["heal","regeneration"]:
 			var pool: String = Pools.pool(p)
 			var minimum: int = int(purpose.get("missing_health",1)) if pool == "health" else 1
@@ -249,6 +262,10 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var eligible: Dictionary = c.timed_effects.utility.social_eligible(work.target,profile)
 			if not eligible.ok: return eligible
 			if not eligible.eligible: return {"ok":true,"kind":"ineligible"}
+		if profile.get("family") == "object" and profile.action == "soul-trap":
+			var eligible: Dictionary = c.object_spells.souls.eligible(work.target,profile)
+			if not eligible.ok: return eligible
+			if not eligible.eligible: return {"ok":true,"kind":"ineligible"}
 		if profile.get("family") == "condition":
 			var eligible: Dictionary = c.conditions.eligible(payload,entry,work.target)
 			if not eligible.ok: return eligible
@@ -285,7 +302,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "chance":
 		# Elemental Resistance's Chance component is captured cancellation power,
 		# not an on-cast startup roll (MAGIC-022; DFU ChanceSuccess override).
-		if entry.settings.has("chance") and profile.action not in ["elemental-resistance","spell-absorption","spell-reflection","dispel-magic"]:
+		if entry.settings.has("chance") and profile.action not in ["elemental-resistance","spell-absorption","spell-reflection","dispel-magic","identify","soul-trap","banish"]:
 			var rolled := _roll(1,100)
 			if not rolled.ok: return rolled
 			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
@@ -310,7 +327,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work["percentage"] = percentage
 		if percentage == 0: return {"ok":true,"kind":"resisted"}
 		work.phase = "base"
-		if profile.get("family") in ["counter","social","condition"]: work.phase = "social-intake"
+		if profile.get("family") in ["counter","social","condition","object"]: work.phase = "social-intake"
 		if profile.get("family") == "timed":
 			if profile.action in ["elemental-resistance","spell-absorption","spell-reflection"]:
 				work["raw"] = Math.chance(entry.settings.chance,int(payload.power.level)); work["amount"] = Math.scaled(int(work.raw),percentage); work.phase = "timed-intake"
@@ -356,9 +373,13 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "social-intake":
 		var accepted: Dictionary
 		if profile.get("family") == "counter": accepted = counter.apply(payload,entry,work.target,work.operation)
+		elif profile.get("family") == "object": accepted = c.object_spells.apply(payload,entry,work.target,work.operation,int(state.entry))
 		elif profile.get("family") == "condition": accepted = c.conditions.apply(payload,entry,work.target,work.operation)
 		else: accepted = c.timed_effects.utility.social_apply(payload,entry,work.target,work.operation)
 		if not accepted.ok: return accepted
+		if profile.get("family") == "object":
+			work["accepted"] = int(accepted.actual) > 0
+			work["hostile"] = profile.action in ["soul-trap","banish"]
 		if profile.get("family") == "condition":
 			work["settlement"] = {"terminal":accepted.get("terminal",false),"interrupted":accepted.get("interrupted",false)}
 			work["accepted"] = accepted.get("accepted",accepted.actual > 0)
@@ -433,6 +454,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if profile.get("family") == "condition":
 			var released: Dictionary = c.conditions.release(work.operation)
 			if not released.ok: return released
+		if profile.get("family") == "object":
+			var released: Dictionary = c.object_spells.release(self,work.operation)
+			if not released.ok: return released
 		var kind: String = work.get("resolution","applied")
 		_released(work,kind)
 	if work.phase == "release":
@@ -491,11 +515,15 @@ func validate_component(entry: Dictionary, level: int) -> Dictionary:
 	if read.value.get("family") == "timed":
 		return _core.get_ref().timed_effects.duration(entry,level)
 	if read.value.get("family") == "condition": return _core.get_ref().conditions.validate_component(entry,level)
+	if read.value.get("family") == "object": return _core.get_ref().object_spells.validate_component(entry,level)
 	if read.value.get("family") in ["social","counter"]: return {"ok":true}
 	return {"ok":true} if entry.settings.has("magnitude") and not entry.settings.has("duration") else fail("Unsupported immediate health components.")
 func utility_operation_current(operation: String, target: String) -> bool:
 	var w: Dictionary = _pending.get(_active,{}).get("current",{})
 	return _busy and w.get("phase") == "social-intake" and w.get("operation") == operation and w.get("target") == target
+func object_release_current(operation: String) -> bool:
+	var w: Dictionary = _pending.get(_active,{}).get("current",{})
+	return _busy and not operation.is_empty() and w.get("phase") == "release" and w.get("operation") == operation
 func timed_operation_current(operation: String) -> bool:
 	var work: Dictionary = _pending.get(_active,{}).get("current",{})
 	return _busy and not operation.is_empty() and work.get("operation") == operation and work.get("phase") in ["timed-intake","consequence","release"]
@@ -515,7 +543,7 @@ func outcome_current(event: Dictionary) -> bool:
 func perception_outcome(scope: String, id: String) -> Dictionary:
 	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
 	if periodic.running and periodic.work.get("outcome",{}).get("operation") == id: event = periodic.work.outcome
-	if event.get("session") != scope or event.get("operation") != id or not event.get("hostile",true) or event.get("action") not in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"]: return fail("No current committed hostile spell outcome.")
+	if event.get("session") != scope or event.get("operation") != id or not event.get("hostile",true) or not event.get("accepted",true) or event.get("action") not in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap"]: return fail("No current committed hostile spell outcome.")
 	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
 	var state: Dictionary = _pending.get(ticket.get("cast",""),{})

@@ -12,7 +12,7 @@
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",
-        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false},{"spell":"starter-fortify-strength","source":"ph-starter-loadout","protected":false},{"spell":"starter-free-action","source":"ph-starter-loadout","protected":false},{"spell":"starter-silence","source":"ph-starter-loadout","protected":false},{"spell":"starter-regeneration","source":"ph-starter-loadout","protected":false},{"spell":"starter-lingering-flame","source":"ph-starter-loadout","protected":false},{"spell":"starter-shield","source":"ph-starter-loadout","protected":false},{"spell":"starter-resist-fire","source":"ph-starter-loadout","protected":false},{"protected":false,"spell":"starter-spell-absorption","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-spell-reflection","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-cure-paralysis","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-dispel-magic","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-light","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-invisibility-normal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-invisibility-true","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-chameleon-normal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-chameleon-true","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-enemy","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-magic","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-treasure","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-charm","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-animal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-undead","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-humanoid","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-daedra","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-slow-fall","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-levitation","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-water-walking","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-water-breathing","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-recall","source":"ph-starter-loadout"}]},
+        "magic": {"grants":[{"spell":"starter-lesser-healing","source":"ph-starter-loadout","protected":false},{"spell":"starter-fire-dart","source":"ph-starter-loadout","protected":false},{"spell":"starter-fortify-strength","source":"ph-starter-loadout","protected":false},{"spell":"starter-free-action","source":"ph-starter-loadout","protected":false},{"spell":"starter-silence","source":"ph-starter-loadout","protected":false},{"spell":"starter-regeneration","source":"ph-starter-loadout","protected":false},{"spell":"starter-lingering-flame","source":"ph-starter-loadout","protected":false},{"spell":"starter-shield","source":"ph-starter-loadout","protected":false},{"spell":"starter-resist-fire","source":"ph-starter-loadout","protected":false},{"protected":false,"spell":"starter-spell-absorption","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-spell-reflection","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-cure-paralysis","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-dispel-magic","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-light","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-invisibility-normal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-invisibility-true","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-chameleon-normal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-chameleon-true","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-enemy","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-magic","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-detect-treasure","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-charm","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-animal","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-undead","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-humanoid","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-pacify-daedra","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-slow-fall","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-levitation","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-water-walking","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-water-breathing","source":"ph-starter-loadout"},{"protected":false,"spell":"starter-recall","source":"ph-starter-loadout"},{"spell":"starter-open","source":"ph-starter-loadout","protected":false},{"spell":"starter-lock","source":"ph-starter-loadout","protected":false},{"spell":"starter-identify","source":"ph-starter-loadout","protected":false},{"spell":"starter-create-item","source":"ph-starter-loadout","protected":false},{"spell":"starter-soul-trap","source":"ph-starter-loadout","protected":false},{"spell":"starter-dispel-undead","source":"ph-starter-loadout","protected":false},{"spell":"starter-dispel-daedra","source":"ph-starter-loadout","protected":false}]},
         "actor": {
           "schema": "captured-actor-v1",
           "actor": "player",
@@ -93,7 +93,7 @@
           "effects": [],
           "possessions": {
             "schema": "pre-m3-melee-kit-v1",
-            "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+            "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
             "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
             "id": "ph-melee-review",
             "entries": [
@@ -170,7 +170,7 @@
             "label": "Leather outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-leather",
               "entries": [
@@ -276,7 +276,7 @@
             "label": "Chain outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-chain",
               "entries": [
@@ -382,7 +382,7 @@
             "label": "Iron plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-iron",
               "entries": [
@@ -496,7 +496,7 @@
             "label": "Steel plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-steel",
               "entries": [
@@ -610,7 +610,7 @@
             "label": "Silver plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-silver",
               "entries": [
@@ -724,7 +724,7 @@
             "label": "Elven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-elven",
               "entries": [
@@ -838,7 +838,7 @@
             "label": "Dwarven plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-dwarven",
               "entries": [
@@ -952,7 +952,7 @@
             "label": "Mithril plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-mithril",
               "entries": [
@@ -1066,7 +1066,7 @@
             "label": "Adamantium plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-adamantium",
               "entries": [
@@ -1180,7 +1180,7 @@
             "label": "Ebony plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-ebony",
               "entries": [
@@ -1294,7 +1294,7 @@
             "label": "Orcish plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-orcish",
               "entries": [
@@ -1408,7 +1408,7 @@
             "label": "Daedric plate outfit",
             "kit": {
               "schema": "pre-m3-melee-kit-v1",
-              "supplies": [{"id":"spellbook","profile":"starter-spellbook"}],
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
               "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
               "id": "ph-armor-daedric",
               "entries": [

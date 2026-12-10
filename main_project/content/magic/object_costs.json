@@ -1,0 +1,173 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "open",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "lock",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "identify",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-item",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "duration": {
+              "offset": 4,
+              "a": 1,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-trap",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "duration": {
+              "offset": 4,
+              "a": 1,
+              "b": 0
+            },
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-undead",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-daedra",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "chance": {
+              "offset": 4,
+              "a": 0.02,
+              "b": 0
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    }
+  ]
+}

@@ -16,6 +16,17 @@
 
 # Native local reconstruction owner records
 
+**Object utility extension, 2026-12-10:** Required `base/object-spells` /
+`magic-objects-native-v1` and `base/item-utility` / `item-utility-native-v1`
+preserve current prepared powers, soul claims, stored souls and ITEM lifetime/
+knowledge. NPC native v4 adds minimal source absence for banishment. Original
+spell/model/soul/choice compatibility, living recipient/body attribution and
+deadlines against native TIME validate before replacement. Unresolved choices,
+partial batches, lethal capture or expiry handoffs block capture. See the
+[owner contract](MAGIC_OBJECT_UTILITY_CONTRACT.md) and
+[focused evidence](evidence/MAGIC-OBJECTS-2026-12-10.md). No completed action tree,
+automatic activation, old-NPC migration or broader qualification is added.
+
 **Resource/stat and ordinary-condition review, 2026-12-10:** Current active source
 state uses `magic-timed-native-v5` and required `base/conditions` /
 `ordinary-conditions-native-v1`. Condition links validate declared attribute

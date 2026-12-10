@@ -18,7 +18,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(p: String) -> String: return "" if p == "profiles" else "Casting profiles required."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["casting.json","timed_costs.json","defense_costs.json","counter_costs.json","utility_costs.json","movement_costs.json","resource_costs.json","attribute_costs.json","condition_costs.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["casting.json","timed_costs.json","defense_costs.json","counter_costs.json","utility_costs.json","movement_costs.json","resource_costs.json","attribute_costs.json","condition_costs.json","object_costs.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(old: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":old.merged(fields,true).duplicate(true)}
 static func number(n: Variant, low: float, high: float) -> bool: return typeof(n) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(n)) and n >= low and n <= high

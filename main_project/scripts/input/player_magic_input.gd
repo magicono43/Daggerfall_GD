@@ -17,7 +17,10 @@ func edge(e: Dictionary) -> bool:
 	_sequence = int(e.sequence)
 	var casting: RefCounted = shell.core.casting; var actor: String = shell.core.player_actor
 	if e.action == "abort_spell":
-		if e.kind == "started": last_result = casting.cancel(e.session,actor,casting.ready_context(e.session,actor)); casting.feedback(actor,last_result)
+		if e.kind == "started":
+			if not casting.readied(actor) and not casting.casting(actor) and not shell.core.object_spells.prepared_projection().is_empty(): last_result = shell.core.object_spells.cancel_preparations(e.session)
+			else: last_result = casting.cancel(e.session,actor,casting.ready_context(e.session,actor))
+			casting.feedback(actor,last_result)
 		return true
 	if e.action == "recast":
 		if e.kind == "started": last_result = casting.recast(); casting.feedback(actor,last_result)

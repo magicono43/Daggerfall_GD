@@ -881,6 +881,21 @@ func appearance_projection(scope: String, actor: String) -> Dictionary:
 	if not view.ok: return view
 	var identity: Dictionary = _actors[actor].record.identity
 	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"race":identity.race,"gender":identity.gender,"portrait":identity.portrait}
+## Banishment retires a living actor without a lethal event. Performed work must
+## already have reached its real settlement/release boundary.
+func banish_ready(scope: String, actor: String) -> bool:
+	if not _actors.has(actor) or _actors[actor].record.session != scope or _vital_busy or not _operation.is_empty() or _motion_custody.has(actor): return false
+	var r: Dictionary = _actors[actor].record
+	return r.current.health > 0 and r.get("vitals",{}).get("receipts",{}).is_empty() and r.get("lethal",{}).get("events",{}).is_empty() and not activity.pending.has(actor)
+func remove_banished(owner: Object, scope: String, actor: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.enemies or not owner._banished.has(actor) or owner._banished[actor].request.session != scope: return false
+	if not _actors.has(actor): return true
+	if not banish_ready(scope,actor): return false
+	magic_modifiers._retire_actor(scope,actor)
+	_enemy_candidates.erase(actor); _actors.erase(actor); _bindings.erase(actor)
+	protection.retire(actor); activity.retire_actor(actor)
+	return true
 
 ## Bounded read-only sheet facts. No practice counters or processing records.
 func sheet_projection(scope: String, actor: String) -> Dictionary:

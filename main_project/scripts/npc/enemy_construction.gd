@@ -17,6 +17,9 @@ var faults := {} # Isolated failure-only qualification seam.
 var _read_ticket := {} # One detached immutable layout identity; no grants cached.
 var _ticket_source := {} # Last immutable resident binding used by that projection.
 var _defeated := {}
+var _banished := {} # Current durable absence, never a kill history.
+var _banishment := {} # Accepted removal whose owner handoffs are unfinished.
+var _banished_slots := {}
 var persistence: RefCounted
 signal actor_defeated(fact: Dictionary)
 
@@ -143,6 +146,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	for field in ["session","operation","context","slot","archetype"]:
 		if not raw[field] is String: return failure("invalid_request")
 	if not raw.layout_ticket is Dictionary or not Data.IDs.valid_id(raw.operation) or not core.enemy_requester_current(owner,raw.session,raw.context,raw.slot): return failure("unauthorized_or_stale")
+	if _banished_slots.has(raw.layout_ticket.get("request",{}).get("layout","")+":"+raw.slot): return failure("banished-source","This source is durably banished and cannot regenerate an actor.")
 	if _residents.has(raw.operation):
 		var resident: Dictionary = _residents[raw.operation]
 		if resident.request != raw or resident.owner.get_ref() != owner or not operation_current(raw.session,raw.operation,resident.actor): return failure("identity_conflict_or_stale")
@@ -471,6 +475,7 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 
 func retire_scope(scope: String) -> void:
 	_read_ticket = {}; _ticket_source = {}
+	_banished.clear(); _banished_slots.clear(); _banishment.clear()
 	for actor in _defeated.keys():
 		if _defeated[actor].session == scope: _defeated.erase(actor)
 	for operation in _operations.keys():
@@ -496,7 +501,7 @@ func geometry_changed(ticket: Dictionary) -> void:
 
 ## Narrow indexed current actor projection; never copies construction/item histories.
 func _sensory_current(scope: String, actor: String) -> bool:
-	if _defeated.has(actor) or not _actors.has(actor): return false
+	if _defeated.has(actor) or _banished.has(actor) or not _actors.has(actor): return false
 	var s: Dictionary = _residents[_actors[actor]]
 	return s.request.session == scope and s.available and operation_current(scope,s.request.operation,actor)
 func _freeze_ticket(value: Variant) -> void:
@@ -536,7 +541,59 @@ func utility_actor(scope: String, actor: String) -> Dictionary:
 	var s: Dictionary = _residents[_actors[actor]]
 	var categories: Array = ["class"] if s.archetype.policy in ["class","watch"] else [s.body.group] if s.body.group != "none" else []
 	var tags: Array = s.body.get("detection_tags",["undead"] if s.body.group == "undead" else ["life"]).duplicate()
-	return current.merged({"categories":categories,"enemy":s.archetype.policy in ["monster","class","watch"],"tags":tags,"counters":s.body.get("illusion_counters",[]).duplicate()},true)
+	return current.merged({"categories":categories,"policy":s.archetype.policy,"body":s.archetype.body,"enemy":s.archetype.policy in ["monster","class","watch"],"tags":tags,"counters":s.body.get("illusion_counters",[]).duplicate()},true)
+func utility_inventory(scope: String, actor: String) -> Dictionary:
+	if scope != _core.get_ref().snapshot().session or not _actors.has(actor): return {"ok":true,"available":false}
+	var s: Dictionary = _residents[_actors[actor]]
+	if not s.has("inventory"): return {"ok":true,"available":false}
+	return {"ok":true,"available":true,"inventory":s.inventory.duplicate(true)}
+func banish_eligibility(owner: Object, scope: String, actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.object_spells or scope != c.snapshot().session: return failure("unauthorized_banishment")
+	if not _sensory_current(scope,actor): return {"ok":true,"eligible":false}
+	# The actual PH provider proves no quest claims. Claimed actors require a
+	# real QUEST banishment outcome; a kill is never substituted for it.
+	var context: Dictionary = c.world.unclaimed_physical_context(scope)
+	if not context.ok: return failure("required_quest_banishment","Quest-bound banishment is unavailable; the actor is protected.")
+	return {"ok":true,"eligible":true}
+func banish(owner: Object, scope: String, actor: String, operation: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.object_spells or not owner.banish_current(operation,actor) or scope != c.snapshot().session: return failure("unauthorized_banishment")
+	if _banishment.is_empty():
+		if _banished.has(actor): return {"ok":true,"changed":false}
+		var eligibility := banish_eligibility(owner,scope,actor)
+		if not eligibility.ok: return eligibility
+		if not eligibility.eligible: return {"ok":true,"changed":false}
+		if not c.items.utility.banish_ready(actor) or not c.actors.banish_ready(scope,actor): return failure("banishment_recovery","Finish performed actor/item work before banishment.")
+		var resident: Dictionary = _residents[_actors[actor]]
+		_banishment = {"actor":actor,"operation":operation,"resident":resident,"phase":"retire"}
+		_banished[actor] = {"actor":actor,"request":resident.request.duplicate(true),"definition":resident.definition.duplicate(true)}
+		_banished_slots[resident.request.layout_ticket.request.layout+":"+resident.request.slot] = actor
+	elif _banishment.actor != actor or _banishment.operation != operation: return failure("banishment_recovery","Finish the accepted banishment first.")
+	var resident: Dictionary = _banishment.resident
+	if _banishment.phase == "retire":
+		c.sensing.actor_unavailable(self,scope,actor,"banished")
+		c.movement.actor_unavailable(self,scope,actor)
+		c.combat.actor_unavailable(self,scope,actor)
+		c.physical.actor_unavailable(self,scope,actor)
+		c.enemy_spells.actor_unavailable(scope,actor)
+		c.casting.npc_removed(self,scope,actor)
+		if not c.actors.remove_banished(self,scope,actor): return failure("banishment_recovery","CHAR retirement requires recovery.")
+		c.timed_effects.actor_removed(scope,actor)
+		c.conditions.actor_removed(scope,actor)
+		c.object_spells.souls.actor_defeated({"session":scope,"actor":actor})
+		c.magic.release_npc(self,scope,actor)
+		_banishment.phase = "items"
+	if _banishment.phase == "items":
+		var retired: Dictionary = c.items.utility.banish_inventory(self,scope,actor)
+		if not retired.ok: return retired
+		_banishment.phase = "placement"
+	if _banishment.phase == "placement":
+		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
+		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+resident.request.slot)
+		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
+		_banishment.clear()
+	return {"ok":true,"changed":true}
 
 ## Immutable setup identity for NPC scheduling, detached from construction work.
 func scheduling_actor(scope: String, actor: String) -> Dictionary:

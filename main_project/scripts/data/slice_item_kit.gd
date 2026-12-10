@@ -40,7 +40,7 @@ static func pool(v: Dictionary) -> Array:
 	result.sort(); return result
 static func reference_reason(resources: Dictionary, v: Dictionary) -> String:
 	for supply: Dictionary in v.get("supplies",[]):
-		if resources.get("item.construction:profiles",{}).get("records",{}).get(supply.profile,{}).get("value",{}).get("kind") != "spellbook": return "A supply requires its actual ordinary spellbook provider."
+		if resources.get("item.construction:profiles",{}).get("records",{}).get(supply.profile,{}).get("value",{}).get("kind") not in ["spellbook","utility-supply"]: return "A supply requires its actual qualified ITEM provider."
 	var policies: Dictionary = resources.get("item.capacity-tender:profiles",{}).get("records",{})
 	for coin: Dictionary in v.get("coins",[]):
 		if policies.get(coin.profile,{}).get("value",{}).get("kind") != "denomination" or coin.profile not in policies.get("baseline-money",{}).get("value",{}).get("order",[]): return "Starting coins require a resolved custody denomination."

@@ -8,6 +8,16 @@
 
 # Native local completion — IMP-023 Increment 3
 
+**Object utility completion, 2026-12-10:** Supported current temporary possessions
+are admitted only with their qualified ITEM utility participant and exact
+creation provenance. Stored souls, prepared powers and current claims use their
+required participants; banished NPC sources reconstruct as absence. Actual
+warm/cold reconstruction preserves state and performs no release, batch charge,
+new roll, creation, capture or banishment replay. See the
+[contract](MAGIC_OBJECT_UTILITY_CONTRACT.md) and
+[scoped execution ledger](evidence/MAGIC-OBJECTS-2026-12-10.md). This does not
+qualify arbitrary effect/quest/item providers, exports or parent acceptance.
+
 **M2 P2 integration, 2026-12-02:** P2 composes an explicit walking-only native runtime from the actual saved WORLD scenario capability and disabled COMBAT owner records. Real motion/CHAR/TIME/ITEM/WORLD, stock inventory/HUD/input/view and current published lighting complete behind cover without enabling combat. A title picker that survives failure before UI completion retires only its captured issuing layer; independent recovery has presentation priority. Native factory checks and exterior policy/provenance protections remain required. See the
 [P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

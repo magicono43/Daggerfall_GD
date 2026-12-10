@@ -137,6 +137,10 @@ func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
 	var linked := {}
 	for r: Dictionary in world.population.sources.values():
 		if r.status != "assigned": continue
+		if npc.get("banished",{}).has(r.actor):
+			var absence: Dictionary = npc.banished[r.actor]
+			if absence.request.context != "dungeon-population" or absence.request.slot != r.id or absence.request.archetype != r.archetype or absence.request.layout_ticket != {"layout":world.layout}: return fail("Banished visit source association differs: "+r.id)
+			continue
 		var key: String = npc.get("actors",{}).get(r.actor,"")
 		var record: Dictionary = npc.get("records",{}).get(key,{})
 		if record.is_empty() or record.actor != r.actor or record.request.context != "dungeon-population" or record.request.slot != r.id or record.request.archetype != r.archetype or record.request.layout_ticket != {"layout":world.layout} or record.player_level != world.population.context.level: return fail("Source-to-NPC association differs: "+r.id)

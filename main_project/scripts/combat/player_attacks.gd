@@ -530,7 +530,7 @@ func equipment_complete(t: Dictionary) -> Dictionary:
 	if _unfinished():
 		source_change = _core.get_ref().items.equipment.player_transition_source_changed(t,_active.source)
 		if not source_change.ok: return source_change
-	if t.action not in ["break","reconcile"]:
+	if t.action not in ["break","expiry","reconcile"]:
 		var prep: Variant = t.get("player_preparation")
 		if not prep is Dictionary or not prep.get("eligible_ns") is Dictionary: return failure("missing_player_preparation")
 		for hand in _delay:

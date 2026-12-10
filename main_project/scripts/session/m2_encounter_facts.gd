@@ -161,7 +161,7 @@ func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	# is not a new hostile action; the separate source-admission consequence
 	# classifies a fresh/extended hostile source after its initial intake settles.
 	if event.get("periodic",false) and core.sensing.protects(event.target,event.caster): return {"ok":true}
-	var hostile: bool = event.get("hostile",true) and event.action in ["damage","paralysis","silence","drain-attribute","poison","disease"] and event.actual > 0
+	var hostile: bool = event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","drain-attribute","poison","disease","soul-trap"] and event.actual > 0
 	if event.action == "damage-over-time": hostile = event.get("accepted",false) and int(event.modified) > 0
 	if not hostile or event.target == core.player_actor or event.target == event.caster or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return {"ok":true}
 	# Accepted independent payloads retain source attribution after the original

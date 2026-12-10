@@ -161,6 +161,13 @@ func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
 			break
 		e.cursor += 1
 		e.result.reason = "prevention-evaluation-required"
+	# Ordinary CHAR prevention takes precedence. Soul Trap then resolves its
+	# distinct capture/no-container outcome before confirmed death, never after it.
+	var soul_outcome := {"ok":true,"prevented":false}
+	if not prevented and core.object_spells != null:
+		soul_outcome = core.object_spells.souls.resolve_lethal(r)
+		if not soul_outcome.ok: return outcome(e)
+		prevented = soul_outcome.prevented
 	# Source debits and health publish together, after all prevention callbacks.
 	# Exact retries retain only this unfinished plan; terminal replies do not debit again.
 	if e.result.has("shield"):
@@ -169,10 +176,10 @@ func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
 		a._protection_phase = ""
 		if not committed.ok: return outcome(e)
 	if prevented:
-		e.result.after = Policy.health(e.result.maximum,e.policy.value)
+		e.result.after = 1 if soul_outcome.prevented else Policy.health(e.result.maximum,e.policy.value)
 		e.result.restored = e.result.after
 		e.phase = "prevented"
-		e.result.reason = "prevention-settled"
+		e.result.reason = "soul-trap-no-container" if soul_outcome.prevented else "prevention-settled"
 	else:
 		e.result.after = 0
 		e.phase = "dead"
@@ -306,6 +313,8 @@ func release_completed(request: Dictionary, exhaustion_done := false) -> Diction
 		var released := callback(binding.provider,"release_lethal_event",request)
 		if not current(request,true): return fail("Release callback retired context.")
 		if not released.ok or not released.value is Dictionary or typeof(released.value.get("ok")) != TYPE_BOOL or not released.value.ok: return fail("Prevention delivery release remains pending.")
+	var soul_release: Dictionary = a._core.get_ref().object_spells.souls.release_lethal(self,request)
+	if not soul_release.ok: return soul_release
 	if event.phase == "dead":
 		record.lethal = {"schema":"lethal-state-v2","events":{},"count":0,"active":{},"dead":state.dead.duplicate(),"fact":{"attribution":request.attribution.duplicate(true),"revision":int(event.result.revision)}}
 	else:

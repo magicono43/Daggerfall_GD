@@ -1,0 +1,30 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ordinary-soul-container",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "utility-supply",
+        "template": "dfu-item-274",
+        "supply": {
+          "type": "soul-container",
+          "capacity": 1000000,
+          "priority": 100,
+          "knowledge": [
+            "identity",
+            "soul"
+          ],
+          "label": "Soul trap"
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    }
+  ]
+}

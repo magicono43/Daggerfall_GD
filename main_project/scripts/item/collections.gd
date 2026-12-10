@@ -594,7 +594,9 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		if not old.is_empty() and old.custody.has("container"):
 			_members[_key(old.custody.container)].erase(key)
 			affected[_key(old.custody.container)] = true
-		if next.is_empty(): authority._possessions.erase(key)
+		if next.is_empty():
+			authority._possessions.erase(key)
+			authority.utility.retire_identity(key)
 		else:
 			authority._possessions[key] = next.duplicate(true)
 			if next.custody.has("container"):

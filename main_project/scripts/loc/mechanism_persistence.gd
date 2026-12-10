@@ -18,7 +18,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if not preload("res://scripts/save/bounded_json.gd").plain(payload) or payload.size() != 6 or payload.get("schema") != "mechanisms-native-v1" or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty() or not payload.get("definition") is String or not payload.get("records") is Dictionary or payload.records.size() > 1024 or payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]): return fail("Complete required LOC visit, current-state and formula policy payload required.")
 	for key: String in payload.records:
 		var r: Variant = payload.records[key]
-		if not r is Dictionary or r.size() != 5 or not r.get("definition") is String or not N.integer(r.get("lock"),0,19) or (r.get("failed_skill") != null and not N.integer(r.failed_skill,-1000000,1000000)) or typeof(r.get("open")) != TYPE_BOOL or typeof(r.get("pending")) != TYPE_BOOL or (r.pending and r.open): return fail("Invalid lock/pose/failed-skill/pending state: "+key)
+		if not r is Dictionary or r.size() != 5 or not r.get("definition") is String or not N.integer(r.get("lock"),0,1000000) or (r.get("failed_skill") != null and not N.integer(r.failed_skill,-1000000,1000000)) or typeof(r.get("open")) != TYPE_BOOL or typeof(r.get("pending")) != TYPE_BOOL or (r.pending and r.open): return fail("Invalid lock/pose/failed-skill/pending state: "+key)
 	var a: Node = _assembly.get_ref()
 	var layout: Dictionary = a.layouts.location_inputs(a.registry,payload.layout)
 	if not layout.ok: return layout

@@ -78,13 +78,13 @@ func break_concealment(actor: String, operation: String, trigger: String) -> Dic
 func magic_relationship_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"] and int(event.modified) > 0 and not event.get("absorbed",false):
+	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap"] and int(event.modified) > 0 and not event.get("absorbed",false):
 		return c.sensing.break_peace(self,event.session,event.target,event.caster)
 	return {"ok":true}
 func release_magic_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease"] and int(event.modified) > 0 and not event.get("absorbed",false): return break_concealment(event.caster,event.operation,"magic")
+	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap","banish"] and int(event.modified) > 0 and not event.get("absorbed",false): return break_concealment(event.caster,event.operation,"magic")
 	return {"ok":true}
 func physical_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -121,7 +121,7 @@ func presentation(scope: String, actor: String) -> Dictionary:
 		if npc.layout_ticket != ticket: continue
 		var pose: Dictionary = c.sensing._pose(id,ticket)
 		if not pose.ok: return pose
-		candidates.append({"id":id,"position":pose.position,"kind":"actor","enemy":npc.enemy,"tags":npc.tags,"magic":not t._states.get(id,{}).is_empty()})
+		candidates.append({"id":id,"position":pose.position,"kind":"actor","enemy":npc.enemy,"tags":npc.tags,"magic":not t._states.get(id,{}).is_empty() or not c.object_spells.souls._marks.get(id,{}).is_empty()})
 	var loot_query: Dictionary = c.world.utility_loot(scope,ticket)
 	if not loot_query.ok: return loot_query
 	candidates.append_array(loot_query.subjects)

@@ -1,0 +1,1260 @@
+{
+  "domain": "magic.objects",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "open",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "open",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "charges": 1,
+            "power": "captured",
+            "recast": "replace"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "lock",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "lock",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "charges": 1,
+            "power": "captured",
+            "recast": "replace"
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "identify",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "identify",
+          "school": "thaumaturgy",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "batch_limit": 64,
+            "knowledge": [
+              "identity",
+              "soul"
+            ],
+            "kinds": [
+              "weapon",
+              "armor",
+              "clothing",
+              "soul-container"
+            ],
+            "enchanted_only": false
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-item",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "create-item",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "choices": [
+              "create-leather-cuirass",
+              "create-leather-gauntlets",
+              "create-leather-greaves",
+              "create-leather-left-pauldron",
+              "create-leather-right-pauldron",
+              "create-leather-helm",
+              "create-leather-boots",
+              "create-chain-cuirass",
+              "create-chain-gauntlets",
+              "create-chain-greaves",
+              "create-chain-left-pauldron",
+              "create-chain-right-pauldron",
+              "create-chain-helm",
+              "create-chain-boots",
+              "create-steel-cuirass",
+              "create-steel-gauntlets",
+              "create-steel-greaves",
+              "create-steel-left-pauldron",
+              "create-steel-right-pauldron",
+              "create-steel-helm",
+              "create-steel-boots",
+              "create-steel-buckler",
+              "create-steel-dagger",
+              "create-steel-longsword",
+              "create-steel-staff",
+              "create-short-bow",
+              "create-arrows",
+              "create-steel-battle-axe",
+              "create-robes"
+            ],
+            "bodies": {
+              "breton": {
+                "male": "male-human",
+                "female": "female-human"
+              },
+              "nord": {
+                "male": "male-human",
+                "female": "female-human"
+              },
+              "high-elf": {
+                "male": "male-elf",
+                "female": "female-elf"
+              },
+              "dark-elf": {
+                "male": "male-elf",
+                "female": "female-elf"
+              },
+              "wood-elf": {
+                "male": "male-elf",
+                "female": "female-elf"
+              },
+              "redguard": {
+                "male": "male-human",
+                "female": "female-human"
+              },
+              "khajiit": {
+                "male": "male-khajiit",
+                "female": "female-khajiit"
+              },
+              "argonian": {
+                "male": "male-argonian",
+                "female": "female-argonian"
+              }
+            },
+            "unit_ms": 60000,
+            "maximum_units": 1000000
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-trap",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "soul-trap",
+          "school": "mysticism",
+          "recipients": "living-others",
+          "save_modifier": 0,
+          "options": {
+            "groups": [
+              "animals",
+              "humanoid",
+              "undead",
+              "daedra"
+            ],
+            "souls": {
+              "ground-humanoid": "soul-ground-humanoid",
+              "dungeon-imp-body": "soul-dungeon-imp-body",
+              "dungeon-orc-shaman-body": "soul-dungeon-orc-shaman-body",
+              "dungeon-rat-body": "soul-dungeon-rat-body",
+              "dungeon-orc-body": "soul-dungeon-orc-body",
+              "dungeon-skeleton-body": "soul-dungeon-skeleton-body",
+              "dungeon-thief-body": "soul-dungeon-thief-body",
+              "dungeon-bat-body": "soul-dungeon-bat-body",
+              "m2-ground-rat": "soul-m2-ground-rat"
+            },
+            "unit_ms": 60000,
+            "alignment": "shared",
+            "maximum_units": 1000000,
+            "maximum_marks": 128,
+            "ai_refresh_units": 1,
+            "no_container": "prevent",
+            "dispellable": true
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-undead",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "banish",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "groups": [
+              "undead"
+            ],
+            "radius": 14.0,
+            "line_of_sight": false
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "dispel-daedra",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "effect",
+        "value": {
+          "action": "banish",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "options": {
+            "groups": [
+              "daedra"
+            ],
+            "radius": 14.0,
+            "line_of_sight": false
+          }
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-cuirass",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather cuirass",
+          "profiles": {
+            "male-human": "dfu-item-102",
+            "male-elf": "dfu-item-102",
+            "male-argonian": "dfu-item-102",
+            "male-khajiit": "dfu-item-102",
+            "female-human": "dfu-item-102",
+            "female-elf": "dfu-item-102",
+            "female-argonian": "dfu-item-102",
+            "female-khajiit": "dfu-item-102"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-gauntlets",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather gauntlets",
+          "profiles": {
+            "male-human": "dfu-item-103",
+            "male-elf": "dfu-item-103",
+            "male-argonian": "dfu-item-103",
+            "male-khajiit": "dfu-item-103",
+            "female-human": "dfu-item-103",
+            "female-elf": "dfu-item-103",
+            "female-argonian": "dfu-item-103",
+            "female-khajiit": "dfu-item-103"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-greaves",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather greaves",
+          "profiles": {
+            "male-human": "dfu-item-104",
+            "male-elf": "dfu-item-104",
+            "male-argonian": "dfu-item-104",
+            "male-khajiit": "dfu-item-104",
+            "female-human": "dfu-item-104",
+            "female-elf": "dfu-item-104",
+            "female-argonian": "dfu-item-104",
+            "female-khajiit": "dfu-item-104"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-left-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather left pauldron",
+          "profiles": {
+            "male-human": "dfu-item-105",
+            "male-elf": "dfu-item-105",
+            "male-argonian": "dfu-item-105",
+            "male-khajiit": "dfu-item-105",
+            "female-human": "dfu-item-105",
+            "female-elf": "dfu-item-105",
+            "female-argonian": "dfu-item-105",
+            "female-khajiit": "dfu-item-105"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-right-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather right pauldron",
+          "profiles": {
+            "male-human": "dfu-item-106",
+            "male-elf": "dfu-item-106",
+            "male-argonian": "dfu-item-106",
+            "male-khajiit": "dfu-item-106",
+            "female-human": "dfu-item-106",
+            "female-elf": "dfu-item-106",
+            "female-argonian": "dfu-item-106",
+            "female-khajiit": "dfu-item-106"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-helm",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather helm",
+          "profiles": {
+            "male-human": "dfu-item-107",
+            "male-elf": "dfu-item-107",
+            "male-argonian": "dfu-item-107",
+            "male-khajiit": "dfu-item-107",
+            "female-human": "dfu-item-107",
+            "female-elf": "dfu-item-107",
+            "female-argonian": "dfu-item-107",
+            "female-khajiit": "dfu-item-107"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-leather-boots",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Leather boots",
+          "profiles": {
+            "male-human": "dfu-item-108",
+            "male-elf": "dfu-item-108",
+            "male-argonian": "dfu-item-108",
+            "male-khajiit": "dfu-item-108",
+            "female-human": "dfu-item-108",
+            "female-elf": "dfu-item-108",
+            "female-argonian": "dfu-item-108",
+            "female-khajiit": "dfu-item-108"
+          },
+          "category": "leather",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-cuirass",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain cuirass",
+          "profiles": {
+            "male-human": "dfu-item-102",
+            "male-elf": "dfu-item-102",
+            "male-argonian": "dfu-item-102",
+            "male-khajiit": "dfu-item-102",
+            "female-human": "dfu-item-102",
+            "female-elf": "dfu-item-102",
+            "female-argonian": "dfu-item-102",
+            "female-khajiit": "dfu-item-102"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "4",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-gauntlets",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain gauntlets",
+          "profiles": {
+            "male-human": "dfu-item-103",
+            "male-elf": "dfu-item-103",
+            "male-argonian": "dfu-item-103",
+            "male-khajiit": "dfu-item-103",
+            "female-human": "dfu-item-103",
+            "female-elf": "dfu-item-103",
+            "female-argonian": "dfu-item-103",
+            "female-khajiit": "dfu-item-103"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-greaves",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain greaves",
+          "profiles": {
+            "male-human": "dfu-item-104",
+            "male-elf": "dfu-item-104",
+            "male-argonian": "dfu-item-104",
+            "male-khajiit": "dfu-item-104",
+            "female-human": "dfu-item-104",
+            "female-elf": "dfu-item-104",
+            "female-argonian": "dfu-item-104",
+            "female-khajiit": "dfu-item-104"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "6",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-left-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain left pauldron",
+          "profiles": {
+            "male-human": "dfu-item-105",
+            "male-elf": "dfu-item-105",
+            "male-argonian": "dfu-item-105",
+            "male-khajiit": "dfu-item-105",
+            "female-human": "dfu-item-105",
+            "female-elf": "dfu-item-105",
+            "female-argonian": "dfu-item-105",
+            "female-khajiit": "dfu-item-105"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "4",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-right-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain right pauldron",
+          "profiles": {
+            "male-human": "dfu-item-106",
+            "male-elf": "dfu-item-106",
+            "male-argonian": "dfu-item-106",
+            "male-khajiit": "dfu-item-106",
+            "female-human": "dfu-item-106",
+            "female-elf": "dfu-item-106",
+            "female-argonian": "dfu-item-106",
+            "female-khajiit": "dfu-item-106"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "4",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-helm",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain helm",
+          "profiles": {
+            "male-human": "dfu-item-107",
+            "male-elf": "dfu-item-107",
+            "male-argonian": "dfu-item-107",
+            "male-khajiit": "dfu-item-107",
+            "female-human": "dfu-item-107",
+            "female-elf": "dfu-item-107",
+            "female-argonian": "dfu-item-107",
+            "female-khajiit": "dfu-item-107"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-chain-boots",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Chain boots",
+          "profiles": {
+            "male-human": "dfu-item-108",
+            "male-elf": "dfu-item-108",
+            "male-argonian": "dfu-item-108",
+            "male-khajiit": "dfu-item-108",
+            "female-human": "dfu-item-108",
+            "female-elf": "dfu-item-108",
+            "female-argonian": "dfu-item-108",
+            "female-khajiit": "dfu-item-108"
+          },
+          "category": "chain",
+          "material": "",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-cuirass",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel cuirass",
+          "profiles": {
+            "male-human": "dfu-item-102",
+            "male-elf": "dfu-item-102",
+            "male-argonian": "dfu-item-102",
+            "male-khajiit": "dfu-item-102",
+            "female-human": "dfu-item-102",
+            "female-elf": "dfu-item-102",
+            "female-argonian": "dfu-item-102",
+            "female-khajiit": "dfu-item-102"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-gauntlets",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel gauntlets",
+          "profiles": {
+            "male-human": "dfu-item-103",
+            "male-elf": "dfu-item-103",
+            "male-argonian": "dfu-item-103",
+            "male-khajiit": "dfu-item-103",
+            "female-human": "dfu-item-103",
+            "female-elf": "dfu-item-103",
+            "female-argonian": "dfu-item-103",
+            "female-khajiit": "dfu-item-103"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-greaves",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel greaves",
+          "profiles": {
+            "male-human": "dfu-item-104",
+            "male-elf": "dfu-item-104",
+            "male-argonian": "dfu-item-104",
+            "male-khajiit": "dfu-item-104",
+            "female-human": "dfu-item-104",
+            "female-elf": "dfu-item-104",
+            "female-argonian": "dfu-item-104",
+            "female-khajiit": "dfu-item-104"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "2",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-left-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel left pauldron",
+          "profiles": {
+            "male-human": "dfu-item-105",
+            "male-elf": "dfu-item-105",
+            "male-argonian": "dfu-item-105",
+            "male-khajiit": "dfu-item-105",
+            "female-human": "dfu-item-105",
+            "female-elf": "dfu-item-105",
+            "female-argonian": "dfu-item-105",
+            "female-khajiit": "dfu-item-105"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-right-pauldron",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel right pauldron",
+          "profiles": {
+            "male-human": "dfu-item-106",
+            "male-elf": "dfu-item-106",
+            "male-argonian": "dfu-item-106",
+            "male-khajiit": "dfu-item-106",
+            "female-human": "dfu-item-106",
+            "female-elf": "dfu-item-106",
+            "female-argonian": "dfu-item-106",
+            "female-khajiit": "dfu-item-106"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-helm",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel helm",
+          "profiles": {
+            "male-human": "dfu-item-107",
+            "male-elf": "dfu-item-107",
+            "male-argonian": "dfu-item-107",
+            "male-khajiit": "dfu-item-107",
+            "female-human": "dfu-item-107",
+            "female-elf": "dfu-item-107",
+            "female-argonian": "dfu-item-107",
+            "female-khajiit": "dfu-item-107"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-boots",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel boots",
+          "profiles": {
+            "male-human": "dfu-item-108",
+            "male-elf": "dfu-item-108",
+            "male-argonian": "dfu-item-108",
+            "male-khajiit": "dfu-item-108",
+            "female-human": "dfu-item-108",
+            "female-elf": "dfu-item-108",
+            "female-argonian": "dfu-item-108",
+            "female-khajiit": "dfu-item-108"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "1",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-buckler",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel buckler",
+          "profiles": {
+            "male-human": "dfu-item-109",
+            "male-elf": "dfu-item-109",
+            "male-argonian": "dfu-item-109",
+            "male-khajiit": "dfu-item-109",
+            "female-human": "dfu-item-109",
+            "female-elf": "dfu-item-109",
+            "female-argonian": "dfu-item-109",
+            "female-khajiit": "dfu-item-109"
+          },
+          "category": "plate",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-dagger",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel dagger",
+          "profiles": {
+            "male-human": "dfu-item-113",
+            "male-elf": "dfu-item-113",
+            "male-argonian": "dfu-item-113",
+            "male-khajiit": "dfu-item-113",
+            "female-human": "dfu-item-113",
+            "female-elf": "dfu-item-113",
+            "female-argonian": "dfu-item-113",
+            "female-khajiit": "dfu-item-113"
+          },
+          "category": "weapon",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-longsword",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel longsword",
+          "profiles": {
+            "male-human": "dfu-item-120",
+            "male-elf": "dfu-item-120",
+            "male-argonian": "dfu-item-120",
+            "male-khajiit": "dfu-item-120",
+            "female-human": "dfu-item-120",
+            "female-elf": "dfu-item-120",
+            "female-argonian": "dfu-item-120",
+            "female-khajiit": "dfu-item-120"
+          },
+          "category": "weapon",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-staff",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel staff",
+          "profiles": {
+            "male-human": "dfu-item-115",
+            "male-elf": "dfu-item-115",
+            "male-argonian": "dfu-item-115",
+            "male-khajiit": "dfu-item-115",
+            "female-human": "dfu-item-115",
+            "female-elf": "dfu-item-115",
+            "female-argonian": "dfu-item-115",
+            "female-khajiit": "dfu-item-115"
+          },
+          "category": "weapon",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-short-bow",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Short bow",
+          "profiles": {
+            "male-human": "dfu-item-129",
+            "male-elf": "dfu-item-129",
+            "male-argonian": "dfu-item-129",
+            "male-khajiit": "dfu-item-129",
+            "female-human": "dfu-item-129",
+            "female-elf": "dfu-item-129",
+            "female-argonian": "dfu-item-129",
+            "female-khajiit": "dfu-item-129"
+          },
+          "category": "weapon",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-arrows",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Arrows",
+          "profiles": {
+            "male-human": "dfu-item-131",
+            "male-elf": "dfu-item-131",
+            "male-argonian": "dfu-item-131",
+            "male-khajiit": "dfu-item-131",
+            "female-human": "dfu-item-131",
+            "female-elf": "dfu-item-131",
+            "female-argonian": "dfu-item-131",
+            "female-khajiit": "dfu-item-131"
+          },
+          "category": "neutral",
+          "material": "",
+          "style": "0",
+          "quantity": 10
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-steel-battle-axe",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Steel battle axe",
+          "profiles": {
+            "male-human": "dfu-item-127",
+            "male-elf": "dfu-item-127",
+            "male-argonian": "dfu-item-127",
+            "male-khajiit": "dfu-item-127",
+            "female-human": "dfu-item-127",
+            "female-elf": "dfu-item-127",
+            "female-argonian": "dfu-item-127",
+            "female-khajiit": "dfu-item-127"
+          },
+          "category": "weapon",
+          "material": "steel",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "create-robes",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "creation-choice",
+        "value": {
+          "label": "Robes",
+          "profiles": {
+            "male-human": "dfu-item-163",
+            "male-elf": "dfu-item-163",
+            "male-argonian": "dfu-item-163",
+            "male-khajiit": "dfu-item-163",
+            "female-human": "dfu-item-200",
+            "female-elf": "dfu-item-200",
+            "female-argonian": "dfu-item-200",
+            "female-khajiit": "dfu-item-200"
+          },
+          "category": "neutral",
+          "material": "",
+          "style": "0",
+          "quantity": 1
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-ground-humanoid",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "ground-humanoid",
+          "label": "Ground humanoid",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-imp-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-imp-body",
+          "label": "Dungeon imp body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-orc-shaman-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-orc-shaman-body",
+          "label": "Dungeon orc shaman body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-rat-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-rat-body",
+          "label": "Dungeon rat body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-orc-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-orc-body",
+          "label": "Dungeon orc body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-skeleton-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-skeleton-body",
+          "label": "Dungeon skeleton body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-thief-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-thief-body",
+          "label": "Dungeon thief body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-bat-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-bat-body",
+          "label": "Dungeon bat body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    },
+    {
+      "id": "soul-m2-ground-rat",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "m2-ground-rat",
+          "label": "M2 ground rat",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "Approved MAGIC-027; read-only DFU 1.1.1 Open/Lock/Identify/CreateItem/SoulTrap/DispelUndead/DispelDaedra behavioral reference",
+          "license": "Project-authored configuration; DFU MIT behavioral reference",
+          "difference": "Replaceable native review costs/settings; direct deferred Identify debit; cancelable creation; durable quest-safe banishment; original source files unchanged"
+        }
+      }
+    }
+  ]
+}

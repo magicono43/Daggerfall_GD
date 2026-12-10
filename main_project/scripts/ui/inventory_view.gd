@@ -39,6 +39,8 @@ func _name(record: Dictionary) -> String:
 	return _name_facts(record).name
 
 func _name_facts(record: Dictionary) -> Dictionary:
+	var utility: Dictionary = shell.core.items.utility.disclosure(record)
+	if utility.ok and utility.get("applicable",false): return {"ok":true,"base":utility.name,"name":utility.name,"material":""}
 	var definitions: RefCounted = shell.core.items.definitions
 	var text: RefCounted = shell.host.controller.providers.presentation
 	var epoch := JSON.stringify([context.get("session"),definitions.content_ticket(),text.locale if text != null else "en",text.generation if text != null else 0])

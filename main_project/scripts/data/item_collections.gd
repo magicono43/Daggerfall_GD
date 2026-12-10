@@ -4,7 +4,7 @@ const DOMAIN := "item.collections"
 const VERSION := "item-collections-v1"
 const Paths = preload("res://scripts/mod/package_library.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
-const TYPES := ["ingredient","potion","book","gold","arrow","oil","weapon","armor","clothing","spellbook"]
+const TYPES := ["ingredient","potion","book","gold","arrow","oil","weapon","armor","clothing","spellbook","soul-container"]
 const RESTRICTIONS := ["equipped","quest","enchanted","summoned"]
 var _sealed := false
 var _providers := {"builtin.ordinary-v1":["exact-per-unit-v1"]}
@@ -24,7 +24,9 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String:
 	return "" if path == "policies" else "Collection policies required."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/items","file":"collections.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/collections.json")}]
+	var result := []
+	for file in ["collections.json","object_collections.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func fields_valid(fields: Variant) -> bool:
@@ -37,6 +39,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema/provenance required."
 	if v.get("kind") == "type":
 		if v.size() != 10 or typeof(v.get("eligible")) != TYPE_BOOL or not N.integer(v.get("cap"),0,2147483647) or v.get("representation") != "homogeneous-per-unit-v1" or not fields_valid(v.get("contents")) or not v.get("restrictions") is Array or not v.get("provider") is String: return "Complete supported type contract required."
+		if id == "soul-container" and (v.eligible or int(v.cap) != 1 or not v.contents.is_empty() or not v.restrictions.is_empty() or v.provider != "builtin.ordinary-v1" or v.get("state_rule") != "exact-per-unit-v1"): return "Soul contents require the qualified individual ITEM owner; generic stacking has no soul allocation adapter."
 		var seen := {}
 		for restriction in v.restrictions:
 			if restriction not in RESTRICTIONS or seen.has(restriction): return "Unknown/duplicate restriction override."

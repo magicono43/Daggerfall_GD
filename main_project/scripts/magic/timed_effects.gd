@@ -631,7 +631,7 @@ func drain_retirements() -> Dictionary:
 func disclosed_effects_revision(scope: String, actor: String) -> int:
 	if scope != _scope or actor != _core.get_ref().player_actor: return -1
 	var clock: Dictionary = _core.get_ref().calendar.query()
-	var stamp := [_revision,_core.get_ref().conditions.disclosed_effects_revision(scope,actor),int(clock.timestamp)/1000]
+	var stamp := [_revision,_core.get_ref().conditions.disclosed_effects_revision(scope,actor),_core.get_ref().object_spells.prepared_projection(),int(clock.timestamp)/1000]
 	if stamp != _hud_stamp:
 		_hud_stamp = stamp; _hud_revision = (_hud_revision+1)%1000000000
 	return _hud_revision
@@ -682,6 +682,9 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		if not groups.has(key): groups[key] = {"id":key,"label":hud_label(r.source.label),"icon":"","compact":true,"components":[]}
 		groups[key].components.append({"id":r.id,"label":r.attribute.capitalize(),"lifetime":("+" if r.kind == "bonus" else "−")+str(r.remaining)+("; until source ends" if r.kind == "bonus" else "; healable" if r.healable else "; protected"),"effective":true,"suppressed":false,"warning":false})
 	var disclosed: Array = groups.values()
+	for action: String in c.object_spells._prepared:
+		var r: Dictionary = c.object_spells._prepared[action]
+		disclosed.append({"id":r.id,"label":action.capitalize()+" prepared","icon":"","compact":true,"components":[{"id":r.id,"label":action.capitalize(),"lifetime":str(r.charges)+" charge(s); activate a door; Abort Spell cancels","effective":true,"suppressed":false,"warning":false}]})
 	var condition_view: Dictionary = c.conditions.disclosed_effects(scope,actor)
 	disclosed.append_array(condition_view.get("groups",[]))
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":disclosed}

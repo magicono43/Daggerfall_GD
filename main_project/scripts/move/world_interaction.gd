@@ -43,7 +43,8 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	if owner == null or not _current(t,selected == "info"): return result("blocked","The mechanism changed.")
 	if selected != "info" and not _access(t).ok: return result("blocked","Required door access is unavailable.")
 	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
-	var outcome: Dictionary = owner.activate(self,t,selected)
+	var outcome: Dictionary = _core.get_ref().object_spells.door(self,t,selected)
+	if outcome.ok and outcome.kind == "not-applicable": outcome = owner.activate(self,t,selected)
 	_mechanism_request.clear()
 	var semantic := "mechanism."+str(outcome.get("kind","result"))
 	var current: Dictionary = owner.projection(t.key)

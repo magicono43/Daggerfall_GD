@@ -21,7 +21,7 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v3"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v5"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v5"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
@@ -33,6 +33,8 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":preload("res://scripts/magic/timed_native.gd").VERSION,"required":false,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/recall"] = {"owner":core.recall,"schema":"magic-recall-native-v1","required":true,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/conditions"] = {"owner":core.conditions.persistence,"schema":"ordinary-conditions-native-v1","required":true,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/object-spells"] = {"owner":core.object_spells.persistence,"schema":"magic-objects-native-v1","required":true,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/item-utility"] = {"owner":core.items.utility.persistence,"schema":"item-utility-native-v1","required":true,"recovery":"","consequence":""}
 	return profile
 
 func save_completion_validate(request: Dictionary) -> Dictionary:
@@ -76,7 +78,8 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 			if phase != "strike" or not declared.ok or declared.record.value.get("provider") != "magic.condition-contact-v1" or not lifecycle().conditions.physical_supported(id).ok: return unavailable("Required physical effect phase lacks its qualified native MAGIC contact owner.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
-		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty() or possession.state.expiry != 0: return unavailable("Required item quest, effect, binding or expiry owner is unsupported.")
+		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
+		if possession.state.expiry != 0 and (not p.has("base/item-utility") or not lifecycle().items.utility.qualified_record(possession)): return unavailable("Temporary possession requires its exact qualified ITEM expiry owner.")
 	for entry: Dictionary in character.records.values():
 		if (not entry.record.required_sources.is_empty() and (not entry.record.has("magic_modifiers") or not entry.record.required_sources is Dictionary or entry.record.required_sources.keys() != ["magic-timed"])) or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")
 		if entry.record.get("activity",{}).get("interval_owner","") not in ["","native-local-motion"]: return unavailable("Required retained activity interval provider is unsupported.")

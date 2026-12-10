@@ -1,6 +1,8 @@
 extends RefCounted
 ## Read-only physical disclosure. No generic macro execution or hidden state.
 static func describe(view: RefCounted, record: Dictionary, compact := false) -> String:
+	var utility: Dictionary = view.shell.core.items.utility.disclosure(record)
+	if utility.ok and utility.get("applicable",false): return utility.info
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		var unit: Dictionary = view.shell.host.controller.providers.presentation.phrase(display.record.value.unit_label) if display.ok else {"ok":false}

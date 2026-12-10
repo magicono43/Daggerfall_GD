@@ -89,6 +89,15 @@ func bundles(scope: String, actor: String) -> Dictionary:
 		if not groups.has(key): groups[key] = {"id":key,"label":r.source.label if r.source.caster == actor else "External magical effect","caster":r.source.caster,"level":int(r.source.level),"components":[]}
 		if groups[key].caster != r.source.caster or groups[key].level != int(r.source.level): return fail("Mixed source provenance within one dispellable bundle.")
 		groups[key].components.append(r.id)
+	var souls: Dictionary = c.object_spells.souls.dispellable(actor)
+	if not souls.ok: return souls
+	for r: Dictionary in souls.marks:
+		var key: String = r.bundle
+		if not groups.has(key):
+			var spell: Dictionary = c.magic.definition(r.spell)
+			groups[key] = {"id":key,"label":spell.spell.name if spell.ok and r.caster == actor else "External magical effect","caster":r.caster,"level":int(r.level),"components":[]}
+		if groups[key].caster != r.caster or groups[key].level != int(r.level): return fail("Mixed source provenance within one soul bundle.")
+		groups[key].components.append(r.id)
 	var ids: Array = groups.keys(); ids.sort()
 	var result := []
 	for id: String in ids: groups[id].components.sort(); result.append(groups[id])
@@ -125,6 +134,9 @@ func remove(scope: String, actor: String, operation: String, ids: Array) -> Dict
 	_removing = request
 	var r: Dictionary = c.timed_effects.remove_contributions(self,request)
 	if not r.ok: return r
+	var souls: Dictionary = c.object_spells.souls.remove_selected(self,request)
+	if not souls.ok: return souls
+	r.removed.append_array(souls.removed)
 	var released: Dictionary = c.timed_effects.release_removal(self,request)
 	if not released.ok: return released
 	_removing.clear(); return r

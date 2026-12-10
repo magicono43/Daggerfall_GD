@@ -1,3 +1,21 @@
+## 2026-12-10 remaining utility spells and mod review
+
+After all owned launchers returned and ordinary non-elevated engine/decoder
+inventory was empty, removed14 reproducible shader-cache directories from49
+exact owned inactive roots:89 files /11,998,664 logical bytes. All unique mod,
+settings/native inputs, source/fixture identities, original failure reports/logs
+and reviewed captures remain in place. Independent verification checked all1,602
+retained file hashes /15,170,102 logical bytes and absent cache targets. These
+counts exclude the small separate audit directory; allocation is unmeasured.
+
+Written plans, exact containment/no-reparse checks and native PowerShell literal
+paths guarded removal. No copied project/full build/export was created or retained;
+unrelated roots, real player storage, source/reference/base/external data and
+installed tools were excluded. See the
+[delivery ledger](evidence/MAGIC-OBJECTS-2026-12-10.md) and
+`main_project/tests/.runs/magic-objects-dev/{cleanup-plan,cleanup,cleanup-verification}.json`.
+Comprehensive/export and parent acceptance gates remain deferred.
+
 ## 2026-12-10 resource/stat effects and ordinary conditions
 
 The [combined increment ledger](evidence/MAGIC-RESOURCES-CONDITIONS-2026-12-10.md)
