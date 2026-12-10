@@ -111,7 +111,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	await pointer(view._icon_button.get_global_rect().get_center())
 	check("actual icon click opens picker",true,view.modal() and not view._icon_edit.is_empty())
 	if not view.modal(): return result()
-	check("all supported cells are offered",Magic.SPELL_ICON_COUNT+2,view._popup_buttons.size())
+	check("all supported classic cells are offered",Magic.SPELL_ICON_COUNT,view._popup.choice_buttons.size())
 	check("icon picker fits actual viewport",true,inside_popup(view))
 	check("popup blocks underlying delete",true,view.buttons.forget.disabled)
 	if stage == "appearance-mod":

@@ -6,13 +6,14 @@ const VERSION := "magic-definitions-v1"
 const Inputs = preload("res://scripts/data/item_spell_inputs.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
+const Icons = preload("res://scripts/data/spell_icons.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const TARGETS := ["self","touch","projectile","area-self","area-range"]
 const TIMED_PROVIDERS := ["magic.timed-fortify","magic.timed-paralysis","magic.timed-silence","magic.timed-free-action","magic.timed-regeneration","magic.timed-damage-over-time"]
 const ELEMENTS := ["fire","cold","poison","shock","magic"]
 # Supported stock icon-atlas choices. Wider source icon values remain optional
 # presentation metadata; this does not reinterpret them as another atlas cell.
-const SPELL_ICON_COUNT := 69
+const SPELL_ICON_COUNT := Icons.CLASSIC_COUNT
 var _ticket := -1
 var _index := {}
 var _pending := {}
@@ -88,7 +89,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if not keys(m,["type","subtype","variant"]) or not N.integer(m.type,0,127) or not N.integer(m.subtype,-1,127) or m.variant not in v.variants: return "Explicit signed classic mapping/variant required."
 		"spell":
 			if not keys(v,["schema","kind","name","variant","target","element","icon","effects","provenance"]): return "Complete native spell required."
-			if not v.name is String or v.name.is_empty() or not IDs.valid_id(v.variant) or v.target not in TARGETS or v.element not in ELEMENTS or not N.integer(v.icon,0,65535) or not v.effects is Array or v.effects.is_empty(): return "Nonempty native spell/settings required."
+			if not v.name is String or v.name.is_empty() or not IDs.valid_id(v.variant) or v.target not in TARGETS or v.element not in ELEMENTS or not Icons.choice(v.icon,true) or not v.effects is Array or v.effects.is_empty(): return "Nonempty native spell/settings required."
 			for e in v.effects:
 				if not keys(e,["effect","variant","settings"]) or not IDs.valid_id(e.effect) or not IDs.valid_id(e.variant) or not e.settings is Dictionary: return "Complete ordered native components required."
 		"policy":

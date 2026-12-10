@@ -294,6 +294,8 @@ func details() -> void:
 	set_ink(_magicka,"%d/%d" % [vital.current.magicka,vital.maximum.magicka] if vital.ok else "")
 	_magicka.visible = profile.fields.has("magicka") # Legacy layouts retain their original full-width name field.
 	for image in _icons.values(): image.texture = null
+	_icon_button.text = ""
+	_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
 	_icon_button.disabled = intent.is_empty()
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",10); _details.add_child(lines)
 	if intent.is_empty():
@@ -302,7 +304,15 @@ func details() -> void:
 		var spell: Dictionary = intent.settings
 		set_ink(_name,spell.name)
 		var art: RefCounted = shell.host.controller.providers.spellbook_art
-		_icons.icon.texture = art.icon("icon",int(_rows[_row_indexes[selected]].icon)); _icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
+		var chosen: Variant = _rows[_row_indexes[selected]].icon
+		var icon_art: Dictionary = art.spell_icon(chosen)
+		_icons.icon.texture = icon_art.get("texture")
+		_icon_button.text = "" if icon_art.ok else "?"
+		_icon_button.add_theme_font_override("font",font_for("?")); _icon_button.add_theme_font_size_override("font_size",7)
+		_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon") if icon_art.ok else copy("labels.missing_icon","Spell icon unavailable; choose another icon.")
+		if chosen is Dictionary: _icon_button.tooltip_text += "\n"+chosen.pack+" / "+chosen.icon
+		_icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
+		_icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
 		_icons.target.tooltip_text = spell.target; _icons.element.tooltip_text = spell.element
 		for e: Dictionary in spell.effects:
 			var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e)
@@ -383,7 +393,7 @@ func prepare_popup() -> void:
 		if active() and generation == _generation and epoch == _popup_epoch and modal() and _confirm.is_empty(): dismiss())
 func choose_icon() -> void:
 	if not active() or modal() or intent.is_empty(): return
-	_icon_edit = {"intent":intent.duplicate(true),"expected":int(_rows[_row_indexes[selected]].icon)}
+	_icon_edit = {"intent":intent.duplicate(true),"expected":preload("res://scripts/data/spell_icons.gd").canonical(_rows[_row_indexes[selected]].icon)}
 	prepare_popup()
 	var generation := _generation; var epoch := _popup_epoch; var exact := _icon_edit.duplicate(true)
 	var apply := func(icon: Variant):
@@ -395,10 +405,26 @@ func choose_icon() -> void:
 	var cancel := func():
 		if active() and generation == _generation and epoch == _popup_epoch and _icon_edit == exact and modal(): dismiss()
 	_popup = preload("res://scripts/ui/spellbook_icon_picker.gd").build(self,apply,cancel)
-	for button: Button in _popup.find_children("*","Button",true,false): _popup_buttons[str(button.name)] = button
-	var index: int = _icon_edit.expected
-	var initial: Button = _popup_buttons.get("icon-"+str(index),_popup_buttons["default"])
-	initial.grab_focus()
+	index_icon_picker()
+	_popup.focus_choice()
+func index_icon_picker() -> void:
+	_popup_buttons.clear()
+	if not is_instance_valid(_popup): return
+	for button: Button in _popup.find_children("*","Button",true,false):
+		if not button.is_queued_for_deletion(): _popup_buttons[str(button.name)] = button
+## Callbacks live on this persistent view, with a weak picker and page scope.
+## A delayed UI callback after popup destruction is a harmless rejection.
+func icon_picker_action(picker: Control, epoch: int, callback: Callable) -> Callable:
+	var weak: WeakRef = weakref(picker)
+	return func():
+		var window: Control = weak.get_ref()
+		if not is_instance_valid(window) or not active() or _popup != window or window.is_queued_for_deletion() or (epoch >= 0 and window._epoch != epoch): return
+		callback.call()
+func icon_pack_action(picker: Control) -> Callable:
+	var weak: WeakRef = weakref(picker)
+	return func(index: int):
+		var window: Control = weak.get_ref()
+		if is_instance_valid(window) and active() and _popup == window and not window.is_queued_for_deletion(): window.select_pack(index)
 func inspect_effect(index: int) -> void:
 	if not active() or modal() or intent.is_empty() or index < 0 or index >= intent.settings.effects.size(): return
 	var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,intent.settings.effects[index])
@@ -462,6 +488,7 @@ func route(event: InputEvent) -> bool:
 	if v.kind in ["button","trigger"]:
 		var ui: String = shell.host.controller.controls.resolve_ui(v.kind,v.code)
 		if not ui.is_empty(): action = ui
+	if modal() and not _icon_edit.is_empty() and _popup.pack_selector.get_popup().visible: return false
 	if action in ["ui_back","spellbook"] or (v.kind == "key" and v.code == KEY_ESCAPE): back(); return true
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if modal():
@@ -492,6 +519,7 @@ func route(event: InputEvent) -> bool:
 		return true
 	return false
 func route_icon_picker(event: InputEvent, physical: Dictionary, action: String, focused: Control) -> bool:
+	if _popup.pack_selector.get_popup().visible: return false
 	if action == "ui_confirm" or (physical.kind == "key" and physical.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
 		if focused is Button and focused in _popup_buttons.values(): focused.pressed.emit()
 		return true
@@ -499,18 +527,10 @@ func route_icon_picker(event: InputEvent, physical: Dictionary, action: String, 
 	if physical.kind == "key": side = {KEY_UP:SIDE_TOP,KEY_DOWN:SIDE_BOTTOM,KEY_LEFT:SIDE_LEFT,KEY_RIGHT:SIDE_RIGHT}.get(physical.code,-1)
 	elif physical.kind == "button": side = {JOY_BUTTON_DPAD_UP:SIDE_TOP,JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM,JOY_BUTTON_DPAD_LEFT:SIDE_LEFT,JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}.get(physical.code,-1)
 	if side >= 0 and focused != null:
-		if str(focused.name).begins_with("icon-"):
-			var columns: int = preload("res://scripts/ui/spellbook_icon_picker.gd").COLUMNS
-			var index: int = str(focused.name).trim_prefix("icon-").to_int()
-			var next: int = index+{SIDE_LEFT:-1,SIDE_RIGHT:1,SIDE_TOP:-columns,SIDE_BOTTOM:columns}[side]
-			if next >= Data.SPELL_ICON_COUNT and side == SIDE_BOTTOM: _popup_buttons["default"].grab_focus()
-			else: _popup_buttons["icon-"+str(clampi(next,0,Data.SPELL_ICON_COUNT-1))].grab_focus()
-			return true
-		var next: Control = focused.find_valid_focus_neighbor(side)
-		if next != null and _popup.is_ancestor_of(next): next.grab_focus()
+		_popup.navigate(side,focused)
 		return true
 	if physical.kind == "key" and physical.code == KEY_TAB:
-		var choices: Array = _popup_buttons.values(); var index: int = choices.find(focused)
+		var choices: Array = _popup_buttons.values().filter(func(button: Button): return not button.disabled and button.focus_mode != Control.FOCUS_NONE); var index: int = choices.find(focused)
 		choices[posmod(index+(-1 if event.shift_pressed else 1),choices.size())].grab_focus()
 		return true
 	return physical.kind != "mouse"

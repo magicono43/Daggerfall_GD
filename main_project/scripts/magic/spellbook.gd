@@ -4,6 +4,7 @@ extends RefCounted
 const Data = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const IDs = preload("res://scripts/item/identity_allocator.gd")
+const Icons = preload("res://scripts/data/spell_icons.gd")
 var _core: WeakRef
 var definitions: RefCounted
 var persistence: RefCounted
@@ -97,7 +98,7 @@ func browse(scope: String, actor: String) -> Dictionary:
 		var read: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"summary","id":entry.spell})
 		if not read.ok: return read # Required knowledge is a recovery failure, never a grey reduced spell.
 		if read.fingerprint != entry.fingerprint: return fail("incompatible_spell","Required learned settings changed; content recovery is required.")
-		rows.append({"id":id,"spell":entry.spell,"name":read.name,"variant":entry.variant,"source":entry.source.duplicate(true),"revision":entry.revision,"controlled":read.controlled,"icon":entry.get("icon",entry.settings.icon)})
+		rows.append({"id":id,"spell":entry.spell,"name":read.name,"variant":entry.variant,"source":entry.source.duplicate(true),"revision":entry.revision,"controlled":read.controlled,"icon":Icons.canonical(entry.get("icon",entry.settings.icon))})
 	return {"ok":true,"session":scope,"actor":actor,"content":definitions.content_ticket(),"revision":s.revision,"entries":rows,"access":access(scope,actor)}
 func revision(scope: String, actor: String) -> Dictionary:
 	if not _current(scope,actor): return fail("stale_magic","Current actor/session required.")
@@ -153,17 +154,20 @@ func move(intent: Dictionary, direction: int) -> Dictionary:
 ## Current per-entry appearance, not a mutation of the resolved spell/settings.
 ## The expected icon guards an open picker against another current edit. No
 ## gameplay entry revision, readiness, paid cast or definition fingerprint changes.
-func set_icon(intent: Dictionary, expected: int, icon: Variant) -> Dictionary:
+func set_icon(intent: Dictionary, expected: Variant, icon: Variant) -> Dictionary:
 	var checked := validate(intent)
 	if not checked.ok: return checked
 	if not _handoff.is_empty(): return fail("busy","A selection handoff is active.")
-	if icon != null and not Data.N.integer(icon,0,Data.SPELL_ICON_COUNT-1): return fail("invalid_spell_icon","A supported spell icon is required.")
+	if not Icons.choice(expected,true) or (icon != null and not Icons.choice(icon)): return fail("invalid_spell_icon","A supported spell icon is required.")
+	if icon is Dictionary:
+		var known: Dictionary = definitions.point_query(Icons.DOMAIN,{"op":"icon","pack":icon.pack,"icon":icon.icon})
+		if not known.ok: return known
 	var s := _state(intent.actor); var e: Dictionary = s.entries[intent.entry]
-	if int(e.get("icon",e.settings.icon)) != expected: return fail("stale_spell_icon","The selected entry's icon changed. Open its picker again.")
-	var before: int = e.get("icon",e.settings.icon)
-	if icon == null or int(icon) == int(e.settings.icon): e.erase("icon")
-	else: e["icon"] = int(icon) # New durable keys are JSON strings, never StringName.
-	var changed: bool = before != int(e.get("icon",e.settings.icon))
+	if not Icons.same(e.get("icon",e.settings.icon),expected): return fail("stale_spell_icon","The selected entry's icon changed. Open its picker again.")
+	var before: Variant = Icons.canonical(e.get("icon",e.settings.icon))
+	if icon == null or Icons.same(icon,e.settings.icon): e.erase("icon")
+	else: e["icon"] = Icons.canonical(icon) # Detached JSON string keys, never StringName.
+	var changed: bool = not Icons.same(before,e.get("icon",e.settings.icon))
 	if changed: s.revision += 1; _actors[intent.actor] = s
 	return {"ok":true,"changed":changed}
 func forget(intent: Dictionary, confirmed: bool) -> Dictionary:

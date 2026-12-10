@@ -11,6 +11,7 @@ var presentation: RefCounted # Explicitly enabled; legacy compositions keep thei
 var preferences: RefCounted
 var media: RefCounted
 var spell_cues: RefCounted
+var spell_icons: RefCounted
 var media_preferences: RefCounted
 var local_audio_preferences := preload("res://scripts/av/local_audio_preferences.gd").new()
 var combat_preferences := preload("res://scripts/av/combat_preferences.gd").new()
@@ -164,6 +165,9 @@ func enable_item_spell_inputs() -> Dictionary:
 	return register_content_adapter(candidate,"",[])
 
 func enable_magic_selection() -> Dictionary:
+	spell_icons = preload("res://scripts/data/spell_icons.gd").new(); spell_icons.media = media
+	var icon_registration := register_content_adapter(spell_icons,"",[])
+	if not icon_registration.ok: return icon_registration
 	magic_data = preload("res://scripts/magic/definitions.gd").new()
 	magic_data.enable_health_families()
 	var registered := register_content_adapter(magic_data,"",[])
@@ -247,6 +251,7 @@ func enable_media_replacements() -> Dictionary:
 	if registered.ok:
 		media = candidate
 		if spell_cues != null: spell_cues.media = candidate
+		if spell_icons != null: spell_icons.media = candidate
 		if layouts != null: layouts.media = candidate
 		media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate
@@ -429,6 +434,7 @@ func dispose() -> void:
 	spellbook_views.dispose()
 	if spellbook_art != null: spellbook_art.dispose()
 	if magic_data != null: magic_data.dispose()
+	if spell_icons != null: spell_icons.dispose()
 	hud_views.dispose()
 	inventory_views.dispose()
 	if media != null: media.dispose()

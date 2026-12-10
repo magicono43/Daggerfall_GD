@@ -1,5 +1,13 @@
 # Modding the delivered spell systems
 
+Custom spell icon packs now use `data.spell-icon-pack-v1` /
+`ui.spell-icons/packs`, with stable pack/local IDs, normal image exports and
+validated atlas grids. See [complete authoring examples](SPELL_ICON_PACKS.md).
+The picker supports pack selection and paging beyond the classic69 cells.
+Personal custom choices survive reorder/restart and remain optional cosmetic
+references when packs are removed. Earlier bounded-atlas-only statements below
+describe the previous delivered iteration; the classic target still has69 cells.
+
 These are DATA contributions. Keep original/classic files read-only. Declare the
 corresponding capability and contribution files in the package manifest. Normal
 resolution is shipped content → enabled packages in resolved order → captured

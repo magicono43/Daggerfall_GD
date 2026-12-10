@@ -1,3 +1,21 @@
+## 2026-12-10 custom spell icon packs
+
+Compacted11 exact owned inactive roots after all owned launchers returned and
+ordinary non-elevated engine/decoder inventory was empty. Removed141 disposable
+files /3,657,410 logical bytes after verifying129 archived input members and103
+retained evidence hashes. Independent archive/evidence/absence and scoped-source
+checks passed. Post-compaction:124 files /4,634,749 logical bytes /4,771,112
+allocated unique bytes, excluding the small separate audit. No full build/export
+remains. Original failures, source/fixture/mod/settings/native inputs, reports/logs
+and reviewed captures remain.
+
+Written plans, exact containment and no-reparse checks guarded native PowerShell
+removal. Unrelated roots, real player storage, project/reference/base/external data
+and installed tools were excluded; no global/historical scan was repeated. See
+the [custom-pack ledger](evidence/SPELL-ICON-PACKS-2026-12-09.md) and
+`main_project/tests/.runs/spell-icon-packs-dev/{cleanup-plan,cleanup,verification}.json`.
+Visual acceptance, comprehensive/export and parent gates remain open.
+
 ## 2026-12-09 spellbook appearance and editable icons
 
 Compacted13 exact owned inactive roots after all owned launchers returned.

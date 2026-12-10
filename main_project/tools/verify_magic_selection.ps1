@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','logic','mod','invalid','native','review','polish','polish-mod','polish-small','appearance','appearance-mod','appearance-invalid','appearance-native','appearance-reader')][string]$Stage='preview',
+    [ValidateSet('preview','logic','mod','invalid','native','review','polish','polish-mod','polish-small','appearance','appearance-mod','appearance-invalid','appearance-native','appearance-reader','packs','packs-invalid','packs-native','packs-reader','packs-missing','packs-scale')][string]$Stage='preview',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -16,11 +16,11 @@ foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICO
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/magic_selection_cases.gd","$project/tests/spellbook_polish_cases.gd","$project/tests/spellbook_appearance_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/magic_selection_cases.gd","$project/tests/spellbook_polish_cases.gd","$project/tests/spellbook_appearance_cases.gd","$project/tests/spell_icon_pack_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'appearance-native'){@('appearance-native','appearance-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'appearance-native'){@('appearance-native','appearance-reader')}elseif($Stage -eq 'packs-native'){@('packs-native','packs-reader','packs-missing')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-selection-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock spellbook / affected controls'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

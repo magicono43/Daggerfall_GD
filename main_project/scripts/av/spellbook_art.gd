@@ -1,5 +1,6 @@
 extends "res://scripts/av/creation_art.gd"
 var _voices := {}
+var _pack_textures := {} # Realized immutable exports, released at AV disposal.
 var preferences: RefCounted
 var submissions := {"open":0,"edit":0,"close":0}
 # Text already painted in SPBK00I0.IMG, in its 259x164 logical image space.
@@ -16,7 +17,7 @@ func caption_in_frame(frame: Dictionary, id: String, geometry: Array, caption: S
 func dispose() -> void:
 	for voice in _voices.values():
 		if is_instance_valid(voice): voice.stop(); voice.queue_free()
-	_voices.clear(); preferences = null; super.dispose()
+	_voices.clear(); _pack_textures.clear(); preferences = null; super.dispose()
 func declare(providers: RefCounted) -> Dictionary:
 	classic = providers.classic; media = providers.media; definitions = providers.definitions; preferences = providers.local_audio_preferences
 	for entry in [["frame","SPBK00I0.IMG"],["icons","ICON00I0.IMG"],["symbols","MASK04I0.IMG"]]:
@@ -44,3 +45,23 @@ func icon(kind: String, index: int) -> Texture2D:
 	var rect := Rect2((index%20)*16,(index/20)*16,16,16) if kind == "icon" else Rect2(0 if kind == "target" else 24,index*16,24 if kind == "target" else 16,16)
 	var ratio: Vector2 = r.texture.get_size()/logical
 	var atlas := AtlasTexture.new(); atlas.atlas = r.texture; atlas.region = Rect2(rect.position*ratio,rect.size*ratio); return atlas
+func spell_icon(choice: Variant) -> Dictionary:
+	var Icons = preload("res://scripts/data/spell_icons.gd")
+	if not Icons.choice(choice,true): return {"ok":false,"kind":"invalid_spell_icon"}
+	if not choice is Dictionary:
+		var texture := icon("icon",int(choice))
+		return {"ok":true,"texture":texture,"label":""} if texture != null else {"ok":false,"kind":"unavailable_spell_icon"}
+	var read: Dictionary = definitions.point_query(Icons.DOMAIN,{"op":"icon","pack":choice.pack,"icon":choice.icon})
+	if not read.ok: return read
+	var value: Dictionary = read.value
+	var key := JSON.stringify([read.content,value.atlas])
+	if not _pack_textures.has(key):
+		var selected: Dictionary = media.export_resource(value.atlas.provider,value.atlas.key,"image")
+		if not selected.ok: return selected
+		var resource: Dictionary = selected.resource
+		var image := Image.create_from_data(resource.width,resource.height,false,Image.FORMAT_RGBA8,resource.rgba)
+		_pack_textures[key] = ImageTexture.create_from_image(image)
+	var texture: Texture2D = _pack_textures[key]
+	var cell := texture.get_size()/Vector2(value.columns,value.rows)
+	var atlas := AtlasTexture.new(); atlas.atlas = texture; atlas.region = Rect2(Vector2(value.cell[0],value.cell[1])*cell,cell)
+	return {"ok":true,"texture":atlas,"label":value.label,"pack_label":value.pack_label}

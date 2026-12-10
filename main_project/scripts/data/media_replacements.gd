@@ -153,6 +153,14 @@ func validate_references(resources: Dictionary) -> Array:
 				issues.append({"source":id,"reason":reason,"token":source.token,"omittable":not str(source.provider).begins_with("@shipped/")})
 	return issues
 
+## Narrow reference-validation seam. Reuses the already decoded candidate image;
+## neither RGBA bytes nor a mutable cache record escape to another DATA adapter.
+func candidate_image_extent(ticket: int, id: String, record: Dictionary) -> Dictionary:
+	if ticket != _generation or record.get("value",{}).get("type") != "image" or not record.has("fields"): return {"ok":false}
+	var descriptor := _descriptor(record.value,record.fields,id)
+	if not _source_keys.has(descriptor) or not _cache.has(_source_keys[descriptor]): return {"ok":false}
+	var decoded: Dictionary = _cache[_source_keys[descriptor]]
+	return {"ok":true,"width":decoded.width,"height":decoded.height}
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_records = {}
 	for key: String in resources:

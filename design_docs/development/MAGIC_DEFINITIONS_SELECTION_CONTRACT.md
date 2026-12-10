@@ -1,5 +1,15 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**Custom icon packs, 2026-12-09:** `ui.spell-icons/packs` adds stable pack/local
+icon IDs, image-export grid validation, normal mod/loose precedence and bounded
+point/page reads. The stock selector includes pack selection and paging. Optional
+learned appearance in native v3 accepts classic integers or stable custom refs;
+missing cosmetic packs retain identity with unavailable-art disclosure. MAGIC
+keeps gameplay intent/settings unchanged and validates new selections against
+published icons. AV owns shared atlas realization; UI popup/page callbacks are
+weak and scoped. See the [implementation/mod-review ledger](evidence/SPELL-ICON-PACKS-2026-12-09.md)
+and [authoring guide](../../main_project/content/magic/SPELL_ICON_PACKS.md).
+
 **Appearance/icon follow-up, 2026-12-09:** Palette-zero classic frame gaps are
 transparent and ItemList guides have no ink. Optional validated `row_colors`
 provides DFU contextual states/affordability blending, preserving older profiles.

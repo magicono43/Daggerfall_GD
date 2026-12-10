@@ -3,6 +3,10 @@ text-catalog-v1,text-token-v1,spellbook,en,labels.choose_icon,add,en,false,false
 text-catalog-v1,text-token-v1,spellbook,en,labels.icon_number,add,en,false,false,index:string:plain,false,Spell icon {index}
 text-catalog-v1,text-token-v1,spellbook,en,labels.default_icon,add,en,false,false,,false,Default icon
 text-catalog-v1,text-token-v1,spellbook,en,labels.cancel,add,en,false,false,,false,Cancel
+text-catalog-v1,text-token-v1,spellbook,en,labels.classic_icons,add,en,false,false,,false,Classic icons
+text-catalog-v1,text-token-v1,spellbook,en,labels.missing_icon,add,en,false,false,,false,Spell icon unavailable; choose another icon.
+text-catalog-v1,text-token-v1,spellbook,en,labels.previous_icons,add,en,false,false,,false,<
+text-catalog-v1,text-token-v1,spellbook,en,labels.next_icons,add,en,false,false,,false,>
 text-catalog-v1,text-token-v1,spellbook,en,labels.forget,add,en,false,false,,false,Delete
 text-catalog-v1,text-token-v1,spellbook,en,labels.up,add,en,false,false,,false,Up
 text-catalog-v1,text-token-v1,spellbook,en,labels.sort,add,en,false,false,,false,Sort
