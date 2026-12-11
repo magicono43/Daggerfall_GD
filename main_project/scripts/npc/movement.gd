@@ -616,6 +616,7 @@ func _advance_actor(actor: String) -> Dictionary:
 			last = core.enemies.placement.advance_actor(self,request,p.surface)
 			if not last.ok: return last
 		s.sequence += 1; s.done += ns; s.forward = forward
+		if not core.enemies.placement.release_motion(self,_scope,actor,s.sequence): return failure("motion_delivery_changed")
 		last.tactic = tactic.kind
 		# Restoration keeps the same sole, only after a full expanded volume check.
 		if not native_height_matches(float(last.shape.height),float(a.body.height)):
@@ -670,6 +671,7 @@ func _advance_impulse(actor: String, s: Dictionary, a: Dictionary, c: Dictionary
 		last = core.enemies.placement.advance_actor(self,request,p.surface)
 		if not last.ok: return last
 		s.sequence += 1; s.done += ns; impulse.strength = step.remaining
+		if not core.enemies.placement.release_motion(self,_scope,actor,s.sequence): return failure("motion_delivery_changed")
 		if last.travel.length_squared() > 0:
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)

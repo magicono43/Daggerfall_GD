@@ -6,6 +6,9 @@ class Owners extends RefCounted:
 	var placement: Node3D
 	var player_actor := ""
 	var enemies: RefCounted
+	var movement: RefCounted
+	var scope := "course"
+	func snapshot() -> Dictionary: return {"session":scope}
 class Directory extends RefCounted:
 	var placement: Node3D
 class Geometry extends Node:
@@ -56,6 +59,17 @@ func run() -> void:
 	check("exact retry performs no physical probe",before,owner.probes)
 	var changed := request.duplicate(true); changed.motion.x = 0.2
 	check("changed retry rejects", "identity_conflict",owner.try_advance_actor(core,changed,tuning,geometry.bounds).kind)
+	core.movement = core
+	check("foreign consumer cannot release current physical delivery",false,owner.release_motion(RefCounted.new(),"course","enemy",1))
+	core.scope = "replacement"
+	check("old scope cannot acknowledge replacement physical work",false,owner.release_motion(core,"course","enemy",1))
+	core.scope = "course"
+	check("outstanding delivery remains until its own acknowledgement",true,not state.last.is_empty())
+	check("consuming cursor releases physical result",true,owner.release_motion(core,"course","enemy",1) and state.last.is_empty())
+	var committed: Vector3 = body.position
+	check("completed duplicate needs no receipt and cannot execute again","identity_conflict",owner.try_advance_actor(core,request,tuning,geometry.bounds).kind)
+	check("completed duplicate changes neither probe count nor pose",true,before == owner.probes and committed == body.position)
+	core.movement = null
 	reset(state); request.motion = Vector3(5,0,0)
 	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
 	check("wall permits only safe partial travel",true,direct.ok and direct.committed and body.position.x < 2.7)
@@ -89,6 +103,10 @@ func run() -> void:
 	owner._bodies.other = {"node":other,"motor":other_motor,"body":{"radius":0.3,"height":0.85},"session":"course","layout_ticket":{"id":1}}
 	await physics_frame; await physics_frame
 	other.position = Vector3(0.7,0.44,0) # Same-frame movement ahead of server registration.
+	var narrow := AABB(Vector3(0.65,0,-0.1),Vector3(0.1,1,0.2))
+	var occupants: Array = owner.source_occupants("course",{"id":1},narrow)
+	check("source projection filters bounds and sees current same-frame capsule",true,occupants.size() == 1 and occupants[0].actor == "other" and occupants[0].position == other.position)
+	check("source projection rejects a different layout ticket",[],owner.source_occupants("course",{"id":2},narrow))
 	request.motion = Vector3(0.3,0,0)
 	direct = owner.try_advance_actor(core,request,tuning,geometry.bounds)
 	check("lean route respects current neighboring capsules","occupied",direct.checked.kind)

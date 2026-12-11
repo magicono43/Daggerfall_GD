@@ -3,8 +3,10 @@ extends RefCounted
 const DOMAIN := "loc.mechanisms"
 const VERSION := "nonmagical-mechanisms-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
+var classic: RefCounted
+func _init(source: RefCounted = null) -> void: classic = source
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":["profiles","layouts"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"move.mechanism","media.assets"],"operations":["add","replace","patch"],"required_resources":["profiles","layouts"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path in ["profiles","layouts"] else "Mechanism profiles/layouts required."
 func bundled_contributions() -> Array:
 	return ["mechanism_profiles.json","mechanism_layouts.json"].map(func(file: String): return {"root":"res://content/loc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/loc/"+file)})
@@ -15,7 +17,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if not E.keys(v,["schema","kind","layout","profile","secrets","overrides","provenance"]) or not v.layout is String or not E.IDs.valid_id(v.profile) or not v.secrets is Array or v.secrets.size() > 64 or not v.overrides is Dictionary or v.overrides.size() > 1024: return "Complete bounded layout mechanism admission required."
 		var seen := {}
 		for s: Variant in v.secrets:
-			if not s is Dictionary or not E.keys(s,["key","model","action","trigger","link","sweep_contacts"]) or not s.key is String or seen.has(s.key) or not E.N.integer(s.model,0,999999) or not E.N.integer(s.action,1,255) or not E.N.integer(s.trigger,0,255) or not s.link is String or not s.sweep_contacts is Array or s.sweep_contacts.size() > 16: return "Explicit distinct guarded secret binding required."
+			if not s is Dictionary or not E.keys(s,["key","model","action","trigger","link","sweep_contacts"]+(["motion"] if s.has("motion") else [])) or not s.key is String or seen.has(s.key) or not E.N.integer(s.model,0,999999) or not E.N.integer(s.action,1,255) or not E.N.integer(s.trigger,0,255) or not s.link is String or not s.sweep_contacts is Array or s.sweep_contacts.size() > 16: return "Explicit distinct guarded secret binding required."
+			if s.has("motion"):
+				var issue := preload("res://scripts/data/mechanism_actions.gd").reason(s.motion)
+				if not issue.is_empty(): return issue
+				if s.motion.family == "translation" and not s.sweep_contacts.is_empty(): return "Source translation qualifies continuous solid sweeps without authored static-interpenetration exclusions."
 			var contacts := {}
 			for contact: Variant in s.sweep_contacts:
 				if not contact is Dictionary or not E.keys(contact,["key","record_sha256","resource_sha256"]) or not contact.key is String or contact.key == s.key or contacts.has(contact.key): return "Distinct authored sweep contact required."
@@ -51,6 +57,37 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var issues := []
+	var sounds := {} # Invocation-local checks of the active external archive.
 	for r: Dictionary in resources.get(DOMAIN+":layouts",{}).get("records",{}).values():
 		if r.value.get("kind") != "layout" or resources.get(DOMAIN+":profiles",{}).get("records",{}).get(r.value.get("profile",""),{}).get("value",{}).get("kind") != "profile": issues.append({"source":DOMAIN+":layouts","target":r.value.get("profile",""),"reason":"Required mechanism profile missing."})
+		var nodes := {}
+		for s: Dictionary in r.value.get("secrets",[]):
+			nodes[s.key] = s
+			if s.has("motion"):
+				var policy: Dictionary = resources.get("move.mechanism:policy",{}).get("records",{}).get(s.motion.policy,{}).get("value",{})
+				if policy.get("shape") != "source-mesh-group" or policy.get("crush",true): issues.append({"source":DOMAIN+":layouts","target":s.motion.policy,"reason":"Required qualified source mesh nonlethal policy missing."})
+				var sound: Variant = s.motion.sound
+				if classic != null and (sound is Dictionary and sound.has("classic_id") or (sound is int or sound is float) and sound > 0):
+					var key := JSON.stringify(sound)
+					if not sounds.has(key):
+						var selected: Variant = int(sound.classic_id) if sound is Dictionary else {"ordinal":int(sound)}
+						var raw: Dictionary = classic.read_record("DAGGER.SND",selected)
+						sounds[key] = raw.ok and not raw.get("bytes",PackedByteArray()).is_empty()
+					if not sounds[key]: issues.append({"source":DOMAIN+":layouts","target":key,"reason":"Required classic mechanism sound missing or empty."})
+				if sound is Dictionary and sound.has("provider") and resources.get("media.assets:exports/"+sound.provider,{}).get("records",{}).get(sound.key,{}).get("value",{}).get("type") != "audio": issues.append({"source":DOMAIN+":layouts","target":sound.provider+"/"+sound.key,"reason":"Required mechanism audio export missing."})
+				if sound is Dictionary and sound.has("target") and resources.get("media.assets:targets",{}).get("records",{}).get(sound.target,{}).get("value",{}).get("type") != "audio": issues.append({"source":DOMAIN+":layouts","target":sound.target,"reason":"Required mechanism audio target missing."})
+		for key: String in nodes:
+			var seen := {}; var at := key; var translations := []; var delay := 0.0
+			while not at.is_empty():
+				if seen.has(at) or not nodes.has(at) or seen.size() >= 64:
+					issues.append({"source":DOMAIN+":layouts","target":at,"reason":"Missing required mechanism link or unsupported cycle."}); break
+				seen[at] = true
+				var motion: Dictionary = nodes[at].get("motion",{})
+				if motion.get("family") == "translation": translations.append({"motion":motion,"delay":delay})
+				if motion.get("link_timing") == "completion": delay += float(motion.duration)
+				at = nodes[at].link
+			for index in range(1,translations.size()):
+				var first: Dictionary = translations[0]; var next: Dictionary = translations[index]
+				if first.delay != next.delay or first.motion.amount != next.motion.amount or first.motion.duration != next.motion.duration or first.motion.axis != next.motion.axis:
+					issues.append({"source":DOMAIN+":layouts","target":key,"reason":"Linked translating source meshes require coherent travel, timing and dispatch phase."}); break
 	return issues

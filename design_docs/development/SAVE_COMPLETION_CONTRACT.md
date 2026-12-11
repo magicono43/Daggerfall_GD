@@ -133,3 +133,16 @@ No completion rule deletes quest items, clamps legal facts, abandons obligations
 changes selection/consent, rewrites the source generation or clears application
 preferences. Comprehensive checks and Windows exports remain deferred until the
 user explicitly authorizes the named scope.
+
+## PH throne/lift completion extension — 2026-12-10
+
+Qualification is recorded in the [lift ledger](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md).
+The current local participant profile requires LOC `mechanisms-native-v2` and MOVE
+`movement-native-v6`. Covered completion rebuilds the exact production source
+bridge and relative rider binding after LOC hydration and exact MOVE placement,
+before readiness/reveal. No AV callback advances the lift. Restore emits no new
+activation/link/audio or elapsed motion, and does not spend pools or award practice.
+Current NPC pose/cursor joins remain required without completed motion receipts.
+Ordinary ongoing or blocked source travel is distinct from uncertain technical
+work, which continues to gate capture. This extension supplies no parent/milestone
+acceptance, old-save migration or comprehensive/export authorization.

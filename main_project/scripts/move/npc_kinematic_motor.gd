@@ -216,7 +216,13 @@ func _segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounde
 	if grounded: return ground_route(start,displacement,tuning)
 	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	var hit := _sweep(_actor.get_world_3d().direct_space_state,start,displacement,tuning)
-	return {"ok":false,"kind":"blocked"} if hit.blocked else {"ok":true,"position":start+Vector3(hit.travel),"path":[start,start+Vector3(hit.travel)]}
+	if hit.blocked: return {"ok":false,"kind":"blocked"}
+	var endpoint: Vector3 = start+Vector3(hit.travel)
+	# A native free-motion flag can still leave a rounded concave contact beyond
+	# the admitted precision after slide cancellation. Certify the same complete
+	# endpoint volume required on the next tick and by native reconstruction.
+	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,endpoint,tuning): return {"ok":false,"kind":"blocked_endpoint"}
+	return {"ok":true,"position":endpoint,"path":[start,endpoint]}
 
 func perform(plan: Dictionary, _tuning: Dictionary) -> Dictionary:
 	var actual: Array = [_actor.global_position]

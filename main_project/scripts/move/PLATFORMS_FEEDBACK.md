@@ -224,3 +224,23 @@ composition, specialized lethal modes, WORLD origins/residency, native SAVE/live
 transit, NPC hearing, real prevention directories and named long-session/CHAR
 retirement obligations remain open. Human audible/feel checks and acceptance are
 separate from automated success.
+# PH source-mesh bridge — 2026-12-10, targeted-verified
+
+The [throne/lift assignment](../../../design_docs/development/handoffs/IMP-042-PH-THRONE-LIFT-PROMPT.md)
+extends the delivered box-provider foundation through `source_mechanisms.gd` and
+`source_mechanism_collision.gd`. Actual LOC meshes and MOVE's capsule share one
+eligible interval; the source bridge uses bounded interior mesh probes and swept
+capsule routes within that interval, rather than consuming TIME repeatedly for
+substeps. Grounded, airborne and climbing handoffs all commit source progress once.
+An unsupported-footing transition validates a plain flight posture before the
+separate coordinated mechanism commitment. Current support can belong to either
+translating mesh; it is not inferred solely from an aggregate platform envelope.
+
+The source family supports vertical carriage, collision-valid pushing and safe
+obstruction waiting. Its lethal policies reject. Real source bodies retain their
+triangle collision and scoped identity; AV never carries the player. Native
+`movement-native-v6` has a separate stable source-support adapter, including
+mid-travel rider state. Existing in-memory box checkpoints remain distinct from
+native qualification. See [LOC's current contract](../loc/MECHANISMS.md) and the
+[execution ledger](../../../design_docs/development/evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md).
+Earlier qualification limits above describe their original controlled scope.

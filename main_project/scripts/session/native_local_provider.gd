@@ -22,11 +22,11 @@ func lifecycle() -> RefCounted: return _shell.get_ref().core
 func unavailable(reason: String) -> Dictionary: return {"ok":false,"kind":"unsupported_native_local","reason":reason}
 func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
-	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v5"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
+	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v6"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
 	owners["base/arrows"] = [core.archery.persistence,"physical-arrows-native-v1"]
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
-	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v1"]
+	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v2"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
 	# Absent only in generations written before autonomous casting existed.
 	# A declared record has no omission/corruption recovery; caster links below
@@ -177,7 +177,9 @@ func save_complete(packet: Dictionary) -> Dictionary:
 					services.append({"role":"native-local-combat","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":self,"player_combat":true,"actor":_player,"profile":_rules.player.configuration.profile_id,"physical_combat":{"contract":"physical-settlement-v1","policy":policy_id,"player_model":_rules.physical.configuration.player_model},"contact_contract":"player-contact-v1","settlement_contract":"physical-settlement-v1","contact_world":preload("res://scripts/combat/player_contact_world.gd").new(core,shell.view,shell.placement,shell.dungeon_assembly,true)})
 				services.append(core.world.interaction_service())
 				var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
-				if mechanisms != null and not mechanisms.empty(): services.append(mechanisms.service_binding())
+				if mechanisms != null and not mechanisms.empty():
+					services.append(mechanisms.service_binding())
+					if mechanisms.motion_provider != null: services.append(mechanisms.motion_provider.service_binding())
 				services.append(shell.ground.service_binding(packet.ticket.scope))
 				services.append(motion.time_binding())
 				services.append(motion.trait_binding())

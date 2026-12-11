@@ -1313,7 +1313,8 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	result.mechanism_failure = mechanism_failure
 	if checked.has("mechanism") and not handoff_pending:
 		var actual_support := _ground_support(space,_actor.position,p,tuning,tuning.contact_gap*3,float(support.get("support_ny",1.0)))
-		result.mechanism_supported = actual_support.get("ok",false) and actual_support.get("collider") == checked.mechanism.packet.sample.geometry.get_instance_id()
+		result.mechanism_support_collider = int(actual_support.get("collider",0))
+		result.mechanism_supported = actual_support.get("ok",false) and not owner.mechanisms.member_for_collider(checked.mechanism.packet.sample,result.mechanism_support_collider).is_empty()
 	_ground_last = {"request":raw.duplicate(true),"result":result.duplicate(true)}
 	_committing = false
 	return result
@@ -1356,13 +1357,19 @@ func commit_air_mechanism(owner: RefCounted, scope: String, packet: Dictionary, 
 	var base: Vector3 = _actor.position-Vector3.UP*checked.height*0.5
 	if air.airborne: air.observe(base.y)
 	_publish_air()
+	owner.climbing.revalidate_external_motion(checked,plan.passive)
+	if _actor_scope != scope or not is_instance_valid(_actor):
+		_committing = false
+		return {"ok":false,"retired":true,"reason":"Source push scope retired during climb revalidation."}
+	if owner.climbing.state.mode in ["secure","slipping"]: _state.physical.mode = "climbing" if owner.climbing.state.mode == "secure" else "slipping"
+	elif owner.climbing.state.mode in ["rappel","top-out"]: _state.physical.mode = "rappel"
 	var support: Dictionary = {}
 	if not air.airborne:
 		var support_policy: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 		support_policy.margin = tuning.motion_margin
 		support = _ground_support(_actor.get_world_3d().direct_space_state,_actor.position,support_policy,tuning,tuning.contact_gap*3)
 	_committing = false
-	return {"ok":true,"position":_actor.position,"base":base,"posture":checked,"passive":plan.passive,"mechanism":plan,"mechanism_supported":support.get("ok",false) and support.get("collider") == packet.sample.geometry.get_instance_id(),"mechanism_failure":"Mechanism acknowledgment pending; performed air push retained." if acknowledgment_pending else ""}
+	return {"ok":true,"position":_actor.position,"base":base,"posture":checked,"passive":plan.passive,"mechanism":plan,"mechanism_support_collider":int(support.get("collider",0)),"mechanism_supported":support.get("ok",false) and not owner.mechanisms.member_for_collider(packet.sample,int(support.get("collider",0))).is_empty(),"mechanism_failure":"Mechanism acknowledgment pending; performed air push retained." if acknowledgment_pending else ""}
 
 ## Geometry-safe view-origin proposal. A near-plane enclosing sphere is swept
 ## from the validated actual eye; only its clear prefix may be presented.

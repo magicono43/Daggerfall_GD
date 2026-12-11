@@ -1,3 +1,20 @@
+**PH-05/06 bounded throne/lift implemented, 2026-12-10:** Ordinary Explore now
+activates the original lever, plate and throne through one LOC/MOVE clock with
+real carriage, collision, upper landing access, positioned sound and supported
+mid-travel/blocked/detached/endpoint native state. The separately requested mod
+review includes repairs. See [source, verification, captures and remaining gates](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md).
+Human feel review and full PH-05/06, parent/joint and milestone acceptance remain
+open. Comprehensive checks and exports await explicit user authorization;
+historical missing-lift statements below retain their original scope.
+
+**PH-05/06 throne/lift handoff prepared, 2026-12-10:** The user requests the
+[remaining mechanism and rideable lift assignment](handoffs/IMP-042-PH-THRONE-LIFT-PROMPT.md),
+followed by mod support review and repairs. It preserves the original
+301 → 304 → 303 graph and working bookshelf/doors, and explicitly assigns actual
+LOC/MOVE composition, obstruction, rider support and native continuation.
+Preparation delivers documentation only; no runtime work, checks, other chat,
+PH-row acceptance, parent completion or comprehensive/export authorization follows.
+
 **PH-11 bounded physical archery contribution, 2026-12-10:** Ordinary Explore PH now supports a bow outfit, actual player firing/recovery and the unchanged original fixed Archer source, with finite Archer/Thief supplies, shared NPC tactics and supported in-flight native saves. The separately requested mod support review and repairs are delivered. See the [focused execution/source/review ledger](evidence/IMP-041-ARCHERY-2026-12-10.md) and [owner contract](PHYSICAL_ARCHERY_CONTRACT.md). This contributes to PH-11/15 without closing either row, parent prerequisites, user acceptance, broader travel/rebase, comprehensive or export gates. Older archer exclusions describe their dated implementation.
 
 **PH-15 A1 mod-support review and repairs, 2026-12-05:** Four P2 findings in independent profile/base naming, default-dye validation, hidden disclosure dependencies and visible required labels are repaired. [Focused review/evidence](evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md) records 389 passing selected assertions through installed/captured-loose inputs, actual UI/palettes/cosmetics and cold native readers. No palette algorithm or baseline mechanic changed. Existing A1/PH acceptance, human review, named joint/SAVE/milestone and separately authorized comprehensive/export gates retain their status.

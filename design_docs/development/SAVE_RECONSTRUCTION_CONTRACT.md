@@ -2,6 +2,18 @@
 
 # Native reconstruction — IMP-023 Increment 2
 
+**PH throne/lift extension, 2026-12-10 (targeted-verified):**
+`mechanisms-native-v2` hydrates all current source poses/progress and unfinished
+link work before `movement-native-v6` validates exact rider placement. MOVE
+preflight joins the stable layout/visit, source mesh, effective graph/policy,
+relative support contact and sequence. A rider gets no nearby-placement fallback.
+Runtime LOC/MOVE/target/audio bindings are rebuilt behind CORE's load holds;
+restoration emits no activation, sound, cost, practice or elapsed travel. Current
+NPC physical state uses a scoped motion cursor, without completed move receipts.
+See [lift evidence](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md) for the exact
+supported inventory and remaining targeted qualification. No old-format migration
+or broader checkpoint is authorized.
+
 **PH-07/08 P2, 2026-12-07:** New ordinary bat-enabled generations support dry
 full-height flying bodies and active air pursuit. MOVE validates loaded bounds,
 complete capsule geometry and current/staged occupancy without ground support.

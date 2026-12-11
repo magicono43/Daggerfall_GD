@@ -1,3 +1,30 @@
+**IMP-042 throne/lift cleanup, 2026-12-10:** After every owned engine/launcher
+returned and ordinary activity checks found no active engine/decoder, compacted58
+exact inactive roots. Removed728 runtime/cache files /63,650,404 logical bytes;
+658 unique save/mod/settings input files remain in entry-hash-verified ZIPs.
+All685 retained reports, identities, logs, archives and reviewed-capture hashes
+passed independent verification, as did609 current runtime/fixture source hashes.
+The owned roots retain685 files /36,052,996 logical bytes before the separate
+small audit record. No full build, copied project or export was made or retained.
+
+Written exact-root plans, strict descendant/no-reparse checks and native
+PowerShell literal-path removal guarded cleanup. Unrelated roots, actual player
+storage, authoritative source, reference/base/external classic data and installed
+tools remain untouched. Exact plans, recoverable inputs, verification and storage
+metadata are under `main_project/tests/.checks/ph-lift-audit/`; see the
+[execution ledger](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md). No gameplay or
+export checkpoint was started to generate or refresh retention evidence.
+
+Post-cleanup metadata: owned roots36,052,996 logical /36,935,736 unique allocated
+file bytes. The wider `.runs` inventory is23,490,332,581 logical /
+19,441,477,040 unique allocated bytes, with zero metadata-query deferrals.
+Compression and hardlinks are accounted for by the existing Windows helper.
+The8-GiB review trigger remains exceeded; the twelve largest consumers are
+recorded in `storage-after.json`. Largest unrelated root:
+`verification-headless-0cde92838c9342cd94b617fbce6a7bcd`
+(262,707,397 logical /88,528,920 allocated bytes). Those older roots need separate
+input/activity/retention qualification and remain untouched.
+
 **IMP-041 archery cleanup, 2026-12-10:** After all owned engine children exited
 and ordinary process checks showed no active Godot, 43 reviewed owned roots were
 compacted. Removed 85 runtime directories / 379 files / 10,053,303 logical bytes;

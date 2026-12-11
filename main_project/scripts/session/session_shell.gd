@@ -151,7 +151,11 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 
 func _prepare_gameplay_view() -> Dictionary:
 	var mechanisms: Node = dungeon_assembly.mechanism_owner()
+	if mechanisms != null and mechanisms.motion_provider != null and (ground.mechanisms.provider == null or ground.mechanisms.provider.get_ref() != mechanisms.motion_provider):
+		var bound: Dictionary = ground.bind_mechanism(mechanisms.motion_provider,"source-mechanism-motion",mechanisms.motion_provider.policy_id)
+		if not bound.ok: return bound
 	if mechanisms != null and not mechanisms.cue.is_connected(_mechanism_cue): mechanisms.cue.connect(_mechanism_cue)
+	if mechanisms != null and not mechanisms.status.is_connected(_mechanism_status): mechanisms.status.connect(_mechanism_status)
 	view.place_origin(ground.placement_view_position(placement.snapshot()))
 	view_camera.reset_physics_interpolation()
 	var composition: Node = host.controller.providers.get("view_composition")
@@ -166,7 +170,17 @@ func _mechanism_cue(key: String, kind: String, point: Vector3) -> void:
 	var mechanisms: Node = dungeon_assembly.mechanism_owner()
 	if mechanisms == null: return
 	var cue: Dictionary = mechanisms.audio_projection(key,kind)
-	if cue.ok and cue.sound > 0: local_audio.play(core.snapshot().session,"mechanism-"+key+"-"+str(cue.revision)+"-"+kind,int(cue.sound),"door",point)
+	if cue.ok and (cue.sound is Dictionary or int(cue.sound) > 0):
+		var session: String = core.snapshot().session
+		var source := "mechanism-"+key+"-"+str(cue.revision)+"-"+kind
+		var weak: WeakRef = weakref(mechanisms)
+		var anchor := func() -> Dictionary:
+			var owner: Node = weak.get_ref()
+			return owner.audio_anchor(key,session,source) if is_instance_valid(owner) else {}
+		local_audio.play(session,source,cue.sound,"door",point,anchor)
+func _mechanism_status(key: String, text: String) -> void:
+	var mechanisms: Node = dungeon_assembly.mechanism_owner()
+	if mechanisms != null and mechanisms.live(): gameplay_hud.notify(core.snapshot().session,{"key":"mechanism.status","context":key,"text":text})
 
 func native_gameplay_view() -> bool:
 	if core.casting._hold != 0 or not core.casting._step.is_empty() or not core.casting._work.is_empty(): return false

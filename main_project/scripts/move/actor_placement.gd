@@ -230,7 +230,10 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var overlaps := space.intersect_shape(volume,4)
 	if not overlaps.is_empty():
 		var touching: bool = _native_permit.get("request") == r and _native_permit.has("surface") and preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,minf(0.001,float(_native_permit.surface.motion_margin)))
-		if not touching: return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
+		if not touching:
+			var contacts := space.collide_shape(volume,32); var depth := 0.0
+			for index in range(0,contacts.size()-1,2): depth = maxf(depth,contacts[index].distance_to(contacts[index+1]))
+			return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" penetration "+str(depth)+" m overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
 	if body.locomotion == "flying":
 		pass # Full volume, bounds and occupants still apply; support does not.
@@ -522,6 +525,20 @@ func current_body(scope: String, ticket: Dictionary, node: Object) -> bool:
 
 ## Door closure consults current MOVE poses before a same-packet flight commit
 ## necessarily reaches the native snapshot. No occupancy proof is retained.
+## Current capsule projection for moving source geometry. Native space queries
+## may still see the previous pose after an NPC commits in this same interval.
+## Narrow spatial lookup; no actor mutation or retained query proof.
+func source_occupants(scope: String, ticket: Dictionary, bounds: AABB) -> Array:
+	var result := []
+	for actor: String in _nearby_bodies(bounds):
+		var s: Dictionary = _bodies[actor]
+		if s.session != scope or s.layout_ticket != ticket or s.node.collision_layer == 0: continue
+		var shape: CapsuleShape3D = s.motor._shape.shape
+		var extent := Vector3(shape.radius,shape.height*0.5,shape.radius)
+		if not bounds.intersects(AABB(s.node.global_position-extent,extent*2)): continue
+		result.append({"actor":actor,"position":s.node.global_position,"height":shape.height,"radius":shape.radius})
+	return result
+
 func current_box_occupied(scope: String, ticket: Dictionary, transform: Transform3D, size: Vector3) -> bool:
 	var bounds := transform*AABB(-size*0.5,size)
 	for actor: String in _nearby_bodies(bounds.grow(0.005)):
@@ -707,6 +724,16 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 			if not bounds.has_point(position-extent) or not bounds.has_point(position+extent): checked = failure("outside_media_scope"); break
 	if not checked.ok: return {"ok":true,"available":true,"committed":false,"checked":checked}
 	return {"ok":true,"available":true,"committed":true,"checked":checked,"result":_commit_motion(_bodies[r.actor],r,checked,tuning)}
+
+## The consumer has advanced its cursor and owns any copied media/contact work.
+## Keep a physical result only until that handoff, never for the body's lifetime.
+func release_motion(owner: RefCounted, scope: String, actor: String, sequence: int) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.movement or not _bodies.has(actor): return false
+	var s: Dictionary = _bodies[actor]
+	if s.session != scope or core.snapshot().session != scope or s.sequence != sequence: return false
+	s.last.clear()
+	return true
 
 func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: Dictionary) -> Dictionary:
 	var start: Vector3 = s.node.global_position

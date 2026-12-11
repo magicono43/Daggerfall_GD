@@ -1,5 +1,111 @@
 # Nonmagical door owner — IMP-042 D1
 
+## PH throne/lift extension — targeted-verified, 2026-12-10
+
+The [issued bounded assignment](../../../design_docs/development/handoffs/IMP-042-PH-THRONE-LIFT-PROMPT.md)
+adds guarded rotation/vertical-translation declarations to `loc.mechanisms`.
+Current execution evidence and unclosed checks live in the
+[lift ledger](../../../design_docs/development/evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md).
+The dated D1 boundaries below describe that earlier delivery.
+
+Fresh ordinary Explore initializes the three source nodes at their authored
+lower/start poses with no outstanding dispatch. Visit retirement releases their
+runtime bindings; native load restores the saved current visit. This is the
+fresh-state contract for future PH-21 reset work, not exit/re-entry qualification.
+
+LOC validates the entire required graph before admitting an activation. Paths
+are indexed once per layout incarnation, limited to64 nodes, and reject missing
+links and unscheduled cycles. Activation links dispatch successors before starting
+the source, following the inspected DFU mapping. Explicit completion links wait
+for an actual endpoint. Active chains retain only their members, outstanding
+completion sources and current eligible progress clock; they disappear after
+motion and required dispatch finish. Chain-wide busy input cannot queue toggles.
+An already committed prefix survives required-path failure; acknowledgement
+recovery finishes dispatch without repeating elapsed travel.
+
+`move/source_mechanisms.gd` is the scoped RefCounted bridge to MOVE's one player
+coordinator. LOC retains authoritative node poses, directions, progress and
+obstruction. Its old independent physics loop skips these admitted source nodes.
+The bridge prepares read-only candidates and commits only through the actual
+coordinator, including standing, airborne and climbing intervals. Connected
+source meshes move together; independent placed components have independent
+obstruction/progress. Original mesh collision and target children follow the same
+pose. The bridge cannot write the player transform or release CORE holds.
+
+The qualified policy is actual source-mesh carry/push with last-valid-pose waiting
+and no lethal mode. It does not replace the throne with an enclosing collision
+box, remove shaft collision, infer an elevator/model-name exception, or enable
+unsupported source crush hazards. Static, rigid and NPC solids obstruct motion;
+only the coordinated player's collision-valid carry/push is handled separately.
+Translation uses continuous solid sweeps of cached convex primitives; local-axis
+controls use bounded corner/angle probes and require proved rectangular geometry.
+Player consequences use full-capsule sweeps and bounded interior probes. Other
+translating source surfaces use small cached triangle prisms. Translation admits
+no authored static-interpenetration exclusions; legacy bookshelf contacts remain
+in their separately qualified owner. Query primitives never replace scene collision.
+Actual collider resource, hierarchy, local transform, solid layer and synchronized
+pose are attested against the incarnation. Geometry envelopes are finite (32 m,
+256 triangles), translation is at most 2 m/s, and control corner speed at most
+6.4 m/s. These are provider qualification limits, not configurable vanilla values.
+The existing qualified upright-box hazard provider remains separate.
+
+NPC obstruction also reads `actor_placement.source_occupants`: a bounded spatial
+projection of current upright capsules for this exact session/layout ticket.
+Those poses may have committed earlier in the same interval while native space
+still exposes an older NPC proxy. Prospective transforms query these capsules
+against the original current source mesh, including bounded interior probes.
+The projection is consumed synchronously and discarded; it never moves an NPC,
+includes the separately coordinated player, or becomes a retained collision proof.
+
+Source301 is the Direct lever;304 is the3×3 m slab and303 the throne. The stock
+lower deck is0.9 m above its hall. Existing stock Forward climbing boards that
+lip; the5.6 m lift travel and upper landing use the lift independently of
+climbing/levitation. Authored raw transforms, parameters, addresses, identities
+and resources remain unchanged. Resolved motion, labels and audio are replaceable
+definitions guarded against changed source inputs. RDB sounds use **numeric SND
+identities**, not physical ordinals: ID72→ordinal328 ratchet, ID42→ordinal40 grind.
+`{classic_id:...}`, existing media references and explicit ordinal overrides are
+distinct; integer0 is silence. Ordinary door sound profiles remain ordinal based.
+
+The production DATA adapter receives the active classic archive service. Required
+numeric sound IDs/ordinals must resolve to nonempty DAGGER.SND records before
+publication, in addition to catalog validation of media targets/exports. The
+lookup cache lasts only for that reference-validation call. Missing audio cannot
+become a ready lift with a silently omitted cue.
+
+`mechanisms-native-v2` retains each current source motion and blocked fact plus
+only unfinished chain dispatch. `movement-native-v6` joins the effective provider,
+policy, current sequence and stable relative support to the actual saved capsule
+and physical history. LOC validates graph/resource/policy compatibility and
+feasible progress before teardown; MOVE validates support identity, relative pose
+and source support surfaces. Geometry hydrates before exact rider placement.
+Omitting the attachment of a grounded source rider fails preflight. If actual
+capture finds ambiguous source-versus-other support within the admitted contact
+precision, it gates capture until support settles rather than publishing a state
+whose later load would guess a support.
+Runtime handles and AV bindings rebuild behind load holds; load emits no motion,
+activation, sound, cost or practice. Idle bindings and supported ongoing travel
+are saveable; uncertain commitments and compression recovery remain gated.
+
+Rest and explicit calendar activities reject while mechanism work is moving or
+waiting. Pause/focus/load holds freeze eligible motion without catch-up. A fresh
+visit starts from authored state and retires old cursors/bindings; this declares
+the future reset owner's boundary and does not implement PH-21 reset.
+
+| Current record | Owner and consumers | Release |
+| --- | --- | --- |
+| Validated graph, source/collision/policy guards and lookup indexes | DATA/LOC; activation, MOVE, AV and native compatibility | Locked content/layout incarnation retires |
+| Pose, endpoint/direction, progress and blocked state | LOC; real geometry, queries, MOVE and SAVE | Replaced by current state, endpoint or visit retirement |
+| Active chain clock and waiting completion sources | LOC; outstanding dispatch and SAVE | All member motion/dispatch settles |
+| Relative support and useful point velocity | MOVE; carriage, takeoff and native SAVE | Actual support ends; only required detached air facts survive |
+| One uncertain physical acknowledgement | MOVE/LOC; settle the committed slice/dispatch | Acknowledgement succeeds or scope retires |
+| Collider/target/audio bindings and query primitives | MOVE/AV; current physics, targeting and playback | Incarnation/voice retirement |
+| Native preflight support geometry | LOC/SAVE; validate the exact retained candidate and joins | Candidate changes, content changes or reconstruction links finish |
+
+No activation collection, completed dispatch tree or travel journal is created.
+Targeted verification is ongoing; comprehensive/export and parent/PH acceptance
+gates remain deferred or open as recorded in the ledger.
+
 The D1 assignment authorizes this bounded LOC, MOVE, RULE, CHAR, COMBAT and native
 SAVE integration; it does not accept IMP-042. Execution and readiness limits are
 recorded in [the D1 ledger](../../../design_docs/development/evidence/IMP-042-D1-2026-12-03.md).

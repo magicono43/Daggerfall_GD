@@ -51,6 +51,17 @@ func grip(contact: Dictionary) -> void:
 	a.air.takeoff = {"kind":"climb"}
 	a.air.velocity = Vector3.ZERO; a._actor.velocity = Vector3.ZERO
 	a._publish_air(); a._state.physical.mode = "climbing"
+
+## External geometry may push the same capsule after the climb motor commits.
+## Revalidate through this owner without another timer, roll, cost or motor.
+func revalidate_external_motion(posture: Dictionary, displacement: Vector3) -> void:
+	if not active() or displacement.length_squared() < 1e-12: return
+	if state.mode in ["rappel","top-out"]:
+		release(Vector3.ZERO,true); return # The old checked positioning route moved.
+	var surface := solver(posture)
+	var contact: Dictionary = surface.probe(posture.position,-state.contact.normal,state.contact)
+	if contact.is_empty() or contact.record != state.contact.record or contact.definition != state.contact.definition: release(Vector3.ZERO,true)
+	else: state.contact = contact
 func plan(delta: float, posture: Dictionary, selected: Dictionary, forward: Vector3, allowed: bool, context: Dictionary) -> Dictionary:
 	var g: RefCounted = owner.get_ref()
 	var intent: Vector2 = selected.direction.limit_length()

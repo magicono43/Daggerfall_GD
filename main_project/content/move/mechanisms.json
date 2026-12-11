@@ -10,6 +10,22 @@
       "schema":"mechanism-motion-v1", "shape":"upright-box", "carry":true, "push":true, "crush":true,
       "lethal_mode":"grounded-crouch", "compression_metres":0.001, "exceptions":[],
       "provenance":{"policy":"MOVE-008-D03-D07 forced crouch then lethal continuing grounded full-body compression; controlled upright-box qualification only. No real classic action execution or specialized lethal mode readiness."}
-    }}
+    }},
+    {
+      "id": "source-lift",
+      "value": {
+        "provenance": {
+          "policy": "LOC-016/MOVE-008 selected ordinary PH mechanism baseline: actual source mesh collision, collision-valid carriage/push, last-valid-pose waiting on obstruction. No model-name pass-through or lethal exception. Source-mesh lethal policies remain unsupported."
+        },
+        "compression_metres": 0.001,
+        "crush": false,
+        "shape": "source-mesh-group",
+        "push": true,
+        "lethal_mode": "none",
+        "exceptions": [],
+        "schema": "mechanism-motion-v1",
+        "carry": true
+      }
+    }
   ]
 }

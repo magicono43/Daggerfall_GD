@@ -1,3 +1,24 @@
+**PH-05/06 bounded throne/lift implemented, 2026-12-10:** The real source graph,
+LOC-to-MOVE mesh provider, riding/obstruction, supported current native saves and
+focused mod-review repairs are implemented through the ordinary PH composition.
+See the [execution ledger](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md) for the
+exact targeted evidence and remaining qualification. This uses delivered
+IMP-012/013/019/023 foundations without declaring full IMP-033/058 delivered.
+Full parent/joint/PH/milestone and human feel acceptance remain open;
+comprehensive/export execution awaits explicit user authorization. Earlier
+preparation/deferred statements describe their dated scopes.
+
+**PH-05/06 throne/lift assignment prepared, 2026-12-10:** The
+[bounded handoff](handoffs/IMP-042-PH-THRONE-LIFT-PROMPT.md) consumes accepted
+IMP-012/013/019/023 foundations, delivered five-block PH and D1 door/bookcase
+owners, and current real MAGIC/archery consumers. It explicitly assigns the
+missing source rotation/translation chain, LOC-to-MOVE provider composition and
+native rider support rather than treating controlled platform or settled-only
+saves as delivery of the real lift. The concluding mod support review includes
+repairs. Preparation starts no implementation, agent/chat or runtime checks and
+changes no full-task readiness, PH/parent/joint acceptance or comprehensive/export
+authorization.
+
 **PH-11 physical archery provider, 2026-12-10:** The bounded [IMP-041 delivery](evidence/IMP-041-ARCHERY-2026-12-10.md) supplies real player/finite NPC bows, original fixed-source population and current flight/cooldown/cadence native restoration. Existing physical/ITEM/MAGIC/corpse owners remain authoritative. The focused review repairs and independent headless/rendered/cold checks can support later scoped integrations; they do not close PH-11/15, parent/joint/milestone or comprehensive/export gates. Broader travel/rebase providers remain unqualified. No global backlog/readiness status changes are implied.
 
 **PH-15 A1 mod-support review and repairs, 2026-12-05:** [Four focused repairs](evidence/PH-15-A1-MOD-SUPPORT-REVIEW-2026-12-05.md) now support independently identified construction/base templates, validated consuming-template default dyes, unused hidden naming reductions and nonblank authored labels. Installed/loose custom category/material/dye paths, cosmetics and independent native readers passed 389 selected assertions. Existing prerequisite/acceptance scopes and remaining human/PH/joint/SAVE/milestone/comprehensive/export obligations are unchanged.
@@ -245,10 +266,12 @@ task; its required real interfaces still have to exist. This list starts no work
    landing. It unlocks terrain **057**, then the full maps/world-state task **026**,
    and environment **035**. Interior automap and dungeon lighting can be proposed
    as smaller contributions instead of taking all exterior/weather work at once.
-4. **IMP-042** and **041** have very high PH value once **033/058** are available:
-   working doors/secrets/lift and ranged/caster enemies are major missing pieces.
-   A nonmagical doors-only or physical-bow-only contribution may be useful earlier,
-   but cannot claim the whole task's magic integration complete.
+4. **IMP-042** now supplies bounded doors, the bookshelf passage, actual Open/Lock
+   and the [throne/lift](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md). Broader
+   mechanisms/traps and full-task/joint acceptance remain separate. **IMP-041**
+   physical archery progress is recorded in its current task/ledger. Neither
+   bounded contribution completes all formal **033/058** or caster integrations;
+   older blanket missing-door/lift statements describe their dated scopes.
 5. **Avoid taking whole 040, 037 or 036 just to obtain climbing, coins or an
    entrance tutorial.** Their full scopes bring large property/economy/campaign
    chains. Prefer the specific PH contribution, or defer that optional breadth.
@@ -266,7 +289,7 @@ follow through the same table or the detour notes below.
 | [IMP-033 — Spell readying/casting/delivery](tasks/IMP-033.md) | Imp/caster delivery, player magic, foundation for several missing systems | **None** | Highest shared unlock value. |
 | [IMP-058 — Effect defense/lifetime/restore](tasks/IMP-058.md) | Real resistance, active-effect state, expiration and native continuation | **033** | Do immediately after usable 033 interfaces. |
 | [IMP-034 — Core effect families](tasks/IMP-034.md) | Actual effects selected by imp spells, disease/healing and enabled magic items | **033, 058** | High value; implement selected families and their consumers, not an empty dispatcher. |
-| [IMP-042 — Mechanisms and locks](tasks/IMP-042.md) | Ordinary/secret/locked doors, linked levers, throne/lift; PH-03–06 | **033, 058** | Essential PH work. An earlier nonmagical subset must clearly retain the missing magic integration. |
+| [IMP-042 — Mechanisms and locks](tasks/IMP-042.md) | Ordinary/secret/locked doors, linked levers, throne/lift; PH-03–06 | **033, 058** | Bounded D1, actual Open/Lock and throne/lift contributions have focused evidence. Broader mechanisms, full-parent/joint prerequisites and human acceptance remain open. |
 | [IMP-041 — Physical ranged/enemy casting](tasks/IMP-041.md) | Source archer and casters; PH-11/12 | **033, 058** | Essential for complete selected enemy behavior; bow-only and casting can be bounded contributions. |
 | [IMP-039 — Progression/rest](tasks/IMP-039.md) | Recovery, rest UI and interruption; optional full level progression | **033, 058** | Rest is valuable; full advancement is separately sizeable. **049 is a later real-integration check, not a hard prerequisite to start 039.** |
 | [IMP-057 — Terrain/seam publication](tasks/IMP-057.md) | Real exterior terrain provider; prerequisite of full 026 | **025** | Worth doing when pursuing the real outside landing/full exterior-map branch; not needed to render indoor rooms. |

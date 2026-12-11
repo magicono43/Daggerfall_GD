@@ -14,10 +14,11 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	for key in fields: value[key] = fields[key]
 	return {"ok":true,"value":value}
 static func reason(value: Variant) -> String:
-	if not value is Dictionary or value.size() != 9 or value.get("schema") != VERSION or value.get("shape") != "upright-box" or value.get("lethal_mode") not in ["none","grounded-crouch"] or not value.get("provenance") is Dictionary or value.provenance.is_empty() or not value.get("exceptions") is Array or value.exceptions.size() > 16: return "Complete mechanism policy and provenance required."
+	if not value is Dictionary or value.size() != 9 or value.get("schema") != VERSION or value.get("shape") not in ["upright-box","source-mesh-group"] or value.get("lethal_mode") not in ["none","grounded-crouch"] or not value.get("provenance") is Dictionary or value.provenance.is_empty() or not value.get("exceptions") is Array or value.exceptions.size() > 16: return "Complete mechanism policy and provenance required."
 	for field in ["carry","push","crush"]:
 		if typeof(value.get(field)) != TYPE_BOOL: return "Explicit mechanism booleans required."
 	if value.crush and (not value.push or value.lethal_mode != "grounded-crouch"): return "Crush requires pushing and qualified grounded posture policy."
+	if value.shape == "source-mesh-group" and (value.crush or value.lethal_mode != "none" or not value.carry or not value.push): return "Source mesh group requires qualified carry/push, obstruction waiting and no lethal mode."
 	if not preload("res://scripts/data/movement_feedback_policy.gd").finite(value.get("compression_metres"),0.0001,0.01): return "Finite compression tolerance in metres required."
 	var seen := {}
 	for exception in value.exceptions:

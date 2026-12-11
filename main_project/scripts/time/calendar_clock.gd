@@ -232,6 +232,9 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 	if _receipts.has(key): return _retry(key,request)
 	if request.has("start") and request.start != _timestamp: return _failure("Native request start is not the current committed endpoint.")
 	var core: RefCounted = _core.get_ref()
+	if is_instance_valid(core.placement) and is_instance_valid(core.placement.assembly) and core.placement.assembly.has_method("mechanism_owner"):
+		var mechanisms: Node = core.placement.assembly.mechanism_owner()
+		if mechanisms != null and not mechanisms.time_skip_status().ok: return _failure(mechanisms.time_skip_status().reason)
 	if _activity_blocked(request): return _failure("Independent suspension blocks activity.")
 	if _required_work and scheduler.bindings.is_empty(): return _failure("Required due-work scheduler unavailable.","deferred")
 	if request.duration_ms > Calendar.MAX-_timestamp: return _failure("Calendar endpoint overflow.")

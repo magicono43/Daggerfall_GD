@@ -1,7 +1,8 @@
 extends RefCounted
 ## MOVE's saved centre, active shape and fall history. Native pose validation is
 ## independent of doorway/marker selection and never invokes fresh arrival.
-const VERSION := "movement-native-v5"
+const VERSION := "movement-native-v6"
+const SourceSupport = preload("res://scripts/move/source_support_native.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
@@ -74,7 +75,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var world: Dictionary = core.world.projection(scope)
 	if not world.ok: return world
 	var ground: RefCounted = _ground.get_ref()
-	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not ground._jump_debt.is_empty() or not ground.crush_pending.is_empty() or ground.mechanisms.provider != null or not ground._air_sources.is_empty() or not ground._platform.is_empty() or not ground.climbing.pending.is_empty() or ground.climbing.completion_pending or ground.climbing.state.mode in ["rappel","top-out"]: return fail("Movement work/support effects require settled qualified native providers; ledge positioning cannot save.")
+	var source: RefCounted = SourceSupport.bridge(a,ground)
+	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not ground._jump_debt.is_empty() or not ground.crush_pending.is_empty() or not ground.crush_outcomes.is_empty() or (ground.mechanisms.provider != null and source == null) or not ground._air_sources.is_empty() or (not ground._platform.is_empty() and source == null) or not ground.climbing.pending.is_empty() or ground.climbing.completion_pending or ground.climbing.state.mode in ["rappel","top-out"]: return fail("Movement work/support effects require settled qualified native providers; ledge positioning cannot save.")
 	var policy: Dictionary = a._receipts.get(a._state.handoff_id,{}).get("policy",{}).duplicate(true)
 	if policy.is_empty(): return fail("Original physical placement policy missing.")
 	var offsets := []
@@ -97,13 +99,24 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,actor,body.layout_ticket)
 		if not pose.ok: return pose
 		if pose.shape.height != float(Vector2(body.body.height,0).x): return fail("Temporary NPC clearance must settle before native capture.")
+		var volume := PhysicsShapeQueryParameters3D.new(); volume.shape = body.motor._shape.shape; volume.transform.origin = pose.position; volume.margin = 0.0; volume.exclude = [body.node.get_rid()]
+		var space: PhysicsDirectSpaceState3D = body.node.get_world_3d().direct_space_state
+		if not space.intersect_shape(volume,1).is_empty() and not preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,0.001): return fail("NPC "+actor+" current capsule is not clear for native reconstruction.")
 		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
-		if body.sequence != 0 or not body.last.is_empty():
-			npcs[actor]["motion"] = preload("res://scripts/save/native_vectors.gd").portable({"schema":"npc-body-motion-v1","sequence":body.sequence,"last":body.last},scope,core.actors.definitions.content_ticket())
+		if not body.last.is_empty(): return fail("NPC physical movement delivery is unfinished: "+actor)
+		if body.sequence != 0:
+			# Capture is a settled owner boundary. The body retains only its current
+			# sequence across load; actual pose/shape above are authoritative. An
+			# earlier move result can precede a legitimate clearance resize.
+			npcs[actor]["motion"] = {"schema":"npc-body-motion-v2","sequence":body.sequence}
 	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
 	payload.ground.climb_policy = ground.climbing.policy.duplicate(true)
 	payload.ground.traversal_policy = core.actors.definitions.query("move.traversal","policy","player").record.value.duplicate(true)
 	payload.ground.climb_formula = core.formulas.persistence_compatibility([],["move.climbing-chance"])
+	if source != null:
+		var support: Dictionary = SourceSupport.capture(a,ground)
+		if not support.ok: return support
+		payload.ground.source_mechanism = support.state
 	if ground.time_owner != null and ground.time_owner.has_method("native_capture"):
 		var clock: Dictionary = ground.time_owner.native_capture(scope)
 		if not clock.ok: return clock
@@ -186,17 +199,10 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
 		if pose.has("motion"):
 			var m: Variant = pose.motion
-			if not m is Dictionary or not preload("res://scripts/save/native_records.gd").shape(m,"npc-body-motion-v1",["last"],["sequence"]) or m.sequence < 1 or not E.keys(m.last,["request","result"]) or not m.last.request is Dictionary or not m.last.result is Dictionary: return fail("Invalid native NPC physical continuation.")
-			var r: Dictionary = m.last.request
-			var result: Dictionary = m.last.result
-			var expected_mode: String = "air" if pose.body.locomotion == "flying" else "ground"
-			if not E.keys(r,["session","actor","layout_ticket","sequence","from","motion","forward","mode"]) or r.session != Context.SCOPE or r.sequence != m.sequence or r.mode != expected_mode or result.get("ok") != true: return fail("Invalid native NPC motion receipt.")
-			for field in ["from","motion","forward"]:
-				if not preload("res://scripts/save/native_vectors.gd").valid(r[field]) or not preload("res://scripts/save/native_vectors.gd").decode(r[field],{}) is Vector3: return fail("Invalid native NPC motion vector.")
-			var observed_forward: Vector3 = preload("res://scripts/save/native_vectors.gd").decode(r.forward,{})
-			if not N.equal_input(result.get("position"),preload("res://scripts/save/native_vectors.gd").encode(Context.unpack(pose.position))) or observed_forward.distance_to(Context.unpack(pose.forward)) > 0.000001: return fail("NPC pose differs from retained physical result.")
+			if not m is Dictionary or not preload("res://scripts/save/native_records.gd").shape(m,"npc-body-motion-v2",[],["sequence"]) or m.sequence < 1: return fail("Invalid native NPC physical sequence.")
 	var g: Dictionary = payload.ground
-	if g.size() != 6+int(g.has("clock")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.size() != 6+int(g.has("clock"))+int(g.has("source_mechanism")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
+	if g.has("source_mechanism") and not SourceSupport.validate(g.source_mechanism): return fail("Invalid stable native mechanism/support state.")
 	if g.has("clock"):
 		var clock: Variant = g.clock
 		if not clock is Dictionary or clock.size() != 5 or clock.get("schema") != "native-local-clock-v1" or not N.integer(clock.get("game"),0,9007199254740991) or not N.integer(clock.get("simulation"),0,9007199254740991) or not N.integer(clock.get("remainder_ns"),0,999) or not N.integer(clock.get("serial"),0,1000000000): return fail("Invalid retained native movement clock; integer-rate bridge requires a sub-microsecond remainder.")
@@ -223,12 +229,11 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not p.npcs.has(actor): return fail("Living NPC lacks its saved MOVE pose.")
 		var state: Dictionary = npc.records[npc.actors[actor]]
 		if not N.equal_input(state.body,p.npcs[actor].body): return fail("NPC body shape differs from its saved construction.")
-		if p.npcs[actor].has("motion"):
-			var motion: Dictionary = p.npcs[actor].motion
-			if motion.last.request.actor != actor or motion.last.request.layout_ticket != {preload("res://scripts/save/native_vectors.gd").LAYOUT:p.layout} or payloads.get("base/rules",{}).get("owners",{}).get("motion",{}).get("states",{}).get(actor,{}).get("sequence") != motion.sequence: return fail("NPC AI/MOVE sequence or layout association differs.")
+		var sequence: int = int(p.npcs[actor].get("motion",{}).get("sequence",0))
+		if int(payloads.get("base/rules",{}).get("owners",{}).get("motion",{}).get("states",{}).get(actor,{}).get("sequence",0)) != sequence: return fail("NPC AI/MOVE current sequence differs or is absent.")
 	for actor in p.npcs:
 		if not npc.get("actors",{}).has(actor): return fail("Saved NPC pose has no registered actor.")
-	return {"ok":true}
+	return SourceSupport.validate_links(_owner.get_ref(),payloads)
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var ids := [{"scope":"movement","kind":"body","id":payload.player.actor}]
@@ -290,6 +295,7 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	climb_surface.prepare(policy,climb_settings.record.value,ticket)
 	var positions: Array[Vector3] = [exact]
 	for offset: Vector3 in policy.offsets:
+		if not payload.ground.get("source_mechanism",{}).get("attachment",{}).is_empty(): continue # Exact saved relative support; no unrelated correction.
 		if p.air.airborne and offset.z != 0.0: continue
 		positions.append(exact+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
 	var attempts := []
@@ -309,6 +315,10 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 		elif not p.air.airborne:
 			var support: Dictionary = a._support(space,shape,position,policy) if tuning.is_empty() else a._ground_support(space,position,policy,tuning,maxf(float(policy.support_depth),float(tuning.contact_gap)*3.0),1.0,shape,ticket)
 			if not support.ok: reason = "missing_ground:"+str(support.get("reason","unsupported"))
+			elif not payload.ground.get("source_mechanism",{}).get("attachment",{}).is_empty():
+				var source: Node = a.assembly.mechanism_owner()
+				var key: String = payload.ground.source_mechanism.attachment.key
+				if source == null or not source._states.has(key) or support.get("collider") != source._states[key].body.get_instance_id(): reason = "missing_exact_saved_mechanism_support"
 		attempts.append({"index":index,"position":Context.vector(position),"reason":reason})
 		if reason.is_empty(): return {"ok":true,"kind":"exact" if index == 0 else "corrected","position":Context.vector(position),"attempts":attempts,"displacement":Context.vector(position-exact)}
 	return fail("Saved pose and declared local corrections exhausted. Exact pose: "+str(attempts[0].reason)+"; final candidate: "+str(attempts[-1].reason)+".").merged({"attempts":attempts})
@@ -355,14 +365,15 @@ func _place(packet: Dictionary) -> void:
 		var state: Dictionary = core.enemies._residents[core.enemies._actors[actor]]
 		var r := {"session":packet.ticket.scope,"operation":state.request.operation,"actor":actor,"content":packet.content,"layout_ticket":ticket.duplicate(true)}
 		var sole := Context.unpack(pose.position)-Vector3.UP*(float(pose.body.height)*0.5+0.01)
-		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward),pose.has("motion"))
+		# Every native body is a saved current pose. Collision qualification must
+		# not depend on retaining a completed move or having a nonzero cursor.
+		var committed: Dictionary = core.enemies.placement.native_commit(self,packet,r,pose.body,sole,Context.unpack(pose.forward),true)
 		if not committed.ok:
-			core.reconstruction.complete(self,packet,fail("Saved NPC pose failed actual MOVE collision commitment: "+str(committed.get("kind","invalid"))).merged({"request":packet})); return
+			core.reconstruction.complete(self,packet,fail("Saved NPC "+actor+" pose "+str(Context.unpack(pose.position))+" failed actual MOVE collision commitment: "+str(committed.get("kind","invalid"))+" / "+str(committed.get("reason",""))).merged({"request":packet})); return
 		core.enemies.placement._bodies[actor].node.velocity = Context.unpack(pose.velocity)
 		if pose.has("motion"):
-			var retained: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(pose.motion,packet.ticket.scope,packet.content,{_payload.layout:ticket})
-			core.enemies.placement._bodies[actor].sequence = int(retained.sequence)
-			core.enemies.placement._bodies[actor].last = retained.last
+			core.enemies.placement._bodies[actor].sequence = int(pose.motion.sequence)
+			core.enemies.placement._bodies[actor].last = {} # Completed move delivery is never reconstructed.
 	for actor in core.corpses._deaths:
 		var corpse: Dictionary = core.enemies.placement.native_validate_corpse(self,packet,core.corpses._deaths[actor])
 		if not corpse.ok:
@@ -383,6 +394,11 @@ func bind_runtime(owner: Object, packet: Dictionary, clock: RefCounted, traits: 
 	var before: Dictionary = a.ground_context(packet.ticket.scope)
 	var result: Dictionary = ground.bind(packet.ticket.scope,_payload.player.actor,clock,traits,restrictions)
 	if not result.ok: return result
+	if _payload.ground.has("source_mechanism"):
+		var loc: Node = a.assembly.mechanism_owner()
+		if loc == null or loc.motion_provider == null: return fail("Required native source motion bridge absent.")
+		result = ground.bind_mechanism(loc.motion_provider,"source-mechanism-motion",loc.motion_provider.policy_id)
+		if not result.ok: return result
 	ground._sequence = int(_payload.ground.sequence)
 	ground._jump_sequence = int(_payload.ground.jump_sequence)
 	ground.climbing.state = Climbing.runtime(_payload.player.climb)
@@ -390,4 +406,7 @@ func bind_runtime(owner: Object, packet: Dictionary, clock: RefCounted, traits: 
 	ground._landing_request = History.decode(Context.rebind(_payload.ground.landing_request,Context.SCOPE,packet.ticket.scope,0,packet.content))
 	result = ground.reset_after_load(packet.ticket.scope)
 	if not result.ok or not N.equal_input(before,a.ground_context(packet.ticket.scope)): return fail("Native runtime binding changed physical pose or failed input reset.")
+	if _payload.ground.has("source_mechanism"):
+		result = SourceSupport.restore(a,ground,_payload.ground.source_mechanism)
+		if not result.ok: return result
 	return {"ok":true}

@@ -163,7 +163,9 @@ func _initialize_m2(ticket: Dictionary) -> void:
 		if result.ok:
 			_m2_scope = ticket.scope
 			var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
-			if mechanisms != null and not mechanisms.empty(): _inventory_services.append(mechanisms.service_binding())
+			if mechanisms != null and not mechanisms.empty():
+				_inventory_services.append(mechanisms.service_binding())
+				if mechanisms.motion_provider != null: _inventory_services.append(mechanisms.motion_provider.service_binding())
 			_prepare_lighting(v.lighting)
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)

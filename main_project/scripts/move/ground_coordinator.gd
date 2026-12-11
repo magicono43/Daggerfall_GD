@@ -58,6 +58,8 @@ var _crush_request: Dictionary = {}
 var _crush_hold := 0
 var _crush_sequence := 0
 var _mechanism_hold := 0
+var measure_source_motion := false # One current opt-in sample, never native/history.
+var source_costs := {}
 var climbing := preload("res://scripts/move/climbing.gd").new(self)
 var traversal := preload("res://scripts/move/traversal_motor.gd").new(self)
 
@@ -512,6 +514,15 @@ func physics_step(delta: Variant) -> Dictionary:
 ## final projection retains every performed distance, even if a later slice fails.
 func _advance_coordinated(delta: float) -> Dictionary:
 	if mechanisms.provider == null: return _advance(delta)
+	# Source meshes validate their complete path with bounded interior probes and
+	# swept capsule routes. One ordinary TIME interval is consumed exactly once.
+	if mechanisms.policy.shape == "source-mesh-group":
+		var started: int = Time.get_ticks_usec() if measure_source_motion else 0
+		var outcome := _advance(delta)
+		if started:
+			var elapsed := Time.get_ticks_usec()-started
+			source_costs = {"calls":int(source_costs.get("calls",0))+1,"total_usec":int(source_costs.get("total_usec",0))+elapsed,"maximum_usec":maxi(int(source_costs.get("maximum_usec",0)),elapsed)}
+		return outcome
 	var origin := scope
 	var remaining := delta
 	var aggregate: Dictionary = {}
@@ -685,9 +696,17 @@ func _advance(delta: float) -> Dictionary:
 		_air_effect_snapshot = effects.duplicate(true)
 	elif jump_pressed or air_context.airborne or not air_context.supported: return {"ok":false,"reason":"Required air effect provider unavailable."}
 	var starting_air: bool = not air_context.airborne and not air_context.supported
+	if starting_air and posture.has("mechanism"):
+		# Ground support can disappear before this interval (including the first
+		# settled spawn contact). Flight validates a plain posture; geometry/push
+		# commits once afterward through the coordinated air mechanism path.
+		posture = placement.prepare_ground_posture(self,scope,desired,profile.surface)
+		if not posture.ok: return posture
 	if not sample.is_empty() and not air_context.airborne:
-		if air_context.supported and air_context.support_collider == sample.geometry.get_instance_id():
-			var support_request := {"session":scope,"source":sample.source,"support":sample.support,"revision":sample.revision,"placement_serial":body.serial,"linear":mechanism_packet.linear,"angular":mechanism_packet.angular,"point":air_context.base,"center":sample.from.origin}
+		var member: Dictionary = mechanisms.member_for_collider(sample,int(air_context.get("support_collider",0)))
+		if air_context.supported and not member.is_empty():
+			var linear: Vector3 = ((member.to.origin-member.from.origin)/delta).limit_length(2.0) if sample.get("family") == "source-mesh-group" else mechanism_packet.linear
+			var support_request := {"session":scope,"source":sample.source,"support":member.support,"revision":sample.revision,"placement_serial":body.serial,"linear":linear,"angular":mechanism_packet.angular,"point":air_context.base,"center":member.from.origin}
 			var point := _point_motion(support_request)
 			if not point.ok: return point
 			var radial: Vector3 = air_context.base-sample.from.origin
@@ -696,7 +715,7 @@ func _advance(delta: float) -> Dictionary:
 			# Same nine-field platform_velocity contract, attested here by the
 			# current mechanism sample plus the actual collision support witness.
 			_platform = {"owner":mechanisms.provider,"request":support_request,"velocity":point.velocity,"sequence":_sequence+1}
-			mechanisms.attachment = {"support":sample.support,"revision":sample.revision,"local_point":sample.from.affine_inverse()*air_context.base,"velocity":point.velocity,"linear":mechanism_packet.linear,"angular":mechanism_packet.angular,"center":sample.from.origin}
+			mechanisms.attachment = {"support":member.support,"revision":sample.revision,"local_point":member.from.affine_inverse()*air_context.base,"velocity":point.velocity,"linear":linear,"angular":mechanism_packet.angular,"center":member.from.origin}
 		else:
 			mechanisms.detach()
 			_platform.clear()
@@ -837,7 +856,7 @@ func _advance(delta: float) -> Dictionary:
 	if not motion.ok:
 		if _pending.is_empty(): core.actors.release_motion_activity(self,scope,actor)
 		return motion
-	if flying and not sample.is_empty():
+	if (flying or climb_plan.handled) and not sample.is_empty():
 		# Flight first uses its inherited velocity. The mechanism then advances
 		# and resolves any remaining actual overlap as a separate passive push;
 		# a rising support is not applied once as carry and again as inheritance.
@@ -854,7 +873,9 @@ func _advance(delta: float) -> Dictionary:
 		else: motion.mechanism_failure = contact.get("reason","Air mechanism collision requires retained recovery.")
 	if not sample.is_empty() and not placement.air.airborne and not motion.get("mechanism",{}).get("lethal",false):
 		if motion.get("mechanism_supported",false) and not placement.air.airborne:
-			mechanisms.attachment = {"support":sample.support,"revision":sample.revision,"local_point":sample.to.affine_inverse()*motion.base,"velocity":mechanism_packet.linear+mechanism_packet.angular.cross(motion.base-sample.to.origin),"linear":mechanism_packet.linear,"angular":mechanism_packet.angular,"center":sample.to.origin}
+			var member: Dictionary = mechanisms.member_for_collider(sample,int(motion.get("mechanism_support_collider",sample.geometry.get_instance_id())))
+			var linear: Vector3 = ((member.to.origin-member.from.origin)/delta).limit_length(2.0) if sample.get("family") == "source-mesh-group" else mechanism_packet.linear
+			mechanisms.attachment = {"support":member.support,"revision":sample.revision,"local_point":member.to.affine_inverse()*motion.base,"velocity":linear+mechanism_packet.angular.cross(motion.base-member.to.origin),"linear":linear,"angular":mechanism_packet.angular,"center":member.to.origin}
 		else: mechanisms.detach()
 	if not motion.get("landing",{}).is_empty():
 		placement.air.pending.session = scope
@@ -935,6 +956,10 @@ func _advance_traversal(delta: float, mode: Dictionary) -> Dictionary:
 		var settled := _settle_one()
 		if not settled.ok: return settled
 	_jump_edge.clear()
+	# Specialist flight/water owns its physical mode. A prior deck contact is
+	# not a continuing grounded attachment; actual geometry may still push it.
+	mechanisms.detach()
+	_platform.clear()
 	if climbing.active(): climbing.release(Vector3.ZERO)
 	var capability: Dictionary = core.actors.ground_capabilities(scope,actor)
 	if not capability.ok: return capability
@@ -1264,6 +1289,7 @@ func _present_origin(motion: Dictionary, delta: float) -> void:
 
 func retire(session: String) -> void:
 	if session != scope: return
+	measure_source_motion = false; source_costs.clear()
 	climbing.retire()
 	last.clear()
 	feedback.reset("",-1)

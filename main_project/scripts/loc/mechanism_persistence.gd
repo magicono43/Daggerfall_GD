@@ -3,7 +3,15 @@ extends RefCounted
 const Data = preload("res://scripts/data/mechanisms.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
+const Actions = preload("res://scripts/data/mechanism_actions.gd")
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 var _assembly: WeakRef
+var prepared_geometry := {} # Current locked-content native preflight only.
+var prepared_definition := ""
+var prepared_input := ""
+var prepared_content := -1
+var _source_meshes := {} # Bounded source resources for one locked content ticket.
+var _mesh_content := -1
 func _init(assembly: Node) -> void: _assembly = weakref(assembly)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_mechanisms","reason":reason}
 func save_revision(_scope: String) -> String:
@@ -15,11 +23,20 @@ func save_capture(request: Dictionary) -> Dictionary:
 	var status: Dictionary = owner.save_status()
 	return {"ok":true,"payload":owner.snapshot(),"labels":{}} if status.ok else fail(status.reason)
 func save_validate(payload: Dictionary) -> Dictionary:
-	if not preload("res://scripts/save/bounded_json.gd").plain(payload) or payload.size() != 6 or payload.get("schema") != "mechanisms-native-v1" or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty() or not payload.get("definition") is String or not payload.get("records") is Dictionary or payload.records.size() > 1024 or payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]): return fail("Complete required LOC visit, current-state and formula policy payload required.")
+	if prepared_definition == payload.get("definition") and prepared_input == Hash.digest(payload) and prepared_content == _assembly.get_ref().registry.content_ticket(): return {"ok":true}
+	prepared_geometry = {}; prepared_definition = ""
+	if not preload("res://scripts/save/bounded_json.gd").plain(payload):
+		var fields := []
+		for key in payload:
+			if not preload("res://scripts/save/bounded_json.gd").plain(payload[key]): fields.append(str(key))
+		return fail("Nonportable mechanism fields: "+str(fields))
+	if payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]): return fail("Effective mechanism formula policy changed.")
+	if not preload("res://scripts/save/bounded_json.gd").plain(payload) or payload.size() != 7 or payload.get("schema") != "mechanisms-native-v2" or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty() or not payload.get("definition") is String or not payload.get("records") is Dictionary or payload.records.size() > 1024 or payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]) or not payload.get("motion") is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(payload.motion,["sequence","chains"]) or not N.integer(payload.motion.sequence,0,1000000000) or not payload.motion.chains is Dictionary or payload.motion.chains.size() > 64: return fail("Complete required LOC visit, current-state and formula policy payload required.")
 	for key: String in payload.records:
 		var r: Variant = payload.records[key]
-		if not r is Dictionary or r.size() != 5 or not r.get("definition") is String or not N.integer(r.get("lock"),0,1000000) or (r.get("failed_skill") != null and not N.integer(r.failed_skill,-1000000,1000000)) or typeof(r.get("open")) != TYPE_BOOL or typeof(r.get("pending")) != TYPE_BOOL or (r.pending and r.open): return fail("Invalid lock/pose/failed-skill/pending state: "+key)
+		if not r is Dictionary or r.size() != 5+2*int(r.has("motion")) or not r.get("definition") is String or not N.integer(r.get("lock"),0,1000000) or (r.get("failed_skill") != null and not N.integer(r.failed_skill,-1000000,1000000)) or typeof(r.get("open")) != TYPE_BOOL or typeof(r.get("pending")) != TYPE_BOOL or (r.pending and r.open): return fail("Invalid lock/pose/failed-skill/pending state: "+key)
 	var a: Node = _assembly.get_ref()
+	if _mesh_content != a.registry.content_ticket(): _source_meshes.clear(); _mesh_content = a.registry.content_ticket()
 	var layout: Dictionary = a.layouts.location_inputs(a.registry,payload.layout)
 	if not layout.ok: return layout
 	var admission: Dictionary = a.registry.query(Data.DOMAIN,"layouts",payload.layout.get_slice("#",1))
@@ -50,7 +67,28 @@ func save_validate(payload: Dictionary) -> Dictionary:
 						var provenance: Dictionary = resource.value.provenance() if resource.has("value") else resource.get("provenance",{})
 						resource_identities[resource_key] = preload("res://scripts/loc/mechanisms.gd").resource_identity(provenance)
 					var identity := {"layout":layout.identity,"placement":p.id,"record":record.id}
-					expected[key] = Hash.digest([identity,record,resource_identities[resource_key],admission.record.value.overrides.get(key,{}),secrets.get(key,{}),read.record.value,admission.record.identity,read.record.identity])
+					var parts := [identity,record,resource_identities[resource_key],admission.record.value.overrides.get(key,{}),secrets.get(key,{}),read.record.value,admission.record.identity,read.record.identity]
+					if secrets.get(key,{}).has("motion"):
+						var motion: Dictionary = secrets[key].motion
+						if not _source_meshes.has(resource_key):
+							var request: Dictionary = record.duplicate(true); request.content_context = block.content_context
+							var source: Dictionary = a.layouts.classic_resource(request)
+							if not source.ok: return source
+							var geometry := preload("res://scripts/loc/dungeon_geometry.gd").prepare(source)
+							if not geometry.ok: return geometry
+							_source_meshes[resource_key] = geometry.points
+						var initial: Transform3D = Frame.placement(p)*Frame.pose(record.transform)
+						parts.append(Actions.compatibility(a.registry,motion,initial))
+						var saved: Dictionary = payload.records.get(key,{})
+						if not _motion_valid(saved,motion): return fail("Invalid source motion progress or obstruction: "+key)
+						var progress: float = (1.0 if saved.open else 0.0) if saved.motion.is_empty() else lerpf(saved.motion.from,saved.motion.to,saved.motion.elapsed/saved.motion.duration)
+						# Translation is authored in the placement frame; local controls
+						# rotate about their actual model pivot.
+						var pose: Transform3D = Frame.placement(p)*Actions.pose(Frame.pose(record.transform),motion,progress)
+						prepared_geometry[key] = {"definition":"","motion":motion.duplicate(true),"pose":pose,"points":_source_meshes[resource_key],"support":"support-"+Hash.digest([payload.layout,key])}
+					elif payload.records.get(key,{}).has("motion"): return fail("Unsupported motion supplied for stationary owner: "+key)
+					expected[key] = Hash.digest(parts)
+					if prepared_geometry.has(key): prepared_geometry[key].definition = expected[key]
 					if secrets.has(key):
 						var state: Dictionary = payload.records.get(key,{})
 						if state.get("lock",0) != 0 or state.get("failed_skill") != null or state.get("pending",false) or (int(record.get("action",{}).get("kind",0)) == 30 and state.get("open",false)): return fail("Non-door mechanism cannot inherit door/control state: "+key)
@@ -67,7 +105,66 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	for key: String in expected:
 		if not payload.records.has(key) or payload.records[key].definition != expected[key]: return fail("Required saved mechanism definition changed: "+key)
 	if (Hash.digest(expected) if not expected.is_empty() else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
+	var nodes := {}
+	if admission.ok:
+		for s: Dictionary in admission.record.value.secrets: nodes[s.key] = s
+	var covered := {}
+	for root: String in payload.motion.chains:
+		var chain: Variant = payload.motion.chains[root]
+		if not chain is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(chain,["members","waiting","age"]) or not chain.members is Array or not chain.waiting is Array or not preload("res://scripts/data/enemy_archetypes.gd").number(chain.age,0,7680): return fail("Invalid unfinished mechanism dispatch.")
+		var path := []; var at := root
+		while not at.is_empty():
+			if at in path or not nodes.has(at) or path.size() >= 64: return fail("Invalid unfinished mechanism graph.")
+			path.append(at); at = nodes[at].link
+		if path != chain.members or chain.waiting.size() > 1: return fail("Unfinished mechanism path differs from locked linear graph.")
+		var direction: Variant = null
+		for member: String in path:
+			var active: Dictionary = payload.records[member].get("motion",{})
+			if not active.is_empty():
+				if direction != null and direction != active.to: return fail("Linked source directions disagree.")
+				direction = active.to
+		if direction == null: return fail("Unfinished native chain needs current motion, not completed dispatch history.")
+		var dispatched := true
+		for member: String in path:
+			if nodes[member].has("motion"):
+				var current: Dictionary = payload.records[member]
+				if not dispatched and not current.motion.is_empty(): return fail("Undispatched source successor already has motion.")
+				if current.motion.is_empty() and current.open != (direction == 1.0 if dispatched else direction == 0.0): return fail("Source endpoint contradicts unfinished chain direction.")
+			if member in chain.waiting: dispatched = false
+		for member: String in path:
+			if covered.has(member): return fail("Conflicting active mechanism chains.")
+			covered[member] = true
+			var m: Dictionary = payload.records[member].get("motion",{})
+			if not m.is_empty() and (m.start > chain.age or absf(float(m.elapsed)-(float(chain.age)-float(m.start))) > 0.000001): return fail("Source motion progress differs from its current dispatch clock.")
+		var waiting := {}
+		var blocked: Variant = null
+		for member: String in path:
+			if not payload.records[member].get("motion",{}).is_empty():
+				if blocked != null and blocked != payload.records[member].blocked: return fail("Incoherent linked source obstruction state.")
+				blocked = payload.records[member].blocked
+		for member: Variant in chain.waiting:
+			if not member is String or waiting.has(member) or member not in path or nodes[member].get("motion",{}).get("link_timing") != "completion" or nodes[member].link.is_empty() or payload.records[member].motion.is_empty(): return fail("Infeasible pending completion link.")
+			waiting[member] = true
+		if chain.waiting.is_empty() and not path.any(func(key: String): return not payload.records[key].get("motion",{}).is_empty()): return fail("Completed mechanism work must be released.")
+	for key: String in prepared_geometry:
+		if not payload.records[key].motion.is_empty() and not covered.has(key): return fail("Moving node lacks its current chain context.")
+	prepared_definition = payload.definition
+	prepared_input = Hash.digest(payload); prepared_content = a.registry.content_ticket()
 	return {"ok":true}
+
+func source_geometry(payload: Dictionary) -> Dictionary:
+	if prepared_definition != payload.get("definition") or prepared_input != Hash.digest(payload) or prepared_content != _assembly.get_ref().registry.content_ticket():
+		var checked := save_validate(payload)
+		if not checked.ok: return checked
+	# MOVE receives a detached projection, never a mutable alias into LOC's
+	# validated cache. Packed geometry remains copy-on-write; no scene is copied.
+	return {"ok":true,"geometry":prepared_geometry.duplicate(true)}
+
+func _motion_valid(state: Dictionary, spec: Dictionary) -> bool:
+	if not state.has("motion") or not state.motion is Dictionary or typeof(state.get("blocked")) != TYPE_BOOL: return false
+	if state.motion.is_empty(): return not state.blocked
+	var m: Dictionary = state.motion
+	return preload("res://scripts/data/enemy_archetypes.gd").keys(m,["from","to","elapsed","duration","start"]) and (m.from == 0.0 or m.from == 1.0) and m.to == 1.0-float(m.from) and state.open == (m.from == 1.0) and preload("res://scripts/data/enemy_archetypes.gd").number(m.elapsed,0,float(spec.duration)) and preload("res://scripts/data/enemy_archetypes.gd").number(m.start,0,7680) and float(m.elapsed) < float(spec.duration) and m.duration == spec.duration
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var state: Dictionary = payloads.get("base/mechanisms",{})
@@ -82,5 +179,6 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var owner: Node = a.mechanism_owner()
 	if owner == null: return fail("Required reconstructed mechanism geometry absent.")
 	var result: Dictionary = owner.hydrate(self,packet) if packet.phase == "hydrate" else {"ok":owner.definition == packet.payload.definition,"linked":true}
+	if packet.phase == "link": prepared_geometry.clear(); prepared_definition = ""; prepared_input = ""; _source_meshes.clear(); _mesh_content = -1
 	if packet.phase == "hydrate": result.identities = []
 	return result.merged({"request":packet},true)

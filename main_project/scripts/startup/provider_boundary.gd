@@ -86,7 +86,7 @@ func _init() -> void:
 	world_materials.definitions = definitions
 	world_materials.classic = classic
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/interactions.gd").new(),"",[])
-	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/mechanisms.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/mechanisms.gd").new(classic),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(corpse_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/first_person_visuals.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(feedback_data,"",[])

@@ -37,13 +37,93 @@
                 "record_sha256": "05b186fbd022fc92c97e53689d7d98df3d0a5e76b3b52498640dc77f65eb1317"
               }
             ]
+          },
+          {
+            "sweep_contacts": [],
+            "trigger": 2,
+            "motion": {
+              "family": "rotation",
+              "sound": {
+                "classic_id": 72
+              },
+              "link_timing": "activation",
+              "policy": "source-lift",
+              "repeat": "toggle",
+              "amount": 0.44178646691106466,
+              "axis": [
+                0,
+                0,
+                -1
+              ],
+              "record_sha256": "f341e8f9e64ea116af1dc2d9a0486c1f1d27695be63bdc0795f94ceec2cfa1da",
+              "duration": 0.9,
+              "resource_sha256": "ccbbdd7d6ab1ea83db5fbfac3d0cb06a4b7d126a7f4bccbba1062aa2e05def5a",
+              "label": "Lift lever"
+            },
+            "action": 8,
+            "model": 61027,
+            "link": "placement-00001/record-00304",
+            "key": "placement-00001/record-00301"
+          },
+          {
+            "sweep_contacts": [],
+            "trigger": 0,
+            "motion": {
+              "family": "translation",
+              "sound": {
+                "classic_id": 42
+              },
+              "link_timing": "activation",
+              "policy": "source-lift",
+              "repeat": "toggle",
+              "amount": 5.6,
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "record_sha256": "639c62d66194ec5bb89970b5da9ace7010170c23aef9739f8189f3102878be04",
+              "duration": 5.2,
+              "resource_sha256": "3698370d287a3856d813c81cf56c17a9a02c8231df8264acb978dd4638fb8235",
+              "label": "Throne lift"
+            },
+            "action": 1,
+            "model": 72019,
+            "link": "placement-00001/record-00303",
+            "key": "placement-00001/record-00304"
+          },
+          {
+            "sweep_contacts": [],
+            "trigger": 0,
+            "motion": {
+              "family": "translation",
+              "sound": 0,
+              "link_timing": "activation",
+              "policy": "source-lift",
+              "repeat": "toggle",
+              "amount": 5.6,
+              "axis": [
+                0,
+                1,
+                0
+              ],
+              "record_sha256": "45b3188b02e9a7fc483e88ace1c31ba8a1c34333b9d7c95d9260d9a056e13c44",
+              "duration": 5.2,
+              "resource_sha256": "322f64520599ce05b1c2a31c56a7eeab552f0002b871232a6738bebc8700b744",
+              "label": "Throne"
+            },
+            "action": 1,
+            "model": 41123,
+            "link": "",
+            "key": "placement-00001/record-00303"
           }
         ],
         "overrides": {},
         "provenance": {
-          "source": "Pinned PH source inventory S0000999.RDB; 231 Direct Activate30 -> 230 linked Rotate8. Separate 301 -> 304 -> 303 lift/throne graph remains unavailable. Ordinary DOR candidates retain independent source identities and raw locks.",
+          "source": "Pinned PH S0000999.RDB: independent ordinary doors; 231 Direct Activate30 -> 230 Rotate8; 301 Direct Rotate8 -> 304 Translation1 -> 303 Translation1. DFU activation links and endpoint reversal; duration/20 seconds, translation magnitude * 0.025 metres, local negative-Z lever rotation 144/2048 turns in the converted model frame.",
           "license": "Original classic resources remain external. DFU 1.1.1 MIT interpretation, no source modifications.",
-          "sweep_contacts": "Source 230 bookshelf rotates through fixed bookcases 232/233. Only these exact record and model payload hashes admit authored contact; retain all player collision and stop on other solids/actors."
+          "sweep_contacts": "Source 230 bookshelf rotates through fixed bookcases 232/233. Only these exact record and model payload hashes admit authored contact; retain all player collision and stop on other solids/actors.",
+          "audio": "RDB action sound_index is a numeric DAGGER.SND identity, not a SoundClips ordinal: raw72 resolves ordinal328 ActivateRatchet; raw42 resolves ordinal40 ActivateGrind. DFU RDBLayout.AddActionAudioSource(uint) -> DaggerfallAudioSource.SetSound(uint) -> SoundReader.GetSoundIndex. Existing ordinary-door profiles use explicit ordinals."
         }
       }
     }

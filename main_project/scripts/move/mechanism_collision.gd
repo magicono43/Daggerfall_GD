@@ -61,6 +61,7 @@ static func escape(body: Node3D, start: Vector3, requested: Vector3, height: flo
 	return {"ok":false,"opposing":hit,"fraction":route_check.get("fraction",0.0),"route":route_check}
 
 static func prepare(body: Node3D, packet: Dictionary, desired: String, tuning: Dictionary) -> Dictionary:
+	if packet.sample.get("family") == "source-mesh-group": return preload("res://scripts/move/source_mechanism_collision.gd").prepare(body,packet,desired,tuning)
 	var sample: Dictionary = packet.sample
 	var state: Dictionary = body.snapshot()
 	var standing: Dictionary = body._receipts[state.handoff_id].policy

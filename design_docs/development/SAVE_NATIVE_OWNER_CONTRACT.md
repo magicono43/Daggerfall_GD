@@ -183,3 +183,31 @@ Corrected fractions are installed by their checked tree paths before owner
 validation; exact integer normalization remains unchanged. Maintained coverage
 includes nested binary floats, the actual corpse coordinates and rejected lexical
 limits. This does not change uint64 identity string encoding or archive limits.
+
+## PH throne/lift native extension — 2026-12-10
+
+NPC physical motion results release immediately after NPC MOVE advances its
+consuming sequence. Pending media/contact work owns its necessary detached facts;
+it does not keep a completed physical receipt alive. Native capture rejects a
+genuinely unacknowledged physical delivery and stores only the current body cursor.
+
+Focused headless/rendered and independent cold qualification passed; see the
+[execution ledger](evidence/IMP-042-PH-THRONE-LIFT-2026-12-10.md) for exact scope
+and remaining human/parent/comprehensive/export gates.
+Current local profiles use `mechanisms-native-v2` and `movement-native-v6`.
+LOC stores current endpoint/direction/progress/obstruction and only unfinished
+link cursors. MOVE stores stable source support, relative foot point, current
+point velocity, provider sequence and the existing physical/air history. Idle
+binding, coherent ordinary travel and blocked waiting support capture; uncertain
+commit/reconstruction, crush and unsupported moving owners still gate it. No
+Node/RID, completed activation or completed NPC motion request is serialized.
+Current NPC bodies retain the authoritative pose/shape plus `npc-body-motion-v2`
+sequence; their full AI/body cursor joins remain required. Older dated v1/v5
+descriptions above are historical. There is no old-save migration.
+
+Preflight checks effective graph/policy, full source/resource guards, feasible
+progress, dispatch clock and relative support contact before outgoing teardown.
+LOC hydrates exact geometry before MOVE checks the full capsule at its exact
+saved rider pose. Runtime bindings rebuild under CORE holds. Restore replays no
+activation, travel, sound, cost or practice; only new eligible simulation advances
+remaining motion. Genuinely unprovided SAVE combinations remain explicit gates.
