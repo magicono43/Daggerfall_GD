@@ -1,3 +1,10 @@
+**PH polish 06 history investigation, 2026-12-11:** The actual last December 7
+optimization revision reproduces 59.96 FPS with five rats. Its next commit,
+enabling flying bats, measures 39.73 FPS; an earlier-population control recovers
+part of the loss. Later feature paths and a concealment sprite-color submission
+regression are traced in the [history/repair ledger](evidence/PH-PERFORMANCE-HISTORY-2026-12-11.md).
+Dense-group performance and human/parent/joint/comprehensive/export gates remain open.
+
 **PH polish 05 active-enemy regression, 2026-12-11:** Compared the actual two/five-
 rat courses with an isolated pre-MAGIC revision and measured the ordinary first
 Imp route. Repairs reduce idle lift work, physical-activity boundary calls,

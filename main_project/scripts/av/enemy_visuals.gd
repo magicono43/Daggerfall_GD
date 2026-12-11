@@ -23,6 +23,7 @@ var playback: Node # Existing AV local-audio owner; no gameplay hearing authorit
 var _audio_rng := RandomNumberGenerator.new()
 var measure_process := false # Focused fixture diagnostics; no owner/native facts.
 var process_costs := {} # Latest presentation callback only; no history.
+var modulation_updates := 0 # Latest render's native alpha writes, opt-in only.
 func bind(owner: RefCounted, providers: RefCounted) -> void:
 	core = owner; resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
 	preferences = providers.get("combat_preferences")
@@ -57,6 +58,7 @@ func retire_scope(scope: String) -> void:
 		_stop_audio(actor); instances[actor].root.free()
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
 	process_costs.clear()
+	modulation_updates = 0
 	_binding_epoch += 1; _binding_stamp.clear()
 	_clear_poses()
 func retry() -> void:
@@ -208,7 +210,7 @@ func _process(_delta: float) -> void:
 	synchronize()
 	var synchronized := Time.get_ticks_usec()
 	render()
-	process_costs = {"sync_usec":synchronized-start,"render_usec":Time.get_ticks_usec()-synchronized}
+	process_costs = {"sync_usec":synchronized-start,"render_usec":Time.get_ticks_usec()-synchronized,"modulation_updates":modulation_updates}
 func _poses() -> Dictionary:
 	var placement: Node = core.enemies.placement
 	var stamp: Dictionary = placement.presentation_stamp(_scope) if placement.has_method("presentation_stamp") else {}
@@ -249,6 +251,7 @@ func _requested_poses() -> Dictionary:
 	for actor: String in instances: requested[actor] = instances[actor].binding.layout_ticket
 	return requested
 func render() -> void:
+	if measure_process: modulation_updates = 0
 	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera == null: return
 	var poses := _poses()
@@ -256,8 +259,17 @@ func render() -> void:
 		var instance: Dictionary = instances[actor]
 		var pose: Dictionary = poses[actor]
 		var concealment: Dictionary = core.timed_effects.utility.concealment(actor)
-		instance.root.visible = enabled and pose.ok and not concealment.invisibility
-		instance.sprite.modulate.a = 0.3 if concealment.chameleon else 1.0
+		var visible_now: bool = enabled and pose.ok and not concealment.invisibility
+		if instance.root.visible != visible_now: instance.root.visible = visible_now
+		# Compare native Color values, including their float32 alpha precision.
+		# Keep current RGB and fresh concealment reads; unchanged ordinary actors
+		# must not resubmit the sprite color every draw.
+		var current_color: Color = instance.sprite.modulate
+		var desired_color := current_color
+		desired_color.a = 0.3 if concealment.chameleon else 1.0
+		if current_color != desired_color:
+			instance.sprite.modulate = desired_color
+			if measure_process: modulation_updates += 1
 		if not pose.ok: continue
 		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
 		if instance.root.global_position != sole: instance.root.global_position = sole

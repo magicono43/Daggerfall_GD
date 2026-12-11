@@ -4,6 +4,14 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**Concealment submission follow-up, 2026-12-11:** Each draw still reads current
+MAGIC concealment and native color, preserving current RGB and immediate source
+changes. Native visibility and color are submitted only when changed. Desired
+alpha is compared as a native-precision `Color`, including Chameleon's0.3 value.
+No effect cache or new SAVE state is introduced. Optional latest-render color-write
+counts reset on each measured render and release on scope retirement. See the
+[history, native-node coverage and measurement limits](evidence/PH-PERFORMANCE-HISTORY-2026-12-11.md).
+
 **2026-12-08 cue/death correction:** Stock creatures use optional
 `audio.attract:{delay_seconds:[min,max],radius_metres,move_chance:{numerator,denominator}}`
 and `attack_chance:{numerator,denominator}`. Attract applies while stationary or

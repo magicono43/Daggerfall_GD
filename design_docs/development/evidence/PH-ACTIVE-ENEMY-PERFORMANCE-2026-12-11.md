@@ -1,5 +1,12 @@
 # PH active-enemy performance — 2026-12-11
 
+**Later history investigation:** The `3cefc18` comparator below already followed
+the first flying-population performance loss. Fresh execution of the actual last
+optimization revision, `74c8c48`, reproduces 59.96 FPS with five rats. See the
+[history follow-up](PH-PERFORMANCE-HISTORY-2026-12-11.md) for the commit sequence,
+immediate successor comparison and population isolation. Earlier measurements
+and their limits remain as recorded below.
+
 Started **4:04:12 PM EST (UTC−05:00)**, HEAD
 `2821521621a8979b8a1c838faa107cfe26a6ba38`. Initial estimate 90–150 minutes.
 Completed **5:55:10 PM EST**, approximately 111 minutes elapsed.
