@@ -21,6 +21,7 @@ func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-hud-v1"; return r
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
+	if str(fixture.get("stage","")).begins_with("imp-"): return await preload("res://tests/ph_imp_performance_cases.gd").new().run(h,fixture)
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","review")
 	if stage in ["mod","invalid"]: install_mod(stage == "invalid")
 	var started := Time.get_ticks_usec()

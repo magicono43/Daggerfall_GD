@@ -50,6 +50,14 @@ the same expensive failing build. Classic resources share prototype subdivision
 and existing immutable collision BVHs. Godot/Jolt's absent face hint is resolved
 through that BVH, without enabling a global physics setting.
 
+Each prototype also shares a local AABB tree over the existing subdivisions of
+each original face. A ray hit queries that tree before the unchanged exact 2mm
+triangle-distance test and lexical segment-ID tie break. Conservative bounds
+include subdivision seams. This lookup does not alter subdivision, identity,
+compatibility, discovery cadence or protection rays. Trees belong to the current
+immutable index and are released with it; they are rebuilt after native load and
+never enter SAVE. See the [PH performance repair](../../../design_docs/development/evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
+
 All distances are Godot metres through `layout_geometry_frame.gd`: classic
 units ×0.025, classic model fractions ÷256, native block side51.2m. Scan defaults
 are editable DATA policy:18m direct sight,4m down,0.25s cadence,0.04m protection

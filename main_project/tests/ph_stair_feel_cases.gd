@@ -258,6 +258,7 @@ func seam_review() -> void:
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			var view: Node = host.controller.providers.view_composition
+			await view.capture_world({"content":core.actors.definitions.content_ticket(),"identity":{"fixture":"seam-layers"}},func(): return core.snapshot().ready)
 			var raw: Image = view.world.get_texture().get_image()
 			var background: Image = view.sky.get_texture().get_image()
 			var final: Image = view.world_only.get_texture().get_image()

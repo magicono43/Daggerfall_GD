@@ -31,9 +31,16 @@ Increment 2 is implemented; targeted evidence is recorded in the task ledger. Th
 establish user acceptance, parent completion, settled SAVE-preview agreement or M2.
 
 `view_composition.gd` owns a per-view world SubViewport sharing the existing
-World3D, a world-only color-stage 2D SubViewport, a separate processed target
-that appends first-person art, and the final nearest-neighbor display
-rectangle. The actual resolved-look Camera3D moves between these render targets;
+World3D, a processed target that applies world color and then appends first-person
+art, an on-demand world-only color target for SAVE previews, and the final
+nearest-neighbor display rectangle. Normal display applies the same color shader
+directly in the processed target; the preview target stays disabled between
+captures. Capture enables it only for its held render/readback, then disables it
+on success or failure. Overlapping captures share the original camera mask;
+only the latest capture restores it, and retirement releases the transient mask.
+No preview or capture history is retained. See the
+[focused performance evidence](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+The actual resolved-look Camera3D moves between these render targets;
 no aiming camera or gameplay geometry is duplicated. INPUT converts display
 points through the published geometry receipt before projecting that camera.
 Physical Window/SubViewport dimensions determine allocation and integer fitting;

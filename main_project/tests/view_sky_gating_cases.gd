@@ -6,6 +6,7 @@ const Reference = preload("res://tests/fixtures/view_color_before_sky_gating.gds
 var checks := 0
 var failures := []
 var observations := {}
+var captures := {}
 var folder := "res://tests/.runs/view-sky-gating-"+str(Time.get_ticks_usec())
 class Definitions extends RefCounted:
 	var records := {}
@@ -25,6 +26,8 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 func settle() -> void:
 	for index in 5: await process_frame
 	await RenderingServer.frame_post_draw
+func overlap_capture(view: Node, slot: int) -> void:
+	captures[slot] = await view.capture_world({"content":1,"identity":{"fixture":"overlap","slot":slot}},func(): return true)
 func run() -> void:
 	root.size = Vector2i(640,400)
 	var host := Control.new(); root.add_child(host)
@@ -57,6 +60,7 @@ func run() -> void:
 		check(entry.id+" commits",true,view.apply_configuration(candidate).ok)
 		var needed: bool = not candidate.sky and (candidate.color != "off" or candidate.dithering)
 		check(entry.id+" pass matches effective need",SubViewport.UPDATE_ALWAYS if needed else SubViewport.UPDATE_DISABLED,view.sky.render_target_update_mode)
+		check(entry.id+" idle preview pass stays disabled",SubViewport.UPDATE_DISABLED,view.world_only.render_target_update_mode)
 		if DisplayServer.get_name() == "headless": continue
 		await settle()
 		var actual: Image = view.processed.get_texture().get_image()
@@ -67,6 +71,16 @@ func run() -> void:
 		await settle()
 		var reference: Image = view.processed.get_texture().get_image()
 		check(entry.id+" exact reference pixels",true,actual.get_data() == reference.get_data())
+		# Recreate the original full two-pass display path with the same shader.
+		# Compare held pixels before restoring the production fused display.
+		var direct: Material = view.world_copy.material
+		view.world_copy.material = null; view.world_copy.texture = view.world_only.get_texture()
+		view.world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		await settle()
+		var two_pass: Image = view.processed.get_texture().get_image()
+		check(entry.id+" fused colour/overlay pixels equal original two passes",true,reference.get_data() == two_pass.get_data())
+		view.world_copy.material = direct; view.world_copy.texture = view.world.get_texture()
+		view.world_only.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		observations[entry.id] = {"pixels":actual.get_width()*actual.get_height(),"identical":actual.get_data() == reference.get_data()}
 		actual.save_png(folder.path_join(entry.id+".png"))
 		view.color_material.shader = shader
@@ -93,12 +107,13 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await settle()
 		var current: Image = view.processed.get_texture().get_image()
-		var only: Image = view.world_only.get_texture().get_image()
 		check("first-person remains in composed output",Color.MAGENTA,current.get_pixel(40,40))
-		check("world-only target excludes first-person",true,only.get_pixel(40,40) != Color.MAGENTA)
 		check("HUD excluded from processed target",true,current.get_pixel(110,40) != Color.GREEN)
 		var preview: Dictionary = await view.capture_world({"content":1,"identity":{"fixture":"sky-gating"}},func(): return true)
 		check("real preview capture succeeds",true,preview.ok)
+		var only: Image = view.world_only.get_texture().get_image()
+		check("world-only target excludes first-person",true,only.get_pixel(40,40) != Color.MAGENTA)
+		check("successful capture releases preview rendering",SubViewport.UPDATE_DISABLED,view.world_only.render_target_update_mode)
 		if preview.ok:
 			var image := Image.new(); image.load_png_from_buffer(preview.payload.png)
 			var expected := only.duplicate(); expected.convert(Image.FORMAT_RGB8)
@@ -106,7 +121,18 @@ func run() -> void:
 			image.save_png(folder.path_join("world-preview.png"))
 		var stale: Dictionary = await view.capture_world({"content":1,"identity":{}},func(): return false)
 		check("stale preview remains placeholder",false,stale.ok)
+		check("stale capture releases preview rendering",SubViewport.UPDATE_DISABLED,view.world_only.render_target_update_mode)
+		var mask: int = camera.cull_mask
+		overlap_capture.call_deferred(view,0); overlap_capture.call_deferred(view,1)
+		for i in 30:
+			if captures.size() == 2: break
+			await process_frame
+		check("both overlapping captures terminate",2,captures.size())
+		check("superseded capture rejects",false,captures.get(0,{"ok":true}).ok)
+		check("newer current capture succeeds",true,captures.get(1,{"ok":false}).ok)
+		check("overlap restores the original camera mask",mask,camera.cull_mask)
+		check("latest capture releases the preview pass",SubViewport.UPDATE_DISABLED,view.world_only.render_target_update_mode)
 	view.dispose(); await process_frame; host.free()
-	var result := {"suite":"view-sky-gating","ok":failures.is_empty(),"checks":checks,"failures":failures,"images":observations}
+	var result := {"suite":"view-sky-gating","ok":failures.is_empty(),"checks":checks,"failures":failures,"images":observations,"root":folder}
 	FileAccess.open(folder.path_join("sky-"+DisplayServer.get_name()+"-result.json"),FileAccess.WRITE).store_string(JSON.stringify(result,"\t"))
 	print(JSON.stringify(result)); quit(0 if failures.is_empty() else 1)

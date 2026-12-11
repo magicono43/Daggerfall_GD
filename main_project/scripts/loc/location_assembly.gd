@@ -602,8 +602,9 @@ static func _on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> 
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var hit := super.geometry_ray(ticket,from,to,excluded)
+	if not hit.get("found",false): return hit
 	var view := _view(ticket)
-	if not hit.get("found",false) or view.get("schema") != "location-assembly-v1": return hit
+	if view.get("schema") != "location-assembly-v1": return hit
 	var candidates: Array = []
 	for id: String in view.door_index.get(record_key(hit.record.placement,hit.record.record),[]):
 		var door: Dictionary = view.doors[id]

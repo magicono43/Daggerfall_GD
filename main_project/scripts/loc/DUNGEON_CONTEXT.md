@@ -1,5 +1,13 @@
 # Dungeon context — IMP-061 increment 2
 
+**Point-query preparation, 2026-12-11:** Stock `spatial_context` reads the current
+view/environment version without copying the complete entry/readiness packet.
+It checks that view again after the environmental geometry query and rejects
+retirement during a callback. Custom readiness dispatch remains authoritative.
+The detached result, water/area interpretation and SAVE format are unchanged;
+no proof is retained between invocations. See
+[focused evidence](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+
 LOC prepares palettes and checked environmental geometry with the existing
 assembly operation. DATA owns definitions, decoded images and variant proposals;
 CORE owns session eligibility and activation. No additional startup adapter or

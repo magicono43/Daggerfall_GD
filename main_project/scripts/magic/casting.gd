@@ -347,6 +347,14 @@ func invalidate(selection: Dictionary) -> void:
 		if _casts.get(actor,{}).get("phase") == "windup":
 			_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
 	if _last.get(actor) == selection: _last.erase(actor)
+## Wind-up, recovery and empty-space flight do not write the player's CHAR
+## state. Stock caster payment and recipient intakes own their exact barriers;
+## unqualified/custom receivers keep the legacy conservative pre-step flush.
+func requires_actor_boundary() -> bool:
+	if _casts.is_empty() and _flights.is_empty(): return false
+	if get_script().resource_path != "res://scripts/magic/casting.gd" or _controlled or _receiver == null: return true
+	var receiver: RefCounted = _receiver.get_ref()
+	return receiver == null or not receiver.has_method("owns_actor_boundaries") or receiver.owns_actor_boundaries() != true
 func advance(packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not (c.calendar_interval_current(packet) or c.combat.settled_interval(packet) or c.enemy_spells.settled_interval(packet)) or not c.gates.simulation(): return fail("stale_interval","Eligible exact CORE interval required.")

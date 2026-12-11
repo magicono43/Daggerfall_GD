@@ -388,6 +388,10 @@ func presentation_versions(scope: String, requested: Dictionary) -> Dictionary:
 		result[actor] = _pose_versions.get(actor,0) if valid else -1
 	return result
 
+## Opt-in pure contact reads. Derived providers retain sensory_pose dispatch
+## unless they explicitly implement this complete batch contract.
+func prepared_contact_queries() -> bool:
+	return get_script().resource_path == "res://scripts/move/actor_placement.gd" and is_instance_valid(assembly) and assembly.has_method("prepared_actor_queries") and assembly.prepared_actor_queries() == true
 ## Invocation-local batch validates each binding/body and resolves each identical
 ## LOC space once. Returned poses are detached from owned state.
 func sensory_poses(scope: String, requested: Dictionary) -> Dictionary:

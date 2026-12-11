@@ -102,6 +102,24 @@ replacement action or retarget. Released flights always use actual physical
 contact, captured source/power/payment and the common health/retaliation path;
 later source removal does not create a second release or refund.
 
+Stock pure MOVE/LOC/contact providers explicitly opt into narrow tactical pose
+reads. Self and initial offensive range/facing queries read only the caster and
+intended target. After perception callbacks, their current poses are reread.
+A qualified ranged/bow lane still obtains the full current blocker roster;
+close attacks obtain it through the real contact preparation. Full contact reads
+batch current NPC poses with one LOC-space resolution per identical ticket,
+validating every actor/body binding. Missing required poses fail closed. No view
+survives a provider callback or tactical invocation. Derived providers keep
+individual/full-context dispatch unless they explicitly opt into the complete
+pure-query contract. Selection, odds, cadence, usefulness and real release
+validation remain unchanged. See the [PH query/performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
+
+The coordinator retires unavailable assignment bindings through NPC's
+`sensory_members(scope, requested)` point membership projection. Stock membership
+uses the same current residency/requester/content gates as `sensory_roster` and
+only visits the requested retained identities. It is invocation-local, requires
+no durable directory/cache and preserves derived providers' roster filtering.
+
 Imp and Orc Shaman are replaceable baseline archetypes. DFU EnemyBasics/mobile
 1/21 informs level, health, armor, damage, body type and media selection; external
 MONSTER.BSA career bytes inform attributes with hashes in content provenance.

@@ -26,6 +26,10 @@ func _init(core: RefCounted) -> void:
 	transfer = preload("res://scripts/magic/paired_transfer.gd").new(self)
 	periodic = preload("res://scripts/magic/periodic_payload.gd").new(self)
 func fail(reason: String) -> Dictionary: return D.fail("health_delivery_recovery",reason)
+## Every supported write settles its affected actor at the actual intake/source
+## boundary. Derived receivers retain the conservative shell-wide barrier.
+func owns_actor_boundaries() -> bool:
+	return get_script().resource_path == "res://scripts/magic/health_effects.gd"
 func service_binding() -> Dictionary:
 	return {"role":"magic-health","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,"vital_intake":"magic-health","random_purposes":["magic"],"rest_participant":{"id":"magic-health","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func rest_current(scope: String, version: int) -> bool:

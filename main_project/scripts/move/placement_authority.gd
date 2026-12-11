@@ -616,10 +616,16 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 static func ContextVector(value: Array) -> Vector3: return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
 func ground_context(scope: String) -> Dictionary:
+	var ready := _ground_query_ready(scope)
+	if not ready.ok: return ready
+	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
+## Same current body/LOC fence without constructing an unused pose projection.
+## Internal stock reads consume this only within their synchronous invocation.
+func _ground_query_ready(scope: String) -> Dictionary:
 	if not is_instance_valid(_actor) or not is_instance_valid(_shape) or scope != _actor_scope or _state.get("session") != scope: return {"ok":false,"reason":"Committed MOVE body unavailable."}
 	var ready: Dictionary = assembly.geometry_context(_state.ticket) if assembly.has_method("geometry_context") else assembly.readiness(_state.ticket)
 	if typeof(ready.get("ok")) != TYPE_BOOL or not ready.ok: return {"ok":false,"reason":"Current collision geometry unavailable."}
-	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
+	return {"ok":true}
 
 ## Read-only committed physical pose and exact self-exclusion for LOC scans.
 func automap_context(scope: String, ticket: Dictionary) -> Dictionary:
@@ -693,7 +699,7 @@ func prepare_dungeon_treasure(owner: Object, scope: String, ticket: Dictionary, 
 ## The existing placement capsule supplies standing dimensions. No pose is changed.
 func prepare_ground_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary, mechanism: Dictionary = {}) -> Dictionary:
 	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing or desired not in ["standing","crouched"]: return {"ok":false,"reason":"Unbound/reentrant posture request."}
-	var context := ground_context(scope)
+	var context := _ground_query_ready(scope) if prepared_player_queries() else ground_context(scope)
 	if not context.ok: return context
 	return _ground_posture_current(scope,desired,tuning,mechanism)
 
@@ -705,6 +711,10 @@ func _ground_posture_current(scope: String, desired: String, tuning: Dictionary,
 	var standing: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
 	standing.margin = tuning.motion_margin
 	if tuning.camera_radius >= standing.radius or tuning.crouch_height < standing.radius*2 or tuning.crouch_height >= standing.height or tuning.standing_eye+tuning.camera_radius >= standing.height or tuning.crouched_eye+tuning.camera_radius >= tuning.crouch_height: return {"ok":false,"reason":"Posture tuning incompatible with placement dimensions."}
+	# Stationary source groups delegate to the ordinary posture query, which
+	# performs the complete current-volume checks itself. Do not do them twice.
+	if prepared_player_queries() and not mechanism.is_empty() and mechanism.sample.get("family") == "source-mesh-group" and mechanism.sample.members.all(func(member: Dictionary): return member.from == member.to):
+		return preload("res://scripts/move/mechanism_collision.gd").prepare(self,mechanism,desired,tuning)
 	var space := _actor.get_world_3d().direct_space_state
 	if not _current_actor_volume(_shape.shape,_actor.position,standing.margin) or not _volume(space,_shape.shape,_actor.position,standing): return {"ok":false,"reason":"Initial capsule overlap requires placement recovery."}
 	if not mechanism.is_empty(): return preload("res://scripts/move/mechanism_collision.gd").prepare(self,mechanism,desired,tuning)

@@ -48,7 +48,9 @@ func install_casters() -> void:
 	write(root.path_join("layout.json"),JSON.stringify({"domain":"layout.inputs","path":"packs/ph","operation":"patch","entries":[{"id":"privateers-hold","value":{"data":layout}}]}))
 	if stage != "basic":
 		var tactics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
-		tactics.order = ["self","ranged","close","melee"]; tactics.ranged.minimum = 0
+		# Keep the shared physical bow route required by shipped Archer/Thief
+		# definitions. This controlled Shaman has no bow, so self still wins here.
+		tactics.order = ["self","bow","ranged","close","melee"]; tactics.ranged.minimum = 0
 		for category in ["ranged","close","self"]: tactics[category].odds = {"numerator":1,"denominator":1}
 		package.content.append("tactics.json"); package.capabilities.append("data."+Tactics.VERSION)
 		write(root.path_join("tactics.json"),JSON.stringify({"domain":Tactics.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":tactics}]}))
@@ -56,7 +58,12 @@ func install_casters() -> void:
 		melee.reach = 0.01
 		package.content.append_array(["melee.json","actor.json"]); package.capabilities.append("data.enemy-attacks-v1")
 		write(root.path_join("melee.json"),JSON.stringify({"domain":"combat.enemy-attacks","path":"profiles","operation":"add","entries":[{"id":"enemy-spells-review","value":melee}]}))
-		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"attack":"enemy-spells-review"}}]}))
+		var caster := {"attack":"enemy-spells-review"}
+		if stage == "boundaries":
+			# Isolate the heal-obsolescence and projectile-release boundaries from
+			# later additions to the stock Shaman's uniform self-buff candidates.
+			caster.spells = {"mode":"explicit","entries":["enemy-lesser-heal","enemy-fire-dart"],"tiers":[]}
+		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":caster}]}))
 		write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "enemy.spells.fixture" and e.enabled): host.controller.mods.edit("enemy.spells.fixture","toggle")
@@ -114,7 +121,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("normal AI ticks settle",true,not observations.has("tick_failure"))
 	check("actual AI chooses and starts a cast",true,not starts.is_empty())
 	if not starts.is_empty():
-		if stage == "boundaries": await spell_boundary_checks(starts[0].actor)
+		if stage == "boundaries":
+			check("boundary fixture starts its actual obsolete-heal candidate","enemy-lesser-heal",starts[0].spell)
+			if starts[0].spell == "enemy-lesser-heal": await spell_boundary_checks(starts[0].actor)
 		else: await exercise_cast(starts[0].actor)
 		if stage == "basic": await empty_resource_fallback(starts[0].actor)
 		if stage == "native": await enemy_native(starts[0].actor)

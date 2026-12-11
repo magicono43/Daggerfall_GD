@@ -1,5 +1,15 @@
 # Nonmagical door owner — IMP-042 D1
 
+## Current activation query preparation — 2026-12-11
+
+Stock mechanism liveness uses LOC's `activation_scope(ticket)` point read rather
+than copying the complete entry/readiness packet. Every call resolves the same
+current layout view; prepared-only, stale or retired geometry supplies no active
+scope. The result lasts only for the current invocation. Custom assembly
+readiness remains authoritative unless the provider explicitly opts into the
+pure query contract. Door state, graph dispatch, motion and native formats are
+unchanged. See [focused evidence](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+
 ## PH throne/lift extension — targeted-verified, 2026-12-10
 
 The [issued bounded assignment](../../../design_docs/development/handoffs/IMP-042-PH-THRONE-LIFT-PROMPT.md)

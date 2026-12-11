@@ -135,18 +135,36 @@ static func facing(pose: Dictionary, target: Vector3, degrees: float) -> bool:
 	return delta.length_squared() < 0.00000001 or pose.forward.dot(delta.normalized()) > cos(deg_to_rad(degrees))
 func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	var ctx: Dictionary = c.casting.world.context()
+	var world: RefCounted = c.casting.world
+	var narrow: bool = world.has_method("prepared_tactical_queries") and world.prepared_tactical_queries() == true
+	var ctx: Dictionary = world.target_context(actor,target) if narrow else world.context()
 	if not ctx.ok: return ctx
 	if not ctx.poses.has(actor) or not ctx.poses.has(target): return {"ok":true,"eligible":false}
 	var own: Dictionary = ctx.poses[actor]; var victim: Dictionary = ctx.poses[target]
 	if category == "self": return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":own.forward}}
 	var sight: Dictionary = c.sensing.spell_observation(_scope,actor,target)
 	if not sight.ok or not sight.eligible: return sight
+	# Perception can call providers. No earlier physical grant crosses that
+	# boundary; reread both current bodies before range/facing and release aim.
+	if narrow:
+		ctx = world.target_context(actor,target)
+		if not ctx.ok: return ctx
+		if not ctx.poses.has(actor) or not ctx.poses.has(target): return {"ok":true,"eligible":false}
+		own = ctx.poses[actor]; victim = ctx.poses[target]
 	var distance: float = own.position.distance_to(victim.position)
 	var ranged: bool = category in ["ranged","bow"]
 	var lane: Dictionary = policy.bow if category == "bow" else policy.ranged
 	if ranged and (distance <= float(lane.minimum) or distance >= float(lane.maximum)): return {"ok":true,"eligible":false}
 	if not facing(own,victim.position,float(lane.yaw if ranged else policy.close.yaw)): return {"ok":true,"eligible":false}
+	if narrow and ranged:
+		# Full current blockers are required only for a range/facing-qualified
+		# lane. The stock batch is synchronous and never retained by tactics.
+		ctx = world.context()
+		if not ctx.ok: return ctx
+		if not ctx.poses.has(actor) or not ctx.poses.has(target): return {"ok":true,"eligible":false}
+		own = ctx.poses[actor]; victim = ctx.poses[target]
+		distance = own.position.distance_to(victim.position)
+		if distance <= float(lane.minimum) or distance >= float(lane.maximum) or not facing(own,victim.position,float(lane.yaw)): return {"ok":true,"eligible":false}
 	var point: Vector3 = victim.position
 	var flight: Dictionary = spell if category == "bow" else c.casting.delivery_policy()
 	if flight.is_empty(): return fail("npc_delivery_policy_unavailable")
@@ -343,7 +361,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	if packet == _packet: return last_result.duplicate(true)
 	if not _operation.is_empty(): return fail("pending_npc_spell_interval")
 	_packet = packet.duplicate(true); _claims.clear()
-	var roster: Array = c.enemies.sensory_roster(_scope)
+	var roster: Array = c.enemies.sensory_members(_scope,_bindings.keys()) if c.enemies.has_method("sensory_members") else c.enemies.sensory_roster(_scope)
 	for actor: String in _bindings.keys():
 		if actor not in roster: actor_unavailable(_scope,actor)
 	_operation = {"actors":c.sensing.relevance.scheduled(_scope,packet),"index":0}

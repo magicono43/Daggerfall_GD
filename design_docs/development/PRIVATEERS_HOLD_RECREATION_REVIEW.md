@@ -1,3 +1,19 @@
+**PH polish 03 performance follow-up, 2026-12-11:** The user requested improvements
+to the remaining player movement, NPC perception/movement and rendering costs.
+Focused repairs reduce duplicate preparation and one display pass while keeping
+gameplay and custom-provider dispatch. See [implementation, measurements and
+coverage](evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+This improves the measured route but establishes no steady60-FPS guarantee;
+human review and existing acceptance/comprehensive/export gates remain open.
+
+**PH polish 02 performance repair, 2026-12-11:** The user reported corridor and
+first-Imp combat frame loss, then explicitly requested automap optimization.
+Profiling found expensive map subdivision lookup and repeated complete resident
+reads in spell planning/assignment validation. See [repairs, measurements,
+targeted coverage and remaining limits](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
+Human feel review, further selected polish and all existing parent/joint,
+comprehensive and export gates remain open.
+
 **PH polish 01 repair, 2026-12-11:** Normal/True Invisibility's cave frame drop was
 reproduced and traced to unnecessary per-tick MOVE/CHAR activity settlement.
 Current no-due intervals retain normal batching, preserving required effect

@@ -527,11 +527,58 @@ func sensory_actor(scope: String, actor: String, readonly_ticket := false) -> Di
 	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":_ticket_view(s.request.layout_ticket) if readonly_ticket else s.request.layout_ticket.duplicate(true)}
 
 func sensory_roster(scope: String) -> Array:
-	var result: Array = []
-	for actor in _actors:
-		if _sensory_current(scope,actor): result.append(actor)
+	var result := _sensory_roster_current(scope)
 	result.sort()
 	return result
+
+## Stock immutable bindings share ready CORE/content checks only inside this
+## synchronous roster read. Custom owners keep all individual query dispatch.
+func _prepared_residency_queries(c: RefCounted) -> bool:
+	if get_script().resource_path != "res://scripts/npc/enemy_construction.gd" or c == null or not c.has_method("prepared_enemy_requester_queries") or c.prepared_enemy_requester_queries() != true: return false
+	if c.actors == null or c.actors.get_script() == null or c.actors.get_script().resource_path != "res://scripts/char/actor_state.gd" or c.actors.definitions == null: return false
+	var definitions: Script = c.actors.definitions.get_script(); var native: Script = persistence.get_script()
+	return definitions != null and definitions.resource_path == "res://scripts/data/definition_registry.gd" and native != null and native.resource_path == "res://scripts/npc/native_persistence.gd"
+func _sensory_roster_current(scope: String) -> Array:
+	var c: RefCounted = _core.get_ref()
+	if not _prepared_residency_queries(c):
+		var ordinary := []
+		for actor: String in _actors:
+			if _sensory_current(scope,actor): ordinary.append(actor)
+		return ordinary
+	var content: int = c.actors.definitions.content_ticket()
+	var contexts := {}; var result := []
+	var native_checked := false; var native_current := false
+	for actor: String in _actors:
+		if _defeated.has(actor) or _banished.has(actor): continue
+		var resident: Dictionary = _residents.get(_actors[actor],{})
+		if resident.is_empty() or resident.request.session != scope or not resident.available: continue
+		var operation: String = resident.request.operation
+		var state: Dictionary = _operations.get(operation,_residents.get(operation,{}))
+		if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"] or state.content != content: continue
+		var owner: Object = state.owner.get_ref()
+		var admitted := false
+		if is_instance_valid(owner):
+			var id: int = owner.get_instance_id()
+			if not contexts.has(id): contexts[id] = {}
+			if not contexts[id].has(state.request.context): contexts[id][state.request.context] = c.enemy_requester_context_slots(owner,scope,state.request.context)
+			admitted = contexts[id][state.request.context].has(state.request.slot)
+		if not admitted:
+			if not native_checked:
+				native_current = persistence.native_scope_current(scope); native_checked = true
+			admitted = native_current and resident.request.operation == _actors[actor] and resident.actor == actor
+		if admitted: result.append(actor)
+	return result
+
+## Current membership for a caller's small retained binding set. No roster or
+## authorization survives this read. Derived providers keep their roster filter.
+func sensory_members(scope: String, requested: Array) -> Array:
+	if get_script().resource_path != "res://scripts/npc/enemy_construction.gd":
+		var roster := sensory_roster(scope)
+		return requested.filter(func(actor): return actor in roster)
+	var members := []
+	for actor: String in requested:
+		if _sensory_current(scope,actor): members.append(actor)
+	return members
 
 ## Authoritative DATA classification for utility magic. Labels/art/hostility do
 ## not define species or social eligibility. Detached current facts only.

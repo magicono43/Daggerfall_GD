@@ -31,6 +31,8 @@ static func snapshot(host: Node, viewports: Array) -> Dictionary:
 	return result
 
 static func compare(host: Node, composition: Node, driver: Node, visuals: Node, folder: String) -> Dictionary:
+	var preview_mode: int = composition.world_only.render_target_update_mode
+	composition.world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var reference = preload("res://tests/world_atlas_reference.gd")
 	var frozen := []
 	for node in host.find_children("*","Node",true,false):
@@ -58,4 +60,5 @@ static func compare(host: Node, composition: Node, driver: Node, visuals: Node, 
 	actual.save_png(folder.path_join("world-optimized.png")); old.save_png(folder.path_join("world-reference.png"))
 	for item in frozen:
 		if is_instance_valid(item[0]): item[0].set_process(item[1])
+	composition.world_only.render_target_update_mode = preview_mode
 	return {"ok":not entries.is_empty() and actual.get_data() == old.get_data() and actual.get_data() == restored.get_data(),"materials":entries.size(),"pixels":actual.get_width()*actual.get_height(),"equal":actual.get_data() == old.get_data(),"restored":actual.get_data() == restored.get_data()}

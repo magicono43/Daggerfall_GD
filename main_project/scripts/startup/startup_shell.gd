@@ -593,10 +593,14 @@ func _physics_process(_delta: float) -> void:
 		if not scheduled: session_shell.deliver_input()
 		if not session_shell.advance_calendar(_delta): return
 		if scheduled: session_shell.deliver_input()
+		var ground_started := Time.get_ticks_usec()
 		if session_shell.ground != null: session_shell.ground.physics_step(_delta)
+		session_shell.update_costs.player_motion_usec = Time.get_ticks_usec()-ground_started
 		# Navigation acquires its input/simulation hold before exploration scans.
 		# A map-opening press cannot donate one extra disclosure frame.
+		var map_started := Time.get_ticks_usec()
 		session_shell.core.automap.advance(_delta)
+		session_shell.update_costs.automap_usec = Time.get_ticks_usec()-map_started
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:

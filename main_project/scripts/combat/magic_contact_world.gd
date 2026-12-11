@@ -9,14 +9,39 @@ func fail(reason: String) -> Dictionary: return D.fail("magic_geometry_unavailab
 static func vector(v: Vector3) -> Array: return [v.x,v.y,v.z]
 static func point(v: Array) -> Vector3: return Vector3(v[0],v[1],v[2])
 func context() -> Dictionary:
+	return _read_context(null)
+## Only the stock pure owner composition opts into narrowing early aim reads.
+## Custom world/player/NPC/LOC providers retain the original full dispatch.
+func prepared_tactical_queries() -> bool:
+	var shell: RefCounted = _shell.get_ref()
+	var placement: Object = shell.core.enemies.placement
+	return get_script().resource_path == "res://scripts/combat/magic_contact_world.gd" and shell.placement.has_method("prepared_player_queries") and shell.placement.prepared_player_queries() == true and placement.has_method("prepared_contact_queries") and placement.prepared_contact_queries() == true
+func target_context(actor: String, target: String) -> Dictionary:
+	return _read_context([actor] if actor == target else [actor,target])
+func _read_context(requested: Variant) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref(); var core: RefCounted = shell.core; var scope: String = core.snapshot().session
 	var player: Dictionary = shell.placement.ground_context(scope)
 	if not player.ok: return fail("Required current MOVE/LOC context unavailable.")
 	var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(player.ticket)
 	if space == null: return fail("Collision is not ready; it cannot be treated as empty space.")
 	var poses := {}; var excluded: Array[RID] = []
-	for actor in [core.player_actor]+core.enemies.sensory_roster(scope):
-		var pose: Dictionary = shell.placement.sensory_pose(scope,player.ticket) if actor == core.player_actor else core.enemies.placement.sensory_pose(scope,actor,player.ticket)
+	var actors: Array = [core.player_actor]+core.enemies.sensory_roster(scope) if requested == null else []
+	if requested != null:
+		for actor: String in requested:
+			if actor == core.player_actor or core.enemies.sensory_actor(scope,actor,true).ok: actors.append(actor)
+	var placement: Object = core.enemies.placement
+	var bulk := {}
+	var batched: bool = requested == null and placement.has_method("prepared_contact_queries") and placement.prepared_contact_queries() == true
+	if batched:
+		var bindings := {}
+		for actor: String in actors:
+			if actor != core.player_actor: bindings[actor] = player.ticket
+		bulk = placement.sensory_poses(scope,bindings)
+	for actor: String in actors:
+		var pose: Dictionary
+		if actor == core.player_actor: pose = shell.placement.sensory_pose(scope,player.ticket)
+		elif batched: pose = bulk.get(actor,{"ok":false})
+		else: pose = placement.sensory_pose(scope,actor,player.ticket)
 		if not pose.ok: return fail("Required actor contact pose unavailable.")
 		poses[actor] = pose; excluded.append(pose.rid)
 	return {"ok":true,"space":space,"poses":poses,"exclude":excluded,"scope":scope,"ticket":player.ticket}

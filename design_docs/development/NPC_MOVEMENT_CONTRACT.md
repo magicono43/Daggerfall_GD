@@ -594,3 +594,15 @@ vertical travel/step/drop envelope. Float roundoff padding enlarges this set. Th
 original exact per-fragment occupancy predicate still decides the result; every
 new probe rebuilds current poses/layers/heights. The stock 5 cm subdivision remains
 unchanged: a tested 7.5 cm override altered small-gap traversal and was rejected.
+
+## Idle movement preparation — 2026-12-11
+
+The exact stock encounter-facts provider declares
+`prepared_idle_movement_queries()`. With no usable pursuit and no pending
+contact/media or physical impulse, NPC reads ordinary current restrictions
+without constructing unused route/media facts. CHAR, MAGIC, COMBAT and current
+provider checks still run. Active pursuit, force and unfinished physical work
+retain complete media preparation; custom/derived providers retain ordinary
+dispatch unless they explicitly supply the capability. This retains no extra
+state and changes no scheduling, flight geometry, tactical choice or SAVE field.
+See [focused evidence](evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).

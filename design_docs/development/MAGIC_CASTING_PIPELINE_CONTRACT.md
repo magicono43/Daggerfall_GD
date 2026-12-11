@@ -158,6 +158,15 @@ point per active effect school, including repeats; validated alternatives suppor
 distinct-school or calculated-cost/actual-debit amounts with an explicit ratio.
 The actual entry provider settles performed MOVE/CHAR activity before release
 admission, including zero-wind-up casts that reach this boundary synchronously.
+Recipient owners also settle the affected actor immediately before their actual
+resource/source writes. The stock casting/health composition therefore keeps
+ordinary MOVE batching during wind-up, recovery and flight between impacts;
+an active NPC cast alone does not force player activity settlement every tick.
+`requires_actor_boundary` permits a stock casting owner to use a receiver that
+explicitly owns the complete actor-boundary contract. Derived receivers default
+to the former conservative shell barrier; derived casting owners and controlled
+compositions retain it. Actual payment/intake rejection and
+exact retry remain mandatory. See the [PH performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
 Default wind-up stops on source invalidation, death, paralysis or climbing;
 ordinary damage alone does not interrupt. Interrupted/failed unpaid attempts keep

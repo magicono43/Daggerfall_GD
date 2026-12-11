@@ -54,10 +54,12 @@ func prepare(roster: Array) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var content: int = core.actors.definitions.content_ticket()
 	if _content != content: _bindings.clear(); _content = content
+	var present := {}
+	for actor: String in roster: present[actor] = true
 	for actor: String in _bindings.keys():
-		if actor not in roster: remove(actor)
+		if not present.has(actor): remove(actor)
 	for actor: String in _actors.keys():
-		if actor not in roster: remove(actor)
+		if not present.has(actor): remove(actor)
 	for actor: String in roster:
 		if _bindings.has(actor): continue
 		var info: Dictionary = core.enemies.scheduling_actor(_scope,actor)

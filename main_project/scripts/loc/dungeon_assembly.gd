@@ -884,6 +884,11 @@ func actor_motion_context(ticket: Dictionary) -> Dictionary:
 func activation_current(ticket: Dictionary) -> bool:
 	return _view(ticket).has("activation_session")
 
+## Mechanism liveness needs the current activation scope, not an entry packet.
+## This is a point read; no scope proof survives an external callback.
+func activation_scope(ticket: Dictionary) -> String:
+	return _view(ticket).get("activation_session","")
+
 ## Static authored environmental qualification, separate from collision. The
 ## general WORLD/water providers are not inferred from a ready floor or texture.
 func actor_environment(ticket: Dictionary) -> Dictionary:
@@ -909,7 +914,9 @@ func _environment_facts(view: Dictionary) -> Dictionary:
 	return {"ok":true,"water":environment.water,"bounds":AABB(minimum,maximum-minimum)}
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
-	var current := readiness(ticket)
+	# The stock pure composition needs the collision fence, not a detached full
+	# layout/readiness packet for every ray. Custom readiness dispatch remains.
+	var current := geometry_context(ticket) if prepared_actor_queries() else readiness(ticket)
 	if not current.ok: return current
 	if not Frame.bounded(from) or not Frame.bounded(to): return _result("unsupported_geometry","Query outside qualified local precision extent.")
 	var query := PhysicsRayQueryParameters3D.create(from,to)
@@ -1060,14 +1067,21 @@ func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
 
 func spatial_context(ticket: Dictionary, frame: String, position: Vector3, excluded: Array[RID] = []) -> Dictionary:
-	var current := readiness(ticket)
+	var current: Dictionary
+	if prepared_actor_queries():
+		var view := _view(ticket)
+		if view.is_empty(): return _result("stale")
+		current = {"ok":true,"environment_version":view.get("environment_version","")}
+	else: current = readiness(ticket)
 	if not current.ok: return current
 	if frame != Frame.FRAME: return _result("invalid_frame","Checked local dungeon frame required.")
 	var environment: RefCounted = _prepared_environment if _prepared.get("ticket") == ticket else _environment
 	if environment == null: return _result("unsupported_context","No qualified environmental extents for this layout.")
 	var result: Dictionary = environment.query(position,func(from: Vector3,to: Vector3): return geometry_ray(ticket,from,to,excluded))
+	var latest := _view(ticket)
+	if latest.is_empty(): return _result("stale")
 	result.ticket = ticket.duplicate(true)
-	result.context_version = _view(ticket).context_version
+	result.context_version = latest.context_version
 	result.environment_version = current.environment_version
 	result.pose_authoritative = false
 	result.contact_committed = false

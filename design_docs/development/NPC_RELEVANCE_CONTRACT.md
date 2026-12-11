@@ -136,3 +136,17 @@ NPC doorway shapes until full height settles. This contribution does not qualify
 new effects, quest claims, forms, streaming, arbitrary mod runtime or save phases.
 Comprehensive verification and Windows exports remain deferred awaiting explicit
 user instruction and authorization; no PH row, parent or milestone is accepted.
+
+## Current roster query preparation — 2026-12-11
+
+Stock NPC/CORE/CHAR/DATA/native owners share requester-context slot projections,
+content identity and native publication scope within one synchronous full-roster
+read. NPC still validates every current resident, authoritative operation phase,
+actor association, availability, defeat and banishment. The CORE projection is a
+detached read-only slot table; it and the temporary context lookup are released
+when the query returns. No provider callback occurs inside this stock path.
+Derived/custom owners retain point-query dispatch unless their complete contract
+explicitly opts in; small membership reads still use individual checks. Relevance
+uses an invocation-local membership set while pruning retired bindings. Cadence,
+near/far rules, wake obligations, current state and SAVE are unchanged. See
+[focused evidence](evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).

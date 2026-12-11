@@ -5,12 +5,15 @@ class Gates extends RefCounted:
 	func simulation() -> bool: return true
 class Combat extends RefCounted:
 	func available() -> bool: return false
+class Spells extends RefCounted:
+	func movement_permission(_actor: String) -> Dictionary: return {"mode":"free"}
 class Geometry extends RefCounted:
 	func actor_environment(_ticket: Dictionary) -> Dictionary: return {"ok":true,"bounds":AABB(Vector3(-10,-2,-10),Vector3(20,8,20))}
 class Owners extends RefCounted:
 	var scope := "course"
 	var gates := Gates.new()
 	var combat := Combat.new()
+	var enemy_spells := Spells.new()
 	var enemies := {"placement":{"assembly":Geometry.new()}}
 	func snapshot() -> Dictionary: return {"session":scope,"ready":true}
 	func busy() -> bool: return false
@@ -23,13 +26,16 @@ class Physical extends RefCounted:
 	func probe_motion(_owner: RefCounted, _scope: String, _actor: String, _ticket: Dictionary, _motion: Vector3, _surface: Dictionary, _mode: String, _height: float) -> Dictionary: return {"ok":true,"deflected":true}
 class Legacy extends RefCounted:
 	var calls := 0
+	var paralyzed := false
 	func movement_context(_r: Dictionary) -> Dictionary:
 		calls += 1
-		return {"ok":true,"paralyzed":false,"knockback":false,"mode":"ground","attack_movement":"free","attack_multiplier":1.0,"observed":{},"provenance":"controlled owner facts"}
+		return {"ok":true,"paralyzed":paralyzed,"knockback":false,"mode":"ground","attack_movement":"free","attack_multiplier":1.0,"observed":{},"provenance":"controlled owner facts"}
 class Facts extends Legacy:
 	var mode := "dry"
 	var plans := 0
 	var core: RefCounted
+	var idle_queries := false
+	func prepared_idle_movement_queries() -> bool: return idle_queries
 	func movement_plan_context(r: Dictionary) -> Dictionary:
 		plans += 1
 		if mode == "opt-out": return {"ok":true,"available":false}
@@ -57,7 +63,7 @@ func run() -> void:
 	var core := Owners.new(); var movement := preload("res://scripts/npc/movement.gd").new(core)
 	movement._scope = "course"; movement._packet = {"interval":1,"elapsed_ns":16666667}
 	var actor := {"layout_ticket":{"id":1},"body":{"radius":0.3,"height":0.85}}
-	var intent := {"target":"player","track":{"observation":{}}}
+	var intent := {"target":"player","destination":{"position":Vector3.ZERO},"track":{"observation":{},"remaining":1000000000}}
 	var policy := {"mode":"ground","hazard_policy":"contact"}
 	var legacy := Legacy.new(); movement._provider = weakref(legacy)
 	var read: Dictionary = movement._fragment_context("enemy",actor,intent,policy)
@@ -71,6 +77,23 @@ func run() -> void:
 	check("provider receives detached observation",{},intent.track.observation)
 	movement._fragment_context("enemy",actor,intent,policy)
 	check("next fragment rereads facts instead of caching authorization",2,facts.plans)
+	var idle := {"target":"","destination":{},"track":{"observation":{},"remaining":0}}
+	var plans: int = facts.plans
+	read = movement._fragment_context("enemy",actor,idle,policy,true)
+	check("unqualified idle provider retains its plan dispatch",plans+1,facts.plans)
+	facts.idle_queries = true; plans = facts.plans
+	read = movement._fragment_context("enemy",actor,idle,policy,true)
+	check("qualified idle query keeps current restrictions",true,read.ok and not read.context.paralyzed)
+	check("idle query creates no unused route/media proof",true,read.media.is_empty() and facts.plans == plans)
+	facts.paralyzed = true
+	check("next idle query observes changed restrictions",true,movement._fragment_context("enemy",actor,idle,policy,true).context.paralyzed)
+	facts.paralyzed = false
+	read = movement._fragment_context("enemy",actor,intent,policy,true)
+	check("active pursuit cannot consume an idle hint",true,not read.media.is_empty() and facts.plans == plans+1)
+	movement._impulses.enemy = {"strength":1.0}; plans = facts.plans
+	read = movement._fragment_context("enemy",actor,idle,policy,true)
+	check("forced motion still reads actual route/media facts",true,not read.media.is_empty() and facts.plans == plans+1)
+	movement._impulses.clear(); facts.idle_queries = false
 	facts.mode = "opt-out"; var before: int = facts.calls
 	read = movement._fragment_context("enemy",actor,intent,policy)
 	check("explicit opt-out retains legacy path",true,read.ok and read.media.is_empty() and facts.calls == before+1)

@@ -6,6 +6,14 @@
 
 ## Focused player preparation consolidation, 2026-12-07
 
+The [2026-12-11 follow-up](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md)
+also removes the unused detached pose from stock posture admission. A stationary
+source-mesh group delegates directly to its ordinary posture query, which still
+checks the complete current capsule and intended volume. Moving sources retain
+their original independent checks. Proposal and physical commitment each perform
+fresh validation; no clearance proof crosses a provider/formula callback, and no
+new state enters SAVE. Custom providers keep their individual query dispatch.
+
 The stock player/LOC implementation declares `prepared_player_queries()` as a
 pure implementation capability, not a setting. Existing custom/derived providers
 retain ordinary dispatch unless they explicitly implement the combined contract.

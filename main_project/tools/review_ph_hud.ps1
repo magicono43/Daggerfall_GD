@@ -1,19 +1,30 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary')][string]$Stage='review',
+    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat')][string]$Stage='review',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
-    [ValidateRange(0,1000)][int]$MaxFps=60
+    [ValidateRange(0,1000)][int]$MaxFps=60,
+    [ValidateRange(0,65535)][int]$ProfilePort=0,
+    [string]$SourceRun=''
 )
 # Direct ordinary PH HUD entry. No copied build, export or unrelated courses.
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/ph-hud-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
+$resume=@{}
+if($SourceRun){
+    $source=[IO.Path]::GetFullPath($SourceRun)
+    if(!$Stage.StartsWith('imp-') -or [IO.Path]::GetDirectoryName($source) -ne [IO.Path]::GetFullPath("$project/tests/.runs") -or !(Test-Path -LiteralPath "$source/imp-checkpoint.json")){throw 'An exact Imp checkpoint run is required.'}
+    if(@((Get-Item -LiteralPath $source))+@(Get-ChildItem -LiteralPath $source -Recurse -Force)|Where-Object {$_.Attributes -band [IO.FileAttributes]::ReparsePoint}){throw 'Checkpoint reparse path rejected.'}
+    $resume=Get-Content -LiteralPath "$source/imp-checkpoint.json" -Raw|ConvertFrom-Json -AsHashtable
+    Copy-Item -LiteralPath "$source/user" -Destination "$run/user" -Recurse
+    Copy-Item -LiteralPath "$source/imp-checkpoint.json" -Destination "$run/imp-checkpoint.json"
+}
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_concealment_performance.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
@@ -28,6 +39,8 @@ try {
     $stages=if($Stage -eq 'framerate' -and !$Interactive){@('framerate','framerate-reader')}elseif($Stage -eq 'check' -and !$Interactive){@('check','reader')}elseif($Stage -eq 'mod' -and !$Interactive){@('mod','invalid')}else{@($Stage)}
     foreach($course in $stages){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-hud-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
+    $fixture.profile_functions=($ProfilePort -ne 0)
+    $fixture.resume=$resume
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new()
@@ -36,6 +49,7 @@ try {
     $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
     foreach($argument in @('--path',$project,'--max-fps',"$MaxFps",'--log-file',"$run/$course-engine.log")){$start.ArgumentList.Add($argument)}
     if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
+    if($ProfilePort){foreach($argument in @('--remote-debug',"tcp://127.0.0.1:$ProfilePort",'--ignore-error-breaks')){$start.ArgumentList.Add($argument)}}
     $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
     $start.Environment['APPDATA']=Join-Path $run 'roaming'
     $start.Environment['LOCALAPPDATA']=Join-Path $run 'local'
@@ -47,6 +61,7 @@ try {
     if(!$process.WaitForExit($limit)){$process.Kill($true);$process.WaitForExit();throw "PH HUD timed out: $run"}
     $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$course-stdout.log"
     $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$course-stderr.log"
+    [ordered]@{pid=$process.Id;exited=$process.HasExited;exit_code=$process.ExitCode;utc=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content -LiteralPath "$run/$course-process.json"
     if(!$Interactive){
         if(!(Test-Path -LiteralPath "$run/result.json")){throw "Missing PH HUD result: $run"}
         Copy-Item -LiteralPath "$run/result.json" -Destination "$run/$course-result.json"

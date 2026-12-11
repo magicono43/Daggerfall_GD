@@ -29,11 +29,12 @@ class Player extends "res://scripts/move/placement_authority.gd":
 		return super._route_from_clear_start(space,shape,start,target,p)
 func reset_player(a: Player, position: Vector3) -> void:
 	a._shape.shape.height = 1.8; a._actor.position = position; a._actor.velocity = Vector3.ZERO; a._actor.basis = Basis.IDENTITY
+	a._state.position = position; a._state.serial = a._serial
 	a._state.physical = {"mode":"standing","transport":"foot","fall_history":{},"posture":"standing","velocity":Vector3.ZERO}
 	a._ground_sequence = 0; a._ground_last.clear(); a._committing = false; a.air.airborne = false
 	a._actor.force_update_transform()
 func run() -> void:
-	var scene := Node3D.new(); root.add_child(scene); box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
+	var scene := Node3D.new(); root.add_child(scene); var floor := box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
 	var locations := Locations.new(); scene.add_child(locations)
 	var a := Player.new(); scene.add_child(a); a.core = CurrentCore.new(); a.assembly = locations
 	var actor := CharacterBody3D.new(); var collider := CollisionShape3D.new(); var capsule := CapsuleShape3D.new(); capsule.radius = 0.3; capsule.height = 1.8
@@ -51,6 +52,14 @@ func run() -> void:
 	var prepared := a.prepare_ground_posture(owner,"course","standing",tuning)
 	check("same native capsule/centre checked once",[1,1],[a.volumes,a.occupants])
 	check("posture projection remains exact",ordinary,prepared)
+	var packet := {"sample":{"family":"source-mesh-group","members":[{"body":floor,"from":floor.global_transform,"to":floor.global_transform,"support":"floor","group":"source-group"}],"delta":0.02},"policy":{"compression_metres":tuning.motion_margin,"carry":true}}
+	a.optimized = false; a.volumes = 0; a.occupants = 0
+	var stationary := a.prepare_ground_posture(owner,"course","standing",tuning,packet)
+	check("legacy stationary source posture is available",true,stationary.ok)
+	a.optimized = true; a.volumes = 0; a.occupants = 0
+	var joined_posture := a.prepare_ground_posture(owner,"course","standing",tuning,packet)
+	check("stationary source keeps exact complete posture/attachment",stationary,joined_posture)
+	check("stationary source checks its native volume once",[1,1],[a.volumes,a.occupants])
 	locations.reads = 0
 	var body := a.ground_context("course"); var air := a.air_context(owner,"course",tuning)
 	check("ordinary context pair reads current LOC twice",2,locations.reads)

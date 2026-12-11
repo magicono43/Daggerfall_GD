@@ -60,6 +60,7 @@ class Core extends RefCounted:
 	var player_actor := "player"
 	var movement := Required.new()
 	var combat := Required.new()
+	var enemy_spells := Required.new()
 	var sensing: RefCounted
 class Sense extends RefCounted:
 	var relevance: RefCounted
@@ -178,7 +179,8 @@ func run() -> void:
 	sense._tracks.enemy.player.remaining = 0; sense._tracks.enemy.player.destination = {}; tick()
 	check("expired pursuit permits sleep",false,active())
 	core.combat.actors = ["enemy"]; tick(); check("committed attack remains scheduled",true,active())
-	core.combat.actors.clear(); core.movement.actors = ["enemy"]; tick(); check("impulse/contact remains scheduled",true,active())
+	core.combat.actors.clear(); core.enemy_spells.actors = ["enemy"]; tick(); check("committed spell remains scheduled",true,active())
+	core.enemy_spells.actors.clear(); core.movement.actors = ["enemy"]; tick(); check("impulse/contact remains scheduled",true,active())
 	core.movement.actors.clear(); owner.wake("enemy"); tick(); check("fresh retaliation wakes",true,active())
 	check("pending wake is saved",true,owner.native_capture().wake.has("enemy"))
 	owner.observed(["enemy"]); tick(); check("settled wake request releases",false,active())

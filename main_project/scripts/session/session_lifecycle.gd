@@ -91,6 +91,19 @@ func enemy_requester_current(owner: Object, scope: String, context: String, slot
 	var binding: Dictionary = _enemy_requesters.get(owner.get_instance_id(),{})
 	return not binding.is_empty() and binding.owner.get_ref() == owner and slot in binding.contexts.get(context,{})
 
+## Pure ready-session requester queries may share this fence within one call.
+## Derived lifecycle providers retain their individual authorization dispatch.
+func prepared_enemy_requester_queries() -> bool:
+	return get_script().resource_path == "res://scripts/session/session_lifecycle.gd" and _state.ready
+func enemy_requester_context_slots(owner: Object, scope: String, context: String) -> Dictionary:
+	var allowed := {}
+	if prepared_enemy_requester_queries() and is_instance_valid(owner) and scope == _state.session and gates.safe and not busy():
+		var binding: Dictionary = _enemy_requesters.get(owner.get_instance_id(),{})
+		if not binding.is_empty() and binding.owner.get_ref() == owner: allowed = binding.contexts.get(context,{})
+	var result: Dictionary = allowed.duplicate()
+	result.make_read_only()
+	return result
+
 func _bind_enemy_requesters(services: Array) -> Dictionary:
 	var pending := {}
 	for service: Dictionary in services:

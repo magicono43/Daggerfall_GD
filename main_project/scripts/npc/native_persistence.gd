@@ -13,8 +13,20 @@ func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_npc_
 func native_actor_current(scope: String, operation: String, actor: String) -> bool:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
 	var s: Dictionary = a._residents.get(operation,{})
-	var admitted: bool = (_published == c.ticket() and c.snapshot().phase in ["initializing","reconstruction"]) or (c.snapshot().ready and _published.get("scope") == scope)
-	return admitted and c.snapshot().session == scope and not s.is_empty() and s.request.session == scope and s.actor == actor and a._actors.get(actor) == operation
+	var state: Dictionary = c.snapshot()
+	# Current immutable CORE projection, used only by this synchronous read. A
+	# ready session needs its published scope, not a new reconstruction ticket.
+	var admitted: bool = state.ready and _published.get("scope") == scope
+	if not admitted and state.phase in ["initializing","reconstruction"]: admitted = _published == c.ticket()
+	return admitted and state.session == scope and not s.is_empty() and s.request.session == scope and s.actor == actor and a._actors.get(actor) == operation
+## Pure publication-scope fact for the owning NPC's synchronous roster read.
+## NPC still checks every current resident/operation/actor association itself.
+func native_scope_current(scope: String) -> bool:
+	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref()
+	var state: Dictionary = c.snapshot()
+	var admitted: bool = state.ready and _published.get("scope") == scope
+	if not admitted and state.phase in ["initializing","reconstruction"]: admitted = _published == c.ticket()
+	return admitted and state.session == scope
 func save_revision(_scope: String) -> String:
 	var a: RefCounted = _owner.get_ref()
 	return str(hash([a._serial,a._residents,a._defeated,a._banished,a._banishment,a._operations]))

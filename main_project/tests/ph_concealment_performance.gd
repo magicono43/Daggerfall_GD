@@ -26,8 +26,9 @@ func draw() -> void:
 	var now := Time.get_ticks_usec()
 	var gpu := {}; var cpu := {}
 	for viewport: Viewport in viewports:
-		gpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_gpu(viewport.get_viewport_rid())
-		cpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_cpu(viewport.get_viewport_rid())
+		var active: bool = not viewport is SubViewport or viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED
+		gpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_gpu(viewport.get_viewport_rid()) if active else 0.0
+		cpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_cpu(viewport.get_viewport_rid()) if active else 0.0
 	if last_draw > 0: frames.append({"usec":now-last_draw,"process_usec":process_usec,"gpu_ms":gpu,"render_cpu_ms":cpu,"physics_monitor_seconds":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)})
 	last_draw = now
 func wait_seconds(seconds: float) -> void:

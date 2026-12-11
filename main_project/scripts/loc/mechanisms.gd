@@ -117,6 +117,8 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 	return {"ok":true}
 
 func scope() -> String:
+	if assembly.has_method("prepared_actor_queries") and assembly.prepared_actor_queries() == true and assembly.has_method("activation_scope"):
+		return assembly.activation_scope(ticket)
 	var ready: Dictionary = assembly.readiness(ticket)
 	return assembly._committed.get("activation_session","") if ready.get("activated",false) else ""
 func visit() -> String: return assembly.core.world.geometry(scope()).get("visit","")

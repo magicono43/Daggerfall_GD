@@ -188,6 +188,10 @@ func _settled(event: Dictionary) -> void:
 func movement_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"actor","target")
 	return _movement_facts(r,pair)
+## Ordinary idle restrictions remain current without constructing an unused
+## route/media proof. Derived providers keep movement_plan_context dispatch.
+func prepared_idle_movement_queries() -> bool:
+	return get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
 func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok: return a

@@ -168,7 +168,8 @@ func observe_draw() -> void:
 	for actor: String in rats: directions[actor] = shell.enemy_visuals.instances.get(actor,{}).get("direction",-1)
 	for view: Viewport in viewports:
 		if view == null: continue
-		gpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid())
-		cpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_cpu(view.get_viewport_rid())
+		var active: bool = not view is SubViewport or view.render_target_update_mode != SubViewport.UPDATE_DISABLED
+		gpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_gpu(view.get_viewport_rid()) if active else 0.0
+		cpu[str(view.name)] = RenderingServer.viewport_get_measured_render_time_cpu(view.get_viewport_rid()) if active else 0.0
 	if last_draw > 0: frame_samples.append({"usec":now-last_draw,"physics_steps":physics-last_physics,"directions":directions,"script_process_usec":process_usec,"process_monitor":Performance.get_monitor(Performance.TIME_PROCESS),"physics_monitor":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS),"fps":Engine.get_frames_per_second(),"visuals":shell.enemy_visuals.process_costs.duplicate(),"viewport_gpu":gpu,"viewport_cpu":cpu})
 	last_draw = now; last_physics = physics

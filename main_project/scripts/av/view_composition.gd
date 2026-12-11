@@ -23,6 +23,7 @@ var world_only: SubViewport # Processed world before first-person/HUD/menu overl
 var processed: SubViewport
 var output: TextureRect
 var color_stage: TextureRect
+var world_copy: TextureRect # Normal display consumes the colour shader directly.
 var compute: Compute
 var color_material: ShaderMaterial
 var bars: ColorRect
@@ -39,6 +40,7 @@ var effective_effects := {}
 var _failed_start := {}
 signal changed
 var _preview_serial := 0
+var _preview_mask := -1 # Original mask for the current overlapping capture group.
 var preview_fault := "" # Controlled optional failure only; never grants capture eligibility.
 
 func capture_world(context: Dictionary, owner_current: Callable) -> Dictionary:
@@ -48,14 +50,16 @@ func capture_world(context: Dictionary, owner_current: Callable) -> Dictionary:
 	var generation := _generation
 	var target := world_only
 	var source := world
+	target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var pose := camera.global_transform
 	var projection := [camera.fov,camera.near,camera.far,camera.projection,camera.size,camera.keep_aspect,camera.h_offset,camera.v_offset,camera.frustum_offset]
 	var raster := target.size
-	var mask := camera.cull_mask
+	if _preview_mask < 0: _preview_mask = camera.cull_mask
+	var mask := _preview_mask
 	# World-space transient blood is an overlay too. No gameplay geometry changes.
 	camera.cull_mask = mask & ~(1 << 19)
 	var current := func():
-		return serial == _preview_serial and generation == _generation and is_instance_valid(target) and target == world_only and source == world and target.size == raster and is_instance_valid(camera) and camera.global_transform == pose and [camera.fov,camera.near,camera.far,camera.projection,camera.size,camera.keep_aspect,camera.h_offset,camera.v_offset,camera.frustum_offset] == projection and definitions.content_ticket() == context.content and owner_current.call()
+		return serial == _preview_serial and generation == _generation and is_instance_valid(target) and target == world_only and source == world and target.size == raster and is_instance_valid(camera) and camera.cull_mask == (mask & ~(1 << 19)) and camera.global_transform == pose and [camera.fov,camera.near,camera.far,camera.projection,camera.size,camera.keep_aspect,camera.h_offset,camera.v_offset,camera.frustum_offset] == projection and definitions.content_ticket() == context.content and owner_current.call()
 	var stamp := {"draw":-1,"ready":false,"valid":true}
 	var before := func():
 		stamp.valid = current.call()
@@ -83,7 +87,10 @@ func capture_world(context: Dictionary, owner_current: Callable) -> Dictionary:
 				evidence.merge({"view_revision":generation,"rendered_frame":stamp.draw,"stage":"world-color-before-first-person","raster":[raster.x,raster.y],"preview_size":[image.get_width(),image.get_height()],"camera_origin":[pose.origin.x,pose.origin.y,pose.origin.z],"camera_basis":[pose.basis.x.x,pose.basis.x.y,pose.basis.x.z,pose.basis.y.x,pose.basis.y.y,pose.basis.y.z,pose.basis.z.x,pose.basis.z.y,pose.basis.z.z],"png_sha256":preload("res://scripts/save/generation_bundle.gd").digest(png),"wait_ms":Time.get_ticks_msec()-start})
 				result = {"ok":true,"kind":"matching-world-preview","payload":{"identity":context.identity.duplicate(true),"world_only":true,"png":png},"evidence":evidence}
 	# Never restore a retired camera or overwrite a replacement capture's mask.
-	if serial == _preview_serial and is_instance_valid(camera): camera.cull_mask = mask
+	if serial == _preview_serial:
+		if is_instance_valid(camera) and camera.cull_mask == (mask & ~(1 << 19)): camera.cull_mask = mask
+		_preview_mask = -1
+		if is_instance_valid(target) and target == world_only: target.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	return result
 
 func notice(record: Dictionary) -> void:
@@ -273,7 +280,7 @@ func commit(receipt: Dictionary) -> Dictionary:
 		var next_sky := SubViewport.new(); next_sky.name = "SkyTarget"; next_sky.size = receipt.geometry.source; next_sky.world_3d = next_world.world_3d; next_sky.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		var next_processed := SubViewport.new(); next_processed.name = "WorldColorTarget"; next_processed.size = receipt.geometry.source; next_processed.disable_3d = true; next_processed.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		next_processed.use_hdr_2d = false # Encoded sRGB quantization and exact RGB8 palette output.
-		var next_world_only := SubViewport.new(); next_world_only.name = "WorldOnlyColorTarget"; next_world_only.size = receipt.geometry.source; next_world_only.disable_3d = true; next_world_only.use_hdr_2d = false; next_world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var next_world_only := SubViewport.new(); next_world_only.name = "WorldOnlyColorTarget"; next_world_only.size = receipt.geometry.source; next_world_only.disable_3d = true; next_world_only.use_hdr_2d = false; next_world_only.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		add_child(next_world); add_child(next_sky); add_child(next_world_only); add_child(next_processed)
 		var previous_world := world; var previous_processed := processed; var previous_sky := sky; var previous_world_only := world_only
 		world = next_world; processed = next_processed; sky = next_sky; world_only = next_world_only
@@ -291,7 +298,9 @@ func commit(receipt: Dictionary) -> Dictionary:
 		color_material.set_shader_parameter("palette_lut",_placeholder)
 		color_material.set_shader_parameter("sky_color",_placeholder)
 		world_only.add_child(color_stage)
-		var world_copy := TextureRect.new(); world_copy.texture = world_only.get_texture(); world_copy.size = Vector2(world_only.size); world_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Apply the same colour shader before first-person overlays in one pass.
+		# The independent world-only target renders only for a scoped SAVE capture.
+		world_copy = TextureRect.new(); world_copy.texture = world.get_texture(); world_copy.material = color_material; world_copy.size = Vector2(world.size); world_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		processed.add_child(world_copy); processed.move_child(world_copy,0)
 		output.texture = processed.get_texture()
 		for previous in [previous_world,previous_processed,previous_sky,previous_world_only]:
@@ -417,6 +426,9 @@ func reset_temporal(_scope := "") -> void:
 	if compute != null: compute.reset()
 
 func dispose() -> void:
+	_preview_serial += 1
+	if _preview_mask >= 0 and is_instance_valid(camera) and camera.cull_mask == (_preview_mask & ~(1 << 19)): camera.cull_mask = _preview_mask
+	_preview_mask = -1
 	if is_instance_valid(host): CameraProjection.unbind(host.get_viewport(),self)
 	if is_instance_valid(camera) and is_instance_valid(host): camera.reparent(host,true); camera.compositor = null
 	if is_instance_valid(_first_person) and is_instance_valid(host): _first_person.reparent(host,false)

@@ -109,9 +109,12 @@ otherwise its no-replay flag could change during the optional render wait and
 correctly invalidate required owner coherence. No simulated interval, physics step, AI,
 damage, loot or RNG work is requested to obtain an image.
 
-The actual camera renders the shared world into `world`, then the existing world
-color shader renders into `world_only`. The normal `processed` target copies that
-color result and adds first-person art. HUD, flash, menus and recovery overlays
+The actual camera renders the shared world into `world`. Normal `processed`
+display applies the world color shader directly and adds first-person art. For
+the held preview wait, AV enables `world_only` to render that same shader without
+first-person art, then disables it after the attempt. Overlapping attempts share
+the original camera mask; only the latest attempt restores it, while disposal
+invalidates the group and releases the mask. HUD, flash, menus and recovery overlays
 remain later passes. World-space transient blood uses a reserved visual layer;
 capture temporarily excludes it from the actual camera and restores the mask.
 Thus preview reads the processed world before first-person/HUD/menu overlays,
@@ -150,6 +153,7 @@ publication remain authoritative. A missing new preview cannot inherit an old on
 | COMBAT cue sequence / AV high-water cursor | Reject old physical deliveries after temporary records are released | Actual producer/session lifetime; one scalar, not an outcome history |
 | AV combat decisions and operation index | Select once while actual delivery is outstanding | COMBAT operation release, including ineffective-material explanation keys |
 | SAVE held capture / AV draw stamp | Prove one snapshot/view/readback agreement and release only its CORE token | Success, unavailable/stale/timeout, required failure or retirement |
+| AV original preview camera mask | Restore the camera after one overlapping capture group; consumed only by its latest attempt | Latest completion or view disposal; no SAVE field |
 | SAVE publication job | Encode/stage isolated owner and optional preview bytes | Existing publication terminal/recovery boundary |
 | Picker selected preview / one reader | Display one selected exact generation without gameplay reconstruction | Selection/group/layer/root change; stale results discarded; application disposal joins the outstanding bounded worker |
 

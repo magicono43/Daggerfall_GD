@@ -4,9 +4,9 @@ class Gates extends RefCounted:
 	var enabled := true
 	func simulation() -> bool: return enabled
 class CurrentOwners extends Owners:
-	var movement := RefCounted.new()
 	var gates := Gates.new()
 	var authorized := true
+	func _init() -> void: movement = RefCounted.new()
 	func snapshot() -> Dictionary: return {"session":"course"}
 	func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
 		return authorized and scope == "course" and operation == "resident" and actor == "enemy"

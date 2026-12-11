@@ -232,7 +232,12 @@ func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dic
 
 ## Invocation-local context/media read. The selected provider explicitly opts in
 ## to route-independent pure facts. No read survives a later provider handoff.
-func _fragment_context(actor: String, a: Dictionary, intent: Dictionary, p: Dictionary) -> Dictionary:
+func _fragment_context(actor: String, a: Dictionary, intent: Dictionary, p: Dictionary, idle := false) -> Dictionary:
+	var provider: RefCounted = _provider.get_ref()
+	var no_pursuit: bool = intent.target.is_empty() or intent.get("destination",{}).is_empty() or intent.track.get("remaining",0) <= 0
+	if idle and no_pursuit and not knocked_back(actor) and provider.has_method("prepared_idle_movement_queries") and provider.prepared_idle_movement_queries() == true:
+		var current := _context(actor,intent)
+		return {"ok":true,"context":current,"media":{}} if current.ok else current
 	if not _provider.get_ref().has_method("movement_plan_context"):
 		var c := _context(actor,intent)
 		return {"ok":true,"context":c,"media":{}} if c.ok else c
@@ -485,7 +490,8 @@ func _advance_actor(actor: String) -> Dictionary:
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
-	var fragment := _fragment_context(actor,a,intent,p)
+	var idle: bool = clean_intent and (intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0)
+	var fragment := _fragment_context(actor,a,intent,p,idle)
 	if not fragment.ok: return fragment
 	var c: Dictionary = fragment.context
 	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)

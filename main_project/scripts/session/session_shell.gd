@@ -530,8 +530,11 @@ func _after_player_attacks(original_scope: String, packet: Dictionary) -> bool:
 		if not arrows.ok:
 			message = "Physical arrows require recovery: "+str(arrows.get("kind","unavailable")); schedule_render(); return false
 	if core.magic.definitions != null and core.gates.simulation():
-		var settled: Dictionary = ground.retry_activity() if ground != null and (not core.casting._casts.is_empty() or not core.casting._flights.is_empty()) else {"ok":true}
+		var magic_started := Time.get_ticks_usec()
+		var needs_boundary: bool = core.casting.requires_actor_boundary() if core.casting.has_method("requires_actor_boundary") else (not core.casting._casts.is_empty() or not core.casting._flights.is_empty())
+		var settled: Dictionary = ground.retry_activity() if ground != null and needs_boundary else {"ok":true}
 		var magic_tick: Dictionary = core.casting.advance(core._calendar_current.duplicate(true)) if settled.get("ok",false) else settled
+		update_costs.magic_usec = Time.get_ticks_usec()-magic_started
 		if not magic_tick.ok:
 			message = magic_tick.get("reason","Magic timing/delivery requires recovery."); schedule_render(); return false
 	return _after_magic_interval(original_scope,core._calendar_current.duplicate(true))

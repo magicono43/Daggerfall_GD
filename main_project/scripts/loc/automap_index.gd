@@ -11,7 +11,10 @@ const C = preload("res://scripts/save/native_context.gd")
 var segments = {}
 var sources = {}
 var faces = {}
+var face_trees = {} # Immutable per-prototype leaf lookup; current index lifetime.
 var source_segments = {}
+var measure_queries := false # Opt-in DEV latest query only; never SAVE.
+var query_costs := {}
 var build_usec = 0
 static func canonical(points: PackedVector3Array) -> Array:
 	var keys: Array[String] = []
@@ -35,7 +38,7 @@ static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: Packe
 	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit)
 func prepare(input: Dictionary) -> Dictionary:
 	if not input.get("ok",false): return input
-	var started = Time.get_ticks_usec(); var cache = {}
+	var started = Time.get_ticks_usec(); var cache = {}; var tree_cache = {}
 	for key: String in input.sources:
 		var s: Dictionary = input.sources[key]; var p: Dictionary = s.prototype
 		var cache_key: int = p.shape.get_instance_id()
@@ -50,8 +53,12 @@ func prepare(input: Dictionary) -> Dictionary:
 				resource_parts += leaves.size()
 				data.append(leaves)
 			cache[cache_key] = data
+			var trees := []
+			for leaves: Array in data: trees.append(leaf_tree(leaves))
+			tree_cache[cache_key] = trees
 		sources[key] = {"transform":s.transform,"material":s.get("material"),"collision_index":p.get("climb_mesh"),"part":"map-part-"+Hash.digest(key)}
 		faces[key] = []
+		face_trees[key] = tree_cache[cache_key]
 		source_segments[key] = []
 		for leaves: Array in cache[cache_key]:
 			var ids = []
@@ -67,6 +74,30 @@ func prepare(input: Dictionary) -> Dictionary:
 			faces[key].append(ids)
 	build_usec = Time.get_ticks_usec()-started
 	return {"ok":true,"segments":segments.size(),"sources":sources.size(),"build_usec":build_usec}
+static func leaf_tree(leaves: Array) -> Dictionary:
+	var bounds := []; var ids := []
+	for i in leaves.size():
+		var p: PackedVector3Array = leaves[i].points
+		bounds.append(AABB(p[0],Vector3.ZERO).expand(p[1]).expand(p[2])); ids.append(i)
+	return leaf_branch(bounds,ids)
+static func leaf_branch(bounds: Array, ids: Array) -> Dictionary:
+	var box: AABB = bounds[ids[0]]
+	for id: int in ids: box = box.merge(bounds[id])
+	if ids.size() <= 8: return {"bounds":box,"ids":ids}
+	var axis := box.size.max_axis_index()
+	ids.sort_custom(func(a: int,b: int): return bounds[a].get_center()[axis] < bounds[b].get_center()[axis])
+	var half: int = ids.size()/2
+	return {"bounds":box,"left":leaf_branch(bounds,ids.slice(0,half)),"right":leaf_branch(bounds,ids.slice(half))}
+static func leaf_candidates(tree: Dictionary, local: Vector3) -> Array:
+	var result := []; var pending := [tree]
+	while not pending.is_empty():
+		var branch: Dictionary = pending.pop_back()
+		# Broad-phase padding is deliberately wider than the exact 2mm distance
+		# test, including floating point/bounds-end rounding at subdivision seams.
+		if not branch.bounds.grow(0.0021).has_point(local): continue
+		if branch.has("ids"): result.append_array(branch.ids)
+		else: pending.append(branch.left); pending.append(branch.right)
+	return result
 func survey_candidates(hit_sources: Dictionary, poses: Dictionary, eye: Vector3, forward: Vector3, range_m: float, highlights: Dictionary) -> Array:
 	var candidates = []; var distances = {}
 	for key: String in hit_sources:
@@ -82,6 +113,7 @@ func survey_candidates(hit_sources: Dictionary, poses: Dictionary, eye: Vector3,
 	candidates.sort_custom(func(a: String,b: String): return a < b if is_equal_approx(distances[a],distances[b]) else distances[a] < distances[b])
 	return candidates.slice(0,256)
 func hit_segment(hit: Dictionary) -> String:
+	if measure_queries: query_costs = {"triangles":0}
 	if not hit.get("ok",false) or not hit.get("found",false): return ""
 	var key: String = hit.record.placement+"/"+hit.record.record
 	if not faces.has(key): return ""
@@ -104,8 +136,10 @@ func hit_segment(hit: Dictionary) -> String:
 			else: branches.append(branch.left); branches.append(branch.right)
 	var matches: Array[String] = []
 	for at: int in candidates:
-		for id: String in faces[key][at]:
+		for leaf: int in leaf_candidates(face_trees[key][at],local):
+			var id: String = faces[key][at][leaf]
 			var p: PackedVector3Array = segments[id].points
+			if measure_queries: query_costs.triangles += 1
 			if preload("res://scripts/loc/climb_mesh.gd").closest(local,p[0],p[1],p[2]).distance_squared_to(local) <= 0.000004: matches.append(id)
 	if not matches.is_empty(): matches.sort(); return matches[0]
 	return ""
