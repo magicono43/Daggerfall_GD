@@ -1,3 +1,19 @@
+**PH polish 01 repair, 2026-12-11:** Normal/True Invisibility's cave frame drop was
+reproduced and traced to unnecessary per-tick MOVE/CHAR activity settlement.
+Current no-due intervals retain normal batching, preserving required effect
+boundaries. See the [before/after cave measurements and coverage ledger](evidence/PH-CONCEALMENT-PERFORMANCE-2026-12-11.md).
+Human feel review and subsequent user-selected polish remain open; no whole PH
+row, parent/milestone or comprehensive/export acceptance is implied.
+
+**PH polish handoff prepared, 2026-12-11:** The user wants an iterative polishing
+chat, beginning with significant frame-rate loss under Normal/True Invisibility,
+especially while moving but also while stationary. The
+[focused prompt](handoffs/PH-POLISH-INVISIBILITY-PERFORMANCE-PROMPT.md) assigns
+reproduction, measured diagnosis, in-scope repair and subsequent user-selected
+polish when issued. Preparation inspected current source/launchers only; no cause,
+runtime reproduction, repair, performance result or acceptance is established.
+Comprehensive checks and exports remain separately authorization-gated.
+
 **Bounded PH dungeon automap implemented, 2026-12-10:** Ordinary Explore PH now
 provides occluded exploration-earned map geometry, DFU-referenced controls/modes,
 notes, remembered-map policy and native knowledge restore. The assigned mod review

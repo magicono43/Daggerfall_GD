@@ -47,6 +47,16 @@ settle before a stat/restriction boundary; rest stops at an applicable due event
 The implementation must qualify this TIME/MOVE/CHAR boundary, not remove the
 existing scheduler restrictions on a promise of future qualification.
 
+**PH performance repair, 2026-12-11:** Ordinary TIME provides its current interval
+endpoint to MAGIC's pre-time preparation. Pending cleanup/retirement/recovery
+still runs every interval; unchanged sources preserve normal MOVE activity
+batching until an indexed spell/condition deadline can be reached. Due intervals
+and unspecified-endpoint callers keep the full current actor barrier. Source
+publication retains its existing boundary, and TIME revalidates scope/content,
+provider and exact interval eligibility after preparation callbacks. No new
+cache, saved state or effect rule is introduced. See the
+[focused cave comparison and boundary evidence](evidence/PH-CONCEALMENT-PERFORMANCE-2026-12-11.md).
+
 The bounded bridge dispatches at whole game milliseconds, rounding a fractional
 deadline upward by less than1ms. Gameplay-relative profiles require normal
 calendar rate >=1; shared alignment with simulated freeze is rejected. Frozen

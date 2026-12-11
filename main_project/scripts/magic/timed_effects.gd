@@ -63,7 +63,7 @@ func service_binding() -> Dictionary:
 func ready() -> bool: return _scope == _core.get_ref().snapshot().session and not _scope.is_empty()
 func capture_ready() -> bool: return _change.is_empty() and _application.is_empty() and _expiry.is_empty() and _removal.is_empty() and _retire_pending.is_empty() and shields._pending.is_empty() and utility.capture_ready() and attribute_damage._work.is_empty() and calendar_facade.capture_ready()
 func has_effects() -> bool: return not _states.is_empty() or not attribute_damage._states.is_empty()
-func before_time() -> Dictionary:
+func before_time(endpoint := -1) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var cleanup: Dictionary = utility.finish_pending()
 	if not cleanup.ok: return cleanup
@@ -73,6 +73,12 @@ func before_time() -> Dictionary:
 	if not conditions.ok: return conditions
 	if not capture_ready(): return fail("Finish the outstanding effect boundary.")
 	if _states.is_empty() and c.conditions._states.is_empty(): return {"ok":true}
+	# An unchanged capability does not create a CHAR write boundary. Preserve
+	# MOVE's normal bounded activity batching until this interval can expire or
+	# pulse a source. Cleanup/recovery above still runs on every ordinary interval.
+	# This is a pure current deadline read, never a grant retained across callbacks.
+	# Callers without an ordinary endpoint retain the conservative full barrier.
+	if endpoint >= 0 and calendar_next_due({"endpoint":endpoint,"reason":"eligible-simulation"}).get("kind") == "none": return {"ok":true}
 	return c.provider.magic_actor_boundary({"session":_scope,"actor":c.player_actor})
 func before_activity(elapsed_ms: int) -> Dictionary:
 	if not capture_ready(): return fail("Complete the current effect boundary before simulated advancement.")

@@ -210,8 +210,11 @@ func ordinary(owner: RefCounted, request: Dictionary) -> Dictionary:
 	var scaled := product(request.elapsed_ns,_policy.rate_units,_fraction)
 	if not scaled.ok or scaled.whole > Calendar.MAX-_timestamp: return _failure("Calendar endpoint overflow.")
 	if _continuous_effects:
-		var boundary: Dictionary = core.timed_effects.before_time()
+		var boundary: Dictionary = core.timed_effects.before_time(_timestamp+scaled.whole)
 		if not boundary.ok: return boundary
+		# Cleanup or MOVE settlement can notify external consumers. Revalidate the
+		# exact interval after those callbacks, including on the no-due fast path.
+		if not _current() or not core.calendar_source_current(request.provider) or not core.calendar_interval_current(request): return _failure("Ordinary scope or eligibility changed during effect preparation.")
 		var due: Dictionary = core.timed_effects.calendar_next_due({"endpoint":_timestamp+scaled.whole,"reason":"eligible-simulation"})
 		if due.kind == "none": return _commit(key,request,scaled.whole,scaled.fraction,"eligible-simulation")
 	if not scheduler.bindings.is_empty() and scaled.whole > 0: return scheduler.begin(key,request,scaled.whole,scaled.fraction,"eligible-simulation",owner)

@@ -119,6 +119,13 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
 	check("ordinary real PH entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = {"state":core.snapshot(),"message":shell.message}; return result()
+	if stage == "native":
+		# Host physics is intentionally disabled here. Ordinary startup initializes
+		# the current map visit on its first physics update; supply that same owner
+		# preparation before asking the complete native composition to capture.
+		var map_ready: Dictionary = core.automap.ensure()
+		check("native fixture prepares current map visit",true,map_ready.ok)
+		if not map_ready.ok: observations.map_setup = map_ready; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	if stage == "physical":
 		await utility_physical_checks()

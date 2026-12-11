@@ -46,6 +46,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(12)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
+	if stage.begins_with("concealment-"):
+		await preload("res://tests/ph_concealment_performance.gd").new().run(self,fixture)
+		await return_title()
+		if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)
+		return result()
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-"+stage)
 	if fixture.get("interactive",false):
 		while is_instance_valid(host): await host.get_tree().process_frame

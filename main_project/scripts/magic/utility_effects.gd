@@ -6,11 +6,13 @@ var _timed: WeakRef
 var _removal := {}
 var _social := {}
 var faults := {} # Failure-only DEV seam; never DATA, grants or native state.
+var measure_reads := false # Opt-in DEV totals; caller resets/releases each sample.
+var read_costs := {}
 func _init(core: RefCounted, timed: RefCounted) -> void:
 	_core = weakref(core); _timed = weakref(timed)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"utility_recovery","reason":reason}
 func capture_ready() -> bool: return _removal.is_empty() and _social.is_empty()
-func retire() -> void: _removal.clear(); _social.clear(); faults.clear()
+func retire() -> void: _removal.clear(); _social.clear(); faults.clear(); measure_reads = false; read_costs.clear()
 func concealment(actor: String) -> Dictionary:
 	var flags := {"invisibility":false,"chameleon":false}
 	var t: RefCounted = _timed.get_ref()
@@ -20,8 +22,12 @@ func concealment(actor: String) -> Dictionary:
 		if flags.has(action): flags[action] = true
 	return flags
 func counter(actor: String, family: String) -> bool:
+	var started := Time.get_ticks_usec() if measure_reads else 0
 	var c: RefCounted = _core.get_ref()
 	var read: Dictionary = c.enemies.utility_actor(c.snapshot().session,actor)
+	if measure_reads:
+		read_costs.calls = int(read_costs.get("calls",0))+1
+		read_costs.usec = int(read_costs.get("usec",0))+Time.get_ticks_usec()-started
 	return read.ok and family in read.counters
 func ai_useful(caster: String, target: String, entry: Dictionary, purpose: Dictionary, source: Dictionary = {}, component := 0) -> bool:
 	var t: RefCounted = _timed.get_ref()
