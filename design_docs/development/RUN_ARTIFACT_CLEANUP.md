@@ -1,3 +1,11 @@
+**Current policy — user update, 2026-12-10:** Routine cleanup is limited to exact
+output roots owned by the current task. It does not include a global inventory,
+historical-root scan or repository-wide allocated-size calculation. The 8-GiB
+maintenance reminder does not start that work; broader maintenance needs an
+explicit user request. Read [the current procedure](#default-retention-policy)
+and root AGENTS.md. Dated outcomes below retain their historical scope and are
+not instructions to repeat their global scans at every handoff.
+
 **IMP-042 throne/lift cleanup, 2026-12-10:** After every owned engine/launcher
 returned and ordinary activity checks found no active engine/decoder, compacted58
 exact inactive roots. Removed728 runtime/cache files /63,650,404 logical bytes;
@@ -2476,11 +2484,15 @@ The final invalid-candidate course has its separate compact cleanup record there
 ### Standing authorization and permission prompts
 
 The user authorizes routine cleanup of understood, inactive, reproducible
-verification outputs under `main_project/tests/.runs/` as part of normal work.
-This authorization persists across chats and batches. Agents should perform that
-cleanup without asking the user for another task-level confirmation, while
-preserving the evidence, inputs and protected roots required below. Removing
-unique inputs or necessary evidence still requires a separate scope decision.
+verification outputs owned by the current task under `main_project/tests/.runs/`
+and `main_project/tests/.checks/`. Record each exact root when its job starts;
+also honor an explicitly assigned cleanup root. Reading an older report/save,
+sharing a launcher prefix or finding an old GUID does not establish ownership.
+Do not discover cleanup targets by recursively enumerating all historical runs.
+This standing authorization persists across chats without a new task-level
+confirmation, but does not turn one task into repository-wide maintenance.
+Preserve the evidence and inputs required below. Removing unique inputs or
+necessary evidence still requires a separate scope decision.
 
 Use ordinary workspace permissions. Prefer reliable non-elevated activity checks
 and the verification runner's owned-child lifetime evidence when available.
@@ -2500,7 +2512,8 @@ authorization and cannot be waived by repository instructions.
 
 ### Retained artifacts
 
-**Keep compact evidence, not test builds.** At the end of verification, remove
+**Keep compact evidence, not test builds.** Within qualified task-owned roots,
+at the end of verification remove
 disposable copied projects, exported executables/PCKs, copied native DLLs/banks,
 import/compile caches and isolated runtime state. A reference to `report.json`,
 a capture, or a run directory does **not** justify retaining the entire build.
@@ -2518,14 +2531,24 @@ acceptance normally requires its reports/captures, not all duplicated binaries.
 Preserve unique inputs and material unresolved failure evidence; preserve a whole
 failure workspace only when the failure cannot be reproduced from compact inputs.
 
-Review total `.runs` retention above **8 GiB** and identify the largest consumers,
-matching the current AGENTS.md instructions. Record logical length and actual
-allocated storage separately, accounting for compressed files and hardlinks.
-This is a maintenance trigger, not permission to discard required evidence or a
-runtime limit. Prefer sub-GiB evidence retention. If required captures exceed the
-trigger, document why and remove redundant captures/build copies. Check size
-after large export/native suites and before task handoff; do not let multiple
-implementation tasks silently accumulate tens of GiB.
+For routine completion, report retention only for the current task's exact roots.
+Use counts/logical sizes already gathered for safe cleanup; measure only missing
+information needed to make the cleanup decision. Allocated-size queries, hardlink
+accounting and repeated full evidence hashes are not mandatory handoff rituals.
+Verify newly archived unique inputs before deleting their originals, and verify
+evidence that the cleanup could affect; reuse valid immutable-archive/retention
+manifests rather than rehashing every unchanged report or external source file.
+Prefer compact, sub-GiB task evidence and zero completed full builds.
+
+**8 GiB remains a maintenance reminder for separately requested storage work.**
+It does not require a routine task to measure the whole tree, refresh a global
+inventory, list its largest historical consumers or clean unrelated roots. Cite
+an existing inventory with its date and freshness limits, or state that global
+storage was not measured. An old warning does not block the current task's
+completion. Repository-wide inventory/maintenance needs an explicit user request
+authorizing the wider scope; do not ask to start it merely because the warning
+exists. When that work is requested, distinguish logical and allocated storage,
+account for compression/hardlinks and qualify the named older roots safely.
 
 ### Shared review cleanup and compatible evidence storage
 
@@ -2545,9 +2568,10 @@ stay at their original `project/tests/.runs/` paths. `REVIEW-COMPACTION.json`
 records the archive, source entries, retained hashes and removed payloads.
 Known import/shader/editor caches are removed; unfamiliar isolated files remain.
 
-Use `main_project/tools/maintain_run_artifacts.ps1` for qualified global backlog
-maintenance. `-ReviewRoots` lists exact closed verification roots; explicit
-`-ProtectedRoots` remain untouched. Without `-Apply` the command writes a plan
+Use `main_project/tools/maintain_run_artifacts.ps1` for explicitly user-requested,
+qualified global backlog maintenance. Do not invoke its global discovery modes
+as routine task cleanup. `-ReviewRoots` lists exact closed verification roots;
+explicit `-ProtectedRoots` remain untouched. Without `-Apply` the command writes a plan
 only. `-CompressEvidence` applies per-file NTFS compression to large inactive
 JSON, preserving paths, logical bytes, SHA-256 and ordinary readers.
 `-ShareArchives` consolidates byte-identical ZIPs with same-volume hardlinks,
@@ -2556,10 +2580,11 @@ shared archives read-only. Treat source ZIPs as immutable; create a new archive
 instead of updating one in place. Unsupported/locked/uncertain targets are
 deferred; never change volume settings or privileges to force maintenance.
 
-Ownership is a qualification question, not a permanent exemption for older
-closed builds. Repository-wide reviews should resolve those backlogs while
-preserving active/explicit exceptions. Historical 2-GiB triggers in execution
-entries below describe their original policy; the current trigger is 8 GiB.
+Older closed builds can be qualified during a separately requested maintenance
+task; their age is neither permission to delete them nor a requirement to review
+them during unrelated delivery. Preserve active/explicit exceptions. Historical
+2-GiB and global 8-GiB inventories below describe their dated scopes, not the
+current task's default cleanup scope.
 
 `main_project/tests/.runs/` is ignored disposable verification storage. The
 authoritative implementation, fixtures, native dependency pins and runners live
@@ -2572,29 +2597,33 @@ Before cleanup, agents should:
 
 1. Inspect Git status and the affected verification scripts. Confirm generated
    runs are outputs rather than inputs to the task being continued.
-2. Check running engine, decoder, authoring and verification processes, including
-   their command lines where available. Preserve active roots. If activity cannot
-   be determined, defer deleting potentially active roots.
-3. Inventory files, counts and logical sizes without following symbolic links or
-   junctions. Search source, evidence and audit references to identify the actual
-   artifacts to preserve. Directory references protect their necessary evidence,
-   not every executable, dependency copy or cache beneath them.
+2. Establish inactivity for these candidates using owned-child exit evidence,
+   current review/debugging use and relevant non-elevated activity checks. Inspect
+   process command lines when needed and available. An unrelated active engine
+   does not block a proven-inactive candidate; uncertain candidates stay intact.
+3. Inventory only the recorded candidate roots, without following symbolic links
+   or junctions. Read the task's relevant evidence/manifests to identify what must
+   remain; do not search all historical artifacts or rehash the repository for
+   this step. Directory references protect necessary evidence, not every copied
+   executable, dependency or cache beneath them.
 4. Retain hand-authored work areas, unknown directory types, non-reproducible
    inputs, unresolved failure evidence, human-reviewed captures, and outstanding
    acceptance evidence. Age, failure status or a GUID alone is insufficient.
-5. Remove understood inactive build payloads even within referenced runs. Preserve
-   compact evidence at its existing paths, and record which runnable builds were
+5. Remove understood inactive build payloads in the task-owned candidate roots,
+   including referenced runs. Preserve compact evidence at its existing paths,
+   and record which runnable builds were
    removed. Preserve custom authoring code/unique inputs separately from its copied
    engine/runtime. Do not delete authoritative fixtures outside `.runs`.
 6. Save an exact deletion manifest and retention reasons before deletion. Resolve
    and validate every absolute target as a strict descendant of the intended
-   `.runs` directory inside this workspace. Reject traversal through reparse
-   points. A disposable junction may be unlinked without recursion after recording
+   `.runs` or `.checks` directory inside this workspace. Reject traversal through
+   reparse points. A disposable junction may be unlinked without recursion after recording
    and validating its target; never delete that target. Use native PowerShell
    `Remove-Item -LiteralPath` for Windows deletion, without shell-built paths.
-7. Record actual deletions, failures, logical bytes removed and retained evidence.
-   Verify protected roots remain, source files are unchanged, and Git diff checks
-   pass. Do not rerun gameplay suites solely for deletion of unused outputs.
+7. Record actual deletions, failures and task-scoped retention. Verify the evidence
+   and paths this cleanup could affect; reuse prior valid checks for untouched
+   source and archives. Check the relevant Git diff. Do not rescan other roots,
+   calculate global storage or rerun gameplay suites solely to close cleanup.
 
 Prefer cleanup at a completed verification boundary. Routine output cleanup
 within user-authorized work does not require repeated confirmation; deletion of

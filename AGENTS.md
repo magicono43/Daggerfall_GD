@@ -199,6 +199,37 @@ contract or skill says checks are "required," "at checkpoints" or "at completion
 Historical full-corpus verification directions also do not grant standing
 permission to repeat corpus sweeps during unrelated work.
 
+### Small tests and evidence reuse — user preference, 2026-12-10
+
+- Start with the smallest meaningful check at the changed owner/interface. Smoke
+  test fixture setup, resources and preconditions before a long navigation,
+  gameplay or cold-load course. Stop dependent assertions when setup fails;
+  distinguish fixture defects from product defects without weakening either test.
+- Isolate a discovered failure in a short maintained reproducer. Prefer selectable
+  stages sharing the existing assertions over replaying the entire journey to
+  reach one validator, callback or persistence join. Controlled fixtures prove
+  their boundary; required real-provider and ordinary-entry evidence still applies.
+- Batch compatible fixes, pass their small checks, then run the affected integration
+  course. Repeat a long course only when the changed behavior or an unresolved
+  failure can invalidate its observations. A shared filename, new commit/hash,
+  documentation edit or late review fix alone does not justify restarting it.
+- Keep a compact coverage record: check/result and relevant code, fixture, data,
+  dependency and configuration identities. For each later change, state which
+  observations it invalidates and why. Reuse unaffected passing evidence after
+  checking those dependencies; add focused evidence for the changed boundary.
+  Do not describe an older run as execution of the latest build or require every
+  whole-file hash to match when the covered behavior and its dependencies did not
+  change. Evidence reuse does not make a stale executable or prepared artifact
+  current; rebuild/revalidate it when its required inputs change. Reuse compatible
+  saved generations for reader checks where valid.
+- Independent headless/rendered and separate-process restore obligations apply
+  to the relevant delivered scope, not automatically to every intermediate edit.
+  Rerun the affected mode/restore case when its behavior changes; preserve other
+  valid evidence. Do not omit a named real integration, waive a gate, or count
+  failed, interrupted, unavailable or invalidated evidence as passing.
+- For documentation/instruction-only changes, check the changed text, links and
+  applicable skill structure. Do not start game engines, journey suites or exports.
+
 ### Concurrent execution — user preference, 2026-11-29
 
 - Run independent authorized work concurrently when practical, including reads,
@@ -242,12 +273,13 @@ every spacing/color tweak.
   guidance above; prefer one demanding job at a time rather than serializing
   every operation.
 - Run authorized automated and manual checks through production interfaces with disposable storage. Control seed, clock and input where relevant. Task checklists do not override the explicit authorization gate above.
-- Use independent headless and rendered commands under IMP-003/DEV-014 for the targeted scope. Run focused rendered checks for affected frame, presentation or playback behavior. Broader suites and required exported checks remain pending until explicitly authorized by the user.
+- Use independent headless and rendered commands under IMP-003/DEV-014 for the targeted scope, reusing valid evidence under the cadence above. Run focused rendered checks for affected frame, presentation or playback behavior. Broader suites and required exported checks remain pending until explicitly authorized by the user.
 - Assert rejected, interrupted, repeated and restored outcomes as specified. Record fixture/build identity, expected/actual results, and unavailable or skipped checks.
 - Controlled providers verify interfaces. Milestone acceptance requires the named real integrations. Never mark unverified functionality complete or count an unavailable required check as passing.
 - Report implemented scope, verification evidence, remaining integration obligations and blockers.
-- Keep `.runs` small: after verification, preserve compact reports/logs and necessary reviewed captures, then remove disposable copied projects, exports, dependency copies and caches. A report reference does not justify retaining its entire build. Retain a full build only for an active, concrete debugging/review need, with a recorded expiry. Follow [RUN_ARTIFACT_CLEANUP.md](design_docs/development/RUN_ARTIFACT_CLEANUP.md), protect unique inputs and active roots, and record cleanup.
-- **Standing cleanup authorization:** Routine cleanup of understood, inactive, reproducible outputs inside `main_project/tests/.runs/` is already authorized as part of verification. This authorizes cleanup and its necessary safety/evidence checks, not new comprehensive checks or exports to generate, refresh or requalify artifacts. Do not ask for a new task-level confirmation for each cleanup batch or chat. Apply the cleanup guide's path, activity and evidence-preservation checks. Prefer ordinary workspace access and reliable non-elevated activity evidence; do not introduce an elevated process-query dependency when adequate evidence is already available. Defer uncertain targets and report them instead of requesting permission to delete them blindly. This authorization excludes unique inputs, required evidence, authoritative files, installed tools and external data; it does not override host-enforced permissions or authorize changing security settings.
+- Keep the current task's outputs small: track exact run roots as they are created. After verification, preserve compact reports/logs, necessary reviewed captures and unique inputs, then remove understood inactive copied projects, exports, dependency copies and caches from those roots. A report reference does not justify retaining a full build; an active review/debugging exception needs a purpose and expiry. Follow [RUN_ARTIFACT_CLEANUP.md](design_docs/development/RUN_ARTIFACT_CLEANUP.md).
+- **Standing cleanup authorization:** Routine cleanup of current-task-owned, understood, inactive, reproducible outputs inside `main_project/tests/.runs/` and `main_project/tests/.checks/` is already authorized as part of verification. Record the exact roots; merely reading older evidence or matching a filename prefix does not make an older root task-owned. Apply containment, no-reparse, activity and evidence-preservation checks only to the candidate roots. Prefer owned-child exit evidence and reliable non-elevated activity checks; defer uncertain targets. Preserve unique inputs and required evidence, including verified recoverable archives where appropriate. This does not authorize new tests/exports to regenerate artifacts, removal of authoritative files, installed tools or external data, or bypassing host permissions. Do not ask again for task-level approval already supplied by this rule.
+- Routine cleanup must not scan or rehash the whole `.runs`/`.checks` tree, inventory all historical roots, or calculate repository-wide allocated storage. Report current-task retention; calculate allocated bytes only when the task needs that measurement. Existing global storage warnings, the 8-GiB maintenance trigger and historical cleanup reports are backlog information, not an automatic end-of-task job. A repository-wide inventory or older-root maintenance requires an explicit user request authorizing that scope. Reuse a relevant existing inventory with its date/limits stated, or leave global size unmeasured; neither blocks completion of the current task.
 
 ## Documentation and clarification
 

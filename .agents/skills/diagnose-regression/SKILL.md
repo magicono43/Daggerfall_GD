@@ -24,6 +24,12 @@ failure from a wrong invocation, obsolete fixture, unavailable dependency,
 environment mismatch or unrelated known diagnostic. Do not label all failures
 as test drift merely because implementation changed.
 
+Smoke test invocation, setup and the intended failing branch before an expensive
+journey. After establishing a long reproduction, isolate the discriminating case
+at its responsible boundary or a selectable stage. Reuse the original route
+observation while iterating on the short reproducer; stop downstream assertions
+when a prerequisite fails rather than collecting cascading symptoms.
+
 ## Narrow the cause
 
 Form specific hypotheses and choose checks that distinguish them. Follow requests
@@ -52,11 +58,18 @@ boundary that missed it. Assert the contract, including the relevant rejected,
 interrupted, repeated or restored outcome; do not merely mirror the implementation.
 A cosmetic tweak needs proportionate presentation checks, not automatic new tests.
 
-Show the original reproduction now passing, then check affected callers. Expand
-to broader suites or exports only for concrete shared-path, build/platform or
-integration risk, or an applicable checkpoint requirement. Do not automatically
-run the whole repository suite. Reuse unchanged preparation only with adequate
-freshness evidence; retain broader deferred checks in the existing task ledger.
+Show the focused reproduction passing and check directly affected callers. Batch
+compatible repairs before repeating a long route or cold-load course. Identify
+which earlier observations the delta invalidates; keep other passing evidence
+when its behavior, inputs, callers and configuration remain relevant and unchanged.
+A shared filename or changed hash alone does not require a whole-course rerun.
+Use the real route/affected restore case when that is needed to prove the repair;
+a controlled reproducer does not establish unrelated integration readiness.
+
+Record evidence identities and reuse limits in the existing task ledger. Broader
+suites/exports need the project's explicit scope authorization; a checkpoint's
+being required does not supply permission. Do not reset the ledger or rerun every
+mode/generation because one validator or fixture changed.
 
 ## Report and clean up
 
@@ -66,8 +79,10 @@ whether that remains uncertain. For leaks/performance claims, name the resource
 or operation and report observed before/after evidence rather than assuming
 that a warning proves a leak or that a quiet log proves all allocations are sound.
 
-Record real failures and unavailable checks accurately. Clean understood inactive
-repro/build outputs under existing authorization, preserving compact evidence and
-unique inputs. Leave changes uncommitted unless instructed otherwise. Do not add
+Record real failures and unavailable checks accurately. Track exact repro/build
+roots created by this task and clean only its understood inactive outputs under
+existing authorization, preserving compact evidence and unique inputs. Do not
+scan historical run trees or refresh repository-wide storage/hashes for cleanup;
+older evidence used for diagnosis remains protected input unless assigned otherwise. Leave changes uncommitted unless instructed otherwise. Do not add
 approval steps for already-authorized diagnostics, repairs or routine cleanup;
 respect actual host permissions and material scope/design conflicts.

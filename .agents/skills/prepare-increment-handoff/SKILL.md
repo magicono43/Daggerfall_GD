@@ -36,11 +36,20 @@ Include the information needed to execute and judge this increment:
 - Owner/interface constraints, supported data/mod paths and relevant user decisions.
 - Explicit exclusions and later integration obligations that could be mistaken
   for requirements of this increment.
-- Observable acceptance criteria, targeted verification and the broader checks
-  deferred to the Implementation checkpoint. Carry forward the existing ledger;
-  do not reset it or automatically demand full suites and both exports again.
-- Expected completion evidence, a focused human review if appropriate, cleanup
-  obligations and the user's Git/acceptance workflow.
+- Observable acceptance criteria and a small-check-first workflow: setup smoke,
+  focused owner/validator/retry cases, then the affected real integration course.
+  Name current fast stages when available so one rejection need not replay an
+  entire journey. Batch compatible repairs before expensive courses.
+- Reusable passing evidence with its actual identities, covered behavior and
+  freshness limits. State which observations the next increment could invalidate;
+  retain other valid evidence. Carry forward the existing ledger, independent-mode
+  and real-provider obligations, and explicitly unauthorized broader gates. Do not
+  automatically demand every route/save generation, full suites or both exports
+  after each edit or treat a changed whole-file hash as universal invalidation.
+- Expected completion evidence, a focused human review if appropriate, cleanup of
+  exact output roots owned by the new task, and the user's Git/acceptance workflow.
+  A handoff must not assign a global historical-run inventory or storage-allocation
+  sweep as routine cleanup; older-root maintenance needs explicit user scope.
 
 Prefer links plus concise decisions over copied design catalogs. Do not rely on
 phrases such as "as discussed above" or inaccessible temporary build paths. Include

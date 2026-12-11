@@ -57,11 +57,23 @@ to expose a defect. Exercise real publication and owner queries when claiming
 end-to-end support. Use disposable mod/storage roots; never alter the user's active
 mods, original data or reference sources to conduct a review.
 
+Run schema/reference/publication negatives and fixture setup checks at those
+boundaries before loading a long gameplay course. Share maintained setup and
+assertions through focused stages. Batch compatible repairs and exercise the
+affected real consumer when ready; do not repeat the whole journey and every
+save generation for each invalid-input or cache repair.
+
 Controlled projections can isolate a consumer, but label them honestly: replacing
 a cached texture in a fixture does not qualify package discovery/publication;
 validating a schema does not prove a live gameplay effect. Separate code-inspected,
 fixture-verified and real-integration results. Use existing evidence when fresh;
 do not launch all regressions/exports merely because the feature supports mods.
+Map each repair to the coverage it can invalidate and record the relevant input
+identities/reuse reason. Preserve unchanged motion, presentation and restore
+evidence while adding a small test for the changed boundary; rerun an actual
+consumer/restore case when that behavior changes. A new whole-file hash does not
+by itself erase all earlier coverage. Never relabel an old run as a current build,
+weaken assertions or use a controlled result to close a real-provider gate.
 
 ## Deliver findings
 
@@ -73,7 +85,10 @@ the reviewed scope and evidence rather than claiming the entire project moddable
 
 Recommend the smallest correction consistent with existing ownership and APIs.
 Do not implement speculative frameworks or change approved mechanics during a
-review. When repairs are authorized, use targeted regression coverage and carry
-broader obligations to the Implementation checkpoint. Preserve compact evidence,
-clean understood disposable fixtures under project policy, and leave commits
+review. When repairs are authorized, use focused regression coverage and record
+broader obligations for a separately authorized checkpoint. Completion of the
+review does not authorize comprehensive verification or exports. Preserve compact
+evidence and unique inputs; clean only exact inactive fixture roots owned by this
+task under project policy. Do not scan historical runs, rehash untouched evidence
+or calculate repository-wide storage as a review completion step. Leave commits
 and acceptance decisions to the user.

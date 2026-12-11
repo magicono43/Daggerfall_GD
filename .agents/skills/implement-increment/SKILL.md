@@ -6,8 +6,9 @@ description: Deliver an increment within a larger Implementation task using targ
 # Implement increment
 
 Deliver a usable increment without repeatedly qualifying the entire Implementation.
-This records the user's preferred verification cadence: targeted checks for each
-increment, combined regression and export checks at the end of the Implementation.
+Use small checks while editing and the affected real-integration courses when
+ready. Keep broader regression/export obligations for a separately authorized
+checkpoint; finishing an increment does not authorize that checkpoint.
 It does not reduce the increment's required functionality or allow building later
 work on an unverified prerequisite.
 
@@ -25,13 +26,16 @@ increment for permission to accept the parent task on the user's behalf.
 
 ## Verify the increment proportionately
 
-- During development, run checks for the changed behavior and its affected callers.
-  Prefer maintained owner/interface tests, focused renders or interaction checks
-  as appropriate. An initial implementation needs functional qualification even
-  when later presentation changes can use a smaller preview loop.
-- At handoff, verify the increment's success, rejection and relevant interruption
-  or retry behavior through its real interfaces. Clearly identify controlled
-  providers and unavailable real integrations. Keep assertions meaningful.
+- Start with the smallest meaningful owner/interface check. Smoke test fixture
+  startup, resources, preconditions and the intended branch before a long route,
+  simulation or cold-load course. Stop dependent assertions if setup fails.
+- Isolate failures in short maintained tests or selectable stages sharing the
+  existing assertions. Repair and retest a bad fixture at that level before
+  replaying its long journey; keep product and fixture failures distinct.
+- Batch compatible fixes, pass their small checks, then run the affected course
+  through real interfaces. Establish the required success, rejection, interruption
+  and retry behavior without replaying every scenario after each local repair.
+  Identify controlled providers and unavailable real integrations honestly.
 - Default to deferring broad cross-system regressions.
   An increment number, shared filename or handoff template alone is not a reason
   to repeat the entire suite or rebuild every platform artifact.
@@ -39,12 +43,14 @@ increment for permission to accept the parent task on the user's behalf.
   startup/publication, persistence or restore, native/build changes, input or
   resource lifetime, cross-owner commitment, or a platform result needed before
   the next increment can safely proceed. Select the relevant boundary checks;
-  this still does not automatically require every unrelated suite and export.
+  a shared path selects an impact assessment and relevant boundary check, not
+  an automatic repeat of every journey, restore case, suite and export.
 - Preserve explicitly named earlier gates and checks needed to establish delivered
   prerequisites. General regression/export boilerplate should use this cadence;
-  a concrete required earlier gate must not be silently deferred. Explain the
-  particular requirement or risk when it causes broader work, rather than adding
-  a blanket permission request or treating every old template as a conflict.
+  a concrete required earlier gate must not be silently waived. Preserve the
+  project's execution-authorization rules: a required checkpoint is not permission
+  to run it. Explain the actual coverage gap and leave unauthorized broader work
+  pending instead of adding a blanket permission request.
 
 Do not skip a failing relevant check because a final checkpoint is planned. Fix
 the defect or report the actual limitation. Never weaken an assertion to avoid
@@ -52,12 +58,22 @@ testing the behavior the increment is supposed to establish.
 
 ## Reuse evidence and preparation carefully
 
-Before repeating expensive work, identify what changed since the relevant prior
-result: implementation, affected callers, fixtures, source data, dependencies,
-configuration or export target. Reuse preparation only within a verified fresh
-scope. A prior passing result is evidence for that version, not a pass for later
-changes. An existing build is reusable only when its inputs and required outputs
-still match; otherwise rebuild the affected artifact.
+Before repeating expensive work, map the latest delta to the observations it can
+invalidate: behavior, callers, fixtures, data, dependencies and configuration.
+Retain unaffected passing evidence after checking those dependencies, and add
+focused evidence for the changed boundary. A shared filename, new whole-file
+hash, documentation edit or late review fix alone does not invalidate every
+observation. For example, a validator rejection can be checked without replaying
+an unchanged boarding route. Record the old run's actual identity and the reuse
+reason; never describe it as execution of the latest build.
+
+Independent headless/rendered and separate-process restore obligations apply to
+the relevant delivered scope, not every intermediate edit. Rerun affected modes
+or restore cases when their behavior changes. Reuse compatible saved generations
+as inputs to reader checks when formats/definitions still match. An executable
+or prepared artifact itself is reusable only when its relevant inputs and required
+outputs still match. None of this waives named real integrations or makes a failed,
+interrupted, unavailable or invalidated result pass.
 
 Maintain a compact verification ledger in the task's existing progress/evidence
 record. Add a separate small record only if none exists. Capture:
@@ -83,12 +99,14 @@ user-accepted status. Intermediate increments may be accepted in their documente
 scope while combined verification remains deferred. Parent completion requires
 its applicable final checks and the project's user-acceptance process.
 
-Preserve compact reports, source identities and necessary reviewed captures; clean
-understood inactive copied projects, exports, dependency copies and caches under
-the project's existing cleanup rules and authorization. Prefer deleting disposable
-builds over retaining them speculatively; retain a build only for a concrete active
-review/debugging need with an expiry. Protect unique inputs, active/uncertain roots,
-external data and user work.
+Record exact output roots as the current task creates them. Preserve compact
+reports, identities, necessary reviewed captures and unique inputs; clean only
+those understood inactive task-owned outputs under existing authorization. Reading
+older evidence does not assign its root for cleanup. Do not inventory all historical
+runs, rehash untouched evidence or calculate global allocated storage at handoff.
+An existing size warning is separate maintenance backlog, not a new task. Retain
+a full build only for active review/debugging with a purpose and expiry. Protect
+unique inputs, active/uncertain roots, external data and user work.
 
 Leave commits and pushes to the user unless explicitly authorized. This skill
 adds no permission gate: proceed with already-authorized implementation, targeted

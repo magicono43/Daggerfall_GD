@@ -22,6 +22,9 @@ desired appearance; they do not authorize unrelated functional changes.
 - Use current code in disposable preview storage. Label any controlled preview
   state; do not confuse it with completed gameplay or human acceptance. Reuse
   prepared assets only when their source/configuration freshness is verified.
+  Check preview setup before a long launcher. Reuse unaffected control/owner
+  evidence when its relevant inputs remain unchanged, and record why it still
+  applies. A changed shared-file hash alone does not require the whole course.
 - Prefer a direct launcher for the affected screen. A launcher that first runs
   thousands of assertions is not a fast preview. If none exists, add a narrowly
   scoped preview path when it materially shortens the requested iteration;
@@ -36,9 +39,11 @@ desired appearance; they do not authorize unrelated functional changes.
 
 ## Broader verification
 
-After the user approves several related pieces, run the relevant regression
-suite once for the combined batch. At a presentation checkpoint or final
-delivery, run the required exports and comprehensive acceptance checks.
+Batch related presentation changes for the affected integration checks instead
+of repeating full courses per tweak. Broader regressions, exports and comprehensive
+acceptance checks require the user's explicit authorization for that scope under
+project policy. Appearance approval, several edits or final delivery alone does
+not authorize them; retain their exact pending obligations.
 
 Expand verification sooner when a change affects validation, authoritative
 state, input ownership, publication/mod precedence, persistence, startup,
@@ -57,8 +62,11 @@ Show an authentic current screenshot and provide a reproducible focused preview
 command. Say briefly what was checked and what remains for the batch checkpoint.
 Ask for feedback on the specific appearance being iterated. Leave changes
 uncommitted unless the user requests otherwise. Clean understood inactive preview
-outputs within existing authorization, preserving compact evidence and unique
-inputs; protect active or uncertain roots.
+outputs in the exact roots created by this task within existing authorization,
+preserving compact evidence and unique inputs; protect active or uncertain roots.
+Do not inventory historical runs, refresh global storage totals or rehash untouched
+evidence to finish a preview. Existing storage warnings are separate maintenance
+backlog.
 
 ## Daggerfall_GD project context
 
