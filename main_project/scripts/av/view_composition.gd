@@ -26,6 +26,7 @@ var color_stage: TextureRect
 var world_copy: TextureRect # Normal display consumes the colour shader directly.
 var compute: Compute
 var color_material: ShaderMaterial
+var _passthrough_material: ShaderMaterial
 var bars: ColorRect
 var _content := -1
 var _generation := 0
@@ -294,6 +295,7 @@ func commit(receipt: Dictionary) -> Dictionary:
 		compute = Compute.new(); var compositor := Compositor.new(); compositor.compositor_effects = [compute]; camera.compositor = compositor
 		color_stage = TextureRect.new(); color_stage.size = Vector2(world.size); color_stage.texture = world.get_texture(); color_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		color_material = ShaderMaterial.new(); color_material.shader = preload("res://scripts/av/view_color.gdshader"); color_stage.material = color_material
+		_passthrough_material = ShaderMaterial.new(); _passthrough_material.shader = preload("res://scripts/av/view_color_passthrough.gdshader")
 		var placeholder := Image.create(1,1,false,Image.FORMAT_RGBA8); placeholder.fill(Color.WHITE); _placeholder = ImageTexture.create_from_image(placeholder)
 		color_material.set_shader_parameter("palette_lut",_placeholder)
 		color_material.set_shader_parameter("sky_color",_placeholder)
@@ -355,6 +357,8 @@ func commit(receipt: Dictionary) -> Dictionary:
 	color_material.set_shader_parameter("include_sky",configuration.sky)
 	color_material.set_shader_parameter("vignette_enabled",configuration.vignette and effective.has("vignette"))
 	color_material.set_shader_parameter("dither_enabled",configuration.dithering and effective.has("quantization"))
+	var color_active: bool = int(color_material.get_shader_parameter("color_mode")) != 0 or bool(color_material.get_shader_parameter("vignette_enabled")) or bool(color_material.get_shader_parameter("dither_enabled"))
+	world_copy.material = color_material if color_active else _passthrough_material
 	# Optional bypasses can leave requested colour preferences enabled without
 	# a committed shader that needs a separate sky reference.
 	_sky_reference = not configuration.sky and (int(color_material.get_shader_parameter("color_mode")) != 0 or bool(color_material.get_shader_parameter("dither_enabled")))

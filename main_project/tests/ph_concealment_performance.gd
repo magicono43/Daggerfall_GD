@@ -10,6 +10,14 @@ var viewports := []
 var physics_start := 0
 var process_start := 0
 var process_usec := 0
+var detail_frames := false # Optional route-spike diagnostics, never gameplay state.
+var detail_viewport: Viewport
+var pipeline_monitors := {}
+func prepare_frame_details(viewport: Viewport) -> void:
+	detail_frames = true; detail_viewport = viewport
+	for name: String in ClassDB.class_get_integer_constant_list("Performance"):
+		if name.begins_with("PIPELINE_COMPILATIONS_"):
+			pipeline_monitors[name] = ClassDB.class_get_integer_constant("Performance",name)
 class Probe:
 	extends Node
 	var process_callback: Callable
@@ -29,7 +37,14 @@ func draw() -> void:
 		var active: bool = not viewport is SubViewport or viewport.render_target_update_mode != SubViewport.UPDATE_DISABLED
 		gpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_gpu(viewport.get_viewport_rid()) if active else 0.0
 		cpu[str(viewport.name)] = RenderingServer.viewport_get_measured_render_time_cpu(viewport.get_viewport_rid()) if active else 0.0
-	if last_draw > 0: frames.append({"usec":now-last_draw,"process_usec":process_usec,"gpu_ms":gpu,"render_cpu_ms":cpu,"physics_monitor_seconds":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)})
+	if last_draw > 0:
+		var frame := {"usec":now-last_draw,"process_usec":process_usec,"gpu_ms":gpu,"render_cpu_ms":cpu,"physics_monitor_seconds":Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)}
+		if detail_frames:
+			frame.merge({"wall_usec":now,"drawn_frame":Engine.get_frames_drawn(),"process_frame":Engine.get_process_frames(),"physics_frame":Engine.get_physics_frames(),"player":str(h.shell.placement._actor.global_position),"pipelines":{}})
+			for name: String in pipeline_monitors: frame.pipelines[name] = Performance.get_monitor(pipeline_monitors[name])
+			frame.draw_calls = RenderingServer.viewport_get_render_info(detail_viewport.get_viewport_rid(),RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			frame.primitives = RenderingServer.viewport_get_render_info(detail_viewport.get_viewport_rid(),RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		frames.append(frame)
 	last_draw = now
 func wait_seconds(seconds: float) -> void:
 	var until := Time.get_ticks_usec()+int(seconds*1000000)

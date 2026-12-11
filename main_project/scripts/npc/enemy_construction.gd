@@ -547,7 +547,10 @@ func _sensory_roster_current(scope: String) -> Array:
 		return ordinary
 	var content: int = c.actors.definitions.content_ticket()
 	var contexts := {}; var result := []
-	var native_checked := false; var native_current := false
+	# Native admission is an alternative to requester grants, not an additional
+	# requirement. Resolve this pure scope fact first to skip empty fresh-entry
+	# context projections for every restored resident. Associations stay current.
+	var native_current: bool = persistence.native_scope_current(scope)
 	for actor: String in _actors:
 		if _defeated.has(actor) or _banished.has(actor): continue
 		var resident: Dictionary = _residents.get(_actors[actor],{})
@@ -556,16 +559,12 @@ func _sensory_roster_current(scope: String) -> Array:
 		var state: Dictionary = _operations.get(operation,_residents.get(operation,{}))
 		if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"] or state.content != content: continue
 		var owner: Object = state.owner.get_ref()
-		var admitted := false
-		if is_instance_valid(owner):
+		var admitted: bool = native_current and resident.request.operation == _actors[actor] and resident.actor == actor
+		if not admitted and is_instance_valid(owner):
 			var id: int = owner.get_instance_id()
 			if not contexts.has(id): contexts[id] = {}
 			if not contexts[id].has(state.request.context): contexts[id][state.request.context] = c.enemy_requester_context_slots(owner,scope,state.request.context)
 			admitted = contexts[id][state.request.context].has(state.request.slot)
-		if not admitted:
-			if not native_checked:
-				native_current = persistence.native_scope_current(scope); native_checked = true
-			admitted = native_current and resident.request.operation == _actors[actor] and resident.actor == actor
 		if admitted: result.append(actor)
 	return result
 

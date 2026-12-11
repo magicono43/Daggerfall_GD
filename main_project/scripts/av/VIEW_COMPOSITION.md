@@ -40,6 +40,13 @@ on success or failure. Overlapping captures share the original camera mask;
 only the latest capture restores it, and retirement releases the transient mask.
 No preview or capture history is retained. See the
 [focused performance evidence](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+When color reduction, vignette and dithering are all effectively inactive, normal
+display uses `view_color_passthrough.gdshader`: the same RGB clamp and forced
+opaque output preserve sky coverage without unused effect branches. The full
+material remains authoritative for active color effects and world-only preview.
+Both materials belong to the view lifetime; no new capture/history/SAVE state is
+introduced. Seven exact-pixel configurations and held PH GPU comparisons are in
+the [query/GPU follow-up](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md).
 The actual resolved-look Camera3D moves between these render targets;
 no aiming camera or gameplay geometry is duplicated. INPUT converts display
 points through the published geometry receipt before projecting that camera.

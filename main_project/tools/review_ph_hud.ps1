@@ -1,12 +1,14 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat')][string]$Stage='review',
+    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat','imp-gpu')][string]$Stage='review',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
     [ValidateRange(0,1000)][int]$MaxFps=60,
     [ValidateRange(0,65535)][int]$ProfilePort=0,
+    [ValidateSet('functions','visual')][string]$ProfileKind='functions',
+    [switch]$DetailedTimings,
     [string]$SourceRun=''
 )
 # Direct ordinary PH HUD entry. No copied build, export or unrelated courses.
@@ -24,7 +26,7 @@ if($SourceRun){
     Copy-Item -LiteralPath "$source/imp-checkpoint.json" -Destination "$run/imp-checkpoint.json"
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.glsl','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_gpu_probe.gd","$project/tests/world_render_probe.gd","$project/tests/world_atlas_reference.gd","$project/tests/fixtures/world_atlas_before_specialization.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
@@ -39,7 +41,8 @@ try {
     $stages=if($Stage -eq 'framerate' -and !$Interactive){@('framerate','framerate-reader')}elseif($Stage -eq 'check' -and !$Interactive){@('check','reader')}elseif($Stage -eq 'mod' -and !$Interactive){@('mod','invalid')}else{@($Stage)}
     foreach($course in $stages){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-hud-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
-    $fixture.profile_functions=($ProfilePort -ne 0)
+    $fixture.profile_functions=($ProfilePort -ne 0 -and $ProfileKind -eq 'functions')
+    $fixture.detail_frames=[bool]$DetailedTimings
     $fixture.resume=$resume
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

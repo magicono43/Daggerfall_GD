@@ -1,0 +1,91 @@
+extends SceneTree
+## Real DATA point-query owner; controlled current LOC water columns. This does
+## not certify publication, authored pools or swimming collision by itself.
+const Placement = preload("res://scripts/move/placement_authority.gd")
+var checks := 0
+var failures := []
+class LegacyPlacement extends Placement:
+	func prepared_player_queries() -> bool: return false
+class Core extends RefCounted:
+	var actors := {"definitions":null}
+class Geometry extends Node3D:
+	var wet := false
+	var surface := 1.2
+	var reads := 0
+	func prepared_actor_queries() -> bool: return true
+	func spatial_context(_ticket: Dictionary, _frame: String, position: Vector3, _excluded: Array[RID]) -> Dictionary:
+		reads += 1
+		return {"ok":true,"water":{"id":"column","pool":"pool","surface":surface} if wet and position.y < surface else {}}
+	func geometry_ray(_ticket: Dictionary, _from: Vector3, _to: Vector3, _excluded: Array[RID]) -> Dictionary: return {"ok":true,"found":false}
+class DynamicDefinitions extends RefCounted:
+	var records := {}
+	var reject := false
+	var reads := 0
+	func content_ticket() -> int: return 2
+	func query(domain: String, _path: String, _id: String) -> Dictionary:
+		reads += 1
+		return {"ok":false,"kind":"controlled-rejection"} if reject else {"ok":true,"record":{"value":records[domain].duplicate(true)}}
+func check(label: String, expected: Variant, actual: Variant) -> void:
+	checks += 1
+	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
+func definitions() -> RefCounted:
+	var registry := preload("res://scripts/data/definition_registry.gd").new()
+	var resources := {}
+	for name: String in ["ground","traversal"]:
+		var value: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/"+name+".json")).entries[0].value
+		resources["move."+name+":policy"] = {"records":{"player":{"value":value}}}
+	registry._active = {"ticket":1,"resources":resources}
+	return registry
+func _init() -> void: call_deferred("run")
+func run() -> void:
+	var core := Core.new(); var registry := definitions(); core.actors.definitions = registry
+	var geometry := Geometry.new(); root.add_child(geometry)
+	var body := Placement.new(); root.add_child(body); body.core = core; body.assembly = geometry
+	var actor := CharacterBody3D.new(); body.add_child(actor); actor.position.y = 0.91
+	var collider := CollisionShape3D.new(); collider.shape = CapsuleShape3D.new(); collider.shape.radius = 0.3; collider.shape.height = 1.8; actor.add_child(collider)
+	body._actor = actor; body._shape = collider; body._actor_scope = "course"
+	body._state = {"session":"course","ticket":{},"physical":{"mode":"ground","posture":"standing"}}
+	var ordinary := LegacyPlacement.new(); root.add_child(ordinary)
+	ordinary.core = core; ordinary.assembly = geometry; ordinary._actor = actor; ordinary._shape = collider; ordinary._actor_scope = "course"; ordinary._state = body._state
+	for wet: bool in [false,true]:
+		geometry.wet = wet
+		for posture: String in ["standing","crouched"]:
+			for mode: String in ["ground","swimming"]:
+				body._state.physical = {"mode":mode,"posture":posture}
+				check(str([wet,posture,mode])+" remains exact",ordinary.traversal_water_context(),body.traversal_water_context())
+	body._state.physical = {"mode":"ground","posture":"standing"}; geometry.wet = false
+	var read := body.traversal_water_context(); read.policy.entry_depth = 99
+	check("returned policy cannot modify owned cached DATA",0.8,body.traversal_water_context().policy.entry_depth)
+	var before: int = geometry.reads; body.traversal_water_context()
+	check("each call still reads both actual physical water points",2,geometry.reads-before)
+	geometry.wet = true; geometry.surface = 3.0
+	check("changed current water geometry is observed",true,body.traversal_water_context().submerged)
+	registry._active.ticket = 2; registry._active.resources["move.traversal:policy"].records.player.value.entry_depth = 4.0
+	check("new content replaces the cached policy",false,body.traversal_water_context().swimming)
+	var replacement := definitions(); replacement._active.ticket = 2
+	replacement._active.resources["move.traversal:policy"].records.player.value.entry_depth = 1.0; core.actors.definitions = replacement
+	check("a new DATA owner at the same ticket replaces the cache",true,body.traversal_water_context().swimming)
+	var dynamic := DynamicDefinitions.new()
+	for name: String in ["move.traversal","move.ground"]: dynamic.records[name] = replacement._active.resources[name+":policy"].records.player.value.duplicate(true)
+	core.actors.definitions = dynamic
+	check("custom DATA initially supplies its actual policy",true,body.traversal_water_context().swimming)
+	dynamic.records["move.traversal"].entry_depth = 4.0; before = dynamic.reads
+	check("custom DATA changes at the same ticket stay visible",false,body.traversal_water_context().swimming)
+	check("custom DATA retains both individual queries",2,dynamic.reads-before)
+	dynamic.reject = true
+	check("custom DATA rejection is not hidden by a previous value",false,body.traversal_water_context().ok)
+	core.actors.definitions = replacement; geometry.wet = false
+	var microseconds := {"ordinary":0,"prepared":0}
+	for path: String in ["ordinary","prepared","prepared","ordinary"]:
+		var started := Time.get_ticks_usec()
+		for index in 100:
+			if path == "ordinary": ordinary.traversal_water_context()
+			else: body.traversal_water_context()
+		microseconds[path] += Time.get_ticks_usec()-started
+	replacement._active.clear()
+	check("unpublished DATA cannot reuse a prior definition",false,body.traversal_water_context().ok)
+	core.actors.definitions = registry; body.traversal_water_context(); body.retire_scope("course")
+	check("actor retirement releases its definition cache",{},body._water_policies)
+	ordinary.free(); body.free(); geometry.free()
+	print(JSON.stringify({"suite":"player-water-policy","ok":failures.is_empty(),"checks":checks,"failures":failures,"reads_per_path":200,"microseconds":microseconds}))
+	quit(0 if failures.is_empty() else 1)

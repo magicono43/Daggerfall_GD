@@ -33,6 +33,10 @@ func end_physics(delta: float) -> void:
 	current.casts = core.casting._casts.size(); current.flights = core.casting._flights.size()
 	current.enemy_claims = core.enemy_spells._claims.size()
 	current.player = str(shell.placement._actor.global_position)
+	if timing.detail_frames:
+		current.merge({"wall_usec":Time.get_ticks_usec(),"physics_frame":Engine.get_physics_frames(),"process_frame":Engine.get_process_frames()})
+		var map: Dictionary = core.automap.measurements
+		if map.get("scan_physics_frame") == Engine.get_physics_frames(): current.map_scan = {"usec":map.scan_usec,"rays":map.scan_rays,"prepared":map.prepared_queries}
 	if is_instance_valid(imp_body): current.imp = str(imp_body.global_position)
 func sample(label: String, seconds: float, walking := false) -> void:
 	timing.frames = []; timing.physics = []; timing.last_draw = 0
@@ -51,7 +55,6 @@ func sample(label: String, seconds: float, walking := false) -> void:
 	timing.collecting = false
 	var packet := {"label":label,"frames":timing.frames,"physics":timing.physics,"start":str(origin),"end":str(shell.placement._actor.global_position),"new_casts":starts.size()-cast_count,"new_releases":releases.size()-release_count,"status":core.snapshot().status,"simulation":core.gates.simulation(),"message":shell.message}
 	observations.samples.append(packet)
-	write(sandbox.path_join(label+"-samples.json"),JSON.stringify(packet))
 	check(label+" ends in ordinary live or defeated state",true,core.gates.simulation() or core.snapshot().status == "dead")
 func sample_retreat(path: Array) -> void:
 	timing.frames = []; timing.physics = []; timing.last_draw = 0
@@ -62,7 +65,7 @@ func sample_retreat(path: Array) -> void:
 	var walked: bool = await routes.walk_path(retreat)
 	timing.collecting = false
 	var packet := {"label":"imp-retreat","frames":timing.frames,"physics":timing.physics,"start":str(origin),"end":str(shell.placement._actor.global_position),"new_casts":starts.size()-cast_count,"new_releases":releases.size()-release_count,"status":core.snapshot().status,"simulation":core.gates.simulation(),"message":shell.message,"walked":walked}
-	observations.samples.append(packet); write(sandbox.path_join("imp-retreat-samples.json"),JSON.stringify(packet))
+	observations.samples.append(packet)
 	if core.snapshot().status == "dead": observations.retreat = "Interrupted by actual player defeat; successful retreat is not claimed."
 	else: check("nondefeated real retreat actually walks and stays live",true,walked and core.gates.simulation())
 func setup_timing() -> Array:
@@ -79,6 +82,14 @@ func setup_timing() -> Array:
 	host.add_child(driver); host.add_child(tail)
 	RenderingServer.frame_post_draw.connect(timing.draw)
 	return [driver,tail]
+func measured_walk(path: Array, label: String) -> bool:
+	timing.frames = []; timing.physics = []; timing.last_draw = 0
+	timing.collecting = true
+	var walked: bool = await routes.walk_path(path)
+	timing.collecting = false
+	var packet := {"label":label,"fixture_navigation":true,"frames":timing.frames,"physics":timing.physics,"walked":walked,"status":core.snapshot().status}
+	observations.samples.append(packet)
+	return walked
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	host.controller.select_folder(fixture.classic_source)
@@ -116,9 +127,28 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	routes.terrain = preload("res://tests/ph_movement_cases.gd").new(); routes.terrain.shell = shell; routes.terrain.core = core; routes.terrain.host = host
 	core.casting.started.connect(cast_started); core.casting.released.connect(cast_released); core.physical.component_settled.connect(settled)
 	var probes := setup_timing()
+	var gpu_profile: bool = stage == "imp-gpu"
+	if gpu_profile or fixture.get("detail_frames",false): timing.prepare_frame_details(composition.world)
+	if gpu_profile:
+		check("GPU profiler is available on the rendered remote connection",true,DisplayServer.get_name() != "headless" and EngineDebugger.has_profiler("visual"))
+		if DisplayServer.get_name() == "headless" or not EngineDebugger.has_profiler("visual"):
+			RenderingServer.frame_post_draw.disconnect(timing.draw)
+			for probe: Node in probes: probe.free()
+			return result()
+		EngineDebugger.send_message("rat-profile:begin",[])
+		EngineDebugger.profiler_enable("visual",true)
+		observations.gpu = [await preload("res://tests/ph_gpu_probe.gd").new().capture(self,"post-rat-cave")]
+		await timing.wait_seconds(0.75) # Discard readback/compiler catch-up, not gameplay spikes.
 	await timing.wait_seconds(1)
 	if resume.is_empty(): await sample("opening",5)
-	await journey(fixture)
+	if not gpu_profile or observations.gpu[0].ok: await journey(fixture)
+	if gpu_profile:
+		EngineDebugger.profiler_enable("visual",false)
+		EngineDebugger.send_message("rat-profile:end",[])
+	# Large JSON serialization/readback is fixture work. Deliver it only after
+	# every live sample, so it cannot manufacture catch-up ticks in the next one.
+	for packet: Dictionary in observations.samples:
+		write(sandbox.path_join(packet.label+"-samples.json"),JSON.stringify(packet))
 	RenderingServer.frame_post_draw.disconnect(timing.draw)
 	for probe: Node in probes: probe.free()
 	for viewport: Viewport in timing.viewports: RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(),false)
@@ -204,14 +234,19 @@ func journey(fixture: Dictionary) -> void:
 	check("actual source Imp has a floor approach route",true,not path.is_empty())
 	if path.is_empty(): return
 	var split := maxi(0,path.size()-18)
-	check("ordinary route reaches Imp hallway",true,await routes.walk_path(path.slice(0,split)))
+	if timing.detail_frames: await timing.wait_seconds(0.75) # The DEV route planner is synchronous.
+	var reached_hall: bool = await measured_walk(path.slice(0,split),"cave-to-imp-travel") if timing.detail_frames else await routes.walk_path(path.slice(0,split))
+	check("ordinary route reaches Imp hallway",true,reached_hall)
 	if not core.gates.simulation(): return
+	if stage == "imp-gpu":
+		observations.gpu.append(await preload("res://tests/ph_gpu_probe.gd").new().capture(self,"imp-hall"))
+		await timing.wait_seconds(0.75)
 	var profile: bool = fixture.get("profile_functions",false)
 	if profile:
 		EngineDebugger.send_message("rat-profile:begin",[])
 		EngineDebugger.profiler_enable("servers",true,[512,true])
 	await sample("imp-hall",6,true)
-	if stage == "imp-combat" and core.gates.simulation():
+	if stage in ["imp-combat","imp-gpu"] and core.gates.simulation():
 		# Live pursuit/knockback can move us along the remaining hallway during
 		# sampling. Resume at the nearest waypoint instead of backtracking into
 		# the pursuing bodies to revisit an already traversed static route prefix.
@@ -220,11 +255,14 @@ func journey(fixture: Dictionary) -> void:
 		for i in approach.size():
 			var next: float = shell.placement._actor.global_position.distance_squared_to(approach[i])
 			if next < distance: nearest = i; distance = next
-		var engaged: bool = await routes.walk_path(approach.slice(nearest))
+		var engaged: bool = await measured_walk(approach.slice(nearest),"imp-room-entry") if timing.detail_frames else await routes.walk_path(approach.slice(nearest))
 		observations.imp_approach = {"resumed_waypoint":nearest,"walked":engaged,"stopped":routes.observations.get("route_stopped",{})}
 		check("ordinary route reaches Imp engagement",true,engaged)
 		if engaged:
 			routes.aim_at(imp_body.global_position)
+			if stage == "imp-gpu":
+				observations.gpu.append(await preload("res://tests/ph_gpu_probe.gd").new().capture(self,"imp-room"))
+				await timing.wait_seconds(0.75)
 			await sample("imp-engaged",12)
 			if core.gates.simulation(): await sample_retreat(path)
 			else: observations.retreat = "Not run: player was defeated in actual combat."

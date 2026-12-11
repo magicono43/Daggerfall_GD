@@ -195,6 +195,14 @@ separate from this bounded increment.
 
 ## Verification and deferred work
 
+The [2026-12-11 GPU investigation](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md)
+retains no production 3D shader change: metadata-hoist/texture-size candidates
+preserved tested pixels but gave inconsistent timings. Lit opaque rendering
+remains substantial on Intel UHD 630. Expanded mixed-cutout/blend coverage exposed
+a D3D12 device/readback failure with the unchanged shader; that rendered case is
+unresolved, not passing material qualification. Opaque recovery and actual PH
+rendering pass; the captured PH atlas inventory is entirely opaque.
+
 Use the maintained `world-presentation` selection with fixture
 `world-presentation-v1` through independent headless and rendered launchers. It
 uses the complete production adapter composition and actual validated PNG/GLB

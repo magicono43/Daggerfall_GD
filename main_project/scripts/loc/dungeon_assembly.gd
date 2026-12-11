@@ -938,6 +938,48 @@ func automap_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array
 	hit.local_position = pose.transform.affine_inverse()*hit.position
 	return hit
 
+## Pure same-call map rays. Custom/derived point providers keep ordinary order
+## and dispatch unless they explicitly implement this complete batch contract.
+func prepared_automap_queries() -> bool:
+	return prepared_actor_queries() and get_script().resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
+func automap_query_batch(ticket: Dictionary, requests: Array, excluded: Array[RID]) -> Dictionary:
+	if requests.size() > 128: return _result("unsupported_geometry","Bounded map ray packet required.")
+	for request: Variant in requests:
+		if not request is Dictionary or not request.get("from") is Vector3 or not request.get("to") is Vector3 or typeof(request.get("map")) != TYPE_BOOL or not Frame.bounded(request.from) or not Frame.bounded(request.to): return _result("unsupported_geometry","Finite map ray endpoints required.")
+	if not prepared_automap_queries():
+		var ordinary := []
+		for request: Dictionary in requests:
+			var hit: Dictionary = (automap_ray(ticket,request.from,request.to,excluded) if request.map else geometry_ray(ticket,request.from,request.to,excluded)).duplicate(true)
+			hit.erase("ticket"); ordinary.append(hit)
+		return {"ok":true,"hits":ordinary}
+	var view := _view(ticket)
+	if view.is_empty(): return _result("stale")
+	var prepared: bool = _prepared.get("ticket") == ticket
+	var viewport: Viewport = _prepared_viewport if prepared else get_viewport()
+	var root: Node3D = _prepared_root if prepared else _live
+	if not is_instance_valid(root): return _result("stale")
+	var runtime: Dictionary = _prepared_map_runtime if prepared else _map_runtime
+	var space := viewport.find_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.new(); query.exclude = excluded
+	var hits := []
+	for request: Dictionary in requests:
+		query.from = request.from; query.to = request.to
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty(): hits.append({"ok":true,"found":false}); continue
+		var key := _hit_record(hit.collider,hit.shape)
+		if not root.is_ancestor_of(hit.collider) or not view.bindings.has(key):
+			hits.append(_result("foreign_geometry","Query hit geometry outside this assembly.")); continue
+		var result := {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1))}
+		if request.map:
+			var reference: WeakRef = runtime.get(key,{}).get("node")
+			var node: Node3D = reference.get_ref() if reference != null else null
+			if not is_instance_valid(node): hits.append({"ok":false}); continue
+			result.local_position = node.global_transform.affine_inverse()*hit.position
+		hits.append(result)
+	# No native ray or transform read above dispatches a provider callback.
+	if _view(ticket).is_empty(): return _result("stale")
+	return {"ok":true,"hits":hits}
+
 ## LOC owner-to-owner preparation, once per layout incarnation. Never a UI query.
 ## Prototypes are shared immutable resources; no actors/actions are instantiated.
 func automap_sources(ticket: Dictionary) -> Dictionary:

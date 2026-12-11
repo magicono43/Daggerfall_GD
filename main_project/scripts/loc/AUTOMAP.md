@@ -34,6 +34,23 @@ requires the current route binding as well as disclosed compatible endpoints.
 
 ## Geometry and scanning
 
+Stock pure LOC implementations support bounded `automap_query_batch` packets
+(at most 128 rays). One synchronous packet shares layout admission and direct
+space/query preparation; every ray and local transform is still current. Narrow
+detached hits carry geometry identity/position/normal/face and, for map requests,
+local position, without an unused ticket copy. A final layout check rejects
+retirement before publication. Temporary native space, requests, hits and poses
+end with the call and never enter SAVE.
+
+Stock scans batch walls, receiving floors, ordered selected hits, first witnesses
+and passing second witnesses separately. They preserve the same ray directions,
+protection tests, early rejection, earned IDs/order and bounded survey. Cadence,
+disclosure policy and native knowledge format are unchanged. Custom/derived
+providers keep original point-query dispatch/order unless they explicitly opt
+into the complete pure batch contract. Latest-only scan diagnostics identify the
+physics frame and prepared path. See the
+[focused evidence](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md).
+
 `automap-triangles-3m-v1` splits the longest edge until every edge is at most
 three metres, in the effective model's local coordinate system. Each segment
 combines its placed source-record key and canonical local vertices. Repeated

@@ -90,6 +90,9 @@ func advance(delta: float) -> void:
 	scan(view,body.excluded)
 func scan(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 	if not eligible_context(view,excluded): return fail("Actual eligible MOVE exploration context required.")
+	var assembly: Node = _assembly()
+	return _scan_prepared(view,excluded) if assembly.has_method("prepared_automap_queries") and assembly.prepared_automap_queries() == true else _scan_ordinary(view,excluded)
+func _scan_ordinary(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 	var started = Time.get_ticks_usec(); var hits = {}; var rays = 0; var hit_sources = {}
 	var eye: Vector3 = view.eye; var forward: Vector3 = view.forward; var right: Vector3 = view.right
 	var fence: Dictionary = _core.get_ref().world.geometry(_scope)
@@ -119,6 +122,8 @@ func scan(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 			var witness: Dictionary = _assembly().geometry_ray(_ticket,eye+offset,eye+offset+direction*length_,excluded); rays += 1
 			if not witness.get("found",false) or witness.get("record") != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
 		if valid: hits[id] = _index.segments[id].compatibility; hit_sources[_index.segments[id].source] = true
+	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence)
+func _finish_scan(started: int, hits: Dictionary, hit_sources: Dictionary, rays: int, eye: Vector3, forward: Vector3, fence: Dictionary, prepared := false) -> Dictionary:
 	if not current(_scope) or fence != _core.get_ref().world.geometry(_scope): return fail("Exploration context changed before disclosure.")
 	var changed = false
 	for id: String in hits: changed = memory.discover(id,hits[id]) or changed
@@ -128,7 +133,71 @@ func scan(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 	var candidates: Array = _index.survey_candidates(hit_sources,poses,eye,forward,float(_policy.scan.range_m),memory.current().highlights)
 	if not candidates.is_empty(): _survey = {"eye":eye,"forward":forward,"visit":memory.state.active.visit,"mechanisms":_assembly().automap_revision(_ticket),"candidates":candidates,"cursor":0}
 	measurements.scan_usec = Time.get_ticks_usec()-started; measurements.scan_rays = rays; measurements.disclosed = memory.current().discovery.size()
+	measurements.scan_physics_frame = Engine.get_physics_frames(); measurements.prepared_queries = prepared
 	return {"ok":true,"changed":changed,"count":hits.size()}
+func _scan_prepared(view: Dictionary, excluded: Array[RID]) -> Dictionary:
+	var started := Time.get_ticks_usec()
+	var fence: Dictionary = _core.get_ref().world.geometry(_scope)
+	var assembly: Node = _assembly()
+	var eye: Vector3 = view.eye; var forward: Vector3 = view.forward; var right: Vector3 = view.right
+	var directions := []; var requests := []
+	for yaw: float in [-40.0,-20.0,0.0,20.0,40.0]:
+		var direction: Vector3 = forward.rotated(Vector3.UP,deg_to_rad(yaw)); directions.append(direction)
+		requests.append({"from":eye,"to":eye+direction*float(_policy.scan.range_m),"map":false})
+	var walls: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not walls.ok: return walls
+	requests.clear()
+	for index in directions.size():
+		var wall: Dictionary = walls.hits[index]
+		var distance_: float = eye.distance_to(wall.position) if wall.get("found",false) else float(_policy.scan.range_m)
+		for fraction: float in [0.25,0.5,0.75]:
+			var origin: Vector3 = eye+directions[index]*distance_*fraction
+			requests.append({"from":origin,"to":origin+Vector3.DOWN*float(_policy.scan.down_m),"map":false})
+	var floors: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not floors.ok: return floors
+	var selected: Array = [[eye,Vector3.DOWN,float(_policy.scan.down_m)]]
+	for index in directions.size():
+		var direction: Vector3 = directions[index]
+		for pitch: float in [-25.0,0.0,25.0]: selected.append([eye,direction.rotated(right,deg_to_rad(pitch)),float(_policy.scan.range_m)])
+		for fraction in 3:
+			var floor_hit: Dictionary = floors.hits[index*3+fraction]
+			if floor_hit.get("found",false): selected.append([eye,(floor_hit.position-eye).normalized(),eye.distance_to(floor_hit.position)+0.015])
+	requests.clear()
+	for ray: Array in selected: requests.append({"from":ray[0],"to":ray[0]+ray[1]*ray[2],"map":true})
+	var mapped: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not mapped.ok: return mapped
+	measurements.last_down = mapped.hits[0].duplicate(true); measurements.eye = eye
+	var rays: int = selected.size()
+	var candidates := []; requests.clear()
+	for index in selected.size():
+		var hit: Dictionary = mapped.hits[index]; var id: String = _index.hit_segment(hit)
+		if id.is_empty(): continue
+		var direction: Vector3 = selected[index][1]; var length_: float = selected[index][2]
+		var side: Vector3 = direction.cross(Vector3.UP).normalized()
+		if side.length_squared() < 0.5: side = Vector3.RIGHT
+		var offset: Vector3 = side*float(_policy.scan.protection_m)
+		candidates.append({"id":id,"hit":hit,"direction":direction,"length":length_,"second":direction.cross(side).normalized()*float(_policy.scan.protection_m)})
+		requests.append({"from":eye+offset,"to":eye+offset+direction*length_,"map":false})
+	var first: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not first.ok: return first
+	rays += requests.size(); requests.clear()
+	var protected := []
+	for index in candidates.size():
+		var candidate: Dictionary = candidates[index]; var witness: Dictionary = first.hits[index]
+		if not _same_scan_surface(witness,candidate.hit): continue
+		protected.append(candidate)
+		requests.append({"from":eye+candidate.second,"to":eye+candidate.second+candidate.direction*candidate.length,"map":false})
+	var second: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not second.ok: return second
+	rays += requests.size()
+	var hits := {}; var hit_sources := {}
+	for index in protected.size():
+		var candidate: Dictionary = protected[index]
+		if _same_scan_surface(second.hits[index],candidate.hit):
+			hits[candidate.id] = _index.segments[candidate.id].compatibility; hit_sources[_index.segments[candidate.id].source] = true
+	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence,true)
+func _same_scan_surface(witness: Dictionary, hit: Dictionary) -> bool:
+	return witness.get("found",false) and witness.get("record") == hit.record and witness.position.distance_to(hit.position) <= float(_policy.scan.protection_m)*6.0
 func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 	if not eligible_context(view,excluded) or _survey.get("visit") != memory.state.active.get("visit") or view.eye.distance_to(_survey.eye) > 0.5 or view.forward.dot(_survey.forward) < 0.99 or _assembly().automap_revision(_ticket) != _survey.mechanisms: _survey.clear(); return
 	var started = Time.get_ticks_usec(); var changed = false

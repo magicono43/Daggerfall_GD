@@ -1,3 +1,10 @@
+**PH polish 04 GPU/query follow-up, 2026-12-11:** Further measured repairs reduce
+water-policy, restored-roster and map-ray preparation, plus inactive color-stage
+GPU work. Lighting remains a substantial GPU cost; ineffective shader candidates
+were discarded. See [focused evidence and remaining limits](evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md),
+including the separately reproduced mixed-transparency D3D12 failure. Changes
+remain for human review; acceptance/comprehensive/export gates are unchanged.
+
 **PH polish 03 performance follow-up, 2026-12-11:** The user requested improvements
 to the remaining player movement, NPC perception/movement and rendering costs.
 Focused repairs reduce duplicate preparation and one display pass while keeping

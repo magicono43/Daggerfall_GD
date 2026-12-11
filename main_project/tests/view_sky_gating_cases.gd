@@ -64,8 +64,10 @@ func run() -> void:
 		if DisplayServer.get_name() == "headless": continue
 		await settle()
 		var actual: Image = view.processed.get_texture().get_image()
+		var direct: Material = view.world_copy.material
 		var shader: Shader = view.color_material.shader
 		view.color_material.shader = Reference
+		view.world_copy.material = view.color_material
 		view.sky.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		view._align_sky(); view.color_material.set_shader_parameter("sky_color",view.sky.get_texture())
 		await settle()
@@ -73,7 +75,6 @@ func run() -> void:
 		check(entry.id+" exact reference pixels",true,actual.get_data() == reference.get_data())
 		# Recreate the original full two-pass display path with the same shader.
 		# Compare held pixels before restoring the production fused display.
-		var direct: Material = view.world_copy.material
 		view.world_copy.material = null; view.world_copy.texture = view.world_only.get_texture()
 		view.world_only.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		await settle()

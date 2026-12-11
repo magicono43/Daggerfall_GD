@@ -150,3 +150,10 @@ explicitly opts in; small membership reads still use individual checks. Relevanc
 uses an invocation-local membership set while pruning retired bindings. Cadence,
 near/far rules, wake obligations, current state and SAVE are unchanged. See
 [focused evidence](evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md).
+
+The [GPU/query follow-up](evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md) resolves
+the same-call native scope fact first. A currently associated native resident
+does not need an unused fresh-entry requester projection. Native and requester
+admission remain alternatives after all existing resident/operation checks;
+custom compositions keep ordinary dispatch. No native admission proof survives
+the call or becomes a new persistence field.

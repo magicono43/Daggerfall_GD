@@ -23,20 +23,42 @@ var _ground_last: Dictionary = {}
 var air := preload("res://scripts/move/air_history.gd").new()
 var _takeoff_sequence := 0
 var _takeoff_receipt: Dictionary = {}
+var _water_policy_source := 0
+var _water_policy_content := -1
+var _water_policies := {} # Immutable DATA definitions only; never water/pose facts.
+
+func _water_policy(domain: String) -> Dictionary:
+	var definitions: RefCounted = core.actors.definitions
+	var script: Script = definitions.get_script()
+	var pure: bool = prepared_player_queries() and script != null and script.resource_path == "res://scripts/data/definition_registry.gd"
+	var content: int = definitions.content_ticket()
+	if _water_policy_source != definitions.get_instance_id() or _water_policy_content != content or not pure:
+		_water_policies.clear(); _water_policy_source = definitions.get_instance_id(); _water_policy_content = content
+	if pure and _water_policies.has(domain): return {"ok":true,"value":_water_policies[domain]}
+	var read: Dictionary = definitions.query(domain,"policy","player")
+	if not read.ok: return read
+	# Private borrowed policy. All public outputs remain detached; custom DATA
+	# providers retain every query and may change facts at an unchanged ticket.
+	if pure and content >= 0: _water_policies[domain] = read.record.value
+	return {"ok":true,"value":read.record.value}
 
 ## Current physical breathing point, never cosmetic eye/bob. LOC proves wet
 ## columns against intervening solid geometry before MOVE may consume them.
 func traversal_water_context() -> Dictionary:
 	if not is_instance_valid(_actor) or _actor_scope.is_empty(): return {"ok":false,"reason":"Current physical water query required."}
-	var p: Dictionary = core.actors.definitions.query("move.traversal","policy","player")
+	var p := _water_policy("move.traversal")
 	if not p.ok: return p
-	var settings: Dictionary = p.record.value
+	var settings: Dictionary = p.value
 	var base: Vector3 = _actor.position-Vector3.UP*_shape.shape.height*0.5
 	var excluded: Array[RID] = [_actor.get_rid()]
 	var wet: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*0.02,excluded)
 	if not wet.ok: return wet
 	var swimming: bool = _state.physical.mode == "swimming"
-	var eye: float = settings.swim_eye if swimming else core.actors.definitions.query("move.ground","policy","player").record.value.surface.crouched_eye if _state.physical.posture == "crouched" else core.actors.definitions.query("move.ground","policy","player").record.value.surface.standing_eye
+	var eye: float = settings.swim_eye
+	if not swimming:
+		var ground := _water_policy("move.ground")
+		if not ground.ok: return ground
+		eye = ground.value.surface.crouched_eye if _state.physical.posture == "crouched" else ground.value.surface.standing_eye
 	var breath: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*(eye+settings.submerge_margin),excluded)
 	if not breath.ok: return breath
 	var depth: float = float(wet.water.get("surface",base.y))-base.y
@@ -1638,6 +1660,7 @@ func _commit(value: Dictionary, checked: Dictionary, access: Callable) -> Dictio
 
 func retire_scope(scope: String) -> void:
 	if _actor_scope != scope: return
+	_water_policies.clear(); _water_policy_source = 0; _water_policy_content = -1
 	if is_instance_valid(_actor): _actor.free()
 	_actor = null
 	_shape = null

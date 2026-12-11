@@ -6,6 +6,15 @@
 
 ## Focused player preparation consolidation, 2026-12-07
 
+The [GPU/query follow-up](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md)
+retains only immutable stock DATA water/ground policy definitions between reads,
+keyed by provider instance and content ticket. It does not cache current water,
+breathing points, physical posture or LOC admission. Custom/derived MOVE/DATA
+providers retain individual reads at an unchanged ticket; publication/provider
+replacement invalidates the cache. The matching scope's retirement releases it;
+it is rebuilt after native load and never enters SAVE. Missing ground policy
+rejects the water context instead of indexing an unavailable result.
+
 The [2026-12-11 follow-up](../../../design_docs/development/evidence/PH-SYSTEM-PERFORMANCE-2026-12-11.md)
 also removes the unused detached pose from stock posture admission. A stationary
 source-mesh group delegates directly to its ordinary posture query, which still
