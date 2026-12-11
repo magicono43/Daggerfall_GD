@@ -14,6 +14,11 @@ var visual_checks := 0
 var visual_difference := {}
 var visual_reference := preload("res://tests/enemy_visual_reference.gd").new()
 func tracked_records() -> Array: return ["record-00113","record-00114"]
+func baseline_population_count() -> int:
+	# Every currently published PH source is now qualified. Older crowd courses
+	# omit later shipped sources; derive the complete current expectation.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json"))
+	return layout.entries[0].value.data.population.sources.filter(func(source: Dictionary): return source.get("enabled",true)).size()
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	profile_functions = _fixture.get("profile_functions",false)
 	if _fixture.get("continuous_bands",false):
@@ -44,7 +49,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 func before_population_entry() -> void: pass
 func population_entry_label() -> String: return "Survey: Rat room kiting"
 func population_checks() -> void:
-	var expected := 31 if stage == "kiting-one" else 32
+	var expected := baseline_population_count()-(1 if stage == "kiting-one" else 0)
 	check("rat comparison retains all other residents",expected,core.enemies._actors.size())
 	check("rat comparison uses current physical bodies",expected,core.enemies.placement._bodies.size())
 	check("construction work released",{},core.enemies._operations)

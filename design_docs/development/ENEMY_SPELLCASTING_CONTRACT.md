@@ -2,6 +2,16 @@
 
 # Autonomous enemy spellcasting
 
+**Current disabled-assignment queries, 2026-12-11:** After current roster
+admission releases unavailable actors, the stock pure owner skips unused
+availability packets for an immutable `none` assignment with no tactical state,
+claim or decision. First use, unfinished work and custom providers/owners keep
+normal checks. Enabled actors retain both current availability reads through
+the existing read-only layout-ticket interface. Disabled assignments still end
+on actor/session retirement; optional per-actor timing is latest-only and never
+SAVE. Spell choices, payment/effects, RNG and scheduling are unchanged. See
+[boundary/native/actual PH evidence](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 **Remaining-family extension, 2026-12-10:** Shared counter/concealment models add
 paid Spell Absorption, Spell Reflection and useful suppressed-paralysis cures;
 the Shaman also receives Normal Invisibility/Chameleon. Pure utility avoids early

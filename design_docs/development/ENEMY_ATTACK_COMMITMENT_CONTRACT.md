@@ -22,6 +22,15 @@ See [exact gameplay and final activity comparison](evidence/PH-RAT-KITING-2026-1
 
 # Enemy attack commitment — IMP-020 Increment 4
 
+**Current stock boundary, 2026-12-11:** When the physical owner explicitly
+qualifies actual player activity boundaries, the stock enemy coordinator omits
+the broad possible-opportunity flush described in the dated rat-kiting note.
+Physical intake settles the real MOVE debt before numeric/contact consequences.
+Custom/legacy coordinators and providers keep their conservative guard. Timing,
+RNG, contact eligibility, recovery and ordinary MOVE settlement remain. See the
+[physical contract](PHYSICAL_SETTLEMENT_CONTRACT.md#current-performed-activity-boundary--2026-12-11)
+and [targeted evidence](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 **IMP-019 Increment 3:** Increment 3 connects captured actor-melee commitments to the shared physical owner with versioned real receipts and retained terminal-obligation recovery. Door resolution and later MAGIC integrations remain conditional. See the [physical settlement contract](PHYSICAL_SETTLEMENT_CONTRACT.md).
 
 The separate [enemy presentation follow-up](ENEMY_PRESENTATION_CONTRACT.md)

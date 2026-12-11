@@ -1,3 +1,12 @@
+**PH polish 05 active-enemy regression, 2026-12-11:** Compared the actual two/five-
+rat courses with an isolated pre-MAGIC revision and measured the ordinary first
+Imp route. Repairs reduce idle lift work, physical-activity boundary calls,
+blocked-route preparation, unused noncaster queries and automap survey overhead.
+Actual floor probes blocked awareness from the actors above. Dense groups still
+have substantial cost; the discarded Archer scheduling experiment is not part
+of the repair. See [measurements, current coverage and limits](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+Human review and existing parent/joint/comprehensive/export gates remain open.
+
 **PH polish 04 GPU/query follow-up, 2026-12-11:** Further measured repairs reduce
 water-policy, restored-roster and map-ray preparation, plus inactive color-stage
 GPU work. Lighting remains a substantial GPU cost; ineffective shader candidates

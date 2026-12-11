@@ -61,6 +61,17 @@ func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real phys
 func attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
 	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+func prepared_physical_actor_boundaries() -> bool:
+	return get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+func physical_actor_boundary(r: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if r.get("session") != _scope or _scope != core.snapshot().session: return fail("Current physical actor boundary required.")
+	if r.get("actor") == core.player_actor:
+		var ground: RefCounted = _shell.get_ref().ground
+		if ground == null: return fail("Actual performed MOVE settlement required.")
+		var settled: Dictionary = ground.retry_activity()
+		return {"ok":true} if settled.get("ok",false) else fail(settled.get("reason","Actual performed MOVE settlement remains unfinished."))
+	return core.actors.encounter_capabilities(_scope,r.get("actor",""))
 func attack_resolve(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_door(r: Dictionary) -> Dictionary:
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()

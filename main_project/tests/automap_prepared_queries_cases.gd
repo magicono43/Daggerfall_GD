@@ -28,11 +28,18 @@ class CustomAssembly extends "res://scripts/loc/dungeon_assembly.gd":
 		return result
 class ScanAssembly extends Fixture.Assembly:
 	var prepared := false
+	var batches := 0
+	var reject_batch := -1
+	var after_batch: Callable
 	func prepared_automap_queries() -> bool: return prepared
 	func automap_query_batch(ticket: Dictionary, requests: Array, excluded: Array[RID]) -> Dictionary:
+		batches += 1
+		if batches == reject_batch: return {"ok":false}
 		var hits := []
 		for request: Dictionary in requests:
 			hits.append(automap_ray(ticket,request.from,request.to,excluded) if request.map else geometry_ray(ticket,request.from,request.to,excluded))
+		if after_batch.is_valid():
+			var callback := after_batch; after_batch = Callable(); callback.call()
 		return {"ok":true,"hits":hits}
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
@@ -107,7 +114,24 @@ func scan_checks() -> void:
 		check("same required witness ray count "+str(opened),ordinary.measurements.scan_rays,prepared.measurements.scan_rays)
 		check("same unfinished bounded sweep "+str(opened),ordinary._survey,prepared._survey)
 		for index in 34:
+			assembly.prepared = false
 			if not ordinary._survey.is_empty(): ordinary.advance_survey(view_source.value,empty)
+			assembly.prepared = true
 			if not prepared._survey.is_empty(): prepared.advance_survey(view_source.value,empty)
+			check("same earned order after each survey batch "+str([opened,index]),ordinary.memory.state,prepared.memory.state)
+			check("same remaining survey after each batch "+str([opened,index]),ordinary._survey,prepared._survey)
 		check("subsequent surface sweep remains exact "+str(opened),ordinary.memory.state,prepared.memory.state)
+	for failure: String in ["query","mechanism","visit"]:
+		var stale := scan_owner(core,view_source); assembly.prepared = true
+		stale.scan(view_source.value,empty)
+		check("survey failure setup has undisclosed candidates "+failure,false,stale._survey.is_empty())
+		if stale._survey.is_empty(): break
+		var before: Dictionary = stale.memory.state.duplicate(true)
+		if failure == "query": assembly.reject_batch = assembly.batches+2
+		elif failure == "mechanism": assembly.after_batch = func(): assembly.revision += 1
+		else: assembly.after_batch = func(): core.world.context.visit = "replacement-visit"
+		stale.advance_survey(view_source.value,empty)
+		check("failed/stale batch grants no knowledge "+failure,before,stale.memory.state)
+		check("failed/stale batch releases unfinished sweep "+failure,true,stale._survey.is_empty())
+		assembly.reject_batch = -1; core.world.context.visit = "unit-visit"
 	assembly.free()

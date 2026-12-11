@@ -20,7 +20,9 @@ static func binding_reason(spec: Dictionary, binding: Dictionary) -> String:
 	var m: Dictionary = spec.motion
 	if Hash.digest(binding.record) != m.record_sha256 or binding.get("geometry_provenance",{}).get("sha256") != m.resource_sha256: return "Required motion source/resource guard changed."
 	var a: Dictionary = binding.record.get("action",{})
-	if (m.family == "translation" and (a.get("kind") != 1 or a.get("axis") != 4)) or (m.family == "rotation" and (a.get("kind") != 8 or a.get("axis") not in [1,2,3,4,5,6])): return "Unsupported source action/axis mapping."
+	# Authored JSON numbers arrive as floats. Accept the same validated integral
+	# axes as classic integer records, while still rejecting fractions/range errors.
+	if (m.family == "translation" and (a.get("kind") != 1 or a.get("axis") != 4)) or (m.family == "rotation" and (a.get("kind") != 8 or not E.N.integer(a.get("axis"),1,6))): return "Unsupported source action/axis mapping."
 	return ""
 
 static func pose(base: Transform3D, motion: Dictionary, progress: float) -> Transform3D:

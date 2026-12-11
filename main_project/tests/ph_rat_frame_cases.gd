@@ -34,7 +34,7 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	_frame_fixture = fixture
 	return super.before_population_prepare(fixture)
 func population_checks() -> void:
-	var count := 31 if stage == "frames-one" else 32
+	var count := baseline_population_count()-(1 if stage == "frames-one" else 0)
 	check("natural course retains other residents",count,core.enemies._actors.size())
 	check("natural course retains actual bodies",count,core.enemies.placement._bodies.size())
 	check("construction work released",{},core.enemies._operations)
@@ -51,6 +51,7 @@ func population_gameplay() -> void:
 	key(KEY_CTRL,true); await tick(1,1.0/60.0); key(KEY_CTRL,false); await tick(2,1.0/60.0)
 	check("counter can be enabled through application setting",true,host.apply_fps_setting(true).ok)
 	shell.enemy_visuals.measure_process = true
+	core.movement.measure_updates = _frame_fixture.get("ai_details",false); core.enemy_spells.measure_updates = _frame_fixture.get("ai_details",false)
 	shell.enemy_visuals.enabled = not _frame_fixture.get("hide_enemy_sprites",false)
 	var composition: Node = host.controller.providers.view_composition
 	if _frame_fixture.get("skip_world_draw",false):
@@ -66,6 +67,9 @@ func population_gameplay() -> void:
 	host.add_child(driver); host.add_child(tail)
 	RenderingServer.frame_post_draw.connect(observe_draw)
 	last_player = shell.placement.snapshot().position
+	var activity_observer := func(event: Dictionary):
+		if collecting and event.actor == core.player_actor: activity_commits += 1
+	core.actors.activity_committed.connect(activity_observer)
 	key(KEY_SHIFT,true)
 	host.set_physics_process(true)
 	# Warm the normal engine scheduler/render pipelines, without traces.
@@ -77,6 +81,8 @@ func population_gameplay() -> void:
 		EngineDebugger.profiler_enable("servers",true,[512,true])
 	await host.get_tree().create_timer(measured_seconds()).timeout
 	collecting = false; host.set_physics_process(false)
+	core.actors.activity_committed.disconnect(activity_observer)
+	core.movement.measure_updates = false; core.enemy_spells.measure_updates = false
 	observations.natural_state = {"message":shell.message,"simulation":core.gates.simulation(),"player_recovery":Vectors.encode(shell._player_recovery_packet),"attack_recovery":Vectors.encode(shell._attack_recovery_packet)}
 	if is_instance_valid(shell.placement._actor):
 		var body: CharacterBody3D = shell.placement._actor
@@ -111,6 +117,7 @@ func population_gameplay() -> void:
 	shell.enemy_visuals.measure_process = false
 	observations.natural_frames = {"frames":frame_samples,"physics":physics_samples,"travel":total_travel,"rats":rats,"physics_hz":Engine.physics_ticks_per_second,"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"profile":profile_functions,"hidden":not shell.enemy_visuals.enabled}
 	observations.natural_frames.skip_world_draw = _frame_fixture.get("skip_world_draw",false)
+	observations.natural_frames.activity_commits = activity_commits
 	write(sandbox.path_join("natural-frames.json"),JSON.stringify(observations.natural_frames))
 	var bodies_current: bool = is_instance_valid(shell.placement._actor) and rats.all(func(actor: String): return is_instance_valid(observed_bodies[actor]) and core.enemies.placement._bodies.get(actor,{}).get("node") == observed_bodies[actor])
 	check("timing observers retain the same actual MOVE bodies",true,bodies_current)
@@ -155,7 +162,13 @@ func end_physics(_delta: float) -> void:
 		last_forward[actor] = forward
 		if raw_pursuit(actor): pursuing.append(actor)
 		tactics[actor] = core.movement._result.get("actors",{}).get(actor,{}).get("tactic","")
-	physics_samples.append({"usec":elapsed,"phases":shell.update_costs.duplicate(),"pursuing":pursuing,"heading_steps":heading_steps,"separation":positions[0].distance_to(positions[1]) if positions.size() == 2 else -1,"tactics":tactics,"scheduled":core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size(),"observer_usec":Time.get_ticks_usec()-observer_start})
+	var scheduled: Array = core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current)
+	var sample := {"usec":elapsed,"phases":shell.update_costs.duplicate(),"pursuing":pursuing,"heading_steps":heading_steps,"separation":positions[0].distance_to(positions[1]) if positions.size() == 2 else -1,"tactics":tactics,"scheduled":scheduled.size(),"observer_usec":Time.get_ticks_usec()-observer_start}
+	if _frame_fixture.get("ai_details",false):
+		sample.ai = {"scheduled":scheduled,"relevance":core.sensing.relevance.diagnostics.duplicate(),"movement":core.movement.update_measurements.duplicate(true),"spellcasting":core.enemy_spells.update_measurements.duplicate(true),"pursuing":[]}
+		for actor: String in scheduled:
+			if raw_pursuit(actor): sample.ai.pursuing.append(actor)
+	physics_samples.append(sample)
 func raw_pursuit(actor: String) -> bool:
 	var target: String = core.sensing._targets.get(actor,"")
 	var track: Dictionary = core.sensing._tracks.get(actor,{}).get(target,{})

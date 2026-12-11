@@ -8,6 +8,22 @@
 
 # Ordered physical settlement — IMP-019 Increment 3
 
+## Current performed-activity boundary — 2026-12-11
+
+Qualified stock physical settlement owns `physical_actor_boundary({session,actor})`
+for the current player participant immediately before numeric work and target
+writes. `owns_actor_boundaries()` requires the stock settlement implementation
+and an explicit `prepared_physical_actor_boundaries()==true` provider contract.
+M2 encounter/native providers settle the actual MOVE owner's performed work and
+return only success or failure. Empty melee opportunities need no activity flush.
+Legacy/custom implementations retain the conservative COMBAT pre-step boundary.
+
+The physical busy guard covers the callback. Retirement/reentry rejects, failed
+settlement retains the existing exact operation for retry, and a completed result
+does not flush again. Captured projectiles check only the current target and never
+reacquire their original attacker. No new processing record, history or SAVE field
+is added. See [focused boundary and actual PH evidence](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 **Increment 4 extension, 2026-11-30:** Settled components now retain a separate
 required COMBAT→NPC→MOVE impulse acknowledgement and expose settled AV facts.
 See [first-person/feedback contract](FIRST_PERSON_FEEDBACK_CONTRACT.md) for

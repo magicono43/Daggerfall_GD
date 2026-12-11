@@ -10,6 +10,7 @@ var starts := []
 var releases := []
 var settlements := []
 var imp_body: CharacterBody3D
+var ai_details := false
 class StairRoutes extends "res://tests/ph_door_cases.gd":
 	var terrain: RefCounted
 	func sample(point: Vector3, excluded: Array[RID]) -> Vector3: return terrain.sample(point,excluded)
@@ -37,6 +38,13 @@ func end_physics(delta: float) -> void:
 		current.merge({"wall_usec":Time.get_ticks_usec(),"physics_frame":Engine.get_physics_frames(),"process_frame":Engine.get_process_frames()})
 		var map: Dictionary = core.automap.measurements
 		if map.get("scan_physics_frame") == Engine.get_physics_frames(): current.map_scan = {"usec":map.scan_usec,"rays":map.scan_rays,"prepared":map.prepared_queries}
+	if ai_details:
+		current.ai = {"relevance":core.sensing.relevance.diagnostics.duplicate(),"movement":core.movement.update_measurements.duplicate(true),"spellcasting":core.enemy_spells.update_measurements.duplicate(true),"actors":{}}
+		for actor: String in current.scheduled:
+			var target: String = core.sensing._targets.get(actor,"")
+			var track: Dictionary = core.sensing._tracks.get(actor,{}).get(target,{})
+			var body: CharacterBody3D = core.enemies.placement._bodies.get(actor,{}).get("node")
+			current.ai.actors[actor] = {"target":target,"remaining_ns":track.get("remaining",0),"destination":not track.get("destination",{}).is_empty(),"sense":track.get("observation",{}).get("sense",""),"position":str(body.global_position) if is_instance_valid(body) else ""}
 	if is_instance_valid(imp_body): current.imp = str(imp_body.global_position)
 func sample(label: String, seconds: float, walking := false) -> void:
 	timing.frames = []; timing.physics = []; timing.last_draw = 0
@@ -90,6 +98,26 @@ func measured_walk(path: Array, label: String) -> bool:
 	var packet := {"label":label,"fixture_navigation":true,"frames":timing.frames,"physics":timing.physics,"walked":walked,"status":core.snapshot().status}
 	observations.samples.append(packet)
 	return walked
+func occlusion_snapshot(label: String) -> void:
+	if not ai_details: return
+	var scope: String = core.snapshot().session
+	var ticket: Dictionary = core.automap._ticket
+	var player: Dictionary = shell.placement.sensory_pose(scope,ticket)
+	if not player.ok: return
+	var probes := []
+	for source: Dictionary in observations.population:
+		if not core.enemies.placement._bodies.has(source.actor): continue
+		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,source.actor,ticket)
+		if not pose.ok: continue
+		var delta: Vector3 = pose.position-player.position
+		if absf(delta.y) < 1.0 or Vector2(delta.x,delta.z).length() > 18.0: continue
+		var excluded: Array[RID] = [player.rid,pose.rid]
+		var channels := {}
+		for acoustic: bool in [false,true]:
+			channels["hearing" if acoustic else "sight"] = {"to_player":shell.dungeon_assembly.sensory_path(ticket,pose.eye,player.eye,excluded,acoustic),"from_player":shell.dungeon_assembly.sensory_path(ticket,player.eye,pose.eye,excluded,acoustic)}
+		probes.append({"actor":source.actor,"archetype":source.archetype,"position":str(pose.position),"eye":str(pose.eye),"delta":str(delta),"channels":channels,"target":core.sensing._targets.get(source.actor,"")})
+	if not observations.has("occlusion"): observations.occlusion = []
+	observations.occlusion.append({"label":label,"player":str(player.position),"eye":str(player.eye),"probes":probes})
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	host.controller.select_folder(fixture.classic_source)
@@ -127,6 +155,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	routes.terrain = preload("res://tests/ph_movement_cases.gd").new(); routes.terrain.shell = shell; routes.terrain.core = core; routes.terrain.host = host
 	core.casting.started.connect(cast_started); core.casting.released.connect(cast_released); core.physical.component_settled.connect(settled)
 	var probes := setup_timing()
+	ai_details = fixture.get("ai_details",false)
+	core.movement.measure_updates = ai_details; core.enemy_spells.measure_updates = ai_details
 	var gpu_profile: bool = stage == "imp-gpu"
 	if gpu_profile or fixture.get("detail_frames",false): timing.prepare_frame_details(composition.world)
 	if gpu_profile:
@@ -150,6 +180,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	for packet: Dictionary in observations.samples:
 		write(sandbox.path_join(packet.label+"-samples.json"),JSON.stringify(packet))
 	RenderingServer.frame_post_draw.disconnect(timing.draw)
+	core.movement.measure_updates = false; core.enemy_spells.measure_updates = false
 	for probe: Node in probes: probe.free()
 	for viewport: Viewport in timing.viewports: RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(),false)
 	core.casting.started.disconnect(cast_started); core.casting.released.disconnect(cast_released); core.physical.component_settled.disconnect(settled)
@@ -238,6 +269,7 @@ func journey(fixture: Dictionary) -> void:
 	var reached_hall: bool = await measured_walk(path.slice(0,split),"cave-to-imp-travel") if timing.detail_frames else await routes.walk_path(path.slice(0,split))
 	check("ordinary route reaches Imp hallway",true,reached_hall)
 	if not core.gates.simulation(): return
+	occlusion_snapshot("imp-hall")
 	if stage == "imp-gpu":
 		observations.gpu.append(await preload("res://tests/ph_gpu_probe.gd").new().capture(self,"imp-hall"))
 		await timing.wait_seconds(0.75)
@@ -260,6 +292,7 @@ func journey(fixture: Dictionary) -> void:
 		check("ordinary route reaches Imp engagement",true,engaged)
 		if engaged:
 			routes.aim_at(imp_body.global_position)
+			occlusion_snapshot("imp-room")
 			if stage == "imp-gpu":
 				observations.gpu.append(await preload("res://tests/ph_gpu_probe.gd").new().capture(self,"imp-room"))
 				await timing.wait_seconds(0.75)

@@ -59,6 +59,8 @@ func requires_actor_boundary(packet: Dictionary) -> bool:
 	if not _real_settlement or packet.get("session") != _scope: return false
 	var core: RefCounted = _core.get_ref()
 	var elapsed := int(packet.get("elapsed_ns",0))
+	var physical: Variant = core.get("physical")
+	if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and physical is Object and physical.has_method("owns_actor_boundaries") and physical.owns_actor_boundaries() == true: return false
 	# Settle performed player work before a possible attack admission/contact.
 	# Sleeping actors cannot admit attacks. Relevance still schedules unfinished
 	# COMBAT obligations, including delivery retries, irrespective of distance.

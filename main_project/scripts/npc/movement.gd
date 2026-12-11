@@ -16,6 +16,8 @@ var _packet := {}
 var _result := {}
 var _busy := false
 var _elapsed := 0
+var measure_updates := false # Opt-in DEV timing; latest interval only, never SAVE.
+var update_measurements := {}
 var retired_contacts := {} # Unacknowledged contact obligations only, never completed history.
 # This unsupported retired-contact recovery path blocks capture until real owner
 # completion/cancellation is qualified. Do not copy it as a diagnostic archive.
@@ -235,7 +237,8 @@ func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dic
 func _fragment_context(actor: String, a: Dictionary, intent: Dictionary, p: Dictionary, idle := false) -> Dictionary:
 	var provider: RefCounted = _provider.get_ref()
 	var no_pursuit: bool = intent.target.is_empty() or intent.get("destination",{}).is_empty() or intent.track.get("remaining",0) <= 0
-	if idle and no_pursuit and not knocked_back(actor) and provider.has_method("prepared_idle_movement_queries") and provider.prepared_idle_movement_queries() == true:
+	var waiting: bool = _elapsed < int(_states.get(actor,{}).get("retry",0))
+	if idle and (no_pursuit or waiting) and not knocked_back(actor) and provider.has_method("prepared_idle_movement_queries") and provider.prepared_idle_movement_queries() == true:
 		var current := _context(actor,intent)
 		return {"ok":true,"context":current,"media":{}} if current.ok else current
 	if not _provider.get_ref().has_method("movement_plan_context"):
@@ -455,8 +458,11 @@ func advance(packet: Dictionary) -> Dictionary:
 		_result = {}
 	_busy = true
 	var results := {}
+	update_measurements.clear()
 	for actor in core.sensing.relevance.scheduled(_scope,packet):
+		var started: int = Time.get_ticks_usec() if measure_updates else 0
 		var moved := _advance_actor(actor)
+		if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"kind":moved.get("kind","")}
 		results[actor] = moved
 		if not moved.ok:
 			_busy = false
@@ -490,7 +496,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
-	var idle: bool = clean_intent and (intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0)
+	var idle: bool = clean_intent and (intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0 or _elapsed < int(s.retry))
 	var fragment := _fragment_context(actor,a,intent,p,idle)
 	if not fragment.ok: return fragment
 	var c: Dictionary = fragment.context
@@ -691,6 +697,7 @@ func projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"target":s.target,"choice":s.choice.duplicate(true),"result":s.get("result",{}).duplicate(true),"sequence":s.sequence,"native_save_ready":false}
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	update_measurements.clear()
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _bash_intents.clear(); _scope = ""; _provider = null; _elapsed = 0
 	retired_contacts.clear()
 	_impulses.clear(); _impulse_receipts.clear()

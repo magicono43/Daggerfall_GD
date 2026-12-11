@@ -81,6 +81,18 @@ func bind(scope: String, services: Array) -> Dictionary:
 	return {"ok":true,"available":true}
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
 func binding_matches(provider: Object) -> bool: return available() and _provider.get_ref() == provider
+func owns_actor_boundaries() -> bool:
+	if get_script().resource_path != "res://scripts/combat/physical_settlement.gd" or not available(): return false
+	var provider: RefCounted = _provider.get_ref()
+	return provider.has_method("prepared_physical_actor_boundaries") and provider.prepared_physical_actor_boundaries() == true and provider.has_method("physical_actor_boundary")
+func _activity_boundary(request: Dictionary) -> Dictionary:
+	if not owns_actor_boundaries(): return {"ok":true}
+	var core: RefCounted = _core.get_ref()
+	# A captured projectile never reacquires its original attacker. Only a
+	# current player participant can hold performed player MOVE custody.
+	var actors: Array = [request.target] if request.has("captured") else [request.actor,request.target]
+	if core.player_actor not in actors: return {"ok":true}
+	return _callback(_provider.get_ref(),"physical_actor_boundary",{"session":_scope,"actor":core.player_actor})
 func attach_visuals(visuals: Node3D) -> void: _visuals = weakref(visuals)
 func cue_result(id: String) -> Dictionary: return _cue_results.get(id,{}).duplicate(true)
 func _present(event: Dictionary) -> void:
@@ -419,7 +431,13 @@ func resolve(r: Dictionary) -> Dictionary:
 	var s: Dictionary = _targets[r.operation]
 	if s.request != r: return fail("physical_operation_conflict")
 	if s.complete: return {"ok":true,"receipt":s.receipt.duplicate(true)}
+	# Settle performed motion at the actual physical intake, before numeric
+	# context/rolls or target writes. Empty melee opportunities need no flush.
+	var scope := _scope
 	_busy = true
+	var boundary := _activity_boundary(r)
+	if scope != _scope or _targets.get(r.operation) != s or not current(true): _busy = false; return fail("physical_scope_retired")
+	if not boundary.ok: _busy = false; return _recovery(s,boundary)
 	var result := _settle(s)
 	_busy = false
 	return result if result.ok else _recovery(s,result)

@@ -17,6 +17,8 @@ var _calling_actor := ""
 var _calling_action := ""
 var _busy := false
 var _hold := 0
+var measure_updates := false # Opt-in DEV timing; latest interval only, never SAVE.
+var update_measurements := {}
 var last_result := {}
 var faults := {} # Isolated verification only; no content or SAVE interface.
 var persistence: RefCounted
@@ -369,14 +371,25 @@ func advance(packet: Dictionary) -> Dictionary:
 func _run() -> Dictionary:
 	_busy = true
 	var scope := _scope
+	var c: RefCounted = _core.get_ref()
+	# advance() already checked current membership and released unavailable
+	# bindings. Stock immutable assignments with no ability or unfinished work
+	# have no tactical operation; custom providers keep both availability reads.
+	var pure: bool = get_script().resource_path == "res://scripts/npc/spellcasting.gd" and c.enemies.has_method("_prepared_residency_queries") and c.enemies._prepared_residency_queries(c)
+	update_measurements.clear()
 	while int(_operation.index) < _operation.actors.size():
 		var actor: String = _operation.actors[int(_operation.index)]
-		if not _core.get_ref().enemies.sensory_actor(scope,actor).ok:
+		var started: int = Time.get_ticks_usec() if measure_updates else 0
+		if pure and _bindings.get(actor,{}).get("policy") == "none" and not _states.has(actor) and not _claims.has(actor) and _decision.get("actor") != actor:
+			if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":"none","intent":"","skipped":true}
+			_operation.index += 1; continue
+		if not _core.get_ref().enemies.sensory_actor(scope,actor,true).ok:
 			actor_unavailable(scope,actor); _operation.index += 1; continue
 		var result := _progress_actor(actor)
 		if _scope != scope or _operation.is_empty(): _busy = false; return fail("retired_npc_spell_decision")
-		if not _core.get_ref().enemies.sensory_actor(scope,actor).ok:
+		if not _core.get_ref().enemies.sensory_actor(scope,actor,true).ok:
 			actor_unavailable(scope,actor); _operation.index += 1; continue
+		if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":_bindings.get(actor,{}).get("policy",""),"intent":_states.get(actor,{}).get("intent",{}).get("kind","")}
 		if not result.ok: _busy = false; return result
 		_operation.index += 1
 	_operation.clear(); _decision.clear(); _busy = false
@@ -411,6 +424,7 @@ func actor_unavailable(scope: String, actor: String) -> void:
 	if _decision.get("actor") == actor: _decision.clear()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	update_measurements.clear()
 	if _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
 	_scope = ""; _provider = null; _bindings.clear(); _policies.clear(); _purposes.clear(); _states.clear(); _claims.clear(); _packet.clear(); _operation.clear(); _decision.clear()
 	_calling_actor = ""; _calling_action = ""; _busy = false; last_result.clear()

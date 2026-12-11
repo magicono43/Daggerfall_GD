@@ -200,6 +200,8 @@ func _same_scan_surface(witness: Dictionary, hit: Dictionary) -> bool:
 	return witness.get("found",false) and witness.get("record") == hit.record and witness.position.distance_to(hit.position) <= float(_policy.scan.protection_m)*6.0
 func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 	if not eligible_context(view,excluded) or _survey.get("visit") != memory.state.active.get("visit") or view.eye.distance_to(_survey.eye) > 0.5 or view.forward.dot(_survey.forward) < 0.99 or _assembly().automap_revision(_ticket) != _survey.mechanisms: _survey.clear(); return
+	if _assembly().has_method("prepared_automap_queries") and _assembly().prepared_automap_queries() == true:
+		_advance_survey_prepared(view,excluded); return
 	var started = Time.get_ticks_usec(); var changed = false
 	for step in 8:
 		if _survey.cursor >= _survey.candidates.size(): _survey.clear(); break
@@ -218,6 +220,49 @@ func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 			if not witness.get("found",false) or witness.record != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
 		if valid and distance_ <= float(_policy.scan.range_m): changed = memory.discover(id,s.compatibility) or changed
 	if changed: revision += 1
+	measurements.survey_batch_usec = Time.get_ticks_usec()-started; measurements.disclosed = memory.current().discovery.size()
+func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
+	var started := Time.get_ticks_usec(); var assembly: Node = _assembly()
+	var candidates := []; var requests := []; var finished := false
+	for step in 8:
+		if _survey.cursor >= _survey.candidates.size(): finished = true; break
+		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
+		var s: Dictionary = _index.segments[id]; var pose: Dictionary = assembly.automap_transform(_ticket,s.source)
+		if not pose.ok: finished = true; break
+		var p: PackedVector3Array = s.points; var target: Vector3 = pose.transform*((p[0]+p[1]+p[2])/3)
+		var eye: Vector3 = view.eye; var direction: Vector3 = (target-eye).normalized()
+		var side := direction.cross(Vector3.UP).normalized()
+		if side.length_squared() < 0.5: side = Vector3.RIGHT
+		candidates.append({"id":id,"eye":eye,"target":target,"direction":direction,"side":side,"distance":eye.distance_to(target)})
+		requests.append({"from":eye,"to":target+direction*0.01,"map":true})
+	var mapped: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not mapped.ok: _survey.clear(); return
+	var first_candidates := []; requests.clear()
+	for index in candidates.size():
+		var candidate: Dictionary = candidates[index]; var hit: Dictionary = mapped.hits[index]
+		if _index.hit_segment(hit) != candidate.id: continue
+		candidate.hit = hit; first_candidates.append(candidate)
+		var offset: Vector3 = candidate.side*float(_policy.scan.protection_m)
+		requests.append({"from":candidate.eye+offset,"to":candidate.target+offset+candidate.direction*0.01,"map":false})
+	var first: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	if not first.ok: _survey.clear(); return
+	var second_candidates := []; requests.clear()
+	for index in first_candidates.size():
+		var candidate: Dictionary = first_candidates[index]
+		if not _same_scan_surface(first.hits[index],candidate.hit): continue
+		second_candidates.append(candidate)
+		var offset: Vector3 = candidate.direction.cross(candidate.side).normalized()*float(_policy.scan.protection_m)
+		requests.append({"from":candidate.eye+offset,"to":candidate.target+offset+candidate.direction*0.01,"map":false})
+	var second: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
+	# A pure batch cannot dispatch owner callbacks; still fence publication against
+	# scope/view/visit and moving-source replacement before granting knowledge.
+	if not second.ok or not eligible_context(view,excluded) or _survey.get("visit") != memory.state.active.get("visit") or assembly.automap_revision(_ticket) != _survey.mechanisms: _survey.clear(); return
+	var changed := false
+	for index in second_candidates.size():
+		var candidate: Dictionary = second_candidates[index]
+		if _same_scan_surface(second.hits[index],candidate.hit) and candidate.distance <= float(_policy.scan.range_m): changed = memory.discover(candidate.id,_index.segments[candidate.id].compatibility) or changed
+	if changed: revision += 1
+	if finished: _survey.clear()
 	measurements.survey_batch_usec = Time.get_ticks_usec()-started; measurements.disclosed = memory.current().discovery.size()
 func eligible_context(view: Dictionary, excluded: Array[RID]) -> bool:
 	var c: RefCounted = _core.get_ref()

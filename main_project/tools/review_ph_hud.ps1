@@ -9,6 +9,7 @@ param(
     [ValidateRange(0,65535)][int]$ProfilePort=0,
     [ValidateSet('functions','visual')][string]$ProfileKind='functions',
     [switch]$DetailedTimings,
+    [switch]$AIDetails,
     [string]$SourceRun=''
 )
 # Direct ordinary PH HUD entry. No copied build, export or unrelated courses.
@@ -43,6 +44,7 @@ try {
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-hud-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
     $fixture.profile_functions=($ProfilePort -ne 0 -and $ProfileKind -eq 'functions')
     $fixture.detail_frames=[bool]$DetailedTimings
+    $fixture.ai_details=[bool]$AIDetails
     $fixture.resume=$resume
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

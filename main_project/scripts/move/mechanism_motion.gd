@@ -47,6 +47,13 @@ func prepare(sequence: int, serial: int, delta: float) -> Dictionary:
 		return {"ok":false,"reason":"Mechanism provider retired; support detached."}
 	var context := {"session":scope,"source":source,"sequence":sequence,"placement_serial":serial}
 	_busy = true
+	if get_script().resource_path == "res://scripts/move/mechanism_motion.gd" and policy.shape == "source-mesh-group" and attachment.is_empty() and not reconstruction_required and is_finite(delta) and delta > 0 and delta <= 0.1 and owner.has_method("mechanism_idle"):
+		var idle: Variant = owner.mechanism_idle(context.duplicate(true))
+		if typeof(idle) != TYPE_BOOL: _busy = false; return {"ok":false,"reason":"Explicit current mechanism idle proof required."}
+		if idle:
+			_busy = false
+			if context.session != scope or core.snapshot().session != scope or provider == null or provider.get_ref() != owner or not core.activity_owner(scope,owner,source,"motion"): return {"ok":false,"reason":"Mechanism provider retired during idle validation."}
+			return {"ok":true,"sample":{}}
 	var value: Variant = owner.mechanism_sample(context.duplicate(true),delta)
 	_busy = false
 	if policy.shape == "source-mesh-group": return _prepare_source(owner,value,delta)

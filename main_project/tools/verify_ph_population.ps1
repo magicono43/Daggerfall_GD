@@ -12,6 +12,7 @@ param(
     [switch]$EmptySkeleton,
     [switch]$CompareWorldRendering,
     [switch]$ProductionFramePacing,
+    [switch]$AIDetails,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
     [ValidateRange(0,65535)][int]$ProfilePort=0,
@@ -143,6 +144,7 @@ try {
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
+		$fixture.ai_details=[bool]$AIDetails
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

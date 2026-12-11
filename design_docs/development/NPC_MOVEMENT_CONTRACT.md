@@ -8,6 +8,15 @@
 
 # NPC movement and positioning — IMP-020 Increment 3
 
+**Current retry preparation, 2026-12-11:** While an existing retry deadline is
+pending, an otherwise clean pure stock actor reads current restrictions and
+observations without preparing unused route/media facts. Due retries, impulses,
+unfinished contact/media and changed actor/target/mode resume the ordinary path;
+custom providers must explicitly support the existing idle query interface.
+No retry/cadence or collision rule changed. Optional diagnostic timings contain
+only the latest actor update and end at the next update or scope retirement.
+See [focused checks and PH measurements](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 **2026-12-08 door approach correction:** A successful deflected capsule step can
 still be blocked by a door. After settling performed media work, NPC checks the
 existing door owner before sliding out of its aperture; complete blockage checks

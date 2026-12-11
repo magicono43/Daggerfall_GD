@@ -120,12 +120,16 @@ func plan(destination: Vector3, tolerance := 1.6, step_size := 0.4) -> Array:
 	return path
 func walk_path(path: Array, tolerance := 0.14) -> bool:
 	for index in path.size():
+		if not core.snapshot().ready or not core.gates.simulation():
+			key(KEY_W,false); observations.route_stopped = {"index":index,"reason":"Session no longer permits live navigation."}; return false
 		var destination: Vector3 = path[index]
 		var origin: Vector3 = shell.placement.snapshot().position
 		var direction := Vector3(destination.x-origin.x,0,destination.z-origin.z)
 		if direction.length() < tolerance: continue
 		var q := PhysicsShapeQueryParameters3D.new(); q.shape = shell.placement._shape.shape; q.transform.origin = destination; q.collision_mask = 1; q.exclude = [shell.placement._actor.get_rid()]
 		var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(shell.dungeon_assembly._committed.ticket)
+		if space == null:
+			key(KEY_W,false); observations.route_stopped = {"index":index,"reason":"Current geometry unavailable."}; return false
 		var owner: Node = shell.dungeon_assembly.mechanism_owner()
 		for hit: Dictionary in space.intersect_shape(q,16):
 			var door: String = owner.key_for(hit.collider)

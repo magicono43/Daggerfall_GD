@@ -102,9 +102,11 @@ opportunity phase advances once per eligible interval through COMBAT restriction
 paralysis/disable still freeze it. Before first tactical use, a compact cadence
 origin preserves that actor's first eligible residency interval, including
 mid-session construction.
-No full tactical record is fabricated for an untouched sleeper. The cheap
-all-resident COMBAT boundary guard remains because it also controls performed
-player CHAR activity settlement.
+No full tactical record is fabricated for an untouched sleeper. For qualified
+stock physical settlement, actual physical intake now controls performed player
+CHAR activity settlement; custom/legacy coordinators retain their conservative
+pre-step guard. This changes no scheduling or awareness rule. See
+[current boundary evidence](evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
 
 ## State lifetime and native boundary
 

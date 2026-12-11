@@ -209,6 +209,10 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	# resource bytes and actual secret-door mechanics are retained.
 	var secrets: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/loc/mechanism_layouts.json")).entries[0].value.secrets
 	for secret: Dictionary in secrets:
+		if secret.has("motion") and secret.key.begins_with("placement-00001/"):
+			var record: Dictionary = JSON.parse_string(JSON.stringify(by_id[secret.key.get_slice("/",1)]))
+			record.door_metadata = {"classification":"authored-rdb-door-tags-v1","description":record.get("description",""),"candidate":record.model_id != 72100 and record.get("description","") in ["DOR","DDR","NEW","CAV"]}
+			secret.motion.record_sha256 = preload("res://scripts/data/variant_resolution.gd").digest(record)
 		for contact: Dictionary in secret.sweep_contacts:
 			if not contact.key.begins_with("placement-00001/"): continue
 			var record: Dictionary = JSON.parse_string(JSON.stringify(by_id[contact.key.get_slice("/",1)]))
@@ -223,6 +227,6 @@ func check_inventory(inventory: Array) -> void:
 	check("classic inventory retains unchanged border markers",17,inventory.size())
 	check("effective crowd declares additional authored markers",40+crowd_count,core.world.population.state.sources.size())
 func population_checks() -> void:
-	check("crowd retains full resident population",30+crowd_count,core.enemies._actors.size())
-	check("crowd has actual independently constructed bodies",30+crowd_count,core.enemies.placement._bodies.size())
+	check("crowd retains full resident population",baseline_population_count()+crowd_count-2,core.enemies._actors.size())
+	check("crowd has actual independently constructed bodies",baseline_population_count()+crowd_count-2,core.enemies.placement._bodies.size())
 	check("crowd releases construction work",{},core.enemies._operations)

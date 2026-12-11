@@ -34,6 +34,14 @@ requires the current route binding as well as disclosed compatible endpoints.
 
 ## Geometry and scanning
 
+The pure batch path also serves each eight-candidate survey: ordered centroid
+hits, passing first witnesses and passing second witnesses. Exact segment/tie
+lookup, protection tests, range and earned order remain. Final scope/view/visit/
+mechanism fences reject stale disclosure, and a failed batch releases the
+unfinished sweep without granting knowledge. Requests, hits and pose reads end
+with this synchronous call; custom point providers retain their ordinary path.
+See [2026-12-11 active-enemy evidence](../../../design_docs/development/evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 Stock pure LOC implementations support bounded `automap_query_batch` packets
 (at most 128 rays). One synchronous packet shares layout admission and direct
 space/query preparation; every ray and local transform is still current. Narrow

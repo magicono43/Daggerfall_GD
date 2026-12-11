@@ -1,5 +1,17 @@
 # Nonmagical door owner — IMP-042 D1
 
+## Current idle source proof — 2026-12-11
+
+The stock source bridge can prove an entire group idle during a current MOVE
+prepare call: no motion, chain, proposal or acknowledgement work, unchanged scene/
+native poses and pristine collider incarnation, and no current/nearby player
+support. MOVE then prepares no motion operation; actual source triangles remain
+solid. Motion, attachment, nearby contact or failed proof uses the full protocol
+immediately. Pending commit/reconstruction cannot use the shortcut. Derived
+bridges remain conservative unless they explicitly provide their own complete
+proof. No proof survives the call or enters SAVE. See
+[focused native/owner evidence](../../../design_docs/development/evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 ## Current activation query preparation — 2026-12-11
 
 Stock mechanism liveness uses LOC's `activation_scope(ticket)` point read rather

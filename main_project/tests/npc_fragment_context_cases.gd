@@ -90,6 +90,16 @@ func run() -> void:
 	facts.paralyzed = false
 	read = movement._fragment_context("enemy",actor,intent,policy,true)
 	check("active pursuit cannot consume an idle hint",true,not read.media.is_empty() and facts.plans == plans+1)
+	plans = facts.plans
+	movement._states.enemy = {"retry":movement._elapsed+100}
+	read = movement._fragment_context("enemy",actor,intent,policy,true)
+	check("pending retry waits without unused route/media preparation",true,read.ok and read.media.is_empty() and facts.plans == plans)
+	facts.paralyzed = true
+	check("waiting still observes current paralysis",true,movement._fragment_context("enemy",actor,intent,policy,true).context.paralyzed)
+	facts.paralyzed = false; movement._states.enemy.retry = movement._elapsed
+	read = movement._fragment_context("enemy",actor,intent,policy,true)
+	check("due retry immediately restores route/media preparation",true,read.ok and not read.media.is_empty() and facts.plans == plans+1)
+	movement._states.clear()
 	movement._impulses.enemy = {"strength":1.0}; plans = facts.plans
 	read = movement._fragment_context("enemy",actor,idle,policy,true)
 	check("forced motion still reads actual route/media facts",true,not read.media.is_empty() and facts.plans == plans+1)

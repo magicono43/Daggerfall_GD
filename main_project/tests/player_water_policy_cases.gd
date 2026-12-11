@@ -8,6 +8,13 @@ class LegacyPlacement extends Placement:
 	func prepared_player_queries() -> bool: return false
 class Core extends RefCounted:
 	var actors := {"definitions":null}
+	var timed_effects := Timed.new()
+class Timed extends RefCounted:
+	var _states := {}
+class Ground extends RefCounted:
+	var core: RefCounted
+	var placement: Node
+	var actor := "player"
 class Geometry extends Node3D:
 	var wet := false
 	var surface := 1.2
@@ -47,24 +54,33 @@ func run() -> void:
 	body._state = {"session":"course","ticket":{},"physical":{"mode":"ground","posture":"standing"}}
 	var ordinary := LegacyPlacement.new(); root.add_child(ordinary)
 	ordinary.core = core; ordinary.assembly = geometry; ordinary._actor = actor; ordinary._shape = collider; ordinary._actor_scope = "course"; ordinary._state = body._state
+	var prepared_ground := Ground.new(); prepared_ground.core = core; prepared_ground.placement = body
+	var legacy_ground := Ground.new(); legacy_ground.core = core; legacy_ground.placement = ordinary
+	var specialist := preload("res://scripts/move/traversal_motor.gd").new(prepared_ground)
+	var legacy_specialist := preload("res://scripts/move/traversal_motor.gd").new(legacy_ground)
 	for wet: bool in [false,true]:
 		geometry.wet = wet
 		for posture: String in ["standing","crouched"]:
 			for mode: String in ["ground","swimming"]:
 				body._state.physical = {"mode":mode,"posture":posture}
 				check(str([wet,posture,mode])+" remains exact",ordinary.traversal_water_context(),body.traversal_water_context())
+				check(str([wet,posture,mode])+" specialist policy/mode remains exact",legacy_specialist.inspect(),specialist.inspect())
 	body._state.physical = {"mode":"ground","posture":"standing"}; geometry.wet = false
 	var read := body.traversal_water_context(); read.policy.entry_depth = 99
 	check("returned policy cannot modify owned cached DATA",0.8,body.traversal_water_context().policy.entry_depth)
+	var inspected := specialist.inspect(); inspected.policy.entry_depth = 99
+	check("specialist output cannot change cached DATA",0.8,specialist.inspect().policy.entry_depth)
 	var before: int = geometry.reads; body.traversal_water_context()
 	check("each call still reads both actual physical water points",2,geometry.reads-before)
 	geometry.wet = true; geometry.surface = 3.0
 	check("changed current water geometry is observed",true,body.traversal_water_context().submerged)
 	registry._active.ticket = 2; registry._active.resources["move.traversal:policy"].records.player.value.entry_depth = 4.0
 	check("new content replaces the cached policy",false,body.traversal_water_context().swimming)
+	check("specialist observes newly published traversal policy",4.0,specialist.inspect().policy.entry_depth)
 	var replacement := definitions(); replacement._active.ticket = 2
 	replacement._active.resources["move.traversal:policy"].records.player.value.entry_depth = 1.0; core.actors.definitions = replacement
 	check("a new DATA owner at the same ticket replaces the cache",true,body.traversal_water_context().swimming)
+	check("specialist observes replacement DATA owner",1.0,specialist.inspect().policy.entry_depth)
 	var dynamic := DynamicDefinitions.new()
 	for name: String in ["move.traversal","move.ground"]: dynamic.records[name] = replacement._active.resources[name+":policy"].records.player.value.duplicate(true)
 	core.actors.definitions = dynamic
@@ -72,8 +88,12 @@ func run() -> void:
 	dynamic.records["move.traversal"].entry_depth = 4.0; before = dynamic.reads
 	check("custom DATA changes at the same ticket stay visible",false,body.traversal_water_context().swimming)
 	check("custom DATA retains both individual queries",2,dynamic.reads-before)
+	dynamic.records["move.traversal"].entry_depth = 3.0; before = dynamic.reads
+	check("specialist retains same-ticket custom DATA changes",3.0,specialist.inspect().policy.entry_depth)
+	check("specialist preserves custom point-query dispatch",3,dynamic.reads-before)
 	dynamic.reject = true
 	check("custom DATA rejection is not hidden by a previous value",false,body.traversal_water_context().ok)
+	check("specialist also exposes current custom rejection",false,specialist.inspect().ok)
 	core.actors.definitions = replacement; geometry.wet = false
 	var microseconds := {"ordinary":0,"prepared":0}
 	for path: String in ["ordinary","prepared","prepared","ordinary"]:

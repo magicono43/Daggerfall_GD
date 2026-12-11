@@ -9,14 +9,21 @@ func reset(_reason := "") -> void:
 	_up_ready = false; _down_ready = false
 func inspect() -> Dictionary:
 	var g: RefCounted = owner.get_ref()
-	var policy: Dictionary = g.core.actors.definitions.query("move.traversal","policy","player")
+	# Reuse MOVE's immutable DATA lookup, never its current physical water facts.
+	# Legacy/custom placement keeps the original point-query dispatch.
+	var policy: Dictionary
+	if g.placement.has_method("prepared_player_queries") and g.placement.prepared_player_queries() == true and g.placement.has_method("_water_policy"):
+		policy = g.placement._water_policy("move.traversal")
+	else:
+		var read: Dictionary = g.core.actors.definitions.query("move.traversal","policy","player")
+		policy = {"ok":true,"value":read.record.value} if read.ok else read
 	if not policy.ok: return policy
 	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(g.core.timed_effects,g.actor)
 	var water: Dictionary = g.placement.traversal_water_context()
 	if not water.ok: return water
 	var may_receive: bool = not g.placement.air.airborne or g.placement.air.protections.has("@move/swimming") or water.safe_landing
 	var mode := "levitation" if caps.levitation else "swimming" if water.swimming and may_receive else ""
-	return {"ok":true,"mode":mode,"capabilities":caps,"water":water,"policy":policy.record.value.duplicate(true)}
+	return {"ok":true,"mode":mode,"capabilities":caps,"water":water,"policy":policy.value.duplicate(true)}
 func active() -> bool:
 	var g: RefCounted = owner.get_ref()
 	if g.scope.is_empty(): return false

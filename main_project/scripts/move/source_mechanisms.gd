@@ -185,6 +185,29 @@ func _obstructed(members: Array) -> bool:
 					return true
 	return false
 
+## A stationary group away from the current player needs no motion proposal or
+## acknowledgement. Native shapes stay solid. This proof never crosses a call.
+func mechanism_idle(context: Dictionary) -> bool:
+	if get_script().resource_path != "res://scripts/move/source_mechanisms.gd" or not _coordinator_call() or not binding_current(owner().assembly.core,context.get("session","")): return false
+	if not proposal.is_empty() or acknowledged != revision or not owner().chains.is_empty() or states.is_empty(): return false
+	var placement: Node = owner().assembly.core.placement
+	if not placement.has_method("prepared_player_queries") or placement.prepared_player_queries() != true: return false
+	var ground: RefCounted = placement._ground_owner.get_ref()
+	if not ground._platform.is_empty(): return false
+	var player: CharacterBody3D = placement._actor
+	if not is_instance_valid(player) or not is_instance_valid(placement._shape) or not placement._shape.shape is CapsuleShape3D: return false
+	var shape: CapsuleShape3D = placement._shape.shape
+	var extent := Vector3(shape.radius,shape.height*0.5,shape.radius)
+	var player_bounds := AABB(player.global_position-extent,extent*2)
+	for key: String in states:
+		var s: Dictionary = states[key]
+		if not s.motion.is_empty() or not _mesh_current(key,s) or owner()._states.get(key,{}) != s: return false
+		var expected: Transform3D = s.node.get_parent().global_transform*owner()._pose(s,1.0 if s.open else 0.0)
+		if not Motion.same_physics_transform(s.node.global_transform,expected) or not Motion.same_physics_transform(s.body.global_transform,expected) or not Motion.same_physics_transform(PhysicsServer3D.body_get_state(s.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM),expected): return false
+		var bounds: AABB = expected*AABB(s.centre-s.box.size*0.5,s.box.size)
+		if player_bounds.intersects(bounds.grow(preload("res://scripts/data/layout_geometry_frame.gd").POSITION_TOLERANCE)): return false
+	return true
+
 func mechanism_sample(context: Dictionary, delta: float) -> Dictionary:
 	if not _coordinator_call() or not binding_current(owner().assembly.core,context.get("session","")) or not is_finite(delta) or delta <= 0 or delta > 0.1: return {}
 	var started: int = Time.get_ticks_usec() if measure_motion else 0

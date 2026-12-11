@@ -20,6 +20,14 @@ evidence. Development implementation alone is not a passing verification claim.
 
 ## DATA and mechanism ownership
 
+The current stock source-mesh bridge may supply a same-call idle proof instead
+of creating an unused packet while remote and stationary. Native/scene/collider
+and support checks remain current; motion/contact/pending recovery uses the full
+protocol. The traversal specialist also consumes MOVE's existing immutable
+provider/content-keyed policy lookup while re-reading actual water facts. These
+optimizations add no native fields or retained authorization. See
+[focused evidence](../../../design_docs/development/evidence/PH-ACTIVE-ENEMY-PERFORMANCE-2026-12-11.md).
+
 `move.mechanism:policy/<id>` uses `mechanism-motion-v1`; `move.feedback:policy/player`
 uses `movement-feedback-v1`. Both join the ordinary shipped → MOD → loose
 publication and content lock. They require complete validated records and retain

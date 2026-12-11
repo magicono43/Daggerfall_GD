@@ -262,6 +262,12 @@ func magic_actor_boundary(request: Dictionary) -> Dictionary:
 	if request.get("actor") == core.player_actor:
 		return _shell.get_ref().ground.retry_activity() if _shell.get_ref().ground != null else unavailable("The actual MOVE activity owner is required.")
 	return core.actors.encounter_capabilities(request.session,request.get("actor",""))
+func prepared_physical_actor_boundaries() -> bool:
+	return get_script().resource_path == "res://scripts/session/native_local_provider.gd"
+func physical_actor_boundary(request: Dictionary) -> Dictionary:
+	# Same actual MOVE owner as casting; this is a distinct COMBAT intake seam.
+	var settled := magic_actor_boundary(request)
+	return {"ok":true} if settled.get("ok",false) else unavailable(settled.get("reason","Actual performed MOVE settlement remains unfinished."))
 func magic_effect_outcome(event: Dictionary) -> Dictionary:
 	if not lifecycle().health_effects.outcome_current(event): return unavailable("Current committed health outcome required.")
 	return {"ok":true} # No NPC/faction consumer in the empty local profile.
