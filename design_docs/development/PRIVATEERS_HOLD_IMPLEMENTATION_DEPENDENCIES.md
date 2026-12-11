@@ -1,3 +1,22 @@
+**Bounded PH dungeon automap implemented, 2026-12-10:** The delivered
+IMP-012/013/023 and real five-block PH/door/lift providers now compose dungeon
+discovery, map UI, notes, retention and native knowledge. See the
+[execution/source/mod-review ledger](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md).
+This does not depend on completing exterior IMP-025/057 or supply their missing
+owners. Actual PH-21 departure/reset and authored teleporter integration, human
+review and full PH/parent/joint/milestone acceptance remain open. Comprehensive
+checks/exports await explicit authorization. Earlier preparation wording is dated.
+
+**PH-17 Dungeon Automap assignment prepared, 2026-12-10:** The
+[bounded handoff](handoffs/IMP-026-PH-DUNGEON-AUTOMAP-PROMPT.md) uses delivered
+IMP-012/013/023 and actual five-block PH/door/lift foundations. It assigns missing
+dungeon-local LOC/UI/SAVE interfaces without waiting for full IMP-025/057. DFU
+behavior/UI tracing and a concluding mod support review with repairs are explicit
+deliverables. Real exit/reset and authored-teleporter provider gates remain open;
+controlled policy fixtures cannot close them. Preparation starts no implementation,
+runtime checks or another agent/chat and changes no full-task readiness or
+PH/parent/joint/milestone acceptance.
+
 **PH-05/06 bounded throne/lift implemented, 2026-12-10:** The real source graph,
 LOC-to-MOVE mesh provider, riding/obstruction, supported current native saves and
 focused mod-review repairs are implemented through the ordinary PH composition.

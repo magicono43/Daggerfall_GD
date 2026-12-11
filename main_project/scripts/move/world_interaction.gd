@@ -29,7 +29,9 @@ func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,selected == "info")
 func register_mechanism(owner: Node, key: String) -> bool:
 	var assembly: Node = _core.get_ref().placement.assembly
-	if owner != assembly.mechanism_owner() or not owner.live(): return false
+	# Native LOC can become live before this owner's hydrate phase. Let the
+	# target synchronizer retry after binding; never publish empty/old scope IDs.
+	if owner != assembly.mechanism_owner() or not owner.live() or _scope.is_empty() or _scope != owner.scope(): return false
 	var s: Dictionary = owner.target_binding(self,key)
 	if not s.ok: return false
 	var target := {"session":_scope,"id":s.id,"key":key,"category":"door","ticket":owner.ticket.duplicate(true),"policy":"ordinary"}

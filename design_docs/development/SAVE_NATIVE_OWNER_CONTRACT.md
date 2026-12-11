@@ -211,3 +211,29 @@ LOC hydrates exact geometry before MOVE checks the full capsule at its exact
 saved rider pose. Runtime bindings rebuild under CORE holds. Restore replays no
 activation, travel, sound, cost or practice; only new eligible simulation advances
 remaining motion. Genuinely unprovided SAVE combinations remain explicit gates.
+
+## Dungeon automap native extension — 2026-12-10
+
+The current local composition adds required `base/automap` /
+`automap-native-v1`; see the [owner contract](../../main_project/scripts/loc/AUTOMAP.md)
+and [bounded execution ledger](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md).
+LOC captures useful character discovery, current-visit highlights, deterministic
+remembered-map ordering, typed notes/local anchors and actual arrival support.
+Runtime camera/focus/drafts, triangle resources, scan work and completed delivery
+records are excluded. Notes survive geometry eviction/incompatibility as text;
+unresolved pins remain hidden. This supersedes earlier local-profile exclusion
+of dungeon map records only; exterior/world-map and full departure/reset providers
+remain unavailable.
+
+Required schema, CHAR identity and WORLD site/layout/visit joins reject before
+outgoing teardown. Missing required map components are incompatible, with no
+silent empty reset or old-save migration. Existing WORLD layout-definition and
+mechanism/MOVE checks remain required. Compatible segment reconciliation cannot
+waive those joins. The supported fresh non-dungeon composition emits an explicit
+disabled map component. Nonempty authored-route knowledge requires its qualified
+native provider and currently rejects; controlled learning tests do not supply it.
+
+Ordinary settled exploration, paused map/note UI and the existing supported moving
+lift capture remain supported. Drafts are discarded on replacement; committed
+notes persist. All existing required participants and capture gates remain in
+force. No parent SAVE or milestone acceptance follows from this extension.

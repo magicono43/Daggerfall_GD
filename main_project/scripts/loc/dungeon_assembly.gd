@@ -28,6 +28,8 @@ var _prepared_root: Node3D
 var measurements := {}
 var _acoustic_doors := {} # Scope/ticket-qualified explicit LOC classification.
 var mechanism_persistence: RefCounted
+var _map_runtime := {} # Private immutable resources + weak current-node poses.
+var _prepared_map_runtime := {}
 
 ## Implementation capability, not a gameplay setting. Existing subclasses may
 ## override individual query methods; keep their dispatch unless they explicitly
@@ -229,6 +231,7 @@ func begin(request: Dictionary) -> Dictionary:
 	_stage.geometry_instances = 0
 	_stage.geometry_cache = {}
 	_stage.body_nodes = {}
+	_stage.map_runtime = {}
 	_stage.body_limit = mini(_boot_body_limit,int(ProjectSettings.get_setting(BODY_LIMIT_SETTING,0)))
 	_stage.palette = palette
 	_stage.environment = environment
@@ -417,6 +420,7 @@ func step(ticket: Dictionary) -> Dictionary:
 			placed.add_child(geometry.node)
 			binding.node = geometry.node
 			binding.body = geometry.body
+			_stage.map_runtime[key] = {"node":weakref(geometry.node),"prototype":geometry.prototype}
 			var world_bounds := AABB(binding.transform * geometry.points[0],Vector3.ZERO)
 			var points := PackedVector3Array()
 			for point: Vector3 in geometry.points:
@@ -688,6 +692,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 		_prepared_root = _stage.root
 		_prepared_environment = _stage.environment
 		_prepared_markers = _stage.markers
+		_prepared_map_runtime = _stage.map_runtime
 	else:
 		var prior := _live
 		_release_receipt(_committed.get("ticket",{}))
@@ -699,6 +704,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 		candidate.activation_session = ticket.request.session
 		candidate.activation_version = Hash.digest([candidate.layout_version,candidate.activation_session,ticket.serial])
 		_committed = candidate
+		_map_runtime = _stage.map_runtime
 		_environment = _stage.environment
 		_markers = _stage.markers
 		if prior != null: Geometry.release(prior)
@@ -915,7 +921,45 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	var view := _view(ticket)
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
 	if not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_geometry","Query hit geometry outside this assembly.")
-	return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"ticket":ticket.duplicate(true)}
+	return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true)}
+
+func automap_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID]) -> Dictionary:
+	var hit := geometry_ray(ticket,from,to,excluded)
+	if not hit.get("found",false): return hit
+	var pose := automap_transform(ticket,record_key(hit.record.placement,hit.record.record))
+	if not pose.ok: return {"ok":false}
+	hit.local_position = pose.transform.affine_inverse()*hit.position
+	return hit
+
+## LOC owner-to-owner preparation, once per layout incarnation. Never a UI query.
+## Prototypes are shared immutable resources; no actors/actions are instantiated.
+func automap_sources(ticket: Dictionary) -> Dictionary:
+	var current := _view(ticket)
+	if current.is_empty(): return {"ok":false,"kind":"stale"}
+	var sources := {}
+	var runtime: Dictionary = _prepared_map_runtime if _prepared.get("ticket") == ticket else _map_runtime
+	for key: String in current.bindings:
+		var b: Dictionary = current.bindings[key]
+		if not runtime.has(key): continue
+		var node: Node3D = runtime[key].node.get_ref()
+		if not is_instance_valid(node): return {"ok":false,"kind":"stale"}
+		var visuals: Array[Node] = node.find_children("*","MeshInstance3D",true,false)
+		var material: Material = visuals[0].get_active_material(0) if not visuals.is_empty() else null
+		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":runtime[key].prototype,"material":material}
+	return {"ok":true,"sources":sources,"version":current.layout_version}
+
+## A point read follows the actual moving node; no full projection per frame.
+func automap_transform(ticket: Dictionary, key: String) -> Dictionary:
+	var current := _view(ticket)
+	if current.is_empty() or not current.bindings.has(key): return {"ok":false}
+	var runtime: Dictionary = _prepared_map_runtime if _prepared.get("ticket") == ticket else _map_runtime
+	if not runtime.has(key): return {"ok":false}
+	var node: Node3D = runtime[key].node.get_ref()
+	return {"ok":true,"transform":node.global_transform} if is_instance_valid(node) else {"ok":false}
+
+func automap_revision(ticket: Dictionary) -> int:
+	var owner := mechanism_owner(ticket)
+	return owner.revision if owner != null else 0
 
 ## Current imported collision is explicitly solid LOC geometry. Door candidates
 ## are not guessed to be an operating MOVE-021 door. A qualified dynamic owner
@@ -1059,9 +1103,11 @@ func activate(ticket: Dictionary) -> Dictionary:
 	_prepared.activation_session = scope
 	_prepared.activation_version = Hash.digest([_prepared.layout_version,scope,ticket.serial])
 	_committed = _prepared
+	_map_runtime = _prepared_map_runtime; _prepared_map_runtime = {}
 	_environment = _prepared_environment
 	_markers = _prepared_markers
 	_prepared_markers = null
+	_prepared_map_runtime.clear()
 	_prepared_environment = null
 	_prepared = {}
 	_acoustic_doors.clear()
@@ -1085,6 +1131,7 @@ func _drop_prepared() -> void:
 	_prepared.clear()
 	_prepared_environment = null
 	_prepared_markers = null
+	_prepared_map_runtime.clear()
 
 func operation_terminal(result: Dictionary) -> void:
 	if not _stage.is_empty() and _stage.ticket.request.core_ticket.get("id","") == result.id: _discard("cancelled")
@@ -1100,6 +1147,7 @@ func retire_scope(scope: String) -> void:
 		if _live != null: Geometry.release(_live)
 		_live = null
 		_committed.clear()
+		_map_runtime.clear()
 		_environment = null
 		_markers = null
 
@@ -1109,6 +1157,7 @@ func dispose() -> void:
 	if _live != null: Geometry.release(_live)
 	_live = null
 	_committed.clear()
+	_map_runtime.clear(); _prepared_map_runtime.clear()
 	_environment = null
 	_markers = null
 	_receipts.clear()

@@ -194,3 +194,20 @@ outgoing session; a post-replacement collision failure remains covered and uses
 CORE recovery. P1's evidence specifies actual exercised boundaries, not parent SAVE
 acceptance. Full departure/reset, QUEST and unsupported effect/item obligations
 remain with their named owners.
+
+## Dungeon automap reconstruction extension — 2026-12-10
+
+Required `base/automap` validates its character and current WORLD site/layout/visit
+against the privately staged generation before outgoing replacement. Under CORE
+holds, LOC hydrates current knowledge, rebuilds the index from actual effective
+geometry and retains only matching segment compatibility. New/unmatched geometry
+starts hidden; unresolved note text remains available without a pin. The current
+retention cap trims the saved order without a new visit. Link requires the exact
+replacement WORLD/LOC incarnation. No discovery scan, visit, note edit, RNG,
+activation or notice is replayed. Runtime views and scan cursors are reconstructed
+fresh. Missing required map state has no silent recovery or migration.
+
+See the [automap contract](../../main_project/scripts/loc/AUTOMAP.md) and
+[targeted evidence](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md). Existing
+physical and other owner dependencies remain mandatory. Full PH-21 and a real
+authored teleporter still require their named providers.

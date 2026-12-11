@@ -1,0 +1,254 @@
+extends RefCounted
+## LOC is the only disclosure/annotation authority. Scan results are committed
+## synchronously behind current scope, visit and geometry fences, then released.
+const Memory = preload("res://scripts/loc/automap_memory.gd")
+const Index = preload("res://scripts/loc/automap_index.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const C = preload("res://scripts/save/native_context.gd")
+var memory = Memory.new()
+var _core: WeakRef
+var _view: WeakRef
+var _scope = ""
+var _ticket = {}
+var _index: RefCounted
+var _content = -1
+var _policy = {}
+var _elapsed = 0.0
+var _survey = {} # One unfinished bounded visible-surface sweep; never SAVE.
+var _index_failure = {} # Same-incarnation failure, until inputs change or retire.
+var _failed_ticket = {}
+var revision = 0
+var measurements = {}
+func _init(core: RefCounted) -> void: _core = weakref(core)
+func bind_view(view: RefCounted) -> void: _view = weakref(view)
+func fail(reason: String) -> Dictionary: return Memory.fail(reason)
+func _assembly() -> Node: return _core.get_ref().placement.assembly
+func profile() -> Dictionary:
+	var definitions: RefCounted = _core.get_ref().actors.definitions
+	if definitions == null: return fail("Automap definitions are unavailable.")
+	var read: Dictionary = definitions.query("loc.automap","profiles","default")
+	return {"ok":true,"value":read.record.value,"content":definitions.content_ticket()} if read.ok else read
+func ensure() -> Dictionary:
+	var c: RefCounted = _core.get_ref(); var session: String = c.snapshot().session
+	if session.is_empty() or not c.snapshot().ready or c.busy(): return fail("Ready dungeon context required.")
+	var context: Dictionary = c.world.automap_context(session)
+	if not context.ok: return context
+	if _scope != session:
+		if not _scope.is_empty(): return fail("Previous automap scope was not retired.")
+		var p = profile()
+		if not p.ok: return p
+		_scope = session; _policy = p.value; _content = int(p.content)
+	var new_visit: bool = memory.state.active != context.context
+	if new_visit:
+		_survey.clear(); _elapsed = 0
+		var visited = memory.visit(c.player_actor,context.context,_policy.retention)
+		if not visited.ok: return visited
+		revision += 1
+	var ticket: Dictionary = c.world.native_layout_ticket(context.context.layout)
+	if _ticket != ticket or _index == null:
+		if ticket == _failed_ticket: return _index_failure.duplicate(true)
+		var prepared = prepare_index(ticket)
+		if not prepared.ok: return prepared
+	if new_visit:
+		var pose: Dictionary = c.placement.automap_context(_scope,_ticket)
+		if pose.ok:
+			var entry: Dictionary = _assembly().automap_ray(_ticket,pose.position,pose.position+Vector3.DOWN*4.0,pose.excluded)
+			var id: String = _index.hit_segment(entry)
+			if not id.is_empty(): memory.current().entrance = {"segment":id,"compatibility":_index.segments[id].compatibility,"anchor":C.vector(entry.local_position)}
+	return {"ok":true}
+func prepare_index(ticket: Dictionary) -> Dictionary:
+	var candidate = Index.new(); var source: Dictionary = _assembly().automap_sources(ticket)
+	var result: Dictionary = candidate.prepare(source)
+	if not result.ok:
+		_failed_ticket = ticket.duplicate(true); _index_failure = result.duplicate(true); return result
+	_failed_ticket.clear(); _index_failure.clear()
+	_ticket = ticket.duplicate(true); _index = candidate
+	_survey.clear()
+	memory.reconcile(_index); revision += 1
+	measurements = result.duplicate(true)
+	return {"ok":true}
+func current(scope: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if scope != _scope or scope != c.snapshot().session or _index == null or not c.world.layout_ticket_matches(memory.state.active.get("layout",""),_ticket) or c.actors.definitions.content_ticket() != _content: return false
+	var committed: Dictionary = c.world.automap_context(scope)
+	return committed.get("ok",false) and committed.context == memory.state.active and _assembly().geometry_context(_ticket).get("ok",false)
+func advance(delta: float) -> void:
+	var c: RefCounted = _core.get_ref()
+	if not c.snapshot().ready or c.busy(): return
+	var ready = ensure()
+	if not ready.ok or not c.gates.simulation(): _elapsed = 0; _survey.clear(); return
+	if _view == null or _view.get_ref() == null: return
+	var view: Dictionary = _view.get_ref().automap_context(_scope)
+	var body: Dictionary = c.placement.automap_context(_scope,_ticket)
+	if not view.ok or not body.ok: return
+	if not _survey.is_empty():
+		advance_survey(view,body.excluded)
+		if not _survey.is_empty(): return
+	_elapsed += delta
+	if _elapsed < float(_policy.scan.interval_s): return
+	_elapsed = 0
+	scan(view,body.excluded)
+func scan(view: Dictionary, excluded: Array[RID]) -> Dictionary:
+	if not eligible_context(view,excluded): return fail("Actual eligible MOVE exploration context required.")
+	var started = Time.get_ticks_usec(); var hits = {}; var rays = 0; var hit_sources = {}
+	var eye: Vector3 = view.eye; var forward: Vector3 = view.forward; var right: Vector3 = view.right
+	var fence: Dictionary = _core.get_ref().world.geometry(_scope)
+	var selected = []
+	selected.append([eye,Vector3.DOWN,float(_policy.scan.down_m)])
+	# A bounded view fan, plus visible receiving floors along five sight lines.
+	for yaw: float in [-40.0,-20.0,0.0,20.0,40.0]:
+		var direction = forward.rotated(Vector3.UP,deg_to_rad(yaw))
+		for pitch: float in [-25.0,0.0,25.0]: selected.append([eye,direction.rotated(right,deg_to_rad(pitch)),float(_policy.scan.range_m)])
+		var wall: Dictionary = _assembly().geometry_ray(_ticket,eye,eye+direction*float(_policy.scan.range_m),excluded)
+		var distance: float = eye.distance_to(wall.position) if wall.get("found",false) else float(_policy.scan.range_m)
+		for fraction: float in [0.25,0.5,0.75]:
+			var origin = eye+direction*distance*fraction
+			var floor_hit: Dictionary = _assembly().geometry_ray(_ticket,origin,origin+Vector3.DOWN*float(_policy.scan.down_m),excluded)
+			if floor_hit.get("found",false): selected.append([eye,(floor_hit.position-eye).normalized(),eye.distance_to(floor_hit.position)+0.015])
+	for ray: Array in selected:
+		var direction: Vector3 = ray[1]; var length_: float = ray[2]
+		var hit: Dictionary = _assembly().automap_ray(_ticket,ray[0],ray[0]+direction*length_,excluded); rays += 1
+		if rays == 1: measurements.last_down = hit.duplicate(true); measurements.last_down.erase("ticket"); measurements.eye = eye
+		var id: String = _index.hit_segment(hit)
+		if id.is_empty(): continue
+		# Protection witnesses use the true moving collision, never map collision.
+		var side = direction.cross(Vector3.UP).normalized()
+		if side.length_squared() < 0.5: side = Vector3.RIGHT
+		var valid = true
+		for offset: Vector3 in [side*float(_policy.scan.protection_m),direction.cross(side).normalized()*float(_policy.scan.protection_m)]:
+			var witness: Dictionary = _assembly().geometry_ray(_ticket,eye+offset,eye+offset+direction*length_,excluded); rays += 1
+			if not witness.get("found",false) or witness.get("record") != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
+		if valid: hits[id] = _index.segments[id].compatibility; hit_sources[_index.segments[id].source] = true
+	if not current(_scope) or fence != _core.get_ref().world.geometry(_scope): return fail("Exploration context changed before disclosure.")
+	var changed = false
+	for id: String in hits: changed = memory.discover(id,hits[id]) or changed
+	if changed: revision += 1
+	var poses = {}
+	for key: String in hit_sources: poses[key] = _assembly().automap_transform(_ticket,key)
+	var candidates: Array = _index.survey_candidates(hit_sources,poses,eye,forward,float(_policy.scan.range_m),memory.current().highlights)
+	if not candidates.is_empty(): _survey = {"eye":eye,"forward":forward,"visit":memory.state.active.visit,"mechanisms":_assembly().automap_revision(_ticket),"candidates":candidates,"cursor":0}
+	measurements.scan_usec = Time.get_ticks_usec()-started; measurements.scan_rays = rays; measurements.disclosed = memory.current().discovery.size()
+	return {"ok":true,"changed":changed,"count":hits.size()}
+func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
+	if not eligible_context(view,excluded) or _survey.get("visit") != memory.state.active.get("visit") or view.eye.distance_to(_survey.eye) > 0.5 or view.forward.dot(_survey.forward) < 0.99 or _assembly().automap_revision(_ticket) != _survey.mechanisms: _survey.clear(); return
+	var started = Time.get_ticks_usec(); var changed = false
+	for step in 8:
+		if _survey.cursor >= _survey.candidates.size(): _survey.clear(); break
+		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
+		var s: Dictionary = _index.segments[id]; var pose: Dictionary = _assembly().automap_transform(_ticket,s.source)
+		if not pose.ok: _survey.clear(); break
+		var p: PackedVector3Array = s.points; var target: Vector3 = pose.transform*((p[0]+p[1]+p[2])/3)
+		var eye: Vector3 = view.eye; var direction: Vector3 = (target-eye).normalized(); var distance_: float = eye.distance_to(target)
+		var hit: Dictionary = _assembly().automap_ray(_ticket,eye,target+direction*0.01,excluded)
+		if _index.hit_segment(hit) != id: continue
+		var side = direction.cross(Vector3.UP).normalized()
+		if side.length_squared() < 0.5: side = Vector3.RIGHT
+		var valid = true
+		for offset: Vector3 in [side*float(_policy.scan.protection_m),direction.cross(side).normalized()*float(_policy.scan.protection_m)]:
+			var witness: Dictionary = _assembly().geometry_ray(_ticket,eye+offset,target+offset+direction*0.01,excluded)
+			if not witness.get("found",false) or witness.record != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
+		if valid and distance_ <= float(_policy.scan.range_m): changed = memory.discover(id,s.compatibility) or changed
+	if changed: revision += 1
+	measurements.survey_batch_usec = Time.get_ticks_usec()-started; measurements.disclosed = memory.current().discovery.size()
+func eligible_context(view: Dictionary, excluded: Array[RID]) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if not current(_scope) or not c.snapshot().ready or c.busy() or not c.gates.simulation() or c._save_capture or _view == null or _view.get_ref() == null: return false
+	var actual_view: Dictionary = _view.get_ref().automap_context(_scope)
+	var actual_body: Dictionary = c.placement.automap_context(_scope,_ticket)
+	return actual_view.get("ok",false) and actual_body.get("ok",false) and view == actual_view and excluded == actual_body.excluded
+func editable(scope: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return current(scope) and c.snapshot().ready and not c.busy() and not c._save_capture
+func projection(scope: String, geometry = true) -> Dictionary:
+	if not current(scope): return fail("Current automap scope/layout required.")
+	var c: RefCounted = _core.get_ref(); var pose: Dictionary = c.placement.automap_context(scope,_ticket)
+	var view: Dictionary = _view.get_ref().automap_context(scope) if _view != null and _view.get_ref() != null else {"ok":false}
+	if not pose.ok or not view.ok: return fail("Current player pose/view unavailable.")
+	var m: Dictionary = memory.current(); var entries = []; var transforms = {}
+	for id: String in m.discovery:
+		if not _index.segments.has(id) or not memory.disclosed(id,_index.segments[id].compatibility): continue
+		var s: Dictionary = _index.segments[id]
+		if not transforms.has(s.source): transforms[s.source] = _assembly().automap_transform(_ticket,s.source)
+		if not transforms[s.source].ok: continue
+		var entry = {"id":id,"compatibility":s.compatibility,"part":_index.sources[s.source].part,"transform":transforms[s.source].transform,"current":m.highlights.has(id)}
+		if geometry:
+			entry.points = s.points.duplicate(); entry.uv = s.uv.duplicate(); entry.uv2 = s.uv2.duplicate(); entry.material = _index.sources[s.source].material
+		entries.append(entry)
+	var notes = []
+	for n: Dictionary in m.notes.values():
+		if not _index.segments.has(n.segment) or not memory.disclosed(n.segment,n.compatibility): continue
+		var s: Dictionary = _index.segments[n.segment]
+		if s.compatibility != n.compatibility or not transforms.get(s.source,{}).get("ok",false): continue
+		notes.append(n.merged({"position":transforms[s.source].transform*C.unpack(n.anchor)},true).duplicate(true))
+	var entrance = {}
+	var e: Dictionary = m.entrance
+	if not e.is_empty() and _index.segments.has(e.segment) and memory.disclosed(e.segment,e.compatibility):
+		var source: String = _index.segments[e.segment].source
+		if transforms.get(source,{}).get("ok",false): entrance = {"position":transforms[source].transform*C.unpack(e.anchor)}
+	return {"ok":true,"session":scope,"visit":memory.state.active.visit,"layout":memory.state.active.layout,"revision":revision,"entries":entries,"notes":notes,"entrance":entrance,"routes":memory.routes(),"position":pose.position,"forward":view.forward,"profile":_policy.duplicate(true)}
+func edit_note(scope: String, hit: Dictionary, text: String, id = "") -> Dictionary:
+	if not editable(scope) or not hit.has_all(["segment","compatibility","anchor","visit","layout"]) or hit.visit != memory.state.active.visit or hit.layout != memory.state.active.layout: return fail("Current editable disclosed visit/selection required.")
+	if not _index.segments.has(hit.segment): return fail("Selected segment retired.")
+	var s: Dictionary = _index.segments[hit.segment]; var p: PackedVector3Array = s.points
+	if s.compatibility != hit.compatibility or not hit.anchor is Vector3 or preload("res://scripts/loc/climb_mesh.gd").closest(hit.anchor,p[0],p[1],p[2]).distance_to(hit.anchor) > 0.02: return fail("Note anchor is outside its compatible segment.")
+	if not id.is_empty() and memory.current().notes.get(id,{}).get("segment") != hit.segment: return fail("Selected note changed.")
+	var result = memory.note(hit.segment,hit.compatibility,hit.anchor,text,int(_policy.notes.max_chars),id)
+	if result.ok: revision += 1
+	return result
+func remove_note(scope: String, id: String, visit: String) -> Dictionary:
+	if not editable(scope) or visit != memory.state.active.visit: return fail("Current editable map visit required.")
+	var result = memory.remove(id)
+	if result.ok: revision += 1
+	return result
+func notes_archive(scope: String, visit: String) -> Dictionary:
+	if not current(scope) or visit != memory.state.active.visit: return fail("Current map visit required.")
+	var notes = []; var ids: Array = memory.current().notes.keys(); ids.sort()
+	for id: String in ids: notes.append(memory.current().notes[id].text)
+	return {"ok":true,"notes":notes}
+func retire(scope: String) -> void:
+	if scope != _scope: return
+	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; _elapsed = 0; _survey.clear(); revision = 0; measurements.clear(); memory = Memory.new()
+	_failed_ticket.clear(); _index_failure.clear()
+func save_revision(_scope_: String) -> String: return Hash.digest(memory.state)
+func save_capture(request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not c._save_capture or request.get("session") != c.snapshot().session: return fail("Actual native capture fence required.")
+	if memory.state.character.is_empty():
+		if c.world.automap_context(request.session).ok: return fail("Dungeon map visit/index is not ready.")
+		return {"ok":true,"payload":{"schema":Memory.VERSION,"disabled":true}}
+	if not current(request.session): return fail("Required map layout unavailable.")
+	return {"ok":true,"payload":preload("res://scripts/save/bounded_json.gd").normalize(memory.state.duplicate(true))}
+func save_validate(p: Dictionary) -> Dictionary:
+	if p == {"schema":Memory.VERSION,"disabled":true}: return {"ok":true}
+	var checked: Dictionary = memory.validate(p)
+	if not checked.ok: return checked
+	for m: Dictionary in p.maps.values():
+		if not m.routes.is_empty(): return fail("Authored route knowledge requires its qualified current native provider, which is not delivered yet.")
+	return checked
+func save_validate_links(payloads: Dictionary) -> Dictionary:
+	var p: Dictionary = payloads.get("base/automap",{}); var w: Dictionary = payloads.get("base/world",{})
+	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon"}
+	if p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {"site":w.get("location"),"layout":w.get("layout"),"visit":w.get("visit",{}).get("id")}: return fail("Required automap character/layout/visit join changed.")
+	return {"ok":true}
+func save_restore_dependencies(p: Dictionary) -> Dictionary:
+	return {"ok":true,"identities":[],"references":[] if p.get("disabled",false) else [{"participant":"base/character","scope":"character","kind":"actor","id":p.character}],"later":[]}
+func save_reconstruction_validate(packet: Dictionary) -> Dictionary:
+	var checked = save_validate(packet.payload)
+	return {"ok":true,"request":packet,"phases":["hydrate","link"]} if checked.ok else checked
+func save_reconstruct(packet: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not c.reconstruction.participant_current(self,packet): return fail("Exact automap reconstruction packet required.")
+	if packet.phase == "hydrate":
+		if not _scope.is_empty(): return fail("Clean map owner required.")
+		var p = profile()
+		if not p.ok: return p
+		_scope = packet.ticket.scope; _policy = p.value; _content = int(p.content)
+		if not packet.payload.get("disabled",false):
+			memory.state = packet.payload.duplicate(true)
+			var indexed = prepare_index(c.world.native_layout_ticket(memory.state.active.layout))
+			if not indexed.ok: return indexed
+			memory.trim(_policy.retention) # Current cap, saved order; no new visit.
+		return {"ok":true,"request":packet,"identities":[]}
+	if packet.phase == "link": return {"ok":true,"request":packet,"linked":packet.payload.get("disabled",false) or current(_scope)}
+	return fail("Unsupported automap phase.")
+

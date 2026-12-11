@@ -46,6 +46,22 @@ func target_declaration(target: String) -> Dictionary:
 	var canonical: String = _aliases.get(target,target)
 	return {"id":canonical,"type":_targets.get(canonical,{}).get("type","")}
 
+## Required consumer check against the same candidate, before publication. Uses
+## the selected export or the declared baseline only; never substitutes stock
+## for an invalid/missing authored winner. No mutable pixels escape.
+func candidate_required_image_extent(resources: Dictionary, target: String) -> Dictionary:
+	var canonical: String = _aliases.get(target,target)
+	var selected: Dictionary = resources.get(DOMAIN+":targets",{}).get("records",{}).get(canonical,{})
+	if not selected.is_empty():
+		if selected.value.type != "image": return {"ok":false}
+		var asset: Dictionary = selected.value.asset
+		var export_record: Dictionary = resources.get(DOMAIN+":exports/"+asset.provider,{}).get("records",{}).get(asset.key,{})
+		return candidate_image_extent(_generation,asset.key,export_record)
+	if not _targets.has(canonical) or _targets[canonical].type != "image" or not _targets[canonical].baseline.is_valid(): return {"ok":false}
+	var image: Dictionary = _targets[canonical].baseline.call()
+	if not image.get("ok",false) or not image.get("image") is Image: return {"ok":false}
+	return {"ok":true,"width":image.image.get_width(),"height":image.image.get_height()}
+
 func begin_candidate(mods: RefCounted, ticket: int, registry: RefCounted) -> void:
 	_mods = mods
 	_registry = registry

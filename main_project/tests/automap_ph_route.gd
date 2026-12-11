@@ -1,0 +1,288 @@
+extends RefCounted
+## One ordinary on-foot course. Reuses only maintained navigation/input helpers,
+## never the door/lift qualification suites, survey entry or a teleport fixture.
+var h: RefCounted
+var walking: RefCounted
+func run(harness: RefCounted) -> void:
+	h = harness
+	var core: RefCounted = h.core; var shell: RefCounted = h.shell
+	walking = preload("res://tests/ph_lift_cases.gd").new()
+	walking.host = h.host; walking.shell = shell; walking.core = core; walking.sandbox = h.sandbox
+	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	for key in ["placement-00001/record-00091","placement-00001/record-00231","placement-00001/record-00230","placement-00001/record-00301","placement-00001/record-00304"]:
+		h.check("route prerequisite actual source "+key,true,mechanisms._states.has(key))
+		if not mechanisms._states.has(key): return
+	var cave: Dictionary = mechanisms._states["placement-00001/record-00091"]
+	h.check("ordinary cave starts with actual closed geometry",false,cave.open)
+	var center: Vector3 = cave.node.global_transform*cave.centre
+	var path: Array = walking.plan(Vector3(center.x,0.92,center.z))
+	h.check("closed-map cave route fixture prepares",true,not path.is_empty())
+	if path.is_empty(): return
+	var before: int = core.automap.memory.current().discovery.size()
+	var reached: bool = await walking.walk_path(path)
+	h.check("actual player walks toward closed source door",true,reached)
+	if not reached: h.observations.route_failure = walking.observations; return
+	walking.aim_at(center); await h.frames(65)
+	var target: Dictionary = core.interactions.target()
+	h.check("ordinary aim resolves the actual cave control",cave.id,target.get("target",{}).get("id"))
+	if target.get("target",{}).get("id") != cave.id: return
+	var closed_ray: Dictionary = shell.dungeon_assembly.automap_ray(core.automap._ticket,shell.view_camera.global_position,center+Vector3(2,0,0),core.placement.automap_context(core.snapshot().session,core.automap._ticket).excluded)
+	h.observations.closed_door_ray = closed_ray.duplicate(true); h.observations.closed_door_ray.erase("ticket")
+	await show_map("automap-closed-cave")
+	await walking.activate_door(); await h.frames(100)
+	h.check("actual ordinary control opens the source door",true,cave.open)
+	if not cave.open: return
+	await h.frames(70)
+	await show_map("automap-open-cave")
+	h.check("ordinary exploration earns additional geometry",true,core.automap.memory.current().discovery.size() > before)
+	# Already delivered source stairs, walked here once only for map integration.
+	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
+		h.write(h.sandbox.path_join("progress.json"),JSON.stringify({"phase":"ordinary stair approach","target":str(waypoint)}))
+		var walked: bool = await walking.ordinary_approach(waypoint)
+		h.check("ordinary mapped stair approach "+str(waypoint),true,walked)
+		if not walked: h.observations.route_failure = walking.observations; return
+		await h.frames(20)
+	await show_map("automap-stacked-central-hall")
+	var approach: bool = await walking.ordinary_approach(Vector3(43.0,26.52,-27.9))
+	h.check("real throne lever approached on foot",true,approach)
+	if not approach: return
+	await walking.walk_path([Vector3(42.2,26.52,-27.6)],0.07)
+	var start: Vector3 = shell.placement.snapshot().position
+	walking.aim_at(start+Vector3(0,0.64,4)); await h.frames(2); walking.key(KEY_W,true)
+	for tick in 210:
+		await h.host.get_tree().physics_frame
+		if shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne: break
+	walking.key(KEY_W,false); await h.frames(4)
+	h.check("source platform boarded with ordinary movement",true,shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne)
+	if shell.placement.snapshot().position.y < 27.3: return
+	var lever: Dictionary = mechanisms._states["placement-00001/record-00301"]
+	walking.aim_at(lever.node.global_transform*lever.centre); await h.frames(35)
+	await walking.activate_door(); await h.frames(65)
+	var plate: Dictionary = mechanisms._states["placement-00001/record-00304"]
+	h.check("real source lift is currently carrying the player",true,not plate.motion.is_empty() and not shell.ground.mechanisms.attachment.is_empty())
+	if plate.motion.is_empty(): return
+	shell.windows.no_ui_pause = true
+	await h.press(KEY_V)
+	var map: Control = shell.automap_view
+	h.check("live automap opens while actual lift carries",true,map.active() and core.gates.simulation())
+	if not map.active(): shell.windows.no_ui_pause = false; return
+	var original_y: float = shell.placement.snapshot().position.y
+	await h.frames(35); map.poll()
+	h.check("lift continues beneath live map input context",true,shell.placement.snapshot().position.y > original_y+0.1)
+	h.check("map marker reads actual carried MOVE position",true,map.model.position.distance_to(shell.placement.snapshot().position) < 0.001)
+	var matching = []
+	for e: Dictionary in map.model.entries:
+		if core.automap._index.segments[e.id].source == "placement-00001/record-00304": matching.append(e)
+	h.check("occupied lift source has disclosed map geometry",true,not matching.is_empty())
+	if not matching.is_empty(): h.check("disclosed map lift follows actual source transform",true,matching[0].transform.origin.distance_to(plate.node.global_transform.origin) < 0.001)
+	if not matching.is_empty():
+		var e: Dictionary = matching[0]; var anchor: Vector3 = (e.points[0]+e.points[1]+e.points[2])/3
+		map.selected = {"segment":e.id,"compatibility":e.compatibility,"anchor":anchor,"position":e.transform*anchor}
+		map.edit_selection(); map._editor.text = "The throne lift leads upward"; map.submit_note()
+	if DisplayServer.get_name() != "headless": await h.capture(h.host,"automap-real-lift-live")
+	map.close(); shell.windows.no_ui_pause = false
+	shell.pause(); shell.render()
+	var knowledge: Dictionary = core.automap.memory.state.duplicate(true)
+	core.saves.terminal.connect(h._record_save_terminal)
+	var identity: Dictionary = await h.save_named("Automap on the real source lift")
+	core.saves.terminal.disconnect(h._record_save_terminal)
+	h.check("ordinary moving-lift map knowledge saves through stock UI",true,not identity.is_empty())
+	if identity.is_empty(): return
+	h.write(h.sandbox.path_join("automap-native.json"),preload("res://scripts/save/generation_bundle.gd").json_bytes({"identity":identity,"state":knowledge}).get_string_from_utf8())
+	h.write(h.sandbox.path_join("progress.json"),JSON.stringify({"phase":"moving lift native saved","identity":identity}))
+	await h.resume(); await h.frames(320)
+	h.check("ordinary source lift reaches its upper endpoint",true,plate.open and plate.motion.is_empty())
+	if not plate.open: return
+	# Reuse the delivered capsule bridge across the 12.5 cm deck gap. The
+	# floor-point grid deliberately cannot plan that gap on its own.
+	var exit = [Vector3(42.2,33.01,-26.7),Vector3(43.2,33.01,-26.7),Vector3(44.1,33.01,-26.7),Vector3(45.0,32.92,-26.7),Vector3(46.0,32.92,-26.7)]
+	var exited: bool = await walking.walk_path(exit,0.08)
+	h.check("ordinary capsule walks from lift onto upper landing",true,exited)
+	if not exited: return
+	# The bookcase stair is a separate route from the lower hall. Continue from
+	# this course's actual saved journey, also independently selectable below.
+	await h.load_slot(identity)
+	if core.snapshot().ready: await bookshelf_from_save(h)
+func show_map(capture_name: String) -> void:
+	var facts: Dictionary = h.core.automap.memory.state.duplicate(true)
+	await h.press(KEY_V)
+	var map: Control = h.shell.automap_view
+	h.check("real mapped route opens "+capture_name,true,map.active())
+	if not map.active(): return
+	h.check("opening never grants route knowledge "+capture_name,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(facts,h.core.automap.memory.state))
+	map.command("grid")
+	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name)
+	map.close(); await h.frames(2)
+
+func bookshelf_from_save(harness: RefCounted) -> void:
+	h = harness
+	var core: RefCounted = h.core; var shell: RefCounted = h.shell
+	walking = preload("res://tests/ph_lift_cases.gd").new(); walking.host = h.host; walking.shell = shell; walking.core = core; walking.sandbox = h.sandbox
+	await h.resume(); await h.frames(2)
+	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	var plate: Dictionary = mechanisms._states["placement-00001/record-00304"]
+	h.check("bookshelf continuation resumes the actual travelling lift",true,not plate.motion.is_empty())
+	if plate.motion.is_empty(): return
+	# This journey's saved actor has 8 HP. Use its actual learned healing spell
+	# through MAGIC before continuing; never assign pools or suppress damage.
+	var magic = preload("res://tests/ph_lift_physics_cases.gd").new()
+	if not await magic.cast(h,"starter-lesser-healing",201): return
+	if core.actors.vital_projection(core.snapshot().session,core.player_actor).current.health < 30:
+		if not await magic.cast(h,"starter-lesser-healing",202): return
+	# Leave near the saved lower height. The upper lift ledge and bookcase stair
+	# are different routes; jumping from the endpoint can kill this real actor.
+	# No pools, source or collision state is directly assigned by this fixture.
+	var origin: Vector3 = shell.placement.snapshot().position
+	h.observations.before_walkoff = {"position":origin,"health":core.actors.vital_projection(core.snapshot().session,core.player_actor)}
+	walking.aim_at(origin+Vector3(-4,0.64,0)); await h.frames(1); walking.key(KEY_W,true)
+	for tick in 60:
+		await h.host.get_tree().physics_frame
+		if shell.placement.air.airborne: break
+	walking.key(KEY_W,false); await h.frames(75)
+	h.check("ordinary continuation remains alive after lower walk-off",true,core.snapshot().ready)
+	h.check("ordinary western walk-off reaches the original lower hall",true,not shell.placement.air.airborne and shell.placement.snapshot().position.y < 28)
+	if not core.snapshot().ready or shell.placement.snapshot().position.y >= 28: return
+	var approach: bool = await walking.ordinary_approach(Vector3(39,26.52,-40))
+	h.check("actual player reaches the bookcase staircase base",true,approach)
+	if not approach: h.observations.route_failure = walking.observations; return
+	var control: Dictionary = mechanisms._states["placement-00001/record-00231"]
+	var center: Vector3 = control.node.global_transform*control.centre
+	var path: Array = walking.plan(Vector3(center.x,32.92,center.z),1.6,0.2)
+	h.observations.bookcase_plan = walking.observations.route_plan.duplicate(true)
+	h.observations.bookcase_target = {"center":center,"player":shell.placement.snapshot().position}
+	if path.is_empty():
+		var nearest: Array = walking.route_nodes.values(); nearest.sort_custom(func(a: Vector3,b: Vector3): return a.distance_squared_to(Vector3(center.x,32.92,center.z)) < b.distance_squared_to(Vector3(center.x,32.92,center.z)))
+		h.observations.nearest_bookcase = nearest.slice(0,8)
+	h.check("known bookcase staircase has a real capsule route",true,not path.is_empty())
+	if path.is_empty(): return
+	var walked: bool = await walking.walk_path(path,0.08)
+	if not walked and core.snapshot().ready:
+		core.saves.terminal.connect(h._record_save_terminal)
+		var checkpoint: Dictionary = await h.save_named("Automap ordinary bookshelf approach")
+		core.saves.terminal.disconnect(h._record_save_terminal)
+		if not checkpoint.is_empty(): h.write(h.sandbox.path_join("automap-bookshelf-checkpoint.json"),JSON.stringify(checkpoint))
+		await h.resume()
+	await finish_bookcase(control,walked)
+func bookshelf_at_door(harness: RefCounted) -> void:
+	h = harness
+	walking = preload("res://tests/ph_lift_cases.gd").new(); walking.host = h.host; walking.shell = h.shell; walking.core = h.core; walking.sandbox = h.sandbox
+	await h.resume()
+	var healing = preload("res://tests/ph_lift_physics_cases.gd").new()
+	for i in 3:
+		var vital: Dictionary = h.core.actors.vital_projection(h.core.snapshot().session,h.core.player_actor)
+		if vital.current.health >= 40 or vital.current.magicka < 5: break
+		if not await healing.cast(h,"starter-lesser-healing",301+i): return
+	await finish_bookcase(h.shell.dungeon_assembly.mechanism_owner()._states["placement-00001/record-00231"],false)
+func finish_bookcase(control: Dictionary, walked: bool) -> void:
+	var core: RefCounted = h.core; var shell: RefCounted = h.shell
+	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	var center: Vector3 = control.node.global_transform*control.centre
+	var magic = preload("res://tests/ph_lift_physics_cases.gd").new()
+	if not walked and core.snapshot().ready:
+		# The path planner admits ordinary doors so it can reach them. Its walking
+		# helper stops at locks; resolve that genuine obstacle with the player's
+		# learned Open spell and ordinary interaction, then plan the remaining leg.
+		var nearby: Array = mechanisms._states.values().filter(func(s): return s.ordinary and not s.open and (s.node.global_transform*s.centre).distance_to(shell.placement.snapshot().position) < 4.0)
+		nearby.sort_custom(func(a,b): return (a.node.global_transform*a.centre).distance_squared_to(shell.placement.snapshot().position) < (b.node.global_transform*b.centre).distance_squared_to(shell.placement.snapshot().position))
+		h.observations.blocking_doors = nearby.map(func(s): return {"key":s.key,"lock":s.lock,"position":s.node.global_transform*s.centre})
+		if not nearby.is_empty():
+			var door: Dictionary = nearby[0]
+			var door_center: Vector3 = door.node.global_transform*door.centre
+			var normal: Vector3 = door.node.global_basis.z; normal.y = 0; normal = normal.normalized()
+			if normal.dot(shell.placement.snapshot().position-door_center) < 0: normal = -normal
+			var vantage: Vector3 = door_center+normal*1.4; vantage.y = shell.placement.snapshot().position.y
+			h.check("ordinary capsule reaches clear door-facing approach",true,await walk_focused(vantage))
+			walking.aim_at(door.node.global_transform*door.centre); await h.frames(4)
+			var accessible = false
+			for offset: Vector3 in [Vector3.ZERO,Vector3(0,0.3,0),Vector3(0,-0.3,0),Vector3(0,0,0.3),Vector3(0,0,-0.3)]:
+				walking.aim_at(door_center+offset); await h.frames(1)
+				var found: Dictionary = core.interactions.target()
+				if found.get("target",{}).get("id") == door.id and core.interactions._current(found.target): accessible = true; break
+			h.observations.blocker_accessible = accessible
+			if not accessible:
+				var t: Dictionary = core.interactions.target().get("target",{})
+				var physics: Dictionary = core.interactions._physics()
+				var binding: Dictionary = core.interactions._bindings.get(door.id,{})
+				var aim: Dictionary = shell.view.combat_aim(core.snapshot().session)
+				var point = Vector3(t.get("hit",[0,0,0])[0],t.get("hit",[0,0,0])[1],t.get("hit",[0,0,0])[2])
+				var ray = PhysicsRayQueryParameters3D.create(aim.origin,point,0xFFFFFFFF & ~core.interactions.TARGET_LAYER,physics.exclude)
+				var obstruction: Dictionary = physics.space.intersect_ray(ray)
+				h.observations.blocker_diagnostics = {"target":t,"geometry_serial":physics.serial,"scope":core.interactions._scope,"binding_incarnation":binding.get("incarnation"),"owner_current":mechanisms.target_current(t),"owns_collider":mechanisms.owns_target(door.key,binding.collider.get_ref()),"aim":aim.origin,"point":point,"obstruction":str(obstruction)}
+			h.check("ordinary route can aim its blocking door",door.id,core.interactions.target().get("target",{}).get("id"))
+			if core.interactions.target().get("target",{}).get("id") == door.id:
+				if door.lock > 0 and not await magic.cast(h,"starter-open",203): return
+				h.observations.blocker_activation = core.interactions.activate(); await h.frames(110)
+				h.observations.blocker_after = mechanisms.projection(door.key)
+				h.check("ordinary activation admits the blocking door",true,door.open and door.lock == 0)
+				if door.open:
+					var crossing = []
+					for offset: float in [0.6,0.0,-0.6,-1.4]:
+						var point: Vector3 = door_center+normal*offset; point.y = shell.placement.snapshot().position.y; crossing.append(point)
+					var crossed: bool = await walking.walk_path(crossing,0.08)
+					h.check("actual capsule crosses the opened upper door",true,crossed)
+					if crossed:
+						walked = await walk_focused(Vector3(19.9,32.92,-46.625))
+	h.observations.bookcase_walk = {"position":shell.placement.snapshot().position,"state":core.snapshot(),"health":core.actors.vital_projection(core.snapshot().session,core.player_actor),"stopped":walking.observations.get("route_stopped",{})}
+	h.check("actual player climbs the source bookcase stair",true,walked)
+	if not walked: h.observations.route_failure = walking.observations; return
+	walking.aim_at(center); await h.frames(4)
+	h.check("actual aim selects the original bookcase control",control.id,core.interactions.target().get("target",{}).get("id"))
+	if core.interactions.target().get("target",{}).get("id") != control.id: return
+	await show_map("automap-bookshelf-closed")
+	await walking.activate_door()
+	var panel: Dictionary = mechanisms._states["placement-00001/record-00230"]
+	for tick in 125:
+		await h.host.get_tree().physics_frame
+		if panel.open and panel.motion.is_empty(): break
+	h.check("original source control opens the actual bookshelf",true,panel.open)
+	if not panel.open: return
+	var passage: Array = focused_path(Vector3(7.95,32.92,-49.125))
+	h.check("opened shelf exposes actual capsule passage",true,not passage.is_empty())
+	if passage.is_empty(): return
+	var crossed: bool = await walk_focused(Vector3(7.95,32.92,-49.125))
+	h.check("ordinary capsule walks the original bookshelf passage",true,crossed)
+	if not crossed: h.observations.passage_failure = {"state":core.snapshot(),"position":shell.placement.snapshot().position,"navigation":walking.observations}; return
+	await h.frames(20); await show_map("automap-bookshelf-explored")
+	h.observations.completed_bookcase = {"position":shell.placement.snapshot().position,"measurements":core.automap.measurements.duplicate(true)}
+
+func walk_focused(destination: Vector3) -> bool:
+	for attempt in 3:
+		if not h.core.snapshot().ready: return false
+		var path: Array = focused_path(destination)
+		if path.is_empty(): return false
+		if await walking.walk_path(path,0.08): return true
+		# Living source actors can move into a prepared route. Replan from the
+		# actual capsule; never disable an actor or its collision to pass the test.
+		await h.frames(2)
+	return false
+
+func focused_path(destination: Vector3) -> Array:
+	# Test navigation only. The broad BFS helper exhausts its sampling cap in
+	# the upper hall before finding this doorway. Reuse its actual full-capsule
+	# floor/support sample with a bounded goal-directed frontier, never teleport.
+	var origin: Vector3 = h.shell.placement.snapshot().position
+	var excluded: Array[RID] = [h.shell.placement._actor.get_rid()]
+	for s: Dictionary in h.shell.dungeon_assembly.mechanism_owner()._states.values():
+		if s.ordinary: excluded.append(s.body.get_rid())
+	var first = Vector3i(0,0,roundi(origin.y/0.4)); var open = [first]; var nodes = {first:origin}; var costs = {first:0.0}; var parents = {}; var closed = {}; var found = first; var reached = false
+	while not open.is_empty() and closed.size() < 32000:
+		open.sort_custom(func(a,b): return costs[a]+nodes[a].distance_to(destination) < costs[b]+nodes[b].distance_to(destination))
+		var at: Vector3i = open.pop_front()
+		if closed.has(at): continue
+		closed[at] = true
+		var current: Vector3 = nodes[at]
+		if Vector2(current.x-destination.x,current.z-destination.z).length() < 0.35 and absf(current.y-destination.y) < 0.6: found = at; reached = true; break
+		for step: Vector3i in [Vector3i(1,0,0),Vector3i(-1,0,0),Vector3i(0,1,0),Vector3i(0,-1,0)]:
+			var next: Vector3i = at+step
+			if absi(next.x) > 150 or absi(next.y) > 150: continue
+			var point: Vector3 = walking.sample(Vector3(origin.x+next.x*0.2,current.y-0.92,origin.z+next.y*0.2),excluded)
+			if not point.is_finite() or absf(point.y-current.y) > 0.5: continue
+			next.z = roundi(point.y/0.4)
+			var cost: float = costs[at]+point.distance_to(current)
+			if closed.has(next) or (costs.has(next) and costs[next] <= cost): continue
+			nodes[next] = point; costs[next] = cost; parents[next] = at; open.append(next)
+	var path = []
+	if reached:
+		while found != first: path.push_front(nodes[found]); found = parents[found]
+	h.observations.focused_route = {"expanded":closed.size(),"samples":nodes.size(),"points":path.size(),"from":origin,"destination":destination}
+	return path

@@ -25,6 +25,11 @@ var _death_position := Vector3.ZERO
 var cosmetic_offset := Vector3.ZERO
 var _landing_offset := 0.0
 
+## Actual resolved gameplay view; the independent map camera never reaches here.
+func automap_context(scope: String) -> Dictionary:
+	if scope != input.core.snapshot().session or not is_instance_valid(camera): return {"ok":false}
+	return {"ok":true,"eye":camera.global_position-cosmetic_offset,"forward":-camera.global_basis.z,"right":camera.global_basis.x}
+
 ## Add support yaw to the actual retained facing; pending look remains additive.
 func carry_yaw(session: String, radians: float) -> bool:
 	if session != input.core.snapshot().session or not input.core.gates.simulation() or not is_finite(radians) or absf(radians) > PI: return false

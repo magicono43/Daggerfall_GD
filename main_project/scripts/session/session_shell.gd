@@ -54,7 +54,21 @@ var rest_view: Control
 var status_view: Control
 var character_view: Control
 var spellbook_view: Control
+var automap_view: Control
 var player_magic_input: RefCounted
+func open_automap(stock_fallback := false) -> Dictionary:
+	if automap_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
+	var read: Dictionary = core.automap.profile()
+	if not read.ok: return read
+	var selected: String = "stock.automap-v1" if stock_fallback else read.value.view
+	if automap_view.get_meta("provider","") != selected:
+		var made: Dictionary = host.controller.providers.automap_views.create(selected)
+		if not made.ok:
+			windows.open("automap-view-recovery",core.snapshot().session,{"provider":selected}); schedule_render()
+			return {"ok":false,"kind":"view_unavailable","reason":"Automap replacement failed. Choose built-in view or Cancel."}
+		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
+		automap_view.free(); automap_view = made.view
+	return automap_view.open()
 func open_spellbook(stock_fallback := false) -> Dictionary:
 	if spellbook_view.active() or core.magic.definitions == null: return {"ok":false,"kind":"unavailable","reason":"Magic selector is unavailable."}
 	var read: Dictionary = core.magic.definitions.query("ui.spellbook","profiles","default")
@@ -798,6 +812,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
 		schedule_render())
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
+	core.automap.bind_view(view)
 	action_input.pointer_guard = Callable(view,"_pointer_allowed")
 	var composition: Node = host.controller.providers.get("view_composition")
 	if is_instance_valid(composition):
@@ -828,6 +843,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	character_view.bind(self); character_view.set_meta("provider","stock.character-v1"); host.add_child(character_view)
 	spellbook_view = preload("res://scripts/ui/spellbook_view.gd").new()
 	spellbook_view.bind(self); spellbook_view.set_meta("provider","stock.spellbook-v1"); host.add_child(spellbook_view)
+	automap_view = preload("res://scripts/ui/automap_view.gd").new()
+	automap_view.bind(self); automap_view.set_meta("provider","stock.automap-v1"); host.add_child(automap_view)
 	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
 	player_magic_input = preload("res://scripts/input/player_magic_input.gd").new(self)
 	gameplay_hud = preload("res://scripts/ui/gameplay_hud.gd").new()
@@ -1121,6 +1138,7 @@ func dispose() -> void:
 	if is_instance_valid(status_view): status_view.free()
 	if is_instance_valid(character_view): character_view.free()
 	if is_instance_valid(spellbook_view): spellbook_view.free()
+	if is_instance_valid(automap_view): automap_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
 	if is_instance_valid(placement): placement.free()
@@ -1232,6 +1250,9 @@ func deliver_input() -> Array[Dictionary]:
 			elif selected.action == "spellbook":
 				var opened: Dictionary = open_spellbook()
 				message = "" if opened.ok else opened.get("reason","Spellbook is unavailable.")
+			elif selected.action == "automap":
+				var opened: Dictionary = open_automap()
+				message = "" if opened.ok else opened.get("reason","Automap is unavailable.")
 			elif selected.action == "quicksave": quicksave()
 			elif selected.action == "quickload": quickload()
 			elif selected.action == "rest":
@@ -1248,6 +1269,7 @@ func options() -> void:
 	var top := windows.top()
 	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
+	if top.get("window") in ["automap","automap-child"] and not core.busy(): automap_view.back(); return
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
 	if top.get("window") == "character-sheet" and not core.busy(): character_view.back(); return
@@ -1291,8 +1313,8 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook"] or not core.busy()):
-		if windows.top().window in ["rest-blocked","status-info","spellbook"] and backdrop != null: backdrop.visible = false
+	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook","automap","automap-child"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook","automap","automap-child"] or not core.busy()):
+		if windows.top().window in ["rest-blocked","status-info","spellbook","automap","automap-child"] and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
 		return
@@ -1499,6 +1521,10 @@ func render() -> void:
 		elif top.window == "spellbook-view-recovery":
 			host.label("The selected Spellbook view is unavailable.")
 			host.button("Use built-in Spellbook for this opening",func(): windows.close(top.id,true); open_spellbook(true); schedule_render())
+			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
+		elif top.window == "automap-view-recovery":
+			host.label("Automap replacement is unavailable. Repair the selected view or choose the built-in view for this opening.")
+			host.button("Use built-in Automap for this opening",func(): windows.close(top.id,true); open_automap(true); schedule_render())
 			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
 		elif top.window == "status-view-recovery":
 			host.label("Status view unavailable: "+_status_failed_provider)

@@ -37,6 +37,9 @@ var character_views := preload("res://scripts/ui/character_sheet_views.gd").new(
 var magic_data: RefCounted
 var spellbook_views := preload("res://scripts/ui/spellbook_views.gd").new()
 var spellbook_art: RefCounted
+var automap_views := preload("res://scripts/ui/automap_views.gd").new()
+var automap_art: RefCounted
+var automap_data: RefCounted
 var save_publication_text := false # Enabled by ordinary composition before DATA registration.
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
@@ -80,6 +83,8 @@ func _init() -> void:
 	var hud_data := preload("res://scripts/data/hud_profiles.gd").new()
 	hud_data.views = hud_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(hud_data,"",[])
+	automap_data = preload("res://scripts/data/automap_profile.gd").new(); automap_data.views = automap_views
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(automap_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/local_audio_policy.gd").new(),"",[])
 	view_composition.definitions = definitions
 	view_composition.classic = classic
@@ -254,6 +259,10 @@ func stage_hud_view(provider: String, version: String, factory: Callable) -> Dic
 	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
 	return hud_views.stage(provider,version,factory)
 
+func stage_automap_view(provider: String, version: String, factory: Callable) -> Dictionary:
+	if not definitions.registration_open(): return {"ok":false,"kind":"registration_closed"}
+	return automap_views.stage(provider,version,factory)
+
 func enable_actor_inputs() -> Dictionary:
 	var candidate := preload("res://scripts/data/actor_inputs.gd").new()
 	candidate.classic = classic
@@ -264,6 +273,10 @@ func enable_media_replacements() -> Dictionary:
 	var registered := register_content_adapter(candidate,"",[])
 	if registered.ok:
 		media = candidate
+		automap_data.media = candidate
+		automap_art = preload("res://scripts/av/automap_art.gd").new()
+		var automap_registered: Dictionary = automap_art.declare(self)
+		if not automap_registered.ok: return automap_registered
 		if spell_cues != null: spell_cues.media = candidate
 		if spell_icons != null: spell_icons.media = candidate
 		if layouts != null: layouts.media = candidate
@@ -365,6 +378,8 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if not character.ok: return character
 	var spellbook: Dictionary = spellbook_views.prepare(mods)
 	if not spellbook.ok: return spellbook
+	var automap: Dictionary = automap_views.prepare(mods)
+	if not automap.ok: return automap
 	if magic_data != null:
 		var magic: Dictionary = magic_data.prepare_providers(mods)
 		if not magic.ok: return magic
@@ -446,6 +461,8 @@ func dispose() -> void:
 	if character_art != null: character_art.dispose()
 	character_views.dispose()
 	spellbook_views.dispose()
+	automap_views.dispose()
+	if automap_art != null: automap_art.dispose()
 	if spellbook_art != null: spellbook_art.dispose()
 	if magic_data != null: magic_data.dispose()
 	if spell_icons != null: spell_icons.dispose()

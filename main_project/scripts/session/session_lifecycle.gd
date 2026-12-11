@@ -31,6 +31,7 @@ var saves: RefCounted
 var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
+var automap: RefCounted # LOC owns character knowledge; UI receives disclosure only.
 var _save_capture := false
 var _enemy_requesters := {}
 var _fresh_enemy_ticket := {}
@@ -177,6 +178,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	completion = preload("res://scripts/save/completion.gd").new(self)
 	world = preload("res://scripts/world/local_session.gd").new(self)
 	retiring.connect(world.retire_scope)
+	automap = preload("res://scripts/loc/automap.gd").new(self)
+	retiring.connect(automap.retire)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	gates.changed.connect(func(): _calendar_eligibility += 1)

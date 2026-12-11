@@ -1,3 +1,22 @@
+**Bounded PH dungeon automap implemented, 2026-12-10:** Ordinary Explore PH now
+provides occluded exploration-earned map geometry, DFU-referenced controls/modes,
+notes, remembered-map policy and native knowledge restore. The assigned mod review
+includes repairs. See the [execution/source/review ledger](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md)
+and [owner contract](../../main_project/scripts/loc/AUTOMAP.md). Human usability
+and appearance review, actual PH-21 departure/reset and a qualified authored
+teleporter remain open. No whole PH-17, parent/joint/milestone acceptance or
+comprehensive/export authorization is implied; older missing-map descriptions
+retain their original scope.
+
+**PH-17 Dungeon Automap handoff prepared, 2026-12-10:** The user requested the
+[function/UI assignment](handoffs/IMP-026-PH-DUNGEON-AUTOMAP-PROMPT.md), with heavy
+DFU code reference and a concluding mod support review including repairs. It
+assigns exploration-earned dungeon geometry, map controls, notes, retention and
+native SAVE through ordinary Explore PH. Full exterior/world maps, real exit/reset
+and authored-teleporter integrations remain outside this bounded delivery.
+Preparation delivers documentation only; implementation, runtime checks, human
+review and PH-17/parent/milestone acceptance remain open.
+
 **PH-05/06 bounded throne/lift implemented, 2026-12-10:** Ordinary Explore now
 activates the original lever, plate and throne through one LOC/MOVE clock with
 real carriage, collision, upper landing access, positioned sound and supported

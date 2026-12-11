@@ -146,3 +146,23 @@ Current NPC pose/cursor joins remain required without completed motion receipts.
 Ordinary ongoing or blocked source travel is distinct from uncertain technical
 work, which continues to gate capture. This extension supplies no parent/milestone
 acceptance, old-save migration or comprehensive/export authorization.
+
+## Dungeon automap completion extension — 2026-12-10
+
+The local profile now requires `base/automap` / `automap-native-v1`. Playable reveal
+waits for LOC knowledge hydration and its exact replacement layout/visit link.
+Readiness itself creates no discovery, recency update or current-visit reset.
+Independent load/focus/pause holds remain owned by their requesters. The map opens
+at fresh player-centered camera defaults; no saved UI camera/draft is restored.
+Committed notes and compatible discovery/highlights/order come from LOC facts.
+
+Mechanism target registration requires the interaction owner's scope to match
+the live replacement LOC scope. LOC can become live before interaction hydration;
+the target synchronizer retries that early attempt rather than retaining empty
+or outgoing-session targets. The automap cold-reader assertion and actual saved
+upper-door continuation cover this discovered ordering defect.
+
+The [automap execution ledger](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md)
+records stock native and independent cold-reader evidence and rejection scope.
+Other owner readiness, real departure/reset/teleporter providers, parent and
+milestone acceptance and comprehensive/export authorization remain unchanged.

@@ -1,0 +1,33 @@
+{
+  "domain":"loc.automap","path":"profiles","operation":"add",
+  "entries":[{"id":"default","value":{
+    "schema":"automap-profile-v1","view":"stock.automap-v1","background":"stone",
+    "mode_labels":{"cutout":"Cutout","wireframe":"Wireframe","transparent":"Transparent"},
+    "scan":{"range_m":18,"down_m":4,"interval_s":0.25,"protection_m":0.04},
+    "retention":{"cap":5,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
+    "notes":{"max_chars":500},
+    "camera":{"distance_m":18,"minimum_m":2,"maximum_m":180,"pitch_deg":55,"pan_mps":14,"rotate_dps":65,"height_mps":8,"slice_bias_m":2.0},
+    "controls":{"compass":[3,172,73,17],"grid":[78,171,27,19],"forward":[105,171,21,19],"backward":[126,171,21,19],"left":[149,171,21,19],"right":[170,171,21,19],"rotate_left":[193,171,21,19],"rotate_right":[214,171,21,19],"up":[237,171,21,19],"down":[258,171,21,19],"exit":[281,171,37,19],"mode":[152,3,49,11],"note":[203,3,34,11],"inspect":[239,3,39,11],"help":[280,3,36,11]},
+    "labels":{"compass":"Recenter","grid":"Top / 3D","forward":"Forward","backward":"Back","left":"Left","right":"Right","rotate_left":"Rotate left","rotate_right":"Rotate right","up":"Raise","down":"Lower","exit":"Exit","mode":"Cutout","note":"Notes","inspect":"Inspect","help":"Help"},
+    "help":{
+      "compass":"Left click: focus player. Right click: reset view, slice and pivot. Home: recenter. Red arrow: player/facing. Blue cross: rotation pivot. Notes appear only on disclosed geometry.",
+      "grid":"Left click: switch top / 3D view. Right click: reset rotation pivot to player. Wheel over this button: change 3D perspective. G: switch view.",
+      "forward":"Hold left button: pan forward. Hold right button: move rotation pivot forward. Arrow keys: pan. Shift + arrows: move pivot.",
+      "backward":"Hold left button: pan backward. Hold right button: move rotation pivot backward. Arrow keys: pan. Shift + arrows: move pivot.",
+      "left":"Hold left button: pan left. Hold right button: move rotation pivot left. Drag left button on map to pan.",
+      "right":"Hold left button: pan right. Hold right button: move rotation pivot right. Shift + arrows: move pivot.",
+      "rotate_left":"Hold left button: orbit dungeon left around pivot. Hold right button: turn camera left around its viewpoint. Q / E: orbit. Shift + Q / E: turn camera.",
+      "rotate_right":"Hold left button: orbit dungeon right around pivot. Hold right button: turn camera right around its viewpoint. Drag right button on map to orbit and tilt.",
+      "up":"Hold left button: raise viewpoint. Hold right button: raise slice ceiling. Page Up / Down: height. [ / ]: slice. Middle drag: slice.",
+      "down":"Hold left button: lower viewpoint. Hold right button: lower slice ceiling. Cutout, wireframe and transparent modes show only earned geometry.",
+      "exit":"Close map. Escape / the remapped Automap action: Back. Closing fully resets the camera; returning from a note keeps the view.",
+      "mode":"Cycle Cutout / Wireframe / Transparent. R: cycle. Current visit: solid texture and edges. Prior visits: grayscale with diagonal hatching. No mode reveals unexplored geometry.",
+      "note":"Double-click disclosed geometry to add/edit a note. Double right-click a note to remove it. N: edit selection; otherwise browse your notes, including unresolved text. Cancel discards the draft.",
+      "inspect":"Select a disclosed surface or note. I: inspect. Tab: control focus. Controller X switches map/control focus; D-pad pans map or navigates controls. Shoulders cycle disclosed surfaces on map; Y inspects, Confirm opens a note. On controls, hold Confirm for primary or shoulder for secondary action. Triggers zoom. No inspection grants discovery.",
+      "help":"Mouse wheel: zoom. Left drag: pan. Right drag: orbit/tilt. Middle drag: slice. Double right-click surface: set pivot. Double middle-click: center selected point. Keyboard shortcuts shown here follow the published map profile."
+    },
+    "keys":{"forward":4194320,"backward":4194322,"left":4194319,"right":4194321,"rotate_left":81,"rotate_right":69,"up":4194323,"down":4194324,"slice_up":93,"slice_down":91,"zoom_in":61,"zoom_out":45,"grid":71,"recenter":4194317,"mode":82,"note":78,"inspect":73,"help":72},
+    "colors":{"background":"282c30","current":"e1c69c","prior":"a6a6a6","player":"ff5b3c","pivot":"69a9ff","note":"ffc64c","ink":"f4e7af"},
+    "art":{"frame":"automap.frame","grid":"automap.grid","compass":"hud.compass","compass_strip":"hud.compass-strip"}
+  }}]
+}

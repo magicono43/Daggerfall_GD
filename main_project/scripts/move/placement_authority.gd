@@ -621,6 +621,12 @@ func ground_context(scope: String) -> Dictionary:
 	if typeof(ready.get("ok")) != TYPE_BOOL or not ready.ok: return {"ok":false,"reason":"Current collision geometry unavailable."}
 	return {"ok":true,"position":_actor.position,"velocity":_actor.velocity,"serial":_serial,"ticket":_state.ticket.duplicate(true),"physical":_state.physical.duplicate(true)}
 
+## Read-only committed physical pose and exact self-exclusion for LOC scans.
+func automap_context(scope: String, ticket: Dictionary) -> Dictionary:
+	if scope != _actor_scope or not is_instance_valid(_actor) or ticket != _state.get("ticket") or not assembly.geometry_context(ticket).get("ok",false): return {"ok":false}
+	var excluded: Array[RID] = [_actor.get_rid()]
+	return {"ok":true,"position":_actor.global_position,"excluded":excluded}
+
 ## Ordinary placement: 0.30 x 0.08 x 0.30 m directly below the player,
 ## at most 1 m down from 0.30 m above the feet. Never relocate laterally.
 func prepare_ground_pile(owner: Object, scope: String) -> Dictionary:

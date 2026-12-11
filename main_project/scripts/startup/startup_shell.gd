@@ -551,6 +551,10 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
+	if session_shell.automap_view != null and session_shell.automap_view.route(event):
+		session_shell.action_input.finish_consumed(event)
+		get_viewport().set_input_as_handled()
+		return
 	if session_shell.spellbook_view != null and session_shell.spellbook_view.route(event):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
@@ -590,6 +594,9 @@ func _physics_process(_delta: float) -> void:
 		if not session_shell.advance_calendar(_delta): return
 		if scheduled: session_shell.deliver_input()
 		if session_shell.ground != null: session_shell.ground.physics_step(_delta)
+		# Navigation acquires its input/simulation hold before exploration scans.
+		# A map-opening press cannot donate one extra disclosure frame.
+		session_shell.core.automap.advance(_delta)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
@@ -713,6 +720,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "turning-mod": script = "res://tests/ph_turning_mod_cases.gd"
 			if fixture.get("stage") in ["relevance-writer","relevance-reader","relevance-mod","relevance-definitions"]: script = "res://tests/ph_population_relevance_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
+		if fixture.get("fixture") == "ph-automap-v1": script = "res://tests/ph_automap_cases.gd"
 		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"
 		if fixture.get("fixture") == "ph-status-v1": script = "res://tests/ph_status_cases.gd"
 		if fixture.get("fixture") == "ph-character-v1": script = "res://tests/ph_character_sheet_cases.gd"
