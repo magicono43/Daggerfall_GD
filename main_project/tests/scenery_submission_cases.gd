@@ -1,6 +1,7 @@
 extends SceneTree
 ## Held images/native values compare with the former unconditional submission.
 const Billboards = preload("res://scripts/av/world_billboards.gd")
+const Reference = preload("res://tests/scenery_cpu_reference.gd")
 var checks := 0
 var failures := []
 var folder := "res://tests/.runs/scenery-submissions-"+str(Time.get_ticks_usec())
@@ -22,30 +23,6 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
 func profile(independent: bool, facing: String) -> Dictionary:
 	return {"schema":"world-presentation-v1","kind":"billboard","frames":[{"kind":"media","provider":"@loose","key":"red"},{"kind":"media","provider":"@loose","key":"blue"}],"durations":[0.1,0.3],"static_frame":-1,"phase":"independent","group":"","size":[0.8,0.8],"pivot":[0.4,0.6],"alpha":"blend" if independent else "cutout","facing":facing,"independent":independent,"shadows":false,"provenance":{"source":"Project-authored submission fixture"}}
-func reference_render(node: Node3D, camera: Vector3, camera_basis: Basis) -> void:
-	var camera_facing := camera_basis.orthonormalized()
-	var up: Vector3 = (node.global_basis.inverse()*Vector3.UP).normalized()
-	for id: String in node._instances:
-		var instance: Dictionary = node._instances[id]
-		var value: Dictionary = node._profiles[instance.profile].value
-		var frame: int = Billboards.frame(value,node.elapsed,id,instance.profile)
-		var position: Vector3 = instance.anchor-node._origin
-		if instance.path == "independent":
-			var sprite: Sprite3D = instance.sprite
-			sprite.position = position; sprite.visible = instance.visible
-			sprite.texture = instance.textures[frame]
-			var pixels := sprite.texture.get_size()
-			sprite.pixel_size = value.size[1]/pixels.y
-			sprite.scale = Vector3(value.size[0]/pixels.x/sprite.pixel_size,1,1)
-			sprite.offset = Vector2((0.5-value.pivot[0])*pixels.x,(value.pivot[1]-0.5)*pixels.y)
-		else:
-			var basis := camera_facing
-			if value.facing == "fixed-y":
-				var toward: Vector3 = camera-position; toward -= up*toward.dot(up)
-				basis = Basis.looking_at(-toward.normalized(),up) if toward.length_squared() > 0.000001 else Basis.IDENTITY
-			if not instance.visible: basis = basis.scaled(Vector3.ZERO)
-			instance.batch.multimesh.set_instance_transform(instance.index,Transform3D(basis,position))
-			instance.batch.multimesh.set_instance_custom_data(instance.index,Color(frame,0,0,1))
 func settle() -> void:
 	for index in 3: await process_frame
 	await RenderingServer.frame_post_draw
@@ -57,15 +34,31 @@ func compare(node: Node3D, viewport: SubViewport, camera: Camera3D, label: Strin
 		before[id] = [instance.sprite.position,instance.sprite.visible,instance.sprite.texture,instance.sprite.pixel_size,instance.sprite.scale,instance.sprite.offset] if instance.path == "independent" else [instance.batch.multimesh.get_instance_transform(instance.index),instance.batch.multimesh.get_instance_custom_data(instance.index)]
 	var image: Image
 	if DisplayServer.get_name() != "headless": await settle(); image = viewport.get_texture().get_image()
-	reference_render(node,camera.position,camera.basis)
+	var originals := Reference.install(node,camera.position,camera.basis)
 	for id: String in node._instances:
 		var instance: Dictionary = node._instances[id]
 		var after: Array = [instance.sprite.position,instance.sprite.visible,instance.sprite.texture,instance.sprite.pixel_size,instance.sprite.scale,instance.sprite.offset] if instance.path == "independent" else [instance.batch.multimesh.get_instance_transform(instance.index),instance.batch.multimesh.get_instance_custom_data(instance.index)]
 		check(label+" native values "+id,before[id],after)
 	if DisplayServer.get_name() != "headless":
 		await settle()
-		check(label+" exact held pixels",true,image.get_data() == viewport.get_texture().get_image().get_data())
-		image.save_png(folder.path_join("scenery-"+label+".png"))
+		var control := viewport.get_texture().get_image()
+		check(label+" nonempty readbacks",true,image != null and control != null and not image.is_empty() and not control.is_empty())
+		if image != null and control != null and not image.is_empty() and not control.is_empty():
+			var painted := 0; var edge := 0; var differences := 0
+			for y in image.get_height():
+				for x in image.get_width():
+					var color := image.get_pixel(x,y)
+					if color.r > 0.7 or color.b > 0.7:
+						painted += 1
+						if x < 16: edge += 1
+					if color != control.get_pixel(x,y): differences += 1
+			check(label+" visible imagery",true,painted > 50)
+			if label.begins_with("edge"): check(label+" left edge visible",true,edge > 10)
+			check(label+" differing pixels",0,differences)
+			check(label+" exact held pixels",true,image.get_data() == control.get_data())
+			if differences: control.save_png(folder.path_join("control-"+label+".png"))
+			check(label+" capture",OK,image.save_png(folder.path_join("scenery-"+label+".png")))
+	Reference.restore(originals)
 func run() -> void:
 	var viewport := SubViewport.new(); viewport.size = Vector2i(320,200); viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(viewport)
 	var scene := Node3D.new(); viewport.add_child(scene)
@@ -81,7 +74,10 @@ func run() -> void:
 	var node := Billboards.new(); node.resources = resources; scene.add_child(node); node.set_process(false); node.begin("scenery-course"); node.measure_submissions = true
 	var placements := [{"id":"batch-a","profile":"batch","anchor":Vector3(-1,0,-3)},{"id":"batch-b","profile":"batch","anchor":Vector3(0,0,-4)},{"id":"sprite","profile":"sprite","anchor":Vector3(1,0,-3)},{"id":"camera","profile":"camera","anchor":Vector3(0,1,-3)}]
 	var prepared: Dictionary = node.prepare(placements,node.token()); check("real billboard preparation succeeds",true,prepared.ok)
-	check("real billboard commit succeeds",true,node.commit(prepared.token).ok)
+	if not prepared.ok: viewport.free(); quit(1); return
+	var committed: Dictionary = node.commit(prepared.token)
+	check("real billboard commit succeeds",true,committed.ok)
+	if not committed.ok: viewport.free(); quit(1); return
 	node.render(camera.position,camera.basis); node.render(camera.position,camera.basis)
 	check("unchanged draw submits no native values",{"positions":0,"visibility":0,"transforms":0,"frames":0},node.submission_counts)
 	await compare(node,viewport,camera,"initial")
@@ -91,10 +87,15 @@ func run() -> void:
 	check("camera motion does not resubmit independent anchors",0,node.submission_counts.positions)
 	await compare(node,viewport,camera,"camera")
 	camera.rotation.y += 0.2
+	node.render(camera.position,camera.basis)
+	check("yaw only changes full-facing batch",1,node.submission_counts.transforms)
+	camera.rotation.x -= 0.22
+	node.render(camera.position,camera.basis)
+	check("pitch only changes full-facing batch",1,node.submission_counts.transforms)
 	await compare(node,viewport,camera,"camera-basis")
 	scene.rotation.z = 0.1
 	node.render(camera.position,camera.basis)
-	check("changed world-up refreshes batch transforms",3,node.submission_counts.transforms)
+	check("changed world-up refreshes fixed transforms",2,node.submission_counts.transforms)
 	await compare(node,viewport,camera,"up")
 	node.set_culled("batch-a",true); node.set_culled("sprite",true); node.render(camera.position,camera.basis)
 	check("culling submits current visibility",1,node.submission_counts.visibility)
@@ -117,6 +118,40 @@ func run() -> void:
 	check("independent replacement succeeds",true,node.rebatch(true).ok)
 	check("all rebuilt independent anchors submitted",4,node.submission_counts.positions)
 	await compare(node,viewport,camera,"independent")
+	scene.transform = Transform3D.IDENTITY; camera.transform = Transform3D.IDENTITY
+	node.shift_origin(Vector3.ZERO)
+	var edge_profile := profile(false,"fixed-y")
+	edge_profile.size = [1.6,1.8]; edge_profile.pivot = [0.08,0.75]
+	edge_profile.static_frame = 1
+	resources.profiles.edge = edge_profile
+	var sync := profile(false,"fixed-y"); sync.phase = "synchronized"; sync.group = "shared"
+	resources.profiles.sync = sync
+	var fresh := [{"id":"edge","profile":"edge","anchor":Vector3(-3.9,0,-3)},{"id":"sync","profile":"sync","anchor":Vector3(0,0,-3)},placements[2]]
+	for preset in ["classic","smooth"]:
+		resources.selected = preset
+		prepared = node.prepare(fresh,node.token())
+		check("replacement ready "+preset,true,prepared.ok)
+		if not prepared.ok: viewport.free(); quit(1); return
+		committed = node.commit(prepared.token)
+		check("replacement installed "+preset,true,committed.ok)
+		if not committed.ok: viewport.free(); quit(1); return
+		node.elapsed = 0.099999
+		await compare(node,viewport,camera,"edge-"+preset)
+		check("static selected "+preset,1,node.projection("edge").frame)
+		check("before half-open boundary "+preset,0,node.projection("sync").frame)
+		node.set_culled("sync",true)
+		node.elapsed = 0.1
+		await compare(node,viewport,camera,"hidden-"+preset)
+		check("at half-open boundary "+preset,1,node.projection("sync").frame)
+		node.set_culled("sync",false)
+		await compare(node,viewport,camera,"boundary-"+preset)
+		node.render(Vector3(0,1,-3),Basis.IDENTITY)
+		check("vertical fallback "+preset,Basis.IDENTITY,node._instances.sync.batch.multimesh.get_instance_transform(0).basis)
+	node.child_entered_tree.connect(func(_node: Node): node.set_culled("sync",true),CONNECT_ONE_SHOT)
+	check("replacement with attachment callback commits",true,node.rebatch(false).ok)
+	check("culling during attachment reaches replacement",false,node._instances.sync.visible)
+	node.set_culled("sync",false)
+	node.render(camera.position,camera.basis)
 	var restored := [false]
 	var sprite: Sprite3D = node._instances.sprite.sprite
 	sprite.visibility_changed.connect(func():
@@ -127,7 +162,34 @@ func run() -> void:
 	node.render(camera.position,camera.basis)
 	check("next draw applies callback visibility",true,sprite.visible)
 	check("completed visibility work releases pending IDs",{},node._visibility_dirty)
-	node.set_culled("sprite",true)
+	# Rotated block at PH distances with an offset pivot. Distinct texels
+	# expose a change of sampling at oblique angles, even inside the cutout.
+	var detail := Image.create(64,64,false,Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			detail.set_pixel(x,y,Color.RED if (x+3*y)%5 < 2 else Color.BLUE)
+	resources.images.detail = detail
+	var high := profile(false,"fixed-y")
+	high.frames = [{"kind":"media","provider":"@loose","key":"detail"}]
+	high.static_frame = 0; high.durations = [0.25]
+	high.size = [2.3,1.8]; high.pivot = [0.28,0.84]
+	resources.profiles.detail = high
+	scene.position = Vector3(38.3,13.475,-7)
+	scene.rotation = Vector3(0.02,1.02,-0.08)
+	var detail_anchor := Vector3(-0.65,-0.33,-2.7)
+	for preset in ["classic","smooth"]:
+		resources.selected = preset
+		prepared = node.prepare([{"id":"poster","profile":"detail","anchor":detail_anchor}],node.token())
+		check("detail ready "+preset,true,prepared.ok)
+		if not prepared.ok: viewport.free(); quit(1); return
+		committed = node.commit(prepared.token)
+		check("detail installed "+preset,true,committed.ok)
+		if not committed.ok: viewport.free(); quit(1); return
+		for index in 4:
+			camera.position = Vector3(-0.15+0.127*index,0.24,-0.7+0.019*index)
+			camera.look_at(scene.to_global(detail_anchor+Vector3(0.35,0.61,0)))
+			await compare(node,viewport,camera,"detail-"+preset+str(index))
+	node.set_culled("poster",true)
 	node.retire_scope("scenery-course"); check("retirement releases submission diagnostics",{},node.submission_counts)
 	check("retirement releases unfinished visibility work",{},node._visibility_dirty)
 	viewport.free()

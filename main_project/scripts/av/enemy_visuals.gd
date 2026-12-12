@@ -294,65 +294,93 @@ func render() -> void:
 	if measure_process: modulation_updates = 0
 	var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 	if camera == null: return
+	var epoch := _binding_epoch
+	var generation := _generation
 	var poses := _poses()
-	for actor in instances:
+	if epoch != _binding_epoch or generation != _generation or instances.is_empty(): return
+	var casting: Object = core.casting
+	var stock_casting: bool = casting.get_script() == preload("res://scripts/magic/casting.gd")
+	for actor: String in instances:
 		var instance: Dictionary = instances[actor]
 		var pose: Dictionary = poses[actor]
 		var concealment: Dictionary = core.timed_effects.utility.concealment(actor)
-		var visible_now: bool = enabled and pose.ok and not concealment.invisibility
-		if instance.root.visible != visible_now: instance.root.visible = visible_now
+		if epoch != _binding_epoch or generation != _generation: return
+		var root: Node3D = instance.root
+		var sprite: Sprite3D = instance.sprite
+		var omitted: bool = pose.ok and instance.cue == "death" and instance.profile.value.death == "omit"
+		var visible_now: bool = enabled and pose.ok and not concealment.invisibility and not omitted
+		if root.visible != visible_now:
+			root.visible = visible_now
+			if epoch != _binding_epoch or generation != _generation: return
 		# Compare native Color values, including their float32 alpha precision.
 		# Keep current RGB and fresh concealment reads; unchanged ordinary actors
 		# must not resubmit the sprite color every draw.
-		var current_color: Color = instance.sprite.modulate
+		var current_color := sprite.modulate
 		var desired_color := current_color
 		desired_color.a = 0.3 if concealment.chameleon else 1.0
 		if current_color != desired_color:
-			instance.sprite.modulate = desired_color
+			sprite.modulate = desired_color
 			if measure_process: modulation_updates += 1
 		if not pose.ok: continue
 		var sole: Vector3 = pose.position-Vector3.UP*float(pose.shape.height)*0.5
-		if instance.root.global_position != sole: instance.root.global_position = sole
-		instance.overlay.visible = collision_overlay
+		if root.global_position != sole: root.global_position = sole
+		var overlay: MeshInstance3D = instance.overlay
+		if overlay.visible != collision_overlay:
+			overlay.visible = collision_overlay
+			if epoch != _binding_epoch or generation != _generation: return
 		if collision_overlay:
-			instance.overlay.mesh.radius = pose.shape.radius; instance.overlay.mesh.height = pose.shape.height
-			instance.overlay.position.y = float(pose.shape.height)*0.5
+			var capsule: CapsuleMesh = overlay.mesh
+			if capsule.radius != pose.shape.radius: capsule.radius = pose.shape.radius
+			if capsule.height != pose.shape.height: capsule.height = pose.shape.height
+			var center := Vector3(0,float(pose.shape.height)*0.5,0)
+			if overlay.position != center: overlay.position = center
+		var states: Dictionary = instance.profile.value.states
 		var attack: Dictionary = core.combat.presentation(_scope,actor)
+		if epoch != _binding_epoch or generation != _generation: return
 		var state: String = "attack" if attack.get("active",false) else instance.state
-		var cast: Dictionary = core.casting.presentation(actor)
-		if cast.get("visible",false):
-			attack = cast.cast
-			state = "cast" if instance.profile.value.states.has("cast") else "attack"
+		var cast: Dictionary
+		if stock_casting:
+			cast = casting.sprite_timing(_scope,actor)
+		else:
+			var custom: Dictionary = core.casting.presentation(actor)
+			if epoch != _binding_epoch or generation != _generation: return
+			cast = custom.cast if custom.get("visible",false) else {}
+		if not cast.is_empty():
+			attack = cast
+			state = "cast" if states.has("cast") else "attack"
 		var bow: Dictionary = core.enemy_spells.bow_presentation(_scope,actor)
+		if epoch != _binding_epoch or generation != _generation: return
 		if bow.get("active",false):
 			attack = bow
-			state = "bow" if instance.profile.value.states.has("bow") else "attack"
+			state = "bow" if states.has("bow") else "attack"
 		var living_state := state
 		if not instance.cue.is_empty(): state = instance.cue
 		# Classic hurt frames include baked-in blood. Without an authored clean
 		# alternative use the ordinary living pose; keep attack timing/priority.
 		if state == "hurt" and preferences != null and not preferences.value(preferences.BLOOD) and instance.profile.value.get("hurt_blood",true): state = living_state
-		if state == "death" and instance.profile.value.death == "omit": instance.root.hide(); continue
-		var value: Dictionary = instance.profile.value.states[state]
+		if epoch != _binding_epoch or generation != _generation: return
+		if omitted: continue
+		var value: Dictionary = states[state]
 		var direction := orientation(pose.forward,camera.global_position-pose.position)
 		var sequence: Dictionary = value.directions[direction]
 		var phase: float = instance.phase
 		if state in ["hurt","death"]: phase = minf(0.999999,float(instance.cue_ns)/1e9*float(value.fps)/value.directions[0].images.size())
 		var index := frame_index(sequence,state,phase,attack)
 		var id: String = sequence.images[index]
-		var image: Dictionary = instance.profile.images[id]
-		var sprite: Sprite3D = instance.sprite
-		# Image geometry is immutable within this visual binding. Do not submit
-		# the same texture/mesh properties for every sleeping resident each draw.
-		if instance.image != id or instance.direction != direction:
-			sprite.texture = image.texture; sprite.flip_h = sequence.mirror
+		# Size and pivot belong to the image ID, mirror to the sequence. Even
+		# the same image in the same sector can flip on a state transition.
+		instance.direction = direction
+		if instance.image != id or sprite.flip_h != sequence.mirror:
+			var image: Dictionary = instance.profile.images[id]
+			if sprite.texture != image.texture: sprite.texture = image.texture
+			if sprite.flip_h != sequence.mirror: sprite.flip_h = sequence.mirror
 			var pixels: Vector2 = image.texture.get_size()
 			sprite.pixel_size = image.size.y/pixels.y*float(instance.profile.value.scale)
 			sprite.scale = Vector3(image.size.x/pixels.x/(image.size.y/pixels.y),1,1)
 			var pivot: Vector2 = image.pivot
 			if sequence.mirror: pivot.x = 1.0-pivot.x
 			sprite.offset = Vector2((0.5-pivot.x)*pixels.x,(pivot.y-0.5)*pixels.y)
-		instance.direction = direction; instance.image = id
+			instance.image = id
 
 func release_cue(owner: Object, actor: String, id: String) -> void:
 	if _cue_provider != null and _cue_provider.get_ref() == owner and instances.has(actor):

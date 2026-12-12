@@ -1,3 +1,11 @@
+**PH enemy sprites and scenery, 2026-12-12.** On the 60 Hz five-rat
+course, script work averaged 3.021 ms per draw before, 2.749 with enemy
+changes and 2.435 with CPU scenery changes. The GPU prototype changed
+Enhanced pixels and was removed. Fixed gameplay, RNG and settled activity
+matched exactly. Due physics p95 remains above one step. See the
+[comparisons and review route](evidence/PH-SPRITE-BILLBOARD-2026-12-12.md).
+Human review, PH and joint gates remain open.
+
 **PH HUD refresh, 2026-12-12.** The two presenters and canvas draw took
 1.000 → 0.392 ms per profiled draw. Seven empty disclosure revisions now
 cause zero control rebuilds. On the unprofiled 60 Hz five-rat course, script

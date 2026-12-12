@@ -17,6 +17,7 @@ func concealment(actor: String) -> Dictionary:
 	var flags := {"invisibility":false,"chameleon":false}
 	var t: RefCounted = _timed.get_ref()
 	var records: Dictionary = t._states.get(actor,{})
+	if records.is_empty(): return flags
 	for id: String in t.effective_ids(records):
 		var action: String = records[id].model.action
 		if flags.has(action): flags[action] = true

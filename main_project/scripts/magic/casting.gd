@@ -558,12 +558,20 @@ func _fly(id: String, ns: int) -> Dictionary:
 		if not expired.get("ok",false): return fail("expiry_recovery","Released flight expiry cleanup remains unfinished.")
 		_flights.erase(id)
 	return {"ok":true}
-func presentation(actor: String) -> Dictionary:
-	var cast: Dictionary = _casts.get(actor,{})
+static func _presentation_timing(cast: Dictionary) -> Dictionary:
 	var timing := {}
 	for key in ["id","phase","elapsed_ns","windup_ns","recovery_ns"]:
 		if cast.has(key): timing[key] = cast[key]
-	return {"visible":not cast.is_empty(),"session":_scope,"cast":timing,"policy":_policy.get("hands",{}).get(cast.get("selection",{}).get("settings",{}).get("element",""),{}).duplicate(true)}
+	return timing
+
+## Detached current timeline for world sprites. Hand policy is first-person only.
+func sprite_timing(scope: String, actor: String) -> Dictionary:
+	if scope != _scope or not _casts.has(actor): return {}
+	return _presentation_timing(_casts[actor])
+
+func presentation(actor: String) -> Dictionary:
+	var cast: Dictionary = _casts.get(actor,{})
+	return {"visible":not cast.is_empty(),"session":_scope,"cast":_presentation_timing(cast),"policy":_policy.get("hands",{}).get(cast.get("selection",{}).get("settings",{}).get("element",""),{}).duplicate(true)}
 func native_state() -> Dictionary:
 	var p := {"schema":"magic-casting-native-v2","serial":_serial,"ready":_ready.duplicate(true),"casts":_casts.duplicate(true),"last":_last.duplicate(true),"flights":_flights.duplicate(true),"receiver":_receiver_id if not _ready.is_empty() or not _casts.is_empty() or not _last.is_empty() or not _flights.is_empty() else ""}
 	for r: Dictionary in p.ready.values():

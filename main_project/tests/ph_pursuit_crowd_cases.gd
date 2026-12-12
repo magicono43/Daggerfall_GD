@@ -128,7 +128,13 @@ func population_gameplay() -> void:
 	if _frame_fixture.get("crowd_setup_only",false):
 		var visuals: Dictionary = shell.enemy_visuals.instances
 		var bodies: Dictionary = core.enemies.placement._bodies
-		check("crowd setup has a sprite for every physical actor",true,visuals.size() == bodies.size() and visuals.has_all(bodies.keys()))
+		var ready: bool = not bodies.is_empty() and visuals.size() == bodies.size() and visuals.has_all(bodies.keys())
+		check("crowd setup has a sprite for every physical actor",true,ready)
+		if not ready: return
+		if _frame_fixture.compare_world_rendering and DisplayServer.get_name() != "headless":
+			var comparison: Dictionary = await preload("res://tests/ph_billboard_probe.gd").compare(host,shell,sandbox)
+			observations.billboard_comparison = comparison
+			check("populated PH scenery agrees with CPU control",true,comparison.ok)
 		observations.setup_only = {"ready":core.snapshot().ready,"residents":core.enemies._actors.size(),"control":crowd_ai_control,"bodies":bodies.size(),"sprites":visuals.size()}
 		return
 	if stair_course: await equip_population_armor()

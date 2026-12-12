@@ -4,6 +4,26 @@
 
 # Classic enemy presentation — IMP-020 follow-up
 
+**PH sprite submission, 2026-12-12.** Each display draw reads the actual
+view, current MOVE snapshot and live concealment, including hidden actors
+and unavailable poses. MAGIC skips effect selection only when that actor's
+current records are empty. Stock casting supplies detached
+`sprite_timing(scope,actor)` without the first-person hand policy. Custom
+providers and subclasses keep their existing `presentation(actor)` contract.
+Melee, cast and bow use their own captured timelines in increasing priority.
+Hurt and death take precedence, with Blood Off falling back to the selected
+living state for blood-bearing hurt art. Omitted death stays hidden until
+replacement or the next applicable state. A draw invalidated by a provider
+retry or retirement cannot finish submitting the old sequence.
+
+AV compares the binding's current image ID and the native horizontal flip
+with the selected frame and sequence. One texture may back different sizes
+or pivots. Even one image and sector may require a new flip and reflected
+pivot on a state transition. Physical facing, phase, sole and enabled
+capsule shape remain live. No retained eligibility, action timeline or new
+SAVE state. Binding replacement and retirement drop submitted image state.
+See [the measured course](evidence/PH-SPRITE-BILLBOARD-2026-12-12.md).
+
 **Concealment submission follow-up, 2026-12-11:** Each draw still reads current
 MAGIC concealment and native color, preserving current RGB and immediate source
 changes. Native visibility and color are submitted only when changed. Desired

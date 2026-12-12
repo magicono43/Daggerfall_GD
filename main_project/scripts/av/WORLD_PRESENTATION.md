@@ -1,5 +1,26 @@
 # World presentation — IMP-024 Increment 1
 
+**PH scenery submission, 2026-12-12.** Each published AV binding indexes
+independent sprites, full-camera and fixed-Y batches, and loops grouped by
+profile and exact phase. Static selections are submitted on the first draw.
+Loops sample the shared gated elapsed time with the original Float64 half-open
+boundaries. Equal phases in one profile share that calculation. Changed frames
+reach all group members, even while hidden. The frame read by projection
+therefore stays current on reveal. This supersedes the December 7 description
+of per-placement sampling. Rebatching and presets inherit current visibility
+through attachment, detach pending work before native callbacks and initialize
+fresh buffers from current time. Failed preparation retains the previous view.
+Replacement and retirement release the indexes and current frame selections.
+SAVE reconstructs them with the new session's decorative epoch.
+
+Fixed-Y batches use camera position relative to each anchor and projected
+local world-up. A change in camera rotation alone needs no transform.
+Full-facing batches use the orthonormalized basis. Origin and pending
+visibility changes still submit the relevant transforms. Individual and
+blended sprites keep native facing. The GPU experiment changed Enhanced
+pixels, so the CPU bases and existing shader remain authoritative.
+See [comparisons and limits](../../../design_docs/development/evidence/PH-SPRITE-BILLBOARD-2026-12-12.md).
+
 **Opaque shader follow-up, 2026-12-07:** Classic/Enhanced atlas shader variants
 omit cutout discard code only when the resolved palette has no binary-alpha
 bindings. Cutout and blended/mixed palettes retain their exact per-binding

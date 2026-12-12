@@ -153,6 +153,23 @@ func population_reader() -> void:
 			check("cold exact "+key,true,actual[key].ok and Equal.equal_input(expected[key],actual[key].payload))
 			if not actual[key].ok: return
 		if not restored_movement(branch): return
+		# Before any eligible tick, presentation is rebuilt from the loaded
+		# bodies, placements and the current decorative epoch.
+		var av: Dictionary = preload("res://tests/enemy_visual_reference.gd").new().verify(shell.enemy_visuals)
+		observations.cold_sprites = av
+		check("cold current native sprites",true,av.ok and av.samples > 0 and av.samples == core.enemies.placement._bodies.size())
+		var bindings := 0
+		var matched := true
+		for view in host.find_children("*","Node3D",true,false):
+			if view.get_script() != preload("res://scripts/av/world_billboards.gd"): continue
+			for id in view._instances:
+				var projected: Dictionary = view.projection(id)
+				var profile: Dictionary = view._profiles[projected.profile].value
+				var index := preload("res://scripts/av/world_billboards.gd").frame(profile,view.elapsed,id,projected.profile)
+				matched = matched and projected.frame == index
+				bindings += 1
+		observations.cold_billboards = bindings
+		check("restored placement frames at the current clock",true,matched and bindings > 0)
 		var paused: int = core.gates.acquire("scheduler-observation",core.snapshot().session,["simulation","input"])
 		var elapsed: int = core.sensing._elapsed
 		await tick(1,1.0/60.0)

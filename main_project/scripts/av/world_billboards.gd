@@ -17,7 +17,11 @@ var _camera := Vector3(0,0,1)
 var _camera_basis := Basis.IDENTITY
 var measure_submissions := false # Focused diagnostics; latest draw only, no SAVE.
 var submission_counts := {}
-var _submitted_view := [] # Last camera/up/origin inputs, released with bindings.
+var _submitted_view := [] # Last local up/origin, released with bindings.
+var _fixed: Array[Dictionary] = []
+var _full: Array[Dictionary] = []
+var _sprites: Array[Dictionary] = []
+var _loops: Array[Dictionary] = []
 var _visibility_dirty := {} # Pending current visibility only; consumed by render.
 func begin(session: String) -> void:
 	retire_scope(scope)
@@ -29,6 +33,7 @@ func retire_scope(session: String) -> void:
 	_root = null; scope = ""; elapsed = 0.0
 	submission_counts.clear()
 	_submitted_view.clear()
+	_fixed.clear(); _full.clear(); _sprites.clear(); _loops.clear()
 	_visibility_dirty.clear()
 func token() -> Dictionary: return {"instance":get_instance_id(),"session":scope,"generation":_generation,"settings":resources.token()}
 static func offset(id: String, profile: String, count: int) -> int:
@@ -98,39 +103,45 @@ func commit(expected: Dictionary, independent := false) -> Dictionary:
 	if expected != token() or not is_instance_valid(candidate.root):
 		if is_instance_valid(candidate.root): candidate.root.free()
 		return {"ok":false,"kind":"stale_presentation"}
-	var old := _root
-	_root = candidate.root; _instances = candidate.instances; _profiles = _prepared.profiles; _batches = candidate.batches
-	_submitted_view = []; _visibility_dirty.clear()
-	render(_camera,_camera_basis)
-	_root.visible = true
-	if is_instance_valid(old): old.free()
+	_profiles = _prepared.profiles
+	_publish(candidate,is_same(_instances,_prepared.instances))
 	_prepared.clear(); _generation += 1; _last_preset = resources.selected
 	resources.track_billboards(self)
 	return {"ok":true}
 func preview_preset(preset: Dictionary) -> Dictionary:
 	return build(_instances,_profiles,false,preset)
 func publish_preset(candidate: Dictionary, id: String) -> void:
+	_last_preset = id; _generation += 1
+	_publish(candidate,true)
+
+func _publish(candidate: Dictionary, replacing_view: bool) -> void:
+	# A tree-entry callback may have changed visibility after preparation.
+	# Preserve it for the same placements on preset changes and rebatching.
+	if replacing_view:
+		for id in candidate.instances: candidate.instances[id].visible = _instances[id].visible
 	var old := _root
 	_root = candidate.root; _instances = candidate.instances; _batches = candidate.batches
 	_submitted_view = []; _visibility_dirty.clear()
-	_last_preset = id; _generation += 1
+	_index_bindings()
 	render(_camera,_camera_basis)
 	_root.visible = true
 	if is_instance_valid(old): old.free()
 func build(instances: Dictionary, profiles: Dictionary, force_independent: bool, selected_preset: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
-	var result := instances.duplicate(true)
+	var result := {}
 	var batches := {}
 	var counts := {}
 	for instance in instances.values(): counts[instance.profile] = int(counts.get(instance.profile,0))+1
 	var preset: Dictionary = {"ok":true,"value":selected_preset} if not selected_preset.is_empty() else resources.definition(resources.selected,"preset")
 	if not preset.ok: root.free(); return preset
-	for id in result:
-		var instance: Dictionary = result[id]
+	for id in instances:
+		# Rebuild from the logical placement alone, never old GPU/node handles.
+		var placement: Dictionary = instances[id]
+		var instance := {"profile":placement.profile,"anchor":placement.anchor,"visible":placement.visible,"frame":0}
+		result[id] = instance
 		var profile: Dictionary = profiles[instance.profile]
 		var value: Dictionary = profile.value
 		instance.frame_clock = frame_clock(value,id,instance.profile)
-		instance.drawn_frame = -1
 		var independent: bool = force_independent or value.independent or value.alpha == "blend"
 		if independent:
 			var sprite := Sprite3D.new()
@@ -168,6 +179,7 @@ func build(instances: Dictionary, profiles: Dictionary, force_independent: bool,
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if value.shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				batches[instance.profile] = {"node":node,"next":0}
 			instance.batch = batches[instance.profile].node; instance.index = batches[instance.profile].next; instance.path = "batch"
+			instance.multi = instance.batch.multimesh
 			batches[instance.profile].next += 1
 	return {"ok":true,"root":root,"instances":result,"batches":batches}
 func rebatch(independent: bool) -> Dictionary:
@@ -190,55 +202,94 @@ func advance(seconds: float) -> bool:
 	if gates != null and (not gates.simulation() or not gates.presentation()): return false
 	elapsed += seconds
 	return true
+# Only the current binding owns these lists. Group equal clocks by profile and
+# exact phase so independent placement offsets still use the original timeline.
+func _index_bindings() -> void:
+	_fixed.clear(); _full.clear(); _sprites.clear(); _loops.clear()
+	var groups := {}
+	for instance: Dictionary in _instances.values():
+		if instance.path == "independent": _sprites.append(instance)
+		elif _profiles[instance.profile].value.facing == "fixed-y": _fixed.append(instance)
+		else: _full.append(instance)
+		var clock: Dictionary = instance.frame_clock
+		if clock.static >= 0: continue
+		var key := [instance.profile,clock.phase]
+		if not groups.has(key):
+			var group := {"clock":clock,"frame":-1,"members":[]}
+			groups[key] = group
+			_loops.append(group)
+		groups[key].members.append(instance)
+
+func _submit_frame(instance: Dictionary, index: int) -> void:
+	instance.frame = index
+	if instance.path == "independent":
+		var value: Dictionary = _profiles[instance.profile].value
+		var sprite: Sprite3D = instance.sprite
+		sprite.texture = instance.textures[index]
+		var pixels := sprite.texture.get_size()
+		sprite.pixel_size = value.size[1]/pixels.y
+		sprite.scale = Vector3(value.size[0]/pixels.x/sprite.pixel_size,1,1)
+		sprite.offset = Vector2((0.5-value.pivot[0])*pixels.x,(value.pivot[1]-0.5)*pixels.y)
+	else:
+		instance.multi.set_instance_custom_data(instance.index,Color(index,0,0,1))
+	if measure_submissions: submission_counts.frames += 1
+
+func _face_fixed(instance: Dictionary, camera: Vector3, up: Vector3) -> void:
+	var position: Vector3 = instance.anchor-_origin
+	var toward := camera-position
+	toward -= up*toward.dot(up)
+	var basis := Basis.looking_at(-toward.normalized(),up) if toward.length_squared() > 0.000001 else Basis.IDENTITY
+	if not instance.visible: basis = basis.scaled(Vector3.ZERO)
+	var multi: MultiMesh = instance.multi
+	multi.set_instance_transform(instance.index,Transform3D(basis,position))
+	if measure_submissions: submission_counts.transforms += 1
+
+func _face_camera(instance: Dictionary, facing: Basis) -> void:
+	if not instance.visible: facing = facing.scaled(Vector3.ZERO)
+	instance.multi.set_instance_transform(instance.index,Transform3D(facing,instance.anchor-_origin))
+	if measure_submissions: submission_counts.transforms += 1
+
 func render(camera: Vector3, camera_basis: Basis) -> void:
 	if measure_submissions: submission_counts = {"positions":0,"visibility":0,"transforms":0,"frames":0}
+	var first := _submitted_view.is_empty()
+	var up := (global_basis.inverse()*Vector3.UP).normalized() if not _fixed.is_empty() and is_inside_tree() else Vector3.UP
+	var moved: bool = first or _submitted_view[1] != _origin
+	var fixed_changed: bool = moved or _camera != camera or _submitted_view[0] != up
+	var full_changed := moved or _camera_basis != camera_basis
 	_camera = camera; _camera_basis = camera_basis
-	var camera_facing := camera_basis.orthonormalized()
-	var up := (global_basis.inverse()*Vector3.UP).normalized() if is_inside_tree() else Vector3.UP
-	var view := [camera,camera_basis,up,_origin]
-	var first_draw := _submitted_view.is_empty()
-	var origin_changed: bool = first_draw or _submitted_view[3] != _origin
-	var view_changed := view != _submitted_view
-	_submitted_view = view
-	# A visibility callback can enqueue another current change during submission;
-	# keep that new work for the next draw instead of clearing it at return.
-	var visibility_dirty := _visibility_dirty; _visibility_dirty = {}
-	for id in _instances:
+	_submitted_view = [up,_origin]
+	# Detach before native writes. A visibility callback may enqueue new work.
+	var dirty := _visibility_dirty
+	_visibility_dirty = {}
+	if first:
+		for instance: Dictionary in _instances.values():
+			if instance.frame_clock.static >= 0: _submit_frame(instance,instance.frame_clock.static)
+	for group in _loops:
+		var index := clock_frame(group.clock,elapsed)
+		if group.frame == index: continue
+		group.frame = index
+		for instance: Dictionary in group.members: _submit_frame(instance,index)
+	if moved:
+		for instance in _sprites:
+			instance.sprite.position = instance.anchor-_origin
+			if measure_submissions: submission_counts.positions += 1
+	if fixed_changed:
+		for instance in _fixed: _face_fixed(instance,camera,up)
+	var facing := camera_basis.orthonormalized() if not _full.is_empty() else Basis.IDENTITY
+	if full_changed:
+		for instance in _full: _face_camera(instance,facing)
+	if first:
+		for instance in _sprites:
+			instance.sprite.visible = instance.visible
+			if measure_submissions: submission_counts.visibility += 1
+	for id in dirty:
 		var instance: Dictionary = _instances[id]
-		var value: Dictionary = _profiles[instance.profile].value
-		instance.frame = clock_frame(instance.frame_clock,elapsed)
-		var changed_frame: bool = instance.drawn_frame != instance.frame
-		var position: Vector3 = instance.anchor-_origin
 		if instance.path == "independent":
-			var sprite: Sprite3D = instance.sprite
-			if origin_changed:
-				sprite.position = position
-				if measure_submissions: submission_counts.positions += 1
-			if first_draw or visibility_dirty.has(id):
-				sprite.visible = instance.visible
-				if measure_submissions: submission_counts.visibility += 1
-			if changed_frame:
-				if measure_submissions: submission_counts.frames += 1
-				sprite.texture = instance.textures[instance.frame]
-				var pixels := sprite.texture.get_size()
-				sprite.pixel_size = value.size[1]/pixels.y
-				sprite.scale = Vector3(value.size[0]/pixels.x/sprite.pixel_size,1,1)
-				sprite.offset = Vector2((0.5-value.pivot[0])*pixels.x,(value.pivot[1]-0.5)*pixels.y)
-		else:
-			if view_changed or visibility_dirty.has(id):
-				var basis := camera_facing
-				if value.facing == "fixed-y":
-					var toward := camera-position
-					toward -= up*toward.dot(up)
-					basis = Basis.looking_at(-toward.normalized(),up) if toward.length_squared() > 0.000001 else Basis.IDENTITY
-				if not instance.visible: basis = basis.scaled(Vector3.ZERO)
-				var transform := Transform3D(basis,position)
-				instance.batch.multimesh.set_instance_transform(instance.index,transform)
-				if measure_submissions: submission_counts.transforms += 1
-			if changed_frame:
-				instance.batch.multimesh.set_instance_custom_data(instance.index,Color(instance.frame,0,0,1))
-				if measure_submissions: submission_counts.frames += 1
-		instance.drawn_frame = instance.frame
+			instance.sprite.visible = instance.visible
+			if measure_submissions: submission_counts.visibility += 1
+		elif _profiles[instance.profile].value.facing == "fixed-y":
+			if not fixed_changed: _face_fixed(instance,camera,up)
+		elif not full_changed: _face_camera(instance,facing)
 func _process(delta: float) -> void:
 	if scope.is_empty(): return
 	# One service clock per CORE session, shared even by blocks loaded later.
