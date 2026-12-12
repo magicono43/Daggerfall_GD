@@ -65,6 +65,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	elif stage == "interaction":
 		await interaction_checks()
 		await controlled_checks()
+	elif stage in ["settled","updates"]: await update_checks()
 	elif stage == "boundaries": await controlled_checks()
 	elif stage == "dfu": await preload("res://tests/hud_dfu_checks.gd").new().run(self)
 	elif stage == "framerate": await preload("res://tests/framerate_counter_cases.gd").new().run(self)
@@ -220,6 +221,7 @@ func live_checks() -> void:
 	var started := Time.get_ticks_usec()
 	for i in 1000: hud._process(0.0)
 	observations.steady_hud_1000_usec = Time.get_ticks_usec()-started
+	measure_presenters()
 	observations.full_composition_registry_timings = host.controller.providers.definitions.timings.duplicate(true)
 	check("steady HUD never decodes art again",decodes,art.measurements.baseline_decodes)
 	check("steady HUD never reconstructs nodes",nodes,hud.get_child_count())
@@ -267,6 +269,7 @@ func settings_checks() -> void:
 	await setting_toggle("Crosshair",true); await setting_toggle("Compass",true)
 	await setting_choice("HudStyle",1); await resume()
 	check("explicit labeled choice uses existing view",true,shell.vitals_view._hud_scroll.is_visible_in_tree())
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-labeled")
 	await setting_choice("HudStyle",0); await resume()
 	check("Minimal reapplies through stock handler",false,shell.vitals_view._hud_scroll.is_visible_in_tree())
 	check("invalid style rejected",false,view.select("hud_style","fake").ok)
@@ -292,7 +295,19 @@ func settings_checks() -> void:
 	check("docked compass stays in dock",true,view.geometry.hud.encloses(shell.gameplay_hud.canvas.geometry.compass))
 	check("dock rejects world input",false,view.world_point(view.geometry.hud.get_center()).ok)
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-resized-docked")
+	if stage == "updates":
+		view.select("hud_style","labeled")
+		await present_frames(6)
+		var ui: Control = shell.vitals_view
+		ui._hud_scroll.scroll_vertical = 80
+		await present_frames(3)
+		observations.dock = [ui.get_global_rect(),ui._hud_scroll.scroll_vertical,ui._hud_viewport.size_2d_override,ui._status.get_global_rect()]
+		if DisplayServer.get_name() != "headless": await capture(host,"hud-dock-labeled")
+		if DisplayServer.get_name() != "headless": await sampled_input_checks(ui,view)
+		view.select("hud_style","minimal")
+		await present_frames()
 	await open_exact_vitals()
+	check("Minimal disables sampled pointer on style change",true,shell.vitals_view._hud_viewport.gui_disable_input)
 	check("sampled pause still opens native details","vitals_details",shell.windows.top().get("window"))
 	if DisplayServer.get_name() != "headless":
 		shell.render(); await present_frames()
@@ -323,26 +338,249 @@ func settings_checks() -> void:
 	check("cursor aim cue follows actual view cursor",true,shell.gameplay_hud.canvas.geometry.crosshair.get_center().is_equal_approx(shell.view.cursor))
 	shell.view.toggle(); await frames(3)
 
+func sampled_input_checks(ui: Control, view: Node) -> void:
+	var scroll: int = ui._hud_scroll.scroll_vertical
+	check("enlarged dock scrolls",true,scroll > 0)
+	check("sampled text keeps glyph floor",true,18*ui._ui_scale/ui.hud_effective_shrink >= 8)
+	ui._status.grab_focus()
+	check("sampled focus admitted",true,ui._status.has_focus())
+	var events := [0]
+	var moved := func(): events[0] += 1
+	ui.item_rect_changed.connect(moved)
+	ui._status.focus_exited.connect(moved)
+	for i in 20: ui.refresh()
+	ui.item_rect_changed.disconnect(moved)
+	ui._status.focus_exited.disconnect(moved)
+	check("settled layout and focus are untouched",[0,scroll,false],[events[0],ui._hud_scroll.scroll_vertical,ui._layout_dirty])
+	view.select("hud_pixelated",false)
+	check("native focus survives reparent",true,ui._status.has_focus())
+	view.select("hud_pixelated",true)
+	check("sampled focus survives reparent",true,ui._status.has_focus())
+	await present_frames(5)
+	check("sampled scroll retained",scroll,ui._hud_scroll.scroll_vertical)
+	var logical: Vector2 = ui._status.get_global_rect().get_center()
+	var rect: Rect2 = ui._hud_container.get_global_rect()
+	var point: Vector2 = rect.position+logical/Vector2(ui._hud_viewport.size_2d_override)*rect.size
+	check("display point inside sampled bounds",true,rect.has_point(point))
+	check("cursor available",true,shell.view.toggle())
+	await present_frames()
+	var serial: int = core.interactions._serial
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	host.get_viewport().push_input(motion,true)
+	for down in [true,false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.pressed = down
+		mouse.position = point
+		mouse.global_position = point
+		host.get_viewport().push_input(mouse,true)
+	check("display hit opens focused native details immediately",true,ui._details_scroll.has_focus() and ui._details_scroll.is_visible_in_tree())
+	await present_frames()
+	check("sampled hit did not reach world",serial,core.interactions._serial)
+	if shell.windows.top().get("window") == "vitals_details": await press(KEY_ESCAPE)
+	check("Back from sampled details restores input",true,shell.windows.top().is_empty() and not ui._status.disabled)
+	if shell.view.cursor_mode: shell.view.toggle()
+	var base_height: float = ui._status.get_combined_minimum_size().y
+	ui._status.add_theme_font_size_override("font_size",42)
+	await present_frames(6)
+	check("font invalidates layout with unchanged pools",true,ui._status.get_combined_minimum_size().y > base_height and not ui._layout_dirty)
+	ui._status.remove_theme_font_size_override("font_size")
+	await present_frames(5)
+
+# Count calls in a synchronous test view without adding counters to normal frames.
+class ObservedVitals extends "res://scripts/char/vitals_view.gd":
+	var layouts := 0
+	var inputs := 0
+	func _apply_layout(area: Vector2) -> void:
+		layouts += 1
+		super._apply_layout(area)
+	func _apply_input(blocked: bool) -> void:
+		inputs += 1
+		super._apply_input(blocked)
+
+func count_applications() -> void:
+	var ui := ObservedVitals.new()
+	ui.core = core
+	ui.windows = shell.windows
+	host.add_child(ui)
+	ui.minimal = true
+	var bound := ui.bind(core.snapshot().session,core.player_actor)
+	check("application probe bound to current CHAR",true,bound)
+	if not bound:
+		ui.free()
+		return
+	ui.refresh()
+	var layout := ui.layouts
+	var input := ui.inputs
+	check("initial layout and input applied",true,layout > 0 and input > 0)
+	for i in 1000: ui.refresh()
+	observations.settled_applications = [ui.layouts-layout,ui.inputs-input]
+	check("no redundant layout or input applications",[0,0],observations.settled_applications)
+	ui.minimal = false
+	check("late style applies current layout immediately",layout+1,ui.layouts)
+	var layer: Dictionary = shell.windows.open("hud-probe",ui.scope)
+	check("cover disables input immediately",true,layer.kind == "applied" and ui._status.disabled)
+	if layer.kind == "applied":
+		for i in 20: ui.refresh()
+		shell.windows.close(layer.id)
+		check("one application per input boundary",input+2,ui.inputs)
+	ui.retire(ui.scope)
+	ui.free()
+
+func update_checks() -> void:
+	var ui: Control = shell.vitals_view
+	var hud: Control = shell.gameplay_hud
+	var first: Dictionary = ui.projection()
+	check("ordinary entry has a current owner model",true,first.has("vitals") and first.has("effects"))
+	if not first.has("vitals") or not first.has("effects"): return
+	ui.hide()
+	ui.refresh()
+	check("shell hide reconciles without a data change",true,ui.visible)
+	var sibling := Control.new()
+	host.add_child(sibling)
+	ui.refresh()
+	check("eligible HUD recovers sibling order",host.get_child_count()-1,ui.get_index())
+	sibling.queue_free()
+	observations.initial_effects = [first.effects_available,first.effects.groups.size(),ui.effect_rebuilds]
+	var rebuilds: int = ui.effect_rebuilds
+	var revision: int = ui._effects_revision
+	var revisions := 0
+	for i in 30:
+		await present_frames(1)
+		if revision != ui._effects_revision: revisions += 1
+		revision = ui._effects_revision
+	observations.real_effects = {"frames":30,"revision_changes":revisions,"rebuilds":ui.effect_rebuilds-rebuilds}
+	var start := Time.get_ticks_usec()
+	for i in 1000: ui.refresh()
+	observations.vitals_1000_usec = Time.get_ticks_usec()-start
+	measure_presenters()
+	check("settled frames do not rebuild empty effects",0,ui.effect_rebuilds-rebuilds)
+	check("layout remains settled",false,ui._layout_dirty)
+	check("real owner projection after settled refresh",core.actors.presentation_projection(ui.scope,ui.actor),ui.projection().vitals)
+	if stage == "settled":
+		count_applications()
+		return
+	await press(KEY_SPACE)
+	check("ordinary jump reduces fatigue",true,ui.projection().vitals.current.fatigue < first.vitals.current.fatigue)
+	check("jump reaches both views",ui.projection().vitals.current,hud.canvas.model.vitals.current)
+	check("immediate reserve trail",true,hud.canvas.model.vital_layers.fatigue.loss > hud.canvas.model.vital_layers.fatigue.fill)
+	await frames(40)
+	await press(KEY_3)
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-moving-mode")
+	await settings_checks()
+	await controlled_checks()
+
+func measure_presenters() -> void:
+	var started := Time.get_ticks_usec()
+	for i in 1000:
+		shell.vitals_view.refresh()
+		shell.gameplay_hud._process(0.0)
+	observations.both_1000_usec = Time.get_ticks_usec()-started
+
+func disclosure_changes(provider: RefCounted) -> void:
+	var ui: Control = shell.vitals_view
+	var hud: Control = shell.gameplay_hud
+	var first: Button = ui._effects.get_child(0)
+	var exact: Label = ui._details.get_child(5)
+	var rebuilds: int = ui.effect_rebuilds
+	var reads: int = provider.snapshots
+	var icon: Texture2D = first.icon
+	var model: Dictionary = ui.projection()
+	model.effects.groups.clear()
+	check("disclosure returned to callers is detached",12,ui.projection().effects.groups.size())
+	ui._details_scroll.scroll_vertical = 96
+	await present_frames(3)
+	var scroll: int = ui._details_scroll.scroll_vertical
+	check("open long details scrolls",true,scroll > 0)
+	provider.revision += 1
+	ui.refresh()
+	hud._process(0.0)
+	check("new revision validated once",reads+1,provider.snapshots)
+	check("equal snapshot still publishes new metadata",provider.revision,ui.projection().effects.revision)
+	check("equal snapshot retains compact and detail controls",true,ui._effects.get_child(0) == first and ui._details.get_child(5) == exact)
+	check("equal snapshot retains icon and row preparation",true,first.icon == icon and ui.effect_rebuilds == rebuilds)
+	await present_frames(3)
+	check("settled disclosure preserves exact scroll",scroll,ui._details_scroll.scroll_vertical)
+	provider.groups[0].components[0].lifetime = "1 second"
+	provider.revision += 1
+	ui.refresh()
+	check("lifetime updates exact row in place",true,exact.text.contains("1 second") and ui._details.get_child(5) == exact)
+	check("lifetime retains icon",true,first.icon == icon)
+	provider.groups[11].components[0].effective = false
+	provider.groups[11].components[0].suppressed = true
+	provider.groups[0].components[0].warning = true
+	provider.revision += 1
+	ui.refresh()
+	hud._process(0.0)
+	check("warning wins on both surfaces this frame",true,first.text.contains("! Long disclosed effect label 0") and hud.canvas.model.effects[0].id == "hud-effect-00" and hud.canvas.model.effects[0].warning)
+	check("suppressed contribution never warns",true,ui._details.get_child(27).text.contains("suppressed") and not ui._details.get_child(27).text.contains("warning"))
+	provider.groups.pop_front()
+	provider.revision += 1
+	ui.refresh()
+	hud._process(0.0)
+	check("expired group removed immediately",[11,26,"hud-effect-11",false],[hud.canvas.model.effect_total,ui._details.get_child_count(),hud.canvas.model.effects[0].id,hud.canvas.model.effects[0].warning])
+	check("overflow counts only remaining eligible groups",maxi(0,11-ui._display_capacity),ui.projection().overflow)
+	provider.groups[0].components[0].effective = 1
+	provider.revision += 1
+	ui.refresh()
+	hud._process(0.0)
+	check("invalid data clears all disclosed slots",true,not ui.projection().effects_available and hud.canvas.model.effect_total == 0 and ui._details.get_child(4).text.contains("unavailable"))
+	provider.groups.clear()
+	provider.revision += 1
+	ui.refresh()
+	check("valid empty removes unavailable label",true,ui.projection().effects_available and ui._details.get_child_count() == 4)
+
 func controlled_checks() -> void:
-	# Explicitly controlled missing MAGIC projection; real UI-006 binding/render.
+	# Only the disclosure provider is controlled. Keep the actual UI and session.
 	var previous: WeakRef = core._effects_binding
 	var provider := preload("res://tests/controlled_disclosed_effects.gd").new()
+	if stage in ["updates","boundaries"]:
+		var ui: Control = shell.vitals_view
+		provider.revision = -1
+		core._effects_binding = weakref(provider)
+		ui.refresh()
+		check("missing provider is unavailable",false,ui.projection().effects_available)
+		provider.revision = 0
+		ui.refresh()
+		check("valid empty provider is available",true,ui.projection().effects_available and ui._details.get_child_count() == 4)
+		shell.pause()
+		provider.revision = 1
 	for i in 12:
 		provider.groups.append({"id":"hud-effect-%02d" % i,"label":"Long disclosed effect label "+str(i),"icon":"","compact":true,"components":[{"id":"one","label":"Controlled contribution","lifetime":"Controlled unavailable MAGIC source","effective":true,"suppressed":false,"warning":i == 11}]})
 	provider.groups[11].icon = "res://content/ui/hud/icon-grab.png"
-	core._effects_binding = weakref(provider); await frames(4)
+	core._effects_binding = weakref(provider); await present_frames(4)
+	check("controlled compact order populated",12,shell.vitals_view._order.size())
+	if shell.vitals_view._order.size() != 12:
+		core._effects_binding = previous
+		return
+	if stage in ["updates","boundaries"]:
+		var ui: Control = shell.vitals_view
+		check("buttons created under pause reject input",true,ui._status.disabled and ui._effects.get_child_count() > 0 and ui._effects.get_children().all(func(b: Button): return b.disabled))
+		await resume()
+		check("resume enables all compact buttons",true,ui._effects.get_children().all(func(b: Button): return not b.disabled))
 	check("warned group gets compact priority","hud-effect-11",shell.vitals_view._order[0])
 	check("hidden effect never enters count",12,shell.gameplay_hud.canvas.model.effect_total)
 	check("Minimal preserves supported bundled effect icons",true,shell.gameplay_hud.canvas.model.effects[0].texture is Texture2D)
-	check("effects projection cached by revision",1,provider.snapshots)
-	await frames(10); check("unchanged effects do not rebuild",1,provider.snapshots)
+	check("effects projection cached by revision",2 if stage in ["updates","boundaries"] else 1,provider.snapshots)
+	await frames(10); check("unchanged effects do not rebuild",2 if stage in ["updates","boundaries"] else 1,provider.snapshots)
 	await open_exact_vitals()
 	check("disclosed overflow exact details reachable",true,shell.vitals_view._details.get_child_count() >= 28)
+	var owner: Dictionary = core.actors.presentation_projection(core.snapshot().session,core.player_actor)
+	var fatigue_text := String.num(float(owner.current.fatigue)/owner.fatigue_scale,6).trim_suffix(".0")
+	check("fractional fatigue agrees with live CHAR",true,shell.vitals_view._details.get_child(1).text.contains("  "+fatigue_text+" /"))
+	if DisplayServer.get_name() != "headless": await capture(host,"hud-effect-details")
+	var packet: Dictionary = shell.gameplay_hud.canvas.model.duplicate(true)
+	if stage in ["updates","boundaries"]:
+		if shell.vitals_view._details.get_child_count() < 28 or shell.vitals_view._effects.get_child_count() == 0:
+			core._effects_binding = previous
+			return
+		await disclosure_changes(provider)
 	await press(KEY_ESCAPE)
 	# Hard-to-trigger zero capacity/breath view boundary: change only a detached
 	# presentation packet while live HUD processing is paused, never CHAR state.
 	var hud: Control = shell.gameplay_hud
-	var packet: Dictionary = hud.canvas.model.duplicate(true)
 	packet.vitals.maximum.magicka = 0; packet.vitals.current.magicka = 0
 	packet.vitals.breath = {"reserve":0,"holding":true,"visible":true}
 	packet.routine = "Controlled: empty magicka / breath / disclosed effects"
@@ -351,7 +589,21 @@ func controlled_checks() -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-controlled-boundaries")
 	check("zero capacity and breath render safely",true,hud.canvas.model.vitals.maximum.magicka == 0 and hud.canvas.model.vitals.breath.visible)
 	hud.set_process(true); hud._last_packet.clear()
-	core._effects_binding = previous; shell.vitals_view._effects_revision = -2; await frames(4)
+	if stage in ["updates","boundaries"]:
+		# The read callback retires this binding before it can publish the result.
+		var ui: Control = shell.vitals_view
+		var scope: String = ui.scope
+		var actor: String = ui.actor
+		provider.revision += 1
+		provider.on_snapshot = ui.retire.bind(scope)
+		ui.refresh()
+		check("retired callback cannot publish",true,ui.projection().is_empty() and ui._details.get_child_count() == 0 and ui.passive_effects.is_empty())
+		core._effects_binding = previous
+		check("rebind reconstructs live owner model",true,ui.bind(scope,actor))
+	else:
+		core._effects_binding = previous
+		shell.vitals_view._effects_revision = -2
+	await present_frames(4)
 	check("controlled provider released",0,hud.canvas.model.effect_total)
 
 func save_checks() -> void:
@@ -362,11 +614,14 @@ func save_checks() -> void:
 	var identity := await save_named("Minimal HUD continuation")
 	core.saves.terminal.disconnect(_record_save_terminal)
 	check("native save created",false,identity.is_empty())
+	if identity.is_empty(): return
 	write(sandbox.path_join("hud-native.json"),JSON.stringify({"identity":identity,"mode":"talk","heading":90.0}))
 	await resume()
 	var old: String = core.snapshot().session
 	await load_slot(identity); await frames(4)
 	check("native load binds a new scope",true,core.snapshot().ready and core.snapshot().session != old and shell.gameplay_hud.scope == core.snapshot().session)
+	if not core.snapshot().ready or core.snapshot().session == old: return
+	check("fresh binding uses restored CHAR",core.actors.presentation_projection(core.snapshot().session,core.player_actor),shell.vitals_view.projection().vitals)
 	check("load reconstructs current mode","talk",shell.gameplay_hud.canvas.model.mode)
 	check("load reconstructs heading","E",shell.gameplay_hud.canvas.model.cardinal)
 	check("only current load result retained","session.loaded",shell.gameplay_hud.notices.current.get("key"))
@@ -380,6 +635,8 @@ func reader_checks() -> void:
 	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("hud-native.json")))
 	await load_slot(expected.identity); await frames(4)
 	check("cold native HUD ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
+	check("cold binding uses restored CHAR",core.actors.presentation_projection(core.snapshot().session,core.player_actor),shell.vitals_view.projection().vitals)
 	var hud: Control = shell.gameplay_hud
 	check("cold process preserves explicit style","labeled",host.controller.providers.view_composition.configuration.hud_style)
 	check("cold process preserves independent cue choice",false,hud.canvas.model.crosshair)
@@ -416,6 +673,27 @@ func mod_checks() -> void:
 	check("captured loose policy overrides mod",1.5,float(shell.gameplay_hud.notices.policy.duration))
 	check("loose policy attribution","@loose",read.record.fields.notices.provider)
 	check("replacement exposes all stable editable targets",HudData.TARGETS,shell.gameplay_hud.canvas.capabilities().targets)
+	# Change only metadata on a detached view input for one synchronous dispatch.
+	var hud: Control = shell.gameplay_hud
+	var ui: Control = shell.vitals_view
+	var current: Dictionary = ui.projection().vitals
+	ui._model.vitals = current.duplicate(true)
+	ui._model.vitals.revision += 1
+	hud._process(0.0)
+	check("replacement receives metadata-only change",current.revision+1,hud.canvas.model.vitals.revision)
+	hud.canvas.model.vitals.current.health = -1
+	check("custom packet cannot mutate the view projection",current.current,ui.projection().vitals.current)
+	ui.refresh()
+	hud._process(0.0)
+	check("next owner refresh restores actual custom packet",current,hud.canvas.model.vitals)
+	var layer: Dictionary = shell.windows.open("rest",ui.scope)
+	if layer.kind == "applied":
+		hud._process(0.0)
+		check("rest packet retains only vital cues",true,hud.canvas.model.vitals_only and not hud.canvas.model.compass and not hud.canvas.model.crosshair)
+		shell.windows.close(layer.id)
+		hud._process(0.0)
+		check("world cues resume immediately",false,hud.canvas.model.vitals_only)
+	else: check("controlled Rest window admitted","applied",layer.kind)
 	var bad_factory := BadHudFactory.new()
 	var registry := preload("res://scripts/ui/hud_views.gd").new()
 	registry.stage("hud.fixture","1.0.0",bad_factory.create)

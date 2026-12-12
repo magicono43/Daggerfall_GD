@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat','imp-gpu')][string]$Stage='review',
+    [ValidateSet('baseline','review','check','reader','mod','invalid','interaction','updates','settled','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat','imp-gpu')][string]$Stage='review',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -27,7 +27,7 @@ if($SourceRun){
     Copy-Item -LiteralPath "$source/imp-checkpoint.json" -Destination "$run/imp-checkpoint.json"
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.glsl','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_gpu_probe.gd","$project/tests/world_render_probe.gd","$project/tests/world_atlas_reference.gd","$project/tests/fixtures/world_atlas_before_specialization.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.glsl','.json','.png')})+@(Get-Item "$project/tests/ph_hud_cases.gd","$project/tests/controlled_disclosed_effects.gd","$project/tests/ph_concealment_performance.gd","$project/tests/ph_imp_performance_cases.gd","$project/tests/ph_gpu_probe.gd","$project/tests/world_render_probe.gd","$project/tests/world_atlas_reference.gd","$project/tests/fixtures/world_atlas_before_specialization.gd","$project/tests/ph_door_cases.gd","$project/tests/ph_movement_cases.gd","$project/tests/hud_dfu_checks.gd","$project/tests/framerate_counter_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"

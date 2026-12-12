@@ -20,11 +20,7 @@ var _dock := Rect2()
 var hud_effective_shrink := 1
 var _last_packet := {}
 var submitted := 0 # Count only, never retained descriptors/results.
-var _effect_revision := -3
-var _effects: Array = []
-var _effect_total := 0
 var _mode_labels := {}
-var _effect_settings := {}
 
 func _ready() -> void:
 	name = "GameplayHUD"; z_index = 19
@@ -52,13 +48,12 @@ func _health_resolved(event: Dictionary) -> void:
 
 func bind(session: String) -> bool:
 	if scope == session: return true
+	retire(scope)
 	var providers: RefCounted = shell.host.controller.providers
 	var read: Dictionary = providers.definitions.query("ui.hud","profiles","minimal")
 	if not read.ok: return false
 	var created: Dictionary = providers.hud_views.create(read.record.value.provider)
 	if not created.ok: return false
-	retire(scope)
-	if is_instance_valid(canvas): canvas.free()
 	canvas = created.view; canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	canvas.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
@@ -83,8 +78,8 @@ func bind(session: String) -> bool:
 func retire(session: String) -> void:
 	if scope != session: return
 	notices.retire(session); scope = ""; _textures.clear(); profile.clear(); _last_packet.clear()
-	_effects.clear(); _effect_revision = -3; _effect_total = 0; _mode_labels.clear()
-	_effect_settings.clear()
+	provenance = {}
+	_mode_labels.clear()
 	vital_animation.clear(); _vital_time = 0
 	visible = false
 	if is_instance_valid(canvas): canvas.free()
@@ -132,12 +127,13 @@ func _process(_delta: float) -> void:
 	notices.advance(now)
 	var core: RefCounted = shell.core
 	var state: Dictionary = core.snapshot()
-	var vitals: Dictionary = shell.vitals_view._model.get("vitals",{})
+	var ui: Control = shell.vitals_view
+	var vitals: Dictionary = ui._model.get("vitals",{}) if ui.scope == scope else {}
 	if not profile.is_empty() and scope == state.session and not vitals.is_empty():
 		vital_animation.observe(vitals,profile.vitals_animation)
 		vital_animation.advance(maxf(0,now-_vital_time),profile.vitals_animation)
 		_vital_time = now
-	visible = state.ready and not core.busy() and scope == state.session and not scope.is_empty() and core.gates.hud_visible()
+	visible = state.ready and not core.busy() and scope == state.session and not scope.is_empty() and not vitals.is_empty() and core.gates.hud_visible()
 	if not visible or not is_instance_valid(canvas): return
 	var composition: Node = shell.host.controller.providers.view_composition
 	var area := get_viewport_rect()
@@ -149,36 +145,15 @@ func _process(_delta: float) -> void:
 		hud_effective_shrink = mini(maxi(1,floori(9*scale_/8)),maxi(1,roundi(area.size.y/_raster.y)))
 		_sample.stretch_shrink = hud_effective_shrink
 		_viewport.size_2d_override = Vector2i(area.size); _viewport.size_2d_override_stretch = true
-	var config: Dictionary = shell.vitals_view._configuration
+	var config: Dictionary = ui._configuration
 	var minimal: bool = composition.configuration.hud_style == "minimal" and config.get("view") == "minimal"
-	shell.vitals_view.minimal = minimal
+	if ui.minimal != minimal: ui.minimal = minimal
 	canvas.visible = true
-	var effect_settings := {"capacity":shell.vitals_view.capacity,"visible":config.get("effects_visible",true)}
-	if _effect_revision != shell.vitals_view._effects_revision or effect_settings != _effect_settings:
-		_effect_settings = effect_settings
-		_effect_revision = shell.vitals_view._effects_revision; _effects.clear()
-		var groups := {}
-		for group: Dictionary in shell.vitals_view._effects_cache.get("groups",[]): groups[group.id] = group
-		var order: Array = shell.vitals_view._order
-		_effect_total = order.size()
-		for id: String in order.slice(0,mini(shell.vitals_view.capacity,16)):
-			var group: Dictionary = groups[id]
-			var texture: Texture2D
-			if group.icon.begins_with("res://") and group.icon.get_extension().to_lower() in ["png","webp","jpg","svg"] and ResourceLoader.exists(group.icon,"Texture2D"):
-				texture = load(group.icon) as Texture2D
-			elif not group.icon.is_empty() and shell.vitals_view.media != null:
-				var art_read: Dictionary = shell.vitals_view.media.resolve(group.icon,"image")
-				var bitmap: Image = art_read.get("image")
-				if bitmap == null and art_read.get("resource",{}).has("rgba"):
-					var data: Dictionary = art_read.resource
-					bitmap = Image.create_from_data(data.width,data.height,false,Image.FORMAT_RGBA8,data.rgba)
-				if bitmap != null: texture = ImageTexture.create_from_image(bitmap)
-			_effects.append({"id":id,"label":group.label,"texture":texture,"warning":shell.vitals_view.warned(group)})
 	var art: RefCounted = shell.host.controller.providers.hud_art
 	var fallback: Font = get_theme_default_font()
 	var font: Font = art.popup_font(fallback) if art != null else fallback
-	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":shell.vitals_view._model.get("vitals",{}),"vital_config":config,"effects":_effects if config.get("effects_visible",true) else [],"effect_total":_effect_total,"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
-	packet.labeled_rect = shell.vitals_view.get_global_rect() if not minimal else Rect2()
+	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
+	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
 	packet.vitals_only = shell.windows.top().get("window") == "rest"
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false
 	packet.routine_rows = notices.rows(); packet.routine_scroll = notices.scroll_fraction()
@@ -186,7 +161,7 @@ func _process(_delta: float) -> void:
 	# Configuration, decoded art and effect details aren't copied/rebuilt per frame.
 	if packet != _last_packet:
 		canvas.size = area.size
-		canvas.present(packet if profile.provider == "stock.minimal-hud-v1" else packet.duplicate(true))
 		_last_packet = packet
+		canvas.present(packet if profile.provider == "stock.minimal-hud-v1" else packet.duplicate(true))
 
 func release_navigation_focus() -> void: shell.vitals_view.release_navigation_focus()

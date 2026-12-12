@@ -1,5 +1,21 @@
 # PH-22 H1 HUD extension — 2026-12-05
 
+**HUD refresh, 2026-12-12.** AV still supplies the current frame, dock,
+sampling raster and effective scale. UI reapplies the labeled target and
+calculates available rows on first binding, composition or style change,
+viewport resize, theme change and changed control minima. Deferred container
+size notifications invalidate the next layout. Breath visibility invalidates
+it immediately. The current area, capacity and pending layout flag belong to
+the view and are recalculated on rebind. Details stay native when the labeled
+scroll container moves into or out of the sampled target.
+
+The view checks actual visibility, readiness, cover, preferences, gates and
+sibling order independently of geometry. Window transitions reconcile input
+immediately, including a second check after opening details returns its ID.
+New compact buttons inherit current admission. Minimal hides the interactive
+rows and disables sampled input. The passive canvas still follows AV's frame
+every draw. See [targeted measurements and captures](../../../design_docs/development/evidence/PH-HUD-UPDATES-2026-12-12.md).
+
 The composition's `hud` endpoint is now the passive gameplay HUD coordinator,
 which forwards legacy vital sampling and keeps details at display resolution.
 Minimal is the stock style; labeled, docked/overlay, HUD sampling and world

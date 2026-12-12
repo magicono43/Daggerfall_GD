@@ -1,5 +1,29 @@
 # Gameplay HUD — PH-22 H1
 
+## Refresh and lifetime, 2026-12-12
+
+`SessionShell.advance_actor_presentation` refreshes the scoped vitals view
+before the passive HUD's priority-110 process. Each eligible refresh takes a
+fresh detached CHAR read, including metadata used by replacement views.
+The view updates only changed pools and exact labels. The session still checks
+MAGIC's revision every refresh and validates each new disclosed snapshot.
+Availability and all disclosed group fields determine content changes. An
+unavailable or malformed read clears disclosed slots and shows unavailable
+details. A valid empty list removes that warning. A binding generation fences
+callbacks from the revision, snapshot and art providers.
+
+UI retains only the current model, ordered IDs, configured compact slots,
+their icon resolutions and the present controls. Stable rows change in place,
+including lifetimes and warnings. Dropped slots release their art when the
+current projections and canvas packet are replaced. Both HUD styles consume
+the same ordered disclosure. The passive array is replaced as a unit so
+changes cannot mutate the preceding packet during comparison. Custom views
+receive deep detached packets. No redraw timer gates aim, heading, notices
+or animation. Binding replacement and retirement discard derived preparation.
+Restore reads current owners and persists none of this state in SAVE.
+See [geometry and input](../av/VIEW_COMPOSITION.md) and the
+[measurement ledger](../../../design_docs/development/evidence/PH-HUD-UPDATES-2026-12-12.md).
+
 **Presentation cost follow-up, 2026-12-07:** The stock canvas retains only the
 last submitted style for each currently owned notice label. Equal colour/font/
 size/shadow settings no longer reapply theme overrides when heading or reserves
@@ -112,8 +136,8 @@ stay visible. Breath visibility is strictly the existing CHAR projection.
 Disclosed effects retain UI-006's stable warning-first order. Up to the configured
 capacity is projected to compact icons; fitting omitted groups use +N. Warning
 is steady. Exact labels and contributions are available through Status. Hidden
-effects never enter order/count. Icons are resolved only when disclosure revision
-changes. Layout/notice redraw does not sort or copy the full definition catalog.
+effects never enter order/count. Icons are resolved when their keys enter the
+configured compact slots. Layout/notice redraw does not sort or copy the full definition catalog.
 
 ## Whole drawing-view replacement
 

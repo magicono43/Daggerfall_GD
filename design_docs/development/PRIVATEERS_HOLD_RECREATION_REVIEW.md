@@ -1,3 +1,11 @@
+**PH HUD refresh, 2026-12-12.** The two presenters and canvas draw took
+1.000 → 0.392 ms per profiled draw. Seven empty disclosure revisions now
+cause zero control rebuilds. On the unprofiled 60 Hz five-rat course, script
+time fell from 3.322 to 2.973 ms per frame. Both runs had 59 physics
+overruns. The observed 39.63 → 44.76 FPS is one comparison.
+See the [HUD checks and player route](evidence/PH-HUD-UPDATES-2026-12-12.md).
+Human PH review and joint gates remain open.
+
 **PH validation, 2026-12-12.** The five-rat course at 60 Hz measured
 2.853 ms per tick for player motion before, then 2.697 and 2.657 ms.
 Physics averaged 12.987 ms before and 13.008 and 12.831 ms after. Frame
