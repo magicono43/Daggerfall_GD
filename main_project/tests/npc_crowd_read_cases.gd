@@ -101,8 +101,14 @@ func run() -> void:
 	check("six batches replace eighteen provider calls",[6,0,18],[provider.batch_calls,provider.pair_calls,legacy_provider.pair_calls])
 	sense.handoff_after_first = true; sense._elapsed += 16666667
 	var batch := sense._pair_samples(actors)
+	# The stock preparation path may now include detached observer poses too.
+	# They share the same callback fence as the original actor/target facts.
+	batch.read.poses = {}
+	for actor: String in actors: batch.read.poses[actor] = sense._pose(actor,{"id":1})
+	var previous_b_reads: int = sense.pose_reads["enemy-b"]
 	sense._observe_pair("enemy-a",1,false,batch)
 	sense._observe_pair("enemy-b",1,false,batch)
+	check("a handoff also discards prepared observer poses",previous_b_reads+1,sense.pose_reads["enemy-b"])
 	check("a handoff invalidates the remaining prepared pair",1,provider.pair_calls)
 	check("invalidated shared facts release immediately",{},batch)
 	check("after a handoff the new physical target pose is observed",Vector3(6,0,0),sense._tracks["enemy-b"].player.observation.position)

@@ -224,10 +224,13 @@ func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
 	var started := Time.get_ticks_usec(); var assembly: Node = _assembly()
 	var candidates := []; var requests := []; var finished := false
+	var poses := {} # Same pure eight-candidate operation; never a cross-tick pose.
 	for step in 8:
 		if _survey.cursor >= _survey.candidates.size(): finished = true; break
 		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
-		var s: Dictionary = _index.segments[id]; var pose: Dictionary = assembly.automap_transform(_ticket,s.source)
+		var s: Dictionary = _index.segments[id]
+		if not poses.has(s.source): poses[s.source] = assembly.automap_transform(_ticket,s.source)
+		var pose: Dictionary = poses[s.source]
 		if not pose.ok: finished = true; break
 		var p: PackedVector3Array = s.points; var target: Vector3 = pose.transform*((p[0]+p[1]+p[2])/3)
 		var eye: Vector3 = view.eye; var direction: Vector3 = (target-eye).normalized()

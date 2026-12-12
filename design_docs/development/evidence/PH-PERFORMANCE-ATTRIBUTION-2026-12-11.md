@@ -1,5 +1,11 @@
 # PH performance attribution — 2026-12-11
 
+**Implemented follow-up:** The user subsequently authorized actor/body preparation
+and automap refactors. [Separate impact measurements and coverage](PH-PREPARATION-AUTOMAP-2026-12-11.md)
+show a modest sensing saving and clearer map improvement; the diagnostic's
+1.256-ms saving is not a fully recoverable optimization budget. The dated
+observations and diagnostic-only scope below retain their original identity.
+
 Started **6:55:01 PM EST (UTC−05:00)** on clean HEAD `0654b25` (Work82).
 Completed **7:25:08 PM EST**, approximately 30.1 minutes elapsed.
 Initial estimate 45–75 minutes. The user requested identifying the specific

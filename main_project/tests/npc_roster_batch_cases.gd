@@ -11,6 +11,10 @@ class CustomCore extends Core:
 		return false
 class CustomDefinitions extends RefCounted:
 	func content_ticket() -> int: return 1
+class CustomNPC extends "res://scripts/npc/enemy_construction.gd":
+	var queries := 0
+	func sensory_actor(_scope: String, _actor: String, _readonly_ticket := false) -> Dictionary:
+		queries += 1; return {"ok":false,"kind":"custom-view"}
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
@@ -19,8 +23,16 @@ func reference(npc: RefCounted) -> Array:
 	for actor: String in npc._actors:
 		if npc._sensory_current("course",actor): result.append(actor)
 	result.sort(); return result
+func reference_views(npc: RefCounted, requested: Array) -> Dictionary:
+	var result := {}
+	for actor: String in requested: result[actor] = npc.sensory_actor("course",actor,true)
+	return result
 func compare(label: String, npc: RefCounted) -> void:
 	check(label,reference(npc),npc.sensory_roster("course"))
+	var requested := ["npc-0","npc-1","npc-2","npc-3","absent","npc-3"]
+	var views := {}
+	for actor: String in requested: views[actor] = npc.sensory_actor("course",actor,true)
+	check(label+" detached actor batch",views,npc.sensory_actors("course",requested,true))
 func _init() -> void: call_deferred("run")
 func run() -> void:
 	var core := Core.new(); var npc: RefCounted = core.enemies
@@ -30,7 +42,7 @@ func run() -> void:
 	for i in 42:
 		var actor := "npc-"+str(i); var operation := "spawn-"+str(i)
 		slots[actor] = true; requested.append(actor); npc._actors[actor] = operation
-		npc._residents[operation] = {"actor":actor,"available":true,"phase":"committed","owner":weakref(requester),"content":1,"request":{"session":"course","context":"dungeon","slot":actor,"operation":operation}}
+		npc._residents[operation] = {"actor":actor,"available":true,"activated":true,"archetype":{"team":"enemy","reaction":"hostile","sensing":"stock"},"phase":"committed","owner":weakref(requester),"content":1,"request":{"session":"course","context":"dungeon","slot":actor,"operation":operation,"layout_ticket":{"request":{"content_ticket":1}}}}
 	core._enemy_requesters[requester.get_instance_id()] = {"owner":weakref(requester),"contexts":{"dungeon":slots}}
 	check("real stock composition opts into pure residency reads",true,npc._prepared_residency_queries(core))
 	var batch := core.enemy_requester_context_slots(requester,"course","dungeon")
@@ -43,6 +55,9 @@ func run() -> void:
 	compare("fresh full roster remains exact",npc)
 	var selected := ["npc-3","absent","npc-0","npc-3"]
 	check("point membership retains order and duplicate semantics",["npc-3","npc-0","npc-3"],npc.sensory_members("course",selected))
+	var views: Dictionary = npc.sensory_actors("course",selected)
+	views["npc-0"].reaction = "changed"; views["npc-0"].layout_ticket.request.content_ticket = 2
+	check("detached actor views cannot mutate residency",["hostile",1],[npc.sensory_actor("course","npc-0").reaction,npc.sensory_actor("course","npc-0").layout_ticket.request.content_ticket])
 	npc._residents["spawn-0"].available = false; compare("unavailable resident is removed",npc)
 	npc._residents["spawn-0"].available = true; npc._defeated["npc-1"] = {}; npc._banished["npc-2"] = {}
 	compare("current defeat/banishment gates remain exact",npc)
@@ -94,6 +109,20 @@ func run() -> void:
 	custom.enemies._actors = npc._actors.duplicate(); custom.enemies._residents = npc._residents.duplicate(true)
 	check("derived CORE fallback preserves its individual denials",[],custom.enemies.sensory_roster("course"))
 	check("derived authorization override is actually called",42,custom.point_calls)
+	var custom_npc := CustomNPC.new(core)
+	check("derived NPC keeps custom view results",{"one":{"ok":false,"kind":"custom-view"},"two":{"ok":false,"kind":"custom-view"}},custom_npc.sensory_actors("course",["one","two","one"],true))
+	check("derived NPC keeps every individual callback",3,custom_npc.queries)
+	var view_microseconds := {}
+	for size_ in [4,7]:
+		var subset: Array = requested.slice(0,size_); var times := {"point":0,"batch":0}
+		check("small actor batch remains exactly equal "+str(size_),reference_views(npc,subset),npc.sensory_actors("course",subset,true))
+		for path: String in ["point","batch","batch","point"]:
+			var started := Time.get_ticks_usec()
+			for i in 200:
+				if path == "point": reference_views(npc,subset)
+				else: npc.sensory_actors("course",subset,true)
+			times[path] += Time.get_ticks_usec()-started
+		view_microseconds[str(size_)] = times
 	custom.dispose(); core.dispose()
-	print(JSON.stringify({"suite":"npc-roster-batch","ok":failures.is_empty(),"checks":checks,"failures":failures,"resident_count":42,"reads_per_path":200,"microseconds":microseconds,"native_microseconds":native_microseconds}))
+	print(JSON.stringify({"suite":"npc-roster-batch","ok":failures.is_empty(),"checks":checks,"failures":failures,"resident_count":42,"reads_per_path":200,"microseconds":microseconds,"native_microseconds":native_microseconds,"actor_view_microseconds":view_microseconds,"actor_view_reads_per_path":400}))
 	quit(0 if failures.is_empty() else 1)

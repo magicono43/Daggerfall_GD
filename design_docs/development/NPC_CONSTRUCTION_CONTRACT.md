@@ -16,6 +16,17 @@ statements below describe the original construction increment. See the
 
 # NPC construction and authored placement — IMP-020 Increment 1
 
+**Current actor batches, 2026-12-11:** `sensory_actors(scope, requested,
+readonly_ticket=false)` returns detached current views keyed by requested actor.
+Stock NPC/CORE/CHAR/DATA/native owners share content and requester-slot admission
+only within that call. Every actor still checks current association, availability,
+defeat/banishment, scope, content and requester/native qualification. Later reads
+validate anew. `sensory_members` uses the same subset admission without scanning
+the full roster. Order/duplicates of membership queries remain; a view dictionary
+has one result per identity. Derived query owners retain point dispatch, including
+each requested callback. There is no new retained grant or SAVE field. See the
+[preparation/map evidence](evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
+
 **PH-07/08 P2 flight, 2026-12-07:** Dry ordinary flying bodies now use the
 same required-source construction and atomic publication as ground bodies.
 `support.flying_centre_y` is an explicit metre offset from the guarded native

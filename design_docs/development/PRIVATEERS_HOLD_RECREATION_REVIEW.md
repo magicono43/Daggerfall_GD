@@ -1,3 +1,11 @@
+**PH polish 08 preparation/map refactor, 2026-12-11:** Current-operation NPC
+actor/body preparation reduces repeated point admission while preserving callbacks
+and geometry checks. Sensing improves modestly; no stable overall FPS gain is
+established. A prototype-shared exact automap lookup reduces actual survey cost
+about 13%, with native map restore and focused actor/mod boundary checks passing.
+See [separate measurements, coverage and remaining priorities](evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
+Dense-group performance, human/parent/joint/comprehensive/export gates remain open.
+
 **PH polish 07 cost attribution, 2026-12-11:** Matched historical/current function
 captures and a diagnostic retaining all 45 bodies/sprites isolate 1.256 ms/tick in
 extra nearby idle AI updates. Automap, player traversal and creature audio add

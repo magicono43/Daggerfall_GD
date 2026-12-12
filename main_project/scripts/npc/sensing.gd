@@ -196,7 +196,26 @@ func _pair_samples(observers: Array) -> Dictionary:
 	if not E.keys(sample,["ok","pairs"]) or not sample.pairs is Dictionary or sample.pairs.size() != observers.size(): return failure("invalid_perception_batch")
 	for actor: String in observers:
 		if not sample.pairs.get(actor) is Dictionary or typeof(sample.pairs[actor].get("ok")) != TYPE_BOOL: return failure("invalid_perception_batch")
-	return {"ok":true,"pairs":sample.pairs,"epoch":_read_epoch,"geometry":_geometry_generation,"read":{}}
+	return {"ok":true,"pairs":sample.pairs,"epoch":_read_epoch,"geometry":_geometry_generation,"read":_prepare_pair_reads(observers)}
+
+## Fresh owner reads after the provider returns. Only qualified stock owners
+## can share requester/LOC preparation; custom actor/pose overrides keep points.
+## This detached bundle lives until the next handoff/geometry fence or return.
+func _prepare_pair_reads(observers: Array) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if get_script().resource_path != "res://scripts/npc/sensing.gd" or not core.enemies.has_method("_prepared_residency_queries") or not core.enemies._prepared_residency_queries(core): return {}
+	var npcs: Dictionary = core.enemies.sensory_actors(_scope,observers,true)
+	var actors := {}; var requested := {}
+	for observer: String in observers:
+		var vital: Dictionary = core.actors.perception_capabilities(_scope,observer)
+		var npc: Dictionary = npcs[observer]
+		if not vital.ok or not vital.living or not npc.ok or not npc.activated: actors[observer] = failure("actor_unavailable"); continue
+		npc.player = false; actors[observer] = npc; requested[observer] = npc.layout_ticket
+	var read := {"actors":actors}
+	var placement: Object = core.enemies.placement
+	if is_instance_valid(placement) and placement.has_method("prepared_contact_queries") and placement.prepared_contact_queries() == true:
+		read.pose_requests = requested
+	return read
 
 func _observe_pair(observer: String, minute: int, reassess: bool, batch: Dictionary = {}) -> Dictionary:
 	var target: String = _core.get_ref().player_actor
@@ -277,7 +296,12 @@ func _geometry(observer: String, target: String, observation_only := false, read
 	if profile.is_empty(): return failure("policy_unavailable")
 	var a: Dictionary = read.observer if read != null and read.has("observer") else _actor(observer)
 	if not a.ok: return a
-	var o := _pose(observer,a.layout_ticket)
+	# Resolve only when an eligible pair actually needs geometry. The existing
+	# epoch fence discards this entire read before a later callback can reuse it.
+	if read != null and read.has("pose_requests"):
+		read.poses = _core.get_ref().enemies.placement.sensory_poses(_scope,read.pose_requests)
+		read.erase("pose_requests")
+	var o: Dictionary = read.poses[observer] if read != null and read.has("poses") and read.poses.has(observer) else _pose(observer,a.layout_ticket)
 	var t: Dictionary = read.target_pose if read != null and read.get("ticket") == a.layout_ticket and read.has("target_pose") else _pose(target,a.layout_ticket)
 	if not o.ok or not t.ok: return failure("pose_unavailable")
 	if read != null: read.ticket = a.layout_ticket; read.target_pose = t

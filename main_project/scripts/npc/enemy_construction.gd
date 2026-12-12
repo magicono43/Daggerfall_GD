@@ -523,8 +523,19 @@ func _ticket_view(ticket: Dictionary) -> Dictionary:
 func sensory_actor(scope: String, actor: String, readonly_ticket := false) -> Dictionary:
 	if _defeated.has(actor): return failure("defeated")
 	if not _sensory_current(scope,actor): return failure("stale")
+	return _sensory_actor_view(scope,actor,readonly_ticket)
+func _sensory_actor_view(scope: String, actor: String, readonly_ticket: bool) -> Dictionary:
 	var s: Dictionary = _residents[_actors[actor]]
 	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":_ticket_view(s.request.layout_ticket) if readonly_ticket else s.request.layout_ticket.duplicate(true)}
+
+## Detached views for one pure caller operation. Shared requester/content
+## admission ends on return; every later batch or point query validates afresh.
+func sensory_actors(scope: String, requested: Array, readonly_ticket := false) -> Dictionary:
+	var result := {}
+	_sensory_members_current(scope,requested,result,readonly_ticket)
+	for actor: String in requested:
+		if not result.has(actor): result[actor] = failure("defeated" if _defeated.has(actor) else "stale")
+	return result
 
 func sensory_roster(scope: String) -> Array:
 	var result := _sensory_roster_current(scope)
@@ -539,11 +550,14 @@ func _prepared_residency_queries(c: RefCounted) -> bool:
 	var definitions: Script = c.actors.definitions.get_script(); var native: Script = persistence.get_script()
 	return definitions != null and definitions.resource_path == "res://scripts/data/definition_registry.gd" and native != null and native.resource_path == "res://scripts/npc/native_persistence.gd"
 func _sensory_roster_current(scope: String) -> Array:
+	return _sensory_members_current(scope,_actors.keys())
+func _sensory_members_current(scope: String, requested: Array, views: Variant = null, readonly_ticket := false) -> Array:
 	var c: RefCounted = _core.get_ref()
 	if not _prepared_residency_queries(c):
 		var ordinary := []
-		for actor: String in _actors:
-			if _sensory_current(scope,actor): ordinary.append(actor)
+		for actor: String in requested:
+			if views != null: views[actor] = sensory_actor(scope,actor,readonly_ticket)
+			elif _sensory_current(scope,actor): ordinary.append(actor)
 		return ordinary
 	var content: int = c.actors.definitions.content_ticket()
 	var contexts := {}; var result := []
@@ -551,8 +565,8 @@ func _sensory_roster_current(scope: String) -> Array:
 	# requirement. Resolve this pure scope fact first to skip empty fresh-entry
 	# context projections for every restored resident. Associations stay current.
 	var native_current: bool = persistence.native_scope_current(scope)
-	for actor: String in _actors:
-		if _defeated.has(actor) or _banished.has(actor): continue
+	for actor: String in requested:
+		if _defeated.has(actor) or _banished.has(actor) or not _actors.has(actor): continue
 		var resident: Dictionary = _residents.get(_actors[actor],{})
 		if resident.is_empty() or resident.request.session != scope or not resident.available: continue
 		var operation: String = resident.request.operation
@@ -565,7 +579,9 @@ func _sensory_roster_current(scope: String) -> Array:
 			if not contexts.has(id): contexts[id] = {}
 			if not contexts[id].has(state.request.context): contexts[id][state.request.context] = c.enemy_requester_context_slots(owner,scope,state.request.context)
 			admitted = contexts[id][state.request.context].has(state.request.slot)
-		if admitted: result.append(actor)
+		if admitted:
+			if views != null: views[actor] = _sensory_actor_view(scope,actor,readonly_ticket)
+			else: result.append(actor)
 	return result
 
 ## Current membership for a caller's small retained binding set. No roster or
@@ -574,10 +590,7 @@ func sensory_members(scope: String, requested: Array) -> Array:
 	if get_script().resource_path != "res://scripts/npc/enemy_construction.gd":
 		var roster := sensory_roster(scope)
 		return requested.filter(func(actor): return actor in roster)
-	var members := []
-	for actor: String in requested:
-		if _sensory_current(scope,actor): members.append(actor)
-	return members
+	return _sensory_members_current(scope,requested)
 
 ## Authoritative DATA classification for utility magic. Labels/art/hostility do
 ## not define species or social eligibility. Detached current facts only.

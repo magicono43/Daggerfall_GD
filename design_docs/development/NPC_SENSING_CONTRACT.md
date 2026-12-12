@@ -8,6 +8,18 @@
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**Actor/body preparation, 2026-12-11:** After the pure pair provider returns,
+qualified stock sensing shares current NPC admission for its requested observers
+and reads each observer's current CHAR capabilities. MOVE body/layout preparation
+is lazy until an eligible pair needs geometry, then serves only this callback-free
+observation loop. Existing read-epoch/geometry fences discard actor and pose views
+after provider/formula handoff, scope/geometry invalidation or function return.
+Custom sensing/actor/pose owners keep original query dispatch unless they adopt
+the relevant pure contract. Stock encounter relation reads also batch only under
+qualified owners; active custom MAGIC counters retain their original order before
+the observer read. Actual sight/hearing rays, eligibility, clocks, RNG and pursuit
+remain. No native format changes. See [focused evidence](evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
+
 **Operation-local owner preparation, 2026-12-07:** A current pure perception batch
 shares each observer's CHAR/NPC read between policy preparation and eligibility.
 The existing provider/formula epoch and geometry fences invalidate the entire

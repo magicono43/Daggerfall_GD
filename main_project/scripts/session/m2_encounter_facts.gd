@@ -83,7 +83,7 @@ func _relation_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok or not b.ok or r.observer == r.target: return fail()
 	var core: RefCounted = _core.get_ref()
-	var npc: Dictionary = core.enemies.sensory_actor(_scope,r.observer,true)
+	var npc: Dictionary = pair.observer_npc if pair.has("observer_npc") else core.enemies.sensory_actor(_scope,r.observer,true)
 	if not npc.ok: return npc
 	var hostile: bool = npc.reaction == "hostile" and r.target == core.player_actor
 	var ally := false
@@ -142,14 +142,29 @@ func perception_pairs(r: Dictionary) -> Dictionary:
 	var target: String = core.player_actor
 	var b: Dictionary = core.actors.encounter_capabilities(_scope,target)
 	var shared := _perception_target(target,b,context) if b.ok else fail()
+	# Only this stock pure implementation consumes the optional detached batch.
+	# Derived relationship providers keep their existing individual dispatch.
+	var npcs: Dictionary = core.enemies.sensory_actors(_scope,r.observers,true) if _prepared_perception_queries(shared) else {}
 	var pairs := {}
 	for observer: String in r.observers:
 		var a: Dictionary = core.actors.encounter_capabilities(_scope,observer)
 		var request := {"session":_scope,"observer":observer,"target":target}
 		var observer_context: Dictionary = shared.duplicate() if a.ok and b.ok else fail()
 		if observer_context.ok: observer_context.counter = _illusion_counter(observer,observer_context)
-		pairs[observer] = {"ok":true,"relation":_relation_facts(request,{"a":a,"b":b,"context":context}),"context":observer_context}
+		var pair := {"a":a,"b":b,"context":context}
+		if npcs.has(observer): pair.observer_npc = npcs[observer]
+		pairs[observer] = {"ok":true,"relation":_relation_facts(request,pair),"context":observer_context}
 	return {"ok":true,"pairs":pairs}
+func _prepared_perception_queries(shared: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if get_script().resource_path != "res://scripts/session/m2_encounter_facts.gd" or not c.enemies.has_method("_prepared_residency_queries") or not c.enemies._prepared_residency_queries(c): return false
+	var sensing: Script = c.sensing.get_script()
+	if sensing == null or sensing.resource_path != "res://scripts/npc/sensing.gd": return false
+	# Counter callbacks precede the original observer read. Custom MAGIC owners
+	# keep that order; the stock counter is itself a pure current NPC query.
+	if not (shared.get("invisibility",false) or shared.get("chameleon",false) or shared.get("shadow",false)): return true
+	var timed: Script = c.timed_effects.get_script(); var utility: Script = c.timed_effects.utility.get_script()
+	return timed != null and timed.resource_path == "res://scripts/magic/timed_effects.gd" and utility != null and utility.resource_path == "res://scripts/magic/utility_effects.gd"
 func _illusion_counter(observer: String, context: Dictionary) -> bool:
 	var active: bool = context.invisibility or context.chameleon or context.shadow
 	for family in ["invisibility","chameleon","shadow"]:

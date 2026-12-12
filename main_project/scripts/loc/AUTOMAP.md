@@ -34,6 +34,20 @@ requires the current route binding as well as disclosed compatible endpoints.
 
 ## Geometry and scanning
 
+**Prepared hit traversal, 2026-12-11:** Each immutable prototype/stock collision
+index now prepares a grafted traversal of its existing collision BVH and subdivision
+trees. It keeps the original 2mm/2.1mm broad-phase padding, exact 2mm closest-point
+test, face-hint semantics and lexicographic segment winner. Placed instances share
+this lookup; cached query bounds and segment centres end with the index. Stable
+segment/compatibility identities and native knowledge are unchanged. Custom
+collision indexes retain the original live tree getter/traversal on each query;
+their getters/replacements are not presumed immutable at preparation. A survey
+shares repeated source-pose reads only while building its current eight-candidate
+pure packet; final scope/view/visit/mechanism fences remain. No rays, witnesses,
+survey cadence or disclosure policy are removed. `lookup_build_usec` reports only
+the current index's preparation. See
+[measurements and exact-query checks](../../../design_docs/development/evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
+
 The pure batch path also serves each eight-candidate survey: ordered centroid
 hits, passing first witnesses and passing second witnesses. Exact segment/tie
 lookup, protection tests, range and earned order remain. Final scope/view/visit/
