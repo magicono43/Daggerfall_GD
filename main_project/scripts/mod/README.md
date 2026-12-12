@@ -79,6 +79,17 @@ Required fields:
 | `name` | Nonblank string, at most 200 characters, no C0 controls |
 | `version` | Three nonnegative decimal components without leading zeros; optional dot-separated ASCII alphanumeric/hyphen prerelease and build identifiers; maximum 128 characters |
 
+**ID compatibility, 2026-12-12.** Author IDs using the grammar above.
+The existing Godot 4.7.2 matcher also accepts one final LF after a valid ID
+because `$` can match just before it. The LF counts toward 128 characters
+and stays in the original String. CRLF, embedded LF, a second LF and
+StringName inputs fail. This discrepancy is preserved for compatibility.
+MOD compiles the expression once when the package library script initializes.
+Manifest, dependency, capability and gameplay callers search each input
+afresh. No IDs or matches persist in the validator. The matcher belongs
+to the script and is recreated on a fresh load, independent of package
+selection, candidate tickets, session scope and SAVE.
+
 Optional `dependencies` is an array of objects with provider `id`, boolean
 `optional` (default false), `order` (`provider_first` default or `presence_only`),
 and optional `min` / `max` version strings. Optional `capabilities` is an array

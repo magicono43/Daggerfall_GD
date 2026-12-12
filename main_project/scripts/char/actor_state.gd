@@ -1229,7 +1229,7 @@ func acknowledge_vital(owner: Object, raw: Variant) -> Dictionary:
 	return {"ok":true,"phase":"acknowledged","operation":request.operation,"result":receipt.result.duplicate(true)}
 
 func activity_request_valid(raw: Variant) -> bool:
-	return Activity.request_valid(raw) and _plain(raw)
+	return Activity.request_valid(raw)
 
 func activity_intake(owners: Dictionary, raw: Variant) -> Dictionary:
 	if not activity_request_valid(raw): return fail("Complete typed actor-activity-v1 request required.")

@@ -4,6 +4,10 @@ func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-population-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage in ["validation","validation-rule"]:
+		var completed: Variant = await load("res://tests/ph_validation_cases.gd").new().run(self,fixture)
+		check("reached requested validation boundary",true,completed)
+		return finish_population()
 	if not before_population_prepare(fixture): return finish_population()
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	var started := Time.get_ticks_usec()

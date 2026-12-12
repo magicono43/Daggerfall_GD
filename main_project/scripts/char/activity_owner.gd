@@ -75,24 +75,40 @@ func prepare() -> Dictionary:
 func empty(record: Dictionary) -> Dictionary:
 	return {"schema":"activity-state-v1","game":record.progression.activity_baseline.instant*1000,"simulation":0,"interval_owner":"","fatigue_remainder":0,"running_remainder":0,"swimming_remainder":0,"swimming_check":{},"last_events":{"jump":0,"climb-check":0,"rappel-complete":0,"breath":0},"resolved_count":0,"resolved_transition":0,"breath":{"holding":false,"breathable":false,"delay":0,"remainder":0}}
 
+# The closed v2 schema also enforces CHAR's plain-value boundary. All containers
+# have bounded shapes and all leaves are strict Strings, integers or booleans.
+# Dictionary lookup and equality alone would also admit StringName aliases.
+static func _string_keys(fields: Dictionary) -> bool:
+	for key in fields:
+		if not key is String: return false
+	return true
+
 static func request_valid(r: Variant) -> bool:
-	if not r is Dictionary or r.size() != 12 or not r.get("schema") is String or r.schema != "actor-activity-v2": return false
+	if not r is Dictionary or r.size() != 12 or not _string_keys(r) or not r.get("schema") is String or r.schema != "actor-activity-v2": return false
 	for key in ["session","actor","caller","operation"]:
 		if not Paths.valid_id(r.get(key)): return false
 	if not F.integer(r.get("content"),0,LIMIT) or not F.integer(r.get("revision"),1,LIMIT) or not r.get("kind") is String or r.kind not in ["segment","jump","climb-check","rappel-complete","breath","exhaustion"]: return false
-	if not r.get("context") is Dictionary or not r.get("clock") is Dictionary or not r.get("providers") is Dictionary or not r.get("source") is Dictionary or r.source.size() != 3: return false
+	if not r.get("context") is Dictionary or not r.get("clock") is Dictionary or not r.get("providers") is Dictionary or not r.get("source") is Dictionary or r.source.size() != 3 or not _string_keys(r.source): return false
 	for key in ["source","cause","component"]:
 		if not Paths.valid_id(r.source.get(key)): return false
 	if r.providers.size() > 8: return false
 	for role in r.providers:
 		var p: Variant = r.providers[role]
-		if not role is String or role not in ["motion","interval","traits","threat","time","recovery","resolution","lethal"] or not p is Dictionary or p.size() != 2 or not Paths.valid_id(p.get("id")) or not F.integer(p.get("revision"),1,LIMIT): return false
-	if r.kind == "exhaustion":
-		return r.clock.is_empty() and r.context.size() == 2 and r.context.get("transition") is String and r.context.transition.is_valid_int() and str(int(r.context.transition)) == r.context.transition and F.integer(int(r.context.transition),1,LIMIT) and r.context.get("action") in ["advance","resolve"]
+		if not role is String or role not in ["motion","interval","traits","threat","time","recovery","resolution","lethal"]: return false
+		if not p is Dictionary or p.size() != 2 or not _string_keys(p) or not Paths.valid_id(p.get("id")) or not F.integer(p.get("revision"),1,LIMIT): return false
 	var c: Dictionary = r.context
 	var clock: Dictionary = r.clock
+	if r.kind == "exhaustion":
+		if not clock.is_empty() or c.size() != 2 or not _string_keys(c): return false
+		return c.get("transition") is String and c.transition.is_valid_int() and str(int(c.transition)) == c.transition and F.integer(int(c.transition),1,LIMIT) and c.get("action") is String and c.action in ["advance","resolve"]
 	if c.size() != 5 or not Math.context_valid(c.get("motion")) or typeof(c.get("argonian")) != TYPE_BOOL or typeof(c.get("success")) != TYPE_BOOL or not Paths.valid_id(c.get("event")) or not breath_context_valid(c.get("breath")): return false
-	if clock.size() != 11 or clock.get("interval") != r.operation or clock.get("domain") != "eligible-activity" or not clock.get("ownership") is String or clock.ownership not in ["ordinary","rest","training","travel","paused"] or clock.get("game_unit") != "game-microsecond" or clock.get("simulation_unit") != "simulated-microsecond": return false
+	if not _string_keys(c) or not _string_keys(c.motion) or not _string_keys(c.breath): return false
+	if clock.size() != 11 or not _string_keys(clock): return false
+	if not clock.get("interval") is String or clock.interval != r.operation: return false
+	if not clock.get("domain") is String or clock.domain != "eligible-activity": return false
+	if not clock.get("ownership") is String or clock.ownership not in ["ordinary","rest","training","travel","paused"]: return false
+	if not clock.get("game_unit") is String or clock.game_unit != "game-microsecond": return false
+	if not clock.get("simulation_unit") is String or clock.simulation_unit != "simulated-microsecond": return false
 	for field in ["start_game","end_game","start_sim","end_sim"]:
 		if not F.integer(clock.get(field),0,INSTANT): return false
 	return F.integer(clock.get("numerator"),1,1000000) and F.integer(clock.get("denominator"),1,1000000)

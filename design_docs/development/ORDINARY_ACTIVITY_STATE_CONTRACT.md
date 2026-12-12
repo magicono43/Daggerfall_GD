@@ -11,6 +11,21 @@ starts with a new binding and stores no prepared movement traits.
 
 # Ordinary activity — compact current state
 
+**PH request validation, 2026-12-12.** The CHAR entry points validate
+`actor-activity-v2` through the same closed schema on every call. Each
+dictionary has bounded fields and actual String keys. Every leaf must be
+a checked String, integer or boolean. There is no opaque extension payload
+or valid floating-point leaf. This enforces the plain-value boundary
+without a second recursive walk. Schema extensions must retain those
+checks or explicitly validate any new open-ended payload.
+
+MOVE checks the proposal before travel. After displacement, compatible
+intervals may merge and changed motion or source revisions can split them.
+TIME retains performed proof. CHAR checks the resulting segment under
+custody on preview, checks again on intake and validates acknowledgement.
+No validation result carries across a mutation or callback. Current-state,
+depletion, failed release, retry and save-flush rules below still apply.
+
 **User-authorized simplification, 2026-12-02.** This replaces ordinary activity's
 receipt retention and the subsequent checkpoint/hash repair. The user explicitly
 declined save compatibility and preservation of the old sustained-player tests.

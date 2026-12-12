@@ -1,3 +1,8 @@
+**PH activity validation, 2026-12-12.** The closed `actor-activity-v2`
+schema checks every key and leaf on each admission. Proposal, preview,
+intake and acknowledgement remain distinct. See the [current contract](../../../design_docs/development/ORDINARY_ACTIVITY_STATE_CONTRACT.md)
+for the plain-value boundary, proof lifetime and native persistence.
+
 **Movement reads, 2026-12-12.** CHAR prepares athleticism and Argonian status on
 first use of the current actor read port. Resolved class flags or the current
 custom trait list and race belong to the published entry. DATA must still match

@@ -1,6 +1,8 @@
 extends RefCounted
 ## MOD discovery. No extraction, ResourceLoader, script loading or activation.
 const MANIFEST_LIMIT = 1048576
+# Script-lifetime grammar only. Each search still checks the original String.
+static var _id_pattern := RegEx.create_from_string("^[a-z0-9][a-z0-9._-]*$")
 var adapter: StartupStorageAdapter
 var candidates: Array[Dictionary] = []
 var diagnostics: Array[Dictionary] = []
@@ -262,9 +264,7 @@ func read_bytes(candidate: Dictionary, relative: String) -> Dictionary:
 static func valid_id(value: Variant) -> bool:
 	if not value is String or value.is_empty() or value.length() > 128:
 		return false
-	var regex := RegEx.new()
-	regex.compile("^[a-z0-9][a-z0-9._-]*$")
-	return regex.search(value) != null
+	return _id_pattern.search(value) != null
 
 static func valid_version(value: Variant) -> bool:
 	if not value is String or value.length() > 128:

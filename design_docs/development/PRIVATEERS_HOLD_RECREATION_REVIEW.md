@@ -1,3 +1,11 @@
+**PH validation, 2026-12-12.** The five-rat course at 60 Hz measured
+2.853 ms per tick for player motion before, then 2.697 and 2.657 ms.
+Physics averaged 12.987 ms before and 13.008 and 12.831 ms after. Frame
+rates varied and physics p95 still exceeded one step. Stock, modded and
+running traces matched exactly, including settled activity. See the
+[measurements and review route](evidence/PH-VALIDATION-POLICY-2026-12-12.md).
+Human review and joint gates remain open.
+
 **PH NPC sight and hearing, 2026-12-12.** On the 60 Hz five-rat course,
 mean sensing fell from 3.397 to 3.033 ms and physics from 13.318 to
 12.994 ms. Physics p95 remained above one step. Separate counters showed

@@ -1,5 +1,11 @@
 # Definition publication — IMP-005 increment 3
 
+**PH ground policy, 2026-12-12.** DATA's ordered movement and surface
+limits are immutable script constants. The shared surface validator
+also serves NPC movement. All resolved fields, including patched values,
+still pass through normal candidate validation and locking. No candidate
+or validation result is retained by the schema. See [MOVE and RULE inputs](../move/GROUND.md#ground-motor-and-gait--imp-012-increment-1).
+
 IMP-015 increment 4 adds [creation identity](../char/CREATION_IDENTITY.md)
 definitions through this transaction. `preparation_gate()` is DATA's read-only
 busy/locked projection; composition must check it before preparing adjacent

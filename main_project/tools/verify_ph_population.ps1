@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -118,6 +118,9 @@ $extra += @('tests/npc_crowd_read_cases.gd','tests/npc_stock_crowd_facts_cases.g
 $extra += @('tests/npc_melee_bound_cases.gd','tests/npc_sensory_geometry_cases.gd')
 $extra += @('tests/enemy_visual_revision_cases.gd','tests/enemy_activity_boundary_cases.gd')
 $extra += @('tests/ph_population_relevance_cases.gd','tests/npc_relevance_cases.gd')
+if($Focus -in @('validation','validation-rule')){
+    $extra += @('tests/ph_validation_cases.gd','tests/ordinary_activity_cases.gd','tests/mod_cases.gd','tests/publication_cases.gd','tests/publication_fixture.gd','tests/controlled_ground_provider.gd','tests/controlled_activity_provider.gd')
+}
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.gdshader','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }

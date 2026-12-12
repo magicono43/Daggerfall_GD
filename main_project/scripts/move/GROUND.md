@@ -63,6 +63,22 @@ than sending their diagonal chord through a second collision recovery.
 
 # Ground motor and gait — IMP-012 increment 1
 
+**PH validation, 2026-12-12.** DATA keeps only the ordered numeric bounds
+as read-only script constants. The full 16-field policy includes connectors.
+MOVE binds a detached 15-field projection without them. MOVE and RULE
+validate each supplied projection, including the surface. NPC movement
+uses the same surface schema. Posture preparation additionally checks the
+current capsule dimensions and geometry. No profile validation survives
+a call. Policy values still follow shipped, installed and loose precedence.
+
+Current `ground-speed-v1` accepts an optional posture with standing as the
+default. MOVE passes the committed posture and gives the selected formula
+a detached profile. A non-standing or non-Walk request also calls the
+standing Walk reference with fresh input. Live stats, ordered source
+attestation and revision checks still apply. Failure stops the operation.
+The schema constants end with the script and are rebuilt on cold startup.
+They require no session invalidation or SAVE representation.
+
 `SessionShell.ground` is the session coordinator. The stock physics handler first
 delivers the existing once-only input batch, then calls `physics_step(delta)`.
 The coordinator uses `action_input.movement()`, the view owner's actual yaw,
@@ -89,8 +105,9 @@ DATA/MOD/captured-loose precedence, provenance, candidate commit and content loc
 `content/move/ground.json` records the approved standing constants, maximum
 100 m/s, mapping one gait-speed unit/second to one engine metre/second, and actual
 moving threshold 0.0001 m/s. The cap is tuning, not a malformed-number fallback.
-The selected `move.ground-speed` RULE hook (`ground-speed-v1`) takes exactly
-`{gait,profile,speed,running}` and returns a finite positive float at most 1e22.
+The selected `move.ground-speed` RULE hook (`ground-speed-v1`) takes
+`{gait,profile,speed,running}` with optional `posture` and returns a finite
+positive float at most 1e22.
 It is declared before publication, admitted by CORE's actual formula consumer
 binding, and uses the existing signature/error/no-fallback machinery. The
 approved DFU-derived formulas are MIT; the existing RULE DFU notice applies.
@@ -157,7 +174,7 @@ LOC readiness, TIME, effective traits and restrictions qualify these interfaces
 in the bounded course; they do not deliver full TIME, NPC threat or mod resources.
 
 TIME supplies `ground_interval(context,delta)` returning exactly
-`{ok,provider:{id,revision},clock:<actor-activity-v1 clock>}`. It proposes an
+`{ok,provider:{id,revision},clock:<actor-activity-v2 clock>}`. It proposes an
 eligible interval without advancing it. Its simulated duration must match the
 physics delta within one microsecond and its game/simulated mapping must be exact.
 Starts match CHAR's ordered cursor. The controlled clock retains fractional
@@ -209,17 +226,17 @@ whose accumulated performed debt reaches exhaustion, preserving per-step stoppin
 while allowing ordinary compatible intervals to batch. This supports ordinary
 flat ground only; no Swimming preview or substitute clock owner is introduced.
 
-The accepted CHAR ceiling remains 4096 distinct settled intervals. A sustained
-5,000-step / 83⅓-second check uses 84 new intervals including its partial flush,
-so the former one-receipt-per-frame / 68-second limit is removed. Rapid genuine
-context changes still require separate records. At retention exhaustion the motor
-stops before new travel; it never evicts receipts or resets CHAR. A production
-TIME/SAVE checkpoint policy remains a named real-owner integration, rather than
-an unlimited-history claim.
+**Historical increment-1 limit, superseded by current-state activity.**
+The old CHAR ceiling was 4096 distinct settled intervals. The historical
+5,000-step / 83⅓-second check used 84 intervals including its partial flush.
+Current acknowledgement releases completed work immediately. The focused
+PH validation stage checks 5,000 settlements without a completed history.
 
 ## Qualification and human review
 
-Maintained commands are `verify_headless.ps1` / `verify_rendered.ps1` with
+For the current validation path see the [PH checks and evidence](../../../design_docs/development/evidence/PH-VALIDATION-POLICY-2026-12-12.md#checks-and-retained-evidence).
+The following increment-1 course includes retired history assertions.
+Its historical commands were `verify_headless.ps1` / `verify_rendered.ps1` with
 `-Suite ground-movement -Fixture ground-movement-v1 -ClassicSource <ARENA2>`.
 `ground_inventory.json` declares exact inventories including the fresh-process
 preference check. `verify_startup_export.ps1 -GroundMovement` runs the same cases
