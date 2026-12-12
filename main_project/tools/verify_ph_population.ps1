@@ -16,6 +16,7 @@ param(
     [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
     [switch]$SetupOnly,
     [switch]$SchedulingOnly,
+    [switch]$ProjectionOnly,
     [ValidateSet(0,50,60)][int]$DiagnosticPhysicsHz=0,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
@@ -27,6 +28,7 @@ param(
 )
 # Focused ordinary PH population writer and independent cold reader. No copy/export.
 $ErrorActionPreference='Stop'
+if($ProjectionOnly -and ($Focus -ne 'performance-active' -or $SchedulingOnly -or $BaselineRun)){throw 'Projection isolation requires the active walk without a trace comparison.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
 $baselineHash=''
@@ -150,6 +152,7 @@ try {
         $fixture.crowd_count=$CrowdCount
         $fixture.crowd_ai_control=$CrowdAIControl
         $fixture.crowd_setup_only=[bool]$SetupOnly
+        $fixture.projection_only=[bool]$ProjectionOnly
         $fixture.scheduling_only=[bool]$SchedulingOnly
         $fixture.diagnostic_physics_hz=$DiagnosticPhysicsHz
         $fixture.crowd_terrain=$CrowdTerrain

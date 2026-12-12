@@ -11,6 +11,13 @@ class CurrentOwners extends Owners:
 	func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
 		return authorized and scope == "course" and operation == "resident" and actor == "enemy"
 class CurrentGeometry extends "res://scripts/loc/dungeon_assembly.gd":
+	var casts := [0,0]
+	var unknown_hit := false
+	func _sensory_ray(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool) -> Dictionary:
+		casts[int(acoustic)] += 1
+		var hit := super._sensory_ray(space,start,end,excluded,acoustic)
+		if unknown_hit and not acoustic: hit.erase("rid")
+		return hit
 	var combined := true # Controlled A/B only, never a game preference.
 	var views := 0
 	var valid := true
@@ -37,6 +44,21 @@ class CustomPlayer extends "res://scripts/move/placement_authority.gd":
 	func sensory_pose(scope: String, ticket: Dictionary) -> Dictionary:
 		reads += 1
 		return super.sensory_pose(scope,ticket)
+func compare_paths(loc: CurrentGeometry, ticket: Dictionary, label: String, clear: Array, expected_casts: Array, visual_needed := true, skip: Array[RID] = []) -> void:
+	var start := Vector3(0,1,0)
+	var end := Vector3(5,1,0)
+	var original := skip.duplicate()
+	loc.casts = [0,0]
+	var visual := loc.sensory_path(ticket,start,end,skip,false,visual_needed)
+	var acoustic := loc.sensory_path(ticket,start,end,skip,true)
+	check(label+" independent casts",[int(visual_needed),1],loc.casts)
+	check(label+" actual geometry",clear,[visual.clear,acoustic.clear])
+	loc.casts = [0,0]
+	var combined := loc.sensory_paths(ticket,start,end,skip,visual_needed,true,false)
+	check(label+" both channels",{"ok":true,"visual":visual,"acoustic":acoustic},combined)
+	check(label+" combined casts",expected_casts,loc.casts)
+	check(label+" participant exclusions unchanged",original,skip)
+
 func run() -> void:
 	var scene := Node3D.new(); root.add_child(scene)
 	box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
@@ -110,11 +132,55 @@ func run() -> void:
 					check("both channels share one live LOC validation",1,geometry.views)
 	var channels := geometry.sensory_paths(ticket,Vector3(0,1,0),Vector3(5,1,0),skip,true,true,true)
 	check("registered closed door blocks sight but passes hearing",[false,true],[channels.visual.clear,channels.acoustic.clear])
+	compare_paths(geometry,ticket,"closed door",[false,true],[1,1])
+	var other := box(scene,Vector3(4,1,0),Vector3(0.2,2,2))
+	await physics_frame; await physics_frame
+	compare_paths(geometry,ticket,"wall behind door",[false,false],[1,1])
+	check("register second door",true,geometry.register_acoustic_door(ticket,other))
+	compare_paths(geometry,ticket,"two doors",[false,true],[1,1])
+	other.free()
+	door.position.z = 5
+	await physics_frame; await physics_frame
+	compare_paths(geometry,ticket,"open outside cone",[true,true],[1,0])
+	check("stale weak registration pruned on acoustic scan",1,geometry._acoustic_doors.size())
+	compare_paths(geometry,ticket,"no visual opportunity",[false,true],[0,1],false)
+	geometry.casts = [0,0]
+	geometry.sensory_paths(ticket,Vector3(0,1,0),Vector3(5,1,0),skip,true,true,true)
+	check("in-cone sight suppresses hearing",[1,0],geometry.casts)
+	door.position.z = 0
+	await physics_frame; await physics_frame
+	geometry._acoustic_doors[door.get_rid()].ticket = {"old":true}
+	compare_paths(geometry,ticket,"wrong ticket",[false,false],[1,0])
+	check("replace registration",true,geometry.register_acoustic_door(ticket,door))
+	compare_paths(geometry,ticket,"closed again",[false,true],[1,1])
+	door.free()
+	var wall := box(scene,Vector3(2,1,0),Vector3(0.2,2,2))
+	await physics_frame; await physics_frame
+	compare_paths(geometry,ticket,"unregistered replacement wall",[false,false],[1,0])
+	# Force the stale weak binding onto the current hit without relying on RID reuse.
+	var retired := StaticBody3D.new()
+	geometry._acoustic_doors[wall.get_rid()] = {"ticket":ticket,"body":weakref(retired)}
+	retired.free()
+	geometry.casts = [0,0]
+	var stale := geometry.sensory_paths(ticket,Vector3(0,1,0),Vector3(5,1,0),skip,true,true,false)
+	check("dead registration cannot exempt replacement",[false,false,[1,0],false],[stale.visual.clear,stale.acoustic.clear,geometry.casts,geometry._acoustic_doors.has(wall.get_rid())])
+	geometry.unknown_hit = true
+	compare_paths(geometry,ticket,"inconclusive visual hit",[false,false],[1,1])
+	geometry.unknown_hit = false
+	wall.free()
+	body.position = Vector3(2,1,0)
+	await physics_frame; await physics_frame
+	compare_paths(geometry,ticket,"intervening actor",[false,false],[1,0])
+	compare_paths(geometry,ticket,"excluded participant",[true,true],[1,0],true,[body.get_rid()])
+	reset(state)
+	geometry.casts = [0,0]
 	geometry.valid = false
+	check("stale geometry rejects even without rays",false,geometry.sensory_paths(ticket,Vector3.ZERO,Vector3.RIGHT,skip,false,false,false).ok)
 	check("next combined ray rejects stale geometry",false,geometry.sensory_paths(ticket,Vector3.ZERO,Vector3.RIGHT,skip,true,true,false).ok)
 	geometry.valid = true
 	check("out-of-bounds endpoints remain rejected",false,geometry.sensory_paths(ticket,Vector3(100000,0,0),Vector3.ZERO,skip,false,false,false).ok)
-	door.free(); await physics_frame; await physics_frame
+	check("invalid requests never cast",[0,0],geometry.casts)
+	await physics_frame; await physics_frame
 	var totals := {"ordinary":0,"prepared":0}; var equal := true
 	# Interleaved ABBA batches, same real geometry/body/input, no other workload.
 	for combined in [false,true,true,false,false,true,true,false]:

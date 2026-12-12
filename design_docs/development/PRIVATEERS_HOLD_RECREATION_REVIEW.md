@@ -1,3 +1,11 @@
+**PH NPC sight and hearing, 2026-12-12.** On the 60 Hz five-rat course,
+mean sensing fell from 3.397 to 3.033 ms and physics from 13.318 to
+12.994 ms. Physics p95 remained above one step. Separate counters showed
+that the visual ray resolved all requested hearing on this course.
+Ordinary doors still require an acoustic cast. See the
+[results and player review](evidence/PH-NPC-SIGHT-HEARING-2026-12-12.md).
+PH review remains open.
+
 **PH NPC movement preparation, 2026-12-12.** The five-rat course measured
 3.646 → 3.346 ms/tick for movement and 13.532 → 13.334 ms for physics.
 Physics p95 remained near 17.4 ms. Stock and mod traces matched, and

@@ -5,6 +5,7 @@ var _trace_enabled := false
 var _trace := []
 var _gear: RefCounted
 var scheduling_only := false
+var projection_only := false
 
 # Observe real selections in the fixed course only. No extra scheduled() read
 # or instrumentation in the production frame course.
@@ -26,6 +27,7 @@ func active_profile() -> bool: return stage == "performance-active"
 
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	scheduling_only = _fixture.get("scheduling_only",false)
+	projection_only = _fixture.get("projection_only",false)
 	if stage == "performance-mod":
 		write(host.controller.mods.root.path_join("Overrides/performance-ranges.json"),JSON.stringify({"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"sight_range":6.5,"hearing_range":70,"stealth_range":2.25,"full_cone_degrees":60}}]}))
 	return true
@@ -65,7 +67,20 @@ func population_gameplay() -> void:
 			observations.active_target = target
 			break
 		check("active profile walks to an actual source enemy",true,reached)
+		if projection_only and not reached: return
 	var scope: String = core.snapshot().session
+	if projection_only:
+		var target: String = observations.active_target
+		check("reproduce the original active observer","enemy-2",target)
+		var raw: Dictionary = core.sensing._geometry(target,core.player_actor)
+		var observed: Dictionary = core.sensing._geometry(target,core.player_actor,true)
+		check("both current projections available",true,raw.ok and observed.ok)
+		if not raw.ok or not observed.ok: return
+		var hearing_range: float = core.sensing._profiles[target].hearing_range
+		observations.projection = {"observer":target,"distance":raw.distance,"hearing_range":hearing_range,"visible":raw.visible,"raw":raw.acoustic,"observed":observed.acoustic}
+		check("active observer has clear in-cone sight inside hearing range",true,raw.visible and observed.visible and raw.distance < hearing_range)
+		check("raw requests both channels and successful sight suppresses observation hearing",[true,false],[raw.acoustic,observed.acoustic])
+		return
 	var actor: String = core.enemies.sensory_roster(scope)[0]
 	var ticket: Dictionary = core.enemies.sensory_actor(scope,actor).layout_ticket
 	var pair := {"session":scope,"observer":actor,"target":core.player_actor}

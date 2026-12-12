@@ -356,10 +356,11 @@ the same physics space once per sensory pose query. No new persistent cache,
 processing history, SAVE payload or gameplay cadence is introduced.
 
 Actual observation casts a visual ray when current sight range/cone or Stealth
-range can use it, and an acoustic ray within current hearing range. LOC validates
+range can use it, and requests an acoustic result within hearing range when
+sight fails. LOC validates
 the current ticket/physics space and bounded endpoints even for an omitted ray,
 which returns no positive clue. Inside Stealth range visual occlusion still runs
-outside the sight cone. Raw geometry/score queries preserve full rays. Current
+outside the sight cone. Raw geometry/score queries preserve both results. Current
 published mod ranges govern this choice; callbacks, target order, clocks, memory,
 rolls and retry delivery retain their ordering. See the
 [focused measurements and exact gameplay/RNG comparisons](evidence/PH-07-P1-NPC-UPDATE-COST-2026-12-06.md).
@@ -371,3 +372,25 @@ remove registration. It queries no hidden pose, copies no planning observation,
 refreshes no memory and grants no attack authority. The existing movement intent
 and full projections retain their own validation and semantics. See
 [bounded source/feedback evidence](evidence/PH-STAIRS-ENEMY-FEEDBACK-2026-12-07.md).
+
+## Combined visual and acoustic paths, 2026-12-12
+
+In the stock prepared LOC query the endpoints, physics space, collision mask
+and participant exclusions are identical. Hearing additionally excludes live
+ordinary door bodies registered to this ticket. After validating the current
+space and bounded endpoints, LOC can answer requested hearing from a clear
+visual ray (including an outside-cone Stealth check) or a first hit that
+remains solid to hearing. A registered door, missing hit identity or skipped
+visual ray requires the independent acoustic cast. That cast excludes all
+qualifying doors, so a wall behind them still blocks. A skipped visual ray
+never grants a clue. Successful in-cone sight still suppresses observation
+hearing. Raw geometry requests both channels.
+
+LOC consumes the hit locally to produce the two channel results and drops
+all query facts on return or failure. Weak door bindings are checked against
+the body RID and ticket. Stale entries are pruned on lookup or exclusion
+scan and the map clears on replacement or retirement. No pose, hit or
+physics handle crosses into another query, action or SAVE. NPC still applies
+prior contact, noise and concealment to the result. Point providers, custom
+dispatch, relevance probes, MAGIC and AV keep their own queries.
+See [measurements and limits](evidence/PH-NPC-SIGHT-HEARING-2026-12-12.md).

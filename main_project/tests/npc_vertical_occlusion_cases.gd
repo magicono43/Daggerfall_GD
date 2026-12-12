@@ -4,6 +4,8 @@ var checks := 0
 var failures := []
 class Geometry extends "res://scripts/loc/dungeon_assembly.gd":
 	var valid := true
+	var combined := false
+	func prepared_actor_queries() -> bool: return combined
 	func placement_space(ticket: Dictionary) -> PhysicsDirectSpaceState3D:
 		return get_viewport().find_world_3d().direct_space_state if valid and ticket == {"id":1} else null
 class Core extends RefCounted:
@@ -11,7 +13,16 @@ class Core extends RefCounted:
 	var player_actor := "player"
 class Sense extends "res://scripts/npc/sensing.gd":
 	var bodies := {}
-	func _actor(_actor_id: String) -> Dictionary: return {"ok":true,"layout_ticket":{"id":1}}
+	var noise := false
+	var hidden := false
+	var counter := false
+	func _actor(actor_id: String) -> Dictionary: return {"ok":true,"player":actor_id == "player","layout_ticket":{"id":1}}
+	func formula_operation_current(_op: Dictionary) -> bool: return true
+	func _call(method: String, _request: Dictionary) -> Dictionary:
+		if method != "perception_pair": return {"ok":false}
+		var relation := {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled"}
+		var context := {"ok":true,"active":true,"speed_fraction":1.0,"invisibility":hidden,"chameleon":false,"shadow":false,"counter":counter,"alternate":"none","noise":noise,"dungeon":"","provenance":"controlled"}
+		return {"ok":true,"relation":relation,"context":context}
 	func _pose(actor: String, _ticket: Dictionary) -> Dictionary:
 		var body: CharacterBody3D = bodies[actor]
 		return {"ok":true,"position":body.position,"eye":body.position+Vector3.UP*0.5,"forward":Vector3.FORWARD,"rid":body.get_rid()}
@@ -46,6 +57,9 @@ func run() -> void:
 			check(direction+" solid triangle blocks "+("hearing" if acoustic else "sight"),[true,false],[channel.ok,channel.clear])
 		var observation := sensing._geometry(first,second,true)
 		check(direction+" actual sensing has no visual/acoustic clue",[true,false,false,false],[observation.ok,observation.visible,observation.acoustic,observation.clue_clear])
+		geometry.combined = true
+		check(direction+" combined matches point dispatch",observation,sensing._geometry(first,second,true))
+		geometry.combined = false
 	var sensory: Dictionary = sensing._profiles.observer
 	var observer: Dictionary = sensing._pose("observer",{}); var player: Dictionary = sensing._pose("player",{})
 	check("solid storey cannot wake a sleeper",false,sensing.relevance._probe("observer",sensory,{"id":1},observer,player).opportunity)
@@ -60,6 +74,40 @@ func run() -> void:
 	var open := sensing._geometry("observer","player",true)
 	check("current open storey permits actual sight",true,open.ok and open.visible)
 	check("open sight creates an opportunity",true,sensing.relevance._probe("observer",sensory,{"id":1},observer,player).opportunity)
+	geometry.combined = true
+	check("open combined matches point dispatch",open,sensing._geometry("observer","player",true))
+	# At the strict cone edge the clear vertical ray can still supply Stealth.
+	sensing._tracks.clear()
+	sensing._paired_perception = true
+	sensing._bounded_candidates = true
+	sensing._candidate_targets = ["player"]
+	sensing._policy = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
+	sensing._profiles.observer = sensing._policy
+	sensing._policy.stealth_range = 3.0
+	sensing.noise = true
+	check("no prior contact at exact Stealth boundary",true,sensing._observe_pair("observer",1,false).ok)
+	var track: Dictionary = sensing._tracks.observer.player
+	check("stock noise cannot acquire",false,track.prior)
+	sensing._policy.noise_acquisition = true
+	sensing.noise = false
+	check("quiet mod target remains unknown",true,sensing._observe_pair("observer",1,false).ok and not track.prior)
+	sensing.noise = true
+	sensing.hidden = true
+	check("invisibility still gates mod hearing",true,sensing._observe_pair("observer",1,false).ok and not track.prior)
+	sensing.counter = true
+	check("counter permits noise acquisition",true,sensing._observe_pair("observer",1,false).ok and track.prior)
+	check("hearing reveals area only",["hearing","area",false,{}],[track.observation.sense,track.observation.precision,track.observation.has("position"),track.visual])
+	sensing.noise = false
+	sensing.hidden = false
+	sensing.counter = false
+	sensing._policy.noise_acquisition = false
+	sensing._elapsed += 1
+	check("prior contact hears quiet target again",true,sensing._observe_pair("observer",1,false).ok and track.observation.simulation_ns == sensing._elapsed)
+	sensing._policy.hearing_range = 3.0
+	sensing._policy.stealth_range = 4.0
+	var clue := sensing._geometry("observer","player",true)
+	check("strict hearing and cone edges leave only Stealth",[false,false,true],[clue.visible,clue.acoustic,clue.clue_clear])
+	check("prior fast target uses outside-cone clue",true,sensing._observe_pair("observer",1,false).ok and track.observation.sense == "stealth-clue")
 	geometry.free()
 	print(JSON.stringify({"suite":"npc-vertical-occlusion","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)

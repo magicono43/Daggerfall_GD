@@ -7,9 +7,9 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 		var material := PackedByteArray(); material.resize(32); material[0] = 20
 		return preload("res://scripts/rule/seed_derivation.gd").validate_material(material)
 	observations.initialization_material_hex = "14"+"00".repeat(31)
-	# Authored nonmagical lock on the independently observed nearby source door.
-	# Its original model/raw input must still match. Stock source files stay intact.
-	write(host.controller.mods.root.path_join("Overrides/population-door-lock.json"),JSON.stringify({"domain":"loc.mechanisms","path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"overrides":{"placement-00003/record-00026":{"model":55000,"raw_lock":0,"lock":2}}}}]}))
+	# Seed 0x14 now places the orc on the block-0920 door route. Leave the
+	# block-0911 route unlocked and guard the test lock against source changes.
+	write(host.controller.mods.root.path_join("Overrides/population-door-lock.json"),JSON.stringify({"domain":"loc.mechanisms","path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"overrides":{"placement-00005/record-00052":{"model":55000,"raw_lock":0,"lock":2}}}}]}))
 	return true
 func tick(count := 1, delta := 0.05) -> void:
 	for i in count:
@@ -36,6 +36,8 @@ func population_gameplay() -> void:
 			var visual: Dictionary = shell.dungeon_assembly.sensory_path(core.world._ticket,pose.position,destination,excluded,false)
 			var acoustic: Dictionary = shell.dungeon_assembly.sensory_path(core.world._ticket,pose.position,destination,excluded,true)
 			if not visual.ok or not acoustic.ok or visual.clear or not acoustic.clear: continue
+			var combined: Dictionary = shell.dungeon_assembly.sensory_paths(core.world._ticket,pose.position,destination,excluded,true,true,true)
+			check("combined channels match independent PH rays "+actor+" "+s.key,{"ok":true,"visual":visual,"acoustic":acoustic},combined)
 			pairs.append({"actor":actor,"key":s.key,"id":s.id,"locked":s.lock > 0,"distance":centre.distance_to(pose.position),"destination":destination})
 	pairs.sort_custom(func(a: Dictionary,b: Dictionary): return a.distance < b.distance)
 	observations.actual_door_pairs = pairs.duplicate(true)

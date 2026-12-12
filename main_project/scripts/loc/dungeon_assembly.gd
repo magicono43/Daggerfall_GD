@@ -55,30 +55,59 @@ func sensory_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Ar
 	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
 	return _sensory_path(space,ticket,start,end,excluded,acoustic,opportunity)
 
-## Both channels belong to one synchronous observation. Resolve the live LOC
-## space/endpoints once; each required ray still queries current physics.
+## Within this call hearing only removes ordinary doors from the same ray.
+## Neither the space nor the first hit is returned to the observer.
 func sensory_paths(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], visual_needed: bool, hearing_in_range: bool, sight_in_cone: bool) -> Dictionary:
 	var space := placement_space(ticket)
 	if space == null or not Frame.bounded(start) or not Frame.bounded(end): return {"ok":false,"kind":"geometry_unavailable"}
-	var visual := _sensory_path(space,ticket,start,end,excluded,false,visual_needed)
-	var acoustic := _sensory_path(space,ticket,start,end,excluded,true) if hearing_in_range and not (sight_in_cone and visual.clear) else {"ok":true,"clear":false}
+	var hit := _sensory_ray(space,start,end,excluded,false) if visual_needed else {}
+	var visual := _ray_result(hit.is_empty(),false) if visual_needed else _skipped_path(false)
+	var acoustic := {"ok":true,"clear":false}
+	if hearing_in_range and not (sight_in_cone and visual.clear):
+		if visual.clear:
+			acoustic = _ray_result(true,true)
+		elif visual_needed and _blocks_hearing(hit,ticket):
+			acoustic = _ray_result(false,true)
+		else:
+			# A skipped ray proves nothing. A door may hide a second blocker.
+			acoustic = _sensory_path(space,ticket,start,end,excluded,true)
 	return {"ok":true,"visual":visual,"acoustic":acoustic}
+
+func _blocks_hearing(hit: Dictionary, ticket: Dictionary) -> bool:
+	var rid: RID = hit.get("rid",RID())
+	if not rid.is_valid(): return false
+	return not _acoustic_doors.has(rid) or not _current_acoustic_door(rid,ticket)
+
+func _current_acoustic_door(rid: RID, ticket: Dictionary) -> bool:
+	var entry: Dictionary = _acoustic_doors[rid]
+	var body: StaticBody3D = entry.body.get_ref()
+	if not is_instance_valid(body) or body.get_rid() != rid:
+		_acoustic_doors.erase(rid)
+		return false
+	return entry.ticket == ticket
+
+func _ray_result(clear: bool, acoustic: bool) -> Dictionary:
+	return {"ok":true,"clear":clear,"source":"LOC-ready-physics-ray","acoustic":acoustic}
+
+func _skipped_path(acoustic: bool) -> Dictionary:
+	return {"ok":true,"clear":false,"source":"LOC-ready-no-sensory-opportunity","acoustic":acoustic}
 
 func _sensory_path(space: PhysicsDirectSpaceState3D, ticket: Dictionary, start: Vector3, end: Vector3, excluded: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 	# Sensing can prove a channel irrelevant from its current published ranges.
 	# Still validate geometry/endpoints; skipped work supplies no positive clue.
-	if not opportunity: return {"ok":true,"clear":false,"source":"LOC-ready-no-sensory-opportunity","acoustic":acoustic}
-	var skip: Array[RID] = excluded.duplicate()
+	if not opportunity: return _skipped_path(acoustic)
+	var skip := excluded
 	# Each door is excluded only for this ray; an ordinary wall behind it still blocks.
 	if acoustic:
-		for rid in _acoustic_doors.keys():
-			var entry: Dictionary = _acoustic_doors[rid]
-			if not is_instance_valid(entry.body.get_ref()):
-				_acoustic_doors.erase(rid)
-			elif entry.ticket == ticket: skip.append(rid)
-	var query := PhysicsRayQueryParameters3D.create(start,end,0xffffffff,skip)
+		skip = excluded.duplicate()
+		for rid: RID in _acoustic_doors.keys():
+			if _current_acoustic_door(rid,ticket): skip.append(rid)
+	return _ray_result(_sensory_ray(space,start,end,skip,acoustic).is_empty(),acoustic)
+
+func _sensory_ray(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, excluded: Array[RID], _acoustic: bool) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(start,end,0xffffffff,excluded)
 	var hit := space.intersect_ray(query)
-	return {"ok":true,"clear":hit.is_empty(),"source":"LOC-ready-physics-ray","acoustic":acoustic}
+	return hit
 
 ## AV-only obstruction projection. Never used by NPC hearing. Static imported
 ## geometry is supported; door/action candidates require their real state owner.
