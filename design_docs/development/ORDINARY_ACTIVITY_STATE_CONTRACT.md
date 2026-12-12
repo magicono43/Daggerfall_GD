@@ -1,3 +1,10 @@
+**Movement traits, 2026-12-12.** Activity settlement preserves the published
+race and career inputs. The [CHAR read port](../../main_project/scripts/char/README.md)
+can reuse their interpretation while CHAR reports the latest actor revision.
+The MOVE bridge still compares current trait and traversal facts for its narrow
+revision. Restrictions and source qualification stay live. Native reconstruction
+starts with a new binding and stores no prepared movement traits.
+
 **Climbing C1 extension, 2026-12-03:** The same CHAR activity owner admits actual climbing intervals (including secure idle and ledge positioning), climb-check uses and once-only rappel completion. MOVE reserves custody before resolving a check; assigned RULE/RNG results survive only until CHAR acknowledgement and the physical decision finish. A lost acknowledgement retries the same outcome. TIME releases the performed proof after acknowledgement; an unperformed interval proposal interrupted by zero-time event delivery/depletion is explicitly discarded without advancing its clocks/costs. No cumulative receipts or old-save migration is added. See [climbing contract](../../main_project/scripts/move/CLIMBING.md) and [execution ledger](evidence/IMP-040-C1-2026-12-03.md).
 
 **Later Stealth lifetime extension, 2026-12-02:** Current CHAR native format is v4; sensing native is v2. Only the current practice cursor survives delivery. See [Stealth state contract](STEALTH_PRACTICE_STATE_CONTRACT.md). Earlier dated format/version statements record their original increment.

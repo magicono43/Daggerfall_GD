@@ -129,6 +129,13 @@ func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("attack_absent")
 	return {"ok":true,"state":_states[actor].duplicate(true)}
 ## No histories, RNG, callbacks or provider reads. Pause preserves this timeline.
+func presentation_attack_id(scope: String, actor: String) -> String:
+	if scope != _scope or not _states.has(actor): return ""
+	var state: Dictionary = _states[actor]
+	if not state.has("attack"): return ""
+	var a: Dictionary = state.attack
+	return "" if a.is_empty() or a.cancelled or a.phase in ["finished","cancelled"] else a.id
+
 func presentation(scope: String, actor: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
 	var a: Dictionary = _states.get(actor,{}).get("attack",{})

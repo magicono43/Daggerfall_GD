@@ -1,3 +1,14 @@
+**Movement reads, 2026-12-12.** CHAR prepares athleticism and Argonian status on
+first use of the current actor read port. Resolved class flags or the current
+custom trait list and race belong to the published entry. DATA must still match
+the entry ticket and a different registry cannot reuse the old interpretation.
+Ground, air and dry climbing still qualify live sources. Climbing reads Khajiit
+status directly. Activity can replace the record within the same entry while
+preserving these inputs. Entry replacement (including MAGIC), removal, session
+retirement and disposal release the port. Native hydration binds new entries.
+No prepared field enters the public actor snapshot or SAVE. See the
+[focused evidence](../../../design_docs/development/evidence/PH-STATIC-TRAITS-AUDIO-2026-12-12.md).
+
 **Current lifetime rule:** [State lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md) governs current interfaces. Retained work means genuinely unfinished work, not a completed action history. Use the current activity/combat/impact contracts before reusing older component-course assertions below.
 
 # CHAR actor owner — IMP-016 increments 1–4

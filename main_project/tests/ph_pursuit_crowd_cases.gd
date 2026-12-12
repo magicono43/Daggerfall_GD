@@ -33,6 +33,9 @@ class PursuerControl extends "res://scripts/npc/relevance.gd":
 	func retire() -> void:
 		super.retire(); focus.clear()
 func before_population_entry() -> void:
+	if stage == "frames-crowd":
+		# Compare the same cosmetic schedule across performance runs.
+		shell.enemy_visuals._audio_rng.seed = 241216
 	if crowd_ai_control == "pursuers":
 		ai_control_ready = core.sensing.relevance._scope.is_empty()
 		check("AI attribution replacement precedes live relevance binding",true,ai_control_ready)

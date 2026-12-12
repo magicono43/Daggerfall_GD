@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','writer','reader','native','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -132,7 +132,7 @@ try {
         if((Get-FileHash -LiteralPath $source).Hash -ine $classicHashes[$name]){throw "PH population source changed: $name"}
     }
     $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
-    $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
+    $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
     foreach($stage in $stages){
         $stageRoot=$run
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}

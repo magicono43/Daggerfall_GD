@@ -16,6 +16,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.set_physics_process(false) # Fixed eligible ticks; actual owners remain composed.
 	observations.transitions = []
 	core.state_changed.connect(func(_old: Dictionary, current: Dictionary, reason: String): observations.transitions.append({"phase":current.phase,"reason":reason}))
+	if stage in ["motion-writer","motion-reader"]:
+		await motion_restore()
+		return finish_population()
 	if stage in ["reader","retrieve","relevance-reader","flight-mod-reader","stairs-reader"]:
 		await population_reader()
 		return finish_population()
@@ -96,6 +99,53 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("retirement releases construction work",0,core.enemies._operations.size())
 	check("retirement releases visit assignments",{},core.world.population.state)
 	return finish_population()
+## Isolate the actual CHAR/MOVE reconstruction join from unrelated cache
+## equality checks. The full population reader retains all its comparisons.
+func motion_restore() -> void:
+	var path: String = sandbox.path_join("motion-expected.json")
+	var expected := {}
+	var hold := 0
+	if stage == "motion-reader":
+		hold = core.gates.acquire("motion-observation","",["simulation","input"])
+		expected = Plain.new().decode(FileAccess.get_file_as_bytes(path)).get("value",{})
+		check("independent writer present",true,expected.has("identity"))
+		if not expected.has("identity"): return
+		await load_slot(expected.identity)
+	else:
+		select_control(population_entry_label()); await wait_entry(); await frames(3)
+	check("actual motion entry ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
+	var context := {"session":core.snapshot().session,"actor":core.player_actor}
+	if stage == "motion-writer":
+		# Ordinary settled time initializes the required automap visit.
+		await tick(2,1.0/60.0)
+		hold = core.gates.acquire("motion-observation",context.session,["simulation","input"])
+		var settled: bool = core.automap.current(context.session) and shell.ground.prepare_save_capture(context.session).ok
+		check("map and player ready for capture",true,settled)
+		if not settled: return
+	var provider: RefCounted = shell.ground.traits_owner
+	var facts := {"ground":provider.ground_traits(context),"air":provider.air_traits(context),"climb":provider.climbing_traits(context)}
+	for key in facts:
+		check("qualified "+key,true,facts[key].ok)
+		if not facts[key].ok: return
+		# A local revision is scoped to this particular binding.
+		facts[key].erase("revision")
+	observations.motion = facts
+	var read: RefCounted = core.actors.runtime_read(context.session,context.actor)
+	check("current CHAR preparation",false,read._movement_traits.is_empty())
+	check("creature timers bound",true,shell.enemy_visuals.instances.values().any(func(i): return i.has("audio")))
+	if stage == "motion-writer":
+		var identity := await save_named("PH motion")
+		check("motion save committed",false,identity.is_empty())
+		if identity.is_empty(): return
+		write(path,Bundle.json_bytes({"identity":identity,"facts":facts}).get_string_from_utf8())
+	else:
+		check("cold motion facts",true,Equal.equal_input(expected.facts,facts))
+		check("no creature replay",true,shell.local_audio.voices.keys().all(func(id): return not id.begins_with("creature:")))
+	core.gates.release(hold,"motion-observation")
+	await return_title()
+	check("released motion preparation",{},read._movement_traits)
+
 func finish_population() -> Dictionary:
 	shell.request_quit(); shell.render()
 	if shell.quit_phase == "confirmation": select_control("Discard and Quit")

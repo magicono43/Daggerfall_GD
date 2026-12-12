@@ -49,5 +49,11 @@ func _initialize() -> void:
 	var legacy := policy.duplicate(true); legacy.erase("attract"); legacy.erase("attack_chance")
 	state = Schedule.initial(legacy,rng,"",""); state.remaining_ns = 0
 	check("existing authored legacy schedule remains available",["bark","move","attack"],Schedule.advance(legacy,state,0,true,true,"player","one",rng))
+	check("legacy defaults",{"radius_squared":0.0,"target":true,"attack":true},Schedule.needs(legacy))
+	legacy.bark = -1; legacy.attack = -1
+	check("silent edges need neither owner",{"radius_squared":0.0,"target":false,"attack":false},Schedule.needs(legacy))
+	policy.attack_chance.numerator = 0
+	check("zero chance needs no attack read",false,Schedule.needs(policy).attack)
+	check("timed bark needs no target",false,Schedule.needs(policy).target)
 	print(JSON.stringify({"suite":"enemy-audio-schedule","ok":failures.is_empty(),"count":checks.size(),"checks":checks,"failures":failures,"attack_cues":attacks,"human_attack_cues":human_attacks,"idle_kinds":kinds}))
 	quit(0 if failures.is_empty() else 1)

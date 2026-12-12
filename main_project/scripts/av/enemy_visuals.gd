@@ -55,6 +55,7 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_generation += 1
 	for actor: String in instances:
+		instances[actor].erase("audio")
 		_stop_audio(actor); instances[actor].root.free()
 	instances.clear(); failures.clear(); resources.clear(); _scope = ""; _packet = -1; _cue_provider = null
 	process_costs.clear()
@@ -123,6 +124,7 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		# the living roster alone must not retire that existing presentation early.
 		var fresh: Dictionary = bindings[actor] if batched and bindings.has(actor) else core.enemies.visual_actor(scope,actor)
 		if not fresh.ok or fresh != instances[actor].binding or core.corpses.current(scope,actor):
+			instances[actor].erase("audio")
 			_stop_audio(actor)
 			instances[actor].root.free(); instances.erase(actor); failures.erase(actor); _generation += 1
 	for actor in failures.keys():
@@ -157,9 +159,7 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		if profile.value.has("audio") and not core.corpses.current(scope,actor):
 			# Hydration binds current awareness silently. No acquisition/attack cue
 			# is replayed because this presentation instance was reconstructed.
-			var attack: Dictionary = core.combat.presentation(scope,actor)
-			var target: String = "" if profile.value.audio.has("attract") else core.sensing.presentation_target(scope,actor)
-			instances[actor].audio = AudioSchedule.initial(profile.value.audio,_audio_rng,target,attack.get("id","") if attack.get("active",false) else "")
+			_bind_audio(actor,instances[actor])
 	# Resource/tree/recovery callbacks may replace/retire bindings during a scan.
 	# Publish the shortcut only after the same owner generation is still current.
 	if not stamp.is_empty() and _scope == scope and binding_epoch == _binding_epoch and core.enemies.visual_stamp(scope) == stamp: _binding_stamp = stamp
@@ -188,22 +188,62 @@ func advance(packet: Dictionary) -> void:
 			instance.cue_ns += int(packet.elapsed_ns)
 			if instance.cue == "hurt" and float(instance.cue_ns)/1e9 >= float(instance.profile.value.states.hurt.directions[0].images.size())/float(instance.profile.value.states.hurt.fps): instance.cue = ""
 
+func _custom_attack_id(actor: String) -> String:
+	var attack: Dictionary = core.combat.presentation(_scope,actor)
+	return attack.get("id","") if attack.get("active",false) else ""
+
+func _bind_audio(actor: String, instance: Dictionary) -> void:
+	var policy: Dictionary = instance.profile.value.audio
+	var needs := AudioSchedule.needs(policy)
+	# Defeat or retirement during a custom read cancels this binding too.
+	instance.audio = {"needs":needs}
+	var active := ""
+	if core.combat.get_script() == preload("res://scripts/combat/enemy_attacks.gd"):
+		if needs.attack: active = core.combat.presentation_attack_id(_scope,actor)
+	else: active = _custom_attack_id(actor)
+	if not instance.has("audio") or not is_same(instance.audio.needs,needs): return
+	var target := ""
+	if needs.target or (needs.radius_squared == 0.0 and core.sensing.get_script() != preload("res://scripts/npc/sensing.gd")):
+		target = core.sensing.presentation_target(_scope,actor)
+	if not instance.has("audio") or not is_same(instance.audio.needs,needs): return
+	instance.audio = AudioSchedule.initial(policy,_audio_rng,target,active)
+	instance.audio.needs = needs
+
 func _advance_audio(actor: String, instance: Dictionary, pose: Dictionary, moving: bool, ns: int) -> void:
 	if not instance.has("audio"): return # Confirmed death can precede remains readiness.
-	var policy: Dictionary = instance.profile.value.audio
 	var state: Dictionary = instance.audio
-	var target: String = "" if policy.has("attract") else core.sensing.presentation_target(_scope,actor)
-	var attack: Dictionary = core.combat.presentation(_scope,actor)
-	var active: String = attack.get("id","") if attack.get("active",false) else ""
-	var near: bool = policy.has("attract") and is_instance_valid(playback.listener) and pose.position.distance_squared_to(playback.listener.global_position) < pow(float(policy.attract.radius_metres),2)
-	var cues := AudioSchedule.advance(policy,state,ns,near,moving,target,active,_audio_rng)
-	if preferences != null and not preferences.value(preferences.VOICES):
+	if not state.has("remaining_ns"): return # Binding in progress.
+	var needs: Dictionary = state.needs
+	var target := ""
+	if needs.target or (needs.radius_squared == 0.0 and core.sensing.get_script() != preload("res://scripts/npc/sensing.gd")):
+		target = core.sensing.presentation_target(_scope,actor)
+		if not is_same(instance.get("audio"),state): return
+	var active := ""
+	if core.combat.get_script() == preload("res://scripts/combat/enemy_attacks.gd"):
+		if needs.attack: active = core.combat.presentation_attack_id(_scope,actor)
+	else:
+		active = _custom_attack_id(actor)
+		if not is_same(instance.get("audio"),state): return
+	var due: bool = state.remaining_ns <= ns
+	var near: bool = due and needs.radius_squared > 0.0 and is_instance_valid(playback.listener) and pose.position.distance_squared_to(playback.listener.global_position) < needs.radius_squared
+	# Expired distant attract timers stay eligible. Legacy movement resets
+	# the timer even when the selected clip is silent.
+	var cues: Array
+	if near or (due and needs.radius_squared == 0.0 and moving) or active != state.attack or target != state.target:
+		cues = AudioSchedule.advance(instance.profile.value.audio,state,ns,near,moving,target,active,_audio_rng)
+	else:
+		state.remaining_ns = 0 if due else state.remaining_ns-ns
+	var enabled_voices: bool = preferences == null or preferences.value(preferences.VOICES)
+	if not is_same(instance.get("audio"),state): return
+	if not enabled_voices:
 		for kind in ["move","bark","attack"]: playback.stop_source("creature:"+actor+":"+kind)
 		return
 	# Only current cue cursors and active playback exist. Each bounded source ID
 	# is reused, and the audio owner drops it when playback finishes.
 	for kind: String in cues:
-		if not preload("res://scripts/data/enemy_visuals.gd").silent_clip(policy[kind]): playback.play(_scope,"creature:"+actor+":"+kind,policy[kind],policy.profile,pose.position)
+		if not is_same(instance.get("audio"),state): return
+		var policy: Dictionary = instance.profile.value.audio
+		playback.play(_scope,"creature:"+actor+":"+kind,policy[kind],policy.profile,pose.position)
 func _process(_delta: float) -> void:
 	if not measure_process: synchronize(); render(); return
 	var start := Time.get_ticks_usec()

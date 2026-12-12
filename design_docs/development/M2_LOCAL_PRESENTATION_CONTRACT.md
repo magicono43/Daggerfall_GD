@@ -1,3 +1,15 @@
+**Creature audio preparation, 2026-12-12.** AV derives squared radius and
+eligible attack and legacy bark edges from each validated visual audio binding.
+Settled eligible packets advance the current timer even outside the radius or
+with Voices Off. Expired distant attract remains due. Silent attract choices
+still consume the same cosmetic draws. New attacks use the current COMBAT ID,
+with custom presentation dispatch preserved. Local audio owns gain, source
+expiry, budget and playback. Defeat immediately releases the living scheduler
+and stops that actor's sources independently of corpse readiness. Replacement
+or retirement releases the binding. Restore seeds cursors silently and creates
+a fresh countdown. No AV history or SAVE data is added. See the
+[focused evidence](evidence/PH-STATIC-TRAITS-AUDIO-2026-12-12.md).
+
 # M2 P5 — local sound and matching world previews
 
 **Spell presentation extension, 2026-12-09:** Real spell release/contact now

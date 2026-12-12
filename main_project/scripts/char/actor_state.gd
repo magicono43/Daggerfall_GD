@@ -786,18 +786,39 @@ func equipment_projection(scope: String, actor: String) -> Dictionary:
 		restrictions = decoded.restrictions
 	return {"ok":true,"session":scope,"actor":actor,"revision":view.revision,"content":view.content,"restrictions":restrictions,"career":record.career}
 
-func native_ground_traits(scope: String, actor: String) -> Dictionary:
-	var view := vital_projection(scope,actor)
-	if not view.ok: return view
-	var record: Dictionary = _actors[actor].record
-	if not qualified_magic_sources(record): return fail("Qualified effective trait source required.")
+func _prepare_movement_traits(record: Dictionary) -> Dictionary:
 	var athletic := false
-	if not record.choices.custom_career.is_empty(): athletic = "athleticism" in record.choices.custom_career.traits
+	var custom: Dictionary = record.choices.custom_career
+	if not custom.is_empty():
+		if not custom.get("traits") is Array: return fail("Required custom career traits unavailable.","incompatible_definition")
+		athletic = "athleticism" in custom.traits
 	else:
 		var career := _career(record.career)
 		if not career.ok: return career
 		athletic = (int(career.record.value.data.flags.ability_spell_points)&2) != 0
-	return {"ok":true,"revision":view.revision,"athleticism":athletic,"improved_athleticism":false,"argonian":record.identity.race == "argonian"}
+	return {"ok":true,"athleticism":athletic,"argonian":record.identity.race == "argonian"}
+
+func native_ground_traits(scope: String, actor: String) -> Dictionary:
+	var read := runtime_read(scope,actor)
+	var view := {}
+	if read == null:
+		view = vital_projection(scope,actor)
+		if not view.ok: return view
+	var record: Dictionary = _actors[actor].record
+	if not qualified_magic_sources(record): return fail("Qualified effective trait source required.")
+	if definitions == null or definitions.content_ticket() != record.content: return fail("Current movement definitions required.","stale")
+	# Race and career choices are immutable for a published entry. Custom
+	# implementations keep their normal dispatch on every request.
+	if definitions.get_script() != preload("res://scripts/data/definition_registry.gd"): read = null
+	var facts: Dictionary = read._movement_traits if read != null and read._definitions_id == definitions.get_instance_id() else {}
+	if facts.is_empty():
+		facts = _prepare_movement_traits(record)
+		if not facts.ok: return facts
+		if read != null:
+			facts.make_read_only()
+			read._movement_traits = facts
+			read._definitions_id = definitions.get_instance_id()
+	return {"ok":true,"revision":view.get("revision",record.revision),"athleticism":facts.athleticism,"improved_athleticism":false,"argonian":facts.argonian}
 
 func projection(scope: String, actor: String) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()

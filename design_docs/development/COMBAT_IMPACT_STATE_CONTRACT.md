@@ -1,3 +1,9 @@
+**AV attack reads, 2026-12-12.** The stock enemy timeline exposes only its
+current active attack ID to creature audio. A stale scope, absent attack or
+finished or cancelled phase yields an empty cursor. Rendering retains the full
+presentation interface and custom providers retain ordered callbacks. The
+[AV contract](M2_LOCAL_PRESENTATION_CONTRACT.md) covers the consumer's lifetime.
+
 **Physical archery extension, 2026-12-10:** [Physical archery](PHYSICAL_ARCHERY_CONTRACT.md) keeps current airborne facts and genuinely unfinished release/impact stages. ITEM consumes distinct units and releases its delivery when COMBAT accepts it; recovery inserts the matching unit before physical damage so real corpse transfer conserves it. Terminal flights and completed processing records are removed. The saved scalar release cursor prevents identity reuse without storing shot histories.
 
 **Nonmagical door D1 extension, 2026-12-03:** An actual admitted player central contact can now settle through LOC. COMBAT retains `_environment_pending` only until the original player contact consumes its result, including lost-ack retry. CHAR pays the genuine swing cost first; no door health or environmental hand practice is added. LOC receives the exact contact and current WORLD unclaimed/nonmagical proof, owns the one bash roll and resulting lock/motion, and rejects missing required context. Native capture refuses unfinished delivery; scope retirement releases it. See [D1 contract](../../main_project/scripts/loc/MECHANISMS.md) and [execution evidence](evidence/IMP-042-D1-2026-12-03.md).

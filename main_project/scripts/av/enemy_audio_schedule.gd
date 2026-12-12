@@ -11,6 +11,13 @@ static func delay(policy: Dictionary, rng: RandomNumberGenerator) -> int:
 	return rng.randi_range(int(policy.attract.delay_seconds[0]),int(policy.attract.delay_seconds[1]))*1000000000
 static func initial(policy: Dictionary, rng: RandomNumberGenerator, target: String, attack: String) -> Dictionary:
 	return {"target":target,"attack":attack,"remaining_ns":delay(policy,rng)}
+## Only validated profiles reach binding. Even silent attract choices consume
+## their normal draws and delay, so they still need the radius at expiry.
+static func needs(policy: Dictionary) -> Dictionary:
+	var radius := float(policy.attract.radius_metres) if policy.has("attract") else 0.0
+	return {"radius_squared":radius*radius,"target":radius == 0.0 and not Data.silent_clip(policy.bark),
+		"attack":not Data.silent_clip(policy.attack) and (not policy.has("attack_chance") or policy.attack_chance.numerator > 0)}
+
 static func advance(policy: Dictionary, state: Dictionary, ns: int, near: bool, moving: bool, target: String, attack: String, rng: RandomNumberGenerator) -> Array:
 	var cues := []
 	var attack_edge: bool = not attack.is_empty() and attack != state.attack

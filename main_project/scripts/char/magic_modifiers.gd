@@ -100,6 +100,7 @@ func commit(caller: Object, token: Dictionary) -> Dictionary:
 	if caller != c.timed_effects or _pending.is_empty() or _pending.prepared.token != token or not caller.modifier_request_current(_pending.request): return fail("Current prepared MAGIC/CHAR replacement required.")
 	if _pending.published: return c.resource_consequences.settle_modifiers(caller,_pending.request)
 	if not a._actors.has(token.actor) or a._actors[token.actor].record.revision != token.revision: return fail("Actor changed before source publication.")
+	a._forget_runtime_actor(token.actor)
 	a._actors[token.actor] = {"record":_pending.record,"derived":_pending.derived,"definition":_pending.definition}
 	if a._enemy_candidates.has(token.actor): a._enemy_candidates[token.actor].entry = a._actors[token.actor]
 	_pending.published = true

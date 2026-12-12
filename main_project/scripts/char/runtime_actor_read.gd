@@ -9,6 +9,9 @@ const VOLUNTARY := 2
 var _owner: WeakRef
 var _script: Script
 var _entry: Dictionary
+# Private CHAR preparation for this exact entry and published DATA owner.
+var _movement_traits := {}
+var _definitions_id := 0
 var _scope: String
 var _actor: String
 var actor: String:
@@ -16,6 +19,7 @@ var actor: String:
 func _init(owner: RefCounted, scope: String, actor: String, entry: Dictionary) -> void:
 	_owner = weakref(owner); _script = owner.get_script(); _scope = scope; _actor = actor; _entry = entry
 func retire() -> void:
+	_movement_traits = {}; _definitions_id = 0
 	_entry = {}; _owner = null
 func matches(scope: String, entry: Dictionary) -> bool:
 	return _owner != null and scope == _scope and is_same(entry,_entry)

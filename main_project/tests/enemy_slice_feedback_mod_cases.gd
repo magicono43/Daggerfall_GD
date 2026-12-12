@@ -88,12 +88,35 @@ func population_gameplay() -> void:
 	var prior_listener: Camera3D = shell.local_audio.listener
 	var listener := Camera3D.new(); shell.local_audio.add_child(listener); listener.global_position = pose.position+Vector3.BACK; shell.local_audio.listener = listener
 	view._advance_audio(actor,instance,pose,true,50000000)
+	var source := "creature:"+actor+":move"
+	if shell.local_audio.voices.has(source):
+		var voice: Dictionary = shell.local_audio.voices[source]
+		check("positional mod stream started",true,voice.node is AudioStreamPlayer3D and voice.started and voice.node.playing and voice.point == pose.position)
+		check("zero chance and timed bark skip edge inputs",[false,false],[instance.audio.needs.attack,instance.audio.needs.target])
+		var prefs: RefCounted = shell.local_audio.providers.local_audio_preferences
+		for key: String in ["audio/mute","audio/effects_percent"]:
+			var prior: Variant = prefs.value(key)
+			prefs.select(key,true if key == "audio/mute" else 0.0)
+			shell.local_audio.advance(0)
+			var remaining: int = instance.audio.remaining_ns
+			view._advance_audio(actor,instance,pose,false,1000000)
+			check("muted playback retains eligible time "+key,[0.0,remaining-1000000],[voice.effective_gain,instance.audio.remaining_ns])
+			prefs.select(key,prior)
+			shell.local_audio.advance(0)
+			check("restored gain "+key,true,voice.effective_gain > 0.0)
 	shell.local_audio.listener = prior_listener; listener.free()
 	check("mod voice export reaches real playback",true,shell.local_audio.voices.has("creature:"+actor+":move"))
 	feedback._spawn_blood("mod-bone-fragments",profile.blood,pose.position)
 	check("mod fragment export reaches actual sprite",6,feedback._blood.back().node.texture.get_width())
 	feedback._sound("mod-body-fall",profile.body_fall[0],2,false,false,pose.position,"world-impact")
 	check("mod fall export reaches real effects playback",true,shell.local_audio.voices.has("mod-body-fall"))
+	# Controlled notification at the AV boundary only. No gameplay death
+	# or remains publication is fabricated in the live population.
+	var other: String = view.instances.keys().filter(func(id): return id != actor)[0]
+	var other_source := "creature:"+other+":bark"
+	check("second living source",true,shell.local_audio.play(scope,other_source,161,"creature-voice",pose.position).ok)
+	view._silence_defeated({"session":scope,"actor":actor})
+	check("pending defeat drops scheduler and stops only this actor",[false,false,true,true],[instance.has("audio"),shell.local_audio.voices.has(source),shell.local_audio.voices.has(other_source),shell.local_audio.voices.has("mod-body-fall")])
 	check("mod AV consumption leaves gameplay RNG",rng,core.randomness.snapshot())
 	observations.resolved_feedback = profile
 	observations.resolved_voice = instance.profile.value.audio

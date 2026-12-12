@@ -4,6 +4,7 @@ const BLOOD := "combat/blood"
 const FLASH := "combat/flashing"
 const VOICES := "combat/pain_voices"
 const PLAYER_VOICES := "combat/player_pain_voices"
+const DEFAULTS := {BLOOD:true,FLASH:"normal",VOICES:true,PLAYER_VOICES:false,DEATH_TEXT:true}
 var settings: RefCounted
 func declare_settings(owner: RefCounted) -> void:
 	settings = owner
@@ -13,7 +14,7 @@ func declare_settings(owner: RefCounted) -> void:
 	owner.declare(VOICES,true,TYPE_BOOL,"live")
 	owner.declare(PLAYER_VOICES,false,TYPE_BOOL,"live")
 func value(key: String) -> Variant:
-	return settings.effective.get(key,{BLOOD:true,FLASH:"normal",VOICES:true,PLAYER_VOICES:false,DEATH_TEXT:true}[key]) if settings != null else {BLOOD:true,FLASH:"normal",VOICES:true,PLAYER_VOICES:false,DEATH_TEXT:true}[key]
+	return settings.effective.get(key,DEFAULTS[key]) if settings != null else DEFAULTS[key]
 func select(key: String, candidate: Variant) -> Dictionary:
 	if settings == null or key not in [BLOOD,FLASH,VOICES,PLAYER_VOICES,DEATH_TEXT]: return {"ok":false,"application":"rejected"}
 	return settings.apply({key:candidate},func(values: Dictionary):

@@ -1,3 +1,9 @@
+**PH static traits and creature audio, 2026-12-12.** The 60 Hz five-rat
+course measured 3.049 → 2.831 ms/tick for player motion and 1.019 → 0.946
+for presentation. Final FPS measured 26.46 versus 24.54 before. See
+[measurements and ordinary review route](evidence/PH-STATIC-TRAITS-AUDIO-2026-12-12.md).
+Human review and broader gates remain open.
+
 **Static traits/audio handoff prepared, 2026-12-11:** The user requested a prompt
 for preparing stable traits when their inputs change and making audio preparation
 follow actual policy/deadline needs, measured separately at 60 Hz. See the
