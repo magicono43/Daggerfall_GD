@@ -1,3 +1,11 @@
+**PH sleeping NPC checks, 2026-12-12.** Kept actor-based staggering at
+60 Hz. On two five-rat runs per schedule, physics ticks over one step
+fell from 98/2,400 to 67/2,401. Frame p99 fell from 35.34 to 32.31 ms,
+while median frame time rose from 16.68 to 17.09 ms. Brief exposure can
+now be sampled on a different tick. See [measurements, continuation and
+player route](evidence/PH-NPC-STAGGERING-2026-12-12.md). Human review,
+PH and joint gates remain open.
+
 **PH enemy sprites and scenery, 2026-12-12.** On the 60 Hz five-rat
 course, script work averaged 3.021 ms per draw before, 2.749 with enemy
 changes and 2.435 with CPU scenery changes. The GPU prototype changed

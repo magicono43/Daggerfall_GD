@@ -13,6 +13,10 @@ Execution and outstanding gates belong to the [focused evidence](evidence/PH-NPC
 
 ## Policy and mod publication
 
+**Sleeping checks, 2026-12-12.** The [PH comparison](evidence/PH-NPC-STAGGERING-2026-12-12.md)
+spreads routine checks across eligible time at 60 Hz. No new DATA field,
+phase setting, source correction or native schema is required.
+
 **2026-12-07 activation-clock follow-up:** Optional profile field `band_ns`
 accepts 0..1,000,000,000 eligible nanoseconds. DATA's effective default is
 62,500,000 ns, inspired by DFU's classic-clock activation checks. Explicit `0`
@@ -65,8 +69,9 @@ no pose observation is retained across calls. See the
 [focused performance evidence](evidence/PH-RAT-KITING-2026-12-06.md).
 
 `NPC.sensing.relevance` prepares immutable actor/profile bindings once per current
-content/residency. Every eligible interval checks current CHAR capability, player/
-enemy poses and the band. Bodies stay instantiated and collidable, including
+content/residency. Each eligible interval respects current CHAR capability and
+obligations. Due checks read current player and enemy poses. Bodies stay
+instantiated and collidable, including
 remote border-block residents. There is no camera/frustum culling, graph-based
 permanent exclusion, relocation, respawn, freeze of CHAR or new ambient foe cap.
 
@@ -180,10 +185,30 @@ only. They carry no grant or independent gameplay authority.
 | --- | --- | --- |
 | NPC construction sorted candidate IDs | Stock roster reads filter the current actor keys in order. Availability, defeat, banishment, session, operation, content, requester slots and native association are checked on each read. Spell binding pruning still asks for current members. | Key insertion/removal, runtime port invalidation or scope disposal. Verify size and keys before reuse, including native reconstruction. |
 | NPC relevance prepared order and owner IDs | Reuse immutable scheduling bindings only after comparing the freshly admitted roster and checking NPC, CHAR, DATA, placement identity and content ticket. CHAR ports still read current state and fall back on unsupported or retired reads. | Reconcile on changed membership. Invalidate on removal, owner/content change, geometry notification, bind, hydration or retirement. |
-| NPC distinct band periods and earliest possible pose check | The scheduler computes each period's crossed eligible window once per due pass. The minimum next band boundary and far probe deadline permits skipping only the pose request scan. Missing or overdue suppressed probes and zero cadence force reconsideration. | Replace on a successful due pass. Invalidate before a fallible pass and on preparation changes. Restore from elapsed time, near and probes on first use. |
+| NPC actor offsets and next band boundary | Current relevance binding only. The scheduler batches coincident band and probe pose requests. | Replace the boundary after classification. Discard with binding on removal, owner/content replacement, geometry change, bind, hydration or retirement. |
+| NPC earliest possible pose check | Minimum of next band times and sleeping probe deadlines. Skips only the pose request scan. Zero cadence or unpaid overdue probes force reconsideration. | Clear before a fallible scan and on preparation change. Publish only on success. Neither poses nor a second actor registry survive the call. |
 | NPC interval base and read-only membership | Sensing, spells, physical activity guard when applicable, melee and movement. Reconcile current wake, useful tracks and owner obligations on each request. A stock owner may skip inspecting details only if the base covers every possible source key. Custom dispatch and late work remain live. Insert unique additions in order in the detached result. | Remove unavailable actors immediately. Replace on the next interval, invalidate on geometry or binding change, release on retirement. Additions last for one call. |
 
 The base includes initial forced work for the whole packet. A later addition
 falls out when its last reason clears. No consumer freezes the next consumer's
 list. Existing sleeping COMBAT phase/restriction handling, first-use origins,
 v3/v2 boundaries, mod precedence and 60 Hz physics remain unchanged.
+
+### Phase and continuation
+
+Use the first 15 hexadecimal digits of SHA-256 of the persistent actor ID
+(UTF-8) as a nonnegative integer. Reduce it modulo each positive resolved
+period independently. Equal periods therefore share the same offset. At
+eligible time `t`, the next boundary for period `p` and offset `o` is
+`t + p - ((t + o) % p)`. A packet ending on a boundary includes it.
+Several crossings still give one check and no debt. A new actor gets immediate
+classification and, if eligible and far, a first probe. Without a near fact
+or a first paid probe, classification remains immediately eligible. Zero
+`band_ns` checks every eligible packet. Unbound and always policies run fully.
+
+Rebuild the band boundary from the pre-packet clock on bind. Keep the saved
+probe deadline, including a previously aligned or overdue one, until the
+actor actually probes. Suppression and failed probes leave it unpaid.
+Only a successful probe schedules its next absolute boundary. Active sensing
+and owner obligations still run on each required packet. COMBAT's unassigned
+phase origin remains independent of both offsets. No RNG is used for timing.

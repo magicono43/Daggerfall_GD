@@ -1,9 +1,12 @@
 extends "res://tests/ph_population_performance_cases.gd"
 ## Real population, stock review walking and native publication/continuation.
 var branches := []
+var independent_cadence := false
 func active_profile() -> bool: return stage == "relevance-writer"
 func before_population_prepare(fixture: Dictionary) -> bool:
 	scheduling_only = fixture.get("scheduling_only",false)
+	independent_cadence = fixture.get("independent_cadence",false)
+	aligned_checks = fixture.get("aligned_checks",false)
 	if stage == "relevance-definitions":
 		await_definition_checks(fixture.classic_source)
 		return false
@@ -13,7 +16,8 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	var folder: String = host.controller.mods.root.path_join("Mods/RelevanceReview")
 	write(folder.path_join("mod.json"),JSON.stringify(package))
 	write(folder.path_join("policy.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"probe_ns":125000000,"mode":"distance-or-sight"}}]}))
-	write(host.controller.mods.root.path_join("Overrides/relevance.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"mode":"always"}}]}))
+	var override := {"band_ns":37000000} if independent_cadence else {"mode":"always"}
+	write(host.controller.mods.root.path_join("Overrides/relevance.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":override}]}))
 	host.controller.mods.rescan(); host.controller.mods.edit("relevance.review","toggle")
 	return true
 
@@ -56,6 +60,15 @@ func population_gameplay() -> void:
 	if stage == "relevance-mod":
 		var value: Dictionary = core.actors.definitions.query("npc.relevance","profiles","dungeon-ground").record.value
 		check("installed relevance interval reaches DATA",125000000,value.probe_ns)
+		if independent_cadence:
+			check("loose activation period reaches DATA",37000000,value.band_ns)
+			check("loose band retains installed probe mode","distance-or-sight",value.mode)
+			await super.population_gameplay()
+			var seen := {}
+			for sample: Dictionary in _trace:
+				for deadline in sample.relevance.probes.values(): seen[deadline] = true
+			check("modded sleepers actually probe across windows",true,seen.size() >= 4)
+			return
 		check("loose relevance mode wins over installed package","always",value.mode)
 		check("modded always mode schedules every resident",enabled_population_count(),core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
 		check("modded always mode creates real cadence for every resident",enabled_population_count(),core.combat._states.size())
@@ -93,6 +106,14 @@ func population_gameplay() -> void:
 		branches.back().woken = sleeping[0]
 		branches.back().sleeping = sleeping[1]
 		check("pending wake captured",true,branches.back().state.rules.payload.owners.sensing.relevance.wake.has(sleeping[0]))
+		verify_phase_links(branches.back())
+		var origin: Dictionary = core.randomness.snapshot().sources
+		var windows := []
+		for i in 16:
+			await tick(1,1.0/60.0)
+			windows.append(window_sample(origin))
+		check("uninterrupted save continues through four probe periods",true,windows.back().elapsed - branches.back().state.rules.payload.owners.sensing.elapsed >= 250000000)
+		branches.back().windows = windows
 	else:
 		await save_relevance_branch("engaged",actor)
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
@@ -106,6 +127,50 @@ func save_relevance_branch(label: String, actor := "") -> void:
 	native_boundaries(state)
 	branches.append({"label":label,"identity":identity,"state":state,"actor":actor})
 	close_picker()
+
+# Compare the same eligible windows across the live save boundary and a cold
+# reader. Exclude session tickets and reconstructed runtime caches.
+func window_sample(origin: Dictionary) -> Dictionary:
+	var scheduler: RefCounted = core.sensing.relevance
+	# CORE issues fresh RNG streams on load. Compare work from the boundary,
+	# including the first packet, across all raw and logical counters.
+	var draws: Dictionary = core.randomness.snapshot().sources
+	for purpose: String in draws:
+		for counter: String in draws[purpose]: draws[purpose][counter] -= origin[purpose][counter]
+	var clocks := {}
+	var memory := {}
+	var motion := {}
+	for id: String in core.combat._states:
+		var state: Dictionary = core.combat._states[id]
+		clocks[id] = [state.phase_ns,state.remaining_ns]
+	for id: String in core.sensing._tracks:
+		var track: Dictionary = core.sensing._tracks[id].get(core.player_actor,{})
+		var observation: Dictionary = track.get("observation",{})
+		memory[id] = [track.get("remaining",0),observation.get("sense",""),observation.get("simulation_ns",0)]
+	for id: String in core.movement._states: motion[id] = core.movement._states[id].sequence
+	return {"elapsed":core.sensing._elapsed,"relevance":scheduler.native_capture(),"base":scheduler._scheduled.duplicate(),
+		"targets":core.sensing._targets.duplicate(),"memory":memory,"combat":clocks,"motion":motion,
+		"bands":scheduler.diagnostics.band_checks,"probes":scheduler.diagnostics.probes,"draws":draws}
+
+func next_probe(actor: String, deadline: int, cadence: int) -> int:
+	var elapsed := int(core.sensing._elapsed)
+	if elapsed < deadline: return deadline
+	var offset := 0 if aligned_checks else actor.sha256_text().left(15).hex_to_int() % cadence
+	@warning_ignore("integer_division")
+	return ((elapsed+offset)/cadence+1)*cadence-offset
+
+func verify_phase_links(branch: Dictionary) -> void:
+	var payloads := {}
+	for name: String in ["character","world","movement","rules","npc"]:
+		payloads["base/"+name] = branch.state["actor" if name == "character" else name].payload.duplicate(true)
+	var links := preload("res://scripts/combat/npc_native_links.gd")
+	var definitions: RefCounted = core.actors.definitions
+	var origins: Dictionary = payloads["base/rules"].owners.sensing.relevance.phase_origins
+	check("mixed native NPC links",true,links.validate(payloads,definitions).ok)
+	origins[branch.actor] = 0
+	check("assigned plus unassigned phase rejects",false,links.validate(payloads,definitions).ok)
+	origins.erase(branch.actor); origins.erase(branch.sleeping)
+	check("missing unassigned phase rejects",false,links.validate(payloads,definitions).ok)
 
 func restored_movement(branch: Dictionary) -> bool:
 	var expected: Dictionary = branch.state.rules.payload.owners.motion
@@ -141,11 +206,16 @@ func population_reader() -> void:
 	check("matching continuation input",true,matches)
 	if not matches: return
 	var branch: Dictionary = saved.back()
+	if aligned_checks:
+		core.sensing.relevance = TraceScheduler.new(core,core.sensing)
+		core.sensing.relevance.aligned = true
 	await load_slot(branch.identity)
 	check("engaged continuation ready for actual update",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var actor: String = branch.actor
+	var origin: Dictionary = core.randomness.snapshot().sources
 	if scheduling_only:
+		check("fresh load has drawn nothing",true,not origin.is_empty() and origin.values().all(func(v): return v.raw_count == 0 and v.logical_count == 0))
 		var expected: Dictionary = branch.state.rules.payload.owners
 		var actual := {"sensing":core.sensing.native_capture(),"enemy":core.combat.native_capture()}
 		check("no availability, activation or defeat replay",[0,0,0],replay)
@@ -201,8 +271,7 @@ func population_reader() -> void:
 		check("sleeping origin retained",prior.phase_origins[branch.sleeping],now.phase_origins.get(branch.sleeping))
 		var deadline := int(prior.probes[branch.sleeping])
 		var cadence := int(prior.policies[prior.actors[branch.sleeping]].probe_ns)
-		@warning_ignore("integer_division")
-		if core.sensing._elapsed >= deadline: deadline = (int(core.sensing._elapsed)/cadence+1)*cadence
+		deadline = next_probe(branch.sleeping,deadline,cadence)
 		check("restored sleeper keeps its eligible window",deadline,now.probes[branch.sleeping])
 		var phase := int(core.combat._states[actor].phase_ns)
 		check("same packet settles again",true,core.sensing.advance(core._calendar_current).ok and core.combat.advance(core._calendar_current).ok)
@@ -220,6 +289,28 @@ func population_reader() -> void:
 		check("first packet includes restored actor",true,result.get("actors",{}).has(actor))
 		check("same movement packet returns same result",result,movement.advance(core._calendar_current))
 		check("no duplicate travel, turn or time",pose,[body.node.global_transform,body.sequence,movement._elapsed])
+		var windows: Array = branch.get("windows",[])
+		if windows.is_empty():
+			check("legacy mixed input has aligned deadlines",true,prior.probes.values().all(func(d): return int(d)%cadence == 0))
+		else:
+			check("uninterrupted comparison available",16,windows.size())
+		var sample_count := 0
+		for i in 16:
+			if i > 0: await tick(1,1.0/60.0)
+			var sample := window_sample(origin)
+			var due := next_probe(branch.sleeping,deadline,cadence)
+			if due != deadline: sample_count += 1
+			deadline = due
+			check("eligible sleeper deadline "+str(i),deadline,sample.relevance.probes[branch.sleeping])
+			check("wake stays settled "+str(i),true,sample.relevance.wake.is_empty() and not sample.relevance.phase_origins.has(branch.woken))
+			if not windows.is_empty():
+				for key: String in sample:
+					var same := Equal.equal_input(windows[i][key],sample[key])
+					if not same and not observations.has("first_difference"):
+						observations.first_difference = {"step":i,"field":key,"expected":windows[i][key],"actual":sample[key]}
+					check("uninterrupted window %d %s" % [i,key],true,same)
+		check("reader crosses multiple deadlines",true,sample_count >= 3)
+		check("no replay through continuation",[0,0,0],replay)
 	await return_title()
 	if scheduling_only:
 		check("session releases scheduler",[{},{}],[core.sensing.relevance._bindings,core.sensing.relevance.native_capture()])

@@ -16,6 +16,8 @@ param(
     [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
     [switch]$SetupOnly,
     [switch]$SchedulingOnly,
+    [switch]$IndependentCadence,
+    [switch]$AlignedChecks,
     [switch]$ProjectionOnly,
     [ValidateSet(0,50,60)][int]$DiagnosticPhysicsHz=0,
     [ValidateRange(4,5)][int]$CrowdCount=4,
@@ -28,6 +30,8 @@ param(
 )
 # Focused ordinary PH population writer and independent cold reader. No copy/export.
 $ErrorActionPreference='Stop'
+if($IndependentCadence -and ($Focus -ne 'relevance-mod' -or !$SchedulingOnly)){throw 'Independent cadence requires the scheduling mod trace.'}
+if($AlignedChecks -and (!$SchedulingOnly -or $Focus -notin @('performance-active','relevance-mod','relevance-reader'))){throw 'Alignment is a fixed scheduling control only.'}
 if($ProjectionOnly -and ($Focus -ne 'performance-active' -or $SchedulingOnly -or $BaselineRun)){throw 'Projection isolation requires the active walk without a trace comparison.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
@@ -158,6 +162,8 @@ try {
         $fixture.crowd_setup_only=[bool]$SetupOnly
         $fixture.projection_only=[bool]$ProjectionOnly
         $fixture.scheduling_only=[bool]$SchedulingOnly
+        $fixture.independent_cadence=[bool]$IndependentCadence
+        $fixture.aligned_checks=[bool]$AlignedChecks
         $fixture.diagnostic_physics_hz=$DiagnosticPhysicsHz
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)

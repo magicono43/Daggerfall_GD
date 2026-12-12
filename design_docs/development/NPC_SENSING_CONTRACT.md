@@ -1,3 +1,11 @@
+**PH sleeping checks, 2026-12-12.** The [relevance scheduler](NPC_RELEVANCE_CONTRACT.md#phase-and-continuation)
+phases routine proximity and far sensing checks by actor ID. Persistent
+opportunities wait at most the applicable period plus packet quantization
+while eligible. Brief exposures can move into or out of a sampled packet.
+Ordinary sensing still decides target, observation, concealment rolls, memory
+and practice. Active pursuit, prior-contact hearing rules and forced wake
+delivery keep their existing owners. See the [controlled and ordinary comparisons](evidence/PH-NPC-STAGGERING-2026-12-12.md).
+
 **Relevance scheduling follow-up, 2026-12-06:** The authorized [scheduler](NPC_RELEVANCE_CONTRACT.md) separates residents from costly observers, preserving useful pursuit, clocks, notification invalidation and unfinished delivery. Production providers explicitly opt in; legacy providers retain full updates. DATA profiles and sensing native v3 carry the documented current scheduling facts; supported v2 remains readable. See [focused checks and deferred gates](evidence/PH-NPC-RELEVANCE-2026-12-06.md).
 
 **Stealth lifetime simplification, 2026-12-02:** Completed per-minute report histories are replaced by one current minute cursor and one temporary delivery. See [current contract and verification ledger](STEALTH_PRACTICE_STATE_CONTRACT.md). Old receipt/save expectations must not be restored.

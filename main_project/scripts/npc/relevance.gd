@@ -14,7 +14,6 @@ var _prepared := [] # Exact ordered inputs of the last successful preparation.
 var _owners := []
 var _next_check := 0 # Earliest possible pose work, in eligible ns. Zero forces a scan.
 var _ordered := true
-var _cadences := {} # Distinct current band periods -> due in this pass.
 var _base := {} # Membership of the immutable interval choice, except removals.
 var preparation_passes := 0
 var _policies := {}
@@ -42,7 +41,7 @@ func retire() -> void:
 	geometry_changed()
 func geometry_changed() -> void:
 	_bindings.clear(); _packet.clear(); _residents.clear(); _scheduled.clear()
-	_prepared.clear(); _owners.clear(); _base = {}; _next_check = 0; _cadences.clear()
+	_prepared.clear(); _owners.clear(); _base = {}; _next_check = 0
 func remove(actor: String) -> void:
 	var id: String = str(_actors.get(actor,""))
 	for d in [_bindings,_actors,_near,_probes,_wake,_phase_origins]: d.erase(actor)
@@ -52,11 +51,20 @@ func remove(actor: String) -> void:
 		_base = _base.duplicate()
 		_base.erase(actor)
 		_base.make_read_only()
-	_prepared.clear(); _next_check = 0; _cadences.clear()
+	_prepared.clear(); _next_check = 0
 func wake(actor: String) -> void:
 	if _enabled: _wake[actor] = true
 func observed(actors: Array) -> void:
 	for actor: String in actors: _wake.erase(actor)
+
+# Persistent actor IDs survive native reconstruction. Mix even consecutive IDs
+# once per binding, using 60 bits so all arithmetic stays in signed int64.
+func _phase_key(actor: String) -> int:
+	return actor.sha256_text().left(15).hex_to_int()
+
+static func _next_window(elapsed: int, period: int, offset: int) -> int:
+	# Strictly after the sampled instant, even across many skipped windows.
+	return elapsed+period-(elapsed+offset)%period
 
 func prepare(roster: Array) -> Dictionary:
 	var sense: RefCounted = _sensing.get_ref()
@@ -104,6 +112,15 @@ func prepare(roster: Array) -> Dictionary:
 			binding.policy = policy; binding.band = index
 			binding.cadence = Data.band_interval(policy)
 			binding.full = policy.mode == "always"
+			if not binding.full:
+				var key := _phase_key(actor)
+				binding.band_offset = key % binding.cadence if binding.cadence > 0 else 0
+				binding.probe_offset = key % int(policy.probe_ns)
+				# Rebuild the derived band date from pre-packet time. A saved
+				# probe (including an older aligned date) is already authoritative.
+				binding.next_band = 0
+				if binding.cadence > 0 and (_near.has(actor) or _probes.has(actor)):
+					binding.next_band = _next_window(sense._elapsed,binding.cadence,binding.band_offset)
 			_actors[actor] = selected.profile; _policies[selected.profile] = policy
 			_origins[selected.profile] = selected.identity.duplicate(true)
 			if not core.combat._states.has(actor) and not _phase_origins.has(actor): _phase_origins[actor] = sense._elapsed
@@ -113,9 +130,6 @@ func prepare(roster: Array) -> Dictionary:
 	for id: String in _policies.keys():
 		if id not in _actors.values(): _policies.erase(id); _origins.erase(id)
 	_prepared = roster.duplicate()
-	_cadences.clear()
-	for binding: Dictionary in _bindings.values():
-		if not binding.full: _cadences[binding.cadence] = false
 	_ordered = true
 	for i in range(1,roster.size()):
 		if roster[i-1] > roster[i]: _ordered = false; break
@@ -168,31 +182,25 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	# Current MOVE snapshots share a LOC-space read inside this scheduling call.
 	# No callbacks can commit actor motion in the pure band/ray loop below.
 	var requested := {}
-	var bands := {}
-	var due := not _cadences.is_empty() and elapsed >= _next_check
+	var due := elapsed >= _next_check
 	var next_check := 9223372036854775807
 	if due:
 		_next_check = 0 # A partial/failed classification cannot certify quiet time.
 		diagnostics.due_scans = 1
-		var previous := maxi(0,elapsed-int(packet.elapsed_ns))
-		for cadence: int in _cadences:
-			if cadence == 0:
-				_cadences[cadence] = true
-				next_check = 0
-				continue
-			@warning_ignore("integer_division")
-			var window := elapsed/cadence
-			@warning_ignore("integer_division")
-			_cadences[cadence] = window != previous/cadence
-			next_check = mini(next_check,(window+1)*cadence)
 		for actor: String in roster:
 			var binding: Dictionary = _bindings[actor]
 			if binding.full: continue
-			if _cadences[binding.cadence] or (not _near.has(actor) and not _probes.has(actor)):
-				bands[actor] = true
+			if elapsed >= binding.next_band:
 				requested[actor] = binding.info.layout_ticket
-			elif not _near.has(actor) and not forced.has(actor) and elapsed >= int(_probes.get(actor,0)):
+				continue
+			next_check = mini(next_check,binding.next_band)
+			if _near.has(actor): continue
+			var deadline := int(_probes.get(actor,0))
+			if elapsed >= deadline and not forced.has(actor):
 				requested[actor] = binding.info.layout_ticket
+			else:
+				next_check = mini(next_check,deadline)
+	diagnostics.pose_requests = requested.size()
 	var batch: bool = core.enemies.placement.has_method("sensory_poses")
 	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
 	var broad: bool = sense.infighting or not sense._bounded_candidates or sense._candidate_targets != [core.player_actor]
@@ -212,14 +220,14 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			else:
 				var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
 				if not status.ok or not status.voluntary: conservative = true
-		if not due:
+		if not requested.has(actor):
 			if conservative or _near.has(actor) or forced.has(actor): _scheduled.append(actor)
 			continue
 		var policy: Dictionary = b.policy
 		var ticket: Dictionary = b.info.layout_ticket
 		var pose := {}
 		var near: bool = _near.has(actor)
-		if bands.has(actor):
+		if elapsed >= b.next_band:
 			if ticket != player_ticket:
 				player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
 				if not player.ok: return player
@@ -228,12 +236,16 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			near = within_band(pose.position-player.position,policy.bands[b.band],near,float(policy.distance_limit))
 			if near: _near[actor] = true
 			else: _near.erase(actor)
+			if b.cadence > 0: b.next_band = _next_window(elapsed,b.cadence,b.band_offset)
+			next_check = mini(next_check,b.next_band)
 			diagnostics.band_checks += 1
 		if near: _scheduled.append(actor); continue
 		var deadline := int(_probes.get(actor,0))
 		if conservative or forced.has(actor) or elapsed < deadline:
 			# Suppression doesn't pay a probe. A missing/overdue deadline
 			# must be reconsidered immediately if the obligation clears.
+			# Until the first far probe there is no native band fact either.
+			if deadline == 0: b.next_band = 0
 			next_check = mini(next_check,deadline)
 			if conservative or forced.has(actor): _scheduled.append(actor)
 			continue
@@ -244,9 +256,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		if not pose.ok: return pose
 		var probe := _probe(actor,b.sensory,ticket,pose,player)
 		if not probe.ok: return probe
-		# Absolute eligible windows retain cadence without accumulating drift/debt.
-		@warning_ignore("integer_division")
-		_probes[actor] = (elapsed/int(policy.probe_ns)+1)*int(policy.probe_ns)
+		_probes[actor] = _next_window(elapsed,int(policy.probe_ns),b.probe_offset)
 		next_check = mini(next_check,int(_probes[actor]))
 		diagnostics.probes += 1
 		if probe.opportunity: _scheduled.append(actor)

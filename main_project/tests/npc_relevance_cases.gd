@@ -11,6 +11,10 @@ var owner: RefCounted
 var elapsed := 0
 var interval := 0
 
+# Exercise the same classifier at the old absolute boundaries as a control.
+class Aligned extends "res://scripts/npc/relevance.gd":
+	func _phase_key(_actor_id: String) -> int: return 0
+
 class Definitions extends RefCounted:
 	var ticket := 1
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json")).entries[0].value
@@ -22,6 +26,8 @@ class Definitions extends RefCounted:
 			return {"ok":true,"bound":true,"profile":"slow","value":policy.merged({"band_ns":90000000,"probe_ns":130000000},true),"identity":identity.merged({"record":"slow"},true)}
 		return {"ok":true,"bound":true,"profile":"dungeon-ground","value":policy.duplicate(true),"identity":identity.duplicate(true)} if bound else {"ok":true,"bound":false}
 	func query(_domain: String, _path: String, id: String) -> Dictionary:
+		if _domain == "magic.health" and id == "peace":
+			return {"ok":true,"record":{"value":{"value":{"action":"pacify","social":"controlled"}}}}
 		return {"ok":true,"record":{"value":policy.duplicate(true),"identity":identity.duplicate(true)}} if id == "dungeon-ground" else {"ok":false}
 class Actors extends RefCounted:
 	var definitions := Definitions.new()
@@ -37,15 +43,24 @@ class Space extends Node:
 	var rays := 0
 	var index := 1
 	func enemy_distance_index(_ticket: Dictionary, _id: String) -> Dictionary: return {"ok":true,"index":index}
-	func sensory_path(_ticket: Dictionary, _a: Vector3, _b: Vector3, _skip: Array[RID], acoustic: bool) -> Dictionary:
+	func sensory_path(_ticket: Dictionary, _a: Vector3, _b: Vector3, _skip: Array[RID], acoustic: bool, opportunity := true) -> Dictionary:
 		rays += 1
-		return {"ok":true,"clear":hearing if acoustic else visual}
+		return {"ok":true,"clear":opportunity and (hearing if acoustic else visual)}
 class Poses extends Node:
 	var assembly: Node
 	var position := Vector3(60,0,0)
 	var forward := Vector3.RIGHT
+	var reads := []
+	var reject := false
 	func sensory_pose(_scope: String, _actor: String, _ticket: Dictionary) -> Dictionary:
+		reads.append(_actor)
+		if reject: return {"ok":false,"kind":"missing_pose"}
 		return {"ok":true,"position":position,"eye":position+Vector3.UP,"forward":forward,"rid":RID()}
+class BatchPoses extends Poses:
+	func sensory_poses(scope: String, requested: Dictionary) -> Dictionary:
+		var poses := {}
+		for actor: String in requested: poses[actor] = sensory_pose(scope,actor,requested[actor])
+		return poses
 class Player extends Node:
 	var position := Vector3.ZERO
 	var forward := Vector3.FORWARD
@@ -57,6 +72,14 @@ class Enemies extends RefCounted:
 		return {"ok":true,"archetype":"slow" if _actor == "slow" else "dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
 	func sensory_roster(_scope: String) -> Array: return ["enemy"]
 class Core extends RefCounted:
+	var gates: RefCounted
+	var calendar: RefCounted
+	var running := true
+	var packet := {}
+	func simulation() -> bool: return running
+	func ordinary_interval_settled(p: Dictionary) -> bool: return p == packet
+	func calendar_interval_current(p: Dictionary) -> bool: return p == packet
+	func query() -> Dictionary: return {"ok":true,"timestamp":60000}
 	var actors := Actors.new()
 	var enemies := Enemies.new()
 	var placement: Node
@@ -94,13 +117,15 @@ func _init() -> void: call_deferred("run")
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
-func reset() -> void:
+func reset(aligned := true, batch := false) -> void:
 	if core != null:
 		core.enemies.placement.assembly.free(); core.enemies.placement.free(); core.placement.free()
 	core = Core.new(); sense = Sense.new()
 	core.actors.definitions.policy.band_ns = 0 # Existing classifier checks use the explicit every-interval policy.
-	core.enemies.placement = Poses.new(); core.enemies.placement.assembly = Space.new(); core.placement = Player.new()
-	owner = Relevance.new(core,sense); owner.bind("course",true)
+	core.enemies.placement = BatchPoses.new() if batch else Poses.new()
+	core.enemies.placement.assembly = Space.new(); core.placement = Player.new()
+	owner = Aligned.new(core,sense) if aligned else Relevance.new(core,sense)
+	owner.bind("course",true)
 	core.sensing = sense; sense.relevance = owner
 	elapsed = 0; interval = 0
 func tick(ns := 16666667, roster := ["enemy"]) -> Dictionary:
@@ -223,7 +248,205 @@ func live_obligations() -> void:
 	check("no completed work retained",false,active())
 	c.dispose()
 
+# SHA-256 first 60 bits interpreted as a positive integer, then reduced per
+# period. This reference uses quotient crossings, independent of cached dates.
+func reference(actor: String, period: int, before: int, after: int) -> Array:
+	if period == 0: return [true,0]
+	var key := actor.sha256_buffer()
+	var offset := 0
+	for i in 8: offset = (offset*256+key[i]) % (period*16)
+	offset >>= 4
+	@warning_ignore("integer_division")
+	var window := (after+offset)/period
+	@warning_ignore("integer_division")
+	return [window != (before+offset)/period,(window+1)*period-offset]
+
+func phase_windows() -> void:
+	reset(false,true)
+	core.actors.definitions.policy.band_ns = 62500000
+	var roster := ["enemy","a","slow","b"]
+	var previous := {}
+	var last_band := {}
+	var last_probe := {}
+	for step in 180:
+		var ns := 16666667
+		match step:
+			1: ns = 28051894-elapsed-1
+			2: ns = 1
+			3: ns = 1
+			12: roster.reverse()
+			20: roster.append("new")
+			28:
+				owner.remove("b"); roster.erase("b"); previous.erase("b")
+				check("removed binding gone",false,owner._bindings.has("b"))
+			32: roster.append("b")
+			40:
+				var saved: Dictionary = owner.native_capture()
+				owner.hydrate("course",saved); owner.bind("course",true)
+				check("hydration retains current facts without bindings",[saved,{}],[owner.native_capture(),owner._bindings])
+			55: rebuild()
+			67: ns = 59000000001
+			72: ns = 35123456
+		var requests := []
+		var bands := 0
+		var probes := 0
+		for actor: String in roster:
+			var band_ns := 90000000 if actor == "slow" else 62500000
+			var probe_ns := 130000000 if actor == "slow" else 62500000
+			var band := reference(actor,band_ns,elapsed,elapsed+ns)
+			var probe := reference(actor,probe_ns,elapsed,elapsed+ns)
+			var fresh := not previous.has(actor)
+			if fresh or band[0] or probe[0]: requests.append(actor)
+			if fresh or band[0]:
+				bands += 1; last_band[actor] = elapsed+ns
+			if fresh or probe[0]:
+				probes += 1; last_probe[actor] = elapsed+ns
+			previous[actor] = probe[1]
+			check("no overdue window "+actor,true,elapsed+ns-last_band[actor] < band_ns and elapsed+ns-last_probe[actor] < probe_ns)
+		core.enemies.placement.reads.clear()
+		check("phase packet succeeds",true,tick(ns,roster).ok)
+		check("one shared request per due actor "+str(step),requests,core.enemies.placement.reads)
+		check("independent due counts and deadlines "+str(step),[bands,probes,previous],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes])
+		if not failures.is_empty(): return
+	reset(false)
+	core.actors.definitions.policy.band_ns = 62500000
+	tick(1)
+	sense.always = ["enemy"]
+	tick(28051894-elapsed)
+	check("suppressed offset probe remains due",[1,0,28051894],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.enemy])
+	sense.always.clear()
+	tick(1)
+	check("release pays only overdue probe",[0,1,90551894],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.enemy])
+	core.enemies.placement.reject = true
+	check("failed due pose rejects",false,tick(90551894-elapsed).ok)
+	check("failure cannot certify quiet time",[0,90551894],[owner._next_check,owner._probes.enemy])
+	core.enemies.placement.reject = false
+	tick(1)
+	check("next current pose recovers probe",[1,153051894],[owner.diagnostics.probes,owner._probes.enemy])
+	var older: Dictionary = owner.native_capture()
+	older.probes.enemy = 125000000
+	owner.hydrate("course",older); owner.bind("course",true)
+	tick(125000000-elapsed-1)
+	check("old due time respected",125000000,owner._probes.enemy)
+	tick(1)
+	check("next window after old deadline",[1,153051894],[owner.diagnostics.probes,owner._probes.enemy])
+	reset(false)
+	tick(1); tick(1)
+	check("zero band keeps independent probe",[1,0,28051894],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.enemy])
+	reset(false)
+	core.actors.definitions.policy.band_ns = 62500000
+	core.enemies.placement.position.x = 9
+	tick(1)
+	check("fresh near needs no probe",[true,{}],[active(),owner._probes])
+	core.enemies.placement.position.x = 60
+	tick(28051894-elapsed)
+	check("exit has immediate far probe",[false,1],[active(),owner.diagnostics.probes])
+	core.enemies.placement.position.x = 9
+	tick(62500000)
+	check("reentry defers unpaid probe",[true,90551894],[active(),owner._probes.enemy])
+	core.enemies.placement.position.x = 60
+	tick(62500000)
+	check("second exit pays overdue probe once",[false,1,215551894],[active(),owner.diagnostics.probes,owner._probes.enemy])
+
+# Real sensing advance, eligibility, geometry, observation and pursuit. Only
+# the clock, poses, door channels and provider facts are controlled.
+class CrossingSense extends "res://scripts/npc/sensing.gd":
+	var chameleon := false
+	var rolls := 0
+	func _roll(chance: int) -> Dictionary:
+		rolls += 1
+		return {"ok":true,"success":chance >= 1,"roll":1}
+	func _current() -> bool: return true
+	func _actor(actor: String) -> Dictionary:
+		return {"ok":true,"player":actor == "player","layout_ticket":{"id":"course"}}
+	func _prepare(observer: String, _preparation: Variant = null) -> Dictionary:
+		_profiles[observer] = _policy
+		return {"ok":true}
+	func _call(method: String, _request: Dictionary) -> Dictionary:
+		if method == "perception_relevance": return {"ok":true,"always":[],"provenance":"controlled"}
+		if method == "perception_relation":
+			return {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled"}
+		return {"ok":true,"active":true,"speed_fraction":1.0,"invisibility":false,"chameleon":chameleon,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":"room","provenance":"controlled"}
+
+func crossing(aligned: bool, scenario: String, start: int, expected: int) -> void:
+	reset(aligned)
+	core.actors.definitions.policy.band_ns = 62500000
+	core.calendar = core; core.gates = core
+	var s := CrossingSense.new(core)
+	s.chameleon = scenario == "glimpse"
+	s._policy = sense.policy; s._scope = "course"; s._bounded_candidates = true; s._candidate_targets = ["player"]
+	if aligned: s.relevance = Aligned.new(core,s)
+	s.relevance.bind("course",true)
+	core.sensing = s
+	var actor: Node = core.enemies.placement
+	actor.forward = Vector3.LEFT
+	var door: Node = actor.assembly
+	door.hearing = true
+	if scenario == "hearing": s._track("enemy","player").prior = true
+	var first_sample := 0
+	var first_seen := 0
+	for n in range(1,10):
+		var exposed := n >= start and (scenario != "glimpse" or n == start)
+		door.visual = exposed and scenario not in ["door","hearing"]
+		actor.position.x = 60
+		if scenario in ["door","hearing"] and exposed: actor.position.x = 20
+		if scenario == "approach" and exposed: actor.position.x = 9.6
+		if scenario == "wake" and n == start: s.relevance.wake("enemy")
+		core.packet = {"session":"course","interval":n,"elapsed_ns":16666667}
+		if n == 2:
+			core.running = false
+			check("paused observation rejected",false,s.advance(core.packet).ok)
+			check("paused clock",16666667,s._elapsed)
+			core.running = true
+		var result := s.advance(core.packet)
+		check("ordinary observation settles",true,result.ok)
+		if not result.ok: break
+		var reads: int = actor.reads.size()
+		check("same-packet result and no resample",[result,reads],[s.advance(core.packet),actor.reads.size()])
+		if n >= start and first_sample == 0 and s.relevance.diagnostics.band_checks > 0: first_sample = n
+		var track: Dictionary = s._tracks.get("enemy",{}).get("player",{})
+		if not track.get("observation",{}).is_empty() and first_seen == 0:
+			first_seen = n
+			check("actual observation channel","hearing" if scenario == "hearing" else "sight",track.observation.sense)
+			check("ordinary pursuit and target",["player",12500000000,{}],[s._targets.enemy,track.remaining,s.relevance._wake])
+		if first_seen > 0: check("active pursuit stays scheduled",["enemy"],s.relevance.scheduled("course",core.packet))
+	check("first routine sample "+scenario,4 if aligned else (2 if start == 2 else 6),first_sample)
+	check("first observation "+scenario,expected,first_seen)
+	check("only an observed glimpse requests its controlled illusion roll",int(s.chameleon and expected > 0),s.rolls)
+	if expected == 0: check("no false opportunity",{},s._targets)
+	core.gates = null; core.calendar = null
+
+func native_wrappers() -> void:
+	reset(false)
+	tick(1)
+	var s := CrossingSense.new(core)
+	s._scope = "course"
+	var legacy: Dictionary = s.native_capture().payload
+	check("legacy idle v2",["sensing-native-idle-v2",true],[legacy.schema,s.native_validate(legacy).ok])
+	s._elapsed = elapsed; s.relevance = owner
+	var current: Dictionary = s.native_capture().payload
+	check("idle v3 with original relevance shape",["sensing-native-idle-v3","npc-relevance-state-v1"],[current.schema,current.relevance.schema])
+	for payload: Dictionary in [legacy,current]:
+		payload.previous_schema = payload.schema; payload.schema = "sensing-native-peace-v1"
+		payload.peace = {"enemy":{"player":{"effect":"peace","policy":"controlled"}}}
+		check("wrapped native accepts",true,s.native_validate(payload).ok)
+		payload.peace.enemy.player.policy = "changed"
+		check("wrapped peace policy mismatch rejects",false,s.native_validate(payload).ok)
+
+func staggered_changes() -> void:
+	phase_windows()
+	for aligned in [false,true]:
+		crossing(aligned,"approach",2,4 if aligned else 2)
+		crossing(aligned,"approach",3,4 if aligned else 6)
+		crossing(aligned,"glimpse",2,0 if aligned else 2)
+		crossing(aligned,"glimpse",4,4 if aligned else 0)
+		crossing(aligned,"door",2,0)
+		crossing(aligned,"hearing",2,4 if aligned else 2)
+		crossing(aligned,"wake",3,3)
+	native_wrappers()
+
 func run() -> void:
+	staggered_changes()
 	scheduling_changes()
 	live_obligations()
 	reset()

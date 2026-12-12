@@ -5,17 +5,35 @@ var _trace_enabled := false
 var _trace := []
 var _gear: RefCounted
 var scheduling_only := false
+var aligned_checks := false
 var projection_only := false
 
 # Observe real selections in the fixed course only. No extra scheduled() read
 # or instrumentation in the production frame course.
 class TraceScheduler extends "res://scripts/npc/relevance.gd":
+	var aligned := false
 	var capture := false
 	var selections := []
+	var opening := []
+	var transitions := []
+	var first_contacts := {}
+	func _phase_key(actor: String) -> int:
+		return 0 if aligned else super._phase_key(actor)
 	func scheduled(scope: String, packet: Dictionary) -> Array:
 		var ids := super.scheduled(scope,packet)
+		var c: RefCounted = _core.get_ref()
+		# The walk precedes the 32 strict snapshots. Keep its first deadlines,
+		# changes of selection and first actual contacts as separate evidence.
+		if c.movement._busy and current(scope,packet):
+			if opening.size() < 3:
+				opening.append({"elapsed":c.sensing._elapsed,"counts":diagnostics.duplicate(),"probes":_probes.duplicate()})
+			if transitions.is_empty() or transitions.back().actors != ids:
+				transitions.append({"elapsed":c.sensing._elapsed,"actors":ids.duplicate(),"near":_near.keys()})
+			for actor: String in ids:
+				if first_contacts.has(actor): continue
+				var observation: Dictionary = c.sensing._tracks.get(actor,{}).get(c.player_actor,{}).get("observation",{})
+				if not observation.is_empty(): first_contacts[actor] = [observation.simulation_ns,observation.sense]
 		if capture:
-			var c: RefCounted = _core.get_ref()
 			var consumer := "spells"
 			if c.sensing._busy: consumer = "sensing"
 			elif c.combat._busy: consumer = "melee"
@@ -26,6 +44,7 @@ class TraceScheduler extends "res://scripts/npc/relevance.gd":
 func active_profile() -> bool: return stage == "performance-active"
 
 func before_population_prepare(_fixture: Dictionary) -> bool:
+	aligned_checks = _fixture.get("aligned_checks",false)
 	scheduling_only = _fixture.get("scheduling_only",false)
 	projection_only = _fixture.get("projection_only",false)
 	if stage == "performance-mod":
@@ -38,6 +57,7 @@ func population_entry_label() -> String:
 func before_population_entry() -> void:
 	if stage in ["performance-active","relevance-mod"]:
 		core.sensing.relevance = TraceScheduler.new(core,core.sensing)
+		core.sensing.relevance.aligned = aligned_checks
 	if not active_profile(): return
 	_gear = preload("res://tests/ph_population_play_cases.gd").new()
 	_gear.host = host; _gear.shell = shell; _gear.core = core; _gear.sandbox = sandbox
@@ -118,6 +138,9 @@ func population_gameplay() -> void:
 	for phase: String in observations.update_phase_totals:
 		observations.profile_updates.phases[phase] = observations.update_phase_totals[phase]-int(phases.get(phase,0))
 	write(sandbox.path_join("behavior-trace.json"),Bundle.json_bytes(_trace).get_string_from_utf8())
+	var schedule: RefCounted = core.sensing.relevance
+	if schedule is TraceScheduler:
+		observations.sampling = {"aligned":schedule.aligned,"opening":schedule.opening,"transitions":schedule.transitions,"contacts":schedule.first_contacts}
 	check("all profiled intervals remain eligible",true,core.snapshot().ready and core.gates.simulation())
 	if active_profile():
 		check("active profile actually observes targets",true,core.sensing._tracks.values().any(func(tracks: Dictionary): return tracks.values().any(func(t: Dictionary): return not t.visual.is_empty())))
