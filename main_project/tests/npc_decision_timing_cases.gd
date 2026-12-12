@@ -7,7 +7,11 @@ class Combat extends RefCounted:
 	var hold := false
 	func available() -> bool: return true
 	func movement_permission(_actor: String) -> Dictionary: return {"mode":"hold" if hold else "free","multiplier":1.0}
+class Spells extends RefCounted:
+	var mode := "free"
+	func movement_permission(_actor: String) -> Dictionary: return {"mode":mode,"multiplier":0.25}
 class Owners extends RefCounted:
+	var enemy_spells := Spells.new()
 	var actors := Actors.new()
 	var combat := Combat.new()
 	var sensing := {"_elapsed":100000000}
@@ -36,6 +40,10 @@ func run() -> void:
 	check("paralysis remains continuous",true,held.paralyzed)
 	check("combat movement permission remains continuous","hold",held.attack_movement)
 	check("held fact retains honest original sample time",100000000,held.observed.sample_ns)
+	core.enemy_spells.mode = "reduced"
+	var casting: Dictionary = movement._decision_context(facts(movement._elapsed,true),"enemy",intent)
+	check("current spell permission overrides combat during retained sight",["reduced",0.25,false],[casting.attack_movement,casting.attack_multiplier,casting.observed.facing_away])
+	core.enemy_spells.mode = "free"
 	movement._elapsed = 170000000; core.sensing._elapsed = movement._elapsed; intent.track.observation.simulation_ns = movement._elapsed
 	check("elapsed preparation clock requests fresh facts",true,movement._decision_request("enemy",intent).prepare_observed)
 	check("new tick refreshes decision fact",true,movement._decision_context(facts(movement._elapsed,true),"enemy",intent).observed.facing_away)

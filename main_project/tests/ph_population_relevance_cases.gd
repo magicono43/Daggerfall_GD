@@ -107,6 +107,26 @@ func save_relevance_branch(label: String, actor := "") -> void:
 	branches.append({"label":label,"identity":identity,"state":state,"actor":actor})
 	close_picker()
 
+func restored_movement(branch: Dictionary) -> bool:
+	var expected: Dictionary = branch.state.rules.payload.owners.motion
+	var capture: Dictionary = core.movement.native_capture()
+	check("settled cold NPC movement",true,capture.ok)
+	if not capture.ok: return false
+	# Compare every current state and clock. The independent full reader also
+	# compares the profile cache, which can expand on physical placement.
+	for key in ["schema","states","elapsed","bash","impulses","impulse_receipts"]:
+		check("cold exact movement "+key,true,Equal.equal_input(expected[key],capture.payload[key]))
+	var scope: String = core.snapshot().session
+	for id: String in expected.states:
+		var saved: Dictionary = branch.state.movement.payload.npcs[id]
+		var body: Dictionary = core.enemies.placement._bodies[id]
+		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,id,body.layout_ticket)
+		check("cold physical binding "+id,true,pose.ok and body.layout_ticket == core.movement._states[id].ticket and body.last.is_empty())
+		if not pose.ok: return false
+		check("cold position and heading "+id,[Vectors.Context.unpack(saved.position),Vectors.Context.unpack(saved.forward)],[pose.position,pose.forward])
+		check("cold sequence "+id,[int(saved.get("motion",{}).get("sequence",0)),int(expected.states[id].sequence)],[body.sequence,body.sequence])
+	return true
+
 func population_reader() -> void:
 	var replay := [0,0,0]
 	if scheduling_only:
@@ -132,10 +152,12 @@ func population_reader() -> void:
 		for key in ["sensing","enemy"]:
 			check("cold exact "+key,true,actual[key].ok and Equal.equal_input(expected[key],actual[key].payload))
 			if not actual[key].ok: return
+		if not restored_movement(branch): return
 		var paused: int = core.gates.acquire("scheduler-observation",core.snapshot().session,["simulation","input"])
 		var elapsed: int = core.sensing._elapsed
 		await tick(1,1.0/60.0)
 		check("paused tick keeps clocks and wake",[elapsed,actual.sensing.payload.relevance],[core.sensing._elapsed,core.sensing.relevance.native_capture()])
+		check("pause preserves movement clock and cursor",[int(expected.motion.elapsed),int(expected.motion.states[actor].sequence)],[core.movement._elapsed,core.enemies.placement._bodies[actor].sequence])
 		core.gates.release(paused,"scheduler-observation")
 		check("no borrowed bindings survive load",{},core.sensing.relevance._bindings)
 		check("restored sleeper has no phase",false,core.combat._states.has(branch.sleeping))
@@ -168,5 +190,20 @@ func population_reader() -> void:
 		var phase := int(core.combat._states[actor].phase_ns)
 		check("same packet settles again",true,core.sensing.advance(core._calendar_current).ok and core.combat.advance(core._calendar_current).ok)
 		check("no repeated phase or wake",[phase,now],[core.combat._states[actor].phase_ns,scheduler.native_capture()])
+		var movement: RefCounted = core.movement
+		var body: Dictionary = core.enemies.placement._bodies[actor]
+		var prior_motion: Dictionary = branch.state.rules.payload.owners.motion
+		var next := int(prior_motion.states[actor].sequence)+1
+		var state: Dictionary = movement._states[actor]
+		var read: RefCounted = core.enemies._runtime_reads.get(actor)
+		check("movement uses current rebuilt NPC and MOVE bindings",true,read != null and read.current() and read.movement.layout_ticket == body.layout_ticket and state.ticket == body.layout_ticket)
+		check("one first eligible movement",[int(prior_motion.elapsed)+elapsed_ns,next,next,true,true],[movement._elapsed,state.sequence,body.sequence,state.complete,body.last.is_empty()])
+		var pose := [body.node.global_transform,body.sequence,movement._elapsed]
+		var result: Dictionary = movement._result.duplicate(true)
+		check("first packet includes restored actor",true,result.get("actors",{}).has(actor))
+		check("same movement packet returns same result",result,movement.advance(core._calendar_current))
+		check("no duplicate travel, turn or time",pose,[body.node.global_transform,body.sequence,movement._elapsed])
 	await return_title()
-	if scheduling_only: check("session releases scheduler",[{},{}],[core.sensing.relevance._bindings,core.sensing.relevance.native_capture()])
+	if scheduling_only:
+		check("session releases scheduler",[{},{}],[core.sensing.relevance._bindings,core.sensing.relevance.native_capture()])
+		check("session releases movement and actor bindings",[{},{},{},{}],[core.movement._states,core.movement._profiles,core.enemies._runtime_reads,core.enemies.placement._bodies])

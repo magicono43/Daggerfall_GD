@@ -161,15 +161,20 @@ func _decision_request(actor: String, intent: Dictionary) -> Dictionary:
 
 func _decision_context(c: Dictionary, actor: String, intent: Dictionary) -> Dictionary:
 	var checked := _checked_context(c,intent,actor)
+	return _prepare_decision(checked,actor,intent,{})
+
+func _prepare_decision(checked: Dictionary, actor: String, intent: Dictionary, profile_value: Dictionary) -> Dictionary:
 	if not checked.ok or not _timed_preparation or not _states.has(actor): return checked
 	var s: Dictionary = _states[actor]
 	var seen: Dictionary = intent.track.get("observation",{})
 	if seen.get("sense") != "sight" or seen.get("simulation_ns") != _core.get_ref().sensing._elapsed:
 		s.erase("preparation"); return checked
 	if _elapsed >= int(s.get("preparation",{}).get("next_ns",0)):
-		var policy := _profile(actor)
-		if not policy.ok: return policy
-		s.preparation = {"next_ns":_elapsed+Data.preparation_interval(policy.value),"observed":checked.observed.duplicate(true)}
+		if profile_value.is_empty():
+			var policy := _profile(actor)
+			if not policy.ok: return policy
+			profile_value = policy.value
+		s.preparation = {"next_ns":_elapsed+Data.preparation_interval(profile_value),"observed":checked.observed.duplicate(true)}
 	else:
 		# Only NPC decision facts are retained. Restrictions, combat permission
 		# and dry/hazard authority are freshly read on every movement fragment.
@@ -191,6 +196,9 @@ func _checked_context(c: Dictionary, intent: Dictionary, actor: String) -> Dicti
 			if not level.ok or level.level != c.observed.level: return failure("observed_level_owner_mismatch")
 		for field in ["paralyzed","facing_away","bow","weapon_sheathed"]:
 			if typeof(c.observed[field]) != TYPE_BOOL: return failure("invalid_observed_state")
+	return _permissions(c,actor)
+
+func _permissions(c: Dictionary, actor: String) -> Dictionary:
 	var combat: RefCounted = _core.get_ref().combat
 	if combat.available():
 		var permission: Dictionary = combat.movement_permission(actor)
@@ -212,11 +220,16 @@ func _media(actor: String, ticket: Dictionary, from: Vector3, to: Vector3, mode:
 	var c := _call("movement_media",{"session":_scope,"actor":actor,"layout_ticket":ticket,"from":from,"to":to,"path":points.duplicate(),"shape":shape.duplicate(),"mode":mode,"planning":planning,"contact":contact.duplicate(true)})
 	return _checked_media(c,ticket,points,shape,mode,p,planning)
 
-func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dictionary, mode: String, p: Dictionary, planning: bool) -> Dictionary:
+func _media_record(c: Dictionary) -> Dictionary:
 	if not c.ok: return c
 	if not E.keys(c,["ok","revision","bounds","water","hazards","provenance"]) or not E.N.integer(c.revision,1,1000000000) or not c.bounds is AABB or not c.water is Array or c.water.size() > 64 or not E.ids(c.hazards) or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_medium")
 	for volume in [c.bounds]+c.water:
 		if not volume is AABB or not volume.position.is_finite() or not volume.size.is_finite() or volume.size.x <= 0 or volume.size.y <= 0 or volume.size.z <= 0 or volume.position.abs().length() > 16384 or volume.size.length() > 32768: return failure("invalid_medium_bounds")
+	return c
+
+func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dictionary, mode: String, p: Dictionary, planning: bool) -> Dictionary:
+	var record := _media_record(c)
+	if not record.ok: return record
 	var extent := Vector3(float(shape.radius),float(shape.height)*0.5,float(shape.radius))
 	var geometry: Object = _core.get_ref().enemies.placement.assembly
 	var loaded: Dictionary = geometry.actor_environment_facts(ticket) if geometry.has_method("actor_environment_facts") else geometry.actor_environment(ticket)
@@ -235,6 +248,23 @@ func _checked_media(c: Dictionary, ticket: Dictionary, points: Array, shape: Dic
 		if not enclosed: return failure("water_boundary")
 	if planning and p.hazard_policy == "avoid" and not c.hazards.is_empty(): return failure("hazard_avoided")
 	return c
+
+## Same-operation owner facts. The exact encounter implementation reads the
+## level directly from CHAR. No external observation needs corroboration here.
+## The loaded environment came from the same LOC view as the initial MOVE pose.
+func _stock_fragment(actor: String, a: Dictionary, intent: Dictionary, p: Dictionary, pose: Dictionary, idle: bool) -> Dictionary:
+	if not current(): return failure("provider_unavailable")
+	var prepare: bool = not _timed_preparation or _elapsed >= int(_states[actor].get("preparation",{}).get("next_ns",0))
+	var plan: Dictionary = _provider.get_ref().movement_fragment(_scope,actor,intent.target,intent.track.get("observation",{}),prepare,a.layout_ticket,pose,idle)
+	if not current() or (idle and not plan.ok): return failure("provider_failure")
+	if not plan.ok: return plan
+	plan.context = _prepare_decision(_permissions(plan.context,actor),actor,intent,p)
+	if not plan.context.ok: return plan.context
+	if not idle:
+		var media := _media_record(plan.media)
+		if not media.ok: return media
+		if p.mode not in ["ground","air"] or not media.water.is_empty() or not media.hazards.is_empty(): plan.media = {}
+	return plan
 
 ## Invocation-local context/media read. The selected provider explicitly opts in
 ## to route-independent pure facts. No read survives a later provider handoff.
@@ -490,19 +520,39 @@ func _advance_actor(actor: String) -> Dictionary:
 	var read := _profile(actor,a)
 	if not read.ok: return read
 	var p: Dictionary = read.value
-	var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+	var prior: Dictionary = _states.get(actor,{})
+	var clean_intent: bool = prior.is_empty() or (prior.pending_media.is_empty() and prior.pending.is_empty())
+	var provider: RefCounted = _provider.get_ref() if _provider != null else null
+	var stock: bool = (clean_intent and provider != null
+		and get_script().resource_path == "res://scripts/npc/movement.gd"
+		and provider.get_script() != null and provider.get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+		and not knocked_back(actor) and provider.prepared_movement_queries(core) and core.movement == self)
+	var idle := false
+	var pose: Dictionary
+	if stock:
+		# A changed binding clears the retry below. Never suppress its due plan.
+		var waiting: bool = not prior.is_empty() and _elapsed < int(prior.retry) and prior.target == intent.target and prior.ticket == a.layout_ticket
+		var stopped: bool = intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0
+		idle = stopped or waiting
+		# A target can remain selected without a useful destination. First
+		# heading, possible sight preparation and retry/area checks need pose.
+		var needs_transform: bool = prior.is_empty() or not stopped or intent.track.get("observation",{}).get("sense") == "sight"
+		pose = core.enemies.placement.movement_pose(_scope,actor,a.layout_ticket,not idle,needs_transform)
+	else:
+		pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 	if not pose.ok: return pose
 	if not _states.has(actor): _states[actor] = {"target":"","ticket":a.layout_ticket.duplicate(true),"mode":"","enhanced":core.sensing.enhanced,"choice":{},"draws":{},"until":0,"retry":0,"sequence":0,"interval":-1,"done":0,"forward":pose.forward,"doors":{},"pending_media":{},"pending":{},"route":Vector3.ZERO,"has_route":false}
 	var s: Dictionary = _states[actor]
-	var clean_intent: bool = s.pending_media.is_empty() and s.pending.is_empty()
+	if not stock: clean_intent = s.pending_media.is_empty() and s.pending.is_empty()
 	var recovered := _recover_contact(actor,s,p)
 	if not recovered.ok: return recovered
 	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
-	var idle: bool = clean_intent and (intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0 or _elapsed < int(s.retry))
-	var fragment := _fragment_context(actor,a,intent,p,idle)
+	if not stock:
+		idle = clean_intent and (intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0 or _elapsed < int(s.retry))
+	var fragment := _stock_fragment(actor,a,intent,p,pose,idle) if stock else _fragment_context(actor,a,intent,p,idle)
 	if not fragment.ok: return fragment
 	var c: Dictionary = fragment.context
 	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)
@@ -524,8 +574,9 @@ func _advance_actor(actor: String) -> Dictionary:
 	var last := {"ok":true,"kind":"hold"}
 	var first_fragment := true
 	while s.done < int(_packet.elapsed_ns):
-		pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
-		if not pose.ok: return pose
+		if not first_fragment or not stock:
+			pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
+			if not pose.ok: return pose
 		# Since the context above, only local bookkeeping and this pure MOVE
 		# projection ran. Reuse it for the first fragment. Later fragments and
 		# the pre-commit check still refresh after every provider/movement handoff.

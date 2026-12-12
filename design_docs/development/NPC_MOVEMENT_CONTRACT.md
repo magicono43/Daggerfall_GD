@@ -8,6 +8,34 @@
 
 # NPC movement and positioning — IMP-020 Increment 3
 
+### PH first-fragment preparation · 2026-12-12
+
+[Point 2 evidence](evidence/PH-NPC-MOVEMENT-PIPELINE-2026-12-12.md) follows
+[ordered selection](NPC_RELEVANCE_CONTRACT.md#ordered-selection-and-eligible-deadlines).
+Movement still selects at its own turn and reconciles every live state and
+impulse. No selection, pose or permission passes from actor to actor.
+
+| Owner | Consumer and purpose | Validity and release |
+| --- | --- | --- |
+| NPC construction and movement | Existing immutable runtime metadata supplies body dimensions and profile identity. Movement reads the resolved profile and current CHAR level and vitals. | Current resident admission and DATA ticket still apply. Existing runtime reads retire on binding changes and scope disposal. Public `movement_read` stays editable. |
+| MOVE | `movement_pose` validates body, ticket, shape and current space. NPC takes the heading on initialization. Active plans take centre, heading and LOC environment from one view. | First clean fragment only. A stopped, initialized actor without a sight sample needs just body validity. No space handle leaves MOVE. Reacquire after callbacks, clearance, commitment or at the next fragment. |
+| M2 encounter | `movement_fragment` reads actual ITEM, WORLD, CHAR and MAGIC facts. Current sight still requires current target pose and level. The observer position is shared only on the same ticket. NPC applies live melee and spell permission. | Check exact stock composition each use. No persisted qualification. Only the existing timed NPC observation survives the decision. Idle skips planning, never current restrictions. |
+
+Pending contact/media, impulses, custom services and later fragments use
+the existing monitored path with detached requests. The stock dry record
+still requires WORLD ticket agreement, dry LOC facts, valid revision and
+bounded volume. Its empty planning path needs no second loaded view. MOVE
+independently admits and probes actual travel against current geometry,
+both bounds and current occupants. Failure consumes the direct proof.
+Detours, doors, clearance, turning, actual contact and sequence handoff use
+the same algorithm. The next actor observes the committed body immediately.
+
+No new SAVE fields or retained handles. Settled full-height continuation
+keeps current pose, heading, cursor, decisions and clocks. Pending delivery,
+retired unresolved contact and unsupported shapes still block capture.
+Restore rebuilds runtime bindings without replaying completed MOVE deliveries.
+The existing rules profile cache and its full-reader comparison remain separate.
+
 **Current retry preparation, 2026-12-11:** While an existing retry deadline is
 pending, an otherwise clean pure stock actor reads current restrictions and
 observations without preparing unused route/media facts. Due retries, impulses,

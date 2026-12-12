@@ -239,26 +239,76 @@ func movement_context(r: Dictionary) -> Dictionary:
 ## route/media proof. Derived providers keep movement_plan_context dispatch.
 func prepared_idle_movement_queries() -> bool:
 	return get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+
+## Exact stock composition only. Check at each use so replacing a collaborator
+## immediately restores detached, monitored provider calls.
+func prepared_movement_queries(c: RefCounted) -> bool:
+	if c != _core.get_ref() or c.get_script() != SessionLifecycle: return false
+	if c.enemies == null or c.enemies.get_script() != preload("res://scripts/npc/enemy_construction.gd") or not c.enemies._prepared_residency_queries(c): return false
+	var placement: Node = c.enemies.placement
+	if not is_instance_valid(placement) or placement.get_script() != preload("res://scripts/move/actor_placement.gd"): return false
+	if not is_instance_valid(c.placement) or c.placement.get_script() != preload("res://scripts/move/placement_authority.gd"): return false
+	var loc: Node = placement.assembly
+	var shell: RefCounted = _shell.get_ref()
+	if shell == null or not is_instance_valid(loc) or c.placement.assembly != loc or shell.dungeon_assembly != loc: return false
+	if loc.get_script() != preload("res://scripts/loc/dungeon_assembly.gd") and loc.get_script() != preload("res://scripts/loc/location_assembly.gd"): return false
+	if loc.core != c or loc.registry != c.actors.definitions or loc.layouts == null: return false
+	var classic: RefCounted = loc.layouts.classic
+	return (classic != null and classic.get_script() == preload("res://scripts/data/classic_access.gd")
+		and c.sensing != null and c.sensing.get_script() == preload("res://scripts/npc/sensing.gd")
+		and c.world != null and c.world.get_script() == preload("res://scripts/world/local_session.gd")
+		and c.items != null and c.items.get_script() == preload("res://scripts/item/construction_owner.gd")
+		and c.items.utility != null and c.items.utility.get_script() == preload("res://scripts/item/magic_utility.gd")
+		and c.timed_effects != null and c.timed_effects.get_script() == preload("res://scripts/magic/timed_effects.gd")
+		and c.combat != null and c.combat.get_script() == preload("res://scripts/combat/enemy_attacks.gd")
+		and c.player_combat != null and c.player_combat.get_script() == preload("res://scripts/combat/player_attacks.gd")
+		and c.enemy_spells != null and c.enemy_spells.get_script() == preload("res://scripts/npc/spellcasting.gd")
+		and c.casting != null and c.casting.get_script() == preload("res://scripts/magic/casting.gd")
+		and c.gates.get_script() == SessionGates)
+
+## In-process read. No interval, detached layout or provider request is
+## needed. A missing target requires no second CHAR admission.
+func movement_fragment(scope: String, actor: String, target: String, seen: Dictionary, prepare: bool, ticket: Dictionary, pose: Dictionary, idle: bool) -> Dictionary:
+	var world := _context(scope)
+	if not world.ok: return fail()
+	var actors: RefCounted = _core.get_ref().actors
+	var a: Dictionary = actors.encounter_capabilities(scope,actor)
+	if not a.ok: return a
+	if not target.is_empty():
+		var b: Dictionary = actors.encounter_capabilities(scope,target)
+		if not b.ok: return b
+	var observer := pose if prepare and seen.get("layout_ticket") == ticket else {}
+	var facts := _restrictions(actor,target,seen,prepare,a.voluntary,observer)
+	if not facts.ok: return facts
+	var media := {}
+	if not idle:
+		media = _dry_media(world,pose.environment) if _core.get_ref().world.layout_ticket_matches(world.layout,ticket) else fail()
+	return {"ok":true,"context":facts,"media":media}
+
 func _movement_facts(r: Dictionary, pair: Dictionary) -> Dictionary:
 	var a: Dictionary = pair.a; var b: Dictionary = pair.b
 	if not a.ok: return a
+	if not r.target.is_empty() and not b.ok: return b
+	return _restrictions(r.actor,r.target,r.observation,r.get("prepare_observed",true),a.voluntary,{})
+
+func _restrictions(actor: String, id: String, seen: Dictionary, prepare: bool, voluntary: bool, observer: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var observed := {}
-	var seen: Dictionary = r.observation
-	if not r.target.is_empty() and not b.ok: return b
-	if r.get("prepare_observed",true) and seen.get("sense") == "sight" and seen.get("simulation_ns") == core.sensing._elapsed:
-		var target: Dictionary = core.sensing._pose(r.target,seen.layout_ticket)
-		var observer: Dictionary = core.sensing._pose(r.actor,seen.layout_ticket)
-		var level: Dictionary = core.actors.enemy_generation_context(_scope,r.target)
+	if prepare and seen.get("sense") == "sight" and seen.get("simulation_ns") == core.sensing._elapsed:
+		var target: Dictionary = core.sensing._pose(id,seen.layout_ticket)
+		if observer.is_empty(): observer = core.sensing._pose(actor,seen.layout_ticket)
+		var level: Dictionary = core.actors.enemy_generation_context(_scope,id)
 		if not target.ok or not observer.ok or not level.ok: return fail("Observed owner facts unavailable.")
-		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":core.timed_effects.statuses(r.target).paralyzed,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
-	return {"ok":true,"paralyzed":not a.voluntary or core.timed_effects.statuses(r.actor).paralyzed,"knockback":core.movement.knocked_back(r.actor),"mode":"profile","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; resolved locomotion profile; no required effects"}
+		observed = {"sample_ns":seen.simulation_ns,"level":level.level,"paralyzed":core.timed_effects.statuses(id).paralyzed,"facing_away":target.forward.dot((observer.position-target.position).normalized()) < 0,"bow":false,"weapon_sheathed":not core.player_combat._drawn}
+	return {"ok":true,"paralyzed":not voluntary or core.timed_effects.statuses(actor).paralyzed,"knockback":core.movement.knocked_back(actor),"mode":"profile","attack_movement":"free","attack_multiplier":1.0,"observed":observed,"provenance":"Actual CHAR, current sight/MOVE pose, COMBAT drawn state and NPC impulse; resolved locomotion profile; no required effects"}
 func movement_media(r: Dictionary) -> Dictionary:
 	var context := _context(r.get("session",""))
 	return _media_facts(r,context)
 func _media_facts(r: Dictionary, context: Dictionary) -> Dictionary:
 	if not context.ok or not _core.get_ref().world.layout_ticket_matches(context.layout,r.layout_ticket): return fail()
 	var env: Dictionary = _shell.get_ref().dungeon_assembly.actor_environment_facts(r.layout_ticket)
+	return _dry_media(context,env)
+func _dry_media(context: Dictionary, env: Dictionary) -> Dictionary:
 	if not env.get("ok",false) or env.get("water") != "dry": return fail("Declared dry LOC media required.")
 	return {"ok":true,"revision":context.revision,"bounds":env.bounds,"water":[],"hazards":[],"provenance":"Actual ready LOC authored dry actor environment; no executing action/hazard owner"}
 ## Pure route-independent dry facts, consumed only in this synchronous attempt.

@@ -126,7 +126,10 @@ func population_gameplay() -> void:
 		core.sensing.relevance.focus = focused
 		observations.ai_cost_control = {"mode":crowd_ai_control,"focus":focused.keys(),"residents":core.enemies._actors.size(),"bodies":core.enemies.placement._bodies.size(),"visuals":shell.enemy_visuals.instances.size()}
 	if _frame_fixture.get("crowd_setup_only",false):
-		observations.setup_only = {"ready":core.snapshot().ready,"residents":core.enemies._actors.size(),"control":crowd_ai_control}
+		var visuals: Dictionary = shell.enemy_visuals.instances
+		var bodies: Dictionary = core.enemies.placement._bodies
+		check("crowd setup has a sprite for every physical actor",true,visuals.size() == bodies.size() and visuals.has_all(bodies.keys()))
+		observations.setup_only = {"ready":core.snapshot().ready,"residents":core.enemies._actors.size(),"control":crowd_ai_control,"bodies":bodies.size(),"sprites":visuals.size()}
 		return
 	if stair_course: await equip_population_armor()
 	var stairs := []

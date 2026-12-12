@@ -1,0 +1,189 @@
+extends "res://tests/npc_direct_motion_cases.gd"
+## Real selected-actor movement, M2 owners, LOC view and MOVE capsule kernel.
+## Count the LOC view's classic accesses separately from the single
+## implementation check. No production timing instrumentation required.
+const Core = preload("res://scripts/session/session_lifecycle.gd")
+const Encounter = preload("res://scripts/session/m2_encounter_facts.gd")
+class Locations extends RefCounted:
+	var dungeon_assembly: Node
+class Layouts extends RefCounted:
+	var reads := 0
+	var classic: RefCounted = preload("res://scripts/data/classic_access.gd").new():
+		get:
+			reads += 1
+			return classic
+class Extension extends Encounter:
+	var calls := 0
+	var contacts := 0
+	var mode := ""
+	var invalidate: Callable
+	func movement_plan_context(r: Dictionary) -> Dictionary:
+		calls += 1
+		var plan := super.movement_plan_context(r)
+		r.layout_ticket.clear()
+		r.interval.clear()
+		if mode == "bad": plan.context.paralyzed = 1
+		if mode == "change": invalidate.call()
+		if mode == "hazard": plan.media.hazards = ["fire"]
+		return plan
+	func movement_media(r: Dictionary) -> Dictionary:
+		var m := super.movement_media(r)
+		if mode == "hazard": m.hazards = ["fire"]
+		return m
+	func movement_contact(_request: Dictionary) -> Dictionary:
+		contacts += 1
+		return {"ok":contacts > 1}
+
+var c := Core.new()
+var scene := Node3D.new()
+var shell := Locations.new()
+var source := Layouts.new()
+var requester := RefCounted.new()
+var ticket := {"request":{"content_ticket":1,"core_ticket":{}}}
+var facts := Encounter.new(c,shell)
+var extension := Extension.new(c,shell)
+var m: RefCounted = c.movement
+var physical := preload("res://scripts/move/actor_placement.gd").new()
+var step_id := 0
+
+func resident(id: String, x: float) -> void:
+	var request := {"session":"course","context":"dungeon","slot":id,"actor":id,"content":1,"operation":id,"layout_ticket":ticket}
+	var dimensions := {"height":0.85,"radius":0.3,"locomotion":"ground"}
+	c.enemies._actors[id] = id
+	c.enemies._residents[id] = {"actor":id,"available":true,"activated":true,"phase":"committed","owner":weakref(requester),"content":1,"request":request,"archetype":{"team":"enemy","reaction":"hostile","sensing":"stock","movement":"stock"},"body":dimensions,"assignment":{"level":3}}
+	var body := CharacterBody3D.new()
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = dimensions.radius; capsule.height = dimensions.height
+	collider.shape = capsule; body.add_child(collider); physical.add_child(body)
+	# Only the current MOVE registry sees the other NPC on this layer.
+	body.collision_layer = 2; body.collision_mask = 1
+	body.position = Vector3(x,0.44,0)
+	var motor := preload("res://scripts/move/actor_motor.gd").new()
+	physical.add_child(motor); motor.configure(body,collider,physical.assembly,ticket)
+	physical._bodies[id] = {"node":body,"motor":motor,"request":request,"body":dimensions,"session":"course","layout_ticket":ticket,"position":body.position,"sequence":0,"last":{}}
+	physical._index_body(id)
+
+func pursue(id: String, x: float) -> void:
+	c.sensing._targets[id] = "goal"
+	c.sensing._tracks[id] = {"goal":{"remaining":1000000000,"destination":{"position":Vector3(x,0.44,0)}}}
+
+func packet(ns := 16666667) -> void:
+	step_id += 1
+	m._packet = {"interval":step_id,"elapsed_ns":ns}
+	m._elapsed += ns
+	source.reads = 0
+
+func run() -> void:
+	root.add_child(scene)
+	box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
+	c._state.session = "course"; c._state.ready = true; c._state.status = "alive"; c._snapshot_view = {}
+	c.gates.session = "course"; c.gates.ready = true
+	var definitions := preload("res://scripts/data/definition_registry.gd").new()
+	definitions._active = {"ticket":1}; c.actors.definitions = definitions
+	var loc := preload("res://scripts/loc/dungeon_assembly.gd").new()
+	loc.core = c; loc.registry = definitions; loc.layouts = source; source.classic._active = {"course":true}
+	loc._committed = {"activation_session":"course","ticket":ticket,"geometry_version":"flat","actor_environment":{"water":"dry","bounds":{"minimum":[-20,-2,-20],"maximum":[20,6,20]}}}
+	scene.add_child(loc); shell.dungeon_assembly = loc
+	c.placement = preload("res://scripts/move/placement_authority.gd").new()
+	scene.add_child(c.placement); c.placement.assembly = loc
+	scene.add_child(physical); physical.bind(c,loc); c.enemies.placement = physical
+	c.world._scope = "course"; c.world._ticket = ticket
+	c.world._state = {"scenario":{"capability":"m2-melee-native-v1"},"claims":{},"ownership":{"claims":{}},"access":{"barriers":{},"permitted":true,"revision":1},"layout":"flat","location":"room","visit":{"id":"one"}}
+	c.items._scope = "course"; facts._scope = "course"; extension._scope = "course"
+	c.sensing._scope = "course"; c.sensing._provider = weakref(facts); c.sensing.enhanced = false
+	m._provider = weakref(facts); m._scope = "course"; m._content = 1; m._timed_preparation = true
+	m._profiles.stock = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries[0].value
+	for id in ["one","two","goal"]:
+		c.actors._actors[id] = {"record":{"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10},"progression":{"actual_level":4}},"derived":{"skills":{"stealth":{"live":20}}}}
+	resident("one",0); resident("two",0.78)
+	var grant: Dictionary = c._bind_enemy_requesters([{"owner":"NPC","lifetime":"session","ready":true,"provider":requester,"enemy_contexts":{"dungeon":["one","two"]}}])
+	await physics_frame; await physics_frame
+	check("qualified stock actor course",true,grant.ok and m.current() and facts.prepared_movement_queries(c) and c.sensing.runtime_movement_read("course","one").intent.ok)
+	if failures.is_empty(): exercise()
+	scene.free(); c.dispose()
+	print(JSON.stringify({"suite":"npc-movement-pipeline","ok":failures.is_empty(),"checks":checks,"failures":failures}))
+	quit(0 if failures.is_empty() else 1)
+
+func exercise() -> void:
+	packet()
+	var one: Dictionary = physical._bodies.one
+	one.node.basis = Basis.looking_at(Vector3.RIGHT,Vector3.UP)
+	check("stopped still validates body and WORLD",["pursuit_stopped",2],[m._advance_actor("one").get("kind"),source.reads-1])
+	if not failures.is_empty(): return
+	check("initial heading from body",Vector3.RIGHT,m._states.one.forward)
+	packet(); c.sensing._targets.one = "goal"
+	check("target without destination still stops",["pursuit_stopped","goal"],[m._advance_actor("one").kind,m._states.one.target])
+	packet(); c.actors._actors.goal.record.obligations = ["unsupported"]
+	check("stopped actor still qualifies target","provider_failure",m._advance_actor("one").kind)
+	c.actors._actors.goal.record.obligations.clear()
+	packet(); c.world._state.access.permitted = false
+	check("idle owner failure keeps ordinary classification","provider_failure",m._advance_actor("one").kind)
+	c.world._state.access.permitted = true
+	packet(); c.actors._actors.one.record.current.fatigue = 0
+	check("idle restrictions remain live","forced_state",m._advance_actor("one").kind)
+	c.actors._actors.one.record.current.fatigue = 10
+	packet(); one.layout_ticket = {}
+	check("idle stale ticket rejects","stale",m._advance_actor("one").kind)
+	one.layout_ticket = ticket
+	packet(30000000); pursue("one",9); pursue("two",-9)
+	# Compare the exact same physical start, clock, intent and committed
+	# result with an inherited provider using the original monitored path.
+	var start: Transform3D = one.node.global_transform
+	var prior: Dictionary = m._states.one.duplicate(true)
+	m._provider = weakref(extension)
+	var ordinary: Dictionary = m._advance_actor("one")
+	check("derived direct motion has six LOC views",["moved",6,1],[ordinary.get("kind"),source.reads,extension.calls])
+	if not failures.is_empty(): return
+	one.node.global_transform = start; one.node.force_update_transform()
+	one.position = start.origin; one.sequence = 0; physical._index_body("one")
+	m._states.one = prior; m._provider = weakref(facts); source.reads = 0
+	var moved: Dictionary = m._advance_actor("one")
+	check("direct motion has one pose/media, WORLD, and actual admission",["moved",3,1,true],[moved.get("kind"),source.reads-1,one.sequence,one.last.is_empty()])
+	check("direct result equals monitored path",ordinary,moved)
+	if not failures.is_empty(): return
+	var before: Vector3 = one.node.position
+	check("exact retry preserves result",moved,m._advance_actor("one"))
+	check("exact retry preserves pose and cursor",[before,1],[one.node.position,one.sequence])
+	var other: Dictionary = m._advance_actor("two")
+	check("next actor cannot enter newly occupied space",true,other.ok and physical._bodies.two.node.position.distance_to(before) >= 0.6 and (other.kind == "blocked_wait" or other.get("tactic") == "detour"))
+	pursue("one",-9)
+	packet(110000000)
+	var multiple: Dictionary = m._advance_actor("one")
+	check("three fragments refresh after each commitment",["moved",4,true],[multiple.get("kind"),one.sequence,one.last.is_empty()])
+	check("later fragments retain full independent admission",true,source.reads > 3*3)
+	if not failures.is_empty(): return
+	packet(); var s: Dictionary = m._states.one
+	s.retry = m._elapsed+16666667
+	check("pending retry skips plan",["wait",2,4],[m._advance_actor("one").kind,source.reads-1,one.sequence])
+	packet()
+	check("first due packet resumes",["moved",3,5],[m._advance_actor("one").kind,source.reads-1,one.sequence])
+	packet(); c.combat._provider = weakref(facts)
+	c.combat._states.one = {"attack":{"phase":"active","profile":{"movement":"hold","movement_multiplier":0.0}}}
+	check("current melee hold",["attack_hold",5],[m._advance_actor("one").kind,one.sequence])
+	c.combat._states.clear(); packet()
+	m._impulses.one = {"strength":1.0,"interval":step_id}
+	check("late impulse precedes voluntary travel",["new-impulse",5],[m._advance_actor("one").kind,one.sequence])
+	m._impulses.clear()
+	packet(); c.world._state.access.permitted = false
+	check("WORLD access failure remains technical",false,m._advance_actor("one").ok)
+	c.world._state.access.permitted = true
+	m._provider = weakref(extension); extension.mode = "bad"
+	check("derived malformed context rejects","invalid_forced_state",m._advance_actor("one").kind)
+	check("provider receives detached request",[2,step_id,1],[extension.calls,m._packet.interval,ticket.request.content_ticket])
+	extension.mode = "change"; extension.invalidate = func(): one.layout_ticket = {}
+	check("provider invalidation forces fresh body read",["stale",5],[m._advance_actor("one").kind,one.sequence])
+	one.layout_ticket = ticket; extension.invalidate = Callable()
+	extension.mode = "hazard"
+	var failed: Dictionary = m._advance_actor("one")
+	check("contact failure retains only the unsettled delivery",[false,1,6,true,false,true],[failed.ok,extension.contacts,one.sequence,s.pending_media.is_empty(),s.pending.is_empty(),one.last.is_empty()])
+	before = one.node.position
+	check("retry delivers without second travel",true,m._advance_actor("one").ok and s.pending.is_empty() and one.node.position == before and one.sequence == 6 and extension.contacts == 2)
+	check("completed retry never redelivers",true,m._advance_actor("one").ok and extension.contacts == 2)
+	packet(); m._provider = weakref(facts); s.retry = m._elapsed+100000000
+	c.sensing.enhanced = true
+	check("changed settings release a wait",true,m._advance_actor("one").ok and s.retry == 0 and one.sequence == 7)
+	packet(); s.retry = m._elapsed+100000000; s.mode = "air"
+	check("mode change releases a wait",true,m._advance_actor("one").ok and s.mode == "ground" and s.retry == 0 and one.sequence == 8)
+	packet(); s.retry = m._elapsed+100000000; s.target = "former"
+	check("target change releases a wait immediately",true,m._advance_actor("one").ok and s.target == "goal" and s.retry == 0 and one.sequence == 9)

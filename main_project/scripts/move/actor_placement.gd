@@ -359,6 +359,20 @@ func _sensory_pose(scope: String, actor: String, ticket: Dictionary, space: Phys
 	var shape := {"radius":float(_bodies[actor].motor._shape.shape.radius),"height":float(_bodies[actor].motor._shape.shape.height)}
 	return {"ok":true,"position":node.global_position,"eye":node.global_position+Vector3.UP*float(shape.height)*0.35,"shape":shape,"forward":-node.global_basis.z,"rid":node.get_rid()}
 
+## NPC's first fragment needs the current centre and heading, not a sensory
+## packet. Read LOC once for this pose and optional planning environment.
+## No space handle escapes. Actual motion still requires its own admission.
+func movement_pose(scope: String, actor: String, ticket: Dictionary, planning: bool, needs_transform := true) -> Dictionary:
+	var state: Dictionary = _bodies.get(actor,{})
+	if state.is_empty() or state.session != scope or state.layout_ticket != ticket or not is_instance_valid(assembly): return failure("stale")
+	var location: Dictionary = assembly.actor_motion_context(ticket) if planning else {}
+	var space: PhysicsDirectSpaceState3D = location.get("space") if planning else assembly.placement_space(ticket)
+	var node: CharacterBody3D = state.node
+	if space == null or not is_instance_valid(node) or node.get_world_3d().direct_space_state != space: return failure("stale")
+	if not is_instance_valid(state.motor._shape) or not state.motor._shape.shape is CapsuleShape3D: return failure("stale")
+	if not planning and not needs_transform: return {"ok":true}
+	return {"ok":true,"position":node.global_position,"forward":-node.global_basis.z,"environment":location.get("environment",{})}
+
 ## AV may reuse a detached physical snapshot only while this stamp remains
 ## current. LOC and CORE fences are checked afresh, including across restore.
 func presentation_stamp(scope: String) -> Dictionary:

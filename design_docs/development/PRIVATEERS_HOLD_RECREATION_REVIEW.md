@@ -1,3 +1,10 @@
+**PH NPC movement preparation, 2026-12-12.** The five-rat course measured
+3.646 → 3.346 ms/tick for movement and 13.532 → 13.334 ms for physics.
+Physics p95 remained near 17.4 ms. Stock and mod traces matched, and
+the mixed cold reader checked pose, heading and exactly-once resumption.
+See [results and ordinary player review](evidence/PH-NPC-MOVEMENT-PIPELINE-2026-12-12.md).
+PH review remains open.
+
 **PH NPC scheduling, 2026-12-12.** At 60 Hz with five pursuing rats, mean
 sensing went from 3.580 to 3.363 ms and physics from 13.593 to 13.521 ms.
 Stock and modded fixed steps matched exactly. See the [timing distributions,
