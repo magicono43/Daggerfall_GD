@@ -79,6 +79,9 @@ func population_gameplay() -> void:
 		check("function profiler has active debugger",true,EngineDebugger.is_active())
 		EngineDebugger.send_message("rat-profile:begin",[])
 		EngineDebugger.profiler_enable("servers",true,[512,true])
+	# Keep the original gameplay digests comparable. The motion supplement also
+	# captures the committed view origin and cadence before any draw interpolation.
+	var player_steps := []
 	for i in 720:
 		if not core.snapshot().ready or not core.gates.simulation() or core.snapshot().status == "dead": break
 		var position: Vector3 = shell.placement.snapshot().position
@@ -94,6 +97,15 @@ func population_gameplay() -> void:
 		for actor: String in core.enemies.sensory_roster(scope): poses[actor] = core.enemies.placement.projection(scope,actor).position
 		var state: Dictionary = Vectors.portable({"player":shell.placement.snapshot().position,"poses":poses,"sensing":core.sensing._tracks,"movement":core.movement._states,"combat":core.combat._states,"rng":core.randomness.snapshot()},scope,core.actors.definitions.content_ticket())
 		trace.append(JSON.stringify(state).sha256_text()); detailed_trace.append(state)
+		var motion: Dictionary = shell.ground.last
+		var feedback: RefCounted = shell.ground.feedback
+		player_steps.append(Vectors.encode({
+			"sequence":motion.sequence,"gait":motion.gait.gait,"target":motion.gait.target_metres_per_second,
+			"posture":motion.posture.actual,"pending_stand":motion.posture.pending_stand,
+			"velocity":motion.performed_velocity,"voluntary":motion.voluntary_displacement,
+			"passive":motion.passive_displacement,"distance":motion.surface_distance,
+			"view":motion.view_position,"offset":motion.cosmetic_offset,
+			"stride":feedback.phase,"steps":feedback.steps,"cues":feedback.cue_sequence}))
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 		var equivalent: Dictionary = visual_reference.verify(shell.enemy_visuals)
 		visual_checks += equivalent.samples
@@ -113,6 +125,7 @@ func population_gameplay() -> void:
 	observations.kiting = {"rats":rats,"samples":samples,"message":shell.message,"centre":str(circle_centre),"activity_commits":activity_commits}
 	write(sandbox.path_join("kiting-behavior-trace.json"),JSON.stringify(trace))
 	write(sandbox.path_join("kiting-behavior-detail.json"),JSON.stringify(detailed_trace))
+	write(sandbox.path_join("kiting-player-steps.json"),JSON.stringify(player_steps,"",true,true))
 	var settled: Dictionary = shell.ground.prepare_save_capture(scope)
 	check("performed kiting activity settles at final boundary",true,settled.get("ok",false))
 	var activity: Dictionary = core.actors.activity_projection(scope,core.player_actor)

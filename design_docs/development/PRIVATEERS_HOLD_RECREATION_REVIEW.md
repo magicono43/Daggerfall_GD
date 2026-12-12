@@ -1,3 +1,11 @@
+**PH player movement, 2026-12-12.** At 60 Hz with five pursuing rats,
+the three paired runs cut mean player time by 13.2%. Physics overruns fell
+from 39/3,600 to 22/3,601. A separate final run averaged 2.410 ms per
+player step at 59.00 FPS. Occasional longer spikes remain. All 720 fixed
+steps matched. The restored side-ramp test needed the explorer's healing
+spell to survive the drop. See [evidence and player route](evidence/PH-PLAYER-MOVEMENT-PIPELINE-2026-12-12.md).
+Human review, PH, provider and joint gates remain open.
+
 **PH NPC sensing, 2026-12-12.** Point 11 retained 60 Hz, 45 residents
 and five pursuing rats. Across two fresh chases per version, mean
 sensing fell 9.6% and physics overruns fell from 41 to 15 per 2,401

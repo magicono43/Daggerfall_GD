@@ -35,6 +35,7 @@ static func transform_valid(value: Variant) -> bool:
 	return value.basis.y.distance_to(Vector3.UP) < 0.000001 and absf(value.basis.determinant()-1.0) < 0.000001 and value.basis.is_equal_approx(value.basis.orthonormalized())
 
 static func same_physics_transform(actual: Transform3D, expected: Transform3D) -> bool:
+	if actual == expected: return actual.is_finite()
 	return actual.origin.distance_to(expected.origin) <= 0.00001 and actual.basis.x.distance_to(expected.basis.x) <= 0.000001 and actual.basis.y.distance_to(expected.basis.y) <= 0.000001 and actual.basis.z.distance_to(expected.basis.z) <= 0.000001
 
 func prepare(sequence: int, serial: int, delta: float) -> Dictionary:

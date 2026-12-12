@@ -4,6 +4,7 @@ var route_nodes := {}
 var route_parents := {}
 var movement_focus := "all"
 var replay_identity := {}
+var side_ramp := false
 var replay_axis := Vector3.BACK
 var capsule_clear := true
 var capsule_samples := 0
@@ -13,6 +14,7 @@ func record_landing(value: Dictionary) -> void: landings.append(value.duplicate(
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	movement_focus = fixture.get("movement_focus","all")
 	replay_identity = fixture.get("replay_identity",{})
+	side_ramp = fixture.get("stage","") == "movement-contact-reader" or fixture.get("side_ramp",false)
 	var axis: Array = fixture.get("replay_axis",[0,0,1])
 	replay_axis = Vector3(axis[0],axis[1],axis[2])
 	h.get_tree().physics_frame.connect(observe_capsule)
@@ -159,8 +161,22 @@ func replay_contact() -> void:
 	check("independent cold contact input loaded",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	check("cold physical prevention bound",true,not core.prevention_provider(core.snapshot().session).is_empty())
-	shell.ground.landed.connect(record_landing)
+	observations.loaded_vitals = core.actors.vital_projection(core.snapshot().session,core.player_actor)
 	var origin: Vector3 = shell.placement.snapshot().position
+	if side_ramp:
+		# The populated stair approach can leave less health than the 40 HP
+		# landing costs. Use the explorer's real spell while still on the lip.
+		var magic := preload("res://tests/ph_lift_physics_cases.gd").new()
+		var vitals: Dictionary = observations.loaded_vitals
+		for attempt in 2:
+			if vitals.current.health > 40: break
+			if not await magic.cast(self,"starter-lesser-healing",401+attempt): return
+			vitals = core.actors.vital_projection(core.snapshot().session,core.player_actor)
+		observations.departure_vitals = vitals
+		var prepared: bool = vitals.current.health > 40 and shell.placement.snapshot().position == origin
+		check("living contact setup preserves the saved lip and can survive the drop",true,prepared)
+		if not prepared: return
+	shell.ground.landed.connect(record_landing)
 	aim(origin+replay_axis*10+Vector3.UP*0.63); await frames(1); key(KEY_W,true)
 	var airborne := false
 	for tick in 300:
@@ -175,8 +191,12 @@ func replay_contact() -> void:
 	check("cold source side ramp settles landing",true,not landings.is_empty())
 	await labelled_capture("movement-contact-replay","Previously failing source stair-side contact after independent cold load")
 	if shell.ground.reason.is_empty() and not landings.is_empty():
+		var vitals: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor)
+		check("cold contact leaves a living player for the walk check",true,vitals.get("current",{}).get("health",0) > 0)
+		if vitals.get("current",{}).get("health",0) <= 0: return
 		var settled: Vector3 = shell.placement.snapshot().position
 		key(KEY_W,true); await frames(20); key(KEY_W,false); await frames(2)
+		observations.walk_away = {"from":settled,"to":shell.placement.snapshot().position,"distance":shell.placement.snapshot().position.distance_to(settled),"reason":shell.ground.reason}
 		check("cold side contact can walk away",true,shell.placement.snapshot().position.distance_to(settled) > 0.25 and shell.ground.reason.is_empty())
 
 func fixture_box(root: Node3D, dimensions: Vector3, point: Vector3) -> CollisionShape3D:

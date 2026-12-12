@@ -14,19 +14,33 @@ $run=Join-Path $project ('tests/.checks/ph-'+$Focus+'-'+$Mode+'-'+[Guid]::NewGui
 New-Item -ItemType Directory -Path $run | Out-Null
 $replayIdentity=@{}
 $replayAxis=@(0,0,1)
+$sideRamp=$false
 if($Route -eq 'replay'){
     $checksRoot=[IO.Path]::GetFullPath("$project/tests/.checks")
     $prior=[IO.Path]::GetFullPath($ReplayFrom)
     if(!$prior.StartsWith($checksRoot+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($prior) -notmatch '^ph-movement-(headless|rendered)-[a-f0-9]{32}$'){throw 'Replay requires an exact task-owned PH movement check root.'}
     $report=Get-Content -Raw -LiteralPath "$prior/movement-review-result.json" | ConvertFrom-Json -AsHashtable
-    $replayIdentity=$report.observations['save-Movement fatal ledge'].identity
+    $published=$report.observations['save-Movement fatal ledge']
+    if(!$published){
+        $published=$report.observations['save-Movement side-ramp contact']
+        if(!$report.ok -or $report.stage -ne 'movement-review' -or $report.fixture -ne 'ph-movement-v1' -or !$published.committed -or !$published.ok){
+            throw 'Replay requires a successful side-ramp writer and committed native input.'
+        }
+        $contact=Get-Content -Raw -LiteralPath "$prior/contact-native.json" | ConvertFrom-Json -AsHashtable
+        if($contact.source -ne 'placement-00001/record-00335' -or ($contact.axis -join ',') -ne '0,0,1'){throw 'Unexpected source contact or axis.'}
+        foreach($key in 'character','slot','generation'){
+            if(!$contact.identity[$key] -or $contact.identity[$key] -cne $published.identity[$key]){throw 'Contact identity mismatch.'}
+        }
+        $sideRamp=$true
+    }
+    $replayIdentity=$published.identity
     if(!$replayIdentity -or !(Test-Path -LiteralPath "$prior/user")){throw 'Replay requires a published native ledge input.'}
     if(@(Get-ChildItem -LiteralPath "$prior/user" -Force -Recurse | Where-Object {$_.Attributes -band [IO.FileAttributes]::ReparsePoint}).Count){throw 'Replay input contains a reparse point.'}
     Copy-Item -LiteralPath "$prior/user" -Destination "$run/user" -Recurse
     @{source=$prior;report_sha256=(Get-FileHash -LiteralPath "$prior/movement-review-result.json").Hash;files=@(Get-ChildItem -LiteralPath "$run/user" -File -Recurse | ForEach-Object {@{path=$_.FullName.Substring($run.Length+1);sha256=(Get-FileHash -LiteralPath $_.FullName).Hash}})} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath "$run/replay-input-identity.json"
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-$extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_movement.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
+$extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_physics_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_movement.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -44,7 +58,7 @@ try {
     if($Route -in @('all','contact')){$stages+=,'movement-contact-reader'}
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; full capsule; stock WALK/Activate; selected source stair routes'}}
-        if($Route -eq 'replay'){$fixture.replay_identity=$replayIdentity;$fixture.replay_axis=$replayAxis}
+        if($Route -eq 'replay'){$fixture.replay_identity=$replayIdentity;$fixture.replay_axis=$replayAxis;$fixture.side_ramp=$sideRamp}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

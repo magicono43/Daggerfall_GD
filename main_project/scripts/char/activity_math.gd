@@ -21,6 +21,14 @@ static func adjusted(base: int, c: Dictionary, policy: Dictionary) -> int:
 	var ratio: Dictionary = policy.athleticism[index]
 	return F.floor_ratio(base*int(ratio.numerator),int(ratio.denominator))
 
+## The owner has already checked the policy and this motion. Selection alone
+## does not compute drain, practice, or a substitute for the live RULE rate.
+static func select_activity(priority: Array, motion: Dictionary) -> String:
+	for activity: String in priority:
+		if activity == "ordinary" or (activity == "climbing" and motion.climbing) or (activity == "running" and motion.running and motion.voluntary_motion) or (activity == "swimming" and motion.swimming):
+			return activity
+	return "ordinary"
+
 static func segment(policy: Variant, context: Variant, game_usec: Variant, simulation_usec: Variant, fatigue_remainder: Variant, running_remainder: Variant, swimming_failure: Variant) -> Dictionary:
 	# Complete raw validation precedes conversion, arithmetic and field access.
 	if not Policy.validate(policy).is_empty() or not context_valid(context): return fail("Invalid activity policy/context.")
@@ -28,11 +36,7 @@ static func segment(policy: Variant, context: Variant, game_usec: Variant, simul
 	var period := int(policy.running_cadence_usec)
 	if not F.integer(fatigue_remainder,0,MINUTE-1) or not F.integer(running_remainder,0,period-1): return fail("Invalid retained remainder.")
 	if typeof(swimming_failure) != TYPE_BOOL: return fail("Checked Swimming outcome required.")
-	var selected := "ordinary"
-	for activity: String in policy.priority:
-		if activity == "ordinary" or (activity == "climbing" and context.climbing) or (activity == "running" and context.running and context.voluntary_motion) or (activity == "swimming" and context.swimming):
-			selected = activity
-			break
+	var selected := select_activity(policy.priority,context)
 	var rate_key: String = "swimming-failure" if selected == "swimming" and swimming_failure else selected
 	var rate := adjusted(policy.rates[rate_key],context,policy)
 	# Fractional fatigue is a numerator over MINUTE, shared across rate changes.

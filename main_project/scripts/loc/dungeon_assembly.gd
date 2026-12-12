@@ -1137,6 +1137,17 @@ func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	if surface.get("handling") != "static-impact": return _result("corpse_moving_support_unavailable")
 	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
 
+## MOVE consumes only water at this point. An empty qualified column set
+## proves absence without preparing area, ticket and event projections.
+## Use the full query for any authored water or unproved environment.
+func movement_water(ticket: Dictionary, frame: String, position: Vector3, excluded: Array[RID]) -> Dictionary:
+	if prepared_actor_queries() and frame == Frame.FRAME and Frame.bounded(position):
+		if _view(ticket).is_empty(): return _result("stale")
+		var environment := _prepared_environment if _prepared.get("ticket") == ticket else _environment
+		if environment != null and environment.get_script() == preload("res://scripts/loc/dungeon_environment.gd") and environment._qualified and environment._water.is_empty():
+			return {"ok":true,"water":{}}
+	return spatial_context(ticket,frame,position,excluded)
+
 func spatial_context(ticket: Dictionary, frame: String, position: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var current: Dictionary
 	if prepared_actor_queries():

@@ -65,6 +65,8 @@ func prepare() -> Dictionary:
 	var p: Dictionary = a.definitions.query("actor.baseline","activity","player")
 	var r: Dictionary = a.definitions.query("actor.baseline","recovery","player")
 	if not p.ok or not r.ok: return fail("Published activity/recovery definitions required.","unavailable")
+	var problem := Math.Policy.validate(p.record.value)
+	if not problem.is_empty(): return fail(problem)
 	_policy = {"activity":p.record.value.duplicate(true),"recovery":r.record.value.duplicate(true)}
 	# DATA JSON may carry integral floats; native records use canonical integers.
 	# Keep the exact recovery policy portable before comparing a restored reserve.
@@ -164,7 +166,7 @@ func ground_preview(r: Dictionary) -> Dictionary:
 	if state.is_empty(): state = empty(record)
 	var m: Dictionary = r.context.motion
 	if m.swimming or m.riding or r.clock.ownership != "ordinary" or not clock_valid(r.clock,state,false): return fail("Only ordered ordinary ground/climb intervals support preview.")
-	var selected: String = Math.segment(_policy.activity,m,0,0,0,0,false).selected
+	var selected := Math.select_activity(_policy.activity.priority,m)
 	var resolved := rate(int(_policy.activity.rates[selected]),m)
 	if not resolved.ok: return resolved
 	var requested: int = F.floor_ratio(int(resolved.value)*(r.clock.end_game-r.clock.start_game)+int(state.fatigue_remainder),MINUTE)
@@ -214,7 +216,7 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	var m: Dictionary = c.motion
 	var amounts: Dictionary = _policy.activity.practice_amounts
 	if not excluded and r.kind == "segment" and m.running and m.voluntary_motion and not m.riding and F.floor_ratio(state.running_remainder+sim,int(_policy.activity.running_cadence_usec))*int(amounts.running) > LIMIT: return fail("Raw practice request requires smaller producer segments.","overflow")
-	var selected: String = Math.segment(_policy.activity,m,0,0,0,0,false).selected
+	var selected := Math.select_activity(_policy.activity.priority,m)
 	var rates := {}
 	var required_rates: Array = ["jump"] if r.kind == "jump" else [selected]
 	if selected == "swimming" and r.kind == "segment" and not c.argonian: required_rates.append("swimming-failure")

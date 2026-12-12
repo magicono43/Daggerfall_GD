@@ -37,6 +37,7 @@ $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
 $baselineHash=''
 $activityHash=''
+$playerStepsHash=''
 if($SchedulingOnly -and $Focus -notin @('performance-active','relevance-mod','relevance-writer','relevance-reader')){throw 'Scheduling isolation requires a fixed-step or relevance course.'}
 $traceName=if($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
@@ -55,6 +56,11 @@ if($BaselineRun){
     if($Focus.StartsWith('kiting-') -and (Test-Path -LiteralPath "$baseline/kiting-activity-state.json")){
         $activityBaseline=Assert-RunArtifactPath "$baseline/kiting-activity-state.json"
         $activityHash=(Get-FileHash -LiteralPath $activityBaseline).Hash
+    }
+    # Earlier fixed baselines carry the behavior digest without the player supplement.
+    if($Focus.StartsWith('kiting-') -and (Test-Path -LiteralPath "$baseline/kiting-player-steps.json")){
+        $playerStepsBaseline=Assert-RunArtifactPath "$baseline/kiting-player-steps.json"
+        $playerStepsHash=(Get-FileHash -LiteralPath $playerStepsBaseline).Hash
     }
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
@@ -214,6 +220,11 @@ try {
             $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$activityHash;actual_sha256=$actual;equal=($actual -ceq $activityHash);scope='Settled final player pools, activity clocks/remainders, breath, practice and RNG; technical revisions excluded'}
             $comparison | ConvertTo-Json | Set-Content -LiteralPath "$run/activity-comparison.json"
             if(!$comparison.equal){throw "Final activity state differs from retained baseline: $run"}
+        }
+        if($playerStepsHash){
+            if((Get-FileHash -LiteralPath $playerStepsBaseline).Hash -cne $playerStepsHash){throw 'Player baseline changed during the run.'}
+            $actual=(Get-FileHash -LiteralPath "$run/kiting-player-steps.json").Hash
+            if($actual -cne $playerStepsHash){throw "Player motion, view or feedback differs from retained baseline: $run"}
         }
         Write-Output "PASS: $($result.count) $Mode $stage assertions."
         if($stage -eq $stages[-1]){Complete-DirectReviewArtifacts -Root $run -OwnedChild $process}

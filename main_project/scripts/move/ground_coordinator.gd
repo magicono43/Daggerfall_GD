@@ -4,6 +4,7 @@ extends RefCounted
 signal committed(result: Dictionary)
 signal failed(result: Dictionary)
 const Gait = preload("res://scripts/move/ground_gait.gd")
+const Placement = preload("res://scripts/move/placement_authority.gd")
 var gait := Gait.new()
 var core: SessionLifecycle
 var input: RefCounted
@@ -412,7 +413,8 @@ func _settle_one() -> Dictionary:
 	else:
 		core.actors.release_motion_activity(self,scope,actor)
 		_pending.clear()
-		_proof.clear()
+		# A same-step rappel completion may still need its local clock.
+		_proof = {}
 		last.erase("activity"); last.erase("activity_operation")
 	_attempted = false
 	_must_settle = false
@@ -586,6 +588,13 @@ func _advance_coordinated(delta: float) -> Dictionary:
 	aggregate.separate_step_contact = not aggregate.get("landing",{}).is_empty() and voluntary_end_sequence > 0 and voluntary_end_sequence < aggregate.sequence
 	return aggregate
 
+## Only stock CHAR's pure schema check may see the private envelope that
+## becomes MOVE's performed proof. A replacement may retain its argument.
+static func _valid_ground_proposal(actors: RefCounted, activity: Dictionary) -> bool:
+	if actors.get_script() == preload("res://scripts/char/actor_state.gd"):
+		return actors.activity_request_valid(activity)
+	return actors.activity_request_valid(activity.duplicate(true))
+
 func _advance(delta: float) -> Dictionary:
 	if core.snapshot().session != scope or core.actors.definitions.content_ticket() != _content: return {"ok":false,"reason":"Ground scope/content retired."}
 	if placement.has_method("advance_traversal") and traits_owner.has_method("traversal_traits"):
@@ -595,9 +604,16 @@ func _advance(delta: float) -> Dictionary:
 		var ended: Dictionary = placement.end_traversal(self,scope,gait.desired_posture(input),profile.surface)
 		if not ended.ok: return ended
 		traversal.leave()
-		var current_pose: Dictionary = placement.ground_context(scope)
-		if not current_pose.ok: return current_pose
-		placement.air.protection("@effect/slow-fall",mode.capabilities.slow_fall,current_pose.position.y-placement.snapshot().shape.height*0.5)
+		var base_y: float
+		if placement.get_script() == Placement:
+			var base: Dictionary = placement.ground_base(scope)
+			if not base.ok: return base
+			base_y = base.y
+		else:
+			var current_pose: Dictionary = placement.ground_context(scope)
+			if not current_pose.ok: return current_pose
+			base_y = current_pose.position.y-placement.snapshot().shape.height*0.5
+		placement.air.protection("@effect/slow-fall",mode.capabilities.slow_fall,base_y)
 		placement._publish_air()
 	if placement.air.segment >= 1000000000: return {"ok":false,"reason":"Air segment identity exhausted."}
 	for source: String in placement.air.protections:
@@ -628,7 +644,8 @@ func _advance(delta: float) -> Dictionary:
 	if climbing.crouch_consumed:
 		if not input.continuous_held("crouch"): climbing.crouch_consumed = false
 		else: desired = climbing.release_posture
-	var mechanism_packet: Dictionary = mechanisms.prepare(_sequence+1,placement.snapshot().serial,delta)
+	var serial: int = placement.placement_serial() if placement.get_script() == Placement else placement.snapshot().serial
+	var mechanism_packet: Dictionary = mechanisms.prepare(_sequence+1,serial,delta)
 	if not mechanism_packet.ok:
 		mechanisms.detach()
 		return mechanism_packet
@@ -655,7 +672,11 @@ func _advance(delta: float) -> Dictionary:
 	var body: Dictionary
 	var air_context: Dictionary
 	if placement.has_method("prepared_player_queries") and placement.prepared_player_queries() == true:
-		var prepared: Dictionary = placement.ground_air_context(self,scope,profile.surface)
+		var prepared: Dictionary
+		if placement.get_script() == Placement:
+			prepared = placement.ground_step_context(self,scope,profile.surface)
+		else:
+			prepared = placement.ground_air_context(self,scope,profile.surface)
 		if not prepared.ok: return prepared
 		body = prepared.body; air_context = prepared.air
 	else:
@@ -761,7 +782,7 @@ func _advance(delta: float) -> Dictionary:
 		if not breathing.ok: return breathing
 		var magic: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,actor)
 		activity.context.breath = {"holding":breathing.submerged and not magic.water_breathing,"breathable":not breathing.submerged,"water_breathing":magic.water_breathing}
-	if not core.actors.activity_request_valid(activity): return {"ok":false,"reason":"Malformed TIME/activity envelope; no physical travel performed."}
+	if not _valid_ground_proposal(core.actors,activity): return {"ok":false,"reason":"Malformed TIME/activity envelope; no physical travel performed."}
 	var c: Dictionary = activity.clock
 	var expected_game: int = capability.activity_game if _pending.is_empty() else _pending.clock.end_game
 	var expected_sim: int = capability.activity_sim if _pending.is_empty() else _pending.clock.end_sim
@@ -908,7 +929,9 @@ func _advance(delta: float) -> Dictionary:
 		_after_pending = activity.duplicate(true)
 	else:
 		_pending = activity.duplicate(true)
-		_proof = activity.duplicate(true)
+		# The local envelope already owns its clock/provider copies. Transfer
+		# it to the private proof. Pending and TIME still get independent trees.
+		_proof = activity
 	_present_origin(motion,delta)
 	motion.performed_velocity = (motion.get("voluntary_displacement",Vector3.ZERO)+motion.get("passive_displacement",Vector3.ZERO))/delta
 	motion.gait = selected.duplicate(true)
@@ -1310,7 +1333,7 @@ func retire(session: String) -> void:
 	_captured_revisions.clear()
 	_attempted = false
 	_must_settle = false
-	_proof.clear()
+	_proof = {}
 	_jump_edge.clear()
 	_jump_sequence = 0
 	_jump_input_sequence = 0

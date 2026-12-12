@@ -1,5 +1,13 @@
 # Dungeon context — IMP-061 increment 2
 
+**Movement water samples, 2026-12-12.** At each physical foot and eye
+sample stock MOVE asks LOC for water only. `movement_water` can report an
+empty result directly for a bounded point in the current frame and view
+when the qualified stock environment contains no water columns. This
+requires no geometry callback. Authored columns and unproved environments
+use the full spatial query. A stale view rejects. No dry result survives
+the point read. See the [dry and wet checks](../../../design_docs/development/evidence/PH-PLAYER-MOVEMENT-PIPELINE-2026-12-12.md).
+
 **Point-query preparation, 2026-12-11:** Stock `spatial_context` reads the current
 view/environment version without copying the complete entry/readiness packet.
 It checks that view again after the environmental geometry query and rejects

@@ -834,8 +834,17 @@ func projection(scope: String, actor: String) -> Dictionary:
 ## Narrow coherent physics capability snapshot; never copies actor retention.
 func ground_capabilities(scope: String, actor: String) -> Dictionary:
 	if _enemy_candidates.has(actor): return fail("NPC motor integration belongs to IMP-020 Increment 3.","unsupported")
-	var view := vital_projection(scope,actor)
-	if not view.ok: return view
+	# MOVE needs the live gates and cursors, not copies of every vital and unit.
+	# Inherited providers still own their projection and its rejection behavior.
+	var view: Dictionary
+	if get_script().resource_path == "res://scripts/char/actor_state.gd":
+		if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
+		var record: Dictionary = _actors[actor].record
+		view = {"content":record.content,"revision":record.revision,"pending_outcomes":Activity.unresolved(record),
+			"zero_health":record.current.health == 0,"zero_fatigue":record.current.fatigue == 0}
+	else:
+		view = vital_projection(scope,actor)
+		if not view.ok: return view
 	var entry: Dictionary = _actors[actor]
 	var activity: Dictionary = entry.record.get("activity",{})
 	return {"ok":true,"session":scope,"actor":actor,"content":view.content,"revision":view.revision,"speed":entry.derived.attributes.speed.live,"running":entry.derived.skills.running.live,"jumping":entry.derived.skills.jumping.live,"swimming":entry.derived.skills.swimming.live,"voluntary_allowed":not view.zero_health and not view.zero_fatigue and view.pending_outcomes == 0 and entry.record.get("lethal",{}).get("active",{}).is_empty(),"activity_game":activity.get("game",entry.record.progression.activity_baseline.instant*1000),"activity_sim":activity.get("simulation",0),"activity_owner":activity.get("interval_owner",""),"activity_pending":self.activity.pending.has(actor)}

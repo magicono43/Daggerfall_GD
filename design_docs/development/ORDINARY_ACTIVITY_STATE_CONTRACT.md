@@ -11,6 +11,25 @@ starts with a new binding and stores no prepared movement traits.
 
 # Ordinary activity — compact current state
 
+**PH movement pipeline, 2026-12-12.** CHAR checks its detached activity
+policy on preparation for the current content ticket. Preview and intake
+select the first applicable activity from that priority order using each
+freshly validated motion. Both still invoke the selected RULE rate. The raw
+segment calculator validates its complete inputs independently. Ground
+capabilities read current vital gates and cursors without copying unused
+pools, limits or units. Inherited CHAR projections retain their dispatch.
+
+For an ordinary unsplit step MOVE transfers its privately constructed
+envelope to its proof slot. Only the pure stock CHAR validator sees this
+private input. A replacement receives a detached proposal so it cannot
+alter the proof later. The pending request, TIME capture and retained
+TIME proof stay independent. Split work still renews custody and establishes
+its first intake revision after the older result is acknowledged. Release
+drops MOVE's reference without clearing a clock still needed by same-step
+rappel completion. Retirement drops outstanding scope references. The
+[release fault and exact comparison](evidence/PH-PLAYER-MOVEMENT-PIPELINE-2026-12-12.md)
+cover the unchanged SAVE boundary.
+
 **PH request validation, 2026-12-12.** The CHAR entry points validate
 `actor-activity-v2` through the same closed schema on every call. Each
 dictionary has bounded fields and actual String keys. Every leaf must be

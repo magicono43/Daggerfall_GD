@@ -63,6 +63,16 @@ than sending their diagonal chord through a second collision recovery.
 
 # Ground motor and gait — IMP-012 increment 1
 
+**PH movement cost, 2026-12-12.** At 60 Hz the stock coordinator reads
+the current base after traversal exit, the current serial at mechanism
+preparation and the velocity, serial and support after gait and facing.
+These MOVE projections end with that call or step. They carry no clearance
+grant. See [posture and surfaces](POSTURE_SURFACES.md) and the
+[point 12 measurements](../../../design_docs/development/evidence/PH-PLAYER-MOVEMENT-PIPELINE-2026-12-12.md).
+The ordinary and standing reference formulas still get separate detached
+inputs in order. Restrictions, MAGIC, TIME, custody and CHAR preview remain
+live. Staged results are independent of the returned and signalled results.
+
 **PH validation, 2026-12-12.** DATA keeps only the ordered numeric bounds
 as read-only script constants. The full 16-field policy includes connectors.
 MOVE binds a detached 15-field projection without them. MOVE and RULE

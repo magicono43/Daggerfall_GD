@@ -15,6 +15,12 @@ class Ground extends RefCounted:
 	var core: RefCounted
 	var placement: Node
 	var actor := "player"
+class Layouts extends RefCounted:
+	var reads := 0
+	var classic: RefCounted = preload("res://scripts/data/classic_access.gd").new():
+		get:
+			reads += 1
+			return classic
 class Geometry extends Node3D:
 	var wet := false
 	var surface := 1.2
@@ -44,6 +50,48 @@ func definitions() -> RefCounted:
 	registry._active = {"ticket":1,"resources":resources}
 	return registry
 func _init() -> void: call_deferred("run")
+
+func water_points(body: Node3D, legacy: Node3D) -> void:
+	# Actual LOC, MOVE and environment, with controlled activation and volumes.
+	var original: Node = body.assembly
+	var ticket: Dictionary = body._state.ticket
+	var loc := preload("res://scripts/loc/dungeon_assembly.gd").new()
+	var session := preload("res://scripts/session/session_lifecycle.gd").new()
+	session._state.session = "course"; session._state.status = "alive"
+	var layouts := Layouts.new(); layouts.classic._active = {"course":true}
+	loc.registry = body.core.actors.definitions; loc.core = session; loc.layouts = layouts
+	var active := {"request":{"content_ticket":1,"core_ticket":{}}}
+	loc._committed = {"activation_session":"course","ticket":active,"geometry_version":"test","context_version":"test"}
+	var environment := preload("res://scripts/loc/dungeon_environment.gd").new()
+	loc._environment = environment
+	root.add_child(loc)
+	body.assembly = loc; legacy.assembly = loc; body._state.ticket = active
+	var clear := func(_a: Vector3,_b: Vector3): return {"ok":true,"found":false}
+	var ready: bool = environment.prepare({"water":[],"areas":[]}).ok and environment.qualify(clear).ok
+	check("empty water set qualified",true,ready)
+	if ready:
+		layouts.reads = 0
+		var full: Dictionary = legacy.traversal_water_context()
+		check("full dry feet and eye fence before and after",4,layouts.reads)
+		layouts.reads = 0
+		var narrow: Dictionary = body.traversal_water_context()
+		check("one live fence per dry point",2,layouts.reads)
+		check("dry projections match",full,narrow)
+		check("dry projection ready",true,narrow.ok)
+		var wet := {"id":"volume","pool":"pool","bounds":[[-1,-4,-1],[1,3,1]],"surface":2.5,"priority":1,"source":{}}
+		ready = environment.prepare({"water":[wet],"areas":[]}).ok
+		check("changed unqualified volumes reject",false,body.traversal_water_context().ok)
+		ready = ready and environment.qualify(clear).ok
+		check("replacement wet volume qualified",true,ready)
+		if ready:
+			var changed: Dictionary = body.traversal_water_context()
+			check("same-ticket water is live",true,changed.get("submerged",false))
+			check("wet geometry uses full column checks",legacy.traversal_water_context(),changed)
+		body._state.ticket = {}
+		check("retired ticket rejects",false,body.traversal_water_context().ok)
+	body._state.ticket = ticket; body.assembly = original; legacy.assembly = original
+	loc.free(); session.dispose()
+
 func run() -> void:
 	var core := Core.new(); var registry := definitions(); core.actors.definitions = registry
 	var geometry := Geometry.new(); root.add_child(geometry)
@@ -66,6 +114,7 @@ func run() -> void:
 				check(str([wet,posture,mode])+" remains exact",ordinary.traversal_water_context(),body.traversal_water_context())
 				check(str([wet,posture,mode])+" specialist policy/mode remains exact",legacy_specialist.inspect(),specialist.inspect())
 	body._state.physical = {"mode":"ground","posture":"standing"}; geometry.wet = false
+	water_points(body,ordinary)
 	var read := body.traversal_water_context(); read.policy.entry_depth = 99
 	check("returned policy cannot modify owned cached DATA",0.8,body.traversal_water_context().policy.entry_depth)
 	var inspected := specialist.inspect(); inspected.policy.entry_depth = 99

@@ -150,9 +150,44 @@ func gaits(profile: Dictionary) -> void:
 		check("failure stops "+failure,false,gait.resolve(Intent.new(),capabilities,profile,"run").ok)
 		check("no fallback",["run"] if failure == "run" else ["run","walk"],calls)
 
+class RetainingValidator extends RefCounted:
+	var retained: Dictionary
+	var allow := true
+	func activity_request_valid(value: Dictionary) -> bool:
+		retained = value
+		return allow
+
 func activity(actors: RefCounted) -> void:
 	var sample := segment()
 	check("segment",true,actors.activity_request_valid(sample))
+	var coordinator = preload("res://scripts/move/ground_coordinator.gd")
+	var replacement := RetainingValidator.new()
+	var expected_proposal := sample.duplicate(true)
+	check("stock ground proposal",true,coordinator._valid_ground_proposal(actors,sample))
+	check("replacement admission",true,coordinator._valid_ground_proposal(replacement,sample))
+	replacement.retained.clock.end_sim += 1
+	replacement.retained.context.motion.clear()
+	check("retained argument cannot change MOVE proof",expected_proposal,sample)
+	replacement.allow = false
+	check("replacement rejection",false,coordinator._valid_ground_proposal(replacement,sample))
+	var math = preload("res://scripts/char/activity_math.gd")
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/activity.json")).entries[0].value
+	var motion: Dictionary = sample.context.motion.duplicate()
+	for order in [policy.priority,["swimming","running","climbing","ordinary"]]:
+		policy.priority = order
+		for mask in 16:
+			motion.running = (mask & 1) != 0
+			motion.voluntary_motion = (mask & 2) != 0
+			motion.climbing = (mask & 4) != 0
+			motion.swimming = (mask & 8) != 0
+			var expected := "ordinary"
+			if order[0] == "climbing" and motion.climbing: expected = "climbing"
+			elif order[0] == "swimming" and motion.swimming: expected = "swimming"
+			elif motion.running and motion.voluntary_motion: expected = "running"
+			elif motion.climbing: expected = "climbing"
+			elif motion.swimming: expected = "swimming"
+			check("selection "+str([order,mask]),expected,math.select_activity(order,motion))
+			check("validated arithmetic "+str([order,mask]),expected,math.segment(policy,motion,0,0,0,0,false).get("selected"))
 	check_fields(actors,sample,sample,"")
 	var extended := sample.duplicate(true)
 	extended.context.breath = {"holding":false,"breathable":true,"water_breathing":true}
@@ -195,11 +230,33 @@ func malformed(actors: RefCounted, sample: Dictionary, path: String, value: Vari
 	check("changed "+path+" "+type_string(typeof(value)),false,actors.activity_request_valid(r))
 	check("prior segment remains valid",true,actors.activity_request_valid(sample))
 
+func ground_gates(core: RefCounted) -> void:
+	core._state.session = "local"
+	var actors: RefCounted = core.actors
+	var record := {"session":"local","content":1,"revision":1,"progression":{"activity_baseline":{"instant":2}},
+		"current":{"health":10,"fatigue":10},"vitals":{"pending_count":0},"activity":{"resolved_count":0}}
+	var skill := {"live":42}
+	var derived := {"attributes":{"speed":skill},"skills":{"running":skill,"jumping":skill,"swimming":skill},"limits":{},"units":{}}
+	actors._actors.hero = {"record":record,"derived":derived}
+	for case in [[10,10,0,0],[0,10,0,0],[10,0,0,0],[10,10,1,0],[10,10,1,1]]:
+		record.current.health = case[0]; record.current.fatigue = case[1]
+		record.vitals.pending_count = case[2]; record.activity.resolved_count = case[3]
+		record.revision += 1; skill.live += 1
+		var full: Dictionary = actors.vital_projection("local","hero")
+		var narrow: Dictionary = actors.ground_capabilities("local","hero")
+		check("live gates "+str(case),[full.content,full.revision,skill.live,not full.zero_health and not full.zero_fatigue and full.pending_outcomes == 0],
+			[narrow.content,narrow.revision,narrow.speed,narrow.voluntary_allowed])
+	record.lethal = {"active":{"pending":true}}
+	check("lethal blocks travel",false,actors.ground_capabilities("local","hero").voluntary_allowed)
+	check("obsolete scope rejects",false,actors.ground_capabilities("old","hero").ok)
+	actors._actors.clear()
+
 func _init() -> void:
 	ids()
 	ground()
 	var core: RefCounted = load("res://scripts/session/session_lifecycle.gd").new()
 	activity(core.actors)
+	ground_gates(core)
 	core.dispose()
 	print(JSON.stringify({"suite":"validation-policy","display":DisplayServer.get_name(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)

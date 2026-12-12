@@ -67,10 +67,17 @@ func run() -> void:
 	var joined := a.ground_air_context(owner,"course",tuning)
 	check("joined body/air shares one live LOC read",1,locations.reads)
 	check("joined projections remain exact",[body,air],[joined.body,joined.air])
+	var step := a.ground_step_context(owner,"course",tuning)
+	check("step exports only serial and velocity",{"serial":body.serial,"velocity":body.velocity},step.body)
+	for field in ["base","airborne","supported","support_collider"]:
+		check("narrow support "+field,air[field],step.air[field])
+	check("step omits detached pose subtrees",false,step.air.has("ticket") or step.air.has("physical"))
 	joined.body.ticket.changed = true
 	check("joined child projections remain detached",false,joined.air.ticket.has("changed") or a._state.ticket.has("changed"))
 	locations.valid = false
 	check("next context rejects retired geometry",false,a.ground_air_context(owner,"course",tuning).ok)
+	check("step repeats geometry admission",false,a.ground_step_context(owner,"course",tuning).ok)
+	check("base repeats geometry admission",false,a.ground_base("course").ok)
 	locations.valid = true
 	check("foreign owner cannot get combined context",false,a.ground_air_context(RefCounted.new(),"course",tuning).ok)
 	check("old scope cannot get combined context",false,a.ground_air_context(owner,"old",tuning).ok)
@@ -80,11 +87,24 @@ func run() -> void:
 	check("ordinary route repeats its start volume",[true,3,1],[route,a.volumes,a.sweeps])
 	a.optimized = true; a.volumes = 0; a.sweeps = 0
 	check("prepared route preserves full sweep with two endpoint volumes",[route,2,1],[a._clear_route(space,Vector3(0,1,0),Vector3(1,1,0),policy),a.volumes,a.sweeps])
+	for optimized in [false,true]:
+		a.optimized = optimized; a.volumes = 0; a.sweeps = 0
+		var still := a._clear_route(space,actor.position,actor.position,policy)
+		check("stationary capsule "+str(optimized),[true,1,0] if optimized else [true,3,1],[still,a.volumes,a.sweeps])
+		a.volumes = 0; a.sweeps = 0
+		var clear := a.ground_view_fraction(owner,actor.position,actor.position+Vector3.RIGHT,0.06)
+		check("clear camera endpoint and repeat sweeps "+str(optimized),[1.0,2,0] if optimized else [1.0,3,1],[clear,a.volumes,a.sweeps])
 	a.volumes = 0
 	check("independent route still admits its start volume",[true,1],[a._route(space,capsule,Vector3(0,1,0),Vector3(1,1,0),policy),a.volumes])
 	var wall := box(scene,Vector3(0.5,1,0),Vector3(0.1,2,2)); await physics_frame; await physics_frame
 	check("a thin mid-route wall remains solid",false,a._clear_route(space,Vector3(-1,1,0),Vector3(2,1,0),policy))
+	a.optimized = false
+	var clipped := a.ground_view_fraction(owner,actor.position,actor.position+Vector3.RIGHT,0.06)
+	a.optimized = true
+	check("camera clips against thin wall",true,clipped > 0.0 and clipped < 1.0)
+	check("clipped camera still sweeps the shortened route",clipped,a.ground_view_fraction(owner,actor.position,actor.position+Vector3.RIGHT,0.06))
 	var overlap := box(scene,actor.position,Vector3(0.2,0.2,0.2)); await physics_frame; await physics_frame
+	check("zero-length follow rejects an occupied capsule",false,a._clear_route(space,actor.position,actor.position,policy))
 	check("an embedded initial capsule cannot shrink free",false,a.prepare_ground_posture(owner,"course","crouched",tuning).ok)
 	overlap.free(); wall.free(); await physics_frame; await physics_frame
 	var roof := box(scene,Vector3(0,1.5,0),Vector3(2,0.2,2)); capsule.height = 0.9; actor.position = Vector3(0,0.55,0); a._state.physical.posture = "crouched"
@@ -116,6 +136,26 @@ func run() -> void:
 	check("flat and step movement results remain exact",traces[0],traces[1])
 	check("both routes complete every requested tick",[100,100],[traces[0].size(),traces[1].size()])
 	check("route actually crosses the step",true,actor.position.x > 5.5)
+	box(scene,Vector3(0.6,1,0),Vector3(0.2,3,2))
+	var contacts := []
+	for optimized in [false,true]:
+		a.optimized = optimized; reset_player(a,Vector3(0,0.91,0)); await physics_frame; await physics_frame
+		var trace := []
+		for tick in 12:
+			proposal = a.prepare_ground_posture(owner,"course","standing",tuning)
+			if not proposal.ok: break
+			var velocity := Vector3.ZERO if tick == 0 else Vector3.RIGHT*3
+			request = {"session":"course","sequence":tick+1,"delta":0.02,"velocity":velocity,"forward":Vector3.RIGHT,"placement_serial":a._serial,"posture":proposal}
+			var moved := a.advance_ground(owner,request)
+			if not moved.ok: break
+			trace.append(moved)
+		contacts.append(trace)
+	check("stopped, advancing and wall-blocked results match",contacts[0],contacts[1])
+	check("both wall approaches complete",[12,12],[contacts[0].size(),contacts[1].size()])
+	if contacts[1].size() == 12:
+		check("stopped input",Vector3.ZERO,contacts[1][0].voluntary_displacement)
+		check("advances before reaching wall",true,contacts[1][1].surface_distance > 0)
+		check("blocked intent earns no travel",true,contacts[1][-1].requested_displacement.x > 0 and contacts[1][-1].surface_distance == 0.0)
 	var legacy := preload("res://scripts/move/placement_authority.gd").new(); legacy.assembly = locations
 	check("legacy LOC does not implicitly opt into prepared player queries",false,legacy.prepared_player_queries()); legacy.free()
 	var times := {"ordinary":0,"prepared":0}

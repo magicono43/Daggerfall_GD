@@ -74,6 +74,33 @@ func publish(t: RefCounted, classic: String) -> bool:
 	t.check("selected replacement locked",PACKAGE,t.core.formulas.active().winners[Formula.HOOK])
 	return true
 
+func retry_release(t: RefCounted, ground: RefCounted, clock: RefCounted, scope: String) -> bool:
+	var request: Dictionary = ground._pending.duplicate(true)
+	var ready: bool = not request.is_empty() and clock.activity_current(request) and ground.activity_current(request)
+	t.check("performed proof ready for release fault",true,ready)
+	if not ready: return false
+	var prior: Dictionary = clock._proofs[request.operation].duplicate(true)
+	var position: Vector3 = t.shell.placement.snapshot().position
+	var serial: int = clock.serial
+	# Perturb only TIME's copy after CHAR commits, before acknowledgement.
+	# The original MOVE evidence and request must survive an exact retry.
+	var interrupt := func(_event: Dictionary):
+		clock._proofs[request.operation].clock.end_sim += 1
+	t.core.actors.activity_committed.connect(interrupt,CONNECT_ONE_SHOT)
+	var rejected: Dictionary = ground.prepare_save_capture(scope)
+	t.check("failed proof release blocks save",true,not rejected.ok and ground.reason.contains("acknowledgement"))
+	t.check("independent MOVE evidence survives",true,ground._pending == request and ground.activity_current(request))
+	if rejected.ok or not t.core.actors.activity.pending.has(request.actor): return false
+	var paid: Dictionary = t.core.actors.activity_projection(scope,request.actor)
+	var rng: Dictionary = t.core.randomness.snapshot()
+	clock._proofs[request.operation] = prior
+	var retried: Dictionary = ground.retry_activity()
+	t.check("exact release retry succeeds",true,retried.ok)
+	t.check("no second travel or interval",[position,serial],[t.shell.placement.snapshot().position,clock.serial])
+	t.check("no second spend, practice or RNG",[paid,rng],[t.core.actors.activity_projection(scope,request.actor),t.core.randomness.snapshot()])
+	t.check("acknowledged proof released",true,ground._proof.is_empty() and not ground.activity_current(request) and clock._proofs.is_empty())
+	return retried.ok
+
 func run(t: RefCounted, fixture: Dictionary) -> bool:
 	# Use the same qualified source floor, posture and sided keys as kiting-two.
 	var route := preload("res://tests/ph_rat_kiting_cases.gd").new()
@@ -152,6 +179,7 @@ func run(t: RefCounted, fixture: Dictionary) -> bool:
 	t.check("new revision accepted",true,ground.gait.source(source,source.source_request).ok)
 	await t.tick(1,STEP)
 	t.check("new factor observed",true,is_equal_approx(ground.last.gait.target_metres_per_second,speed*0.75))
+	if t.stage == "validation" and not retry_release(t,ground,clock,scope): return false
 	t.check("save flush",true,ground.prepare_save_capture(scope).ok)
 	t.check("no remaining activity or proof",true,clock._proofs.is_empty() and ground._pending.is_empty() and t.core.actors.activity.pending.is_empty())
 	if not ground._pending.is_empty(): return false

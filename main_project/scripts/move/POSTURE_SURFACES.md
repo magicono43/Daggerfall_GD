@@ -4,6 +4,24 @@
 
 # IMP-012 increment 2 — posture and surfaces
 
+## Player step queries, 2026-12-12
+
+Stock MOVE uses `ground_step_context` after gait and facing. It checks the
+current owner, body and LOC and supplies only serial, velocity and actual air
+and support observations. The public `ground_air_context` pair remains
+detached for other callers. Ground commitment repeats the live geometry,
+physical mode, transport, fall, full posture and support checks after suppliers.
+
+Each support search owns one footprint ray parameter object and resets both
+endpoints for each of the four samples. It discards hits and parameters
+when the search returns. The centre, capsule cast, edge witnesses, deeper
+search and wall tests retain their individual conditions. In stock clearance,
+exactly coincident endpoints have one full capsule volume and zero travel.
+All nonzero fragments still sweep. The camera can use its initial full cast
+only for the identical target after endpoint clearance. A rounded or clipped
+prefix gets its own sweep. There is no retained geometry proof or SAVE change.
+See the [comparison](../../../design_docs/development/evidence/PH-PLAYER-MOVEMENT-PIPELINE-2026-12-12.md).
+
 ## Focused player preparation consolidation, 2026-12-07
 
 The [GPU/query follow-up](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md)
@@ -26,7 +44,7 @@ new state enters SAVE. Custom providers keep their individual query dispatch.
 The stock player/LOC implementation declares `prepared_player_queries()` as a
 pure implementation capability, not a setting. Existing custom/derived providers
 retain ordinary dispatch unless they explicitly implement the combined contract.
-The coordinator resolves `ground_air_context(owner,scope,tuning)` only after gait
+The combined path resolves `ground_air_context(owner,scope,tuning)` only after gait
 and view preparation; the two detached projections share one fresh LOC read.
 It never reuses the earlier posture proposal across provider/formula callbacks.
 

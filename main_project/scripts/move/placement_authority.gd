@@ -42,6 +42,12 @@ func _water_policy(domain: String) -> Dictionary:
 	if pure and content >= 0: _water_policies[domain] = read.record.value
 	return {"ok":true,"value":read.record.value}
 
+func _water_point(position: Vector3, excluded: Array[RID]) -> Dictionary:
+	var script: Script = assembly.get_script()
+	if script != null and script.resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"] and prepared_player_queries():
+		return assembly.movement_water(_state.ticket,Frame.FRAME,position,excluded)
+	return assembly.spatial_context(_state.ticket,Frame.FRAME,position,excluded)
+
 ## Current physical breathing point, never cosmetic eye/bob. LOC proves wet
 ## columns against intervening solid geometry before MOVE may consume them.
 func traversal_water_context() -> Dictionary:
@@ -51,7 +57,7 @@ func traversal_water_context() -> Dictionary:
 	var settings: Dictionary = p.value
 	var base: Vector3 = _actor.position-Vector3.UP*_shape.shape.height*0.5
 	var excluded: Array[RID] = [_actor.get_rid()]
-	var wet: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*0.02,excluded)
+	var wet := _water_point(base+Vector3.UP*0.02,excluded)
 	if not wet.ok: return wet
 	var swimming: bool = _state.physical.mode == "swimming"
 	var eye: float = settings.swim_eye
@@ -59,7 +65,7 @@ func traversal_water_context() -> Dictionary:
 		var ground := _water_policy("move.ground")
 		if not ground.ok: return ground
 		eye = ground.value.surface.crouched_eye if _state.physical.posture == "crouched" else ground.value.surface.standing_eye
-	var breath: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,base+Vector3.UP*(eye+settings.submerge_margin),excluded)
+	var breath := _water_point(base+Vector3.UP*(eye+settings.submerge_margin),excluded)
 	if not breath.ok: return breath
 	var depth: float = float(wet.water.get("surface",base.y))-base.y
 	var threshold: float = settings.exit_depth if swimming else settings.entry_depth
@@ -239,6 +245,24 @@ func ground_air_context(owner: RefCounted, scope: String, tuning: Dictionary) ->
 	var context := ground_context(scope)
 	if not context.ok: return context
 	return {"ok":true,"body":context,"air":_air_context(context.duplicate(true),tuning)}
+
+## The coordinator only needs velocity and serial alongside support. Keep the
+## public pair of complete, independently editable projections for other callers.
+func ground_step_context(owner: RefCounted, scope: String, tuning: Dictionary) -> Dictionary:
+	if _ground_owner == null or _ground_owner.get_ref() != owner or _committing: return {"ok":false,"reason":"Unbound air context."}
+	var ready := _ground_query_ready(scope)
+	if not ready.ok: return ready
+	var body := {"serial":_serial,"velocity":_actor.velocity}
+	return {"ok":true,"body":body,"air":_air_context({},tuning)}
+
+## Read the same committed height as snapshot(), including after a mode exit.
+func ground_base(scope: String) -> Dictionary:
+	var ready := _ground_query_ready(scope)
+	if not ready.ok: return ready
+	return {"ok":true,"y":_actor.position.y-_state.shape.height*0.5}
+
+func placement_serial() -> int:
+	return _state.serial
 
 func _air_context(context: Dictionary, tuning: Dictionary) -> Dictionary:
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
@@ -858,28 +882,34 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 	if physical_contact: observed_support_ny = minf(observed_support_ny,contact.normal.y)
 	var footprint := 0
 	var footprint_index := 0
+	# Reuse only the ray parameters. Each footprint position still gets its
+	# own live hit, optional deeper search and independent wall check.
+	var edge_ray := PhysicsRayQueryParameters3D.new()
+	edge_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
+	var minimum_y := cos(deg_to_rad(tuning.support_degrees))
+	var flat_span: float = maxf(tuning.step_up,tuning.step_down)+tuning.contact_gap
 	for offset in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
 		var footprint_bit := 1<<footprint_index
 		footprint_index += 1
 		var edge_position: Vector3 = position+offset*capsule.radius
-		var edge_ray := PhysicsRayQueryParameters3D.create(edge_position,edge_position+Vector3.DOWN*ray_depth)
-		edge_ray.exclude = excluded if not excluded.is_empty() else ([_actor.get_rid()] if is_instance_valid(_actor) else [])
+		edge_ray.from = edge_position
+		edge_ray.to = edge_position+Vector3.DOWN*ray_depth
 		var edge := space.intersect_ray(edge_ray)
 		if edge.is_empty():
 			# Discovery does not depend on a cached hint (for example just after
 			# placement). A longer retry accepts only an upward floor and retains
 			# the floor-span bound below.
-			var ny: float = cos(deg_to_rad(tuning.support_degrees))
+			var ny := minimum_y
 			var discovery_depth: float = capsule.height*0.5-capsule.radius+(capsule.radius+p.margin)/ny+capsule.radius*sqrt(1.0/(ny*ny)-1.0)+depth
 			edge_ray.to = edge_position+Vector3.DOWN*discovery_depth
 			var discovered := space.intersect_ray(edge_ray)
 			if not discovered.is_empty() and discovered.normal.y >= ny: edge = discovered
-		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)):
+		if edge.is_empty() or edge.normal.y < minimum_y:
 			var bounded_floor := _wall_bounded_floor(space,position,offset,ray_depth,p,tuning,capsule,excluded)
 			if not bounded_floor.is_empty(): edge = bounded_floor
-		if edge.is_empty() or edge.normal.y < cos(deg_to_rad(tuning.support_degrees)): continue
+		if edge.is_empty() or edge.normal.y < minimum_y: continue
 		var span_ny: float = minf(minf(observed_support_ny,edge.normal.y),support_hint_ny)
-		var floor_span: float = maxf(tuning.step_up,tuning.step_down)+tuning.contact_gap
+		var floor_span := flat_span
 		if span_ny < 0.99999: floor_span += capsule.radius*sqrt(1.0/(span_ny*span_ny)-1.0)
 		if absf(centre.position.y-edge.position.y) > floor_span: continue
 		footprint |= footprint_bit
@@ -957,10 +987,15 @@ func _cap_floor_normal(space: PhysicsDirectSpaceState3D, start: Vector3, point: 
 	return floor.normal if not floor.is_empty() and _walkable(floor.normal,tuning) else normal
 
 func _clear_route(space: PhysicsDirectSpaceState3D, start: Vector3, end: Vector3, p: Dictionary) -> bool:
-	if not _volume(space,_shape.shape,start,p) or not _volume(space,_shape.shape,end,p): return false
+	if not _volume(space,_shape.shape,start,p): return false
+	var prepared := prepared_player_queries()
+	# On a level tread the follow fragment can be exactly zero. Its endpoint
+	# is the same full capsule, with no intervening callback or displacement.
+	if prepared and start == end: return true
+	if not _volume(space,_shape.shape,end,p): return false
 	# Both endpoint volumes were just checked. The pure stock sweep needs no
 	# third check of that same start; independent route calls still validate it.
-	return _route_from_clear_start(space,_shape.shape,start,end,p) if prepared_player_queries() else _route(space,_shape.shape,start,end,p)
+	return _route_from_clear_start(space,_shape.shape,start,end,p) if prepared else _route(space,_shape.shape,start,end,p)
 
 ## Candidate step route: full shape up, across, down; no endpoint-only teleport.
 func _wall_direction(space: PhysicsDirectSpaceState3D, start: Vector3, requested: Vector3, distance: float, p: Dictionary, tuning: Dictionary, contact_normal: Vector3) -> Dictionary:
@@ -1063,9 +1098,13 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 	if not raw is Dictionary or raw.size() != 7 or typeof(raw.get("sequence")) != TYPE_INT or raw.sequence < 1 or raw.sequence > 1000000000 or raw.get("session") != _actor_scope or not raw.get("velocity") is Vector3 or not raw.velocity.is_finite() or absf(raw.velocity.y) > 0.000001 or raw.velocity.length() > 1000.000001 or not raw.get("forward") is Vector3 or not raw.forward.is_finite() or absf(raw.forward.y) > 0.000001 or absf(raw.forward.length()-1.0) > 0.000001 or not raw.get("delta") is float or not is_finite(raw.delta) or raw.delta <= 0 or raw.delta > 0.1 or typeof(raw.get("placement_serial")) != TYPE_INT or raw.placement_serial != _serial or not raw.get("posture") is Dictionary or typeof(raw.posture.get("desired")) != TYPE_STRING or not raw.posture.get("tuning") is Dictionary: return {"ok":false,"reason":"Malformed/stale ground step."}
 	if raw.sequence == _ground_sequence: return _ground_last.result.duplicate(true) if _ground_last.get("request") == raw else {"ok":false,"reason":"Changed ground step identity."}
 	if raw.sequence != _ground_sequence+1 or not core.gates.simulation(): return {"ok":false,"reason":"Out-of-order or suspended ground step."}
-	var context := ground_context(raw.session)
+	# Check live geometry again after all suppliers. The stock owner can read
+	# the mode directly here, without exporting a ticket or full pose.
+	var stock: bool = get_script().resource_path == "res://scripts/move/placement_authority.gd"
+	var context := _ground_query_ready(raw.session) if stock else ground_context(raw.session)
 	if not context.ok: return context
-	if context.physical.get("mode") != "standing" or context.physical.get("transport") != "foot" or not context.physical.get("fall_history",{}).is_empty(): return {"ok":false,"reason":"Ground request cannot replace active air/special-mode history."}
+	var physical: Dictionary = _state.physical if stock else context.physical
+	if physical.get("mode") != "standing" or physical.get("transport") != "foot" or not physical.get("fall_history",{}).is_empty(): return {"ok":false,"reason":"Ground request cannot replace active air/special-mode history."}
 	var checked: Dictionary
 	if prepared_player_queries() and raw.posture.get("mechanism",{}).is_empty():
 		checked = _ground_posture_current(raw.session,raw.posture.desired,raw.posture.tuning)
@@ -1430,7 +1469,13 @@ func ground_view_fraction(owner: RefCounted, start: Vector3, target: Vector3, ra
 	var fraction: float = clampf(cast[0],0,1)
 	if fraction < 1.0: fraction = maxf(0,fraction-p.margin/motion.length())
 	var end := start+motion*fraction
-	if _volume(space,sphere,end,p) and _route(space,sphere,start,end,p): return fraction
+	if _volume(space,sphere,end,p):
+		# The initial sphere is clear in this same synchronous stock query.
+		# Only an identical end can use the full cast. A clipped/rounded prefix
+		# gets its own sweep, and custom providers retain the independent route.
+		if prepared_player_queries():
+			if (fraction == 1.0 and end == target) or _route_from_clear_start(space,sphere,start,end,p): return fraction
+		elif _route(space,sphere,start,end,p): return fraction
 	var clear := 0.0; var blocked := fraction
 	for probe in 12:
 		var middle := (clear+blocked)*0.5
