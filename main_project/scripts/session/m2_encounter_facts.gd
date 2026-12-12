@@ -52,6 +52,27 @@ func _pair(r: Dictionary, first: String, second: String) -> Dictionary:
 func physical_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
 	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary and not (r.get("resource_target_continuation",false) and a.fatigue_only_disabled),"interrupt":false,"provenance":"Actual CHAR voluntary state and exact admitted resource target continuation"} if a.ok else a
+
+## Only the stock, callback-free composition can share the WORLD/ITEM proof.
+## Recheck the complete binding before each read, including after phase writes.
+func prepared_melee_queries(c: RefCounted) -> bool:
+	return (get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+		and prepared_movement_queries(c)
+		and c.movement != null and c.movement.get_script() == preload("res://scripts/npc/movement.gd")
+		and c.timed_effects.utility != null and c.timed_effects.utility.get_script() == preload("res://scripts/magic/utility_effects.gd")
+		and c.resource_consequences != null and c.resource_consequences.get_script() == preload("res://scripts/char/resource_consequences.gd"))
+
+## Positive proof only. The caller keeps the ordered single-actor path for
+## interruption, unsupported facts and exhaustion continuation.
+func physical_melee_eligible(c: RefCounted, scope: String, attacker: String, target: String) -> bool:
+	if not prepared_melee_queries(c) or not _context(scope).ok: return false
+	for actor: String in [attacker,target]:
+		var facts: Dictionary = c.actors.encounter_capabilities(scope,actor)
+		if not facts.ok or not facts.living or not facts.voluntary: return false
+		if actor != c.player_actor and c.enemies.runtime_actor(scope,actor) == null: return false
+		if c.timed_effects.statuses(actor).paralyzed: return false
+	return true
+
 func player_attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
 	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"climbing":_shell.get_ref().ground != null and _shell.get_ref().ground.climbing.active(),"casting":_core.get_ref().casting.casting(r.actor),"ready_spell":_core.get_ref().casting.readied(r.actor),"disabled":not a.voluntary,"provenance":"Actual CHAR/MOVE/MAGIC; validated no-effects encounter"} if a.ok else a
@@ -60,7 +81,28 @@ func player_attack_marker(_r: Dictionary) -> Dictionary: return fail("Real physi
 func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real physical settlement required.")
 func attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
-	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+	return _attack_flags(r.actor,a)
+
+func _attack_flags(actor: String, a: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	return {"ok":true,"paralyzed":c.timed_effects.statuses(actor).paralyzed,"disabled":not a.voluntary,"knockback":c.movement.knocked_back(actor),"block_start":c.casting.casting(actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+
+## The step port spans only consecutive pure actor reads. A custom schedule,
+## source, or authority keeps the ordinary monitored restriction path.
+func attack_step_read(c: RefCounted, scope: String) -> RefCounted:
+	if not prepared_melee_queries(c): return null
+	if c.sensing.relevance == null or c.sensing.relevance.get_script() != preload("res://scripts/npc/relevance.gd"): return null
+	if c.physical == null or c.physical.get_script() != preload("res://scripts/combat/physical_settlement.gd"): return null
+	if c.items.equipment == null or c.items.equipment.get_script() != preload("res://scripts/item/equipment.gd"): return null
+	if c.items.condition == null or c.items.condition.get_script() != preload("res://scripts/item/condition.gd"): return null
+	if not _context(scope).ok: return null
+	var read := preload("res://scripts/session/enemy_waiting_read.gd").new(c,scope)
+	read.restrictions = _step_restrictions
+	return read
+
+func _step_restrictions(actor: String) -> Dictionary:
+	return _attack_flags(actor,_core.get_ref().actors.encounter_capabilities(_scope,actor))
+
 ## Optional pure waiting interface. Custom owners keep ordinary restriction
 ## callbacks unless they explicitly provide this complete interface themselves.
 func attack_waiting_read(scope: String) -> RefCounted:

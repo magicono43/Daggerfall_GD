@@ -3,6 +3,17 @@ extends "res://tests/physical_settlement_cases.gd"
 var received := []
 var old_contact := {}
 var old_vital := {}
+
+func complete_player_entry(shell: Control) -> bool:
+	# Recovery retires the failed session. Capture the original binding
+	# rejection before the generic absent state replaces it.
+	var observe := func(_previous: Dictionary, current: Dictionary, reason: String):
+		if current.phase == "replacement" and not observations.has("entry_failure"): observations.entry_failure = reason
+	core.state_changed.connect(observe)
+	var ready := super.complete_player_entry(shell)
+	core.state_changed.disconnect(observe)
+	return ready
+
 func on_component(event: Dictionary) -> void: received.append(event.duplicate(true))
 func strike() -> Dictionary:
 	received.clear()
@@ -24,6 +35,26 @@ func release_effect_requests() -> void:
 	for r: Dictionary in effects.issued.values().duplicate():
 		var out: Dictionary = core.actors.release_vital(effects,r)
 		if out.ok: effects.issued.erase(r.operation)
+
+func check_miss_swing() -> void:
+	# update() pauses the course between scripted intervals. Present this
+	# marker while eligible, just as the ordinary unpaused view would.
+	var gameplay_draws := combat_draws()
+	var id := "swing:"+str(attack().get("id"))
+	var audio: Node = shell_owner.local_audio
+	core.gates.release(clock_hold,"player-course")
+	shell_owner.combat_feedback._process(0.0)
+	check("miss swing reaches existing AV consumer",id,shell_owner.combat_feedback._swing_id)
+	var voice: Dictionary = audio.voices.get(id,{})
+	check("miss swing has actual playback node",true,voice.get("started",false) and is_instance_valid(voice.get("node")))
+	var av_state: int = shell_owner.combat_feedback._rng.state
+	var submitted: int = audio.submissions
+	shell_owner.combat_feedback._process(0.0)
+	clock_hold = core.gates.acquire("player-course","",["simulation"])
+	check("duplicate presentation does not choose another cue",av_state,shell_owner.combat_feedback._rng.state)
+	check("duplicate presentation does not submit another cue",submitted,audio.submissions)
+	check("audio does not draw gameplay randomness",gameplay_draws,combat_draws())
+
 func focused_actor_feedback(shell: Control) -> void:
 	# Two current owner outcomes only; no retention/stress series or broad matrix.
 	physical.component_settled.connect(on_component)
@@ -50,6 +81,7 @@ func focused_actor_feedback(shell: Control) -> void:
 		var after: int = shell_owner.local_audio.submissions
 		shell_owner.combat_feedback.present(received[0]); shell_owner.combat_feedback.present(received[0])
 		check("duplicate actor feedback cannot replay "+kind,after,shell_owner.local_audio.submissions)
+		if kind == "miss": check_miss_swing()
 		var draws := combat_draws(); var current: Dictionary = attack()
 		for frame in 5: combat.presentation()
 		check("render observation is side-effect free "+kind,true,combat_draws() == draws and preload("res://scripts/data/actor_input_formats.gd").equal_input(current,attack()))
@@ -106,16 +138,13 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	var miss := spawn("miss")
 	check("transient miss target constructed",true,miss.ok)
 	if not miss.ok: return terminal(fixture)
+	# Eleven simulated fights ran without a render. Release their one-shots
+	# before testing playback in a fresh encounter with a finite voice budget.
+	for id: String in shell_owner.local_audio.voices.keys():
+		if not shell_owner.local_audio.voices[id].ongoing: shell_owner.local_audio.stop_source(id)
 	check("miss audio probe admits",true,combat.admit("left").ok)
 	check("miss audio probe reaches marker",true,update(600000000).ok and attack().get("marker",false))
-	var gameplay_draws := combat_draws()
-	shell_owner.combat_feedback._process(0.0)
-	check("miss swing reaches existing AV consumer","swing:"+str(attack().get("id")),shell_owner.combat_feedback._swing_id)
-	check("miss swing has actual playback node",true,shell_owner.combat_feedback._voices.size() > 0)
-	var av_state: int = shell_owner.combat_feedback._rng.state
-	shell_owner.combat_feedback._process(0.0)
-	check("duplicate presentation does not choose another cue",av_state,shell_owner.combat_feedback._rng.state)
-	check("audio does not draw gameplay randomness",gameplay_draws,combat_draws())
+	check_miss_swing()
 	if DisplayServer.get_name() != "headless": await capture(shell,"transient-miss-feedback")
 	check("miss audio timeline completes",true,update(1000000000).ok)
 	shell_owner.combat_feedback.resource_failure("controlled-required-art",{"required":true},{"ok":false,"kind":"controlled-missing-required-art"})

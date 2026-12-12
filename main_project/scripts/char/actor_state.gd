@@ -160,14 +160,33 @@ func attack_capabilities(scope: String, actor: String) -> Dictionary:
 	if not _number(speed.live,0,1000000) or not _number(speed.permanent,1,1000000): return fail("Unsupported attack Speed.")
 	return {"ok":true,"living":not vital.zero_health,"speed":int(speed.live),"permanent_speed":int(speed.permanent),"revision":vital.revision}
 
+# Cadence and component gates read different fields of the same published
+# reflex table. Keep only that table, never the player's selection or level.
+var _reflex_registry: RefCounted
+var _reflex_ticket := -1
+var _combat_reflexes := {}
+func _reflex_parameters(reflex: String) -> Dictionary:
+	var stock: bool = definitions.get_script() == preload("res://scripts/data/definition_registry.gd")
+	var ticket: int = definitions.content_ticket() if stock else -1
+	if ticket < 0 or definitions != _reflex_registry or ticket != _reflex_ticket:
+		_reflex_registry = null
+		_combat_reflexes = {}
+		var read: Dictionary = definitions.query("char.identity","policy","stock")
+		if not read.ok: return read
+		if ticket < 0: return {"ok":true,"value":read.record.value.reflexes.get(reflex,{})}
+		_reflex_registry = definitions
+		_reflex_ticket = ticket
+		_combat_reflexes = read.record.value.reflexes
+	return {"ok":true,"value":_combat_reflexes.get(reflex,{})}
+
 func enemy_cadence_context(scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var level := enemy_generation_context(scope,core.player_actor)
 	if not level.ok: return level
 	var reflex: String = _actors[core.player_actor].record.identity.reflexes
-	var policy: Dictionary = definitions.query("char.identity","policy","stock")
+	var policy := _reflex_parameters(reflex)
 	if not policy.ok: return policy
-	var parameters: Dictionary = policy.record.value.reflexes.get(reflex,{})
+	var parameters: Dictionary = policy.value
 	if not parameters.has("timer_adjustment"): return fail("Current CHAR reflex definition required.")
 	return {"ok":true,"level":level.level,"reflex":reflex,"adjustment":int(parameters.timer_adjustment)}
 
@@ -175,9 +194,9 @@ func combat_reflex(scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if scope != core.snapshot().session or not _actors.has(core.player_actor): return fail("Current player reflex identity required.")
 	var reflex: String = _actors[core.player_actor].record.identity.reflexes
-	var read: Dictionary = definitions.query("char.identity","policy","stock")
+	var read := _reflex_parameters(reflex)
 	if not read.ok: return read
-	var percent: Variant = read.record.value.reflexes.get(reflex,{}).get("component_percent")
+	var percent: Variant = read.value.get("component_percent")
 	if not Policy.F.integer(percent,0,100): return fail("Published component reflex chance required.")
 	return {"ok":true,"chance":int(percent)}
 
@@ -1010,6 +1029,8 @@ func terminal_projection(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"session":scope,"actor":actor,"dead":not event.is_empty() and death_fact_current(scope,actor,event),"event":event.duplicate(true)}
 
 func retire_scope(scope: String) -> void:
+	_reflex_registry = null
+	_combat_reflexes = {}
 	rest.retire(scope)
 	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
@@ -1027,6 +1048,8 @@ func retire_scope(scope: String) -> void:
 			activity.retire_actor(actor)
 
 func dispose() -> void:
+	_reflex_registry = null
+	_combat_reflexes = {}
 	_retire_runtime_reads()
 	_perception_pending.clear()
 	activity.pending.clear(); activity.episodes.clear()

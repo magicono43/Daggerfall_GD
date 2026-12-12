@@ -63,6 +63,10 @@ func population_gameplay() -> void:
 			var button := InputEventMouseButton.new(); button.button_index = MOUSE_BUTTON_RIGHT; button.pressed = i % 64 == 0
 			button.position = host.get_viewport_rect().get_center()
 			host.get_viewport().push_input(button)
+			# Release fences mouse look until the next view update. Consume that
+			# fence here so a draw between fixed ticks cannot decide whether
+			# the first post-gesture look packet is discarded.
+			if not button.pressed: shell.view.advance(1.0/60.0)
 		if i % 64 == 1:
 			var gesture := InputEventMouseMotion.new(); gesture.relative = Vector2(0,-160)
 			gesture.position = host.get_viewport_rect().get_center()

@@ -119,18 +119,30 @@ func hand_damage_projection(scope: String, actor: String) -> Dictionary:
 	var result: Dictionary = Rule.hand_range(facts.skills["hand-to-hand"],_policy.numeric)
 	return result.merged({"session":scope,"actor":actor,"revision":facts.revision,"content":facts.content}) if result.ok else result
 func definition(id: String, kind: String) -> Dictionary:
+	var selected := _definition(id,kind)
+	return selected.duplicate(true) if selected.ok else selected
+
+## Private read of locked DATA. Public definitions, model results and
+## retained settlement requests remain detached from this directory.
+func _definition(id: String, kind: String) -> Dictionary:
 	if not _definitions.has(id):
 		var read: Dictionary = _core.get_ref().actors.definitions.query(Data.DOMAIN,"profiles",id)
 		if not read.ok: return read
 		_definitions[id] = {"value":Data.runtime(read.record.value),"identity":read.record.identity.duplicate(true),"winner":read.record.winner.duplicate(true),"fields":read.record.get("fields",{}).duplicate(true)}
-	return {"ok":true}.merged(_definitions[id].duplicate(true)) if _definitions[id].value.kind == kind else fail("physical_definition_kind")
+	return {"ok":true}.merged(_definitions[id]) if _definitions[id].value.kind == kind else fail("physical_definition_kind")
+
 func model(actor: String) -> Dictionary:
+	return _model(actor,false)
+
+func _model(actor: String, selecting: bool) -> Dictionary:
 	var id := _player_model
 	if actor != _core.get_ref().player_actor:
-		var npc: Dictionary = _core.get_ref().enemies.movement_actor(_scope,actor,true)
+		var enemies: RefCounted = _core.get_ref().enemies
+		var binding: RefCounted = enemies.runtime_actor(_scope,actor) if selecting and enemies.get_script() == preload("res://scripts/npc/enemy_construction.gd") else null
+		var npc: Dictionary = binding.movement if binding != null else enemies.movement_actor(_scope,actor,true)
 		if not npc.ok or npc.physical.is_empty(): return fail("physical_actor_model_unavailable")
 		id = npc.physical
-	var selected := definition(id,"model")
+	var selected := _definition(id,"model") if selecting else definition(id,"model")
 	if not selected.ok: return selected
 	for field in ["natural_rank","minimum_rank"]:
 		if selected.value[field] not in _policy.ranks.values(): return fail("selected_physical_rank_unavailable")
@@ -227,9 +239,12 @@ func _draw(state: Dictionary, key: String, bound: int) -> Dictionary:
 	return result
 func capture_source(scope: String, actor: String, selected: Dictionary) -> Dictionary:
 	if scope != _scope or not current(): return fail("stale_physical_source")
-	var m := model(actor)
+	# Natural selection still checks both model ranks, but only captures the
+	# ITEM identity. No model data crosses a callback on this path.
+	var natural: bool = selected.get("kind") == "natural"
+	var m := _model(actor,true) if natural and get_script().resource_path == "res://scripts/combat/physical_settlement.gd" else model(actor)
 	if not m.ok: return m
-	if selected.get("kind") == "natural": return {"ok":true,"source":selected.duplicate(true)}
+	if natural: return {"ok":true,"source":selected.duplicate(true)}
 	var items: Dictionary = _core.get_ref().items.equipment.combat_sources(scope,actor,selected)
 	if not items.ok: return items
 	var weapon := definition(items.weapon.profile,"weapon")
@@ -445,9 +460,15 @@ func _valid(s: Dictionary, broken_source_allowed := false) -> Dictionary:
 	if _core.get_ref().snapshot().status == "dead": return {"ok":true,"eligible":false,"reason":"player-dead"}
 	var geometry := _geometry(s.request.layout)
 	if not geometry.ok or not geometry.eligible: return geometry
-	for actor in ([s.request.target] if s.request.has("captured") else [s.request.actor,s.request.target]):
-		var living := _living(actor,actor == s.request.target and _resource_target(s))
-		if not living.ok or not living.eligible: return living
+	var provider: Object = _provider.get_ref() if _provider != null else null
+	var paired: bool = (not s.request.has("captured") and provider != null
+		and get_script().resource_path == "res://scripts/combat/physical_settlement.gd"
+		and provider.get_script() != null and provider.get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+		and current(true) and provider.physical_melee_eligible(_core.get_ref(),_scope,s.request.actor,s.request.target))
+	if not paired:
+		for actor in ([s.request.target] if s.request.has("captured") else [s.request.actor,s.request.target]):
+			var living := _living(actor,actor == s.request.target and _resource_target(s))
+			if not living.ok or not living.eligible: return living
 	if not broken_source_allowed and not s.request.has("captured"):
 		var source := source_valid(s.request.actor,s.request.source)
 		if not source.ok: return source

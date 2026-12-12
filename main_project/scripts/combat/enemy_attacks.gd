@@ -5,6 +5,7 @@ const Data = preload("res://scripts/data/enemy_attacks.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Contact = preload("res://scripts/combat/melee_contact.gd")
 const Policy = preload("res://scripts/rule/enemy_melee_policy.gd")
+const WaitingRead = preload("res://scripts/session/enemy_waiting_read.gd")
 var _core: WeakRef
 var _provider: WeakRef
 var _scope := ""
@@ -163,6 +164,26 @@ func _restrictions(actor: String) -> Dictionary:
 	value.knockback = value.knockback or _core.get_ref().movement.knocked_back(actor)
 	return value
 func tactical_restrictions(actor: String) -> Dictionary: return _restrictions(actor)
+
+## The step port shares only the stock context proof. Actor flags are read
+## again for each participant. Drop it before intent, contact or delivery and
+## on every exit from advance. A plain waiting port never covers these reads.
+func _stock_step_provider() -> bool:
+	if not _real_settlement or get_script().resource_path != "res://scripts/combat/enemy_attacks.gd": return false
+	var provider: Object = _provider.get_ref()
+	return provider != null and provider.get_script() != null and provider.get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
+
+func _prepare_step_read() -> void:
+	if _waiting_read != null or not _stock_step_provider(): return
+	var c: RefCounted = _core.get_ref()
+	if c.combat == self and current(): _waiting_read = _provider.get_ref().attack_step_read(c,_scope)
+
+func _step_restrictions(actor: String) -> Dictionary:
+	if _waiting_read is WaitingRead and _waiting_read.restrictions.is_valid() and _stock_step_provider():
+		var flags: Dictionary = _waiting_read.restrictions.call(actor)
+		if flags.ok: return flags
+	return _restrictions(actor)
+
 func _source_valid(actor: String, source: Dictionary) -> Dictionary:
 	if _real_settlement: return _core.get_ref().physical.source_valid(actor,source)
 	var read: Dictionary = _core.get_ref().items.equipment.attack_sources(_scope,actor)
@@ -302,9 +323,11 @@ func advance(packet: Dictionary) -> Dictionary:
 	var scheduled: Array = core.sensing.relevance.scheduled(_scope,packet)
 	for actor in _states:
 		if actor in roster and actor not in scheduled:
+			_prepare_step_read()
 			var advanced := _advance_idle(actor,packet)
 			if not advanced.ok: _busy = false; _waiting_read = null; return advanced
 	for actor in scheduled:
+		_prepare_step_read()
 		var value := _advance_actor(actor)
 		results[actor] = value
 		if not value.ok: _busy = false; _waiting_read = null; return value
@@ -320,7 +343,7 @@ func _advance_idle(actor: String, packet: Dictionary) -> Dictionary:
 	var s: Dictionary = _states[actor]
 	if s.progressed == packet.interval: return {"ok":true}
 	if not s.attack.is_empty() or not s.get("admission",{}).is_empty() or not s.draws.is_empty(): return failure("required_attack_work_not_scheduled")
-	var restrictions := _restrictions(actor)
+	var restrictions := _step_restrictions(actor)
 	if not restrictions.ok: return restrictions
 	var id: String = _core.get_ref().sensing.relevance.attack_profile(actor)
 	if not _profiles.has(id): return failure("idle_attack_profile_unavailable")
@@ -340,7 +363,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and _states.has(actor):
 		var waiting := _advance_waiting(actor,_states[actor])
 		if not waiting.is_empty(): return waiting
-	_waiting_read = null # Ordinary work can invoke providers or commit gameplay.
+	if not (_waiting_read is WaitingRead and _waiting_read.restrictions.is_valid()): _waiting_read = null
 	var p_result := _profile(actor) if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" else profile(actor)
 	if not p_result.ok: return p_result
 	var p: Dictionary = p_result.value
@@ -352,7 +375,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	var character: RefCounted = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 	var facts: Dictionary = character.attack_capabilities() if character != null else core.actors.attack_capabilities(_scope,actor)
 	if not facts.ok: return facts
-	var restrictions := _restrictions(actor)
+	var restrictions := _step_restrictions(actor)
 	if not restrictions.ok: return restrictions
 	if not facts.living or restrictions.paralyzed or restrictions.disabled or restrictions.interrupt:
 		_cancel(s,"actor_restricted")
@@ -385,6 +408,7 @@ func _advance_actor(actor: String) -> Dictionary:
 		s.progressed = _packet.interval
 	if had_attack:
 		var a: Dictionary = s.attack
+		if not a.pending.is_empty() or (not a.marker and a.elapsed_ns >= a.windup_ns): _waiting_read = null
 		if not a.pending.is_empty():
 			var recovered := _deliver(a)
 			if not recovered.ok: return recovered
@@ -399,6 +423,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet or core.casting.casting(actor) or core.enemy_spells.blocks_melee(actor,_packet):
 		s.packet = _packet.interval; return {"ok":true,"kind":"waiting"}
 	var admission: Dictionary = s.get("admission",{})
+	_waiting_read = null
 	var proposed: Dictionary = core.movement.attack_intent(actor) if admission.is_empty() else {"ok":true,"available":true,"intent":admission.intent.duplicate(true)}
 	if not proposed.ok: return proposed
 	if not proposed.get("available",false): s.packet = _packet.interval; return {"ok":true,"kind":"no_intent"}

@@ -174,6 +174,12 @@ func check_projection_boundaries(scope: String, ticket: Dictionary) -> void:
 		var raw: Dictionary = core.sensing._geometry(id,core.player_actor)
 		var observed: Dictionary = core.sensing._geometry(id,core.player_actor,true)
 		for field: String in ["ok","distance","visible","acoustic","position","ticket"]:
+			if stage in ["performance-combat","performance-combat-hidden"] and field == "acoustic" and raw.visible:
+				# A clear sight line is also acoustically clear in range. Only
+				# the raw query requests hearing after sight succeeds.
+				var in_range: bool = raw.distance < float(core.sensing._profiles[id].hearing_range)
+				check("combat sight and hearing channels "+id,[in_range,false],[raw.acoustic,observed.acoustic])
+				continue
 			check("range pruning preserves "+field+" "+id,raw[field],observed[field])
 		if raw.distance < float(core.sensing._profiles[id].stealth_range): check("range pruning preserves eligible Stealth clue "+id,raw.clue_clear,observed.clue_clear)
 	check("narrow CHAR rejects missing actor",false,core.actors.perception_capabilities(scope,"missing").ok)

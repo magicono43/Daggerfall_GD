@@ -4,6 +4,9 @@ extends RefCounted
 const CharacterRead = preload("res://scripts/char/runtime_actor_read.gd")
 var _core: WeakRef
 var _scope: String
+# Only the fully qualified stock step supplies this live read. A waiting-only
+# provider cannot authorize ordinary restrictions.
+var restrictions: Callable
 func _init(core: RefCounted, scope: String) -> void:
 	_core = weakref(core); _scope = scope
 ## -1 requires the ordinary checked path; 0 advances clocks; 1 freezes them.

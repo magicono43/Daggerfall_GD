@@ -22,6 +22,27 @@ See [exact gameplay and final activity comparison](evidence/PH-RAT-KITING-2026-1
 
 # Enemy attack commitment — IMP-020 Increment 4
 
+## PH melee reads at 60 Hz
+
+**2026-12-12.** COMBAT can use one M2 encounter context for consecutive callback-free
+actor reads in the current packet. The encounter provider checks the
+movement composition plus NPC movement, MAGIC utility, resource consequences,
+relevance, physical settlement, ITEM equipment and condition owners.
+The step read is restricted to the stock coordinator and M2 provider.
+Its WORLD and ordinary ITEM proof allows fresh CHAR, paralysis, knockback
+and casting reads. It carries no actor decision. The original waiting-only
+interface cannot authorize a due attack.
+
+COMBAT drops the read before calling NPC for intent, resolving new contact,
+issuing or retrying delivery, entering ordinary provider dispatch, failing
+or leaving the packet, and on retirement. A later actor therefore sees
+changes made by an earlier settlement. A changed composition or failed
+proof keeps the ordinary checked path, including monitored custom calls.
+Sleeping clocks, ordered eligible offsets, interrupted work, source checks
+and opportunity draws keep their existing boundaries. There is no new
+native state. See [point 13](evidence/PH-ENEMY-COMBAT-SPIKES-2026-12-12.md)
+and [physical reads](PHYSICAL_SETTLEMENT_CONTRACT.md#current-melee-reads).
+
 **Current stock boundary, 2026-12-11:** When the physical owner explicitly
 qualifies actual player activity boundaries, the stock enemy coordinator omits
 the broad possible-opportunity flush described in the dated rat-kiting note.

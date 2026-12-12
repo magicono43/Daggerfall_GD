@@ -8,6 +8,29 @@
 
 # Ordered physical settlement — IMP-019 Increment 3
 
+## Current melee reads
+
+**2026-12-12.** For each validity check separately, stock M2 can prove
+both melee participants currently eligible under one WORLD/ITEM check.
+Each actor needs current CHAR living and voluntary state, NPC admission
+where applicable and live MAGIC paralysis status. A failed proof goes
+through the ordered individual checks, including the existing exhaustion
+continuation exception and failure classification. Custom providers retain
+monitored dispatch. Projectiles still validate only the current defender.
+No proof survives a check. Geometry and source validity remain separate
+and repeat at their existing phase boundaries.
+
+Stock COMBAT can read its own locked model directly during natural source
+selection. Current NPC admission and both model ranks remain required.
+Only the detached ITEM identity is captured there. Weapon preference and
+public model and definition projections keep their usual contracts.
+CHAR shares the resolved reflex table between cadence and component gates
+under the same stock DATA registry and content ticket. It drops the table on
+change, retirement or disposal. Custom registries receive each query.
+Actor choice, actual level, component inputs and draws remain live.
+The [measured comparison](evidence/PH-ENEMY-COMBAT-SPIKES-2026-12-12.md)
+preserves the performed-motion boundary below and existing recovery and SAVE rules.
+
 ## Current performed-activity boundary — 2026-12-11
 
 Qualified stock physical settlement owns `physical_actor_boundary({session,actor})`

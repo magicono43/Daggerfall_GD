@@ -49,6 +49,17 @@ class Effects:
 	var lose_ack := false
 	var lose_release := false
 	var malformed_release := false
+	func service_binding() -> Dictionary:
+		# Required MAGIC services must declare their rest behavior. This
+		# controlled combat course has no rest simulation or elapsed effects.
+		return {"role":"settlement-controlled-effects","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":self,
+			"vital_intake":"settlement-effects","death_prevention":"settlement-prevention","physical_phase_provider":"controlled.effects-v1",
+			"rest_participant":{"id":"settlement-effects","version":1,"roles":["guard"],"required":true,"fallback":"block"}}
+	func rest_current(session: String, version: int) -> bool:
+		return version == 1 and not session.is_empty() and core.snapshot().session == session
+	func rest_query(_request: Dictionary) -> Dictionary:
+		return {"kind":"blocked","revision":1,"reason":"restricted","cutoff":-1}
+
 	func vital_operation_current(r: Dictionary) -> bool: return issued.get(r.get("operation"),{}) == r and r.session == core.snapshot().session
 	func apply(actor: String, action: String, pool: String, amount: int) -> Dictionary:
 		serial += 1
@@ -112,7 +123,7 @@ class Participant:
 			if s.get("npc_perception",false): s.provider = facts
 			if s.has("enemy_contexts"): s.enemy_contexts.contact = slots.duplicate()
 		services.append({"role":"settlement-npc-motion","owner":"NPC","lifetime":"session","ready":true,"required":true,"provider":facts,"npc_movement":true})
-		services.append({"role":"settlement-controlled-effects","owner":"MAGIC","lifetime":"session","ready":true,"required":true,"provider":effects,"vital_intake":"settlement-effects","death_prevention":"settlement-prevention","physical_phase_provider":"controlled.effects-v1"})
+		services.append(effects.service_binding())
 		for role in exhaustion:
 			services.append({"role":"settlement-exhaustion-"+role,"owner":{"motion":"MOVE","interval":"TIME","threat":"NPC","resolution":"CHAR"}[role],"lifetime":"session","ready":true,"required":true,"provider":exhaustion[role],"actor_activity":{"id":"settlement-"+role,"roles":[role]}})
 		return services

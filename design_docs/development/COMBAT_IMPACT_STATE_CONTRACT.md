@@ -103,6 +103,15 @@ actual condition/equipment state, without the processing episode.
 
 ## Persistence and verification
 
+**PH enemy melee, 2026-12-12.** The additional
+[stock step read](ENEMY_ATTACK_COMMITMENT_CONTRACT.md#ph-melee-reads-at-60-hz)
+extends the waiting optimization below. It shares context preparation
+while reading full current restrictions on due or active actors.
+[Physical checks](PHYSICAL_SETTLEMENT_CONTRACT.md#current-melee-reads)
+can also share a context within one actor pair. Neither survives provider
+delivery. Only locked definition data can span packets. No new processing
+record, save field, migration or change to settled eligibility.
+
 **Enemy melee waiting reads, 2026-12-11:** Stock COMBAT can omit full restriction
 preparation only when the existing cadence calculation finds no eligible
 opportunity in the current packet and no attack, admission or draw remains

@@ -1,3 +1,11 @@
+**PH enemy combat, 2026-12-12.** Point 13 cut mean enemy combat time
+from 1.046 to 0.895 ms across two rendered chases per build at 60 Hz.
+Ticks above 4 ms fell from eight to one in 2,401 ticks per build.
+All four fixed spikes improved but still exceeded 5 ms. Movement,
+presentation and sensing led the remaining physics overruns.
+See the [measurements and player route](evidence/PH-ENEMY-COMBAT-SPIKES-2026-12-12.md).
+Human review, PH, provider and joint gates remain open.
+
 **PH player movement, 2026-12-12.** At 60 Hz with five pursuing rats,
 the three paired runs cut mean player time by 13.2%. Physics overruns fell
 from 39/3,600 to 22/3,601. A separate final run averaged 2.410 ms per
