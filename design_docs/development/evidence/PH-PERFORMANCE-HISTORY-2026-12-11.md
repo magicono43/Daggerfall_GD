@@ -1,5 +1,10 @@
 # PH performance history — 2026-12-11
 
+**Later call-level attribution:** The [next focused pass](PH-PERFORMANCE-ATTRIBUTION-2026-12-11.md)
+compares hot functions with this baseline and measures the extra nearby idle AI
+chain separately while retaining the current bodies/sprites. Its ranking refines
+the history leads below; it does not replace these original measurements.
+
 Started **6:02:28 PM EST (UTC−05:00)** on clean HEAD `cab0261` (Work81).
 Completed **6:48:27 PM EST**, approximately 46.0 minutes elapsed.
 Initial estimate 45–90 minutes. This continues the

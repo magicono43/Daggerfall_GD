@@ -78,7 +78,9 @@ func population_gameplay() -> void:
 	last_player = shell.placement.snapshot().position
 	if profile_functions:
 		EngineDebugger.send_message("rat-profile:begin",[])
-		EngineDebugger.profiler_enable("servers",true,[512,true])
+		# Keep the full script inventory. Native child signatures can overflow
+		# the debugger queue; each script method still measures its native work.
+		EngineDebugger.profiler_enable("servers",true,[2048,false])
 	await host.get_tree().create_timer(measured_seconds()).timeout
 	collecting = false; host.set_physics_process(false)
 	core.actors.activity_committed.disconnect(activity_observer)

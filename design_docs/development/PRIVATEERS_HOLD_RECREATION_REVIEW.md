@@ -1,3 +1,10 @@
+**PH polish 07 cost attribution, 2026-12-11:** Matched historical/current function
+captures and a diagnostic retaining all 45 bodies/sprites isolate 1.256 ms/tick in
+extra nearby idle AI updates. Automap, player traversal and creature audio add
+further shared work; the ground collision motor is comparable to the old baseline.
+See the [ranked evidence and refactor targets](evidence/PH-PERFORMANCE-ATTRIBUTION-2026-12-11.md).
+This changes diagnostics only; shipping AI and existing acceptance gates remain.
+
 **PH polish 06 history investigation, 2026-12-11:** The actual last December 7
 optimization revision reproduces 59.96 FPS with five rats. Its next commit,
 enabling flying bats, measures 39.73 FPS; an earlier-population control recovers

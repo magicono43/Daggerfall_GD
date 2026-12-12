@@ -7,7 +7,28 @@ var stair_target := 0
 var stair_enemy_starts := {}
 var stair_activity := {}
 var stair_trace := []
+var crowd_ai_control := "all"
+var ai_control_ready := true
+class PursuerControl extends "res://scripts/npc/relevance.gd":
+	# Diagnostic only: retain bodies, AV and the full production band/probe pass.
+	# Filter downstream idle updates; current pursuits and owner obligations win.
+	var focus := {}
+	func _init(owner: RefCounted, sensing: RefCounted) -> void: super(owner,sensing)
+	func scheduled(scope: String, packet: Dictionary) -> Array:
+		var ordinary := super.scheduled(scope,packet)
+		if focus.is_empty(): return ordinary
+		var required := _forced()
+		var selected := ordinary.filter(func(actor: String): return focus.has(actor) or required.has(actor))
+		diagnostics.control_excluded = ordinary.size()-selected.size()
+		diagnostics.scheduled = selected.size()
+		return selected
+	func retire() -> void:
+		super.retire(); focus.clear()
 func before_population_entry() -> void:
+	if crowd_ai_control == "pursuers":
+		ai_control_ready = core.sensing.relevance._scope.is_empty()
+		check("AI attribution replacement precedes live relevance binding",true,ai_control_ready)
+		if ai_control_ready: core.sensing.relevance = PursuerControl.new(core,core.sensing)
 	if not stair_course: super.before_population_entry(); return
 	# Stock review equipment prevents a successful pursuit from terminating the
 	# twenty-second benchmark through player death. Enemy stats remain stock.
@@ -79,6 +100,18 @@ func check_course_travel() -> void:
 			observations.stair_final[actor].native_recovery = {"travel":str(result.get_travel()),"contacts":[]}
 			for index in result.get_collision_count(): observations.stair_final[actor].native_recovery.contacts.append({"depth":result.get_collision_depth(index),"normal":str(result.get_collision_normal(index)),"point":str(result.get_collision_point(index))})
 func population_gameplay() -> void:
+	if not ai_control_ready: return
+	if crowd_ai_control == "pursuers":
+		var focused := {}
+		for source: Dictionary in core.world.population.state.sources.values():
+			if source.identity.placement == "placement-00001" and source.identity.record in tracked_records() and source.status == "assigned": focused[source.actor] = true
+		check("AI attribution retains every authored pursuer",crowd_count,focused.size())
+		if focused.size() != crowd_count: return
+		core.sensing.relevance.focus = focused
+		observations.ai_cost_control = {"mode":crowd_ai_control,"focus":focused.keys(),"residents":core.enemies._actors.size(),"bodies":core.enemies.placement._bodies.size(),"visuals":shell.enemy_visuals.instances.size()}
+	if _frame_fixture.get("crowd_setup_only",false):
+		observations.setup_only = {"ready":core.snapshot().ready,"residents":core.enemies._actors.size(),"control":crowd_ai_control}
+		return
 	if stair_course: await equip_population_armor()
 	var stairs := []
 	for key: String in ["placement-00001/record-00057","placement-00001/record-00102","placement-00001/record-00335","placement-00001/record-00378"]:
@@ -122,6 +155,7 @@ func stair_input() -> void:
 	key(KEY_W,direction.length() > 0.6); key(KEY_D,false); key(KEY_S,false)
 func before_population_prepare(fixture: Dictionary) -> bool:
 	crowd_count = int(fixture.get("crowd_count",4))
+	crowd_ai_control = fixture.get("crowd_ai_control","all")
 	stair_course = fixture.get("crowd_terrain","flat") == "stairs"
 	if crowd_count not in [4,5]: return false
 	if not super.before_population_prepare(fixture): return false

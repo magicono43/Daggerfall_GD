@@ -13,6 +13,8 @@ param(
     [switch]$CompareWorldRendering,
     [switch]$ProductionFramePacing,
     [switch]$AIDetails,
+    [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
+    [switch]$SetupOnly,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
     [ValidateRange(0,65535)][int]$ProfilePort=0,
@@ -32,6 +34,7 @@ if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-comb
 if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
 if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two','frames-crowd')){throw 'World drawing isolation is only for the natural-frame rat course.'}
 if($ProductionFramePacing -and ($Mode -ne 'rendered' -or !$Focus.StartsWith('frames-'))){throw 'Production frame pacing is only for rendered natural-frame diagnostics.'}
+if(($CrowdAIControl -ne 'all' -or $SetupOnly) -and ($Focus -ne 'frames-crowd' -or $CrowdTerrain -ne 'flat')){throw 'AI attribution and setup-only controls require the flat natural crowd fixture.'}
 if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','kiting-crowd','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
     if($Focus -notin @('flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
@@ -141,6 +144,8 @@ try {
         $fixture.empty_skeleton=[bool]$EmptySkeleton
         $fixture.compare_world_rendering=[bool]$CompareWorldRendering
         $fixture.crowd_count=$CrowdCount
+        $fixture.crowd_ai_control=$CrowdAIControl
+        $fixture.crowd_setup_only=[bool]$SetupOnly
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
