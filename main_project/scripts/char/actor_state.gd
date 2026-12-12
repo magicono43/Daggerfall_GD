@@ -11,6 +11,23 @@ var resource_consequences: RefCounted
 var _core: WeakRef
 var magic_modifiers: RefCounted = preload("res://scripts/char/magic_modifiers.gd").new(self)
 var _actors: Dictionary = {}
+var _runtime_reads := {} # Live read ports only; actor/scope retirement releases.
+func runtime_read(scope: String, actor: String) -> RefCounted:
+	if get_script().resource_path != "res://scripts/char/actor_state.gd" or not _current_actor(scope,actor): return null
+	var c: RefCounted = _core.get_ref()
+	if c.actors != self or c.get_script().resource_path != "res://scripts/session/session_lifecycle.gd": return null
+	var read: RefCounted = _runtime_reads.get(actor)
+	if read != null and read.matches(scope,_actors[actor]): return read
+	_forget_runtime_actor(actor)
+	read = preload("res://scripts/char/runtime_actor_read.gd").new(self,scope,actor,_actors[actor])
+	_runtime_reads[actor] = read
+	return read
+func _forget_runtime_actor(actor: String) -> void:
+	if not _runtime_reads.has(actor): return
+	_runtime_reads[actor].retire(); _runtime_reads.erase(actor)
+func _retire_runtime_reads() -> void:
+	for read: RefCounted in _runtime_reads.values(): read.retire()
+	_runtime_reads.clear()
 const ENCOUNTER_PREVENTION := "m2-no-effects-prevention-v1"
 func qualified_magic_sources(record: Dictionary) -> bool:
 	if record.required_sources.is_empty(): return not record.has("magic_modifiers")
@@ -259,6 +276,7 @@ func commit_enemy(owner: RefCounted, scope: String, operation: String, actor: St
 	if not candidate.has("input"): return {"ok":candidate.entry.record.enemy.operation == operation,"actor":actor,"registered":true}
 	if candidate.input.operation != operation or candidate.entry.record.session != scope: return fail("Enemy identity conflict.")
 	if not candidate.committed:
+		_forget_runtime_actor(actor)
 		_actors[actor] = candidate.entry
 		_bindings[actor] = []
 		candidate.committed = true
@@ -645,6 +663,7 @@ func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dicti
 
 func _publish(record: Dictionary, derived: Dictionary, sources: Array) -> Dictionary:
 	if not _fresh(): return _end(fail("Actor context retired before publication.","stale"))
+	_forget_runtime_actor(record.actor)
 	_actors[record.actor] = {"record":record,"derived":derived,"definition":_policy.identity.duplicate(true)}
 	_bindings[record.actor] = sources.duplicate(true)
 	_sync_vital_hold(record.actor)
@@ -893,6 +912,7 @@ func remove_banished(owner: Object, scope: String, actor: String) -> bool:
 	if not _actors.has(actor): return true
 	if not banish_ready(scope,actor): return false
 	magic_modifiers._retire_actor(scope,actor)
+	_forget_runtime_actor(actor)
 	_enemy_candidates.erase(actor); _actors.erase(actor); _bindings.erase(actor)
 	protection.retire(actor); activity.retire_actor(actor)
 	return true
@@ -968,6 +988,7 @@ func retire_scope(scope: String) -> void:
 	for actor in _actors.keys():
 		if _actors[actor].record.session == scope:
 			_release_vital_hold(actor)
+			_forget_runtime_actor(actor)
 			_actors.erase(actor)
 			_bindings.erase(actor)
 			_fresh_receipts.erase(actor)
@@ -976,6 +997,7 @@ func retire_scope(scope: String) -> void:
 			activity.retire_actor(actor)
 
 func dispose() -> void:
+	_retire_runtime_reads()
 	_perception_pending.clear()
 	activity.pending.clear(); activity.episodes.clear()
 	_enemy_candidates.clear()

@@ -61,6 +61,23 @@ func player_attack_contact(_r: Dictionary) -> Dictionary: return fail("Real phys
 func attack_restrictions(r: Dictionary) -> Dictionary:
 	var a := _actor(r)
 	return {"ok":true,"paralyzed":_core.get_ref().timed_effects.statuses(r.actor).paralyzed,"disabled":not a.voluntary,"knockback":_core.get_ref().movement.knocked_back(r.actor),"block_start":_core.get_ref().casting.casting(r.actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+## Optional pure waiting interface. Custom owners keep ordinary restriction
+## callbacks unless they explicitly provide this complete interface themselves.
+func attack_waiting_read(scope: String) -> RefCounted:
+	if not _prepared_attack_waiting_queries() or not _context(scope).ok: return null
+	return preload("res://scripts/session/enemy_waiting_read.gd").new(_core.get_ref(),scope)
+func _prepared_attack_waiting_queries() -> bool:
+	if get_script().resource_path != "res://scripts/session/m2_encounter_facts.gd": return false
+	var c: RefCounted = _core.get_ref()
+	if not c.enemies.has_method("_prepared_residency_queries") or not c.enemies._prepared_residency_queries(c): return false
+	# COMBAT reads resource consequences between actors; a custom active() can
+	# invoke callbacks and cannot share a callback-free waiting run.
+	for pair: Array in [[c.world,"res://scripts/world/local_session.gd"],[c.items,"res://scripts/item/construction_owner.gd"],[c.timed_effects,"res://scripts/magic/timed_effects.gd"],[c.casting,"res://scripts/magic/casting.gd"],[c.movement,"res://scripts/npc/movement.gd"],[c.resource_consequences,"res://scripts/char/resource_consequences.gd"]]:
+		var script: Script = pair[0].get_script() if is_instance_valid(pair[0]) else null
+		if script == null or script.resource_path != pair[1]: return false
+	var utility: Script = c.timed_effects.utility.get_script()
+	if utility == null or utility.resource_path != "res://scripts/magic/utility_effects.gd": return false
+	return is_instance_valid(c.placement) and c.placement.has_method("prepared_player_queries") and c.placement.prepared_player_queries() == true and is_instance_valid(c.enemies.placement) and c.enemies.placement.has_method("prepared_contact_queries") and c.enemies.placement.prepared_contact_queries() == true
 func prepared_physical_actor_boundaries() -> bool:
 	return get_script().resource_path == "res://scripts/session/m2_encounter_facts.gd"
 func physical_actor_boundary(r: Dictionary) -> Dictionary:
@@ -144,7 +161,11 @@ func perception_pairs(r: Dictionary) -> Dictionary:
 	var shared := _perception_target(target,b,context) if b.ok else fail()
 	# Only this stock pure implementation consumes the optional detached batch.
 	# Derived relationship providers keep their existing individual dispatch.
-	var npcs: Dictionary = core.enemies.sensory_actors(_scope,r.observers,true) if _prepared_perception_queries(shared) else {}
+	var npcs := {}
+	if _prepared_perception_queries(shared):
+		for observer: String in r.observers:
+			var runtime: RefCounted = core.enemies.runtime_actor(_scope,observer)
+			npcs[observer] = runtime.sensory if runtime != null else core.enemies.sensory_actor(_scope,observer,true)
 	var pairs := {}
 	for observer: String in r.observers:
 		var a: Dictionary = core.actors.encounter_capabilities(_scope,observer)

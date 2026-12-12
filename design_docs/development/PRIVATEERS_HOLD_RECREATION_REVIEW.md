@@ -1,3 +1,24 @@
+**Static traits/audio handoff prepared, 2026-12-11:** The user requested a prompt
+for preparing stable traits when their inputs change and making audio preparation
+follow actual policy/deadline needs, measured separately at 60 Hz. See the
+[bounded assignment](handoffs/PH-POLISH-STATIC-TRAITS-AUDIO-PERFORMANCE-PROMPT.md).
+Preparation starts no implementation, test run, agent or acceptance.
+
+**PH polish 10 runtime reads/waiting, 2026-12-11:** Owner-backed current reads and
+a pure no-opportunity melee path are implemented at the unchanged 60 Hz.
+Five-rat crowd FPS measures 26.1–29.6 versus the initial 21.6; melee is about
+25% cheaper, while overall FPS remains sensitive to saturation/run variation.
+See [separate stages, control, coverage and limits](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).
+Dense pursuit, human/parent/joint/comprehensive/export gates remain open.
+
+**PH polish 09 runtime-design investigation, 2026-12-11:** Source/profile analysis
+identifies expensive repeated owner-state preparation and work between decisions.
+A same-population 60→50→60-Hz diagnostic measures 19.62→42.24→20.34 FPS, supporting
+fixed-update pressure. DFU uses cached component access and mixed timing; its pinned
+physics setting is 50 Hz. See [concrete findings and proposed runtime redesign](evidence/PH-RUNTIME-DESIGN-INVESTIGATION-2026-12-11.md).
+Production remains at 60 Hz; no redesign or new default is delivered/accepted.
+Human/parent/joint/comprehensive/export gates remain open.
+
 **PH polish 08 preparation/map refactor, 2026-12-11:** Current-operation NPC
 actor/body preparation reduces repeated point admission while preserving callbacks
 and geometry checks. Sensing improves modestly; no stable overall FPS gain is

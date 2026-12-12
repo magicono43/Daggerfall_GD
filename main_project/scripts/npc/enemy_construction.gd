@@ -16,6 +16,7 @@ var _busy := false
 var faults := {} # Isolated failure-only qualification seam.
 var _read_ticket := {} # One detached immutable layout identity; no grants cached.
 var _ticket_source := {} # Last immutable resident binding used by that projection.
+var _runtime_reads := {} # Current immutable setup/read ports; never SAVE.
 var _defeated := {}
 var _banished := {} # Current durable absence, never a kill history.
 var _banishment := {} # Accepted removal whose owner handoffs are unfinished.
@@ -29,6 +30,7 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	if _defeated.has(actor): return _defeated[actor].event == event and _defeated[actor].session == scope
 	var fact := {"session":scope,"actor":actor,"event":event.duplicate(true)}
 	_defeated[actor] = fact
+	_forget_runtime_actor(actor)
 	_visual_revision += 1
 	var state: Dictionary = _residents[_actors[actor]]
 	var death_pose: Dictionary = placement.capture_death(core.corpses,scope,actor,state.request.layout_ticket)
@@ -46,6 +48,7 @@ signal encounter_activated(fact: Dictionary)
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
+	if core.has_signal("enemy_requesters_changed"): core.connect("enemy_requesters_changed",_retire_runtime_reads)
 	persistence = preload("res://scripts/npc/native_persistence.gd").new(self)
 
 func service_binding() -> Dictionary:
@@ -384,6 +387,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	var was_available: bool = s.available
 	s.available = false
 	s.activated = false
+	_forget_runtime_actor(s.actor)
 	if _actors.has(s.actor): _visual_revision += 1
 	_actors.erase(s.actor)
 	_read_ticket = {}; _ticket_source = {}
@@ -474,6 +478,7 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
 
 func retire_scope(scope: String) -> void:
+	_retire_runtime_reads()
 	_read_ticket = {}; _ticket_source = {}
 	_banished.clear(); _banished_slots.clear(); _banishment.clear()
 	for actor in _defeated.keys():
@@ -524,6 +529,28 @@ func sensory_actor(scope: String, actor: String, readonly_ticket := false) -> Di
 	if _defeated.has(actor): return failure("defeated")
 	if not _sensory_current(scope,actor): return failure("stale")
 	return _sensory_actor_view(scope,actor,readonly_ticket)
+## Optional stock runtime port. Public point queries retain detached results and
+## legacy/custom dispatch. Every acquisition checks current owner admission.
+func runtime_actor(scope: String, actor: String) -> RefCounted:
+	var old: RefCounted = _runtime_reads.get(actor)
+	if old != null and old._scope == scope and old.current(): return old
+	_forget_runtime_actor(actor)
+	var c: RefCounted = _core.get_ref()
+	if not _prepared_residency_queries(c) or not _sensory_current(scope,actor): return null
+	var resident: Dictionary = _residents[_actors[actor]]
+	if resident.request.operation != _actors[actor] or not resident.has("body") or not resident.has("assignment"): return null
+	var state: Dictionary = _operations.get(resident.request.operation,resident)
+	if state.phase != "committed": return null # Unusual phases retain ordinary point admission.
+	var requester: RefCounted = c.enemy_requester_read(state.owner.get_ref(),scope,state.request.context,state.request.slot)
+	var read := preload("res://scripts/npc/runtime_actor_read.gd").new(self,scope,actor,resident,state,requester)
+	_runtime_reads[actor] = read
+	return read
+func _forget_runtime_actor(actor: String) -> void:
+	if not _runtime_reads.has(actor): return
+	_runtime_reads[actor].retire(); _runtime_reads.erase(actor)
+func _retire_runtime_reads() -> void:
+	for read: RefCounted in _runtime_reads.values(): read.retire()
+	_runtime_reads.clear()
 func _sensory_actor_view(scope: String, actor: String, readonly_ticket: bool) -> Dictionary:
 	var s: Dictionary = _residents[_actors[actor]]
 	return {"ok":true,"session":scope,"actor":actor,"team":s.archetype.team,"reaction":s.archetype.reaction,"sensing":Data.sensing_id(s.archetype),"sensing_binding":"authored" if s.archetype.has("sensing") else "legacy-archetypes-v1-stock-mapping","activated":s.activated,"layout_ticket":_ticket_view(s.request.layout_ticket) if readonly_ticket else s.request.layout_ticket.duplicate(true)}
@@ -649,6 +676,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		_banishment.phase = "placement"
 	if _banishment.phase == "placement":
 		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
+		_forget_runtime_actor(actor)
 		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+resident.request.slot)
 		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
 		_banishment.clear()

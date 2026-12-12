@@ -97,6 +97,25 @@ actual condition/equipment state, without the processing episode.
 
 ## Persistence and verification
 
+**Enemy melee waiting reads, 2026-12-11:** Stock COMBAT can omit full restriction
+preparation only when the existing cadence calculation finds no eligible
+opportunity in the current packet and no attack, admission or draw remains
+unfinished. The optional encounter `attack_waiting_read(session)` contract reads
+current CHAR eligibility/Speed and MAGIC paralysis without callbacks. It advances
+the same cooldown/phase once, or freezes both under the same restrictions. It
+does not query intent/contact or draw RNG when no opportunity is due.
+
+The stock encounter grants this interface only after current WORLD/ITEM context
+and the complete pure owner/placement composition qualify, including the
+resource-consequence owner queried between actors. Custom providers keep
+ordinary restriction callbacks unless they explicitly supply the interface.
+COMBAT drops the waiting port before ordinary provider/commit work and on return;
+held CHAR ports end with their current actor state or scope. Due opportunities,
+unfinished delivery, source/contact/collision checks and attack cancellation use
+the existing full path. Runtime ports are not SAVE fields; existing cooldown and
+phase facts retain their current native contract. Physics remains 60 Hz. See
+[measurements and focused coverage](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).
+
 Current native envelopes are **`char-native-v4`**, **`movement-native-v3`** and
 **`combat-native-v2`**. `move-air-state-v2` has no completed `outcomes` collection.
 `physical-native-v2` stores current configuration/definitions and applicable

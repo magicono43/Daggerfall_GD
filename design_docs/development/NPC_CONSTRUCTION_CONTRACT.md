@@ -244,3 +244,23 @@ full sensory dictionaries. `visual_roster` supplies detached current visual
 bindings in one owner pass; point-query behavior remains available. AV preserves
 stable actor order and rechecks bindings after resource/tree callback boundaries.
 See [playtest evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
+
+## Current runtime reads — 2026-12-11
+
+Stock NPC optionally supplies `runtime_actor(session, actor)`: an owner-backed
+read port for immutable sensory, locomotion, attack-profile, body and layout
+bindings. Every acquisition checks current resident/operation identity,
+availability/activation, defeat/banishment, DATA owner/ticket and actual requester
+or native-scope admission. Resident request headers remain immutable after
+publication; replacement changes their record identity. Unsupported phases and
+custom compositions retain ordinary detached point-query dispatch.
+
+NPC owns the current ports; sensing, movement and COMBAT borrow read-only views.
+They do not supply pose, health, effects or mutation authority. Grant publication,
+scope/CHAR replacement, defeat, banishment, resident closure and disposal retire
+affected ports; a changed binding is retired before its next replacement read.
+CORE's requester port reads the current grant directory and gate state, rather
+than retaining an earlier successful admission. Existing callback/geometry fences
+still end an operation's borrowed views. Ports never enter native SAVE and are
+rebuilt from reconstructed current owners. See the
+[implementation and focused evidence](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).

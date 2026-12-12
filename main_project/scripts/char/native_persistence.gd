@@ -236,6 +236,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		a._content = staged.content
 		for id: String in staged.entries:
 			var entry: Dictionary = staged.entries[id]
+			a._forget_runtime_actor(id)
 			a._actors[id] = {"record":entry.record,"derived":entry.derived,"definition":entry.definition}
 			a._bindings[id] = entry.bindings
 			if entry.kind == "enemy": a._enemy_candidates[id] = {"entry":a._actors[id]}

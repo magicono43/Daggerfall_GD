@@ -3,6 +3,7 @@ extends RefCounted
 const Data = preload("res://scripts/data/npc_relevance.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
+const CharacterRead = preload("res://scripts/char/runtime_actor_read.gd")
 var _core: WeakRef
 var _sensing: WeakRef
 var _scope := ""
@@ -69,6 +70,7 @@ func prepare(roster: Array) -> Dictionary:
 		var selected: Dictionary = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
 		if not selected.ok: return selected
 		var binding := {"info":info,"sensory":sense._profiles[actor],"policy":{},"band":0}
+		binding.character = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 		if selected.bound:
 			var policy: Dictionary = selected.value
 			var index: int = int(policy.fallback_band)
@@ -152,8 +154,12 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		# Otherwise a sleeping actor's first cooldown phase could skip a frozen
 		# period. Unknown capability extensions take the normal owner path.
 		if not forced.has(actor):
-			var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
-			if not status.ok or not status.voluntary: conservative = true
+			var flags: int = b.character.encounter_status() if b.get("character") != null else CharacterRead.STALE
+			if flags >= 0:
+				if (flags&CharacterRead.VOLUNTARY) == 0: conservative = true
+			else:
+				var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
+				if not status.ok or not status.voluntary: conservative = true
 		var ticket: Dictionary = b.info.layout_ticket
 		var pose := {}
 		var near: bool = _near.has(actor)

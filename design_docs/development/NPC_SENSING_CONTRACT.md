@@ -8,6 +8,19 @@
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**Current runtime reads, 2026-12-11:** Qualified stock sensing and encounter
+relations borrow NPC's current immutable setup views instead of rebuilding the
+same sensory/body/layout dictionaries. Current CHAR, MOVE and MAGIC reads remain
+at their existing observation boundaries. Pair preparation retains the existing
+provider/formula epoch and geometry fences; custom owners retain point dispatch
+unless they explicitly implement the relevant read interface. Relevance can hold
+a CHAR port, but its living/voluntary result reads current owner state on every
+use. Public `movement_read(session, actor)` keeps its detached editable actor
+metadata and two-argument signature; stock movement uses the explicit
+`runtime_movement_read` entry, which preserves derived sensing overrides.
+No observation, scheduling, RNG, collision or native format change. See
+[focused evidence and limits](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).
+
 **Actor/body preparation, 2026-12-11:** After the pure pair provider returns,
 qualified stock sensing shares current NPC admission for its requested observers
 and reads each observer's current CHAR capabilities. MOVE body/layout preparation

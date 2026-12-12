@@ -125,6 +125,8 @@ func _actor(actor: String) -> Dictionary:
 	var vital: Dictionary = core.actors.perception_capabilities(_scope,actor)
 	if not vital.get("ok",false) or not vital.living: return failure("actor_unavailable")
 	if actor == core.player_actor: return {"ok":true,"actor":actor,"player":true,"team":"player","reaction":"friendly"}
+	var runtime: RefCounted = core.enemies.runtime_actor(_scope,actor) if core.enemies.has_method("runtime_actor") else null
+	if runtime != null: return runtime.sensory if runtime.sensory.activated else failure("actor_unavailable")
 	var npc: Dictionary = core.enemies.sensory_actor(_scope,actor,true)
 	if not npc.ok or not npc.activated: return failure("actor_unavailable")
 	npc.player = false
@@ -204,13 +206,14 @@ func _pair_samples(observers: Array) -> Dictionary:
 func _prepare_pair_reads(observers: Array) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if get_script().resource_path != "res://scripts/npc/sensing.gd" or not core.enemies.has_method("_prepared_residency_queries") or not core.enemies._prepared_residency_queries(core): return {}
-	var npcs: Dictionary = core.enemies.sensory_actors(_scope,observers,true)
 	var actors := {}; var requested := {}
 	for observer: String in observers:
 		var vital: Dictionary = core.actors.perception_capabilities(_scope,observer)
-		var npc: Dictionary = npcs[observer]
+		var runtime: RefCounted = core.enemies.runtime_actor(_scope,observer)
+		var npc: Dictionary = runtime.sensory if runtime != null else core.enemies.sensory_actor(_scope,observer,true)
 		if not vital.ok or not vital.living or not npc.ok or not npc.activated: actors[observer] = failure("actor_unavailable"); continue
-		npc.player = false; actors[observer] = npc; requested[observer] = npc.layout_ticket
+		if runtime == null: npc.player = false
+		actors[observer] = npc; requested[observer] = npc.layout_ticket
 	var read := {"actors":actors}
 	var placement: Object = core.enemies.placement
 	if is_instance_valid(placement) and placement.has_method("prepared_contact_queries") and placement.prepared_contact_queries() == true:
@@ -646,7 +649,17 @@ func visible_ally(scope: String, observer: String, actor: String) -> Dictionary:
 ## still revalidates after every later callback; this bundle is never retained.
 func movement_read(scope: String, observer: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var actor: Dictionary = core.enemies.movement_actor(scope,observer,true)
+	return _movement_facts(scope,observer,core.enemies.movement_actor(scope,observer,true))
+## Explicit borrowed setup; the existing public bundle retains detached values.
+## Derived sensing keeps its existing two-argument movement_read dispatch.
+func runtime_movement_read(scope: String, observer: String) -> Dictionary:
+	if get_script().resource_path != "res://scripts/npc/sensing.gd": return movement_read(scope,observer)
+	var core: RefCounted = _core.get_ref()
+	var runtime: RefCounted = core.enemies.runtime_actor(scope,observer) if core.enemies.has_method("runtime_actor") else null
+	var actor: Dictionary = runtime.movement if runtime != null else core.enemies.movement_actor(scope,observer,true)
+	return _movement_facts(scope,observer,actor)
+func _movement_facts(scope: String, observer: String, actor: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
 	var vital: Dictionary = core.actors.movement_capabilities(scope,observer) if actor.ok else {"ok":false}
 	var intent := _projection(scope,observer,true,false) if actor.ok and actor.activated and vital.ok and vital.living else failure("actor_unavailable")
 	return {"actor":actor,"vital":vital,"intent":intent}

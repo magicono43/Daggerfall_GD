@@ -1,5 +1,10 @@
 # PH actor preparation and automap follow-up — 2026-12-11
 
+**Subsequent investigation:** The user requested a concrete runtime-design/engine
+assessment. [Source traces and a controlled physics-rate comparison](PH-RUNTIME-DESIGN-INVESTIGATION-2026-12-11.md)
+identify expensive state access and fixed-update pressure. That follow-up changes
+diagnostics only; the implementation/measurement identities below remain intact.
+
 Started **7:47:41 PM EST (UTC−05:00)** on clean HEAD `96c7bc8` (Work83).
 Initial estimate: 75–120 minutes. The user requested implementing the first two
 targets from the [cost attribution](PH-PERFORMANCE-ATTRIBUTION-2026-12-11.md)

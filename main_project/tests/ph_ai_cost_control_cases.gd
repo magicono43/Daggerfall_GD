@@ -17,6 +17,13 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
 	if expected != actual: failures.append({"case":label,"expected":str(expected),"actual":str(actual)})
 func run() -> void:
+	var course := preload("res://tests/ph_pursuit_crowd_cases.gd")
+	check("default rate preserves production",60,course.diagnostic_physics_rate({},60))
+	check("default does not force a different authored rate",90,course.diagnostic_physics_rate({},90))
+	check("explicit normal comparison retains sixty",60,course.diagnostic_physics_rate({"diagnostic_physics_hz":60},60))
+	check("DFU-rate diagnostic accepts JSON numeric input",50,course.diagnostic_physics_rate({"diagnostic_physics_hz":50.0},60))
+	for invalid: Variant in ["50",50.5,47,true]:
+		check("unsupported rate rejects "+str(invalid),-1,course.diagnostic_physics_rate({"diagnostic_physics_hz":invalid},60))
 	var core := Core.new(); var sense := Sense.new()
 	var control = preload("res://tests/ph_pursuit_crowd_cases.gd").PursuerControl.new(core,sense)
 	control._scope = "scope"; control._enabled = true; control._packet = sense._last_packet.duplicate()

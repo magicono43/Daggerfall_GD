@@ -110,6 +110,16 @@ pre-step guard. This changes no scheduling or awareness rule. See
 
 ## State lifetime and native boundary
 
+**Current CHAR reads, 2026-12-11:** A resolved relevance binding may hold a stock
+CHAR runtime port. Every status call reads current health, fatigue, unfinished
+depletion/lethal work and qualified effect-source revisions; it is not a cached
+eligibility decision. Stock CORE retires ports before scope-change observers or
+CHAR replacement, and CHAR retires them before actor replacement/removal and
+disposal. Unknown/unsupported/custom reads retain ordinary capability dispatch.
+Ports last only with their current owner/actor binding, never enter SAVE, and are
+reacquired after reconstruction. Cadence, forced obligations and near/far rules
+are unchanged. See [focused evidence](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).
+
 | Record / owner | Purpose and required consumers | Release |
 | --- | --- | --- |
 | DATA policy/index; NPC resolved binding cache | Current content policy for scheduling and native validation | Candidate/content replacement or residency retirement; cache rebuilt after load |

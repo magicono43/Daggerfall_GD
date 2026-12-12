@@ -9,6 +9,14 @@ var stair_activity := {}
 var stair_trace := []
 var crowd_ai_control := "all"
 var ai_control_ready := true
+## Diagnostic only. Zero preserves the process's original engine setting.
+## JSON numbers arrive as floats, but strings/fractions/other rates must reject.
+static func diagnostic_physics_rate(fixture: Dictionary, original: int) -> int:
+	var rate: Variant = fixture.get("diagnostic_physics_hz",0)
+	if typeof(rate) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(rate)): return -1
+	var numeric := float(rate)
+	if numeric not in [0.0,50.0,60.0]: return -1
+	return original if numeric == 0 else int(numeric)
 class PursuerControl extends "res://scripts/npc/relevance.gd":
 	# Diagnostic only: retain bodies, AV and the full production band/probe pass.
 	# Filter downstream idle updates; current pursuits and owner obligations win.
@@ -101,6 +109,11 @@ func check_course_travel() -> void:
 			for index in result.get_collision_count(): observations.stair_final[actor].native_recovery.contacts.append({"depth":result.get_collision_depth(index),"normal":str(result.get_collision_normal(index)),"point":str(result.get_collision_point(index))})
 func population_gameplay() -> void:
 	if not ai_control_ready: return
+	var original_hz := Engine.physics_ticks_per_second
+	var physics_hz := diagnostic_physics_rate(_frame_fixture,original_hz)
+	check("physics-rate diagnostic configuration is valid",true,physics_hz > 0)
+	if physics_hz <= 0: return
+	observations.physics_rate_control = {"original_hz":original_hz,"requested_hz":_frame_fixture.get("diagnostic_physics_hz",0),"selected_hz":physics_hz}
 	if crowd_ai_control == "pursuers":
 		var focused := {}
 		for source: Dictionary in core.world.population.state.sources.values():
@@ -124,7 +137,15 @@ func population_gameplay() -> void:
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,35,z),Vector3(x,10,z)))
 			floors.append({"x":x,"z":z,"position":str(hit.get("position")),"normal":str(hit.get("normal"))})
 	write(sandbox.path_join("giant-stair-survey.json"),JSON.stringify({"stairs":stairs,"floors":floors}))
+	# Change only this disposable engine process after ordinary entry; production
+	# settings, providers, clocks, population and rendering remain composed.
+	if physics_hz != original_hz: Engine.physics_ticks_per_second = physics_hz
 	await super.population_gameplay()
+	if physics_hz != original_hz: Engine.physics_ticks_per_second = original_hz
+	check("physics-rate diagnostic restores the original process setting",original_hz,Engine.physics_ticks_per_second)
+	# The shared kiting course returns a fixed-step behavior trace, not natural
+	# frame samples. Only the actual frame course may assert this observation.
+	if stage == "frames-crowd": check("natural course measured the selected physics rate",physics_hz,observations.natural_frames.physics_hz)
 func drive(delta: float) -> void:
 	if not stair_course: super.drive(delta); return
 	process_start = Time.get_ticks_usec()

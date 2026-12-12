@@ -20,6 +20,8 @@ var _outcomes := {} # Bounded compact receipts, independently addressable by ID.
 const MAX_ATTACKS := 65536
 var faults := {} # Isolated failure-only fixture seam; never a player preference.
 var _real_settlement := false
+var _waiting_read: RefCounted # Current callback-free waiting run only; never SAVE.
+var _character_reads := {} # Current CHAR ports for this owner's live actor states.
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -94,6 +96,7 @@ func current() -> bool:
 	var core: RefCounted = _core.get_ref()
 	return core != null and core.snapshot().session == _scope and core.snapshot().ready and not core.busy() and core.gates.simulation() and available()
 func _call(method: String, request: Dictionary) -> Dictionary:
+	_waiting_read = null
 	if _real_settlement and method == "attack_resolve":
 		var captured_scope := _scope
 		var physical: Dictionary = _core.get_ref().physical.enemy_contact(self,request)
@@ -106,8 +109,14 @@ func _call(method: String, request: Dictionary) -> Dictionary:
 	if not current() or not monitor.errors.is_empty() or not value is Dictionary or value.get("ok") != true: return failure("attack_technical_failure")
 	return value
 func profile(actor: String) -> Dictionary:
+	var read := _profile(actor)
+	return {"ok":true,"value":read.value.duplicate(true)} if read.ok else read
+## Current bound setup, borrowed only inside this owner. No mutable profile is
+## passed to a provider; admitted attacks still capture their own timing profile.
+func _profile(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var actor_info: Dictionary = core.enemies.movement_actor(_scope,actor,true)
+	var runtime: RefCounted = core.enemies.runtime_actor(_scope,actor) if core.enemies.has_method("runtime_actor") else null
+	var actor_info: Dictionary = runtime.movement if runtime != null else core.enemies.movement_actor(_scope,actor,true)
 	if not actor_info.ok: return actor_info
 	var ticket: int = core.actors.definitions.content_ticket()
 	if ticket != _content: _profiles.clear(); _content = ticket
@@ -115,7 +124,7 @@ func profile(actor: String) -> Dictionary:
 		var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"profiles",actor_info.attack)
 		if not read.ok: return read
 		_profiles[actor_info.attack] = read.record.value.duplicate(true)
-	return {"ok":true,"value":_profiles[actor_info.attack].duplicate(true)}
+	return {"ok":true,"value":_profiles[actor_info.attack]}
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("attack_absent")
 	return {"ok":true,"state":_states[actor].duplicate(true)}
@@ -268,6 +277,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		_packet = packet.duplicate(true); _result = {"pending":true}
 	if faults.get("after_packet_capture",false): return failure("controlled_attack_packet_failure")
 	_busy = true
+	_waiting_read = null
 	var results := {}
 	var roster: Array = core.sensing.relevance.residents(_scope,packet)
 	for actor in _states.keys():
@@ -278,17 +288,19 @@ func advance(packet: Dictionary) -> Dictionary:
 				var delivered := _deliver(old.attack)
 				if not delivered.ok: _busy = false; return delivered
 			_states.erase(actor)
+			_character_reads.erase(actor)
 	var scheduled: Array = core.sensing.relevance.scheduled(_scope,packet)
 	for actor in _states:
 		if actor in roster and actor not in scheduled:
 			var advanced := _advance_idle(actor,packet)
-			if not advanced.ok: _busy = false; return advanced
+			if not advanced.ok: _busy = false; _waiting_read = null; return advanced
 	for actor in scheduled:
 		var value := _advance_actor(actor)
 		results[actor] = value
-		if not value.ok: _busy = false; return value
+		if not value.ok: _busy = false; _waiting_read = null; return value
 		if core.resource_consequences.active(): break
 	_busy = false
+	_waiting_read = null
 	_result = {"ok":true,"actors":results}
 	return _result.duplicate(true)
 
@@ -315,7 +327,11 @@ func settled_interval(packet: Dictionary) -> bool:
 	return not _busy and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and packet == _packet and _result.get("ok",false) and packet == core._calendar_current and core.calendar.ordinary_interval_settled(packet)
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var p_result := profile(actor)
+	if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and _states.has(actor):
+		var waiting := _advance_waiting(actor,_states[actor])
+		if not waiting.is_empty(): return waiting
+	_waiting_read = null # Ordinary work can invoke providers or commit gameplay.
+	var p_result := _profile(actor) if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" else profile(actor)
 	if not p_result.ok: return p_result
 	var p: Dictionary = p_result.value
 	if not _states.has(actor):
@@ -323,7 +339,8 @@ func _advance_actor(actor: String) -> Dictionary:
 		core.sensing.relevance.phase_assigned(actor)
 	var s: Dictionary = _states[actor]
 	if s.packet == _packet.interval: return {"ok":true,"kind":"retained"}
-	var facts: Dictionary = core.actors.attack_capabilities(_scope,actor)
+	var character: RefCounted = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
+	var facts: Dictionary = character.attack_capabilities() if character != null else core.actors.attack_capabilities(_scope,actor)
 	if not facts.ok: return facts
 	var restrictions := _restrictions(actor)
 	if not restrictions.ok: return restrictions
@@ -418,6 +435,37 @@ func _advance_actor(actor: String) -> Dictionary:
 	s.packet = _packet.interval
 	return {"ok":true,"kind":"admitted","attack":"enemy-melee-"+str(_serial)}
 
+## Identical clock transition when there is no eligible attack opportunity and
+## no unfinished work. No intent/source/contact query or RNG was due here.
+func _advance_waiting(actor: String, s: Dictionary) -> Dictionary:
+	if s.packet == _packet.interval or s.progressed == _packet.interval or not s.attack.is_empty() or not s.get("admission",{}).is_empty() or not s.draws.is_empty(): return {}
+	var c: RefCounted = _core.get_ref()
+	if not c.enemies.has_method("runtime_actor"): return {}
+	var binding: RefCounted = c.enemies.runtime_actor(_scope,actor)
+	if binding == null or binding.content != _content or not _profiles.has(binding.movement.attack): return {}
+	var opportunity: int = _profiles[binding.movement.attack].opportunity_ns
+	var first: int = opportunity-int(s.phase_ns)
+	if first < int(s.remaining_ns): first += ceili(float(int(s.remaining_ns)-first)/float(opportunity))*opportunity
+	if first <= int(_packet.elapsed_ns): return {}
+	if _waiting_read == null:
+		var provider: RefCounted = _provider.get_ref()
+		if not provider.has_method("attack_waiting_read"): return {}
+		_waiting_read = provider.attack_waiting_read(_scope)
+		if _waiting_read == null or not current() or not binding.current(): _waiting_read = null; return {}
+	var character: RefCounted = _character_reads.get(actor)
+	if character == null:
+		if not c.actors.has_method("runtime_read"): return {}
+		character = c.actors.runtime_read(_scope,actor)
+		if character == null: return {}
+		_character_reads[actor] = character
+	var frozen: int = _waiting_read.frozen(actor,character)
+	if frozen < 0: _character_reads.erase(actor); _waiting_read = null; return {}
+	if frozen == 0:
+		s.remaining_ns = maxi(0,int(s.remaining_ns)-int(_packet.elapsed_ns))
+		s.phase_ns = (int(s.phase_ns)+int(_packet.elapsed_ns)) % opportunity
+	s.eligible_offsets = []; s.progressed = _packet.interval; s.packet = _packet.interval
+	return {"ok":true,"kind":"waiting"}
+
 ## Controlled restore seam only. Native SAVE binding is deliberately absent.
 func cancel_unreleased_for_restore(scope: String) -> Dictionary:
 	if scope != _scope: return failure("stale_attack_scope")
@@ -427,6 +475,7 @@ func cancel_unreleased_for_restore(scope: String) -> Dictionary:
 	return {"ok":true,"native_save":false}
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	_waiting_read = null; _character_reads.clear()
 	for actor in _states:
 		var a: Dictionary = _states[actor].attack
 		if not a.is_empty() and not a.pending.is_empty(): retired_obligations[a.id] = a.duplicate(true)
@@ -479,5 +528,6 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 
 func actor_unavailable(owner: RefCounted, scope: String, actor: String) -> void:
 	if owner != _core.get_ref().enemies or scope != _scope or not _states.has(actor): return
+	_character_reads.erase(actor)
 	_cancel(_states[actor],"actor_retired")
 	if _states[actor].attack.is_empty() or _states[actor].attack.pending.is_empty(): _states.erase(actor)

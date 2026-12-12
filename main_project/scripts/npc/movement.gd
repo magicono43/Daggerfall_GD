@@ -473,7 +473,7 @@ func advance(packet: Dictionary) -> Dictionary:
 
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var sampled: Dictionary = core.sensing.movement_read(_scope,actor)
+	var sampled: Dictionary = core.sensing.runtime_movement_read(_scope,actor) if core.sensing.has_method("runtime_movement_read") else core.sensing.movement_read(_scope,actor)
 	var a: Dictionary = sampled.actor
 	var intent: Dictionary = sampled.intent
 	if not a.ok: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
@@ -481,7 +481,8 @@ func _advance_actor(actor: String) -> Dictionary:
 	if not vital.ok: return vital
 	if not vital.living: _retire_actor_state(actor); return {"ok":true,"kind":"unavailable"}
 	if not intent.ok: return intent # Technical sensing failure retains the maneuver.
-	a.level = vital.level
+	if a.get("level") != vital.level:
+		a = a.duplicate(); a.level = vital.level
 	var read := _profile(actor,a)
 	if not read.ok: return read
 	var p: Dictionary = read.value

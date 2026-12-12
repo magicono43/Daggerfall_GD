@@ -7,7 +7,12 @@ signal terminal(result: Dictionary)
 signal retiring(scope: String)
 var preferences: RefCounted
 var placement: Node # Composed MOVE authority; never a replacement lifecycle.
-var actors: RefCounted # CHAR owns no physical body/pose.
+var actors: RefCounted: # CHAR owns no physical body/pose.
+	set(value):
+		if actors != value:
+			if actors != null and actors.has_method("_retire_runtime_reads"): actors._retire_runtime_reads()
+			if enemies != null and enemies.has_method("_retire_runtime_reads"): enemies._retire_runtime_reads()
+		actors = value
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var magic: RefCounted # MAGIC knowledge and scoped selection.
 var enemies: RefCounted
@@ -34,6 +39,7 @@ var world: RefCounted # WORLD owns the supported local visit context, not LOC ge
 var automap: RefCounted # LOC owns character knowledge; UI receives disclosure only.
 var _save_capture := false
 var _enemy_requesters := {}
+signal enemy_requesters_changed
 var _fresh_enemy_ticket := {}
 var _fresh_enemy_declaration := {}
 
@@ -95,6 +101,11 @@ func enemy_requester_current(owner: Object, scope: String, context: String, slot
 ## Derived lifecycle providers retain their individual authorization dispatch.
 func prepared_enemy_requester_queries() -> bool:
 	return get_script().resource_path == "res://scripts/session/session_lifecycle.gd" and _state.ready
+## Read-only live requester binding. Replacement/removal is checked by identity;
+## this never admits a construction or mutation request on a caller's behalf.
+func enemy_requester_read(owner: Object, scope: String, context: String, slot: String) -> RefCounted:
+	if not prepared_enemy_requester_queries() or not enemy_requester_current(owner,scope,context,slot): return null
+	return preload("res://scripts/session/enemy_requester_read.gd").new(self,owner,scope,context,slot,_enemy_requesters[owner.get_instance_id()])
 func enemy_requester_context_slots(owner: Object, scope: String, context: String) -> Dictionary:
 	var allowed := {}
 	if prepared_enemy_requester_queries() and is_instance_valid(owner) and scope == _state.session and gates.safe and not busy():
@@ -119,6 +130,7 @@ func _bind_enemy_requesters(services: Array) -> Dictionary:
 			contexts[context] = slots
 		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":contexts}
 	_enemy_requesters = pending
+	enemy_requesters_changed.emit()
 	return {"ok":true}
 var creation := preload("res://scripts/char/creation_draft.gd").new() # Runtime CHAR draft, separate from actors and UI instances.
 
@@ -562,6 +574,7 @@ func _cleanup_scope(scope: String, purpose: String) -> void:
 		_fresh_enemy_ticket.clear()
 		_fresh_enemy_declaration.clear()
 		_enemy_requesters.clear()
+		enemy_requesters_changed.emit()
 		retiring.emit(scope) # UI disconnects and retires session-owned requests first.
 		gates.retire(scope)
 	var checked: Dictionary = cleanup_provider.cleanup(cleanup_ticket.duplicate(true), scope)
@@ -1201,6 +1214,7 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 
 func dispose() -> void:
 	if not saves.dispose(): return
+	if enemies != null and enemies.has_method("_retire_runtime_reads"): enemies._retire_runtime_reads()
 	reconstruction.dispose()
 	completion.dispose()
 	creation.dispose()
@@ -1221,7 +1235,7 @@ func dispose() -> void:
 	_activity_bindings.clear()
 	formulas = null
 	preferences = null
-	for event: Signal in [state_changed, milestone, terminal, retiring, diagnostic, gates.changed]:
+	for event: Signal in [state_changed, milestone, terminal, retiring, diagnostic, enemy_requesters_changed, gates.changed]:
 		for connection: Dictionary in event.get_connections():
 			event.disconnect(connection.callable)
 	_deferred.clear()
@@ -1240,6 +1254,10 @@ func _commit(fields: Dictionary, reason: String, event := "", context: Dictionar
 		return
 	var previous := snapshot()
 	_state.merge(fields, true)
+	# Retire owner-backed ports before any observer can read the new scope.
+	if previous.session != _state.session:
+		if actors != null and actors.has_method("_retire_runtime_reads"): actors._retire_runtime_reads()
+		if enemies != null and enemies.has_method("_retire_runtime_reads"): enemies._retire_runtime_reads()
 	_snapshot_view = {} # Old detached views remain immutable for their consumers.
 	gates.session = _state.session
 	gates.ready = _state.ready
