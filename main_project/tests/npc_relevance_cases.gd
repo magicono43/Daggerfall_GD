@@ -368,7 +368,7 @@ class CrossingSense extends "res://scripts/npc/sensing.gd":
 			return {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled"}
 		return {"ok":true,"active":true,"speed_fraction":1.0,"invisibility":false,"chameleon":chameleon,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":"room","provenance":"controlled"}
 
-func crossing(aligned: bool, scenario: String, start: int, expected: int) -> void:
+func crossing(aligned: bool, scenario: String, start: int, expected: int, hz := 0, window_ms := Vector2i.ZERO) -> void:
 	reset(aligned)
 	core.actors.definitions.policy.band_ns = 62500000
 	core.calendar = core; core.gates = core
@@ -385,18 +385,23 @@ func crossing(aligned: bool, scenario: String, start: int, expected: int) -> voi
 	if scenario == "hearing": s._track("enemy","player").prior = true
 	var first_sample := 0
 	var first_seen := 0
-	for n in range(1,10):
+	# Existing cases use their original nine packets. Rate comparisons sample
+	# the same half-open exposure window at packet endpoints over 200 ms.
+	var ns := 16666667 if hz == 0 else roundi(1e9/hz)
+	var packets := 9 if hz == 0 else roundi(0.2*hz)
+	for n in range(1,packets+1):
 		var exposed := n >= start and (scenario != "glimpse" or n == start)
+		if hz > 0: exposed = n*ns >= window_ms.x*1000000 and n*ns < window_ms.y*1000000
 		door.visual = exposed and scenario not in ["door","hearing"]
 		actor.position.x = 60
 		if scenario in ["door","hearing"] and exposed: actor.position.x = 20
 		if scenario == "approach" and exposed: actor.position.x = 9.6
 		if scenario == "wake" and n == start: s.relevance.wake("enemy")
-		core.packet = {"session":"course","interval":n,"elapsed_ns":16666667}
+		core.packet = {"session":"course","interval":n,"elapsed_ns":ns}
 		if n == 2:
 			core.running = false
 			check("paused observation rejected",false,s.advance(core.packet).ok)
-			check("paused clock",16666667,s._elapsed)
+			check("paused clock",ns,s._elapsed)
 			core.running = true
 		var result := s.advance(core.packet)
 		check("ordinary observation settles",true,result.ok)
@@ -410,11 +415,45 @@ func crossing(aligned: bool, scenario: String, start: int, expected: int) -> voi
 			check("actual observation channel","hearing" if scenario == "hearing" else "sight",track.observation.sense)
 			check("ordinary pursuit and target",["player",12500000000,{}],[s._targets.enemy,track.remaining,s.relevance._wake])
 		if first_seen > 0: check("active pursuit stays scheduled",["enemy"],s.relevance.scheduled("course",core.packet))
-	check("first routine sample "+scenario,4 if aligned else (2 if start == 2 else 6),first_sample)
+	var routine := 4 if aligned else (2 if start == 2 else 6)
+	if hz > 0:
+		routine = start
+		while routine <= packets and not reference("enemy",62500000,(routine-1)*ns,routine*ns)[0]:
+			routine += 1
+		check("matched observation time",ns*packets,s._elapsed)
+		print(JSON.stringify({"hz":hz,"scenario":scenario,"window_ms":[window_ms.x,window_ms.y],"sample_ns":first_sample*ns,"seen_ns":first_seen*ns,"rolls":s.rolls}))
+	check("first routine sample "+scenario,routine,first_sample)
 	check("first observation "+scenario,expected,first_seen)
 	check("only an observed glimpse requests its controlled illusion roll",int(s.chameleon and expected > 0),s.rolls)
 	if expected == 0: check("no false opportunity",{},s._targets)
 	core.gates = null; core.calendar = null
+
+func elapsed_comparison() -> void:
+	for hz: int in [60,50]:
+		var ns := roundi(1e9/hz)
+		reset(false,true)
+		core.actors.definitions.policy.band_ns = 62500000
+		var samples := []
+		for i in hz:
+			var window := reference("enemy",62500000,elapsed,elapsed+ns)
+			var due: bool = i == 0 or window[0]
+			core.enemies.placement.reads.clear()
+			var result := tick(ns)
+			check("eligible rate packet settles",true,result.ok)
+			if not result.ok: return
+			check("band, probe, pose and next deadline at "+str(elapsed),
+				[int(due),int(due),["enemy"] if due else [],window[1]],
+				[owner.diagnostics.band_checks,owner.diagnostics.probes,core.enemies.placement.reads,owner._probes.get("enemy")])
+			if owner.diagnostics.probes > 0: samples.append(elapsed)
+		check("immediate classification and sixteen absolute deadlines",17,samples.size())
+		print(JSON.stringify({"hz":hz,"probe_ns":samples}))
+		# Tick numbers below are independent expected contacts for actor
+		# 'enemy' (first absolute boundaries 28.051894 and 90.551894 ms).
+		for case_ in [["approach",30,201,2,2],["approach",45,201,6,5],
+				["glimpse",30,38,2,0],["glimpse",36,46,0,2],
+				["door",30,201,0,0],["hearing",30,201,2,2],["wake",65,201,4,4]]:
+			var start := ceili(float(case_[1])*1000000/ns)
+			crossing(false,case_[0],start,case_[3 if hz == 60 else 4],hz,Vector2i(case_[1],case_[2]))
 
 func native_wrappers() -> void:
 	reset(false)
@@ -447,6 +486,7 @@ func staggered_changes() -> void:
 
 func run() -> void:
 	staggered_changes()
+	elapsed_comparison()
 	scheduling_changes()
 	live_obligations()
 	reset()

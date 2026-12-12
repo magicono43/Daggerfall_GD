@@ -1,3 +1,11 @@
+**PH physics rate, 2026-12-12.** Recommend keeping 60 Hz with moderate
+confidence. At 50 Hz the five-rat chase improved from 51.77 to 58.16 FPS
+and frame p99 fell from 34.71 to 23.05 ms. In the lighter cave, camera
+and body repeated on 15 of 93 steady walking intervals versus 0 of 94
+at 60 Hz. See the [matched runs and player comparison](evidence/PH-PHYSICS-RATE-2026-12-12.md).
+Only disposable diagnostics changed rate. Human review, PH, parent,
+joint and milestone gates remain open.
+
 **PH sleeping NPC checks, 2026-12-12.** Kept actor-based staggering at
 60 Hz. On two five-rat runs per schedule, physics ticks over one step
 fell from 98/2,400 to 67/2,401. Frame p99 fell from 35.34 to 32.31 ms,

@@ -33,6 +33,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"provider":core.provider.timings}
 		population_failure_checks()
 		return finish_population()
+	if stage in ["rate-walk-60","rate-walk-50"]:
+		var walked: Variant = await load("res://tests/ph_rate_walk_cases.gd").new().run(self)
+		check("ordinary walking diagnostic completed",true,walked)
+		await return_title()
+		check("walking review retires population",0,core.enemies._residents.size())
+		return finish_population()
 	if stage == "writer":
 		await equip_population_weapon("dfu-item-113")
 		check("stock wield prepares real restored presentation",true,core.player_combat.presentation().get("visible",false))

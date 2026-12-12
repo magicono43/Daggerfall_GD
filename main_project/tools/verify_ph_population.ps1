@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -98,6 +98,7 @@ $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','te
 $extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
 $extra += @('tests/ph_rat_kiting_cases.gd')
 $extra += @('tests/ph_rat_frame_cases.gd','tests/ph_pursuit_crowd_cases.gd')
+if($Focus -in @('rate-walk-60','rate-walk-50')){$extra+='tests/ph_rate_walk_cases.gd'}
 $extra += @('tests/frame_pipeline_cases.gd')
 $extra += @('tests/npc_turning_cases.gd')
 $extra += @('tests/enemy_visual_reference.gd')
@@ -168,6 +169,7 @@ try {
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
+        if($stage -in @('rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
 		$fixture.ai_details=[bool]$AIDetails
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
